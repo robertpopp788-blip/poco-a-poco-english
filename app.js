@@ -1453,7 +1453,8 @@
       <div class="card"><h3>Backup</h3><p class="small muted">Progress lives on this device. Copy a backup if you change phones.</p>
         <textarea id="bk" placeholder="Paste a backup here to restore"></textarea>
         <div class="row" style="margin-top:8px"><button class="btn alt small" data-act="copy">Copy backup</button><button class="btn alt small" data-act="load">Load</button></div></div>
-      <button class="btn ghost" data-act="reset">Erase everything</button>`, "settings");
+      <button class="btn ghost" data-act="reset">Erase everything</button>
+      <p class="small muted center">Version 13</p>`, "settings");
     $("#sname").addEventListener("change", ACT.name);
     $("#ses").addEventListener("change", (e) => ACT.es(e.target));
     $("#ssd").addEventListener("change", (e) => ACT.sound(e.target));
@@ -1547,6 +1548,18 @@
     if (S && PC && PC.on) PC.push.update(S.settings.times).catch(() => {}); // keep the server's times current
   });
   if (TTS_OK) { speechSynthesis.getVoices(); speechSynthesis.onvoiceschanged = () => fillVoices(); }
-  if ("serviceWorker" in navigator && /^https?:/.test(location.protocol)) navigator.serviceWorker.register("sw.js").catch(() => {});
+  if ("serviceWorker" in navigator && /^https?:/.test(location.protocol)) {
+    // Check for a new version on every launch and whenever the app comes back to the front; reload once it's installed.
+    const had = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then((reg) => {
+      reg.update().catch(() => {});
+      document.addEventListener("visibilitychange", () => { if (!document.hidden) reg.update().catch(() => {}); });
+    }).catch(() => {});
+    let reloaded = false;
+    navigator.serviceWorker.addEventListener("controllerchange", () => {
+      if (!had || reloaded || view === "block" || view === "summary") return; // never yank her out of an exercise
+      reloaded = true; location.reload();
+    });
+  }
   window.__poco = { get S() { return S; }, get R() { return R; }, C }; // handy for debugging
 })();
