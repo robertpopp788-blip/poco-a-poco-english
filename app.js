@@ -178,6 +178,116 @@
     if (as.some((a) => a.length >= 5 && lev(n, a) <= 1)) return "close";
     return "no";
   }
+  /* ---------- PROTEST: "my answer should count" -> re-checked by rules, not by a person ----------
+     She's right if her answer
+       - is the same word with a small typo, a different article, plural/singular, or (Spanish) the other gender, or
+       - means the same thing according to the app's own 1,155-word dictionary (both directions), or
+       - is on the hand-made synonym list below.
+     Accepted answers are remembered for that word, so they count straight away next time. */
+  const deaccent = (x) => String(x).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+  const esTerms = (es) => String(es).split("/").map((x) => deaccent(x.replace(/\([^)]*\)/g, "")).replace(/[^a-zñ0-9\s]/g, " ").replace(/\s+/g, " ").trim()).filter(Boolean);
+  const SYN = [ // English words that mean the same in everyday use
+    "dad|father", "mom|mother|mum", "kid|child", "kids|children", "big|large", "small|little", "begin|start", "end|finish",
+    "buy|purchase", "car|automobile", "sofa|couch", "cab|taxi", "movie|film", "fall|autumn", "trash|garbage|rubbish",
+    "pants|trousers", "apartment|flat", "store|shop", "street|road", "fast|quick", "rich|wealthy", "maybe|perhaps",
+    "speak|talk", "angry|mad", "glad|happy", "sad|unhappy", "smart|intelligent|clever", "pretty|beautiful", "ill|sick",
+    "near|close", "afraid|scared", "hard|difficult", "job|work", "jobs|work", "wife|spouse", "husband|spouse", "boss|manager",
+    "doctor|physician", "teacher|professor", "listen|hear", "look|see|watch", "get|obtain|receive", "help|assist",
+    "gift|present", "home|house", "photo|picture", "hi|hello", "bye|goodbye", "toilet|bathroom|restroom", "cookie|biscuit",
+    "candy|sweets", "vacation|holiday", "sidewalk|pavement", "elevator|lift", "soccer|football", "cell phone|phone|mobile",
+    "rude|impolite", "shy|timid", "tired|exhausted", "angry|furious", "gather|meet", "fix|repair", "quit|resign", "hire|employ",
+    "fire|dismiss", "earn|make", "lend|loan", "chore|task", "meal|food", "journey|trip", "customer|client", "sad|upset"
+  ].map((g) => g.split("|"));
+  let DICT = null;
+  function dict() {
+    if (DICT) return DICT;
+    const en2es = new Map(), es2en = new Map();
+    const add = (m, k, v) => { if (!m.has(k)) m.set(k, new Set()); m.get(k).add(v); };
+    C.vocab.forEach((v) => {
+      const en = normT(v.en);
+      esTerms(v.es).forEach((e) => { add(en2es, en, e); add(es2en, e, en); });
+    });
+    DICT = { en2es, es2en };
+    return DICT;
+  }
+  const synOf = (w) => { const n = normT(w), out = new Set([n]); SYN.forEach((g) => { if (g.includes(n)) g.forEach((x) => out.add(x)); }); return out; };
+  const stripEn = (w) => normT(w).replace(/^(to|a|an|the) /, "");
+  const enForms = (w) => { const b = stripEn(w); return [b, b.replace(/(ies)$/, "y"), b.replace(/(es|s)$/, ""), b + "s"]; };
+  const stripEs = (w) => esTerms(w)[0] ? esTerms(w)[0].replace(/^(el|la|los|las|un|una|unos|unas|lo) /, "") : "";
+  const esStem = (w) => stripEs(w).replace(/(es|s)$/, "").replace(/[aoe]$/, ""); // gender + number
+  const typo = (a, b) => (a.length >= 6 && lev(a, b) <= 1) || (a.length >= 9 && lev(a, b) <= 2); // short words: no typo leeway (horse ≠ house)
+  // Returns { ok, why } for one word. toEs = she typed Spanish.
+  function protestWord(it, input, toEs) {
+    const D = dict();
+    if (toEs) {
+      const mine = stripEs(input), targets = esTerms(it.es).map((x) => x.replace(/^(el|la|los|las|un|una|lo) /, ""));
+      if (!mine) return { ok: false, why: "Type an answer first." };
+      if (targets.includes(mine)) return { ok: true, why: "Same word, the article doesn't matter. ✅" };
+      // A real word with another meaning is never "just a typo" (caso ≠ casa).
+      const meanings = D.es2en.get(mine) || D.es2en.get(deaccent(input).trim());
+      const want = synOf(it.en);
+      if (meanings && [...meanings].some((m) => want.has(m) || [...synOf(m)].some((x) => want.has(x)))) return { ok: true, why: `“${input}” also means “${it.en}”. ✅` };
+      if (meanings) return { ok: false, why: `“${input}” means “${[...meanings].slice(0, 2).join(" / ")}”, not “${it.en}”.` };
+      const plural = (x, y) => [x + "s", x + "es"].includes(y) || [y + "s", y + "es"].includes(x);
+      if (targets.some((x) => plural(x, mine))) return { ok: true, why: "Same word, singular or plural. ✅" };
+      if (targets.some((x) => esStem(x) === esStem(mine) && esStem(x).length >= 4)) return { ok: true, why: "Same word, just the other gender (o/a). ✅" };
+      if (targets.some((x) => typo(x, mine))) return { ok: true, why: "Just a small spelling slip. ✅" };
+      return { ok: false, why: `“${input}” isn't a Spanish word for “${it.en}” that I can find.` };
+    }
+    const forms = enForms(input), target = enForms(it.en);
+    if (!forms[0]) return { ok: false, why: "Type an answer first." };
+    if (forms.some((f) => target.includes(f))) return { ok: true, why: "Same word (article, “to” or plural). ✅" };
+    const want = synOf(target[0]);
+    if (forms.some((f) => want.has(f))) return { ok: true, why: `“${input}” means the same as “${it.en}”. ✅` };
+    const targetEs = new Set(esTerms(it.es));
+    for (const f of forms) {
+      const es = D.en2es.get(f);
+      if (es && [...es].some((x) => targetEs.has(x))) return { ok: true, why: `“${input}” is also “${[...es].find((x) => targetEs.has(x))}” in Spanish. ✅` };
+    }
+    // A real word with another meaning is never "just a typo" (horse ≠ house).
+    const es = forms.map((f) => D.en2es.get(f)).find(Boolean);
+    if (es) return { ok: false, why: `“${input}” is “${[...es].slice(0, 2).join(" / ")}” in Spanish, a different word.` };
+    if (typo(target[0], forms[0])) return { ok: true, why: "Just a small spelling slip. ✅" };
+    return { ok: false, why: `“${input}” isn't an English word for “${it.es}” that I can find.` };
+  }
+  function remember(it, input, toEs) {
+    S.extra = S.extra || {};
+    const e = (S.extra[it.id] = S.extra[it.id] || { en: [], es: [] });
+    const k = toEs ? "es" : "en", v = toEs ? deaccent(input).trim() : input.trim();
+    if (!e[k].includes(v)) e[k].push(v);
+    (S.protests = S.protests || []).push({ id: it.id, a: input, d: today(), ok: 1 });
+    save();
+  }
+  const extraAns = (it, k) => (S.extra && S.extra[it.id] && S.extra[it.id][k]) || [];
+  const protestBtn = `<div id="protestWrap" class="small" style="margin-top:8px"><button class="link small" data-act="protest">🙋 My answer should count · Mi respuesta es correcta</button></div>`;
+  // For a whole sentence: lenient re-score (synonyms, typos, gender/plural, ignores small words like "the"/"el").
+  const SMALL = new Set(["a", "an", "the", "to", "el", "la", "los", "las", "un", "una", "unos", "unas", "lo", "yo", "tu", "de", "que"]);
+  function protestSentence(model, input, toEs) {
+    const D = dict();
+    const split = (s) => (toEs ? deaccent(s).replace(/[^a-zñ0-9\s]/g, " ") : wordsOf(s).join(" ")).split(/\s+/).filter(Boolean);
+    const target = split(model).filter((w) => !SMALL.has(w)), mine = split(input);
+    if (!target.length) return { ok: true, why: "" };
+    const same = (a, b) => {
+      if (a === b) return true;
+      const known = toEs ? D.es2en : D.en2es;
+      if (typo(a, b) && !(known.has(a) && known.has(b))) return true;
+      if (toEs) {
+        if (esStem(a).length >= 3 && esStem(a) === esStem(b)) return true;
+        const ma = D.es2en.get(a), mb = D.es2en.get(b);
+        return !!(ma && mb && [...ma].some((x) => mb.has(x)));
+      }
+      if (enForms(a).some((f) => enForms(b).includes(f))) return true;
+      if ([...synOf(a)].includes(b)) return true;
+      const ea = D.en2es.get(a), eb = D.en2es.get(b);
+      return !!(ea && eb && [...ea].some((x) => eb.has(x)));
+    };
+    const missing = target.filter((w) => !mine.some((m) => same(w, m)));
+    const score = 1 - missing.length / target.length;
+    return score >= 0.75
+      ? { ok: true, why: missing.length ? `Close enough! Only small differences (${missing.join(", ")}). ✅` : "Same meaning, different wording. ✅" }
+      : { ok: false, why: `Still missing the meaning of: ${missing.map((w) => `<b>${esc(w)}</b>`).join(", ")}` };
+  }
+
   function wordsOf(s) {
     return String(s).toLowerCase().replace(/[’‘]/g, "'").replace(/can't/g, "cannot").replace(/won't/g, "will not")
       .replace(/n't/g, " not").replace(/'m/g, " am").replace(/'re/g, " are").replace(/'ve/g, " have").replace(/'ll/g, " will").replace(/'d/g, " would")
@@ -687,19 +797,36 @@
     const praise = () => pick(PRAISE);
     const detail = `<b>${esc(it.en)}</b> = ${esc(it.es)}<br><span class="muted">“${esc(it.ex)}”</span> ${sayBtn(it.en)}`;
     const isNew = !s && !q.retry;
+    let snap = null, typed = "", typedEs = false;
     const finish = (ok, note) => {
+      if (!ok) snap = { item: S.items[it.id] ? JSON.parse(JSON.stringify(S.items[it.id])) : null, done: R.done, missed: R.missed.length, queue: R.queue.length };
       resolve(q, ok);
       // Quick learner: got a brand-new word right straight away -> check it again in a minute; pass and it skips a box.
       if (isNew && ok) R.queue.splice(Math.min(3, R.queue.length), 0, { it, isNew: false, check: true });
-      fb(ok, ok ? (note || (q.check ? "Quick learner! ⚡ This word jumps ahead." : praise())) : "Not quite — it's:", detail);
+      fb(ok, ok ? (note || (q.check ? "Quick learner! ⚡ This word jumps ahead." : praise())) : "Not quite — it's:", detail + (!ok && typed ? protestBtn : ""));
       if (ok) say(it.en);
     };
+    // Protest: re-check by rules. If she's right, undo the miss and count it as correct.
+    const protest = () => {
+      const r = protestWord(it, typed, typedEs), w = $("#protestWrap");
+      if (!r.ok) { if (w) w.innerHTML = `<span class="muted">${esc(r.why)}</span>`; return; }
+      if (snap) {
+        if (snap.item) S.items[it.id] = snap.item; else delete S.items[it.id];
+        R.done = snap.done; R.missed.length = snap.missed;
+        if (R.queue.length > snap.queue) R.queue.splice(Math.min(3, snap.queue), 1);
+      }
+      remember(it, typed, typedEs);
+      resolve(q, true);
+      const f = $("#fb .fb"); if (f) { f.classList.remove("no"); f.classList.add("ok"); const tt = f.querySelector(".t"); if (tt) tt.textContent = "You were right! · ¡Tenías razón!"; }
+      if (w) w.innerHTML = `<span>${esc(r.why)}</span>`;
+      beep(true);
+    };
     const label = q.check ? "Quick check: type it from memory" : { mcEnEs: "What does it mean?", mcEsEn: "How do you say it in English?", typeEsEn: "Type it in English", typeEnEs: "Type it in Spanish · Escríbelo en español", cloze: "Fill in the blank", dictate: "Listen and type what you hear" }[mode];
-    const idk = () => { const i = $("#ans"); if (i) { i.readOnly = true; i.blur(); } const c = $("#check"); if (c) c.hidden = true; finish(false); };
+    const idk = () => { typed = ""; const i = $("#ans"); if (i) { i.readOnly = true; i.blur(); } const c = $("#check"); if (c) c.hidden = true; finish(false); };
     const learning = isNew || q.retry || box <= 4;
     const guessUI = learning ? `<p class="center"><button class="link small" data-act="idk">I don't know yet · No sé</button></p>` : "";
     const guessNote = isNew ? "New word: take a guess! If you don't know, tap “I don't know”. · Palabra nueva: ¡adivina!" : "";
-    setAct({ idk });
+    setAct({ idk, protest });
     if (mode === "mcEnEs") {
       const { o, idx } = optionSet(it.es, others(it, "es", 3));
       show(shell(`<div class="ex-label">${label}</div><div class="row spread"><div class="prompt">${esc(it.en)}</div>${sayBtn(it.en)}</div>${mcUI(o)}`), "block");
@@ -714,14 +841,14 @@
       show(shell(`<div class="ex-label">${label}</div>
         ${cl ? `<div class="prompt sentence">${esc(cl).replace("___", '<span class="blank">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>')}</div><p class="es">${esc(it.es)}</p>` : `<div class="prompt">${esc(it.es)}</div>`}
         <p class="small muted">${hint}</p>${guessNote ? `<p class="small">${guessNote}</p>` : ""}${typedUI()}${guessUI}`), "block");
-      wireType((v) => checkTyped(v, [it.en], !/^to /.test(it.en)), (ok, r) => finish(ok, r === "close" ? `Almost! Check the spelling: ${esc(it.en)}` : null));
+      wireType((v) => { typed = v; return checkTyped(v, [it.en].concat(extraAns(it, "en")), !/^to /.test(it.en)); }, (ok, r) => finish(ok, r === "close" ? `Almost! Check the spelling: ${esc(it.en)}` : null));
     } else if (mode === "typeEnEs") {
       const deacc = (x) => String(x).normalize("NFD").replace(/[\u0300-\u036f]/g, "");
       const answers = it.es.split("/").map((x) => x.replace(/\([^)]*\)/g, "").trim()).filter(Boolean).map(deacc);
       const first = deacc(answers[0] || it.es);
       show(shell(`<div class="ex-label">${label}</div><div class="row spread"><div class="prompt">${esc(it.en)}</div>${sayBtn(it.en)}</div>
         <p class="small muted">Starts with “${esc(first[0])}” · accents don't matter</p>${guessNote ? `<p class="small">${guessNote}</p>` : ""}${typedUI("Escribe en español…")}${guessUI}`), "block");
-      wireType((v) => checkTyped(deacc(v), answers, false), (ok, r) => finish(ok, r === "close" ? "Almost! Check the spelling." : null));
+      wireType((v) => { typed = v; typedEs = true; return checkTyped(deacc(v), answers.concat(extraAns(it, "es")), false); }, (ok, r) => finish(ok, r === "close" ? "Almost! Check the spelling." : null));
     } else { // dictate
       show(shell(`<div class="ex-label">${label}</div><div class="center" style="margin:10px 0">${sayBtn(it.en)} ${sayBtn(it.en, true)}</div>${typedUI("What did you hear?")}`), "block");
       wireType((v) => checkTyped(v, [it.en], !/^to /.test(it.en)), (ok, r) => finish(ok, r === "close" ? `Almost! Check the spelling: ${esc(it.en)}` : null));
@@ -1064,7 +1191,7 @@
       const it = batch[i];
       const toEs = Math.random() < 0.5; // English shown -> type Spanish, or the other way round
       const deacc = (x) => String(x).normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-      const answers = toEs ? it.es.split("/").map((x) => x.replace(/\([^)]*\)/g, "").trim()).filter(Boolean).map(deacc) : [it.en];
+      const answers = (toEs ? it.es.split("/").map((x) => x.replace(/\([^)]*\)/g, "").trim()).filter(Boolean).map(deacc) : [it.en]).concat(extraAns(it, toEs ? "es" : "en"));
       const place = (isKnown) => { if (isKnown) { markKnown(it); known++; } else { markNotYet(it); no++; } save(); i++; next(); };
       const reveal = () => {
         stopRec();
@@ -1073,11 +1200,17 @@
         $("#res").innerHTML = `<div class="card center" style="margin-top:12px"><p><b>${esc(it.en)}</b> = ${esc(it.es)}</p>
           <p class="small muted">We'll practice this one. · Vamos a practicarla.</p>
           <button class="btn" id="cont" data-act="cont">Next · Siguiente</button>
+          ${i2 && i2.value.trim() ? protestBtn : ""}
           </div>`;
         if (!toEs) say(it.en);
       };
       setAct({
         cont: () => place(false),
+        protest: () => {
+          const v = $("#ans").value, r = protestWord(it, v, toEs), w = $("#protestWrap");
+          if (!r.ok) { if (w) w.innerHTML = `<span class="muted">${esc(r.why)}</span>`; return; }
+          remember(it, v, toEs); beep(true); toast(esc(r.why)); place(true);
+        },
         idk: () => { $("#ans").value = ""; reveal(); },
         quit: () => { stopRec(); home(); }
       });
@@ -1163,7 +1296,14 @@
       quit: () => { if (confirm("Leave this paragraph? Your progress on it is not saved.")) home(); },
       hint: () => { $("#hint").innerHTML = keys.length ? `Use: ${keys.map((v) => `<span class="chip">${esc(toEs ? v.es.split("/")[0].trim() : v.en)}</span>`).join(" ")}` : toEs ? "Empieza con el verbo o la persona: yo / él / ella…" : "Start with the person: I / he / she / we…"; $("#hintbtn").hidden = true; },
       cont: () => { if (Date.now() - fbAt <= 250) return; scores.push(mine ? 1 : score); i + 1 < p.s.length ? paraSentence(p, nx, i + 1, scores) : paraDone(p, nx, scores); },
-      mine: () => { mine = true; const m = $("#mineWrap"); if (m) m.remove(); toast("Got it, good! · ¡Bien!"); }
+      protest: () => {
+        const r = protestSentence(model, $("#ans").value, toEs), w = $("#protestWrap");
+        if (!r.ok) { if (w) w.innerHTML = `<span class="muted">${r.why}</span>`; return; }
+        mine = true; beep(true);
+        (S.protests = S.protests || []).push({ id: p.id + "-" + i, a: $("#ans").value, d: today(), ok: 1 }); save();
+        const f = $("#fb .fb"); if (f) { f.classList.remove("no"); f.classList.add("ok"); const tt = f.querySelector(".t"); if (tt) tt.textContent = "You were right! · ¡Tenías razón!"; }
+        if (w) w.innerHTML = `<span>${esc(r.why)}</span>`;
+      }
     });
     show(`<div style="--c:var(--vocab)"><div class="topbar"><button class="x" data-act="quit" aria-label="Close">✕</button>
       <div class="bar"><i style="width:${pct}%"></i></div><span class="chip">✍️ ${i + 1}/${p.s.length}</span></div>
@@ -1183,7 +1323,7 @@
       const missing = target.filter((w, k) => !hits[k]);
       const detail = `<b>${esc(model)}</b> ${toEs ? "" : sayBtn(en)}` +
         (missing.length ? `<br><span class="small">Missing: ${missing.map((w) => `<b>${esc(w)}</b>`).join(", ")}</span>` : "") +
-        (r !== "ok" ? `<div id="mineWrap" class="small" style="margin-top:6px"><button class="link small" data-act="mine">My sentence means the same · Mi oración dice lo mismo</button></div>` : "");
+        (r !== "ok" ? protestBtn : "");
       fb(ok, r === "ok" ? "Great translation! ✨" : r === "close" ? "Almost there:" : "Here's a model answer:", detail);
       if (r === "ok" && !toEs) say(en);
     });
@@ -1461,7 +1601,7 @@
         <textarea id="bk" placeholder="Paste a backup here to restore"></textarea>
         <div class="row" style="margin-top:8px"><button class="btn alt small" data-act="copy">Copy backup</button><button class="btn alt small" data-act="load">Load</button></div></div>
       <button class="btn ghost" data-act="reset">Erase everything</button>
-      <p class="small muted center">Version 14</p>`, "settings");
+      <p class="small muted center">Version 15</p>`, "settings");
     $("#sname").addEventListener("change", ACT.name);
     $("#ses").addEventListener("change", (e) => ACT.es(e.target));
     $("#ssd").addEventListener("change", (e) => ACT.sound(e.target));
