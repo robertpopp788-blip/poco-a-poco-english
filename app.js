@@ -1145,40 +1145,47 @@
       <div class="card"><h2 style="margin-bottom:2px">${esc(p.title)}</h2>
         <p class="small muted" style="margin:0 0 10px">Grammar: <b>${esc(p.g)}</b><br><span class="es">${esc(p.ges)}</span></p>
         <p class="small" style="margin-bottom:4px"><b>Words in this paragraph · Palabras</b></p><div>${chips}</div></div>
-      <div class="tipbox"><b>How it works</b>You'll see each sentence in Spanish. Type it in English. Different wording is fine if the meaning is the same.<br><span class="es">Verás cada oración en español. Escríbela en inglés. Si dices lo mismo con otras palabras, está bien.</span></div>
+      <div class="tipbox"><b>How it works</b>Some sentences are in Spanish (type them in English), some are in English (type them in Spanish). Accents don't matter.<br><span class="es">Unas oraciones están en español (escríbelas en inglés) y otras en inglés (escríbelas en español). Los acentos no importan.</span></div>
       <button class="btn" data-act="go">Start · Empezar →</button></div>`, "block");
   }
   function paraSentence(p, nx, i, scores) {
     const [es, en] = p.s[i], keys = p.s[i].keys;
-    const target = wordsOf(en);
+    // Both directions: mostly Spanish -> English, but every paragraph mixes in English -> Spanish.
+    if (!p.dirs || p.dirs.length !== p.s.length || i === 0) { const flip = Math.random() < 0.5; p.dirs = p.s.map((_, k) => (k % 2 === 1) !== flip); }
+    const toEs = p.dirs[i];
+    const wordsEs = (s) => String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9\s]/g, " ").split(/\s+/).filter(Boolean);
+    const split = toEs ? wordsEs : wordsOf;
+    const model = toEs ? es : en, shown = toEs ? en : es;
+    const target = split(model);
     let score = 0, hits = [], mine = false;
     const pct = Math.round((i / p.s.length) * 100);
     setAct({
       quit: () => { if (confirm("Leave this paragraph? Your progress on it is not saved.")) home(); },
-      hint: () => { $("#hint").innerHTML = keys.length ? `Use: ${keys.map((v) => `<span class="chip">${esc(v.en)}</span>`).join(" ")}` : "Start with the person: I / he / she / we…"; $("#hintbtn").hidden = true; },
+      hint: () => { $("#hint").innerHTML = keys.length ? `Use: ${keys.map((v) => `<span class="chip">${esc(toEs ? v.es.split("/")[0].trim() : v.en)}</span>`).join(" ")}` : toEs ? "Empieza con el verbo o la persona: yo / él / ella…" : "Start with the person: I / he / she / we…"; $("#hintbtn").hidden = true; },
       cont: () => { if (Date.now() - fbAt <= 250) return; scores.push(mine ? 1 : score); i + 1 < p.s.length ? paraSentence(p, nx, i + 1, scores) : paraDone(p, nx, scores); },
       mine: () => { mine = true; const m = $("#mineWrap"); if (m) m.remove(); toast("Got it, good! · ¡Bien!"); }
     });
     show(`<div style="--c:var(--vocab)"><div class="topbar"><button class="x" data-act="quit" aria-label="Close">✕</button>
       <div class="bar"><i style="width:${pct}%"></i></div><span class="chip">✍️ ${i + 1}/${p.s.length}</span></div>
-      <div class="ex-label">${esc(p.title)} · Translate into English · Traduce al inglés</div>
-      <div class="prompt sentence">${esc(es)}</div>
+      <div class="ex-label">${esc(p.title)} · ${toEs ? "Translate into Spanish · Traduce al español" : "Translate into English · Traduce al inglés"}</div>
+      <div class="row spread"><div class="prompt sentence">${esc(shown)}</div>${toEs ? sayBtn(en) : ""}</div>
       <div id="hint" class="small" style="margin:6px 0"></div>
       <p><button class="link small" id="hintbtn" data-act="hint">Need a hint? · Una pista</button></p>
-      ${typedUI("Type it in English…")}<div id="fb"></div></div>`, "block");
+      ${typedUI(toEs ? "Escríbelo en español…" : "Type it in English…")}<div id="fb"></div></div>`, "block");
+    if (toEs) say(en);
     wireType((v) => {
-      const heard = wordsOf(v);
+      const heard = split(v);
       if (!heard.length) return "empty";
       hits = alignWords(target, heard);
       score = hits.filter(Boolean).length / target.length;
       return score >= 0.85 ? "ok" : score >= 0.6 ? "close" : "no";
     }, (ok, r) => {
       const missing = target.filter((w, k) => !hits[k]);
-      const detail = `<b>${esc(en)}</b> ${sayBtn(en)}` +
+      const detail = `<b>${esc(model)}</b> ${toEs ? "" : sayBtn(en)}` +
         (missing.length ? `<br><span class="small">Missing: ${missing.map((w) => `<b>${esc(w)}</b>`).join(", ")}</span>` : "") +
         (r !== "ok" ? `<div id="mineWrap" class="small" style="margin-top:6px"><button class="link small" data-act="mine">My sentence means the same · Mi oración dice lo mismo</button></div>` : "");
       fb(ok, r === "ok" ? "Great translation! ✨" : r === "close" ? "Almost there:" : "Here's a model answer:", detail);
-      if (r === "ok") say(en);
+      if (r === "ok" && !toEs) say(en);
     });
   }
   function paraDone(p, nx, scores) {
@@ -1454,7 +1461,7 @@
         <textarea id="bk" placeholder="Paste a backup here to restore"></textarea>
         <div class="row" style="margin-top:8px"><button class="btn alt small" data-act="copy">Copy backup</button><button class="btn alt small" data-act="load">Load</button></div></div>
       <button class="btn ghost" data-act="reset">Erase everything</button>
-      <p class="small muted center">Version 13</p>`, "settings");
+      <p class="small muted center">Version 14</p>`, "settings");
     $("#sname").addEventListener("change", ACT.name);
     $("#ses").addEventListener("change", (e) => ACT.es(e.target));
     $("#ssd").addEventListener("change", (e) => ACT.sound(e.target));
