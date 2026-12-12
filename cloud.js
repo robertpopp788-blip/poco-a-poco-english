@@ -35,7 +35,42 @@
     }
   }
 
+  /* ---------- push notifications (reminders sent by the server) ---------- */
+  const canPush = () => !!(ON && CFG.vapid && window.navigator && navigator.serviceWorker && window.PushManager && window.Notification);
+  const b64 = (s) => Uint8Array.from(atob((s + "===".slice((s.length + 3) % 4)).replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
+  async function rest(path, o) {
+    const r = await fetch(base + path, Object.assign({}, o, { headers: Object.assign({ apikey: CFG.key, Authorization: "Bearer " + (await token()), "Content-Type": "application/json" }, o.headers) }));
+    if (!r.ok) throw new Error("Couldn't reach the server");
+    return r;
+  }
+  const current = async () => (canPush() ? (await navigator.serviceWorker.ready).pushManager.getSubscription() : null);
+  async function saveSub(s, times) {
+    await rest("/rest/v1/push_subs?on_conflict=endpoint", {
+      method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=minimal" },
+      body: JSON.stringify({ endpoint: s.endpoint, user_id: sess.id, sub: s.toJSON(), times: times.filter(Boolean), tz: Intl.DateTimeFormat().resolvedOptions().timeZone })
+    });
+  }
+  const push = {
+    supported: canPush,
+    async isOn() { return !!(sess && canPush() && Notification.permission === "granted" && (await current())); },
+    async enable(times) {
+      if ((await Notification.requestPermission()) !== "granted") throw new Error("Notifications are blocked for this app. Allow them in your phone settings.");
+      const reg = await navigator.serviceWorker.ready;
+      const s = (await reg.pushManager.getSubscription()) || (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64(CFG.vapid) }));
+      await saveSub(s, times);
+    },
+    async update(times) { if (await push.isOn()) await saveSub(await current(), times); },
+    async disable() {
+      const s = await current();
+      if (!s) return;
+      if (sess) await rest("/rest/v1/push_subs?endpoint=eq." + encodeURIComponent(s.endpoint), { method: "DELETE" });
+      await s.unsubscribe();
+    },
+    async test() { return (await (await rest("/functions/v1/push", { method: "POST", body: "{}" })).json()).sent; }
+  };
+
   window.POCO_CLOUD = {
+    push,
     on: ON,
     user: () => (sess ? { id: sess.id, email: sess.email } : null),
     async signUp(email, password) {

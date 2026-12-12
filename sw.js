@@ -1,5 +1,5 @@
 /* Offline cache. Bump VERSION whenever you change any file. */
-const VERSION = "pocoapoco-v7";
+const VERSION = "pocoapoco-v8";
 const FILES = ["./", "./index.html", "./styles.css", "./words.js", "./words2.js", "./words3.js", "./data.js", "./paras.js", "./presidents.js", "./config.js", "./cloud.js", "./app.js", "./manifest.json", "./icon.svg", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", (e) => {
@@ -26,4 +26,15 @@ self.addEventListener("fetch", (e) => {
       })
       .catch(() => caches.match(e.request).then((r) => r || caches.match("./index.html")))
   );
+});
+
+// Reminders pushed by the server
+self.addEventListener("push", (e) => {
+  let d = {};
+  try { d = e.data.json(); } catch (err) { /* plain ping */ }
+  e.waitUntil(self.registration.showNotification(d.title || "Poco a Poco", { body: d.body || "Time to practice · Hora de practicar", icon: "icon-192.png", tag: "poco-reminder" }));
+});
+self.addEventListener("notificationclick", (e) => {
+  e.notification.close();
+  e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((w) => (w[0] ? w[0].focus() : self.clients.openWindow("./"))));
 });

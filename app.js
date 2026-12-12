@@ -321,8 +321,9 @@
     if (u) {
       setAct({
         back,
-        out: () => {
+        out: async () => {
           if (!confirm("Sign out? This clears the progress on this device. It stays safe in your account.")) return;
+          try { await PC.push.disable(); } catch (e) { /* offline: the server drops dead sign-ups later */ }
           PC.signOut(); CLOUD = null; window.__cloudOn = false; clearTimeout(cloudT);
           try { localStorage.removeItem(KEY); } catch (e) { /* ignore */ }
           S = null; onboarding();
@@ -1395,7 +1396,7 @@
       name: () => { st.name = $("#sname").value.trim(); save(); },
       es: (b) => { st.es = b.checked; save(); },
       sound: (b) => { st.sound = b.checked; save(); },
-      time: (b) => { st.times[+b.dataset.i] = b.value; save(); },
+      time: (b) => { st.times[+b.dataset.i] = b.value; save(); if (window.POCO_CLOUD) window.POCO_CLOUD.push.update(st.times).catch(() => toast("Couldn't update notification times.")); },
       ics: async () => {
         const ics = makeICS(st.times), fname = "poco-a-poco-reminders.ics";
         const dl = window.claude && window.claude.use ? await window.claude.use("downloads").catch(() => null) : null;
@@ -1442,6 +1443,7 @@
           <b>Android:</b> Settings → search “Text-to-speech” → Google engine → Install voice data → English (US), pick a high-quality voice.<br>
           <b>Computer:</b> Microsoft Edge has very natural “Online (Natural)” voices.</p>` : `<p class="small muted">This browser can't read text aloud. Try Chrome, Safari or Edge.</p>`}</div>
       <div class="card"><h3>⏰ Daily reminders</h3>
+        <div id="pushbox"></div>
         <p class="small muted">Short sessions spread through the day work best. Pick up to 3 times and add them to your phone's calendar — each one has an alarm.</p>
         ${times}
         <button class="btn" data-act="ics">📅 Add reminders to my calendar</button>
@@ -1460,6 +1462,7 @@
     $("#ses").addEventListener("change", (e) => ACT.es(e.target));
     $("#ssd").addEventListener("change", (e) => ACT.sound(e.target));
     appEl.querySelectorAll(".tm").forEach((el) => el.addEventListener("change", (e) => ACT.time(e.target)));
+    pushBox();
     if (TTS_OK) {
       fillVoices();
       $("#svoice").addEventListener("change", (e) => { st.voice = e.target.value; save(); say("Hi! Let's practice English together."); });
@@ -1472,6 +1475,29 @@
     const vs = rankedVoices(), cur = voice();
     if (!vs.length) { sel.innerHTML = `<option>Default voice</option>`; return; }
     sel.innerHTML = vs.map((v, i) => `<option value="${esc(v.name)}" ${cur && v.name === cur.name ? "selected" : ""}>${i < 3 && voiceScore(v) > 0 ? "★ " : ""}${esc(v.name.replace(/^Microsoft |^Google /, ""))} (${esc(v.lang)})</option>`).join("");
+  }
+
+  /* ---------- notifications ---------- */
+  async function pushBox() {
+    const PC = window.POCO_CLOUD;
+    if (!PC || !PC.on || !$("#pushbox")) return;
+    let on = false;
+    const supported = PC.push.supported();
+    if (supported && PC.user()) { try { on = await PC.push.isOn(); } catch (e) { /* show as off */ } }
+    const box = $("#pushbox");
+    if (!box || view !== "settings") return;
+    const iphone = /iPhone|iPad/.test(navigator.userAgent);
+    box.innerHTML = !supported
+      ? `<p class="small">🔔 ${iphone ? "For notifications on iPhone, add this app to your Home Screen and open it from the icon. <span class='es'>Agrégala a tu pantalla de inicio.</span>" : "This browser can't receive notifications. Try Chrome."}</p>`
+      : !PC.user()
+        ? `<p class="small">🔔 <button class="link" data-act="acct">Sign in</button> to get notifications from the app.</p>`
+        : on
+          ? `<p class="small">🔔 Notifications are <b>on</b> for this phone, at the times below. <span class="es">Notificaciones activadas.</span></p><div class="row" style="margin-bottom:10px"><button class="btn alt small" data-act="ptest">Send a test</button><button class="btn ghost small" data-act="poff">Turn off</button></div>`
+          : `<button class="btn" style="margin-bottom:10px" data-act="pon">🔔 Turn on notifications · Activar</button>`;
+    const run = async (fn) => { try { await fn(); } catch (e) { toast(esc(e.message || "Something went wrong.")); } pushBox(); };
+    ACT.pon = () => run(async () => { await PC.push.enable(S.settings.times); S.settings.remindersSet = true; save(); });
+    ACT.poff = () => run(() => PC.push.disable());
+    ACT.ptest = () => run(async () => { toast((await PC.push.test()) ? "Test sent 🔔" : "Couldn't send. Turn notifications off and on again."); });
   }
 
   /* ---------- boot ---------- */
