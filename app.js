@@ -623,14 +623,9 @@
   /* Ladder: first sight = multiple choice. After that it's all recall:
      flashcard -> say it out loud -> type it -> fill the sentence -> say it / dictation. */
   function vocabMode(q, s) {
-    if (q.retry) return "mcEsEn";
     if (q.check) return "typeEsEn";
-    if (!s) return (q.dir = q.dir || pick(["typeEsEn", "typeEnEs"]));
-    const box = s.box;
-    if (box <= 1) return "flash";
-    if (box === 2) return SR ? "sayEn" : "flash";
-    if (box === 3) return "typeEsEn";
-    if (box === 4) return clozeOf(q.it) ? "cloze" : "typeEsEn";
+    // Words she is still learning are always translated by typing, in either direction.
+    if (q.retry || !s || s.box <= 4) return (q.dir = q.dir || pick(["typeEsEn", "typeEnEs"]));
     const strong = [];
     if (SR) strong.push("sayEn");
     if (TTS_OK) strong.push("dictate");
@@ -727,7 +722,8 @@
     };
     const label = q.check ? "Quick check: type it from memory" : { mcEnEs: "What does it mean?", mcEsEn: "How do you say it in English?", typeEsEn: "Type it in English", typeEnEs: "Type it in Spanish · Escríbelo en español", cloze: "Fill in the blank", dictate: "Listen and type what you hear" }[mode];
     const idk = () => { const i = $("#ans"); if (i) { i.readOnly = true; i.blur(); } const c = $("#check"); if (c) c.hidden = true; finish(false); };
-    const guessUI = isNew ? `<p class="center"><button class="link small" data-act="idk">I don't know yet · No sé</button></p>` : "";
+    const learning = isNew || q.retry || box <= 4;
+    const guessUI = learning ? `<p class="center"><button class="link small" data-act="idk">I don't know yet · No sé</button></p>` : "";
     const guessNote = isNew ? "New word: take a guess! If you don't know, tap “I don't know”. · Palabra nueva: ¡adivina!" : "";
     setAct({ idk });
     if (mode === "mcEnEs") {
@@ -1074,7 +1070,7 @@
     R = null;
   }
 
-  /* ---------- WORD SORT: "I know it" -> already-known box, "Not yet" -> gets taught ---------- */
+  /* ---------- WORD SORT: translate it right -> already-known box, otherwise it gets taught ---------- */
   const SORT_N = 12;
   const unsorted = () => (S.sorted = S.sorted || {}, C.vocab.filter((it) => !S.items[it.id] && !S.sorted[it.id]));
   function markKnown(it) {
@@ -1092,19 +1088,37 @@
     let i = 0, known = 0, no = 0;
     const card = () => {
       const it = batch[i];
+      const toEs = Math.random() < 0.5; // English shown -> type Spanish, or the other way round
+      const deacc = (x) => String(x).normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+      const answers = toEs ? it.es.split("/").map((x) => x.replace(/\([^)]*\)/g, "").trim()).filter(Boolean).map(deacc) : [it.en];
+      const place = (isKnown) => { if (isKnown) { markKnown(it); known++; } else { markNotYet(it); no++; } save(); i++; next(); };
+      const reveal = () => {
+        stopRec();
+        const i2 = $("#ans"); if (i2) { i2.readOnly = true; i2.blur(); }
+        $("#check").hidden = true; $("#idkrow").hidden = true;
+        $("#res").innerHTML = `<div class="card center" style="margin-top:12px"><p><b>${esc(it.en)}</b> = ${esc(it.es)}</p>
+          <p class="small muted">We'll practice this one. · Vamos a practicarla.</p>
+          <button class="btn" id="cont" data-act="cont">Next · Siguiente</button>
+          ${i2 && i2.value.trim() ? `<p style="margin-bottom:0"><button class="link small" data-act="mine">My answer means the same · Mi respuesta vale</button></p>` : ""}</div>`;
+        if (!toEs) say(it.en);
+      };
       setAct({
-        yes: () => { markKnown(it); known++; save(); i++; next(); },
-        no: () => { markNotYet(it); no++; save(); i++; next(); },
+        cont: () => place(false),
+        mine: () => place(true),
+        idk: () => { $("#ans").value = ""; reveal(); },
         quit: () => { stopRec(); home(); }
       });
       show(`<div style="--c:var(--vocab)"><div class="topbar"><button class="x" data-act="quit" aria-label="Close">✕</button>
         <div class="bar"><i style="width:${Math.round((i / batch.length) * 100)}%"></i></div><span class="chip">🧺 Sort</span></div>
-        <div class="ex-label">Do you already know this word? · ¿Ya sabes esta palabra?</div>
-        <div class="card center"><div class="prompt" style="margin-bottom:6px">${esc(it.en)}</div>
-          <div class="row" style="justify-content:center">${sayBtn(it.en)}</div>
-          <p class="small muted" style="margin-top:8px">Be honest: if you're not sure what it means, tap “Not yet”.<br><span class="es">Sé honesta: si no estás segura, toca “Todavía no”.</span></p></div>
-        <div class="grade" style="margin-top:14px"><button class="g2" data-act="yes">✅<span>I know it · Ya la sé</span></button><button class="g0" data-act="no">🤔<span>Not yet · Todavía no</span></button></div></div>`, "block");
-      say(it.en);
+        <div class="ex-label">${toEs ? "Translate to Spanish · Tradúcela al español" : "Translate to English · Tradúcela al inglés"}</div>
+        <div class="row spread"><div class="prompt">${esc(toEs ? it.en : it.es)}</div>${toEs ? sayBtn(it.en) : ""}</div>
+        ${typedUI(toEs ? "Escribe en español…" : "Type in English…")}
+        <p class="center" id="idkrow"><button class="link small" data-act="idk">I don't know yet · No sé</button></p>
+        <div id="res"></div></div>`, "block");
+      wireType((v) => checkTyped(toEs ? deacc(v) : v, answers, !toEs && !/^to /.test(it.en)), (ok) => {
+        if (ok) { beep(true); toast(`✅ ${esc(it.en)} = ${esc(it.es)}`); place(true); } else reveal();
+      });
+      if (toEs) say(it.en);
     };
     const next = () => {
       if (i < batch.length) return card();
@@ -1222,7 +1236,7 @@
     const left = unsorted().length, total = C.vocab.length;
     const nx = PARAS.length ? nextPara() : null;
     const sortCard = left ? `<div class="card" style="margin-top:12px"><div class="row spread"><b>🧺 Sort your ${total} words · Ordena tus palabras</b><span class="chip">${total - left}/${total}</span></div>
-      <p class="small muted" style="margin:6px 0 10px">Tap “I know it” for the words you already know. They go to your “already know” box. The rest get taught step by step.</p>
+      <p class="small muted" style="margin:6px 0 10px">Translate each word. The ones you get right go to your “already know” box. The rest get taught step by step.</p>
       <button class="btn alt small" data-act="sort">Sort ${Math.min(SORT_N, left)} words · ~1 min</button></div>` : "";
     const paraCard = nx ? `<div class="card" style="margin-top:12px"><b>✍️ Translate a paragraph · Traduce un párrafo</b>
       <p class="small muted" style="margin:6px 0 10px">Next: <b>${esc(nx.p.title)}</b> · ${esc(nx.p.g)}. Uses words you know and are learning.</p>
