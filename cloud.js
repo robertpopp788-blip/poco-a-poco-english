@@ -69,8 +69,36 @@
     async test() { return (await (await rest("/functions/v1/push", { method: "POST", body: "{}" })).json()).sent; }
   };
 
+  const QKEY = "pocoapoco.protestq";
+  async function flushProtests() {
+    if (!ON || !sess) return;
+    let q = [];
+    try { q = JSON.parse(localStorage.getItem(QKEY) || "[]"); } catch (e) { q = []; }
+    if (!q.length) return;
+    try {
+      await rest("/rest/v1/protests", { method: "POST", headers: { Prefer: "return=minimal" }, body: JSON.stringify(q.map((x) => Object.assign({ user_id: sess.id }, x))) });
+      localStorage.setItem(QKEY, "[]");
+    } catch (e) { /* try again next time */ }
+  }
+  const protests = {
+    log(row) {
+      if (!ON) return;
+      let q = [];
+      try { q = JSON.parse(localStorage.getItem(QKEY) || "[]"); } catch (e) { q = []; }
+      q.push(row); localStorage.setItem(QKEY, JSON.stringify(q.slice(-200)));
+      flushProtests();
+    },
+    flush: flushProtests,
+    async reviewedSince(id) {
+      if (!ON || !sess) return [];
+      const r = await rest("/rest/v1/protests?select=id,answer,expected,verdict&reviewed=is.true&id=gt." + (id || 0) + "&order=id", { method: "GET" });
+      return r.json();
+    }
+  };
+
   window.POCO_CLOUD = {
     push,
+    protests,
     on: ON,
     user: () => (sess ? { id: sess.id, email: sess.email } : null),
     async signUp(email, password) {

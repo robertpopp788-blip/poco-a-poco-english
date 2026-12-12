@@ -258,7 +258,11 @@
     (S.protests = S.protests || []).push({ id: it.id, a: input, d: today(), ok: 1 });
     save();
   }
-  const extraAns = (it, k) => (S.extra && S.extra[it.id] && S.extra[it.id][k]) || [];
+  const FIX = window.POCO_FIXES || { words: {}, sentences: {}, synonyms: [] };
+  (FIX.synonyms || []).forEach((g) => SYN.push(g.map((x) => normT(x))));
+  const extraAns = (it, k) => ((S.extra && S.extra[it.id] && S.extra[it.id][k]) || []).concat((FIX.words[it.id] && FIX.words[it.id][k]) || []);
+  // Every protest (accepted or not) goes to the server for the daily review.
+  const logProtest = (row) => { try { if (window.POCO_CLOUD) window.POCO_CLOUD.protests.log(row); } catch (e) { /* ignore */ } };
   const protestBtn = `<div id="protestWrap" class="small" style="margin-top:8px"><button class="link small" data-act="protest">🙋 My answer should count · Mi respuesta es correcta</button></div>`;
   // For a whole sentence: lenient re-score (synonyms, typos, gender/plural, ignores small words like "the"/"el").
   const SMALL = new Set(["a", "an", "the", "to", "el", "la", "los", "las", "un", "una", "unos", "unas", "lo", "yo", "tu", "de", "que"]);
@@ -623,11 +627,23 @@
       <div class="tiles">${tiles}</div>
       ${cta}
       ${boostCards()}
+      ${reviewNote()}
       ${window.__cloudOn ? `<p class="small muted center" style="margin-top:12px">☁️ Progress is saved to your account</p>`
         : window.POCO_CLOUD && window.POCO_CLOUD.on ? `<div class="card small center" style="margin-top:12px">☁️ Save your progress so it follows you to any phone. <button class="link" data-act="acct">Sign in or create an account</button></div>` : ""}
       <p class="small muted center" style="margin-top:16px">Level · Nivel: <b>${lvlName("vocab")}</b> vocabulary · <b>${lvlName("grammar")}</b> grammar</p>
       ${noRemindersHint()}`, "home");
   }
+  // Results of the daily protest review, shown once.
+  let REVIEWS = [];
+  function reviewNote() {
+    if (!REVIEWS.length) return "";
+    const yes = REVIEWS.filter((r) => /^approved/.test(r.verdict || ""));
+    const rows = REVIEWS.slice(0, 5).map((r) => `<li>${/^approved/.test(r.verdict || "") ? "✅" : "❌"} “${esc(r.answer)}” <span class="muted">(${esc(r.expected)})</span>${(r.verdict || "").split(":").slice(1).join(":").trim() ? `<br><span class="small muted">${esc((r.verdict || "").split(":").slice(1).join(":").trim())}</span>` : ""}</li>`).join("");
+    return `<div class="card small" style="margin-top:12px"><b>📬 Your protests were reviewed · Revisamos tus reclamos</b>
+      <p style="margin:4px 0">${yes.length} of ${REVIEWS.length} approved. Approved answers now count as correct.</p><ul style="margin:6px 0 8px;padding-left:18px">${rows}</ul>
+      <button class="link small" data-act="revok">OK, got it</button></div>`;
+  }
+  BASE.revok = () => { S.revSeen = Math.max(S.revSeen || 0, ...REVIEWS.map((r) => r.id)); REVIEWS = []; save(); home(); };
   function noRemindersHint() {
     if (S.settings.remindersSet) return "";
     return `<div class="card small center" style="margin-top:12px">⏰ Want a nudge? <button class="link" data-act="goset">Set daily reminders</button></div>`;
@@ -809,6 +825,7 @@
     // Protest: re-check by rules. If she's right, undo the miss and count it as correct.
     const protest = () => {
       const r = protestWord(it, typed, typedEs), w = $("#protestWrap");
+      logProtest({ kind: "word", item: it.id, to_es: typedEs, prompt: typedEs ? it.en : it.es, expected: typedEs ? it.es : it.en, answer: typed, auto_ok: r.ok });
       if (!r.ok) { if (w) w.innerHTML = `<span class="muted">${esc(r.why)}</span>`; return; }
       if (snap) {
         if (snap.item) S.items[it.id] = snap.item; else delete S.items[it.id];
@@ -1208,6 +1225,7 @@
         cont: () => place(false),
         protest: () => {
           const v = $("#ans").value, r = protestWord(it, v, toEs), w = $("#protestWrap");
+          logProtest({ kind: "word", item: it.id, to_es: toEs, prompt: toEs ? it.en : it.es, expected: toEs ? it.es : it.en, answer: v, auto_ok: r.ok });
           if (!r.ok) { if (w) w.innerHTML = `<span class="muted">${esc(r.why)}</span>`; return; }
           remember(it, v, toEs); beep(true); toast(esc(r.why)); place(true);
         },
@@ -1298,6 +1316,7 @@
       cont: () => { if (Date.now() - fbAt <= 250) return; scores.push(mine ? 1 : score); i + 1 < p.s.length ? paraSentence(p, nx, i + 1, scores) : paraDone(p, nx, scores); },
       protest: () => {
         const r = protestSentence(model, $("#ans").value, toEs), w = $("#protestWrap");
+        logProtest({ kind: "sentence", item: p.id + "-" + i, to_es: toEs, prompt: shown, expected: model, answer: $("#ans").value, auto_ok: r.ok });
         if (!r.ok) { if (w) w.innerHTML = `<span class="muted">${r.why}</span>`; return; }
         mine = true; beep(true);
         (S.protests = S.protests || []).push({ id: p.id + "-" + i, a: $("#ans").value, d: today(), ok: 1 }); save();
@@ -1316,6 +1335,7 @@
     wireType((v) => {
       const heard = split(v);
       if (!heard.length) return "empty";
+      if ((FIX.sentences[p.id + "-" + i] || []).some((x) => split(x).join(" ") === heard.join(" "))) { hits = target.map(() => true); score = 1; return "ok"; }
       hits = alignWords(target, heard);
       score = hits.filter(Boolean).length / target.length;
       return score >= 0.85 ? "ok" : score >= 0.6 ? "close" : "no";
@@ -1601,7 +1621,7 @@
         <textarea id="bk" placeholder="Paste a backup here to restore"></textarea>
         <div class="row" style="margin-top:8px"><button class="btn alt small" data-act="copy">Copy backup</button><button class="btn alt small" data-act="load">Load</button></div></div>
       <button class="btn ghost" data-act="reset">Erase everything</button>
-      <p class="small muted center">Version 15</p>`, "settings");
+      <p class="small muted center">Version 16</p>`, "settings");
     $("#sname").addEventListener("change", ACT.name);
     $("#ses").addEventListener("change", (e) => ACT.es(e.target));
     $("#ssd").addEventListener("change", (e) => ACT.sound(e.target));
@@ -1689,8 +1709,13 @@
       if (view === "home") home();
     } catch (e) { /* no cloud: local storage only */ }
   }
-  cloudInit().then(() => {
+  cloudInit().then(async () => {
     fixTimes();
+    const PCr = window.POCO_CLOUD;
+    if (S && PCr && PCr.on && PCr.user()) {
+      PCr.protests.flush();
+      try { REVIEWS = await PCr.protests.reviewedSince(S.revSeen || 0); if (REVIEWS.length && view === "home") home(); } catch (e) { /* offline */ }
+    }
     const PC = window.POCO_CLOUD;
     if (S && PC && PC.on) PC.push.update(S.settings.times).catch(() => {}); // keep the server's times current
   });
