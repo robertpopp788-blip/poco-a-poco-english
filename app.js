@@ -623,7 +623,7 @@
   /* Ladder: first sight = multiple choice. After that it's all recall:
      flashcard -> say it out loud -> type it -> fill the sentence -> say it / dictation. */
   function vocabMode(q, s) {
-    if (q.check) return "typeEsEn";
+    if (q.check || q.noMic) return "typeEsEn";
     // Words she is still learning are always translated by typing, in either direction.
     if (q.retry || !s || s.box <= 4) return (q.dir = q.dir || pick(["typeEsEn", "typeEnEs"]));
     const strong = [];
@@ -661,38 +661,13 @@
     return t.length > 0 && hit.every(Boolean);
   }
 
-  /* Flashcard: see Spanish, recall English in your head, reveal, grade yourself. */
-  function vocabFlash(q) {
-    const it = q.it;
-    setAct({
-      reveal: () => {
-        $("#reveal").innerHTML = `<div class="prompt" style="color:var(--c);margin:8px 0 2px">${esc(it.en)}</div>
-          <p class="muted" style="margin:4px 0 8px">“${esc(it.ex)}”</p>
-          <div class="row" style="justify-content:center;margin-bottom:12px">${sayBtn(it.en)}${sayBtn(it.ex, false, "Listen to the sentence")}</div>
-          <p class="small muted" style="margin-bottom:6px">Did you know it? · ¿Lo sabías?</p>
-          <div class="grade"><button class="g0" data-act="grade" data-g="0">❌<span>No</span></button><button class="g1" data-act="grade" data-g="1">😅<span>Almost · Casi</span></button><button class="g2" data-act="grade" data-g="2">✅<span>Yes! · ¡Sí!</span></button></div>`;
-        say(it.en);
-      },
-      grade: (b) => {
-        const g = b.dataset.g;
-        resolve(q, g !== "0", g === "1");
-        beep(g !== "0");
-        nextEx();
-      }
-    });
-    show(shell(`<div class="ex-label">Do you remember? · ¿Te acuerdas?</div>
-      <div class="card center"><div class="prompt" style="margin-bottom:4px">${esc(it.es)}</div>
-        <p class="small muted">Say the English word in your head (or out loud!), then check.</p>
-        <div id="reveal"><button class="btn" data-act="reveal">Show answer · Ver respuesta</button></div></div>`), "block");
-  }
-
   /* Say it: see Spanish, say the English word out loud. */
   function vocabSay(q) {
     const it = q.it;
     let tries = 0;
     const detail = `<b>${esc(it.en)}</b> = ${esc(it.es)}<br><span class="muted">“${esc(it.ex)}”</span> ${sayBtn(it.en)}`;
     const finish = (ok, note) => { offMic(); resolve(q, ok); fb(ok, ok ? (note || pick(PRAISE)) : "The word is:", detail); say(it.en); };
-    setAct({ giveup: () => finish(false), nomic: () => { offMic(); vocabFlash(q); } });
+    setAct({ giveup: () => finish(false), nomic: () => { offMic(); q.noMic = true; exVocab(q); } });
     show(shell(`<div class="ex-label">Say it in English · Dilo en inglés</div>
       <div class="prompt">${esc(it.es)}</div>
       <p class="small muted">Starts with “${esc(it.en[0])}”</p>
@@ -708,7 +683,6 @@
   function exVocab(q) {
     const it = q.it, s = S.items[it.id], box = s ? s.box : 0;
     const mode = vocabMode(q, s);
-    if (mode === "flash") return vocabFlash(q);
     if (mode === "sayEn") return vocabSay(q);
     const praise = () => pick(PRAISE);
     const detail = `<b>${esc(it.en)}</b> = ${esc(it.es)}<br><span class="muted">“${esc(it.ex)}”</span> ${sayBtn(it.en)}`;
@@ -1099,12 +1073,11 @@
         $("#res").innerHTML = `<div class="card center" style="margin-top:12px"><p><b>${esc(it.en)}</b> = ${esc(it.es)}</p>
           <p class="small muted">We'll practice this one. · Vamos a practicarla.</p>
           <button class="btn" id="cont" data-act="cont">Next · Siguiente</button>
-          ${i2 && i2.value.trim() ? `<p style="margin-bottom:0"><button class="link small" data-act="mine">My answer means the same · Mi respuesta vale</button></p>` : ""}</div>`;
+          </div>`;
         if (!toEs) say(it.en);
       };
       setAct({
         cont: () => place(false),
-        mine: () => place(true),
         idk: () => { $("#ans").value = ""; reveal(); },
         quit: () => { stopRec(); home(); }
       });
