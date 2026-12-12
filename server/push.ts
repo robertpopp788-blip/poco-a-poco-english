@@ -40,17 +40,6 @@ async function send(row: Row, title: string, body: string) {
   }
 }
 
-// True when all four of today's mini-sessions are done, so we don't nag.
-async function finishedToday(userId: string, date: string) {
-  const { data } = await db.from("progress").select("json").eq("user_id", userId).maybeSingle();
-  try {
-    const day = JSON.parse(data!.json).days[date] || {};
-    return ["vocab", "grammar", "reading", "speaking"].every((k) => day[k]);
-  } catch {
-    return false;
-  }
-}
-
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
 
@@ -71,8 +60,7 @@ Deno.serve(async (req) => {
       const stamp = `${now.date} ${due}`;
       if (row.last_sent === stamp) continue;
       await db.from("push_subs").update({ last_sent: stamp }).eq("endpoint", row.endpoint);
-      if (await finishedToday(row.user_id, now.date)) continue;
-      if (await send(row, "Poco a Poco 🌱", "2 minutes of English? · ¿2 minutos de inglés?")) sent++;
+      if (await send(row, "Poco a Poco 🌱", "Log in and do one exercise · Entra y haz un ejercicio")) sent++;
     }
     return reply({ checked: data!.length, sent });
   }

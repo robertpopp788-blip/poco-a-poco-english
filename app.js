@@ -32,6 +32,12 @@
   const addDays = (k, n) => { const [y, m, d] = k.split("-").map(Number); return dkey(new Date(y, m - 1, d + n)); };
   const PRAISE = ["Nice!", "Correct!", "You got it!", "Great!", "Perfect!", "Exactly!", "Muy bien!"];
 
+  // Reminders go out every N hours, only during awake hours (9:00-21:00 unless changed).
+  const hoursEvery = (n, from, to) => { const a = []; for (let h = from || 9; h <= (to || 21); h += n) a.push(pad(h) + ":00"); return a; };
+  function fixTimes() { // older saves had three fixed times
+    if (S && S.settings && !S.settings.every) { S.settings.every = 3; S.settings.times = hoursEvery(3); save(); }
+  }
+
   /* ---------- state ---------- */
   let S = null;
   function loadState() {
@@ -51,7 +57,7 @@
   function newState(name, lvl) {
     const s = {
       v: 1, started: today(), level: lvl,
-      settings: { name: name || "", es: true, sound: true, times: ["09:00", "13:00", "19:00"] },
+      settings: { name: name || "", es: true, sound: true, every: 3, times: hoursEvery(3) },
       skills: {}, items: {}, days: {}, sorted: {}, para: {}
     };
     SKILLS.forEach((k) => (s.skills[k] = { ptr: firstIdx(k, lvl), load: START_LOAD[k], good: 0, hist: [] }));
@@ -1391,12 +1397,13 @@
     return L.join("\r\n");
   }
   function settings() {
+    fixTimes();
     const st = S.settings;
     setAct({
       name: () => { st.name = $("#sname").value.trim(); save(); },
       es: (b) => { st.es = b.checked; save(); },
       sound: (b) => { st.sound = b.checked; save(); },
-      time: (b) => { st.times[+b.dataset.i] = b.value; save(); if (window.POCO_CLOUD) window.POCO_CLOUD.push.update(st.times).catch(() => toast("Couldn't update notification times.")); },
+      every: (b) => { st[b.dataset.k || "every"] = +b.value; st.times = hoursEvery(st.every, st.from, st.to); save(); if (window.POCO_CLOUD) window.POCO_CLOUD.push.update(st.times).catch(() => toast("Couldn't update notification times.")); },
       ics: async () => {
         const ics = makeICS(st.times), fname = "poco-a-poco-reminders.ics";
         const dl = window.claude && window.claude.use ? await window.claude.use("downloads").catch(() => null) : null;
@@ -1428,7 +1435,9 @@
       },
       reset: () => { if (confirm("Erase ALL progress and start over?")) { try { localStorage.removeItem(KEY); } catch (e) { /* ignore */ } S = null; onboarding(); } }
     });
-    const times = st.times.map((t, i) => `<div class="row" style="margin-bottom:8px"><span class="grow">${["Morning · Mañana", "Midday · Mediodía", "Evening · Noche"][i] || "Reminder"}</span><input type="time" value="${t}" data-i="${i}" class="tm" style="width:130px"></div>`).join("");
+    const times = `<label class="f" for="severy" style="margin-top:4px">Remind me · Recordarme</label><select id="severy">${[2, 3, 4].map((n) => `<option value="${n}" ${st.every === n ? "selected" : ""}>Every ${n} hours · Cada ${n} horas</option>`).join("")}</select>
+      <div class="row">${[["from", "Awake from · Desde", [5, 6, 7, 8, 9, 10, 11, 12], 9], ["to", "Until · Hasta", [18, 19, 20, 21, 22, 23], 21]].map(([k, label, hs, d]) => `<div class="grow"><label class="f" for="s${k}">${label}</label><select id="s${k}" data-k="${k}">${hs.map((h) => `<option value="${h}" ${(st[k] || d) === h ? "selected" : ""}>${pad(h)}:00</option>`).join("")}</select></div>`).join("")}</div>
+      <p class="small muted">Reminders at ${st.times.join(", ")}. Nothing while you sleep.</p>`;
     show(`<h1>Settings</h1><div class="es" style="margin-bottom:12px">Ajustes</div>
       <div class="card"><label class="f" for="sname" style="margin-top:0">Name</label><input id="sname" type="text" value="${esc(st.name)}" placeholder="Your name">
         <div class="switch" style="margin-top:8px"><span>Spanish help <span class="es">· Ayuda en español</span></span><input type="checkbox" id="ses" ${st.es ? "checked" : ""}></div>
@@ -1444,7 +1453,7 @@
           <b>Computer:</b> Microsoft Edge has very natural “Online (Natural)” voices.</p>` : `<p class="small muted">This browser can't read text aloud. Try Chrome, Safari or Edge.</p>`}</div>
       <div class="card"><h3>⏰ Daily reminders</h3>
         <div id="pushbox"></div>
-        <p class="small muted">Short sessions spread through the day work best. Pick up to 3 times and add them to your phone's calendar — each one has an alarm.</p>
+        <p class="small muted">Short sessions spread through the day work best. Choose how often. You can also add the times to your phone's calendar, each with an alarm.</p>
         ${times}
         <button class="btn" data-act="ics">📅 Add reminders to my calendar</button>
         <p class="small muted" style="margin-top:8px">${/^https?:/.test(location.href) ? "" : "(Tip: once the site is online, the reminders will also include the link.) "}On iPhone: open the downloaded file → Add All. On Android: open it with Google Calendar.</p></div>
@@ -1461,7 +1470,7 @@
     $("#sname").addEventListener("change", ACT.name);
     $("#ses").addEventListener("change", (e) => ACT.es(e.target));
     $("#ssd").addEventListener("change", (e) => ACT.sound(e.target));
-    appEl.querySelectorAll(".tm").forEach((el) => el.addEventListener("change", (e) => ACT.time(e.target)));
+    ["#severy", "#sfrom", "#sto"].forEach((id) => $(id).addEventListener("change", (e) => { ACT.every(e.target); settings(); }));
     pushBox();
     if (TTS_OK) {
       fillVoices();
@@ -1545,7 +1554,11 @@
       if (view === "home") home();
     } catch (e) { /* no cloud: local storage only */ }
   }
-  cloudInit();
+  cloudInit().then(() => {
+    fixTimes();
+    const PC = window.POCO_CLOUD;
+    if (S && PC && PC.on) PC.push.update(S.settings.times).catch(() => {}); // keep the server's times current
+  });
   if (TTS_OK) { speechSynthesis.getVoices(); speechSynthesis.onvoiceschanged = () => fillVoices(); }
   if ("serviceWorker" in navigator && /^https?:/.test(location.protocol)) navigator.serviceWorker.register("sw.js").catch(() => {});
   window.__poco = { get S() { return S; }, get R() { return R; }, C }; // handy for debugging
