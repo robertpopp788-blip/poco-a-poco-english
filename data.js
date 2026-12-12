@@ -2,7 +2,7 @@
    Everything she practices lives here. To add more, just append to the lists
    below (keep the same shape). Item order = the order they get introduced. */
 (function () {
-  const LEVELS = { 1: "A1 · Beginner", 2: "A2 · Elementary", 3: "B1 · Intermediate" };
+  const LEVELS = { 1: "A1 · Beginner", 2: "A2 · Elementary", 3: "B1 · Intermediate", 4: "B2 · Upper intermediate" };
 
   /* ---------- VOCABULARY: [english, spanish, example sentence] ---------- */
   const V = {
@@ -544,6 +544,10 @@
     }
     talk.forEach((t) => out.speaking.push({ id: `t${lvl}-${ti++}`, lvl, kind: "talk", text: t[0], min: t[1], tip: t[2] || "" }));
   });
+
+  // B2 words (words2.js) come last, so they start on their own once A1-B1 are used up.
+  (window.B2_VOCAB || []).filter((v) => { const k = v[0].toLowerCase(); if (seenEn.has(k)) return false; seenEn.add(k); return true; })
+    .forEach((v, i) => out.vocab.push({ id: `v4-${i}`, lvl: 4, en: v[0], es: v[1], ex: v[2] }));
 
   window.CONTENT = out;
 })();

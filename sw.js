@@ -1,6 +1,6 @@
 /* Offline cache. Bump VERSION whenever you change any file. */
-const VERSION = "pocoapoco-v5";
-const FILES = ["./", "./index.html", "./styles.css", "./words.js", "./data.js", "./paras.js", "./presidents.js", "./config.js", "./cloud.js", "./app.js", "./manifest.json", "./icon.svg", "./icon-192.png", "./icon-512.png"];
+const VERSION = "pocoapoco-v6";
+const FILES = ["./", "./index.html", "./styles.css", "./words.js", "./words2.js", "./data.js", "./paras.js", "./presidents.js", "./config.js", "./cloud.js", "./app.js", "./manifest.json", "./icon.svg", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(VERSION).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));
