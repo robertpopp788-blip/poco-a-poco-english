@@ -1543,12 +1543,12 @@
         presRecord(hit, clean, !(st && st.due <= today()) && clean);
         document.querySelectorAll(".pb-cell.hint").forEach((c) => c.classList.remove("hint"));
         btn.classList.add(clean ? "ok" : "help");
-        btn.querySelector("small").textContent = lastName(hit.name);
-        btn.insertAdjacentHTML("beforeend", `<small class="yrs">${esc(hit.yrs)}</small>`);
+        btn.classList.add("face"); // the number is replaced by his face, name and term
+        btn.innerHTML = `<img src="${presPic(hit)}" alt=""><span class="cap"><small>${esc(lastName(hit.name))}</small><small class="yrs">${esc(hit.yrs)}</small></span>`;
         last = hit;
         i++; tries = 0;
         if (hard) { // quick flash, then back to a blank box
-          setTimeout(() => { btn.classList.remove("ok", "help"); btn.innerHTML = `<b>${n}</b><small></small>`; }, 900);
+          setTimeout(() => { btn.classList.remove("ok", "help", "face"); btn.innerHTML = `<b>${n}</b><small></small>`; }, 900);
         }
         if (i >= pool.length) { if (!hard) return done(); lock = true; return setTimeout(done, 900); }
         refresh();
@@ -1721,7 +1721,7 @@
         <textarea id="bk" placeholder="Paste a backup here to restore"></textarea>
         <div class="row" style="margin-top:8px"><button class="btn alt small" data-act="copy">Copy backup</button><button class="btn alt small" data-act="load">Load</button></div></div>
       <button class="btn ghost" data-act="reset">Erase everything</button>
-      <p class="small muted center">Version 19</p>`, "settings");
+      <p class="small muted center">Version 20</p>`, "settings");
     $("#sname").addEventListener("change", ACT.name);
     $("#ses").addEventListener("change", (e) => ACT.es(e.target));
     $("#ssd").addEventListener("change", (e) => ACT.sound(e.target));
