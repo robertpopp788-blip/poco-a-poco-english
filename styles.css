@@ -230,3 +230,5 @@ table.st td, table.st th { padding: 6px 4px; text-align: left; border-bottom: 1p
 .pb-whorow .pb-skip { margin: 0; flex: none; }
 .input.shake { animation: shake .3s; border-color: var(--bad); }
 .pb-head .input { margin-top: 0; padding: 10px 12px; font-size: 1.1rem; }
+.pb-cell.face .cap { padding: 22px 3px 4px; }
+.pb-cell.face .cap small { font-size: .74rem; line-height: 1.12; text-align: center; }

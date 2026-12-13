@@ -1566,7 +1566,7 @@
         document.querySelectorAll(".pb-cell.hint").forEach((c) => c.classList.remove("hint"));
         btn.classList.add(clean ? "ok" : "help");
         btn.classList.add("face"); // the number is replaced by his face, name and term
-        btn.innerHTML = `<img src="${presPic(hit)}" alt=""><span class="cap"><small>${esc(lastName(hit.name))}</small><small class="yrs">${esc(hit.yrs)}</small></span>`;
+        btn.innerHTML = `<img src="${presPic(hit)}" alt=""><span class="cap"><small>${esc(hit.name)}</small><small class="yrs">${esc(hit.yrs)}</small></span>`;
         last = hit;
         i++; tries = i < pool.length ? triesBy[cur().id] || 0 : 0;
         if (hard) { // quick flash, then back to a blank box
@@ -1631,7 +1631,7 @@
     const place = (p, ok) => {
       const c = cell(p.n);
       c.classList.remove("hint"); c.classList.add("face", ok ? "ok" : "help");
-      c.innerHTML = `<img src="${presPic(p)}" alt=""><span class="cap"><small>${esc(lastName(p.name))}</small><small class="yrs">${esc(p.yrs)}</small></span>`;
+      c.innerHTML = `<img src="${presPic(p)}" alt=""><span class="cap"><small>${esc(p.name)}</small><small class="yrs">${esc(p.yrs)}</small></span>`;
       if (ok) clean++; else missed.push(p);
       const st = PS().items[p.id];
       presRecord(p, ok, !(st && st.due <= today()) && ok);
@@ -1809,7 +1809,7 @@
         <textarea id="bk" placeholder="Paste a backup here to restore"></textarea>
         <div class="row" style="margin-top:8px"><button class="btn alt small" data-act="copy">Copy backup</button><button class="btn alt small" data-act="load">Load</button></div></div>
       <button class="btn ghost" data-act="reset">Erase everything</button>
-      <p class="small muted center">Version 24</p>`, "settings");
+      <p class="small muted center">Version 25</p>`, "settings");
     $("#sname").addEventListener("change", ACT.name);
     $("#ses").addEventListener("change", (e) => ACT.es(e.target));
     $("#ssd").addEventListener("change", (e) => ACT.sound(e.target));

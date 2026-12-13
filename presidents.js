@@ -8,7 +8,7 @@ window.PRESIDENTS = [
   ["James Monroe", "1817–1825", "Democratic-Republican", "His doctrine warned Europe to stay out of the Americas.", ""],
   ["John Quincy Adams", "1825–1829", "Democratic-Republican", "His father was also president.", "JQA|John Q Adams|John Q. Adams"],
   ["Andrew Jackson", "1829–1837", "Democratic", "A war hero from Tennessee who won the Battle of New Orleans. He fought the national bank and started the Trail of Tears removal policy.", ""],
-  ["Martin Van Buren", "1837–1841", "Democratic", "He was president during the Panic of 1837, a big economic crisis.", ""],
+  ["Martin Van Buren", "1837–1841", "Democratic", "He was president during the Panic of 1837, a big economic crisis.", "Van Buren|Martin Van Buren|Vanburen|Martin Vanburen"],
   ["William Henry Harrison", "1841", "Whig", "He died only 31 days after taking office, the shortest presidency ever.", "William Harrison"],
   ["John Tyler", "1841–1845", "Whig", "The first vice president to become president after a president died.", ""],
   ["James K. Polk", "1845–1849", "Democratic", "He won the war with Mexico and expanded the country to the Pacific.", "James Polk"],
