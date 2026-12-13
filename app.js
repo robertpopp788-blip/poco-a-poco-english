@@ -1519,7 +1519,7 @@
       const again = twice && pool.some((x) => x.name === p.name && filled[x.n]);
       return `${esc(p.name)}${twice ? `<div class="small muted">${again ? "(his other term)" : "(he served twice: either term)"}</div>` : ""}`;
     };
-    const head = () => (last && !hard ? `<div class="pb-last" data-act="cell" data-n="${last.n}"><img src="${presPic(last)}" alt=""><div style="text-align:left"><b>${last.n}. ${esc(last.name)}</b><br><span class="muted">${esc(last.yrs)}</span></div></div>` : "") + `<div class="small muted">${i}/${pool.length} placed · ✅ ${firstTry} first try</div>
+    const head = () => `<div class="small muted">${i}/${pool.length} placed · ✅ ${firstTry} first try</div>
       <div class="ex-label" style="margin-top:4px">Tap the number for · Toca el número de</div><div class="who" id="pbWho">${askText()}</div>
       <div class="small muted" id="pbMsg">&nbsp;</div>`;
     show(`<div style="--c:var(--grammar)"><div class="topbar"><button class="x" data-act="quit" aria-label="Close">✕</button>
@@ -1552,7 +1552,7 @@
         }
         if (i >= pool.length) { if (!hard) return done(); lock = true; return setTimeout(done, 900); }
         refresh();
-        if (hard) msg(`✅ ${n}. ${esc(hit.name)} · ${esc(hit.yrs)}`);
+        if (hard) msg("✅ Right!");
         return;
       }
       tries++; wrongTaps++;
@@ -1721,7 +1721,7 @@
         <textarea id="bk" placeholder="Paste a backup here to restore"></textarea>
         <div class="row" style="margin-top:8px"><button class="btn alt small" data-act="copy">Copy backup</button><button class="btn alt small" data-act="load">Load</button></div></div>
       <button class="btn ghost" data-act="reset">Erase everything</button>
-      <p class="small muted center">Version 20</p>`, "settings");
+      <p class="small muted center">Version 21</p>`, "settings");
     $("#sname").addEventListener("change", ACT.name);
     $("#ses").addEventListener("change", (e) => ACT.es(e.target));
     $("#ssd").addEventListener("change", (e) => ACT.sound(e.target));
