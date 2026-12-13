@@ -619,6 +619,7 @@
       pball: () => presBoard(1, PRES.length, !!PS().hard),
       pbr: (b) => presBoard(+b.dataset.a, +b.dataset.b, !!PS().hard),
       ptall: () => presTypeAll(!!PS().hard),
+      ptrand: () => presTypeAll(!!PS().hard, true),
       pbmode: (b) => { PS().hard = b.dataset.h === "1"; save(); home(); }
     });
     show(`
@@ -1601,14 +1602,14 @@
     setAct({ quit, cell: tap, skip });
   }
   /* Type them all: the board is blank, you type the presidents in order (1st, 2nd, 3rd...). A right name fills its box with his face. */
-  function presTypeAll(hard) { // hard: a right name flashes his face, then the box goes blank again
+  function presTypeAll(hard, random) { // hard: a right name flashes his face, then the box goes blank again. random: numbers come in random order
     stopRec();
-    const pool = PRES.slice(), cellsHtml = pool.map((p) => `<div class="pb-cell" data-n="${p.n}"><b>${p.n}</b><small></small></div>`).join("");
+    const pool = random ? shuffle(PRES.slice()) : PRES.slice(), cellsHtml = PRES.map((p) => `<div class="pb-cell" data-n="${p.n}"><b>${p.n}</b><small></small></div>`).join("");
     let i = 0, tries = 0, clean = 0, lock = false;
     const missed = [], t0 = Date.now();
     const quit = () => { if (confirm("Leave? Your progress on this list won't be saved.")) home(); };
     show(`<div style="--c:var(--grammar)"><div class="pb-head" id="pbHead"><div class="pb-headin"><div class="topbar"><button class="x" data-act="quit" aria-label="Close">✕</button>
-      <div class="bar"><i id="pbBar" style="width:0%"></i></div><span class="chip">${hard ? "🔥 Hard" : "⌨️ In order"}</span></div>
+      <div class="bar"><i id="pbBar" style="width:0%"></i></div><span class="chip">${hard ? "🔥 Hard" : random ? "🎲 Random" : "⌨️ In order"}</span></div>
       <div class="row spread small"><span class="ex-label" style="margin:0" id="ptLabel"></span><span class="muted" style="white-space:nowrap" id="ptCount"></span></div>
       <div class="pb-whorow"><input class="input" id="ptIn" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false" placeholder="Type his name…" style="flex:1;min-width:0"><button class="pb-skip" data-act="reveal">Show me</button></div>
       <div class="small muted" id="pbMsg">Last name is fine. Press Enter if it doesn't fill in by itself.</div></div></div><div id="pbSpace"></div>
@@ -1626,7 +1627,8 @@
       $("#pbBar").style.width = Math.round((i / pool.length) * 100) + "%";
       document.querySelectorAll(".pb-cell.hint").forEach((c) => c.classList.remove("hint"));
       const c = cell(p.n); c.classList.add("hint");
-      if (i > 0) c.scrollIntoView({ block: "nearest", behavior: "smooth" });
+      if (random) c.scrollIntoView({ block: "center", behavior: "smooth" });
+      else if (i > 0) c.scrollIntoView({ block: "nearest", behavior: "smooth" });
     };
     const place = (p, ok) => {
       const c = cell(p.n);
@@ -1657,13 +1659,13 @@
       lock = true; inp.blur();
       const secs = Math.round((Date.now() - t0) / 1000), pct = Math.round((clean / pool.length) * 100);
       const ps = PS(); ps.best = ps.best || {};
-      const bk = hard ? "type:hard" : "type", prev = ps.best[bk], better = !prev || pct > prev.pct || (pct === prev.pct && secs < prev.secs);
+      const bk = (random ? "rand" : "type") + (hard ? ":hard" : ""), prev = ps.best[bk], better = !prev || pct > prev.pct || (pct === prev.pct && secs < prev.secs);
       if (better) ps.best[bk] = { pct, secs, at: today() };
       save();
-      setAct({ again: () => presTypeAll(hard), home: () => home() });
+      setAct({ again: () => presTypeAll(hard, random), home: () => home() });
       show(`<div class="center" style="margin-top:8px"><div class="pop" style="font-size:3rem">${pct >= 90 ? "🌟" : pct >= 60 ? "👍" : "💪"}</div>
-        <div class="score pop">${pct}%</div><div class="chip">${hard ? "🔥 Hard · " : "⌨️ "}All ${pool.length} in order</div><p class="muted">${clean} of ${pool.length} without help · ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}${better && prev ? " · new best! 🎉" : prev ? ` · best ${prev.pct}%` : ""}</p></div>
-        ${missed.length ? `<div class="card" style="margin-top:14px"><h3>To remember</h3><ul class="list">${missed.map((p) => `<li><img class="pres-thumb" src="${presPic(p)}" alt="">${p.n}: <b>${esc(p.name)}</b> (${esc(p.yrs)})</li>`).join("")}</ul></div>` : ""}
+        <div class="score pop">${pct}%</div><div class="chip">${hard ? "🔥 Hard · " : random ? "🎲 " : "⌨️ "}All ${pool.length} ${random ? "in random order" : "in order"}</div><p class="muted">${clean} of ${pool.length} without help · ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}${better && prev ? " · new best! 🎉" : prev ? ` · best ${prev.pct}%` : ""}</p></div>
+        ${missed.length ? `<div class="card" style="margin-top:14px"><h3>To remember</h3><ul class="list">${missed.sort((x, y) => x.n - y.n).map((p) => `<li><img class="pres-thumb" src="${presPic(p)}" alt="">${p.n}: <b>${esc(p.name)}</b> (${esc(p.yrs)})</li>`).join("")}</ul></div>` : ""}
         <div class="stack" style="margin-top:16px"><button class="btn" data-act="again">🔁 Again</button><button class="btn ghost" data-act="home">Back home</button></div>`, "summary");
     };
     setAct({ quit, reveal });
@@ -1679,6 +1681,7 @@
       <button class="btn alt small" data-act="pball">Full board · 1–${PRES.length}</button>
       <div class="pb-ranges">${PB_RANGES.map(([a, b]) => `<button class="btn ghost small" data-act="pbr" data-a="${a}" data-b="${b}">${a}–${b}${bestOf(a, b)}</button>`).join("")}</div>
       <button class="btn alt small" style="margin-top:10px;width:100%" data-act="ptall">⌨️ Type them all in order${(ps.best || {})["type" + sfx] ? ` · best ${ps.best["type" + sfx].pct}%` : ""}</button>
+      <button class="btn alt small" style="margin-top:8px;width:100%" data-act="ptrand">🎲 Random number · type the name${(ps.best || {})["rand" + sfx] ? ` · best ${ps.best["rand" + sfx].pct}%` : ""}</button>
       <p class="center small" style="margin:8px 0 0"><button class="link small" data-act="pres">Typing practice instead</button></p></div>`;
   }
 
@@ -1810,7 +1813,7 @@
         <textarea id="bk" placeholder="Paste a backup here to restore"></textarea>
         <div class="row" style="margin-top:8px"><button class="btn alt small" data-act="copy">Copy backup</button><button class="btn alt small" data-act="load">Load</button></div></div>
       <button class="btn ghost" data-act="reset">Erase everything</button>
-      <p class="small muted center">Version 26</p>`, "settings");
+      <p class="small muted center">Version 27</p>`, "settings");
     $("#sname").addEventListener("change", ACT.name);
     $("#ses").addEventListener("change", (e) => ACT.es(e.target));
     $("#ssd").addEventListener("change", (e) => ACT.sound(e.target));
