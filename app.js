@@ -1446,7 +1446,7 @@
     const q = r.queue.shift(), p = q.p;
     const quit = () => { if (confirm("Leave this round? Your answers so far are saved.")) home(); };
     const mode = presMode(p, q), s0 = PS().items[p.id];
-    const detail = `<b>${ordinal(p.n)}: ${esc(p.name)}</b> (${esc(p.yrs)}, ${esc(p.party)}) ${sayBtn(p.name)}`; // clues (p.clue) are kept in the data but hidden for now
+    const detail = `<img class="pres-thumb" src="${presPic(p)}" alt=""><b>${ordinal(p.n)}: ${esc(p.name)}</b> (${esc(p.yrs)}, ${esc(p.party)}) ${sayBtn(p.name)}`; // clues (p.clue) are kept in the data but hidden for now
     let fin = false;
     const finish = (ok, note) => {
       if (fin) return; fin = true;
@@ -1488,13 +1488,27 @@
   }
   /* Board: every slot 1..47 is on screen; a name appears and you tap its number (like a map quiz). */
   const PB_RANGES = [[1, 12], [13, 24], [25, 36], [37, PRES.length]];
-  const lastName = (nm) => nm.split(" ").slice(-1)[0];
+  const surname = (nm) => (/ Van /.test(nm) ? nm.slice(nm.indexOf("Van ")) : nm.split(" ").slice(-1)[0]);
+  const lastName = (nm) => { // "Lincoln", but "J. Adams" / "J. Q. Adams" when two presidents share a last name
+    const sn = surname(nm);
+    if (!PRES.some((x) => x.name !== nm && surname(x.name) === sn)) return sn;
+    return nm.slice(0, nm.length - sn.length).trim().split(" ").map((w) => w[0] + ".").join(" ") + " " + sn;
+  };
+  const presPic = (p) => "pics/" + p.name.toLowerCase().normalize("NFD").replace(/[^a-z ]/g, "").trim().replace(/ +/g, "-") + ".jpg";
+  function presPopup(p) {
+    const el = document.createElement("div"); el.className = "pb-pop";
+    el.innerHTML = `<div class="card"><img src="${presPic(p)}" alt="${esc(p.name)}"><div class="chip" style="margin-top:10px">${ordinal(p.n)} president</div>
+      <h2 style="margin:6px 0 2px">${esc(p.name)}</h2><div class="muted"><b>${esc(p.yrs)}</b> · ${esc(p.party)}</div><p class="small muted" style="margin:10px 0 0">Tap anywhere to close</p></div>`;
+    el.addEventListener("click", () => el.remove());
+    document.body.appendChild(el);
+    say(p.name);
+  }
   function presBoard(a, b) {
     stopRec();
     a = a || 1; b = b || PRES.length;
     const pool = PRES.filter((p) => p.n >= a && p.n <= b), key = a + "-" + b;
     const order = shuffle(pool.slice()), filled = {}, missed = [];
-    let i = 0, tries = 0, firstTry = 0, wrongTaps = 0, lock = false;
+    let i = 0, tries = 0, firstTry = 0, wrongTaps = 0, lock = false, last = null;
     const t0 = Date.now();
     const quit = () => { if (confirm("Leave the board? Your progress on it won't be saved.")) home(); };
     const cur = () => order[i];
@@ -1503,7 +1517,7 @@
       const again = twice && pool.some((x) => x.name === p.name && filled[x.n]);
       return `${esc(p.name)}${twice ? `<div class="small muted">${again ? "(his other term)" : "(he served twice: either term)"}</div>` : ""}`;
     };
-    const head = () => `<div class="small muted">${i}/${pool.length} placed · ✅ ${firstTry} first try</div>
+    const head = () => (last ? `<div class="pb-last" data-act="cell" data-n="${last.n}"><img src="${presPic(last)}" alt=""><div style="text-align:left"><b>${last.n}. ${esc(last.name)}</b><br><span class="muted">${esc(last.yrs)}</span></div></div>` : "") + `<div class="small muted">${i}/${pool.length} placed · ✅ ${firstTry} first try</div>
       <div class="ex-label" style="margin-top:4px">Tap the number for · Toca el número de</div><div class="who" id="pbWho">${askText()}</div>
       <div class="small muted" id="pbMsg">&nbsp;</div>`;
     show(`<div style="--c:var(--grammar)"><div class="topbar"><button class="x" data-act="quit" aria-label="Close">✕</button>
@@ -1514,9 +1528,10 @@
     const msg = (t) => { const m = $("#pbMsg"); if (m) m.innerHTML = t; };
     const refresh = () => { $("#pbAsk").innerHTML = head(); $("#pbBar").style.width = Math.round((i / pool.length) * 100) + "%"; };
     const tap = (btn) => {
-      if (lock || i >= pool.length) return;
+      if (lock) return;
+      if (i >= pool.length) return;
       const n = +btn.dataset.n, p = cur(), hit = PRES[n - 1];
-      if (filled[n]) { msg(`${n} is already ${esc(hit.name)}`); return; }
+      if (filled[n]) { presPopup(hit); return; }
       if (hit.name === p.name) {
         filled[n] = true;
         const clean = tries === 0;
@@ -1526,6 +1541,8 @@
         document.querySelectorAll(".pb-cell.hint").forEach((c) => c.classList.remove("hint"));
         btn.classList.add(clean ? "ok" : "help");
         btn.querySelector("small").textContent = lastName(hit.name);
+        btn.insertAdjacentHTML("beforeend", `<small class="yrs">${esc(hit.yrs)}</small>`);
+        last = hit;
         i++; tries = 0;
         if (i >= pool.length) return done();
         refresh();
@@ -1552,7 +1569,7 @@
       setAct({ again: () => presBoard(a, b), home: () => home() });
       show(`<div class="center" style="margin-top:8px"><div class="pop" style="font-size:3rem">${face}</div>
         <div class="score pop">${pct}%</div><p class="muted">${firstTry} of ${pool.length} on the first try · ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}${better && prev ? " · new best! 🎉" : prev ? ` · best ${prev.pct}%` : ""}</p></div>
-        ${missed.length ? `<div class="card" style="margin-top:14px"><h3>To remember</h3><ul class="list">${missed.sort((x, y) => x.n - y.n).map((p) => `<li>${p.n}: <b>${esc(p.name)}</b> (${esc(p.yrs)})</li>`).join("")}</ul></div>` : ""}
+        ${missed.length ? `<div class="card" style="margin-top:14px"><h3>To remember</h3><ul class="list">${missed.sort((x, y) => x.n - y.n).map((p) => `<li><img class="pres-thumb" src="${presPic(p)}" alt="">${p.n}: <b>${esc(p.name)}</b> (${esc(p.yrs)})</li>`).join("")}</ul></div>` : ""}
         <div class="stack" style="margin-top:16px"><button class="btn" data-act="again">🔁 Again</button><button class="btn ghost" data-act="home">Back home</button></div>`, "summary");
     };
     setAct({ quit, cell: tap });
@@ -1562,7 +1579,7 @@
     const ps = PS(), best = (ps.best || {})["1-" + PRES.length];
     const bestOf = (a, b) => { const x = (ps.best || {})[a + "-" + b]; return x ? ` · ${x.pct}%` : ""; };
     return `<div class="card" style="margin-top:12px"><div class="row spread"><b>🇺🇸 US Presidents</b><span class="chip">${best ? `best ${best.pct}%` : PRES.length}</span></div>
-      <p class="small muted" style="margin:6px 0 10px">All the numbers are on the board. A name pops up, you tap its number.</p>
+      <p class="small muted" style="margin:6px 0 10px">All the numbers are on the board. A name pops up, you tap its number. Tap a placed president to see his picture and term.</p>
       <button class="btn alt small" data-act="pball">Full board · 1–${PRES.length}</button>
       <div class="pb-ranges">${PB_RANGES.map(([a, b]) => `<button class="btn ghost small" data-act="pbr" data-a="${a}" data-b="${b}">${a}–${b}${bestOf(a, b)}</button>`).join("")}</div>
       <p class="center small" style="margin:8px 0 0"><button class="link small" data-act="pres">Typing practice instead</button></p></div>`;
@@ -1696,7 +1713,7 @@
         <textarea id="bk" placeholder="Paste a backup here to restore"></textarea>
         <div class="row" style="margin-top:8px"><button class="btn alt small" data-act="copy">Copy backup</button><button class="btn alt small" data-act="load">Load</button></div></div>
       <button class="btn ghost" data-act="reset">Erase everything</button>
-      <p class="small muted center">Version 17</p>`, "settings");
+      <p class="small muted center">Version 18</p>`, "settings");
     $("#sname").addEventListener("change", ACT.name);
     $("#ses").addEventListener("change", (e) => ACT.es(e.target));
     $("#ssd").addEventListener("change", (e) => ACT.sound(e.target));
