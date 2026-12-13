@@ -615,8 +615,9 @@
       sort: () => sortWords(),
       para: () => paraStart(),
       pres: () => presStart(),
-      pball: () => presBoard(1, PRES.length),
-      pbr: (b) => presBoard(+b.dataset.a, +b.dataset.b)
+      pball: () => presBoard(1, PRES.length, !!PS().hard),
+      pbr: (b) => presBoard(+b.dataset.a, +b.dataset.b, !!PS().hard),
+      pbmode: (b) => { PS().hard = b.dataset.h === "1"; save(); home(); }
     });
     show(`
       <div class="hero row spread">
@@ -1503,10 +1504,11 @@
     document.body.appendChild(el);
     say(p.name);
   }
-  function presBoard(a, b) {
+  function presBoard(a, b, hard) {
     stopRec();
     a = a || 1; b = b || PRES.length;
-    const pool = PRES.filter((p) => p.n >= a && p.n <= b), key = a + "-" + b;
+    // Easy: placed presidents stay on the board. Hard: they flash green, then the box goes blank again.
+    const pool = PRES.filter((p) => p.n >= a && p.n <= b), key = a + "-" + b + (hard ? ":hard" : "");
     const order = shuffle(pool.slice()), filled = {}, missed = [];
     let i = 0, tries = 0, firstTry = 0, wrongTaps = 0, lock = false, last = null;
     const t0 = Date.now();
@@ -1517,11 +1519,11 @@
       const again = twice && pool.some((x) => x.name === p.name && filled[x.n]);
       return `${esc(p.name)}${twice ? `<div class="small muted">${again ? "(his other term)" : "(he served twice: either term)"}</div>` : ""}`;
     };
-    const head = () => (last ? `<div class="pb-last" data-act="cell" data-n="${last.n}"><img src="${presPic(last)}" alt=""><div style="text-align:left"><b>${last.n}. ${esc(last.name)}</b><br><span class="muted">${esc(last.yrs)}</span></div></div>` : "") + `<div class="small muted">${i}/${pool.length} placed · ✅ ${firstTry} first try</div>
+    const head = () => (last && !hard ? `<div class="pb-last" data-act="cell" data-n="${last.n}"><img src="${presPic(last)}" alt=""><div style="text-align:left"><b>${last.n}. ${esc(last.name)}</b><br><span class="muted">${esc(last.yrs)}</span></div></div>` : "") + `<div class="small muted">${i}/${pool.length} placed · ✅ ${firstTry} first try</div>
       <div class="ex-label" style="margin-top:4px">Tap the number for · Toca el número de</div><div class="who" id="pbWho">${askText()}</div>
       <div class="small muted" id="pbMsg">&nbsp;</div>`;
     show(`<div style="--c:var(--grammar)"><div class="topbar"><button class="x" data-act="quit" aria-label="Close">✕</button>
-      <div class="bar"><i id="pbBar" style="width:0%"></i></div><span class="chip">🇺🇸 ${a}–${b}</span></div>
+      <div class="bar"><i id="pbBar" style="width:0%"></i></div><span class="chip">${hard ? "🔥 Hard" : "🇺🇸"} ${a}–${b}</span></div>
       <div class="pb-ask" id="pbAsk">${head()}</div>
       <div class="pb-grid">${pool.map((p) => `<button class="pb-cell" data-act="cell" data-n="${p.n}"><b>${p.n}</b><small></small></button>`).join("")}</div></div>`, "block");
     const cell = (n) => document.querySelector(`.pb-cell[data-n="${n}"]`);
@@ -1531,8 +1533,9 @@
       if (lock) return;
       if (i >= pool.length) return;
       const n = +btn.dataset.n, p = cur(), hit = PRES[n - 1];
-      if (filled[n]) { presPopup(hit); return; }
-      if (hit.name === p.name) {
+      if (filled[n] && !hard) { presPopup(hit); return; }
+      if (filled[n] && hit.name === p.name) { msg(`He's already at ${n} — find his other term`); return; }
+      if (!filled[n] && hit.name === p.name) {
         filled[n] = true;
         const clean = tries === 0;
         if (clean) firstTry++; else missed.push(hit);
@@ -1544,8 +1547,12 @@
         btn.insertAdjacentHTML("beforeend", `<small class="yrs">${esc(hit.yrs)}</small>`);
         last = hit;
         i++; tries = 0;
-        if (i >= pool.length) return done();
+        if (hard) { // quick flash, then back to a blank box
+          setTimeout(() => { btn.classList.remove("ok", "help"); btn.innerHTML = `<b>${n}</b><small></small>`; }, 900);
+        }
+        if (i >= pool.length) { if (!hard) return done(); lock = true; return setTimeout(done, 900); }
         refresh();
+        if (hard) msg(`✅ ${n}. ${esc(hit.name)} · ${esc(hit.yrs)}`);
         return;
       }
       tries++; wrongTaps++;
@@ -1566,9 +1573,9 @@
       if (better) ps.best[key] = { pct, secs, at: today() };
       save();
       const face = pct >= 90 ? "🌟" : pct >= 60 ? "👍" : "💪";
-      setAct({ again: () => presBoard(a, b), home: () => home() });
+      setAct({ again: () => presBoard(a, b, hard), home: () => home() });
       show(`<div class="center" style="margin-top:8px"><div class="pop" style="font-size:3rem">${face}</div>
-        <div class="score pop">${pct}%</div><p class="muted">${firstTry} of ${pool.length} on the first try · ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}${better && prev ? " · new best! 🎉" : prev ? ` · best ${prev.pct}%` : ""}</p></div>
+        <div class="score pop">${pct}%</div>${hard ? `<div class="chip">🔥 Hard mode</div>` : ""}<p class="muted">${firstTry} of ${pool.length} on the first try · ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}${better && prev ? " · new best! 🎉" : prev ? ` · best ${prev.pct}%` : ""}</p></div>
         ${missed.length ? `<div class="card" style="margin-top:14px"><h3>To remember</h3><ul class="list">${missed.sort((x, y) => x.n - y.n).map((p) => `<li><img class="pres-thumb" src="${presPic(p)}" alt="">${p.n}: <b>${esc(p.name)}</b> (${esc(p.yrs)})</li>`).join("")}</ul></div>` : ""}
         <div class="stack" style="margin-top:16px"><button class="btn" data-act="again">🔁 Again</button><button class="btn ghost" data-act="home">Back home</button></div>`, "summary");
     };
@@ -1576,10 +1583,11 @@
   }
   function presCard() {
     if (!PRES.length) return "";
-    const ps = PS(), best = (ps.best || {})["1-" + PRES.length];
-    const bestOf = (a, b) => { const x = (ps.best || {})[a + "-" + b]; return x ? ` · ${x.pct}%` : ""; };
+    const ps = PS(), hard = !!ps.hard, sfx = hard ? ":hard" : "", best = (ps.best || {})["1-" + PRES.length + sfx];
+    const bestOf = (a, b) => { const x = (ps.best || {})[a + "-" + b + sfx]; return x ? ` · ${x.pct}%` : ""; };
     return `<div class="card" style="margin-top:12px"><div class="row spread"><b>🇺🇸 US Presidents</b><span class="chip">${best ? `best ${best.pct}%` : PRES.length}</span></div>
       <p class="small muted" style="margin:6px 0 10px">All the numbers are on the board. A name pops up, you tap its number. Tap a placed president to see his picture and term.</p>
+      <div class="row" style="gap:6px;margin-bottom:10px"><button class="btn ${hard ? "ghost" : "alt"} small" data-act="pbmode" data-h="0">🙂 Easy · they stay</button><button class="btn ${hard ? "alt" : "ghost"} small" data-act="pbmode" data-h="1">🔥 Hard · they disappear</button></div>
       <button class="btn alt small" data-act="pball">Full board · 1–${PRES.length}</button>
       <div class="pb-ranges">${PB_RANGES.map(([a, b]) => `<button class="btn ghost small" data-act="pbr" data-a="${a}" data-b="${b}">${a}–${b}${bestOf(a, b)}</button>`).join("")}</div>
       <p class="center small" style="margin:8px 0 0"><button class="link small" data-act="pres">Typing practice instead</button></p></div>`;
@@ -1713,7 +1721,7 @@
         <textarea id="bk" placeholder="Paste a backup here to restore"></textarea>
         <div class="row" style="margin-top:8px"><button class="btn alt small" data-act="copy">Copy backup</button><button class="btn alt small" data-act="load">Load</button></div></div>
       <button class="btn ghost" data-act="reset">Erase everything</button>
-      <p class="small muted center">Version 18</p>`, "settings");
+      <p class="small muted center">Version 19</p>`, "settings");
     $("#sname").addEventListener("change", ACT.name);
     $("#ses").addEventListener("change", (e) => ACT.es(e.target));
     $("#ssd").addEventListener("change", (e) => ACT.sound(e.target));
