@@ -182,3 +182,18 @@ table.st td, table.st th { padding: 6px 4px; text-align: left; border-bottom: 1p
 .tk.ghost { visibility: hidden; }
 .morebtns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .morebtns .btn { width: 100%; }
+
+/* presidents board (map-quiz style) */
+.pb-ask { position: sticky; top: 0; z-index: 5; background: var(--bg); padding: 8px 0 10px; text-align: center; border-bottom: 1px solid var(--line); margin-bottom: 10px; }
+.pb-ask .who { font-size: 1.35rem; font-weight: 800; }
+.pb-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 6px; }
+.pb-cell { background: var(--card); border: 2px solid var(--line); border-radius: 12px; min-height: 54px; padding: 4px 3px; font: inherit; color: var(--ink); display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.1; }
+.pb-cell b { font-size: 1.05rem; }
+.pb-cell small { font-size: .68rem; font-weight: 700; word-break: break-word; text-align: center; }
+.pb-cell.ok { border-color: var(--good); background: var(--good-bg); }
+.pb-cell.help { border-color: var(--accent); background: rgba(245, 159, 0, .14); }
+.pb-cell.no { border-color: var(--bad); background: var(--bad-bg); animation: shake .3s; }
+.pb-cell.hint { border-color: var(--accent); animation: pbpulse 1s infinite; }
+@keyframes shake { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+@keyframes pbpulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(245, 159, 0, .6); } 50% { box-shadow: 0 0 0 6px rgba(245, 159, 0, 0); } }
+.pb-ranges { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
