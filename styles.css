@@ -228,3 +228,5 @@ table.st td, table.st th { padding: 6px 4px; text-align: left; border-bottom: 1p
 .pb-whorow { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 2px; }
 .pb-whorow .who { font-size: 1.3rem; font-weight: 800; line-height: 1.2; }
 .pb-whorow .pb-skip { margin: 0; flex: none; }
+.input.shake { animation: shake .3s; border-color: var(--bad); }
+.pb-head .input { margin-top: 0; padding: 10px 12px; font-size: 1.1rem; }

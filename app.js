@@ -618,6 +618,7 @@
       pres: () => presStart(),
       pball: () => presBoard(1, PRES.length, !!PS().hard),
       pbr: (b) => presBoard(+b.dataset.a, +b.dataset.b, !!PS().hard),
+      ptall: () => presTypeAll(),
       pbmode: (b) => { PS().hard = b.dataset.h === "1"; save(); home(); }
     });
     show(`
@@ -1599,6 +1600,74 @@
     };
     setAct({ quit, cell: tap, skip });
   }
+  /* Type them all: the board is blank, you type the presidents in order (1st, 2nd, 3rd...). A right name fills its box with his face. */
+  function presTypeAll() {
+    stopRec();
+    const pool = PRES.slice(), cellsHtml = pool.map((p) => `<div class="pb-cell" data-n="${p.n}"><b>${p.n}</b><small></small></div>`).join("");
+    let i = 0, tries = 0, clean = 0, lock = false;
+    const missed = [], t0 = Date.now();
+    const quit = () => { if (confirm("Leave? Your progress on this list won't be saved.")) home(); };
+    show(`<div style="--c:var(--grammar)"><div class="pb-head" id="pbHead"><div class="pb-headin"><div class="topbar"><button class="x" data-act="quit" aria-label="Close">✕</button>
+      <div class="bar"><i id="pbBar" style="width:0%"></i></div><span class="chip">⌨️ In order</span></div>
+      <div class="row spread small"><span class="ex-label" style="margin:0" id="ptLabel"></span><span class="muted" style="white-space:nowrap" id="ptCount"></span></div>
+      <div class="pb-whorow"><input class="input" id="ptIn" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false" placeholder="Type his name…" style="flex:1;min-width:0"><button class="pb-skip" data-act="reveal">Show me</button></div>
+      <div class="small muted" id="pbMsg">Last name is fine. Press Enter if it doesn't fill in by itself.</div></div></div><div id="pbSpace"></div>
+      <div class="pb-grid">${cellsHtml}</div></div>`, "block");
+    const inp = $("#ptIn"), cell = (n) => document.querySelector(`.pb-cell[data-n="${n}"]`);
+    const msg = (t) => { $("#pbMsg").innerHTML = t; };
+    const fit = () => { const h = $("#pbHead"), sp = $("#pbSpace"); if (h && sp) { sp.style.height = h.offsetHeight + "px"; document.documentElement.style.scrollPaddingTop = h.offsetHeight + 10 + "px"; } };
+    appEl.style.animation = "none"; fit(); setTimeout(fit, 50);
+    if (window.ResizeObserver) new ResizeObserver(fit).observe($("#pbHead"));
+    const twiceNote = (p) => (PRES.some((x) => x !== p && x.name === p.name) ? " (a name can come twice)" : "");
+    const ask = () => {
+      const p = pool[i];
+      $("#ptLabel").textContent = `Who was ${ordinal(p.n)}? · ¿Quién fue el ${p.n}º?`;
+      $("#ptCount").innerHTML = `${i}/${pool.length} · ✅ ${clean}`;
+      $("#pbBar").style.width = Math.round((i / pool.length) * 100) + "%";
+      document.querySelectorAll(".pb-cell.hint").forEach((c) => c.classList.remove("hint"));
+      const c = cell(p.n); c.classList.add("hint");
+      if (i > 0) c.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    };
+    const place = (p, ok) => {
+      const c = cell(p.n);
+      c.classList.remove("hint"); c.classList.add("face", ok ? "ok" : "help");
+      c.innerHTML = `<img src="${presPic(p)}" alt=""><span class="cap"><small>${esc(lastName(p.name))}</small><small class="yrs">${esc(p.yrs)}</small></span>`;
+      if (ok) clean++; else missed.push(p);
+      const st = PS().items[p.id];
+      presRecord(p, ok, !(st && st.due <= today()) && ok);
+      i++; tries = 0; inp.value = "";
+      if (i >= pool.length) return done();
+      ask();
+    };
+    const check = (enter) => {
+      if (lock || i >= pool.length) return;
+      const p = pool[i], r = checkTyped(inp.value, presAns(p), false);
+      if (r === "ok" || (enter && r === "close")) { msg(r === "close" ? `✅ Close enough: <b>${esc(p.name)}</b>` : "&nbsp;"); return place(p, tries === 0); }
+      if (!enter || r === "empty") return;
+      tries++;
+      inp.classList.remove("shake"); void inp.offsetWidth; inp.classList.add("shake");
+      if (tries >= 3) { msg(`It was <b>${esc(p.name)}</b>${twiceNote(p)}`); place(p, false); }
+      else msg(`Not quite. ${3 - tries} ${3 - tries === 1 ? "try" : "tries"} left, or tap Show me`);
+    };
+    inp.addEventListener("input", () => check(false));
+    inp.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); e.stopPropagation(); check(true); } });
+    const reveal = () => { if (lock || i >= pool.length) return; const p = pool[i]; msg(`${ordinal(p.n)} was <b>${esc(p.name)}</b>`); place(p, false); inp.focus(); };
+    const done = () => {
+      lock = true; inp.blur();
+      const secs = Math.round((Date.now() - t0) / 1000), pct = Math.round((clean / pool.length) * 100);
+      const ps = PS(); ps.best = ps.best || {};
+      const prev = ps.best.type, better = !prev || pct > prev.pct || (pct === prev.pct && secs < prev.secs);
+      if (better) ps.best.type = { pct, secs, at: today() };
+      save();
+      setAct({ again: presTypeAll, home: () => home() });
+      show(`<div class="center" style="margin-top:8px"><div class="pop" style="font-size:3rem">${pct >= 90 ? "🌟" : pct >= 60 ? "👍" : "💪"}</div>
+        <div class="score pop">${pct}%</div><div class="chip">⌨️ All ${pool.length} in order</div><p class="muted">${clean} of ${pool.length} without help · ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}${better && prev ? " · new best! 🎉" : prev ? ` · best ${prev.pct}%` : ""}</p></div>
+        ${missed.length ? `<div class="card" style="margin-top:14px"><h3>To remember</h3><ul class="list">${missed.map((p) => `<li><img class="pres-thumb" src="${presPic(p)}" alt="">${p.n}: <b>${esc(p.name)}</b> (${esc(p.yrs)})</li>`).join("")}</ul></div>` : ""}
+        <div class="stack" style="margin-top:16px"><button class="btn" data-act="again">🔁 Again</button><button class="btn ghost" data-act="home">Back home</button></div>`, "summary");
+    };
+    setAct({ quit, reveal });
+    ask(); setTimeout(() => inp.focus(), 100);
+  }
   function presCard() {
     if (!PRES.length) return "";
     const ps = PS(), hard = !!ps.hard, sfx = hard ? ":hard" : "", best = (ps.best || {})["1-" + PRES.length + sfx];
@@ -1608,6 +1677,7 @@
       <div class="row" style="gap:6px;margin-bottom:10px"><button class="btn ${hard ? "ghost" : "alt"} small" data-act="pbmode" data-h="0">🙂 Easy · they stay</button><button class="btn ${hard ? "alt" : "ghost"} small" data-act="pbmode" data-h="1">🔥 Hard · they disappear</button></div>
       <button class="btn alt small" data-act="pball">Full board · 1–${PRES.length}</button>
       <div class="pb-ranges">${PB_RANGES.map(([a, b]) => `<button class="btn ghost small" data-act="pbr" data-a="${a}" data-b="${b}">${a}–${b}${bestOf(a, b)}</button>`).join("")}</div>
+      <button class="btn alt small" style="margin-top:10px;width:100%" data-act="ptall">⌨️ Type them all in order${(ps.best || {}).type ? ` · best ${ps.best.type.pct}%` : ""}</button>
       <p class="center small" style="margin:8px 0 0"><button class="link small" data-act="pres">Typing practice instead</button></p></div>`;
   }
 
@@ -1739,7 +1809,7 @@
         <textarea id="bk" placeholder="Paste a backup here to restore"></textarea>
         <div class="row" style="margin-top:8px"><button class="btn alt small" data-act="copy">Copy backup</button><button class="btn alt small" data-act="load">Load</button></div></div>
       <button class="btn ghost" data-act="reset">Erase everything</button>
-      <p class="small muted center">Version 23</p>`, "settings");
+      <p class="small muted center">Version 24</p>`, "settings");
     $("#sname").addEventListener("change", ACT.name);
     $("#ses").addEventListener("change", (e) => ACT.es(e.target));
     $("#ssd").addEventListener("change", (e) => ACT.sound(e.target));
