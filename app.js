@@ -1511,6 +1511,7 @@
     const pool = PRES.filter((p) => p.n >= a && p.n <= b), key = a + "-" + b + (hard ? ":hard" : "");
     const order = shuffle(pool.slice()), filled = {}, missed = [];
     let i = 0, tries = 0, firstTry = 0, wrongTaps = 0, lock = false, last = null;
+    const triesBy = {}; // wrong taps are remembered if you skip a president and he comes back later
     const t0 = Date.now();
     const quit = () => { if (confirm("Leave the board? Your progress on it won't be saved.")) home(); };
     const cur = () => order[i];
@@ -1521,7 +1522,8 @@
     };
     const head = () => `<div class="small muted">${i}/${pool.length} placed · ✅ ${firstTry} first try</div>
       <div class="ex-label" style="margin-top:4px">Tap the number for · Toca el número de</div><div class="who" id="pbWho">${askText()}</div>
-      <div class="small muted" id="pbMsg">&nbsp;</div>`;
+      <div class="small muted" id="pbMsg">&nbsp;</div>
+      ${pool.length - i > 1 ? `<button class="pb-skip" data-act="skip" aria-label="Skip">Skip · Saltar ➜</button>` : ""}`;
     show(`<div style="--c:var(--grammar)"><div class="topbar"><button class="x" data-act="quit" aria-label="Close">✕</button>
       <div class="bar"><i id="pbBar" style="width:0%"></i></div><span class="chip">${hard ? "🔥 Hard" : "🇺🇸"} ${a}–${b}</span></div>
       <div class="pb-ask" id="pbAsk">${head()}</div>
@@ -1529,6 +1531,21 @@
     const cell = (n) => document.querySelector(`.pb-cell[data-n="${n}"]`);
     const msg = (t) => { const m = $("#pbMsg"); if (m) m.innerHTML = t; };
     const refresh = () => { $("#pbAsk").innerHTML = head(); $("#pbBar").style.width = Math.round((i / pool.length) * 100) + "%"; };
+    const showHint = () => {
+      if (tries < 3) return;
+      const p = cur(), right = pool.find((x) => x.name === p.name && !filled[x.n]);
+      cell(right.n).classList.add("hint");
+      msg(`It's <b>${right.n}</b>, tap it to place him`);
+      cell(right.n).scrollIntoView({ block: "center", behavior: "smooth" });
+    };
+    const skip = () => { // send this one to the back of the line; he comes back later
+      if (lock || pool.length - i < 2) return;
+      triesBy[cur().id] = tries;
+      document.querySelectorAll(".pb-cell.hint").forEach((c) => c.classList.remove("hint"));
+      order.push(order.splice(i, 1)[0]);
+      tries = triesBy[cur().id] || 0;
+      refresh(); showHint();
+    };
     const tap = (btn) => {
       if (lock) return;
       if (i >= pool.length) return;
@@ -1546,24 +1563,21 @@
         btn.classList.add("face"); // the number is replaced by his face, name and term
         btn.innerHTML = `<img src="${presPic(hit)}" alt=""><span class="cap"><small>${esc(lastName(hit.name))}</small><small class="yrs">${esc(hit.yrs)}</small></span>`;
         last = hit;
-        i++; tries = 0;
+        i++; tries = i < pool.length ? triesBy[cur().id] || 0 : 0;
         if (hard) { // quick flash, then back to a blank box
           setTimeout(() => { btn.classList.remove("ok", "help", "face"); btn.innerHTML = `<b>${n}</b><small></small>`; }, 900);
         }
         if (i >= pool.length) { if (!hard) return done(); lock = true; return setTimeout(done, 900); }
-        refresh();
+        refresh(); showHint();
         if (hard) msg("✅ Right!");
         return;
       }
       tries++; wrongTaps++;
       btn.classList.remove("no"); void btn.offsetWidth; btn.classList.add("no");
       setTimeout(() => btn.classList.remove("no"), 600);
-      if (tries >= 3) {
-        const right = pool.find((x) => x.name === p.name && !filled[x.n]);
-        cell(right.n).classList.add("hint");
-        msg(`It's <b>${right.n}</b>, tap it to place him`);
-        cell(right.n).scrollIntoView({ block: "center", behavior: "smooth" });
-      } else msg(`Not ${n}. ${3 - tries} ${3 - tries === 1 ? "try" : "tries"} left before I show you`);
+      triesBy[p.id] = tries;
+      if (tries >= 3) showHint();
+      else msg(`Not ${n}. ${3 - tries} ${3 - tries === 1 ? "try" : "tries"} left before I show you`);
     };
     const done = () => {
       lock = true;
@@ -1579,7 +1593,7 @@
         ${missed.length ? `<div class="card" style="margin-top:14px"><h3>To remember</h3><ul class="list">${missed.sort((x, y) => x.n - y.n).map((p) => `<li><img class="pres-thumb" src="${presPic(p)}" alt="">${p.n}: <b>${esc(p.name)}</b> (${esc(p.yrs)})</li>`).join("")}</ul></div>` : ""}
         <div class="stack" style="margin-top:16px"><button class="btn" data-act="again">🔁 Again</button><button class="btn ghost" data-act="home">Back home</button></div>`, "summary");
     };
-    setAct({ quit, cell: tap });
+    setAct({ quit, cell: tap, skip });
   }
   function presCard() {
     if (!PRES.length) return "";
@@ -1721,7 +1735,7 @@
         <textarea id="bk" placeholder="Paste a backup here to restore"></textarea>
         <div class="row" style="margin-top:8px"><button class="btn alt small" data-act="copy">Copy backup</button><button class="btn alt small" data-act="load">Load</button></div></div>
       <button class="btn ghost" data-act="reset">Erase everything</button>
-      <p class="small muted center">Version 21</p>`, "settings");
+      <p class="small muted center">Version 22</p>`, "settings");
     $("#sname").addEventListener("change", ACT.name);
     $("#ses").addEventListener("change", (e) => ACT.es(e.target));
     $("#ssd").addEventListener("change", (e) => ACT.sound(e.target));

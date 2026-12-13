@@ -214,3 +214,5 @@ table.st td, table.st th { padding: 6px 4px; text-align: left; border-bottom: 1p
 .pb-cell.face .cap small.yrs { color: #e8e8e8; font-size: .56rem; font-weight: 600; }
 .pb-cell.face.ok { border-color: var(--good); }
 .pb-cell.face.help { border-color: var(--accent); }
+.pb-skip { margin-top: 4px; background: var(--card); border: 2px solid var(--line); border-radius: 99px; padding: 5px 16px; font: inherit; font-weight: 800; font-size: .9rem; color: var(--ink); }
+.pb-skip:active { transform: scale(.97); }
