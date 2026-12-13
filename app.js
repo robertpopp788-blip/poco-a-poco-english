@@ -408,6 +408,7 @@
   function show(html, v) {
     view = v || view;
     appEl.innerHTML = html;
+    document.documentElement.style.scrollPaddingTop = "";
     appEl.style.animation = "none"; void appEl.offsetWidth; appEl.style.animation = "";
     window.scrollTo(0, 0);
     const tabs = $("#tabs");
@@ -1520,15 +1521,18 @@
       const again = twice && pool.some((x) => x.name === p.name && filled[x.n]);
       return `${esc(p.name)}${twice ? `<div class="small muted">${again ? "(his other term)" : "(he served twice: either term)"}</div>` : ""}`;
     };
-    const head = () => `<div class="small muted">${i}/${pool.length} placed · ✅ ${firstTry} first try</div>
-      <div class="ex-label" style="margin-top:4px">Tap the number for · Toca el número de</div><div class="who" id="pbWho">${askText()}</div>
-      <div class="small muted" id="pbMsg">&nbsp;</div>
-      ${pool.length - i > 1 ? `<button class="pb-skip" data-act="skip" aria-label="Skip">Skip · Saltar ➜</button>` : ""}`;
-    show(`<div style="--c:var(--grammar)"><div class="topbar"><button class="x" data-act="quit" aria-label="Close">✕</button>
+    const head = () => `<div class="row spread small"><span class="ex-label" style="margin:0">Where is · ¿Dónde está?</span><span class="muted" style="white-space:nowrap">${i}/${pool.length} · ✅ ${firstTry}</span></div>
+      <div class="pb-whorow"><div class="who" id="pbWho">${askText()}</div>${pool.length - i > 1 ? `<button class="pb-skip" data-act="skip" aria-label="Skip">Skip ➜</button>` : ""}</div>
+      <div class="small muted" id="pbMsg">&nbsp;</div>`;
+    // The header (close, progress, the name to find, skip) is pinned to the top of the screen while the board scrolls under it.
+    show(`<div style="--c:var(--grammar)"><div class="pb-head" id="pbHead"><div class="pb-headin"><div class="topbar"><button class="x" data-act="quit" aria-label="Close">✕</button>
       <div class="bar"><i id="pbBar" style="width:0%"></i></div><span class="chip">${hard ? "🔥 Hard" : "🇺🇸"} ${a}–${b}</span></div>
-      <div class="pb-ask" id="pbAsk">${head()}</div>
+      <div class="pb-ask" id="pbAsk">${head()}</div></div></div><div id="pbSpace"></div>
       <div class="pb-grid">${pool.map((p) => `<button class="pb-cell" data-act="cell" data-n="${p.n}"><b>${p.n}</b><small></small></button>`).join("")}</div></div>`, "block");
     const cell = (n) => document.querySelector(`.pb-cell[data-n="${n}"]`);
+    const fit = () => { const h = $("#pbHead"), sp = $("#pbSpace"); if (h && sp) { sp.style.height = h.offsetHeight + "px"; document.documentElement.style.scrollPaddingTop = h.offsetHeight + 10 + "px"; } };
+    appEl.style.animation = "none"; fit(); setTimeout(fit, 50);
+    if (window.ResizeObserver) new ResizeObserver(fit).observe($("#pbHead"));
     const msg = (t) => { const m = $("#pbMsg"); if (m) m.innerHTML = t; };
     const refresh = () => { $("#pbAsk").innerHTML = head(); $("#pbBar").style.width = Math.round((i / pool.length) * 100) + "%"; };
     const showHint = () => {
@@ -1735,7 +1739,7 @@
         <textarea id="bk" placeholder="Paste a backup here to restore"></textarea>
         <div class="row" style="margin-top:8px"><button class="btn alt small" data-act="copy">Copy backup</button><button class="btn alt small" data-act="load">Load</button></div></div>
       <button class="btn ghost" data-act="reset">Erase everything</button>
-      <p class="small muted center">Version 22</p>`, "settings");
+      <p class="small muted center">Version 23</p>`, "settings");
     $("#sname").addEventListener("change", ACT.name);
     $("#ses").addEventListener("change", (e) => ACT.es(e.target));
     $("#ssd").addEventListener("change", (e) => ACT.sound(e.target));
