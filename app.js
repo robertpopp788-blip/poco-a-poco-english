@@ -55,6 +55,19 @@
     if (S && S.settings && !S.settings.every) { S.settings.every = 3; S.settings.times = hoursEvery(3); save(); }
   }
 
+  /* ---------- the two sides: "en" = English lessons, "geo" = geography & history ----------
+     Which one opens is remembered per phone, not in the account, so two phones never change each other. */
+  const SIDE_KEY = "pocoapoco.side", SIDES = { en: "English", geo: "Geography & History" };
+  let SIDE = null;
+  try { SIDE = localStorage.getItem(SIDE_KEY); } catch (e) { /* ignore */ }
+  if (!SIDES[SIDE]) SIDE = null;
+  function setSide(v) {
+    SIDE = v;
+    try { if (v) localStorage.setItem(SIDE_KEY, v); else localStorage.removeItem(SIDE_KEY); } catch (e) { /* ignore */ }
+  }
+  const isGeo = () => SIDE === "geo";
+  const bi = (en, es) => (isGeo() ? en : `${en} · ${es}`); // Spanish only on the English side
+
   /* ---------- state ---------- */
   let S = null;
   function loadState() {
@@ -80,14 +93,25 @@
     SKILLS.forEach((k) => (s.skills[k] = { ptr: firstIdx(k, lvl), load: START_LOAD[k], good: 0, hist: [] }));
     return s;
   }
-  function streak() {
+  // True when nothing has been practiced yet on either side.
+  const isBlank = (x) => !Object.keys(x.items || {}).length && !Object.keys(x.days || {}).length && !Object.keys(x.sorted || {}).length && !Object.keys(x.para || {}).length
+    && !Object.keys((x.pres || {}).items || {}).length && !Object.keys((x.pres || {}).best || {}).length && !(x.flags || {}).best && !Object.keys((x.flags || {}).bests || {}).length && !Object.keys((x.c1 || {}).bests || {}).length;
+  // Days with a finished presidents or flags round. Older rounds are recovered from the dates saved with them.
+  function geoDays() {
+    const d = Object.assign({}, (S.geo || {}).days), add = (k) => { if (k) d[k] = d[k] || 1; }, ps = S.pres || {}, fs = S.flags || {};
+    Object.values(ps.items || {}).forEach((x) => add(x.last)); Object.values(ps.best || {}).concat(Object.values(fs.bests || {})).forEach((x) => add(x.at));
+    return d;
+  }
+  function geoRound() { const g = S.geo = S.geo || {}; g.days = g.days || {}; g.days[today()] = (g.days[today()] || 0) + 1; save(); }
+  function streak(days) {
+    days = days || S.days;
     let n = 0, d = today();
-    if (!S.days[d]) d = addDays(d, -1);
-    while (S.days[d]) { n++; d = addDays(d, -1); }
+    if (!days[d]) d = addDays(d, -1);
+    while (days[d]) { n++; d = addDays(d, -1); }
     return n;
   }
-  function bestStreak() {
-    const keys = Object.keys(S.days).sort();
+  function bestStreak(days) {
+    const keys = Object.keys(days || S.days).sort();
     let best = 0, run = 0, prev = null;
     keys.forEach((k) => { run = prev && addDays(prev, 1) === k ? run + 1 : 1; best = Math.max(best, run); prev = k; });
     return best;
@@ -429,8 +453,9 @@
     appEl.style.animation = "none"; void appEl.offsetWidth; appEl.style.animation = "";
     window.scrollTo(0, 0);
     const tabs = $("#tabs");
-    tabs.hidden = !(view === "home" || view === "games" || view === "stats" || view === "settings");
+    tabs.hidden = !(view === "home" || view === "stats" || view === "settings");
     document.body.classList.toggle("full", !!$(".fullc"));
+    document.body.classList.toggle("geo", isGeo());
     const top = $(".homehead, .band, .fin, .pb-head, .topbar"), tc = document.querySelector('meta[name="theme-color"]'); // the phone's status bar matches the screen
     if (top && tc) tc.content = getComputedStyle(top).backgroundColor || tc.content;
     tabs.querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.nav === view));
@@ -452,8 +477,7 @@
     if (t && t.id === "ans" && ACT.check) { e.preventDefault(); ACT.check(); }
     else if ($("#cont") && !(t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA"))) { e.preventDefault(); ACT.cont(); }
   });
-  let place = "home"; // which page a finished or closed round goes back to
-  function go(v) { stopRec(); place = v === "games" ? "games" : "home"; if (v === "games") games(); else if (v === "stats") stats(); else if (v === "settings") settings(); else home(); }
+  function go(v) { stopRec(); if (v === "stats") stats(); else if (v === "settings") settings(); else home(); }
   document.addEventListener("visibilitychange", () => { if (!document.hidden && view === "home" && S) home(); });
 
   /* ---------- account (sign in / create account) ---------- */
@@ -468,7 +492,7 @@
           try { await PC.push.disable(); } catch (e) { /* offline: the server drops dead sign-ups later */ }
           PC.signOut(); CLOUD = null; window.__cloudOn = false; clearTimeout(cloudT);
           try { localStorage.removeItem(KEY); } catch (e) { /* ignore */ }
-          S = null; onboarding();
+          S = null; setSide(null); onboarding();
         }
       });
       show(`${band("Account", "Cuenta")}
@@ -501,16 +525,40 @@
   }
 
   /* ---------- onboarding ---------- */
-  function onboarding() {
+  const signInLine = () => (window.POCO_CLOUD && window.POCO_CLOUD.on && !S ? `<p class="small center" style="margin:14px 0 0">Already have an account? <button class="link" data-act="acct">Sign in · Entrar</button></p>` : "");
+  function pickSide() { // first screen: which side does this phone open to?
     setAct({
       acct: accountView,
+      side: (b) => {
+        setSide(b.dataset.v);
+        if (!S && isGeo()) { S = newState("", 1); S.noLevel = true; save(); }
+        if (S) home(); else onboarding();
+      }
+    });
+    show(`<div class="fin center first"><h1><img class="logo" src="art/logo.png" alt="Poco a Poco"></h1>
+        <p>What do you want to learn?<br>¿Qué quieres aprender?</p></div>
+      <button class="side en" data-act="side" data-v="en"><span class="nm">English</span><span>Words, grammar, reading and speaking<br>Palabras, gramática, lectura y conversación</span><span class="fan sq">${["thrive", "craving", "wander"].map((w) => `<img src="art/c1/${w}.jpg" alt="">`).join("")}</span></button>
+      <button class="side geo" data-act="side" data-v="geo"><span class="nm">Geography &amp; History</span><span>Flags and US presidents<br>Banderas y presidentes de EE. UU.</span><span class="fan">${PRES.slice(0, 3).map((p) => `<img src="${presPic(p)}" alt="">`).join("")}</span></button>
+      <p class="small muted center" style="margin:14px 0 0">This phone will open here from now on. You can switch any time in Settings.<br>Puedes cambiarlo en Ajustes.</p>
+      ${signInLine()}`, "side");
+  }
+  function begin(name, lvl) { // start English: a new person, or someone who has only used the geography side so far
+    if (S) { SKILLS.forEach((k) => (S.skills[k].ptr = firstIdx(k, lvl))); S.level = lvl; if (name) S.settings.name = name; delete S.noLevel; }
+    else S = newState(name, lvl);
+    save(); home(true);
+  }
+  function onboarding() {
+    if (!SIDE || (!S && isGeo())) return pickSide();
+    setAct({
+      acct: accountView,
+      other: () => { setSide(null); pickSide(); },
       start: (b) => {
         const name = ($("#nm").value || "").trim();
-        S = newState(name, +b.dataset.l); save(); home(true);
+        begin(name, +b.dataset.l);
       },
       check: () => {
         const name = ($("#nm").value || "").trim();
-        placement((lvl) => { S = newState(name, lvl); save(); home(true); }, onboarding);
+        placement((lvl) => begin(name, lvl), onboarding);
       }
     });
     show(`
@@ -521,11 +569,11 @@
       </div>
       <div class="card">
         <label class="f" for="nm" style="margin-top:0">What's your name? <span class="es">¿Cómo te llamas?</span></label>
-        <input id="nm" type="text" autocomplete="given-name" placeholder="Your name">
+        <input id="nm" type="text" autocomplete="given-name" placeholder="Your name" value="${S ? esc(S.settings.name) : ""}">
         <button class="btn" style="margin-top:16px" data-act="check">Find my level (2 min)</button>
         <p class="small muted center" style="margin:6px 0 0">A quick check so it starts at the right place. <span class="es">Una prueba rápida para empezar en tu nivel.</span></p>
       </div>
-      ${window.POCO_CLOUD && window.POCO_CLOUD.on ? `<p class="small center" style="margin:10px 0 0">Already have an account? <button class="link" data-act="acct">Sign in · Entrar</button></p>` : ""}
+      ${signInLine()}
       <details class="card" style="margin-top:12px"><summary class="link">Or choose my level myself · O elegir mi nivel</summary>
         <div class="levels" style="margin-top:10px">
           <button class="opt" data-act="start" data-l="1">${art("sprout")}<span>Beginner (A1)<small>Simple words and sentences · Palabras y frases sencillas</small></span></button>
@@ -533,7 +581,8 @@
           <button class="opt" data-act="start" data-l="3">${art("tree")}<span>Intermediate (B1)<small>Opinions, longer reading · Opiniones, lecturas más largas</small></span></button>
         </div>
         <p class="small muted" style="margin-top:12px">Not sure? Take the level check, or pick the easier one — it adapts quickly. <span class="es">¿No sabes? Haz la prueba o elige el más fácil.</span></p>
-      </details>`, "onboarding");
+      </details>
+      <button class="btn ghost" data-act="other">Back · Atrás</button>`, "onboarding");
   }
 
   /* ---------- placement test ----------
@@ -603,8 +652,9 @@
   }
   function home(first) {
     stopRec();
-    if (first) place = "home";
-    if (place === "games") return games();
+    if (!SIDE) return pickSide();
+    if (isGeo()) return geoHome();
+    if (S.noLevel) return onboarding();
     const t = today(), done = S.days[t] || {};
     const remaining = SKILLS.filter((k) => !done[k]);
     const nDone = SKILLS.length - remaining.length;
@@ -630,6 +680,9 @@
           <div class="morebtns">${SKILLS.map((k) => `<button class="btn alt small" data-act="extra" data-k="${k}">${META[k].icon} ${META[k].name}</button>`).join("")}</div></div>`;
     }
     setAct({
+      c1play: () => c1Board(),
+      c1look: () => c1Look(),
+      c1mode: (b) => { WS().hard = b.dataset.h === "1"; save(); $("#c1Card").outerHTML = c1Card(); },
       tile: (b) => startBlock(b.dataset.k, [], done[b.dataset.k] ? "extra" : "normal"),
       extra: (b) => startBlock(b.dataset.k, [], "extra"),
       all: () => { const r = remaining.slice(); startBlock(r[0], r.slice(1)); },
@@ -642,24 +695,21 @@
         <div class="streak" title="Days in a row">${icon("fire")} ${st}</div></div>${parrot(118, remaining.length ? "" : "happy")}</div>
       ${first ? `<div class="tipbox"><b>Welcome!</b>Each day: 4 mini-sessions of about 2 minutes. They get a little bigger when you do well, and old material keeps coming back so it sticks.<br><span class="es">Cada día: 4 mini-sesiones de unos 2 minutos. Crecen poco a poco cuando te va bien, y lo viejo regresa para que no se olvide.</span></div>` : ""}
       ${cta}
-      <div class="tiles">${tiles}
-        ${C1.length ? `<button class="tile gt gw" data-nav="games"><span><span class="nm">C1 words</span><span class="tes">24 advanced words on a board</span></span><span class="fan sq">${["thrive", "craving", "wander"].map((w) => `<img src="art/c1/${w}.jpg" alt="">`).join("")}</span></button>` : ""}
-        ${PRES.length ? `<button class="tile gt gp" data-nav="games"><span class="nm">Presidents</span><span class="fan">${PRES.slice(0, 3).map((p) => `<img src="${presPic(p)}" alt="">`).join("")}</span></button>` : ""}
-        ${FLAGS.length ? `<button class="tile gt gf" data-nav="games"><span class="nm">Flags</span><span class="fls">${["rs", "ke", "pt", "za", "gr", "ma"].map((c) => `<img src="flags/${c}.png" alt="">`).join("")}</span></button>` : ""}</div>
+      <div class="tiles">${tiles}</div>
+      ${c1Card()}
       ${boostCards()}
       ${reviewNote()}
       ${window.__cloudOn ? `<p class="small muted center" style="margin-top:12px">Progress is saved to your account</p>`
         : window.POCO_CLOUD && window.POCO_CLOUD.on ? `<div class="card small center" style="margin-top:12px">${art("cloud", "mid")}<br>Save your progress so it follows you to any phone. <button class="link" data-act="acct">Sign in or create an account</button></div>` : ""}
       <p class="small muted center" style="margin-top:16px">Level · Nivel: <b>${lvlName("vocab")}</b> vocabulary · <b>${lvlName("grammar")}</b> grammar</p>
-      ${noRemindersHint()}`, "home");
+      ${noRemindersHint()}${switchLine()}`, "home");
   }
-  /* ---------- games: presidents and flags ---------- */
-  function games() {
-    stopRec(); place = "games";
+  const switchLine = () => `<button class="btn ghost small swap" data-act="swap">Switch to ${esc(SIDES[isGeo() ? "en" : "geo"])}</button>`;
+  BASE.swap = () => { setSide(isGeo() ? "en" : "geo"); home(); };
+  /* ---------- geography & history home: presidents and flags ---------- */
+  function geoHome() {
+    const days = geoDays(), n = streak(days);
     setAct({
-      c1play: () => c1Board(),
-      c1look: () => c1Look(),
-      c1mode: (b) => { WS().hard = b.dataset.h === "1"; save(); $("#c1Card").outerHTML = c1Card(); },
       pres: () => presStart(),
       pball: () => presBoard(1, PRES.length, !!PS().hard),
       pbr: (b) => presBoard(+b.dataset.a, +b.dataset.b, !!PS().hard),
@@ -670,7 +720,13 @@
       ptrand: () => presTypeAll(!!PS().hard, true),
       pbmode: (b) => { PS().hard = b.dataset.h === "1"; save(); const c = $("#presCard"); if (c) c.outerHTML = presCard(); }
     });
-    show(`${band("Games", "Juegos")}${c1Card()}${presCard()}${flagCard()}`, "games");
+    show(`
+      <div class="homehead"><div class="papel"></div><div class="hi"><div><h1>Hi${S.settings.name ? ", " + esc(S.settings.name) : ""}!</h1>
+        <p>${days[today()] ? "You've played today. Beat a best score?" : "Pick a board to play."}</p></div>
+        <div class="streak" title="Days in a row">${icon("fire")} ${n}</div></div>${parrot(118, days[today()] ? "happy" : "")}</div>
+      ${presCard()}${flagCard()}
+      ${!window.__cloudOn && window.POCO_CLOUD && window.POCO_CLOUD.on ? `<div class="card small center" style="margin-top:16px">${art("cloud", "mid")}<br>Save your progress so it follows you to any phone. <button class="link" data-act="acct">Sign in or create an account</button></div>` : ""}
+      ${switchLine()}`, "home");
   }
   // Results of the daily protest review, shown once.
   let REVIEWS = [];
@@ -692,7 +748,7 @@
 
   /* ---------- block runner ---------- */
   function startBlock(skill, chain, mode) {
-    stopRec(); place = "home";
+    stopRec();
     mode = mode || "normal";
     const queue = buildQueue(skill, mode);
     if (!queue.length) {
@@ -1625,7 +1681,7 @@
     }
   }
   function presFinish(r) {
-    save();
+    geoRound();
     const acc = r.total ? r.correct / r.total : 1, left = presFresh().length, known = Object.keys(PS().items).length;
     const face = acc >= 0.85 ? "star" : acc >= 0.6 ? "good" : "try";
     setAct({ again: presStart, home: () => home() });
@@ -1739,7 +1795,7 @@
       const ps = PS(); ps.best = ps.best || {};
       const prev = ps.best[key], better = !prev || pct > prev.pct || (pct === prev.pct && secs < prev.secs);
       if (better) ps.best[key] = { pct, secs, at: today() };
-      save();
+      geoRound();
       const face = pct >= 90 ? "star" : pct >= 60 ? "good" : "try";
       setAct({ again: () => presBoard(a, b, hard), home: () => home() });
       show(`<div class="fin center">${finArt(face)}
@@ -1829,7 +1885,7 @@
       const ps = PS(); ps.best = ps.best || {};
       const bk = (random ? "rand" : "type") + (hard ? ":hard" : ""), prev = ps.best[bk], better = !prev || pct > prev.pct || (pct === prev.pct && secs < prev.secs);
       if (better) ps.best[bk] = { pct, secs, at: today() };
-      save();
+      geoRound();
       setAct({ again: () => presTypeAll(hard, random), home: () => home() });
       show(`<div class="fin center">${finArt(pct >= 90 ? "star" : pct >= 60 ? "good" : "try")}
         <div class="score pop">${pct}%</div><div class="chip">${hard ? "Hard · " : ""}All ${pool.length} ${random ? "in random order" : "in order"}</div><p class="muted">${clean} of ${pool.length} without help · ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}${better && prev ? " · new best!" : prev ? ` · best ${prev.pct}%` : ""}</p></div>
@@ -1882,7 +1938,7 @@
     const secs = Math.round((Date.now() - o.t0) / 1000), pct = Math.round((o.clean / o.set.length) * 100), fs = FS(), bk = o.g.key + ":" + o.mode, prev = fs.bests[bk], missed = o.missed;
     const better = o.all && (!prev || pct > prev.pct || (pct === prev.pct && secs < prev.secs));
     if (better) fs.bests[bk] = { pct, secs, at: today() };
-    save();
+    geoRound();
     setAct({ again: o.again, missed: () => flagStart(o.g.key, missed), home: () => home() });
     show(`<div class="fin center">${finArt(pct >= 90 ? "star" : pct >= 60 ? "good" : "try")}
       <div class="score pop">${pct}%</div><div class="chip">${o.title}</div><p class="muted">${o.clean} of ${o.set.length} flags on the first try · ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}${better && prev ? " · new best!" : o.all && prev ? ` · best ${prev.pct}%` : ""}</p></div>
@@ -2128,7 +2184,7 @@
       show(`<div class="fin center">${finArt(pct >= 90 ? "star" : pct >= 60 ? "good" : "try")}<div class="score pop">${pct}%</div>
         <p class="muted">${clean} of ${total} words on the first try · ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}${better && prev ? " · new best!" : !only && prev ? ` · best ${prev.pct}%` : ""}</p></div>
         ${missed.length ? `<div class="card"><h3>To remember · Para recordar</h3><ul class="list">${missed.map((w) => `<li class="hart"><img class="art" src="${c1Pic(w)}" alt=""><span><b>${esc(w.en)}</b>, ${esc(w.es)}<br><span class="small muted">${c1Fill(w, true)}</span></span></li>`).join("")}</ul></div>` : ""}
-        <div class="stack" style="margin-top:16px">${missed.length ? `<button class="btn" data-act="missed">Practice the ${missed.length} I missed</button>` : ""}<button class="btn ${missed.length ? "alt" : ""}" data-act="again">All ${C1.length} again</button><button class="btn ghost" data-act="home">Back to games</button></div>`, "summary");
+        <div class="stack" style="margin-top:16px">${missed.length ? `<button class="btn" data-act="missed">Practice the ${missed.length} I missed</button>` : ""}<button class="btn ${missed.length ? "alt" : ""}" data-act="again">All ${C1.length} again</button><button class="btn ghost" data-act="home">Back home</button></div>`, "summary");
     };
     setAct({ cell: tap, skip: () => { if (over || queue.length < 2) return; queue.push(queue.shift()); msg("&nbsp;"); ask(); }, quit: () => { if (confirm("Leave the board? Your progress on it won't be saved.")) { over = true; home(); } } });
     ask();
@@ -2147,9 +2203,29 @@
     const v = C.vocab, known = v.filter((x) => S.items[x.id] && S.items[x.id].kn).length;
     const learning = v.filter((x) => S.items[x.id] && !S.items[x.id].kn).length;
     const left = unsorted().length, pd = PARAS.filter((p) => (S.para || {})[p.id]).length;
-    return `<div class="card"><b>Your ${v.length} words</b><div class="small muted" style="margin-top:6px">${known} already known · ${learning} learning · ${left} not sorted yet<br>Paragraphs translated: ${pd}/${PARAS.length}<br>Presidents started: ${Object.keys(PS().items).length}/${PRES.length}</div></div>`;
+    return `<div class="card"><b>Your ${v.length} words</b><div class="small muted" style="margin-top:6px">${known} already known · ${learning} learning · ${left} not sorted yet<br>Paragraphs translated: ${pd}/${PARAS.length}</div></div>`;
+  }
+  const streakRow = (days) => `<div class="card row spread center"><div class="grow"><div class="score nums">${icon("fire", 34)}${streak(days)}</div><div class="small muted">day streak</div></div>
+        <div class="grow"><div class="score">${bestStreak(days)}</div><div class="small muted">best streak</div></div>
+        <div class="grow"><div class="score">${Object.keys(days).length}</div><div class="small muted">days practiced</div></div></div>`;
+  function geoStats() {
+    const days = geoDays(), ps = PS(), fs = FS(), best = ps.best || {};
+    const dots = Array.from({ length: 14 }, (_, i) => { const k = addDays(today(), i - 13); return `<i class="${days[k] ? "on" : ""}" title="${k}"></i>`; }).join("");
+    const list = (rows) => `<ul class="list">${rows.map(([nm, v]) => `<li class="row spread"><span>${nm}</span><b>${v}</b></li>`).join("")}</ul>`;
+    const modes = (get, defs) => [].concat(...defs.map(([k, nm]) => [[k, nm], [k + ":hard", nm + ", hard"]])).map(([k, nm]) => [nm, get(k)]).filter((x) => x[1]).map(([nm, x]) => [nm, `${x.pct}%`]);
+    const pr = modes((k) => best[k], [["1-" + PRES.length, "Full board"]].concat(PB_RANGES.map(([a, b]) => [a + "-" + b, `Board ${a}–${b}`]), [["type", "All in order"], ["rand", "Random number"]]));
+    const st = ps.items, known = PRES.filter((p) => st[p.id]).length, strong = PRES.filter((p) => st[p.id] && st[p.id].box >= 4).length;
+    const weak = PRES.filter((p) => st[p.id] && st[p.id].wrong > 0).sort((a, b) => st[b.id].wrong - st[a.id].wrong).slice(0, 6);
+    const none = `<p class="small muted" style="margin:6px 0 0">Not played yet.</p>`;
+    setAct({});
+    show(`${band("Progress", "")}${streakRow(days)}
+      <div class="card"><div class="hart">${art("calendar")}<b>Last 14 days</b></div><div class="dots" style="margin-top:8px">${dots}</div></div>
+      <div class="card"><h3>US Presidents, best scores</h3>${pr.length ? list(pr) : none}${known ? `<p class="small muted" style="margin:10px 0 0">Typing practice: ${known} of ${PRES.length} started, ${strong} strong</p>` : ""}</div>
+      ${FLAG_SETS.map((g) => { const f = modes((k) => fs.bests[g.key + ":" + k], [["one", "One flag pops up"], ["tap", "Tap the right flag"], ["type", "Type each flag"]]); return `<div class="card"><h3>Flags: ${g.name}</h3>${f.length ? list(f) : none}</div>`; }).join("")}
+      ${weak.length ? `<div class="card"><h3>Presidents to practice</h3><ul class="list">${weak.map((p) => `<li><img class="pres-thumb" src="${presPic(p)}" alt="">${p.n}: <b>${esc(p.name)}</b> <span class="muted small">(${st[p.id].wrong} miss${st[p.id].wrong === 1 ? "" : "es"})</span></li>`).join("")}</ul></div>` : ""}`, "stats");
   }
   function stats() {
+    if (isGeo()) return geoStats();
     const rows = SKILLS.map((k) => {
       const list = C[k], learned = list.filter((it) => S.items[it.id]).length;
       const mastered = list.filter((it) => S.items[it.id] && S.items[it.id].box >= 4).length;
@@ -2169,12 +2245,9 @@
     weak.sort((a, b) => b.s.wrong / b.s.seen - a.s.wrong / a.s.seen || b.s.wrong - a.s.wrong);
     const weakHtml = weak.slice(0, 6).map(({ k, it, s }) =>
       `<li>${META[k].icon} ${k === "vocab" ? `<b>${esc(it.en)}</b> — ${esc(it.es)}` : k === "grammar" ? esc(it.full) : k === "reading" ? esc(it.title) : esc(it.text)} <span class="muted small">(${s.wrong} miss${s.wrong === 1 ? "" : "es"})</span></li>`).join("");
-    const totalDays = Object.keys(S.days).length;
     setAct({});
     show(`${band("Progress", "Tu progreso")}
-      <div class="card row spread center"><div class="grow"><div class="score nums">${icon("fire", 34)}${streak()}</div><div class="small muted">day streak</div></div>
-        <div class="grow"><div class="score">${bestStreak()}</div><div class="small muted">best streak</div></div>
-        <div class="grow"><div class="score">${totalDays}</div><div class="small muted">days practiced</div></div></div>
+      ${streakRow(S.days)}
       <div class="card"><div class="hart">${art("calendar")}<b>Last 14 days</b></div><div class="dots" style="margin-top:8px">${days.join("")}</div><div class="small muted" style="margin-top:6px">Bright pink = all 4 mini-sessions done · light pink = some</div></div>
       ${rows}
       ${wordsCard()}
@@ -2192,9 +2265,9 @@
       const end = new Date(2000, 0, 1, h, m + 10);
       L.push("BEGIN:VEVENT", `UID:pocoapoco-${i}-${t.replace(":", "")}@pocoapoco`, `DTSTAMP:${stamp}`,
         `DTSTART:${day}T${pad(h)}${pad(m)}00`, `DTEND:${day}T${pad(end.getHours())}${pad(end.getMinutes())}00`,
-        "RRULE:FREQ=DAILY", "SUMMARY:Poco a Poco – 2 minutes of English",
-        `DESCRIPTION:Quick English practice time!${url ? " " + url : ""}`, ...(url ? [`URL:${url}`] : []),
-        "BEGIN:VALARM", "TRIGGER:PT0M", "ACTION:DISPLAY", "DESCRIPTION:English time!", "END:VALARM", "END:VEVENT");
+        "RRULE:FREQ=DAILY", "SUMMARY:Poco a Poco – " + (isGeo() ? "flags and presidents" : "2 minutes of English"),
+        `DESCRIPTION:${isGeo() ? "Quick practice time!" : "Quick English practice time!"}${url ? " " + url : ""}`, ...(url ? [`URL:${url}`] : []),
+        "BEGIN:VALARM", "TRIGGER:PT0M", "ACTION:DISPLAY", isGeo() ? "DESCRIPTION:Time to play!" : "DESCRIPTION:English time!", "END:VALARM", "END:VEVENT");
     });
     L.push("END:VCALENDAR");
     return L.join("\r\n");
@@ -2203,6 +2276,7 @@
     fixTimes();
     const st = S.settings;
     setAct({
+      side: (b) => { if (b.dataset.v !== SIDE) { setSide(b.dataset.v); home(); } },
       name: () => { st.name = $("#sname").value.trim(); save(); },
       es: (b) => { st.es = b.checked; save(); },
       sound: (b) => { st.sound = b.checked; save(); },
@@ -2236,19 +2310,22 @@
           S = o; save(); toast("Progress loaded"); settings();
         } catch (e) { toast("That doesn't look like a backup."); }
       },
-      reset: () => { if (confirm("Erase ALL progress and start over?")) { try { localStorage.removeItem(KEY); } catch (e) { /* ignore */ } S = null; onboarding(); } }
+      reset: () => { if (confirm("Erase ALL progress, English and Geography & History, and start over?")) { try { localStorage.removeItem(KEY); } catch (e) { /* ignore */ } S = null; setSide(null); onboarding(); } }
     });
-    const times = `<label class="f" for="severy" style="margin-top:4px">Remind me · Recordarme</label><select id="severy">${[2, 3, 4].map((n) => `<option value="${n}" ${st.every === n ? "selected" : ""}>Every ${n} hours · Cada ${n} horas</option>`).join("")}</select>
-      <div class="row">${[["from", "Awake from · Desde", [5, 6, 7, 8, 9, 10, 11, 12], 9], ["to", "Until · Hasta", [18, 19, 20, 21, 22, 23], 21]].map(([k, label, hs, d]) => `<div class="grow"><label class="f" for="s${k}">${label}</label><select id="s${k}" data-k="${k}">${hs.map((h) => `<option value="${h}" ${(st[k] || d) === h ? "selected" : ""}>${pad(h)}:00</option>`).join("")}</select></div>`).join("")}</div>
+    const times = `<label class="f" for="severy" style="margin-top:4px">${bi("Remind me", "Recordarme")}</label><select id="severy">${[2, 3, 4].map((n) => `<option value="${n}" ${st.every === n ? "selected" : ""}>${bi(`Every ${n} hours`, `Cada ${n} horas`)}</option>`).join("")}</select>
+      <div class="row">${[["from", bi("Awake from", "Desde"), [5, 6, 7, 8, 9, 10, 11, 12], 9], ["to", bi("Until", "Hasta"), [18, 19, 20, 21, 22, 23], 21]].map(([k, label, hs, d]) => `<div class="grow"><label class="f" for="s${k}">${label}</label><select id="s${k}" data-k="${k}">${hs.map((h) => `<option value="${h}" ${(st[k] || d) === h ? "selected" : ""}>${pad(h)}:00</option>`).join("")}</select></div>`).join("")}</div>
       <p class="small muted">Reminders at ${st.times.join(", ")}. Nothing while you sleep.</p>`;
     show(`${band("Settings", "Ajustes")}
+      <div class="card"><h3>${bi("This phone opens to", "Este teléfono abre en")}</h3>
+        <div class="seg" role="group" aria-label="Side" style="margin:8px 0 0">${Object.keys(SIDES).map((k) => `<button class="${k === SIDE ? "on" : ""}" data-act="side" data-v="${k}" aria-pressed="${k === SIDE}"><b>${esc(SIDES[k])}</b></button>`).join("")}</div>
+        <p class="small muted" style="margin:8px 0 0">${bi("Each side keeps its own progress.", "Cada lado guarda su propio progreso.")}</p></div>
       <div class="card"><label class="f" for="sname" style="margin-top:0">Name</label><input id="sname" type="text" value="${esc(st.name)}" placeholder="Your name">
-        <div class="switch" style="margin-top:8px"><span>Spanish help <span class="es">· Ayuda en español</span></span><input type="checkbox" id="ses" ${st.es ? "checked" : ""}></div>
+        ${isGeo() ? "" : `<div class="switch" style="margin-top:8px"><span>Spanish help <span class="es">· Ayuda en español</span></span><input type="checkbox" id="ses" ${st.es ? "checked" : ""}></div>`}
         <div class="switch"><span>Sounds <span class="es">· Sonidos</span></span><input type="checkbox" id="ssd" ${st.sound ? "checked" : ""}></div></div>
-      <div class="card"><h3 class="hart">${art("voice")}Voice · Voz</h3>
+      <div class="card"><h3 class="hart">${art("voice")}${bi("Voice", "Voz")}</h3>
         ${TTS_OK ? `<label class="f" for="svoice" style="margin-top:4px">Who reads to you</label><select id="svoice"></select>
-        <label class="f" for="srate">Speed · Velocidad</label>
-        <select id="srate">${[[0.85, "Slower · Más lento"], [1, "Normal"], [1.1, "Faster · Más rápido"]].map(([r, l]) => `<option value="${r}" ${(st.rate || 1) === r ? "selected" : ""}>${l}</option>`).join("")}</select>
+        <label class="f" for="srate">${bi("Speed", "Velocidad")}</label>
+        <select id="srate">${[[0.85, bi("Slower", "Más lento")], [1, "Normal"], [1.1, bi("Faster", "Más rápido")]].map(([r, l]) => `<option value="${r}" ${(st.rate || 1) === r ? "selected" : ""}>${l}</option>`).join("")}</select>
         <button class="btn alt small" style="margin-top:10px" data-act="vtest">▶ Test voice</button>
         <p class="small muted" style="margin-top:10px">Voices marked ★ sound the most natural. To get even better ones (free):<br>
           <b>iPhone:</b> Settings → Accessibility → Spoken Content → Voices → English → download <i>Ava (Premium)</i> or <i>Zoe (Premium)</i>, then reopen this page.<br>
@@ -2262,17 +2339,17 @@
         <p class="small muted" style="margin-top:8px">${/^https?:/.test(location.href) ? "" : "(Tip: once the site is online, the reminders will also include the link.) "}On iPhone: open the downloaded file → Add All. On Android: open it with Google Calendar.</p></div>
       <div class="card"><h3 class="hart">${art("phone")}Put it on your home screen</h3>
         <p class="small"><b>iPhone:</b> open in Safari → Share → <i>Add to Home Screen</i>.<br><b>Android:</b> Chrome menu ⋮ → <i>Install app</i>.</p></div>
-      <div class="card"><h3>Level · Nivel</h3><p class="small muted">Jump new material to a different level (your old progress stays).</p>
+      ${isGeo() ? "" : `<div class="card"><h3>Level · Nivel</h3><p class="small muted">Jump new material to a different level (your old progress stays).</p>
         <select id="lvl">${[1, 2, 3].map((l) => `<option value="${l}" ${S.level === l ? "selected" : ""}>${C.levels[l]}</option>`).join("")}</select>
-        <div class="row" style="margin-top:8px"><button class="btn alt small" data-act="level">Apply</button><button class="btn alt small" data-act="retest">Retake level check</button></div></div>
-      ${window.POCO_CLOUD && window.POCO_CLOUD.on ? `<div class="card"><h3 class="hart">${art("cloud")}Account · Cuenta</h3>${window.POCO_CLOUD.user() ? `<p class="small">Signed in as <b>${esc(window.POCO_CLOUD.user().email || "")}</b></p>` : `<p class="small muted">Sign in to keep your progress on every phone.</p>`}<button class="btn alt small" data-act="acct">${window.POCO_CLOUD.user() ? "Manage account" : "Sign in / Create account"}</button></div>` : ""}
+        <div class="row" style="margin-top:8px"><button class="btn alt small" data-act="level">Apply</button><button class="btn alt small" data-act="retest">Retake level check</button></div></div>`}
+      ${window.POCO_CLOUD && window.POCO_CLOUD.on ? `<div class="card"><h3 class="hart">${art("cloud")}${bi("Account", "Cuenta")}</h3>${window.POCO_CLOUD.user() ? `<p class="small">Signed in as <b>${esc(window.POCO_CLOUD.user().email || "")}</b></p>` : `<p class="small muted">Sign in to keep your progress on every phone.</p>`}<button class="btn alt small" data-act="acct">${window.POCO_CLOUD.user() ? "Manage account" : "Sign in / Create account"}</button></div>` : ""}
       <div class="card"><h3>Backup</h3><p class="small muted">Progress lives on this device. Copy a backup if you change phones.</p>
         <textarea id="bk" placeholder="Paste a backup here to restore"></textarea>
         <div class="row" style="margin-top:8px"><button class="btn alt small" data-act="copy">Copy backup</button><button class="btn alt small" data-act="load">Load</button></div></div>
       <button class="btn ghost" data-act="reset">Erase everything</button>
-      <p class="small muted center">Version 37</p>`, "settings");
+      <p class="small muted center">Version 38</p>`, "settings");
     $("#sname").addEventListener("change", ACT.name);
-    $("#ses").addEventListener("change", (e) => ACT.es(e.target));
+    if ($("#ses")) $("#ses").addEventListener("change", (e) => ACT.es(e.target));
     $("#ssd").addEventListener("change", (e) => ACT.sound(e.target));
     ["#severy", "#sfrom", "#sto"].forEach((id) => $(id).addEventListener("change", (e) => { ACT.every(e.target); settings(); }));
     pushBox();
@@ -2306,7 +2383,7 @@
         ? `<p class="small"><button class="link" data-act="acct">Sign in</button> to get notifications from the app.</p>`
         : on
           ? `<p class="small">Notifications are <b>on</b> for this phone, at the times below. <span class="es">Notificaciones activadas.</span></p><div class="row" style="margin-bottom:10px"><button class="btn alt small" data-act="ptest">Send a test</button><button class="btn ghost small" data-act="poff">Turn off</button></div>`
-          : `<button class="btn" style="margin-bottom:10px" data-act="pon">Turn on notifications · Activar</button>`;
+          : `<button class="btn" style="margin-bottom:10px" data-act="pon">${bi("Turn on notifications", "Activar")}</button>`;
     const run = async (fn) => { try { await fn(); } catch (e) { toast(esc(e.message || "Something went wrong.")); } pushBox(); };
     ACT.pon = () => run(async () => { await PC.push.enable(S.settings.times); S.settings.remindersSet = true; save(); });
     ACT.poff = () => run(() => PC.push.disable());
@@ -2343,7 +2420,7 @@
       if (snap.exists) {
         const d = snap.data();
         let remote = null; try { remote = JSON.parse(d.json); } catch (e) { /* ignore */ }
-        if (remote && remote.skills && (!S || (remote.savedAt || d.at || 0) > (S.savedAt || 0))) {
+        if (remote && remote.skills && (!S || (isBlank(S) && !isBlank(remote)) || (remote.savedAt || d.at || 0) > (S.savedAt || 0))) {
           await idle();
           S = remote; S.sorted = S.sorted || {}; S.para = S.para || {};
           SKILLS.forEach((k) => { if (!S.skills[k]) S.skills[k] = { ptr: firstIdx(k, S.level || 1), load: START_LOAD[k], good: 0, hist: [] }; });
@@ -2382,5 +2459,5 @@
       reloaded = true; location.reload();
     });
   }
-  window.__poco = { C1, presHeard, presTyped, PRES, flagHeard, flagTyped, FLAGS, FLAG_SETS, get S() { return S; }, get R() { return R; }, C }; // handy for debugging
+  window.__poco = { side(v) { setSide(v); home(); }, C1, presHeard, presTyped, PRES, flagHeard, flagTyped, FLAGS, FLAG_SETS, get S() { return S; }, get R() { return R; }, C }; // handy for debugging
 })();

@@ -235,3 +235,13 @@ textarea { min-height: 90px; font-size: .8rem; font-family: ui-monospace, monosp
 .fb-cell, .fb-cell img { transition: opacity .3s, filter .3s, background .3s, border-color .3s; }
 .fb-cell.done { background: var(--line); border-color: var(--line); } .fb-cell.done img { filter: grayscale(1); opacity: .35; } .fb-cell.done .cap { color: var(--muted); } .fb-cell.done.help { border-color: #ff9a00; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; } }
+
+/* the two sides. Geography & History is violet, English is pink */
+body.geo { --pink: #5b21b6; --primary: #5b21b6; --soft: #f2edff; --line: #e2d8f8; }
+body.geo .es { display: none; }
+.side { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 4px 12px; width: 100%; border: 0; border-radius: var(--radius); padding: 20px 18px; text-align: left; color: #fff; background: #c4006b; line-height: 1.3; font-size: .97rem; }
+.side.geo { background: #5b21b6; } .side + .side { margin-top: 12px; }
+.side .nm { grid-column: 1 / -1; font-size: 1.6rem; font-weight: 800; letter-spacing: -.02em; line-height: 1.15; } .side .fan { padding-right: 9px; }
+.swap { display: block !important; margin: 14px auto 0; text-decoration: underline; text-underline-offset: 3px; }
+.seg button b { line-height: 1.2; }
+@media (prefers-color-scheme: dark) { body.geo { --pink: #5b21b6; --primary: #c9b3ff; --soft: #2e1c4d; --line: #46307a; } body.geo .dots i.on { background: var(--primary); } body.geo .score.nums .ic { color: var(--primary); } }
