@@ -1862,7 +1862,7 @@
   }
   /* Flag board: every flag of the region is on screen, in a new random order each time.
      say = false: a country's name pops up, you tap its flag. say = true: one flag is outlined, you type or say it.
-     Easy: names stay under the flags you've done. Hard: the name flashes, then the flag looks untouched again. */
+     Easy: the flags you've done gray out, with their name. Hard: the name flashes, then the flag looks untouched again. */
   function flagBoard(key, say_) {
     stopRec();
     const g = flagGroup(key), set = g.list, hard = !!FS().hard, cells = shuffle(set.slice());
@@ -1895,6 +1895,7 @@
       if (ok) clean++; else missed.push(f);
       c.classList.remove("no"); c.classList.add(ok ? "ok" : "help"); cap.textContent = f.name;
       if (hard) setTimeout(() => { c.classList.remove("ok", "help"); cap.textContent = ""; }, ok ? 900 : 1800);
+      else setTimeout(() => c.classList.add("done"), ok ? 500 : 1200); // easy: a quick flash of colour, then it grays out
       if (queue.length) return ask(true);
       over = true; if (voice) voice.off(); if (inp) inp.blur();
       setTimeout(() => { if (c.isConnected) flagEnd({ g, mode: (say_ ? "type" : "tap") + (hard ? ":hard" : ""), title: `${say_ ? "⌨️" : "👆"} ${title}`, set, all: true, clean, missed, t0, again: () => flagBoard(key, say_) }); }, 900);
@@ -2021,7 +2022,7 @@
     return `<div class="card" id="flagCard" style="margin-top:12px"><div class="row spread"><b>🏳️ Flags · ${g.name}</b><span class="chip">${g.list.length}</span></div>
       <div class="pb-ranges" style="margin:10px 0">${FLAG_SETS.map((x) => `<button class="btn ${x === g ? "alt" : "ghost"} small" data-act="fgroup" data-k="${x.key}">${x.name}</button>`).join("")}</div>
       <p class="small muted" style="margin:0 0 6px"><b>Board</b>: all the flags on screen</p>
-      <div class="row" style="gap:6px;margin-bottom:8px"><button class="btn ${hard ? "ghost" : "alt"} small" data-act="fmode" data-h="0">🙂 Easy · names stay</button><button class="btn ${hard ? "alt" : "ghost"} small" data-act="fmode" data-h="1">🔥 Hard · they disappear</button></div>
+      <div class="row" style="gap:6px;margin-bottom:8px"><button class="btn ${hard ? "ghost" : "alt"} small" data-act="fmode" data-h="0">🙂 Easy · they gray out</button><button class="btn ${hard ? "alt" : "ghost"} small" data-act="fmode" data-h="1">🔥 Hard · they disappear</button></div>
       <button class="btn alt small" style="width:100%" data-act="fplay" data-m="tap">👆 Tap the right flag${best("tap" + sfx)}</button>
       <button class="btn alt small" style="margin-top:8px;width:100%" data-act="fplay" data-m="type">⌨️ ${SR ? "Type or say" : "Type"} each flag${best("type" + sfx)}</button>
       <p class="small muted" style="margin:12px 0 6px"><b>One at a time</b>: the ones you miss come back</p>
@@ -2156,7 +2157,7 @@
         <textarea id="bk" placeholder="Paste a backup here to restore"></textarea>
         <div class="row" style="margin-top:8px"><button class="btn alt small" data-act="copy">Copy backup</button><button class="btn alt small" data-act="load">Load</button></div></div>
       <button class="btn ghost" data-act="reset">Erase everything</button>
-      <p class="small muted center">Version 33</p>`, "settings");
+      <p class="small muted center">Version 34</p>`, "settings");
     $("#sname").addEventListener("change", ACT.name);
     $("#ses").addEventListener("change", (e) => ACT.es(e.target));
     $("#ssd").addEventListener("change", (e) => ACT.sound(e.target));

@@ -253,3 +253,8 @@ table.st td, table.st th { padding: 6px 4px; text-align: left; border-bottom: 1p
 .fb-cell.no { border-color: var(--bad); background: var(--bad-bg); animation: shake .3s; }
 .fb-cell.now { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent); }
 .fb-cell.hint { border-color: var(--accent); animation: pbpulse 1s infinite; }
+.fb-cell, .fb-cell img { transition: opacity .3s, filter .3s, background .3s, border-color .3s; }
+.fb-cell.done { background: var(--line); border-color: var(--line); }
+.fb-cell.done img { filter: grayscale(1); opacity: .35; }
+.fb-cell.done .cap { color: var(--muted); }
+.fb-cell.done.help { border-color: var(--accent); }
