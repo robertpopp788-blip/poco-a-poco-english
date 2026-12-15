@@ -1,6 +1,6 @@
 /* Offline cache. Bump VERSION whenever you change any file. */
-const VERSION = "pocoapoco-v35";
-const FILES = ["./", "./index.html", "./styles.css", "./words.js", "./words2.js", "./words3.js", "./data.js", "./paras.js", "./presidents.js", "./flags.js", "./config.js", "./cloud.js", "./fixes.js", "./app.js", "./manifest.json", "./icon.svg", "./icon-192.png", "./icon-512.png"];
+const VERSION = "pocoapoco-v36";
+const FILES = ["./", "./index.html", "./styles.css", "./words.js", "./words2.js", "./words3.js", "./data.js", "./paras.js", "./presidents.js", "./flags.js", "./c1.js", "./config.js", "./cloud.js", "./fixes.js", "./app.js", "./manifest.json", "./icon.svg", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(VERSION).then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: "reload" })))).then(() => self.skipWaiting()));
@@ -36,7 +36,7 @@ async function photo(req) {
 self.addEventListener("fetch", (e) => {
   if (e.request.method !== "GET") return;
   const url = new URL(e.request.url);
-  if (url.origin === location.origin && /\/(pics|flags)\//.test(url.pathname)) { e.respondWith(photo(e.request)); return; }
+  if (url.origin === location.origin && /\/(pics|flags|art)\//.test(url.pathname)) { e.respondWith(photo(e.request)); return; }
   e.respondWith(
     fetch(e.request, { cache: "no-cache" }) // always ask the server, never a stale browser copy
       .then((res) => {
@@ -54,7 +54,7 @@ self.addEventListener("fetch", (e) => {
 self.addEventListener("push", (e) => {
   let d = {};
   try { d = e.data.json(); } catch (err) { /* plain ping */ }
-  e.waitUntil(self.registration.showNotification(d.title || "Poco a Poco", { body: d.body || "Time to practice · Hora de practicar", icon: "icon-192.png", tag: "poco-reminder" }));
+  e.waitUntil(self.registration.showNotification("Poco a Poco", { body: d.body || "Time to practice · Hora de practicar", icon: "icon-192.png", tag: "poco-reminder" }));
 });
 self.addEventListener("notificationclick", (e) => {
   e.notification.close();

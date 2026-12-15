@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Poco a Poco English</title>
   <meta name="description" content="Short daily English practice: vocabulary, grammar, reading and speaking, a little more each day.">
-  <meta name="theme-color" content="#0f766e">
+  <meta name="theme-color" content="#e4007c">
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icon-192.png">
@@ -14,15 +14,16 @@
   <meta name="apple-mobile-web-app-title" content="Poco a Poco">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
   <div id="app" aria-live="polite"></div>
   <nav id="tabs" hidden>
-    <button data-nav="home"><span>🏠</span>Home</button>
-    <button data-nav="stats"><span>📈</span>Progress</button>
-    <button data-nav="settings"><span>⚙️</span>Settings</button>
+    <button data-nav="home"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.300" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg>Home</button>
+    <button data-nav="games"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.300" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 2.700 5.800 6.300.8-4.600 4.300 1.200 6.200L12 17l-5.600 3.100 1.200-6.200L3 9.600l6.300-.8z"/></svg>Games</button>
+    <button data-nav="stats"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.300" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20v-7M12 20V5M19 20v-11"/></svg>Progress</button>
+    <button data-nav="settings"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.300" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="3"/><circle cx="8" cy="17" r="3"/></svg>Settings</button>
   </nav>
   <div id="toast" role="status"></div>
   <noscript>This app needs JavaScript. / Esta app necesita JavaScript.</noscript>
@@ -33,6 +34,7 @@
   <script src="paras.js"></script>
   <script src="presidents.js"></script>
   <script src="flags.js"></script>
+  <script src="c1.js"></script>
   <script src="config.js"></script>
   <script src="cloud.js"></script>
   <script src="fixes.js"></script>

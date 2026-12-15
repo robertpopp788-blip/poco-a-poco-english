@@ -60,7 +60,7 @@ Deno.serve(async (req) => {
       const stamp = `${now.date} ${due}`;
       if (row.last_sent === stamp) continue;
       await db.from("push_subs").update({ last_sent: stamp }).eq("endpoint", row.endpoint);
-      if (await send(row, "Poco a Poco 🌱", "Log in and do one exercise · Entra y haz un ejercicio")) sent++;
+      if (await send(row, "Poco a Poco", "Log in and do one exercise · Entra y haz un ejercicio")) sent++;
     }
     return reply({ checked: data!.length, sent });
   }
@@ -72,7 +72,7 @@ Deno.serve(async (req) => {
   const { data } = await db.from("push_subs").select("*").eq("user_id", auth.user.id);
   let sent = 0;
   for (const row of (data || []) as Row[]) {
-    if (await send(row, "Poco a Poco 🌱", "Notifications work! · ¡Funcionan!")) sent++;
+    if (await send(row, "Poco a Poco", "Notifications work! · ¡Funcionan!")) sent++;
   }
   return reply({ sent });
 });
