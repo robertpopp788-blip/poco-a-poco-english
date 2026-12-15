@@ -581,6 +581,7 @@
     return C.levels[list[Math.min(sk.ptr, list.length - 1)].lvl].split(" · ")[0];
   }
   function home(first) {
+    stopRec();
     const t = today(), done = S.days[t] || {};
     const remaining = SKILLS.filter((k) => !done[k]);
     const nDone = SKILLS.length - remaining.length;
@@ -1406,6 +1407,98 @@
       return a.concat(p.alt);
     };
   })();
+  /* Saying a president out loud. Speech arrives as loose text ("um george hw bush"), so names are looked for inside it.
+     The longest name wins ("george h w bush" is never read as "w bush"), and a shared last name alone counts as nobody. */
+  const presNames = (() => {
+    const flat = (t) => normT(t).replace(/ /g, ""), exact = {}, uniq = Array.from(new Set(PRES.map((p) => p.name)));
+    const add = (t, nm) => { const k = flat(t); exact[k] = exact[k] && exact[k] !== nm ? "?" : nm; };
+    uniq.forEach((nm) => presAns(PRES.find((p) => p.name === nm)).forEach((t) => add(t, nm)));
+    add("hw bush", "George H. W. Bush"); add("george w", "George W. Bush");
+    uniq.forEach((nm) => { // "Adams", "Johnson", "George Bush"...: could be two people
+      const ps = nm.replace(/\./g, "").split(" "), last = ps[ps.length - 1];
+      if (uniq.some((x) => x !== nm && x.split(" ").pop() === last)) { const k = flat(last); if (!exact[k]) exact[k] = "?" + last; }
+      if (uniq.some((x) => x !== nm && x.split(" ").pop() === last && x.split(" ")[0] === ps[0])) { const k = flat(ps[0] + last); if (!exact[k]) exact[k] = "?" + ps[0] + " " + last; }
+    });
+    return { flat, exact, keys: Object.keys(exact) };
+  })();
+  // What speech recognition tends to write instead. Only used for the president being asked, never against you.
+  const PRES_EAR = { Polk: "poke|pulk|pork|folk", Pierce: "peers|pears|pearce|piers", Taft: "taffed|daft|tapped|tough", Hayes: "hays|haze|hey's", Tyler: "tiler", Monroe: "munro|monro", Grant: "grand|granted",
+    Reagan: "regan|raegan|region", Biden: "bidden|byden", McKinley: "mckinney|mackinley|mc kinley", Fillmore: "fill more|filmore|phil more", Truman: "true man", Coolidge: "cooledge|college", Buchanan: "buchannon|buchannan|bucanan",
+    Nixon: "nickson|nixen", Obama: "a bama", Hoover: "hoofer", Harding: "hard in|hardin", Madison: "medicine|matteson", Garfield: "gar field", Cleveland: "cleaveland", "Van Buren": "van buran|van beuren|van burren|van bjorn|band buren",
+    Eisenhower: "eisen hower|isenhower|eyes in hour", Arthur: "author", Lincoln: "lincon|link in|linkin", Carter: "cater", Ford: "fort|forward", Trump: "trumped|tromp", Wilson: "willson", Clinton: "clint in" };
+  function presMentions(words) {
+    const { exact, keys } = presNames, out = [];
+    for (let i = 0; i < words.length; i++) {
+      let hit = null;
+      for (let n = Math.min(6, words.length - i); n && !hit; n--) { const w = words.slice(i, i + n).join(""); if (Object.prototype.hasOwnProperty.call(exact, w)) hit = { who: exact[w], end: i + n, sure: true }; }
+      for (let n = Math.min(5, words.length - i); n && !hit; n--) { // close enough, but only if it is closest to one single president
+        const w = words.slice(i, i + n).join(""); if (w.length < 6) continue;
+        let best = 9; const who = new Set();
+        keys.forEach((k) => { if (k.length < 6 || Math.abs(k.length - w.length) > 2) return; const d = lev(w, k); if (d > (k.length >= 9 ? 2 : 1) || d > best) return; if (d < best) { best = d; who.clear(); } who.add(exact[k]); });
+        if (who.size === 1) hit = { who: Array.from(who)[0], end: i + n, sure: false };
+      }
+      if (hit) { out.push(hit); i = hit.end - 1; }
+    }
+    return out;
+  }
+  // Was p said? Returns { end } = how many words are used up, or { wrong } = another president, or { which } = a shared last name.
+  function presHeard(text, p) {
+    const words = normT(text).split(" ").filter(Boolean), m = presMentions(words), hit = m.find((x) => x.who === p.name);
+    if (hit) return { end: hit.end };
+    const ear = (PRES_EAR[surname(p.name)] || "").split("|").filter(Boolean).map(presNames.flat);
+    if (ear.length) for (let i = 0; i < words.length; i++) for (let n = 1; n <= 3 && i + n <= words.length; n++) if (ear.includes(words.slice(i, i + n).join(""))) return { end: i + n };
+    const other = m.filter((x) => x.sure && x.who[0] !== "?").map((x) => x.who), amb = m.find((x) => x.who.length > 1 && x.who[0] === "?");
+    return { end: 0, wrong: other, which: amb ? amb.who.slice(1) : "" };
+  }
+  const MIC_NO = "The microphone isn't available here. Allow it in your phone's settings, or tap the box and use the 🎤 on your keyboard.";
+  /* Hands-free listening: stays on from one president to the next. h = { alive, target, hit, miss, which, reveal, heard, state } */
+  function presListen(h) {
+    let on = false, quick = 0, timer = 0;
+    const off = (why) => { on = false; clearTimeout(timer); stopRec(); h.state(false, why); };
+    const begin = () => {
+      if (!on || !h.alive()) return;
+      stopRec();
+      const r = new SR(), used = {}, t0 = Date.now(); let err = "", tail = [], got = false;
+      r.lang = "en-US"; r.interimResults = true; r.continuous = true; r.maxAlternatives = 5;
+      r.onresult = (e) => {
+        if (!on || REC !== r) return;
+        if (!h.alive()) return off();
+        got = true;
+        for (let k = e.resultIndex; k < e.results.length; k++) {
+          const res = e.results[k], alts = Array.from({ length: res.length }, (_, j) => normT(res[j].transcript).split(" ").filter(Boolean));
+          const left = (a) => tail.concat(a.slice(used[k] || 0));
+          for (let guard = 0; guard < 50 && h.target(); guard++) { // several names in one breath are fine
+            let end = 0; for (const a of alts) { end = presHeard(left(a).join(" "), h.target()).end; if (end) break; }
+            if (!end) break;
+            used[k] = (used[k] || 0) + Math.max(0, end - tail.length); tail = [];
+            h.hit();
+          }
+          if (!h.target() || !alts.length) return;
+          const rest = left(alts[0]);
+          if (!res.isFinal) { if (rest.length) h.heard(rest.join(" ")); continue; }
+          if (!rest.length) continue;
+          tail = [];
+          if (/\b(show me|i dont know|i do not know)\b/.test(rest.join(" "))) { h.reveal(); continue; }
+          const v = presHeard(rest.join(" "), h.target()), wrong = v.wrong.find((nm) => !h.placed(nm));
+          if (wrong) h.miss(wrong); else if (v.which) h.which(v.which); else { tail = rest.slice(-2); if (!v.wrong.length) h.heard(rest.join(" "), true); } // tail: "John" ... "Adams" said slowly
+        }
+      };
+      r.onerror = (e) => { err = e.error || "error"; };
+      r.onend = () => { // phones stop listening after a pause: start again
+        if (REC === r) REC = null; else if (REC) return;
+        if (!on) return;
+        if (!h.alive()) { on = false; return; }
+        if (document.hidden) return off();
+        if (/not-allowed|service-not-allowed|audio-capture|language-not-supported/.test(err)) return off(MIC_NO);
+        quick = !got && Date.now() - t0 < 1500 ? quick + 1 : 0; // ended at once without hearing anything
+        if (quick >= 5) return off(err === "network" ? "Voice needs internet. Check the connection and tap 🎤 again." : MIC_NO);
+        timer = setTimeout(begin, 200 + quick * 300);
+      };
+      try { r.start(); REC = r; } catch (e) { off(MIC_NO); }
+    };
+    return { off, on: () => on, start: () => { if (on) return; on = true; quick = 0; if (TTS_OK) speechSynthesis.cancel(); h.state(true); begin(); } };
+  }
+  document.addEventListener("visibilitychange", () => { if (document.hidden) stopRec(true); }); // never listen in the background
   const PS = () => (S.pres = S.pres || { items: {} });
   function presRecord(p, ok, practice) {
     const st = PS().items; let s = st[p.id];
@@ -1454,6 +1547,7 @@
     let fin = false;
     const finish = (ok, note) => {
       if (fin) return; fin = true;
+      stopRec(); ["#sayName", "#sayMsg"].forEach((x) => { const el = $(x); if (el) el.hidden = true; });
       if (!q.retry) { r.done++; if (ok) r.correct++; else r.missed.push(p); presRecord(p, ok, !!q.practice); }
       if (!ok && !q.retry) r.queue.splice(Math.min(3, r.queue.length), 0, { p, retry: true });
       setAct(Object.assign({}, ACT, { cont: () => { if (Date.now() - fbAt > 250) presRun(r); } }));
@@ -1476,7 +1570,22 @@
       wireType((v) => { const m = v.match(/\d+/); return !m ? "empty" : +m[0] === p.n ? "ok" : "no"; }, (ok) => finish(ok));
     } else { // typeName (with clue) / typeNameNum (number only)
       const prompt = mode === "typeName" ? `<div class="chip">${ordinal(p.n)} president</div><div class="prompt sentence" style="margin-top:8px">${esc(p.clue)}</div>` : `<div class="prompt">Who was the ${ordinal(p.n)} president?</div>`;
-      show(presShell(r, `<div class="ex-label">Type the name</div>${prompt}<p class="small muted">${q.isNew ? "Take a guess! If you don't know, tap “I don't know” and I'll show you. " : ""}Last name is fine${PRES.some((x) => x !== p && x.name.split(" ").pop() === p.name.split(" ").pop() && x.name !== p.name) ? " (use the first name too for this one)" : ""}.</p>${typedUI("Name…")}<p class="center"><button class="link small" data-act="idk">I don't know</button></p>`), "block");
+      show(presShell(r, `<div class="ex-label">Type the name</div>${prompt}<p class="small muted">${q.isNew ? "Take a guess! If you don't know, tap “I don't know” and I'll show you. " : ""}Last name is fine${PRES.some((x) => x !== p && x.name.split(" ").pop() === p.name.split(" ").pop() && x.name !== p.name) ? " (use the first name too for this one)" : ""}.</p>${typedUI("Name…")}${SR ? `<button class="btn alt" style="margin-top:10px" id="sayName" data-act="sayname">🎤 Say it</button><p class="center small muted" id="sayMsg" style="margin:6px 0 0"></p>` : ""}<p class="center"><button class="link small" data-act="idk">I don't know</button></p>`), "block");
+      ACT.sayname = () => {
+        const b = $("#sayName"), m = $("#sayMsg"), inp = $("#ans");
+        if (REC) { stopRec(true); return; }
+        if (TTS_OK) speechSynthesis.cancel();
+        inp.blur(); b.textContent = "🎤 Listening…"; m.textContent = "";
+        startRec(false, (t) => { if (inp.isConnected && !inp.readOnly) inp.value = t; }, (t, err) => {
+          if (!b.isConnected || inp.readOnly) return;
+          b.textContent = "🎤 Say it";
+          if (/not-allowed|audio-capture/.test(err)) { m.textContent = MIC_NO; return; }
+          if (!t) { m.textContent = "I didn't hear anything. Try again."; return; }
+          const v = presHeard(t, p);
+          if (v.end) { inp.value = p.name; ACT.check(); }
+          else { inp.value = t; m.textContent = v.which ? `Which ${v.which}? Say his first name too.` : "Is that what you said? Tap Check, or say it again."; }
+        });
+      };
       wireType((v) => checkTyped(v, presAns(p), false), (ok, res) => finish(ok, res === "close" ? "Almost! Check the spelling." : null));
     }
   }
@@ -1616,8 +1725,8 @@
     show(`<div style="--c:var(--grammar)"><div class="pb-head" id="pbHead"><div class="pb-headin"><div class="topbar"><button class="x" data-act="quit" aria-label="Close">✕</button>
       <div class="bar"><i id="pbBar" style="width:0%"></i></div><span class="chip">${hard ? "🔥 Hard" : random ? "🎲 Random" : "⌨️ In order"}</span></div>
       <div class="row spread small"><span class="ex-label" style="margin:0" id="ptLabel"></span><span class="muted" style="white-space:nowrap" id="ptCount"></span></div>
-      <div class="pb-whorow"><input class="input" id="ptIn" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false" placeholder="Type his name…" style="flex:1;min-width:0"><button class="pb-skip" data-act="reveal">Show me</button></div>
-      <div class="small muted" id="pbMsg">Last name is fine. Press Enter if it doesn't fill in by itself.</div></div></div><div id="pbSpace"></div>
+      <div class="pb-whorow"><input class="input" id="ptIn" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false" placeholder="Type his name…" style="flex:1;min-width:0">${SR ? `<button class="pb-mic" id="ptMic" data-act="voice" aria-label="Say the name" aria-pressed="false">🎤</button>` : ""}<button class="pb-skip" data-act="reveal">Show me</button></div>
+      <div class="small muted" id="pbMsg">Last name is fine. ${SR ? "Type it, or tap 🎤 and say it." : "Press Enter if it doesn't fill in by itself."}</div></div></div><div id="pbSpace"></div>
       <div class="pb-grid">${cellsHtml}</div></div>`, "block");
     const inp = $("#ptIn"), cell = (n) => document.querySelector(`.pb-cell[data-n="${n}"]`);
     const msg = (t) => { $("#pbMsg").innerHTML = t; };
@@ -1653,16 +1762,35 @@
       const p = pool[i], r = checkTyped(inp.value, presAns(p), false);
       if (r === "ok" || (enter && r === "close")) { msg(r === "close" ? `✅ Close enough: <b>${esc(p.name)}</b>` : hard ? "✅ Right!" : "&nbsp;"); return place(p, tries === 0); }
       if (!enter || r === "empty") return;
+      miss();
+    };
+    const miss = (said) => {
+      const p = pool[i];
       tries++;
       inp.classList.remove("shake"); void inp.offsetWidth; inp.classList.add("shake");
       if (tries >= 3) { msg(`It was <b>${esc(p.name)}</b>${twiceNote(p)}`); place(p, false); }
-      else msg(`Not quite. ${3 - tries} ${3 - tries === 1 ? "try" : "tries"} left, or tap Show me`);
+      else msg(`${said ? `🎤 ${esc(said)}? ` : ""}Not quite. ${3 - tries} ${3 - tries === 1 ? "try" : "tries"} left, or tap Show me`);
     };
     inp.addEventListener("input", () => check(false));
     inp.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); e.stopPropagation(); check(true); } });
-    const reveal = () => { if (lock || i >= pool.length) return; const p = pool[i]; msg(`${ordinal(p.n)} was <b>${esc(p.name)}</b>`); place(p, false); inp.focus(); };
+    const reveal = () => { if (lock || i >= pool.length) return; const p = pool[i]; msg(`${ordinal(p.n)} was <b>${esc(p.name)}</b>`); place(p, false); if (!(voice && voice.on())) inp.focus(); };
+    const voice = SR && presListen({
+      alive: () => inp.isConnected && !lock,
+      target: () => (lock || i >= pool.length ? null : pool[i]),
+      placed: (nm) => pool.slice(0, i).some((x) => x.name === nm), // an earlier name repeated by the phone is not a mistake
+      hit: () => { msg("✅ Right!"); place(pool[i], tries === 0); },
+      miss, reveal: () => reveal(),
+      which: (nm) => msg(`🎤 Which ${esc(nm)}? Say his first name too`),
+      heard: (t, final) => msg(`🎤 “${esc(t.length > 34 ? "…" + t.slice(-34) : t)}”${final ? " Try again" : ""}`),
+      state: (on, why) => {
+        const m = $("#ptMic"); if (!m) return;
+        m.classList.toggle("rec", on); m.setAttribute("aria-pressed", on); inp.placeholder = on ? "Listening…" : "Type his name…";
+        if (on) { inp.blur(); msg("🎤 Say his name. You can also say “show me”."); } else msg(why || "🎤 Off");
+      }
+    });
+    const toggleVoice = () => { const on = !voice.on(); PS().voice = on; save(); if (on) voice.start(); else voice.off(); };
     const done = () => {
-      lock = true; inp.blur();
+      lock = true; inp.blur(); if (voice) voice.off();
       const secs = Math.round((Date.now() - t0) / 1000), pct = Math.round((clean / pool.length) * 100);
       const ps = PS(); ps.best = ps.best || {};
       const bk = (random ? "rand" : "type") + (hard ? ":hard" : ""), prev = ps.best[bk], better = !prev || pct > prev.pct || (pct === prev.pct && secs < prev.secs);
@@ -1674,8 +1802,9 @@
         ${missed.length ? `<div class="card" style="margin-top:14px"><h3>To remember</h3><ul class="list">${missed.sort((x, y) => x.n - y.n).map((p) => `<li><img class="pres-thumb" src="${presPic(p)}" alt="">${p.n}: <b>${esc(p.name)}</b> (${esc(p.yrs)})</li>`).join("")}</ul></div>` : ""}
         <div class="stack" style="margin-top:16px"><button class="btn" data-act="again">🔁 Again</button><button class="btn ghost" data-act="home">Back home</button></div>`, "summary");
     };
-    setAct({ quit, reveal });
-    ask(); setTimeout(() => inp.focus(), 100);
+    setAct({ quit, reveal, voice: toggleVoice });
+    ask();
+    if (voice && PS().voice) voice.start(); else setTimeout(() => inp.focus(), 100);
   }
   function presCard() {
     if (!PRES.length) return "";
@@ -1686,8 +1815,8 @@
       <div class="row" style="gap:6px;margin-bottom:10px"><button class="btn ${hard ? "ghost" : "alt"} small" data-act="pbmode" data-h="0">🙂 Easy · they stay</button><button class="btn ${hard ? "alt" : "ghost"} small" data-act="pbmode" data-h="1">🔥 Hard · they disappear</button></div>
       <button class="btn alt small" data-act="pball">Full board · 1–${PRES.length}</button>
       <div class="pb-ranges">${PB_RANGES.map(([a, b]) => `<button class="btn ghost small" data-act="pbr" data-a="${a}" data-b="${b}">${a}–${b}${bestOf(a, b)}</button>`).join("")}</div>
-      <button class="btn alt small" style="margin-top:10px;width:100%" data-act="ptall">⌨️ Type them all in order${(ps.best || {})["type" + sfx] ? ` · best ${ps.best["type" + sfx].pct}%` : ""}</button>
-      <button class="btn alt small" style="margin-top:8px;width:100%" data-act="ptrand">🎲 Random number · type the name${(ps.best || {})["rand" + sfx] ? ` · best ${ps.best["rand" + sfx].pct}%` : ""}</button>
+      <button class="btn alt small" style="margin-top:10px;width:100%" data-act="ptall">⌨️ ${SR ? "Type or say" : "Type"} them all in order${(ps.best || {})["type" + sfx] ? ` · best ${ps.best["type" + sfx].pct}%` : ""}</button>
+      <button class="btn alt small" style="margin-top:8px;width:100%" data-act="ptrand">🎲 Random number · ${SR ? "type or say" : "type"} the name${(ps.best || {})["rand" + sfx] ? ` · best ${ps.best["rand" + sfx].pct}%` : ""}</button>
       <p class="center small" style="margin:8px 0 0"><button class="link small" data-act="pres">Typing practice instead</button></p></div>`;
   }
 
@@ -1819,7 +1948,7 @@
         <textarea id="bk" placeholder="Paste a backup here to restore"></textarea>
         <div class="row" style="margin-top:8px"><button class="btn alt small" data-act="copy">Copy backup</button><button class="btn alt small" data-act="load">Load</button></div></div>
       <button class="btn ghost" data-act="reset">Erase everything</button>
-      <p class="small muted center">Version 29</p>`, "settings");
+      <p class="small muted center">Version 30</p>`, "settings");
     $("#sname").addEventListener("change", ACT.name);
     $("#ses").addEventListener("change", (e) => ACT.es(e.target));
     $("#ssd").addEventListener("change", (e) => ACT.sound(e.target));
@@ -1931,5 +2060,5 @@
       reloaded = true; location.reload();
     });
   }
-  window.__poco = { get S() { return S; }, get R() { return R; }, C }; // handy for debugging
+  window.__poco = { presHeard, PRES, get S() { return S; }, get R() { return R; }, C }; // handy for debugging
 })();

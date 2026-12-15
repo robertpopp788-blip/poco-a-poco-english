@@ -232,3 +232,6 @@ table.st td, table.st th { padding: 6px 4px; text-align: left; border-bottom: 1p
 .pb-head .input { margin-top: 0; padding: 10px 12px; font-size: 1.1rem; }
 .pb-cell.face .cap { padding: 22px 3px 4px; }
 .pb-cell.face .cap small { font-size: .74rem; line-height: 1.12; text-align: center; }
+.pb-mic { flex: none; width: 46px; height: 46px; border-radius: 50%; border: 2px solid var(--line); background: var(--card); font-size: 1.25rem; padding: 0; }
+.pb-mic.rec { background: var(--bad); border-color: var(--bad); animation: micpulse 1.2s infinite; }
+@keyframes micpulse { 0% { box-shadow: 0 0 0 0 rgba(201, 42, 42, .5); } 100% { box-shadow: 0 0 0 12px rgba(201, 42, 42, 0); } }
