@@ -1,5 +1,5 @@
 /* Offline cache. Bump VERSION whenever you change any file. */
-const VERSION = "pocoapoco-v27";
+const VERSION = "pocoapoco-v28";
 const FILES = ["./", "./index.html", "./styles.css", "./words.js", "./words2.js", "./words3.js", "./data.js", "./paras.js", "./presidents.js", "./config.js", "./cloud.js", "./fixes.js", "./app.js", "./manifest.json", "./icon.svg", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", (e) => {
@@ -12,9 +12,31 @@ self.addEventListener("activate", (e) => {
   );
 });
 
+// Portraits never change: use the saved copy, otherwise download it. The host has served empty (0-byte) files
+// with a 200 status before, so an empty photo is never saved and is asked for again.
+async function photo(req) {
+  const cache = await caches.open(VERSION), hit = await cache.match(req.url);
+  if (hit) return hit;
+  for (let k = 0; k < 4; k++) {
+    try {
+      const res = await fetch(k ? req.url + "?r=" + k + "-" + Date.now() : req.url, { cache: "no-store" });
+      const body = res.ok ? await res.blob() : null;
+      if (body && body.size) {
+        const good = new Response(body, { headers: { "Content-Type": "image/jpeg" } });
+        await cache.put(req.url, good.clone());
+        return good;
+      }
+    } catch (err) { /* offline or dropped: try again */ }
+    await new Promise((r) => setTimeout(r, 300 * (k + 1)));
+  }
+  return Response.error();
+}
+
 // Network first (so updates show up), fall back to cache when offline.
 self.addEventListener("fetch", (e) => {
   if (e.request.method !== "GET") return;
+  const url = new URL(e.request.url);
+  if (url.origin === location.origin && url.pathname.includes("/pics/")) { e.respondWith(photo(e.request)); return; }
   e.respondWith(
     fetch(e.request, { cache: "no-cache" }) // always ask the server, never a stale browser copy
       .then((res) => {
