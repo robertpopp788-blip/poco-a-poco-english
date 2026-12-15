@@ -1934,13 +1934,13 @@
     return { end: 0, wrong: m.filter((x) => x.sure && x.who[0] !== "?" && !flagTwin(x.who, f.name)).map((x) => x.who), which: (m.find((x) => x.who[0] === "?") || { who: "?" }).who.slice(1) };
   }
   const FS = () => { const fs = S.flags = S.flags || {}; fs.bests = fs.bests || {}; if (fs.best) { fs.bests["eu:one"] = fs.bests["eu:one"] || fs.best; delete fs.best; } return fs; };
-  // Any mix of regions can be played as one set. Its key is "eu+af1"; both Africas together are "af", as in older saves.
-  const flagParts = (k) => { const ks = String(k || "").split("+"), on = FLAG_SETS.filter((g) => ks.includes(g.key) || (ks.includes("af") && /^af\d/.test(g.key))); return on.length ? on : FLAG_SETS.slice(0, 1); };
-  const flagKey = (parts) => parts.map((g) => g.key).join("+").replace("af1+af2", "af");
+  // Any mix of regions can be played as one set. Its key is "eu+af1"; both Africas together are "af", as in older saves, and both Asias "as".
+  const flagParts = (k) => { const ks = String(k || "").split("+"), on = FLAG_SETS.filter((g) => ks.includes(g.key) || (/\d$/.test(g.key) && ks.includes(g.key.slice(0, -1)))); return on.length ? on : FLAG_SETS.slice(0, 1); };
+  const flagKey = (parts) => parts.map((g) => g.key).join("+").replace("af1+af2", "af").replace("as1+as2", "as");
   function flagGroup(k) {
     const ps = flagParts(k);
     if (ps.length === 1) return ps[0];
-    return { key: flagKey(ps), name: ps.length === FLAG_SETS.length ? "All regions" : ps.map((g) => g.name).join(" + ").replace("Africa 1 + Africa 2", "All Africa"), list: [].concat(...ps.map((g) => g.list)) };
+    return { key: flagKey(ps), name: ps.length === FLAG_SETS.length ? "All regions" : ps.map((g) => g.name).join(" + ").replace("Africa 1 + Africa 2", "All Africa").replace("Asia 1 + Asia 2", "All Asia"), list: [].concat(...ps.map((g) => g.list)) };
   }
   function flagToggle(k) { // turn a region on or off; at least one always stays on
     const on = flagParts(FS().group).map((g) => g.key), next = FLAG_SETS.filter((g) => on.includes(g.key) !== (g.key === k));
@@ -2362,7 +2362,7 @@
         <textarea id="bk" placeholder="Paste a backup here to restore"></textarea>
         <div class="row" style="margin-top:8px"><button class="btn alt small" data-act="copy">Copy backup</button><button class="btn alt small" data-act="load">Load</button></div></div>
       <button class="btn ghost" data-act="reset">Erase everything</button>
-      <p class="small muted center">Version 39</p>`, "settings");
+      <p class="small muted center">Version 40</p>`, "settings");
     $("#sname").addEventListener("change", ACT.name);
     if ($("#ses")) $("#ses").addEventListener("change", (e) => ACT.es(e.target));
     $("#ssd").addEventListener("change", (e) => ACT.sound(e.target));
