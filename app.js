@@ -15,8 +15,8 @@
     fire: '<path d="M12 3c1 4 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 2 1 2 1-2 0-5 2-8z" fill="currentColor"/>'
   };
   const icon = (k, size) => `<svg class="ic" width="${size || "1.15em"}" height="${size || "1.15em"}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.300" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[k]}</svg>`;
-  // mood: "" eyes open, "happy" smiling eyes and raised wing
-  const parrot = (w, mood) => `<svg class="parrot" width="${w}" viewBox="0 0 200 230" aria-hidden="true"><path d="M78 170l-16 54 24-8 14 12 6-56z" fill="#1769ff"/><path d="M60 92c0-46 26-74 60-74s52 26 52 58c0 60-18 112-64 112-32 0-48-36-48-96z" fill="#16a34a"/><path d="M110 188c36-4 54-50 58-94-20 18-54 28-66 60-4 12-2 26 8 34z" fill="#ffc300"/><g${mood === "happy" ? ' class="wave" transform="rotate(38 68 92)"' : ""}><path d="M58 84c-22 34-20 76 12 98 22-20 30-60 12-92-6-10-18-14-24-6z" fill="#0b7a37"/><path d="M62 130c-6 20 0 40 10 50 12-12 18-28 18-44-8 6-20 4-28-6z" fill="#1769ff"/></g><path d="M94 20c4-14 16-18 26-16-6 4-6 8-6 12 8-8 18-8 26-2-8 0-12 4-14 10z" fill="#ef3340"/><ellipse cx="132" cy="66" rx="30" ry="26" fill="#fff"/>${mood === "happy" ? '<path d="M120 70c4-12 24-12 28 0" fill="none" stroke="#16162a" stroke-width="7" stroke-linecap="round"/>' : `<circle cx="134" cy="64" r="11" fill="#16162a"/><circle cx="138" cy="60" r="4" fill="#fff"/>`}<path d="M156 58c24-6 36 12 28 36-4-10-14-12-24-10-10 0-14-20-4-26z" fill="#ffae00"/><path d="M158 86c8-2 16 0 20 4-4 10-16 10-20-4z" fill="#d97900"/><path d="M100 188v14M122 184v16" stroke="#d97900" stroke-width="7" stroke-linecap="round"/></svg>`;
+  // mood: "happy" = smiling eye
+  const parrot = (w, mood) => `<img class="parrot" width="${w}" src="art/parrot${mood === "happy" ? "-happy" : ""}.png" alt="">`;
   // Top of every results screen. face: "star", "good" or "try".
   const finArt = (face) => `<div class="finart pop">${face === "star" ? Array.from({ length: 14 }, (_, i) => `<i style="left:${(i * 37) % 100}%;top:${(i * 53) % 88}%;--d:${(i * 47) % 360}deg"></i>`).join("") : ""}${parrot(124, face === "star" ? "happy" : "")}</div>`;
   const art = (name, cls) => `<img class="art ${cls || ""}" src="art/${name}.jpg" alt="">`; // drawings in /art
@@ -514,8 +514,8 @@
       }
     });
     show(`
-      <div class="fin center first">${parrot(120)}
-        <h1>Poco a Poco</h1>
+      <div class="fin center first">
+        <h1><img class="logo" src="art/logo.png" alt="Poco a Poco"></h1>
         <p class="muted">A few minutes a day. A little harder each time. And we keep going back to what you already learned.</p>
         <p class="es">Unos minutos al día. Poco a poco, un poquito más difícil. Y repasamos lo que ya aprendiste.</p>
       </div>
@@ -2270,7 +2270,7 @@
         <textarea id="bk" placeholder="Paste a backup here to restore"></textarea>
         <div class="row" style="margin-top:8px"><button class="btn alt small" data-act="copy">Copy backup</button><button class="btn alt small" data-act="load">Load</button></div></div>
       <button class="btn ghost" data-act="reset">Erase everything</button>
-      <p class="small muted center">Version 36</p>`, "settings");
+      <p class="small muted center">Version 37</p>`, "settings");
     $("#sname").addEventListener("change", ACT.name);
     $("#ses").addEventListener("change", (e) => ACT.es(e.target));
     $("#ssd").addEventListener("change", (e) => ACT.sound(e.target));
