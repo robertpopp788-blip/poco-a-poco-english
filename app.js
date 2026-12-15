@@ -619,6 +619,7 @@
       pres: () => presStart(),
       pball: () => presBoard(1, PRES.length, !!PS().hard),
       pbr: (b) => presBoard(+b.dataset.a, +b.dataset.b, !!PS().hard),
+      flags: () => flagStart(),
       ptall: () => presTypeAll(!!PS().hard),
       ptrand: () => presTypeAll(!!PS().hard, true),
       pbmode: (b) => { PS().hard = b.dataset.h === "1"; save(); home(); }
@@ -1388,7 +1389,7 @@
     const paraCard = nx ? `<div class="card" style="margin-top:12px"><b>✍️ Translate a paragraph · Traduce un párrafo</b>
       <p class="small muted" style="margin:6px 0 10px">Next: <b>${esc(nx.p.title)}</b> · ${esc(nx.p.g)}. Uses words you know and are learning.</p>
       <button class="btn alt small" data-act="para">${nx.isNew ? "Start" : "Review"} · ~2 min</button></div>` : "";
-    return sortCard + paraCard + presCard();
+    return sortCard + paraCard + presCard() + flagCard();
   }
 
   /* ---------- US PRESIDENTS: a separate little spaced-repetition deck ---------- */
@@ -1426,8 +1427,8 @@
     Reagan: "regan|raegan|region", Biden: "bidden|byden", McKinley: "mckinney|mackinley|mc kinley", Fillmore: "fill more|filmore|phil more", Truman: "true man", Coolidge: "cooledge|college", Buchanan: "buchannon|buchannan|bucanan",
     Nixon: "nickson|nixen", Obama: "a bama", Hoover: "hoofer", Harding: "hard in|hardin", Madison: "medicine|matteson", Garfield: "gar field", Cleveland: "cleaveland", "Van Buren": "van buran|van beuren|van burren|van bjorn|band buren",
     Eisenhower: "eisen hower|isenhower|eyes in hour", Arthur: "author", Lincoln: "lincon|link in|linkin", Carter: "cater", Ford: "fort|forward", Trump: "trumped|tromp", Wilson: "willson", Clinton: "clint in" };
-  function presMentions(words) {
-    const { exact, keys } = presNames, out = [];
+  function presMentions(words, dict) {
+    const { exact, keys } = dict || presNames, out = [];
     for (let i = 0; i < words.length; i++) {
       let hit = null;
       for (let n = Math.min(6, words.length - i); n && !hit; n--) { const w = words.slice(i, i + n).join(""); if (Object.prototype.hasOwnProperty.call(exact, w)) hit = { who: exact[w], end: i + n, sure: true }; }
@@ -1450,10 +1451,13 @@
     const other = m.filter((x) => x.sure && x.who[0] !== "?").map((x) => x.who), amb = m.find((x) => x.who.length > 1 && x.who[0] === "?");
     return { end: 0, wrong: other, which: amb ? amb.who.slice(1) : "" };
   }
+  // A typo is fine, but never when what was typed is exactly somebody else ("George W Bush" for George H. W. Bush).
+  const presTyped = (v, p) => { const r = checkTyped(v, presAns(p), false), who = presNames.exact[presNames.flat(v)]; return r === "close" && who && who !== p.name ? "no" : r; };
   const MIC_NO = "The microphone isn't available here. Allow it in your phone's settings, or tap the box and use the 🎤 on your keyboard.";
   /* Hands-free listening: stays on from one president to the next. h = { alive, target, hit, miss, which, reveal, heard, state } */
   function presListen(h) {
-    let on = false, quick = 0, timer = 0;
+    const match = h.match || presHeard;
+    let on = false, quick = 0, timer = 0, hitAt = 0;
     const off = (why) => { on = false; clearTimeout(timer); stopRec(); h.state(false, why); };
     const begin = () => {
       if (!on || !h.alive()) return;
@@ -1468,18 +1472,18 @@
           const res = e.results[k], alts = Array.from({ length: res.length }, (_, j) => normT(res[j].transcript).split(" ").filter(Boolean));
           const left = (a) => tail.concat(a.slice(used[k] || 0));
           for (let guard = 0; guard < 50 && h.target(); guard++) { // several names in one breath are fine
-            let end = 0; for (const a of alts) { end = presHeard(left(a).join(" "), h.target()).end; if (end) break; }
+            let end = 0; for (const a of alts) { end = match(left(a).join(" "), h.target()).end; if (end) break; }
             if (!end) break;
             used[k] = (used[k] || 0) + Math.max(0, end - tail.length); tail = [];
-            h.hit();
+            hitAt = Date.now(); h.hit();
           }
           if (!h.target() || !alts.length) return;
           const rest = left(alts[0]);
-          if (!res.isFinal) { if (rest.length) h.heard(rest.join(" ")); continue; }
+          if (!res.isFinal) { if (rest.length && Date.now() - hitAt > 1200) h.heard(rest.join(" ")); continue; } // leave "Right!" up while the end of the name is still arriving
           if (!rest.length) continue;
           tail = [];
           if (/\b(show me|i dont know|i do not know)\b/.test(rest.join(" "))) { h.reveal(); continue; }
-          const v = presHeard(rest.join(" "), h.target()), wrong = v.wrong.find((nm) => !h.placed(nm));
+          const v = match(rest.join(" "), h.target()), wrong = v.wrong.find((nm) => !h.placed(nm));
           if (wrong) h.miss(wrong); else if (v.which) h.which(v.which); else { tail = rest.slice(-2); if (!v.wrong.length) h.heard(rest.join(" "), true); } // tail: "John" ... "Adams" said slowly
         }
       };
@@ -1586,7 +1590,7 @@
           else { inp.value = t; m.textContent = v.which ? `Which ${v.which}? Say his first name too.` : "Is that what you said? Tap Check, or say it again."; }
         });
       };
-      wireType((v) => checkTyped(v, presAns(p), false), (ok, res) => finish(ok, res === "close" ? "Almost! Check the spelling." : null));
+      wireType((v) => presTyped(v, p), (ok, res) => finish(ok, res === "close" ? "Almost! Check the spelling." : null));
     }
   }
   function presFinish(r) {
@@ -1759,7 +1763,7 @@
     };
     const check = (enter) => {
       if (lock || i >= pool.length) return;
-      const p = pool[i], r = checkTyped(inp.value, presAns(p), false);
+      const p = pool[i], r = presTyped(inp.value, p);
       if (r === "ok" || (enter && r === "close")) { msg(r === "close" ? `✅ Close enough: <b>${esc(p.name)}</b>` : hard ? "✅ Right!" : "&nbsp;"); return place(p, tries === 0); }
       if (!enter || r === "empty") return;
       miss();
@@ -1818,6 +1822,109 @@
       <button class="btn alt small" style="margin-top:10px;width:100%" data-act="ptall">⌨️ ${SR ? "Type or say" : "Type"} them all in order${(ps.best || {})["type" + sfx] ? ` · best ${ps.best["type" + sfx].pct}%` : ""}</button>
       <button class="btn alt small" style="margin-top:8px;width:100%" data-act="ptrand">🎲 Random number · ${SR ? "type or say" : "type"} the name${(ps.best || {})["rand" + sfx] ? ` · best ${ps.best["rand" + sfx].pct}%` : ""}</button>
       <p class="center small" style="margin:8px 0 0"><button class="link small" data-act="pres">Typing practice instead</button></p></div>`;
+  }
+
+  /* ---------- FLAGS: one flag at a time, type or say the country ---------- */
+  const FLAGS = (window.FLAGS || []).map((r) => ({ code: r[0], name: r[1], ans: [r[1]].concat(r[2] ? r[2].split("|") : []), ear: r[3] ? r[3].split("|") : [] }));
+  const flagPic = (f) => `flags/${f.code}.png`;
+  const flagNames = (() => { const exact = {}; FLAGS.forEach((f) => f.ans.forEach((a) => { exact[presNames.flat(a)] = f.name; })); return { exact, keys: Object.keys(exact) }; })();
+  const flagTyped = (v, f) => { const r = checkTyped(v, f.ans, false), who = flagNames.exact[presNames.flat(v)]; return who === f.name ? "ok" : who ? "no" : r; }; // Iceland is not a typo of Ireland
+  function flagHeard(text, f) {
+    const words = normT(text).split(" ").filter(Boolean), m = presMentions(words, flagNames), hit = m.find((x) => x.who === f.name);
+    if (hit) return { end: hit.end };
+    const ear = f.ear.map(presNames.flat);
+    for (let i = 0; i < words.length; i++) for (let n = 1; n <= 4 && i + n <= words.length; n++) if (ear.includes(words.slice(i, i + n).join(""))) return { end: i + n };
+    return { end: 0, wrong: m.filter((x) => x.sure).map((x) => x.who), which: "" };
+  }
+  const FS = () => (S.flags = S.flags || {});
+  function flagStart(only) {
+    stopRec();
+    const all = !only, set = only || FLAGS, queue = shuffle(set.slice()).map((f) => ({ f }));
+    set.forEach((f) => { new Image().src = flagPic(f); });
+    const missed = [], recent = [], t0 = Date.now();
+    let clean = 0, done = 0, pause = false, over = false, timer = 0;
+    const cur = () => queue[0];
+    show(`<div style="--c:var(--grammar)"><div class="topbar"><button class="x" data-act="quit" aria-label="Close">✕</button>
+      <div class="bar"><i id="fgBar" style="width:0%"></i></div><span class="chip" id="fgCount"></span></div>
+      <div class="ex-label center">Which country? · ¿Qué país es?</div>
+      <div class="fg-flag"><img id="fgImg" alt="Flag"></div>
+      <div class="fg-name" id="fgName">&nbsp;</div>
+      <div class="pb-whorow"><input class="input" id="fgIn" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false" placeholder="Type the country…" style="flex:1;min-width:0;margin:0">${SR ? `<button class="pb-mic" id="fgMic" data-act="voice" aria-label="Say the country" aria-pressed="false">🎤</button>` : ""}</div>
+      <div class="small muted center" id="fgMsg" style="min-height:1.5em;margin-top:8px">${SR ? "Type it, or tap 🎤 and say it." : "Press Enter if it doesn't go by itself."}</div>
+      <div class="row" style="justify-content:center;gap:10px;margin-top:8px"><button class="pb-skip" data-act="reveal">Show me</button><button class="pb-skip" id="fgSkip" data-act="skip">Skip ➜</button></div></div>`, "block");
+    const inp = $("#fgIn"), msg = (t) => { const m = $("#fgMsg"); if (m) m.innerHTML = t; };
+    const ask = () => {
+      pause = false; inp.value = "";
+      $("#fgImg").src = flagPic(cur().f); $("#fgName").innerHTML = "&nbsp;"; $("#fgName").className = "fg-name";
+      $("#fgCount").textContent = `🏳️ ${done}/${set.length} · ✅ ${clean}`; $("#fgBar").style.width = Math.round((done / set.length) * 100) + "%";
+      $("#fgSkip").hidden = queue.length < 2;
+    };
+    const next = (ok) => { // show the name for a moment; a missed flag comes back a few flags later until it's right
+      const q = queue.shift();
+      pause = true; recent.push(q.f.name); if (recent.length > 2) recent.shift();
+      if (ok) { done++; if (!q.bad) clean++; } else { if (!q.bad) missed.push(q.f); queue.splice(Math.min(4, queue.length), 0, { f: q.f, bad: true, tries: 0 }); }
+      $("#fgName").textContent = q.f.name; $("#fgName").className = "fg-name " + (ok ? "ok" : "no");
+      inp.value = "";
+      timer = setTimeout(() => { if (!inp.isConnected) return; if (!queue.length) return finish(); msg("&nbsp;"); ask(); }, ok ? 900 : 2200);
+    };
+    const right = (note) => { msg(note || "✅ Right!"); next(true); };
+    const miss = (said) => {
+      const q = cur(); q.tries = (q.tries || 0) + 1;
+      inp.classList.remove("shake"); void inp.offsetWidth; inp.classList.add("shake");
+      if (q.tries >= 3) { msg("It'll come back in a moment."); next(false); return; }
+      if (!q.bad) { q.bad = true; missed.push(q.f); }
+      msg(`${said ? `🎤 ${esc(said)}? ` : ""}Not quite. ${3 - q.tries} ${3 - q.tries === 1 ? "try" : "tries"} left`);
+    };
+    const check = (enter) => {
+      if (pause || over) { inp.value = ""; return; }
+      const f = cur().f, v = normT(inp.value), r = flagTyped(inp.value, f);
+      const more = f.ans.some((a) => normT(a) !== v && normT(a).startsWith(v)); // "Bosnia" may still become "Bosnia and Herzegovina"
+      if (r === "ok" && (enter || !more)) return right();
+      if (r === "ok") { msg("Press Enter ⏎"); return; }
+      if (!enter || r === "empty") return;
+      if (r === "close") return right("✅ Close enough! Check the spelling.");
+      miss();
+    };
+    inp.addEventListener("input", () => check(false));
+    inp.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); e.stopPropagation(); check(true); } });
+    const reveal = () => { if (pause || over) return; msg("It'll come back in a moment."); next(false); };
+    const skip = () => { if (pause || over || queue.length < 2) return; queue.push(queue.shift()); msg("&nbsp;"); ask(); };
+    const voice = SR && presListen({
+      match: flagHeard,
+      alive: () => inp.isConnected && !over,
+      target: () => (pause || over ? null : cur().f),
+      placed: (nm) => recent.includes(nm),
+      hit: () => right(), miss, reveal, which: () => {},
+      heard: (t, final) => msg(`🎤 “${esc(t.length > 34 ? "…" + t.slice(-34) : t)}”${final ? " Try again" : ""}`),
+      state: (on, why) => {
+        const m = $("#fgMic"); if (!m) return;
+        m.classList.toggle("rec", on); m.setAttribute("aria-pressed", on); inp.placeholder = on ? "Listening…" : "Type the country…";
+        if (on) { inp.blur(); msg("🎤 Say the country. You can also say “show me”."); } else msg(why || "🎤 Off");
+      }
+    });
+    const finish = () => {
+      over = true; inp.blur(); if (voice) voice.off();
+      const secs = Math.round((Date.now() - t0) / 1000), pct = Math.round((clean / set.length) * 100), fs = FS(), prev = fs.best;
+      const better = all && (!prev || pct > prev.pct || (pct === prev.pct && secs < prev.secs));
+      if (better) fs.best = { pct, secs, at: today() };
+      save();
+      setAct({ again: () => flagStart(), missed: () => flagStart(missed), home: () => home() });
+      show(`<div class="center" style="margin-top:8px"><div class="pop" style="font-size:3rem">${pct >= 90 ? "🌟" : pct >= 60 ? "👍" : "💪"}</div>
+        <div class="score pop">${pct}%</div><p class="muted">${clean} of ${set.length} flags on the first try · ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}${better && prev ? " · new best! 🎉" : all && prev ? ` · best ${prev.pct}%` : ""}</p></div>
+        ${missed.length ? `<div class="card" style="margin-top:14px"><h3>To remember</h3><div class="fg-list">${missed.map((f) => `<div><img src="${flagPic(f)}" alt=""><b>${esc(f.name)}</b></div>`).join("")}</div></div>` : ""}
+        <div class="stack" style="margin-top:16px">${missed.length ? `<button class="btn" data-act="missed">🎯 Practice the ${missed.length} I missed</button>` : ""}<button class="btn ${missed.length ? "alt" : ""}" data-act="again">🔁 All ${FLAGS.length} again</button><button class="btn ghost" data-act="home">Back home</button></div>`, "summary");
+    };
+    const quit = () => { if (confirm("Leave? Your progress on this round won't be saved.")) { over = true; clearTimeout(timer); home(); } };
+    setAct({ quit, reveal, skip, voice: () => { const on = !voice.on(); FS().voice = on; save(); if (on) voice.start(); else voice.off(); } });
+    ask();
+    if (voice && FS().voice) voice.start(); else setTimeout(() => inp.focus(), 100);
+  }
+  function flagCard() {
+    if (!FLAGS.length) return "";
+    const best = (S.flags || {}).best;
+    return `<div class="card" style="margin-top:12px"><div class="row spread"><b>🏳️ Flags · Europe</b><span class="chip">${best ? `best ${best.pct}%` : FLAGS.length}</span></div>
+      <p class="small muted" style="margin:6px 0 10px">A flag pops up, you ${SR ? "type or say" : "type"} the country. Flags you miss come back until you get them.</p>
+      <button class="btn alt small" data-act="flags">Start · ${FLAGS.length} flags</button></div>`;
   }
 
   /* ---------- stats ---------- */
@@ -1948,7 +2055,7 @@
         <textarea id="bk" placeholder="Paste a backup here to restore"></textarea>
         <div class="row" style="margin-top:8px"><button class="btn alt small" data-act="copy">Copy backup</button><button class="btn alt small" data-act="load">Load</button></div></div>
       <button class="btn ghost" data-act="reset">Erase everything</button>
-      <p class="small muted center">Version 30</p>`, "settings");
+      <p class="small muted center">Version 31</p>`, "settings");
     $("#sname").addEventListener("change", ACT.name);
     $("#ses").addEventListener("change", (e) => ACT.es(e.target));
     $("#ssd").addEventListener("change", (e) => ACT.sound(e.target));
@@ -2060,5 +2167,5 @@
       reloaded = true; location.reload();
     });
   }
-  window.__poco = { presHeard, PRES, get S() { return S; }, get R() { return R; }, C }; // handy for debugging
+  window.__poco = { presHeard, presTyped, PRES, flagHeard, flagTyped, FLAGS, get S() { return S; }, get R() { return R; }, C }; // handy for debugging
 })();

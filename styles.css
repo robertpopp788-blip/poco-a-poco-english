@@ -235,3 +235,11 @@ table.st td, table.st th { padding: 6px 4px; text-align: left; border-bottom: 1p
 .pb-mic { flex: none; width: 46px; height: 46px; border-radius: 50%; border: 2px solid var(--line); background: var(--card); font-size: 1.25rem; padding: 0; }
 .pb-mic.rec { background: var(--bad); border-color: var(--bad); animation: micpulse 1.2s infinite; }
 @keyframes micpulse { 0% { box-shadow: 0 0 0 0 rgba(201, 42, 42, .5); } 100% { box-shadow: 0 0 0 12px rgba(201, 42, 42, 0); } }
+/* flags */
+.fg-flag { display: flex; align-items: center; justify-content: center; height: min(230px, 32vh); margin: 10px 0 6px; }
+.fg-flag img { max-width: 100%; max-height: 100%; border-radius: 6px; box-shadow: 0 0 0 1px rgba(128, 128, 128, .45), 0 4px 14px rgba(0, 0, 0, .18); }
+.fg-name { text-align: center; font-size: 1.5rem; font-weight: 800; min-height: 1.5em; }
+.fg-name.ok { color: var(--good); } .fg-name.no { color: var(--bad); }
+.fg-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 12px; }
+.fg-list div { text-align: center; font-size: .9rem; }
+.fg-list img { display: block; height: 62px; max-width: 100%; object-fit: contain; margin: 0 auto 4px; }

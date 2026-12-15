@@ -1,6 +1,6 @@
 /* Offline cache. Bump VERSION whenever you change any file. */
-const VERSION = "pocoapoco-v30";
-const FILES = ["./", "./index.html", "./styles.css", "./words.js", "./words2.js", "./words3.js", "./data.js", "./paras.js", "./presidents.js", "./config.js", "./cloud.js", "./fixes.js", "./app.js", "./manifest.json", "./icon.svg", "./icon-192.png", "./icon-512.png"];
+const VERSION = "pocoapoco-v31";
+const FILES = ["./", "./index.html", "./styles.css", "./words.js", "./words2.js", "./words3.js", "./data.js", "./paras.js", "./presidents.js", "./flags.js", "./config.js", "./cloud.js", "./fixes.js", "./app.js", "./manifest.json", "./icon.svg", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(VERSION).then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: "reload" })))).then(() => self.skipWaiting()));
@@ -12,7 +12,7 @@ self.addEventListener("activate", (e) => {
   );
 });
 
-// Portraits never change: use the saved copy, otherwise download it. The host has served empty (0-byte) files
+// Portraits and flags never change: use the saved copy, otherwise download it. The host has served empty (0-byte) files
 // with a 200 status before, so an empty photo is never saved and is asked for again.
 async function photo(req) {
   const cache = await caches.open(VERSION), hit = await cache.match(req.url);
@@ -22,7 +22,7 @@ async function photo(req) {
       const res = await fetch(k ? req.url + "?r=" + k + "-" + Date.now() : req.url, { cache: "no-store" });
       const body = res.ok ? await res.blob() : null;
       if (body && body.size) {
-        const good = new Response(body, { headers: { "Content-Type": "image/jpeg" } });
+        const good = new Response(body, { headers: { "Content-Type": /\.png$/.test(new URL(req.url).pathname) ? "image/png" : "image/jpeg" } });
         await cache.put(req.url, good.clone());
         return good;
       }
@@ -36,7 +36,7 @@ async function photo(req) {
 self.addEventListener("fetch", (e) => {
   if (e.request.method !== "GET") return;
   const url = new URL(e.request.url);
-  if (url.origin === location.origin && url.pathname.includes("/pics/")) { e.respondWith(photo(e.request)); return; }
+  if (url.origin === location.origin && /\/(pics|flags)\//.test(url.pathname)) { e.respondWith(photo(e.request)); return; }
   e.respondWith(
     fetch(e.request, { cache: "no-cache" }) // always ask the server, never a stale browser copy
       .then((res) => {
