@@ -1729,8 +1729,8 @@
     show(`<div style="--c:var(--grammar)"><div class="pb-head" id="pbHead"><div class="pb-headin"><div class="topbar"><button class="x" data-act="quit" aria-label="Close">✕</button>
       <div class="bar"><i id="pbBar" style="width:0%"></i></div><span class="chip">${hard ? "🔥 Hard" : random ? "🎲 Random" : "⌨️ In order"}</span></div>
       <div class="row spread small"><span class="ex-label" style="margin:0" id="ptLabel"></span><span class="muted" style="white-space:nowrap" id="ptCount"></span></div>
-      <div class="pb-whorow"><input class="input" id="ptIn" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false" placeholder="Type his name…" style="flex:1;min-width:0">${SR ? `<button class="pb-mic" id="ptMic" data-act="voice" aria-label="Say the name" aria-pressed="false">🎤</button>` : ""}<button class="pb-skip" data-act="reveal">Show me</button></div>
-      <div class="small muted" id="pbMsg">Last name is fine. ${SR ? "Type it, or tap 🎤 and say it." : "Press Enter if it doesn't fill in by itself."}</div></div></div><div id="pbSpace"></div>
+      <div class="pb-whorow"><input class="input" id="ptIn" enterkeyhint="go" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false" placeholder="Type his name…" style="flex:1;min-width:0">${SR ? `<button class="pb-mic" id="ptMic" data-act="voice" aria-label="Say the name" aria-pressed="false">🎤</button>` : ""}<button class="pb-skip" data-act="reveal">Show me</button></div>
+      <div class="small muted" id="pbMsg">Last name is fine. Type it and press Enter${SR ? ", or tap 🎤 and say it" : ""}.</div></div></div><div id="pbSpace"></div>
       <div class="pb-grid">${cellsHtml}</div></div>`, "block");
     const inp = $("#ptIn"), cell = (n) => document.querySelector(`.pb-cell[data-n="${n}"]`);
     const msg = (t) => { $("#pbMsg").innerHTML = t; };
@@ -1761,12 +1761,12 @@
       if (i >= pool.length) { if (!hard) return done(); lock = true; return setTimeout(done, 900); }
       ask();
     };
-    const check = (enter) => {
+    const check = () => { // typed answers only count on Enter
       if (lock || i >= pool.length) return;
       const p = pool[i], r = presTyped(inp.value, p);
-      if (r === "ok" || (enter && r === "close")) { msg(r === "close" ? `✅ Close enough: <b>${esc(p.name)}</b>` : hard ? "✅ Right!" : "&nbsp;"); return place(p, tries === 0); }
-      if (!enter || r === "empty") return;
-      miss();
+      if (r === "ok" || r === "close") { msg(r === "close" ? `✅ Close enough: <b>${esc(p.name)}</b>` : hard ? "✅ Right!" : "&nbsp;"); return place(p, tries === 0); }
+      if (r === "empty") return;
+      miss(); inp.select(); // the next try replaces the wrong one
     };
     const miss = (said) => {
       const p = pool[i];
@@ -1775,8 +1775,7 @@
       if (tries >= 3) { msg(`It was <b>${esc(p.name)}</b>${twiceNote(p)}`); place(p, false); }
       else msg(`${said ? `🎤 ${esc(said)}? ` : ""}Not quite. ${3 - tries} ${3 - tries === 1 ? "try" : "tries"} left, or tap Show me`);
     };
-    inp.addEventListener("input", () => check(false));
-    inp.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); e.stopPropagation(); check(true); } });
+    inp.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); e.stopPropagation(); check(); } });
     const reveal = () => { if (lock || i >= pool.length) return; const p = pool[i]; msg(`${ordinal(p.n)} was <b>${esc(p.name)}</b>`); place(p, false); if (!(voice && voice.on())) inp.focus(); };
     const voice = SR && presListen({
       alive: () => inp.isConnected && !lock,
@@ -1849,8 +1848,8 @@
       <div class="ex-label center">Which country? · ¿Qué país es?</div>
       <div class="fg-flag"><img id="fgImg" alt="Flag"></div>
       <div class="fg-name" id="fgName">&nbsp;</div>
-      <div class="pb-whorow"><input class="input" id="fgIn" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false" placeholder="Type the country…" style="flex:1;min-width:0;margin:0">${SR ? `<button class="pb-mic" id="fgMic" data-act="voice" aria-label="Say the country" aria-pressed="false">🎤</button>` : ""}</div>
-      <div class="small muted center" id="fgMsg" style="min-height:1.5em;margin-top:8px">${SR ? "Type it, or tap 🎤 and say it." : "Press Enter if it doesn't go by itself."}</div>
+      <div class="pb-whorow"><input class="input" id="fgIn" enterkeyhint="go" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false" placeholder="Type the country…" style="flex:1;min-width:0;margin:0">${SR ? `<button class="pb-mic" id="fgMic" data-act="voice" aria-label="Say the country" aria-pressed="false">🎤</button>` : ""}</div>
+      <div class="small muted center" id="fgMsg" style="min-height:1.5em;margin-top:8px">Type it and press Enter${SR ? ", or tap 🎤 and say it" : ""}.</div>
       <div class="row" style="justify-content:center;gap:10px;margin-top:8px"><button class="pb-skip" data-act="reveal">Show me</button><button class="pb-skip" id="fgSkip" data-act="skip">Skip ➜</button></div></div>`, "block");
     const inp = $("#fgIn"), msg = (t) => { const m = $("#fgMsg"); if (m) m.innerHTML = t; };
     const ask = () => {
@@ -1875,18 +1874,15 @@
       if (!q.bad) { q.bad = true; missed.push(q.f); }
       msg(`${said ? `🎤 ${esc(said)}? ` : ""}Not quite. ${3 - q.tries} ${3 - q.tries === 1 ? "try" : "tries"} left`);
     };
-    const check = (enter) => {
+    const check = () => { // typed answers only count on Enter
       if (pause || over) { inp.value = ""; return; }
-      const f = cur().f, v = normT(inp.value), r = flagTyped(inp.value, f);
-      const more = f.ans.some((a) => normT(a) !== v && normT(a).startsWith(v)); // "Bosnia" may still become "Bosnia and Herzegovina"
-      if (r === "ok" && (enter || !more)) return right();
-      if (r === "ok") { msg("Press Enter ⏎"); return; }
-      if (!enter || r === "empty") return;
+      const r = flagTyped(inp.value, cur().f);
+      if (r === "empty") return;
+      if (r === "ok") return right();
       if (r === "close") return right("✅ Close enough! Check the spelling.");
-      miss();
+      miss(); inp.select();
     };
-    inp.addEventListener("input", () => check(false));
-    inp.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); e.stopPropagation(); check(true); } });
+    inp.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); e.stopPropagation(); check(); } });
     const reveal = () => { if (pause || over) return; msg("It'll come back in a moment."); next(false); };
     const skip = () => { if (pause || over || queue.length < 2) return; queue.push(queue.shift()); msg("&nbsp;"); ask(); };
     const voice = SR && presListen({
@@ -2055,7 +2051,7 @@
         <textarea id="bk" placeholder="Paste a backup here to restore"></textarea>
         <div class="row" style="margin-top:8px"><button class="btn alt small" data-act="copy">Copy backup</button><button class="btn alt small" data-act="load">Load</button></div></div>
       <button class="btn ghost" data-act="reset">Erase everything</button>
-      <p class="small muted center">Version 31</p>`, "settings");
+      <p class="small muted center">Version 32</p>`, "settings");
     $("#sname").addEventListener("change", ACT.name);
     $("#ses").addEventListener("change", (e) => ACT.es(e.target));
     $("#ssd").addEventListener("change", (e) => ACT.sound(e.target));
