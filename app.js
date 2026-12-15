@@ -714,7 +714,7 @@
       pball: () => presBoard(1, PRES.length, !!PS().hard),
       pbr: (b) => presBoard(+b.dataset.a, +b.dataset.b, !!PS().hard),
       fplay: (b) => { const k = flagGroup(FS().group).key, m = b.dataset.m; if (m === "one") flagStart(k); else flagBoard(k, m === "type"); },
-      fgroup: (b) => { FS().group = b.dataset.k; save(); flagRedraw(); },
+      fgroup: (b) => flagToggle(b.dataset.k),
       fmode: (b) => { FS().hard = b.dataset.h === "1"; save(); flagRedraw(); },
       ptall: () => presTypeAll(!!PS().hard),
       ptrand: () => presTypeAll(!!PS().hard, true),
@@ -1913,15 +1913,16 @@
   /* ---------- FLAGS: one flag at a time, type or say the country ---------- */
   const FLAG_SETS = Object.keys(window.FLAG_SETS || {}).map((k) => ({ key: k, name: window.FLAG_SETS[k].name, list: window.FLAG_SETS[k].list.map((r) => ({ code: r[0], name: r[1], ans: [r[1]].concat(r[2] ? r[2].split("|") : []).map(deaccent), ear: r[3] ? r[3].split("|") : [] })) }));
   const FLAGS = [].concat(...FLAG_SETS.map((g) => g.list));
-  if (FLAG_SETS.length > 2) FLAG_SETS.push({ key: "af", name: "All Africa", list: [].concat(...FLAG_SETS.filter((g) => /^af/.test(g.key)).map((g) => g.list)) });
   const flagPic = (f) => `flags/${f.code}.png`;
   const flagNames = (() => { const exact = {}; (window.FLAG_WHICH || []).forEach((x) => { exact[presNames.flat(x)] = "?" + x; }); FLAGS.forEach((f) => f.ans.forEach((a) => { exact[presNames.flat(a)] = f.name; })); return { exact, keys: Object.keys(exact) }; })();
   // "ok", "no", "empty", "close" (small typo), or "?..." = can't tell which country is meant, so it isn't counted as a miss
+  const flagTwin = (a, b) => [a, b].sort().join() === "Chad,Romania"; // practically the same flag, so mixing them up is never a miss
+  const TWIN_MSG = "Those two flags are almost identical. It's the other one! Chad's blue is a bit darker.";
   function flagTyped(v, f) {
     v = deaccent(v);
     const k = presNames.flat(v), who = flagNames.exact[k];
     if (who === f.name) return "ok";
-    if (who) return who[0] === "?" ? `Which ${who.slice(1)}?` : "no"; // Iceland is not a typo of Ireland
+    if (who) return who[0] === "?" ? `Which ${who.slice(1)}?` : flagTwin(who, f.name) ? TWIN_MSG : "no"; // Iceland is not a typo of Ireland
     const r = checkTyped(v, f.ans, false);
     return r === "close" && flagNames.keys.some((x) => flagNames.exact[x] !== f.name && lev(x, k) <= 1) ? "Check the spelling?" : r; // "Nigera": Niger or Nigeria?
   }
@@ -1930,10 +1931,22 @@
     if (hit) return { end: hit.end };
     const ear = f.ear.map(presNames.flat);
     for (let i = 0; i < words.length; i++) for (let n = 1; n <= 4 && i + n <= words.length; n++) if (ear.includes(words.slice(i, i + n).join(""))) return { end: i + n };
-    return { end: 0, wrong: m.filter((x) => x.sure && x.who[0] !== "?").map((x) => x.who), which: (m.find((x) => x.who[0] === "?") || { who: "?" }).who.slice(1) };
+    return { end: 0, wrong: m.filter((x) => x.sure && x.who[0] !== "?" && !flagTwin(x.who, f.name)).map((x) => x.who), which: (m.find((x) => x.who[0] === "?") || { who: "?" }).who.slice(1) };
   }
   const FS = () => { const fs = S.flags = S.flags || {}; fs.bests = fs.bests || {}; if (fs.best) { fs.bests["eu:one"] = fs.bests["eu:one"] || fs.best; delete fs.best; } return fs; };
-  const flagGroup = (k) => FLAG_SETS.find((g) => g.key === k) || FLAG_SETS[0];
+  // Any mix of regions can be played as one set. Its key is "eu+af1"; both Africas together are "af", as in older saves.
+  const flagParts = (k) => { const ks = String(k || "").split("+"), on = FLAG_SETS.filter((g) => ks.includes(g.key) || (ks.includes("af") && /^af\d/.test(g.key))); return on.length ? on : FLAG_SETS.slice(0, 1); };
+  const flagKey = (parts) => parts.map((g) => g.key).join("+").replace("af1+af2", "af");
+  function flagGroup(k) {
+    const ps = flagParts(k);
+    if (ps.length === 1) return ps[0];
+    return { key: flagKey(ps), name: ps.length === FLAG_SETS.length ? "All regions" : ps.map((g) => g.name).join(" + ").replace("Africa 1 + Africa 2", "All Africa"), list: [].concat(...ps.map((g) => g.list)) };
+  }
+  function flagToggle(k) { // turn a region on or off; at least one always stays on
+    const on = flagParts(FS().group).map((g) => g.key), next = FLAG_SETS.filter((g) => on.includes(g.key) !== (g.key === k));
+    if (!next.length) return toast("Keep at least one region on.");
+    FS().group = flagKey(next); save(); flagRedraw();
+  }
   function flagEnd(o) { // shared end screen. o = { g, mode, title, set, all, clean, missed, t0, again }
     const secs = Math.round((Date.now() - o.t0) / 1000), pct = Math.round((o.clean / o.set.length) * 100), fs = FS(), bk = o.g.key + ":" + o.mode, prev = fs.bests[bk], missed = o.missed;
     const better = o.all && (!prev || pct > prev.pct || (pct === prev.pct && secs < prev.secs));
@@ -1956,7 +1969,7 @@
     const cur = () => queue[0], title = `${hard ? "Hard · " : ""}${g.name}`;
     show(`<div style="--c:var(--flags)"><div class="pb-head" id="pbHead"><div class="pb-headin"><div class="topbar"><button class="x" data-act="quit" aria-label="Close">✕</button>
       <div class="bar"><i id="fbBar" style="width:0%"></i></div><span class="chip">${title}</span></div>
-      <div class="row spread small"><span class="ex-label" style="margin:0">${say_ ? "Which country? · ¿Qué país es?" : "Where is · ¿Dónde está?"}</span><span class="muted" style="white-space:nowrap" id="fbCount"></span></div>
+      <div class="row spread small"><span class="ex-label" style="margin:0">${say_ ? "Which country?" : "Where is"}</span><span class="muted" style="white-space:nowrap" id="fbCount"></span></div>
       ${say_ ? `<div class="pb-whorow"><input class="input" id="fbIn" enterkeyhint="go" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false" placeholder="Type the country…" style="flex:1;min-width:0">${SR ? `<button class="pb-mic" id="fbMic" data-act="voice" aria-label="Say the country" aria-pressed="false">${icon("speaking", 28)}</button>` : ""}<button class="pb-skip" data-act="reveal">Show me</button></div>`
         : `<div class="pb-whorow"><div class="who" id="fbWho"></div><button class="pb-skip" id="fbSkip" data-act="skip">Skip ➜</button></div>`}
       <div class="small muted" id="fbMsg">${say_ ? `Type it and press Enter${SR ? ", or tap the mic and say it" : ""}.` : "Tap its flag."}</div></div></div><div id="pbSpace"></div>
@@ -1991,6 +2004,7 @@
       if (say_) { if (done[f.code] && !hard) msg(esc(f.name)); return; }
       if (f === q.f) { msg("Right!"); return place(!q.tries); }
       if (done[f.code] && !hard) { msg(`That's ${esc(f.name)}, already done`); return; }
+      if (flagTwin(f.name, q.f.name)) return msg(TWIN_MSG);
       q.tries++;
       b.classList.remove("no"); void b.offsetWidth; b.classList.add("no"); setTimeout(() => b.classList.remove("no"), 600);
       if (q.tries >= 3) glow(); else msg(`That's ${esc(f.name)}. ${tl(3 - q.tries)}`);
@@ -2104,9 +2118,10 @@
   const flagRedraw = () => { const c = $("#flagCard"); if (c) c.outerHTML = flagCard(); }; // keeps your place on Home
   function flagCard() {
     if (!FLAGS.length) return "";
-    const fs = FS(), g = flagGroup(fs.group), hard = !!fs.hard, best = (m) => { const x = fs.bests[g.key + ":" + m]; return x ? `<small>best ${x.pct}%</small>` : ""; }, sfx = hard ? ":hard" : "";
-    return `<div class="card game gf" id="flagCard"><div class="gtop"><div><h2>Flags</h2><p>${g.name}, <span class="chip">${g.list.length}</span> flags</p></div><span class="fls">${g.list.slice(0, 6).map((f) => `<img src="${flagPic(f)}" alt="">`).join("")}</span></div>
-      <div class="pb-ranges">${FLAG_SETS.map((x) => `<button class="btn ${x === g ? "pick" : "alt"} small" data-act="fgroup" data-k="${x.key}" aria-pressed="${x === g}">${x.name}</button>`).join("")}</div>
+    const fs = FS(), g = flagGroup(fs.group), parts = flagParts(fs.group), hard = !!fs.hard, best = (m) => { const x = fs.bests[g.key + ":" + m]; return x ? `<small>best ${x.pct}%</small>` : ""; }, sfx = hard ? ":hard" : "";
+    return `<div class="card game gf" id="flagCard"><div class="gtop"><div><h2>Flags</h2><p>${g.name}, <span class="chip">${g.list.length}</span> flags</p></div><span class="fls">${[].concat(...parts.map((x) => x.list.slice(0, Math.ceil(6 / parts.length)))).slice(0, 6).map((f) => `<img src="${flagPic(f)}" alt="">`).join("")}</span></div>
+      <p class="small muted" style="margin:0">Tap regions on or off to mix them.</p>
+      <div class="pb-ranges">${FLAG_SETS.map((x) => { const on = parts.includes(x); return `<button class="btn ${on ? "pick" : "alt"} small" data-act="fgroup" data-k="${x.key}" aria-pressed="${on}">${on ? "✓ " : ""}${x.name}</button>`; }).join("")}</div>
       <button class="btn cta" data-act="fplay" data-m="one"><span>One flag pops up</span>${best("one")}</button>
       <h3>All flags on a board</h3>
       <div class="seg" role="group" aria-label="Difficulty"><button class="${hard ? "" : "on"}" data-act="fmode" data-h="0" aria-pressed="${!hard}"><b>Easy</b><small>they gray out</small></button><button class="${hard ? "on" : ""}" data-act="fmode" data-h="1" aria-pressed="${hard}"><b>Hard</b><small>they disappear</small></button></div>
@@ -2221,7 +2236,7 @@
     show(`${band("Progress", "")}${streakRow(days)}
       <div class="card"><div class="hart">${art("calendar")}<b>Last 14 days</b></div><div class="dots" style="margin-top:8px">${dots}</div></div>
       <div class="card"><h3>US Presidents, best scores</h3>${pr.length ? list(pr) : none}${known ? `<p class="small muted" style="margin:10px 0 0">Typing practice: ${known} of ${PRES.length} started, ${strong} strong</p>` : ""}</div>
-      ${FLAG_SETS.map((g) => { const f = modes((k) => fs.bests[g.key + ":" + k], [["one", "One flag pops up"], ["tap", "Tap the right flag"], ["type", "Type each flag"]]); return `<div class="card"><h3>Flags: ${g.name}</h3>${f.length ? list(f) : none}</div>`; }).join("")}
+      ${FLAG_SETS.concat(Array.from(new Set(Object.keys(fs.bests).map((k) => k.split(":")[0]))).filter((k) => !FLAG_SETS.some((g) => g.key === k)).map(flagGroup)).map((g) => { const f = modes((k) => fs.bests[g.key + ":" + k], [["one", "One flag pops up"], ["tap", "Tap the right flag"], ["type", "Type each flag"]]); return `<div class="card"><h3>Flags: ${g.name}</h3>${f.length ? list(f) : none}</div>`; }).join("")}
       ${weak.length ? `<div class="card"><h3>Presidents to practice</h3><ul class="list">${weak.map((p) => `<li><img class="pres-thumb" src="${presPic(p)}" alt="">${p.n}: <b>${esc(p.name)}</b> <span class="muted small">(${st[p.id].wrong} miss${st[p.id].wrong === 1 ? "" : "es"})</span></li>`).join("")}</ul></div>` : ""}`, "stats");
   }
   function stats() {
@@ -2347,7 +2362,7 @@
         <textarea id="bk" placeholder="Paste a backup here to restore"></textarea>
         <div class="row" style="margin-top:8px"><button class="btn alt small" data-act="copy">Copy backup</button><button class="btn alt small" data-act="load">Load</button></div></div>
       <button class="btn ghost" data-act="reset">Erase everything</button>
-      <p class="small muted center">Version 38</p>`, "settings");
+      <p class="small muted center">Version 39</p>`, "settings");
     $("#sname").addEventListener("change", ACT.name);
     if ($("#ses")) $("#ses").addEventListener("change", (e) => ACT.es(e.target));
     $("#ssd").addEventListener("change", (e) => ACT.sound(e.target));
