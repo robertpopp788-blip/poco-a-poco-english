@@ -1499,6 +1499,9 @@
     return nm.slice(0, nm.length - sn.length).trim().split(" ").map((w) => w[0] + ".").join(" ") + " " + sn;
   };
   const presPic = (p) => "pics/" + p.name.toLowerCase().normalize("NFD").replace(/[^a-z ]/g, "").trim().replace(/ +/g, "-") + ".jpg";
+  // Download the portraits when a board opens, so a face is ready the moment it's needed.
+  const presPics = {};
+  const preloadPics = (list) => list.forEach((p) => { const u = presPic(p); if (!presPics[u]) { const im = presPics[u] = new Image(); im.onerror = () => { delete presPics[u]; }; im.src = u; } });
   function presPopup(p) {
     const el = document.createElement("div"); el.className = "pb-pop";
     el.innerHTML = `<div class="card"><img src="${presPic(p)}" alt="${esc(p.name)}"><div class="chip" style="margin-top:10px">${ordinal(p.n)} president</div>
@@ -1513,6 +1516,7 @@
     // Easy: placed presidents stay on the board. Hard: they flash green, then the box goes blank again.
     const pool = PRES.filter((p) => p.n >= a && p.n <= b), key = a + "-" + b + (hard ? ":hard" : "");
     const order = shuffle(pool.slice()), filled = {}, missed = [];
+    preloadPics(order);
     let i = 0, tries = 0, firstTry = 0, wrongTaps = 0, lock = false, last = null;
     const triesBy = {}; // wrong taps are remembered if you skip a president and he comes back later
     const t0 = Date.now();
@@ -1605,7 +1609,8 @@
   function presTypeAll(hard, random) { // hard: a right name flashes his face, then the box goes blank again. random: numbers come in random order
     stopRec();
     const pool = random ? shuffle(PRES.slice()) : PRES.slice(), cellsHtml = PRES.map((p) => `<div class="pb-cell" data-n="${p.n}"><b>${p.n}</b><small></small></div>`).join("");
-    let i = 0, tries = 0, clean = 0, lock = false;
+    let i = 0, tries = 0, clean = 0, lock = false, scrollT = 0;
+    preloadPics(pool);
     const missed = [], t0 = Date.now();
     const quit = () => { if (confirm("Leave? Your progress on this list won't be saved.")) home(); };
     show(`<div style="--c:var(--grammar)"><div class="pb-head" id="pbHead"><div class="pb-headin"><div class="topbar"><button class="x" data-act="quit" aria-label="Close">✕</button>
@@ -1627,7 +1632,8 @@
       $("#pbBar").style.width = Math.round((i / pool.length) * 100) + "%";
       document.querySelectorAll(".pb-cell.hint").forEach((c) => c.classList.remove("hint"));
       const c = cell(p.n); c.classList.add("hint");
-      if (random) c.scrollIntoView({ block: "center", behavior: "smooth" });
+      clearTimeout(scrollT); // random: stay on the face you just placed for a moment, then go to the next number
+      if (random) scrollT = setTimeout(() => c.scrollIntoView({ block: "center", behavior: "smooth" }), i ? 1000 : 0);
       else if (i > 0) c.scrollIntoView({ block: "nearest", behavior: "smooth" });
     };
     const place = (p, ok) => {
@@ -1813,7 +1819,7 @@
         <textarea id="bk" placeholder="Paste a backup here to restore"></textarea>
         <div class="row" style="margin-top:8px"><button class="btn alt small" data-act="copy">Copy backup</button><button class="btn alt small" data-act="load">Load</button></div></div>
       <button class="btn ghost" data-act="reset">Erase everything</button>
-      <p class="small muted center">Version 28</p>`, "settings");
+      <p class="small muted center">Version 29</p>`, "settings");
     $("#sname").addEventListener("change", ACT.name);
     $("#ses").addEventListener("change", (e) => ACT.es(e.target));
     $("#ssd").addEventListener("change", (e) => ACT.sound(e.target));
