@@ -258,3 +258,7 @@ table.st td, table.st th { padding: 6px 4px; text-align: left; border-bottom: 1p
 .fb-cell.done img { filter: grayscale(1); opacity: .35; }
 .fb-cell.done .cap { color: var(--muted); }
 .fb-cell.done.help { border-color: var(--accent); }
+/* flag board: 4 per row */
+.fb-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.fb-cell { padding: 6px 4px 3px; border-radius: 10px; }
+.fb-cell .cap { font-size: .68rem; min-height: 2.3em; overflow-wrap: break-word; hyphens: auto; }
