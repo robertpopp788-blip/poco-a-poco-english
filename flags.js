@@ -1,5 +1,7 @@
-/* Poco a Poco - flags. [country code = flags/<code>.png, name, other accepted answers split by |, how speech recognition may mishear it] */
-window.FLAGS = [
+/* Poco a Poco - flags, one list per region.
+   [country code = flags/<code>.png, name, other accepted answers split by |, how speech recognition may mishear it] */
+window.FLAG_SETS = {
+  eu: { name: "Europe", list: [
   ["al", "Albania", "", "albanian|all bania"],
   ["at", "Austria", "", "austrian|ostria"],
   ["by", "Belarus", "", "bella ruse|bellarus|bella rus|bielarus"],
@@ -37,4 +39,65 @@ window.FLAGS = [
   ["ch", "Switzerland", "", "switzer land|swiss|swiss land"],
   ["ua", "Ukraine", "", "you crane|ukrain|your crane"],
   ["gb", "United Kingdom", "The United Kingdom|UK|The UK|Great Britain|Britain", "united kingdoms|you k"]
-];
+  ] },
+  af1: { name: "Africa 1", list: [
+  ["dz", "Algeria", "", "algerian|al jeria"],
+  ["ao", "Angola", "", "angolan|and gola"],
+  ["cm", "Cameroon", "", "cameroun|camera|macaroon|camaroon"],
+  ["cd", "Democratic Republic of the Congo", "DR Congo|DRC|The DRC|D R Congo|Democratic Republic of Congo|Congo Kinshasa|Democratic Congo", "dr kongo"],
+  ["eg", "Egypt", "", "egyptian"],
+  ["et", "Ethiopia", "", "ethiopian"],
+  ["gh", "Ghana", "", "gonna|garner|gana|ghanaian"],
+  ["ci", "Ivory Coast", "Cote d'Ivoire|Cote Ivoire|The Ivory Coast", "ivory cost|i very coast"],
+  ["ke", "Kenya", "", "can ya|kenyan|kenia"],
+  ["mg", "Madagascar", "", "mad a gas car"],
+  ["mw", "Malawi", "", "malawian|maui|mallow we"],
+  ["ma", "Morocco", "", "moroccan|more rocco"],
+  ["mz", "Mozambique", "", "mozambic|mose ambique"],
+  ["ne", "Niger", "", "nije|knee jer|nee zher|neejer|nigh jer"],
+  ["ng", "Nigeria", "", "nigerian|nye jeria"],
+  ["rw", "Rwanda", "", "ruanda|rowanda|wanda|rwandan"],
+  ["so", "Somalia", "", "somali|somalian"],
+  ["za", "South Africa", "", "south african"],
+  ["sd", "Sudan", "", "sudanese|sedan|soudan"],
+  ["tz", "Tanzania", "", "tanzanian|tansania"],
+  ["tn", "Tunisia", "", "tunisian|tunesia|two nisia"],
+  ["ug", "Uganda", "", "ugandan|you ganda"],
+  ["zm", "Zambia", "", "zambian|sambia"],
+  ["zw", "Zimbabwe", "", "zimbabwean|zim bob way"]
+  ] },
+  af2: { name: "Africa 2", list: [
+  ["bj", "Benin", "", "beneen|bennine|been in|beneath|benign"],
+  ["bw", "Botswana", "", "botswanan|bots wana"],
+  ["bf", "Burkina Faso", "Burkina", "burkina fasso|bikini faso|burkina fossil"],
+  ["bi", "Burundi", "", "baroondi|brundi|burundy|burgundy"],
+  ["cv", "Cape Verde", "Cabo Verde", "cape verdi|cape bird|cape ver day|cape verd|cape vert"],
+  ["cf", "Central African Republic", "The Central African Republic|CAR|Central Africa", "central african republican"],
+  ["td", "Chad", "", "chat|tchad|shad"],
+  ["km", "Comoros", "The Comoros", "camaros|comoro|commodores|como rose|camoros"],
+  ["dj", "Djibouti", "", "jibouti|jabooty|ji booty|djibuti|jibuti"],
+  ["gq", "Equatorial Guinea", "", "equatorial guinee|equatorial ginny"],
+  ["er", "Eritrea", "", "eritrean|air a tria|eretria|era trea"],
+  ["sz", "Eswatini", "Swaziland", "s watini|as watini|eswatiny|is watini|swatini|eswatina"],
+  ["ga", "Gabon", "", "gabbon|gab on|gaboon|gaban"],
+  ["gn", "Guinea", "", "ginny|gini|guinean|guinee"],
+  ["gw", "Guinea-Bissau", "", "guinea bisau|guinea bisous|guinea bissao|guinea be sour|guinea busau|guinea bissell"],
+  ["ls", "Lesotho", "", "lesoto|le soto|la soto|lasutu|le suit to|lesutu|lisutu"],
+  ["lr", "Liberia", "", "liberian"],
+  ["ly", "Libya", "", "libyan|libia|lib ya"],
+  ["ml", "Mali", "", "molly|malley|marley|mollie|malian"],
+  ["mr", "Mauritania", "", "mauritanian|mortania|moritania"],
+  ["mu", "Mauritius", "", "maurice us|mauricious|more issues|moritius"],
+  ["na", "Namibia", "", "namibian|nah mibia"],
+  ["cg", "Republic of the Congo", "The Republic of the Congo|Congo Republic|Republic of Congo|Congo Brazzaville", "republic of the kongo"],
+  ["sn", "Senegal", "", "senegalese|senegall|cinegal"],
+  ["sc", "Seychelles", "The Seychelles", "say shells|sea shells|seashells|seychelle|say chelles"],
+  ["sl", "Sierra Leone", "", "sierra leon|sierra lione|see era leone"],
+  ["ss", "South Sudan", "", "south sedan|south soudan"],
+  ["st", "São Tomé and Príncipe", "São Tomé|São Tomé Príncipe", "principe|and principe|south home|san tome|sao tomei|sow tome|south tome|saint tome|sal tome|sao tome and prince|san tome and principe|sound to me|south to me"],
+  ["gm", "The Gambia", "Gambia", "gambian|the gambier"],
+  ["tg", "Togo", "", "to go|toggo|togo lese"],
+  ["eh", "Western Sahara", "Sahrawi Republic", "western sahara desert|western sarah"]
+  ] }
+};
+window.FLAG_WHICH = ["Congo"]; // could be two countries

@@ -243,3 +243,13 @@ table.st td, table.st th { padding: 6px 4px; text-align: left; border-bottom: 1p
 .fg-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 12px; }
 .fg-list div { text-align: center; font-size: .9rem; }
 .fg-list img { display: block; height: 62px; max-width: 100%; object-fit: contain; margin: 0 auto 4px; }
+.fb-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 8px; }
+.fb-cell { background: var(--card); border: 2px solid var(--line); border-radius: 12px; padding: 8px 6px 4px; font: inherit; color: var(--ink); display: flex; flex-direction: column; align-items: center; min-width: 0; }
+.fb-cell .im { display: flex; align-items: center; justify-content: center; width: 100%; aspect-ratio: 3 / 2; }
+.fb-cell img { max-width: 100%; max-height: 100%; border-radius: 3px; box-shadow: 0 0 0 1px rgba(128, 128, 128, .45); }
+.fb-cell .cap { display: flex; align-items: center; justify-content: center; min-height: 2.3em; font-size: .76rem; font-weight: 800; line-height: 1.12; text-align: center; overflow-wrap: anywhere; }
+.fb-cell.ok { border-color: var(--good); background: var(--good-bg); }
+.fb-cell.help { border-color: var(--accent); background: rgba(245, 159, 0, .14); }
+.fb-cell.no { border-color: var(--bad); background: var(--bad-bg); animation: shake .3s; }
+.fb-cell.now { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent); }
+.fb-cell.hint { border-color: var(--accent); animation: pbpulse 1s infinite; }

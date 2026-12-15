@@ -619,7 +619,9 @@
       pres: () => presStart(),
       pball: () => presBoard(1, PRES.length, !!PS().hard),
       pbr: (b) => presBoard(+b.dataset.a, +b.dataset.b, !!PS().hard),
-      flags: () => flagStart(),
+      fplay: (b) => { const k = flagGroup(FS().group).key, m = b.dataset.m; if (m === "one") flagStart(k); else flagBoard(k, m === "type"); },
+      fgroup: (b) => { FS().group = b.dataset.k; save(); flagRedraw(); },
+      fmode: (b) => { FS().hard = b.dataset.h === "1"; save(); flagRedraw(); },
       ptall: () => presTypeAll(!!PS().hard),
       ptrand: () => presTypeAll(!!PS().hard, true),
       pbmode: (b) => { PS().hard = b.dataset.h === "1"; save(); home(); }
@@ -1469,7 +1471,7 @@
         if (!h.alive()) return off();
         got = true;
         for (let k = e.resultIndex; k < e.results.length; k++) {
-          const res = e.results[k], alts = Array.from({ length: res.length }, (_, j) => normT(res[j].transcript).split(" ").filter(Boolean));
+          const res = e.results[k], alts = Array.from({ length: res.length }, (_, j) => normT(deaccent(res[j].transcript)).split(" ").filter(Boolean));
           const left = (a) => tail.concat(a.slice(used[k] || 0));
           for (let guard = 0; guard < 50 && h.target(); guard++) { // several names in one breath are fine
             let end = 0; for (const a of alts) { end = match(left(a).join(" "), h.target()).end; if (end) break; }
@@ -1824,21 +1826,125 @@
   }
 
   /* ---------- FLAGS: one flag at a time, type or say the country ---------- */
-  const FLAGS = (window.FLAGS || []).map((r) => ({ code: r[0], name: r[1], ans: [r[1]].concat(r[2] ? r[2].split("|") : []), ear: r[3] ? r[3].split("|") : [] }));
+  const FLAG_SETS = Object.keys(window.FLAG_SETS || {}).map((k) => ({ key: k, name: window.FLAG_SETS[k].name, list: window.FLAG_SETS[k].list.map((r) => ({ code: r[0], name: r[1], ans: [r[1]].concat(r[2] ? r[2].split("|") : []).map(deaccent), ear: r[3] ? r[3].split("|") : [] })) }));
+  const FLAGS = [].concat(...FLAG_SETS.map((g) => g.list));
+  if (FLAG_SETS.length > 2) FLAG_SETS.push({ key: "af", name: "All Africa", list: [].concat(...FLAG_SETS.filter((g) => /^af/.test(g.key)).map((g) => g.list)) });
   const flagPic = (f) => `flags/${f.code}.png`;
-  const flagNames = (() => { const exact = {}; FLAGS.forEach((f) => f.ans.forEach((a) => { exact[presNames.flat(a)] = f.name; })); return { exact, keys: Object.keys(exact) }; })();
-  const flagTyped = (v, f) => { const r = checkTyped(v, f.ans, false), who = flagNames.exact[presNames.flat(v)]; return who === f.name ? "ok" : who ? "no" : r; }; // Iceland is not a typo of Ireland
+  const flagNames = (() => { const exact = {}; (window.FLAG_WHICH || []).forEach((x) => { exact[presNames.flat(x)] = "?" + x; }); FLAGS.forEach((f) => f.ans.forEach((a) => { exact[presNames.flat(a)] = f.name; })); return { exact, keys: Object.keys(exact) }; })();
+  // "ok", "no", "empty", "close" (small typo), or "?..." = can't tell which country is meant, so it isn't counted as a miss
+  function flagTyped(v, f) {
+    v = deaccent(v);
+    const k = presNames.flat(v), who = flagNames.exact[k];
+    if (who === f.name) return "ok";
+    if (who) return who[0] === "?" ? `Which ${who.slice(1)}?` : "no"; // Iceland is not a typo of Ireland
+    const r = checkTyped(v, f.ans, false);
+    return r === "close" && flagNames.keys.some((x) => flagNames.exact[x] !== f.name && lev(x, k) <= 1) ? "Check the spelling?" : r; // "Nigera": Niger or Nigeria?
+  }
   function flagHeard(text, f) {
-    const words = normT(text).split(" ").filter(Boolean), m = presMentions(words, flagNames), hit = m.find((x) => x.who === f.name);
+    const words = normT(deaccent(text)).split(" ").filter(Boolean), m = presMentions(words, flagNames), hit = m.find((x) => x.who === f.name);
     if (hit) return { end: hit.end };
     const ear = f.ear.map(presNames.flat);
     for (let i = 0; i < words.length; i++) for (let n = 1; n <= 4 && i + n <= words.length; n++) if (ear.includes(words.slice(i, i + n).join(""))) return { end: i + n };
-    return { end: 0, wrong: m.filter((x) => x.sure).map((x) => x.who), which: "" };
+    return { end: 0, wrong: m.filter((x) => x.sure && x.who[0] !== "?").map((x) => x.who), which: (m.find((x) => x.who[0] === "?") || { who: "?" }).who.slice(1) };
   }
-  const FS = () => (S.flags = S.flags || {});
-  function flagStart(only) {
+  const FS = () => { const fs = S.flags = S.flags || {}; fs.bests = fs.bests || {}; if (fs.best) { fs.bests["eu:one"] = fs.bests["eu:one"] || fs.best; delete fs.best; } return fs; };
+  const flagGroup = (k) => FLAG_SETS.find((g) => g.key === k) || FLAG_SETS[0];
+  function flagEnd(o) { // shared end screen. o = { g, mode, title, set, all, clean, missed, t0, again }
+    const secs = Math.round((Date.now() - o.t0) / 1000), pct = Math.round((o.clean / o.set.length) * 100), fs = FS(), bk = o.g.key + ":" + o.mode, prev = fs.bests[bk], missed = o.missed;
+    const better = o.all && (!prev || pct > prev.pct || (pct === prev.pct && secs < prev.secs));
+    if (better) fs.bests[bk] = { pct, secs, at: today() };
+    save();
+    setAct({ again: o.again, missed: () => flagStart(o.g.key, missed), home: () => home() });
+    show(`<div class="center" style="margin-top:8px"><div class="pop" style="font-size:3rem">${pct >= 90 ? "🌟" : pct >= 60 ? "👍" : "💪"}</div>
+      <div class="score pop">${pct}%</div><div class="chip">${o.title}</div><p class="muted">${o.clean} of ${o.set.length} flags on the first try · ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}${better && prev ? " · new best! 🎉" : o.all && prev ? ` · best ${prev.pct}%` : ""}</p></div>
+      ${missed.length ? `<div class="card" style="margin-top:14px"><h3>To remember</h3><div class="fg-list">${missed.map((f) => `<div><img src="${flagPic(f)}" alt=""><b>${esc(f.name)}</b></div>`).join("")}</div></div>` : ""}
+      <div class="stack" style="margin-top:16px">${missed.length ? `<button class="btn" data-act="missed">🎯 Practice the ${missed.length} I missed</button>` : ""}<button class="btn ${missed.length ? "alt" : ""}" data-act="again">🔁 All ${o.g.list.length} again</button><button class="btn ghost" data-act="home">Back home</button></div>`, "summary");
+  }
+  /* Flag board: every flag of the region is on screen, in a new random order each time.
+     say = false: a country's name pops up, you tap its flag. say = true: one flag is outlined, you type or say it.
+     Easy: names stay under the flags you've done. Hard: the name flashes, then the flag looks untouched again. */
+  function flagBoard(key, say_) {
     stopRec();
-    const all = !only, set = only || FLAGS, queue = shuffle(set.slice()).map((f) => ({ f }));
+    const g = flagGroup(key), set = g.list, hard = !!FS().hard, cells = shuffle(set.slice());
+    const queue = (say_ ? cells : shuffle(set.slice())).map((f) => ({ f, tries: 0 })), done = {}, missed = [], recent = [], t0 = Date.now();
+    let clean = 0, n = 0, over = false;
+    const cur = () => queue[0], title = `${hard ? "🔥 Hard · " : ""}${g.name}`;
+    show(`<div style="--c:var(--grammar)"><div class="pb-head" id="pbHead"><div class="pb-headin"><div class="topbar"><button class="x" data-act="quit" aria-label="Close">✕</button>
+      <div class="bar"><i id="fbBar" style="width:0%"></i></div><span class="chip">${title}</span></div>
+      <div class="row spread small"><span class="ex-label" style="margin:0">${say_ ? "Which country? · ¿Qué país es?" : "Where is · ¿Dónde está?"}</span><span class="muted" style="white-space:nowrap" id="fbCount"></span></div>
+      ${say_ ? `<div class="pb-whorow"><input class="input" id="fbIn" enterkeyhint="go" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false" placeholder="Type the country…" style="flex:1;min-width:0">${SR ? `<button class="pb-mic" id="fbMic" data-act="voice" aria-label="Say the country" aria-pressed="false">🎤</button>` : ""}<button class="pb-skip" data-act="reveal">Show me</button></div>`
+        : `<div class="pb-whorow"><div class="who" id="fbWho"></div><button class="pb-skip" id="fbSkip" data-act="skip">Skip ➜</button></div>`}
+      <div class="small muted" id="fbMsg">${say_ ? `Type it and press Enter${SR ? ", or tap 🎤 and say it" : ""}.` : "Tap its flag."}</div></div></div><div id="pbSpace"></div>
+      <div class="fb-grid">${cells.map((f) => `<button class="fb-cell" data-act="cell" data-c="${f.code}"><span class="im"><img src="${flagPic(f)}" alt="Flag"></span><span class="cap"></span></button>`).join("")}</div></div>`, "block");
+    const inp = $("#fbIn"), cell = (f) => document.querySelector(`.fb-cell[data-c="${f.code}"]`), msg = (t) => { const m = $("#fbMsg"); if (m) m.innerHTML = t; };
+    const fit = () => { const h = $("#pbHead"), sp = $("#pbSpace"); if (h && sp) { sp.style.height = h.offsetHeight + "px"; document.documentElement.style.scrollPaddingTop = h.offsetHeight + 10 + "px"; } };
+    appEl.style.animation = "none"; fit(); setTimeout(fit, 50);
+    if (window.ResizeObserver) new ResizeObserver(fit).observe($("#pbHead"));
+    const tl = (k) => `${k} ${k === 1 ? "try" : "tries"} left`;
+    const ask = (scroll) => {
+      const q = cur();
+      $("#fbCount").textContent = `${n}/${set.length} · ✅ ${clean}`; $("#fbBar").style.width = Math.round((n / set.length) * 100) + "%";
+      document.querySelectorAll(".fb-cell.hint, .fb-cell.now").forEach((c) => c.classList.remove("hint", "now"));
+      if (say_) { inp.value = ""; cell(q.f).classList.add("now"); if (scroll) cell(q.f).scrollIntoView({ block: "nearest", behavior: "smooth" }); }
+      else { $("#fbWho").textContent = q.f.name; $("#fbSkip").hidden = queue.length < 2; if (q.tries >= 3) glow(); }
+    };
+    const glow = () => { const c = cell(cur().f); c.classList.add("hint"); msg("It's the glowing one. Tap it."); c.scrollIntoView({ block: "center", behavior: "smooth" }); };
+    const place = (ok) => {
+      const f = queue.shift().f, c = cell(f), cap = c.querySelector(".cap");
+      done[f.code] = true; n++; recent.push(f.name); if (recent.length > 2) recent.shift();
+      if (ok) clean++; else missed.push(f);
+      c.classList.remove("no"); c.classList.add(ok ? "ok" : "help"); cap.textContent = f.name;
+      if (hard) setTimeout(() => { c.classList.remove("ok", "help"); cap.textContent = ""; }, ok ? 900 : 1800);
+      if (queue.length) return ask(true);
+      over = true; if (voice) voice.off(); if (inp) inp.blur();
+      setTimeout(() => { if (c.isConnected) flagEnd({ g, mode: (say_ ? "type" : "tap") + (hard ? ":hard" : ""), title: `${say_ ? "⌨️" : "👆"} ${title}`, set, all: true, clean, missed, t0, again: () => flagBoard(key, say_) }); }, 900);
+    };
+    const tap = (b) => {
+      if (over) return;
+      const f = set.find((x) => x.code === b.dataset.c), q = cur();
+      if (say_) { if (done[f.code] && !hard) msg(esc(f.name)); return; }
+      if (f === q.f) { msg("✅ Right!"); return place(!q.tries); }
+      if (done[f.code] && !hard) { msg(`That's ${esc(f.name)}, already done`); return; }
+      q.tries++;
+      b.classList.remove("no"); void b.offsetWidth; b.classList.add("no"); setTimeout(() => b.classList.remove("no"), 600);
+      if (q.tries >= 3) glow(); else msg(`That's ${esc(f.name)}. ${tl(3 - q.tries)}`);
+    };
+    const reveal = () => { if (over) return; msg(`It was <b>${esc(cur().f.name)}</b>`); place(false); };
+    const skip = () => { if (over || queue.length < 2) return; queue.push(queue.shift()); msg("&nbsp;"); ask(); };
+    const miss = (said) => {
+      const q = cur(); q.tries++;
+      inp.classList.remove("shake"); void inp.offsetWidth; inp.classList.add("shake");
+      if (q.tries >= 3) return reveal();
+      msg(`${said ? `🎤 ${esc(said)}? ` : ""}Not quite. ${tl(3 - q.tries)}`);
+    };
+    const check = () => {
+      if (over) return;
+      const r = flagTyped(inp.value, cur().f);
+      if (r === "empty") return;
+      if (r === "ok" || r === "close") { msg(r === "ok" ? "✅ Right!" : `✅ Close enough: <b>${esc(cur().f.name)}</b>`); return place(!cur().tries); }
+      if (r === "no") miss(); else msg(r);
+      if (inp.value) inp.select();
+    };
+    const voice = say_ && SR ? presListen({
+      match: flagHeard, alive: () => inp.isConnected && !over, target: () => (over ? null : cur().f), placed: (nm) => recent.includes(nm),
+      hit: () => { msg("✅ Right!"); place(!cur().tries); }, miss, reveal,
+      which: (nm) => msg(`🎤 Which ${esc(nm)}? Say the full name`),
+      heard: (t, final) => msg(`🎤 “${esc(t.length > 34 ? "…" + t.slice(-34) : t)}”${final ? " Try again" : ""}`),
+      state: (on, why) => {
+        const m = $("#fbMic"); if (!m) return;
+        m.classList.toggle("rec", on); m.setAttribute("aria-pressed", on); inp.placeholder = on ? "Listening…" : "Type the country…";
+        if (on) { inp.blur(); msg("🎤 Say the country. You can also say “show me”."); } else msg(why || "🎤 Off");
+      }
+    }) : null;
+    setAct({ cell: tap, reveal, skip, quit: () => { if (confirm("Leave the board? Your progress on it won't be saved.")) { over = true; home(); } },
+      voice: () => { const on = !voice.on(); FS().voice = on; save(); if (on) voice.start(); else voice.off(); } });
+    if (inp) inp.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); e.stopPropagation(); check(); } });
+    ask();
+    if (voice && FS().voice) voice.start(); else if (inp) setTimeout(() => inp.focus({ preventScroll: true }), 100);
+  }
+  function flagStart(key, only) {
+    stopRec();
+    const g = flagGroup(key), all = !only, set = only || g.list, queue = shuffle(set.slice()).map((f) => ({ f }));
     set.forEach((f) => { new Image().src = flagPic(f); });
     const missed = [], recent = [], t0 = Date.now();
     let clean = 0, done = 0, pause = false, over = false, timer = 0;
@@ -1880,7 +1986,8 @@
       if (r === "empty") return;
       if (r === "ok") return right();
       if (r === "close") return right("✅ Close enough! Check the spelling.");
-      miss(); inp.select();
+      if (r === "no") miss(); else msg(r);
+      inp.select();
     };
     inp.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); e.stopPropagation(); check(); } });
     const reveal = () => { if (pause || over) return; msg("It'll come back in a moment."); next(false); };
@@ -1890,7 +1997,7 @@
       alive: () => inp.isConnected && !over,
       target: () => (pause || over ? null : cur().f),
       placed: (nm) => recent.includes(nm),
-      hit: () => right(), miss, reveal, which: () => {},
+      hit: () => right(), miss, reveal, which: (nm) => msg(`🎤 Which ${esc(nm)}? Say the full name`),
       heard: (t, final) => msg(`🎤 “${esc(t.length > 34 ? "…" + t.slice(-34) : t)}”${final ? " Try again" : ""}`),
       state: (on, why) => {
         const m = $("#fgMic"); if (!m) return;
@@ -1900,27 +2007,25 @@
     });
     const finish = () => {
       over = true; inp.blur(); if (voice) voice.off();
-      const secs = Math.round((Date.now() - t0) / 1000), pct = Math.round((clean / set.length) * 100), fs = FS(), prev = fs.best;
-      const better = all && (!prev || pct > prev.pct || (pct === prev.pct && secs < prev.secs));
-      if (better) fs.best = { pct, secs, at: today() };
-      save();
-      setAct({ again: () => flagStart(), missed: () => flagStart(missed), home: () => home() });
-      show(`<div class="center" style="margin-top:8px"><div class="pop" style="font-size:3rem">${pct >= 90 ? "🌟" : pct >= 60 ? "👍" : "💪"}</div>
-        <div class="score pop">${pct}%</div><p class="muted">${clean} of ${set.length} flags on the first try · ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}${better && prev ? " · new best! 🎉" : all && prev ? ` · best ${prev.pct}%` : ""}</p></div>
-        ${missed.length ? `<div class="card" style="margin-top:14px"><h3>To remember</h3><div class="fg-list">${missed.map((f) => `<div><img src="${flagPic(f)}" alt=""><b>${esc(f.name)}</b></div>`).join("")}</div></div>` : ""}
-        <div class="stack" style="margin-top:16px">${missed.length ? `<button class="btn" data-act="missed">🎯 Practice the ${missed.length} I missed</button>` : ""}<button class="btn ${missed.length ? "alt" : ""}" data-act="again">🔁 All ${FLAGS.length} again</button><button class="btn ghost" data-act="home">Back home</button></div>`, "summary");
+      flagEnd({ g, mode: "one", title: `🏳️ ${g.name}`, set, all, clean, missed, t0, again: () => flagStart(key) });
     };
     const quit = () => { if (confirm("Leave? Your progress on this round won't be saved.")) { over = true; clearTimeout(timer); home(); } };
     setAct({ quit, reveal, skip, voice: () => { const on = !voice.on(); FS().voice = on; save(); if (on) voice.start(); else voice.off(); } });
     ask();
     if (voice && FS().voice) voice.start(); else setTimeout(() => inp.focus(), 100);
   }
+  const flagRedraw = () => { const c = $("#flagCard"); if (c) c.outerHTML = flagCard(); }; // keeps your place on Home
   function flagCard() {
     if (!FLAGS.length) return "";
-    const best = (S.flags || {}).best;
-    return `<div class="card" style="margin-top:12px"><div class="row spread"><b>🏳️ Flags · Europe</b><span class="chip">${best ? `best ${best.pct}%` : FLAGS.length}</span></div>
-      <p class="small muted" style="margin:6px 0 10px">A flag pops up, you ${SR ? "type or say" : "type"} the country. Flags you miss come back until you get them.</p>
-      <button class="btn alt small" data-act="flags">Start · ${FLAGS.length} flags</button></div>`;
+    const fs = FS(), g = flagGroup(fs.group), hard = !!fs.hard, best = (m) => { const x = fs.bests[g.key + ":" + m]; return x ? ` · best ${x.pct}%` : ""; }, sfx = hard ? ":hard" : "";
+    return `<div class="card" id="flagCard" style="margin-top:12px"><div class="row spread"><b>🏳️ Flags · ${g.name}</b><span class="chip">${g.list.length}</span></div>
+      <div class="pb-ranges" style="margin:10px 0">${FLAG_SETS.map((x) => `<button class="btn ${x === g ? "alt" : "ghost"} small" data-act="fgroup" data-k="${x.key}">${x.name}</button>`).join("")}</div>
+      <p class="small muted" style="margin:0 0 6px"><b>Board</b>: all the flags on screen</p>
+      <div class="row" style="gap:6px;margin-bottom:8px"><button class="btn ${hard ? "ghost" : "alt"} small" data-act="fmode" data-h="0">🙂 Easy · names stay</button><button class="btn ${hard ? "alt" : "ghost"} small" data-act="fmode" data-h="1">🔥 Hard · they disappear</button></div>
+      <button class="btn alt small" style="width:100%" data-act="fplay" data-m="tap">👆 Tap the right flag${best("tap" + sfx)}</button>
+      <button class="btn alt small" style="margin-top:8px;width:100%" data-act="fplay" data-m="type">⌨️ ${SR ? "Type or say" : "Type"} each flag${best("type" + sfx)}</button>
+      <p class="small muted" style="margin:12px 0 6px"><b>One at a time</b>: the ones you miss come back</p>
+      <button class="btn alt small" style="width:100%" data-act="fplay" data-m="one">🏳️ One flag pops up${best("one")}</button></div>`;
   }
 
   /* ---------- stats ---------- */
@@ -2051,7 +2156,7 @@
         <textarea id="bk" placeholder="Paste a backup here to restore"></textarea>
         <div class="row" style="margin-top:8px"><button class="btn alt small" data-act="copy">Copy backup</button><button class="btn alt small" data-act="load">Load</button></div></div>
       <button class="btn ghost" data-act="reset">Erase everything</button>
-      <p class="small muted center">Version 32</p>`, "settings");
+      <p class="small muted center">Version 33</p>`, "settings");
     $("#sname").addEventListener("change", ACT.name);
     $("#ses").addEventListener("change", (e) => ACT.es(e.target));
     $("#ssd").addEventListener("change", (e) => ACT.sound(e.target));
@@ -2163,5 +2268,5 @@
       reloaded = true; location.reload();
     });
   }
-  window.__poco = { presHeard, presTyped, PRES, flagHeard, flagTyped, FLAGS, get S() { return S; }, get R() { return R; }, C }; // handy for debugging
+  window.__poco = { presHeard, presTyped, PRES, flagHeard, flagTyped, FLAGS, FLAG_SETS, get S() { return S; }, get R() { return R; }, C }; // handy for debugging
 })();
