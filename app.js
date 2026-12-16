@@ -150,6 +150,7 @@
   const player = window.Audio && window.fetch && window.URL && URL.createObjectURL ? new Audio() : null, clips = {};
   let sayNo = 0; // goes up with every new thing said, so a slow download never talks over the next one
   if (player) document.addEventListener("click", () => { if (player.src) return; player.src = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA="; const p = player.play(); if (p) p.catch(() => {}); }, true);
+  document.addEventListener("change", (e) => { if (e.target.id !== "wbPick") return; const k = wbNow().key; (S.wbNum = S.wbNum || {})[k] = +e.target.value; save(); wbRedraw(); });
   function hush() { sayNo++; if (player) player.pause(); if (TTS_OK) speechSynthesis.cancel(); }
   const clip = (word) => (clips[word] = clips[word] || fetch(`voice/${word}.mp3`).then((r) => { if (!r.ok) throw new Error(r.status); return r.blob(); }).then((b) => URL.createObjectURL(b)).catch((e) => { delete clips[word]; throw e; }));
   function sayWord(word, then) { // then = a sentence for the phone's voice to read afterwards
@@ -2154,29 +2155,33 @@
   [["a1", "Beginner · Principiante", ["apple", "dog", "sun"]], ["a2", "Elementary · Básico", ["butterfly", "beach", "cook"]], ["b1", "Intermediate · Intermedio", ["hug", "spicy", "lazy"]], ["b2", "Upper intermediate · Intermedio alto", ["achieve", "chase", "harvest"]], ["c1", "Advanced · Avanzado", ["thrive", "craving", "wander"]], ["c2", "Near native · Casi nativo", ["quaint", "engulf", "meander"]]]
     .forEach(([k, about, fan]) => { const rows = k === "c1" ? window.C1_WORDS : (window.WORD_BOARDS || {})[k]; if (rows) BOARDS[k] = wordBoard(k, rows, about, fan); });
   // The level picked on the card. Until one is picked, it follows the level of the daily lessons.
-  const wbNow = () => BOARDS[S.wbLevel] || BOARDS[["a1", "a2", "b1", "b2"][(S.level || 1) - 1]] || BOARDS.a1;
+  const wbLevel = () => BOARDS[S.wbLevel] || BOARDS[["a1", "a2", "b1", "b2"][(S.level || 1) - 1]] || BOARDS.a1;
+  // A level can have more boards (boards2.js). They are text only: no drawings or recordings yet, so pic is "" and plain is true.
+  Object.keys(window.WORD_BOARDS_MORE || {}).forEach((k) => { const A = BOARDS[k]; if (A) A.all = [A].concat(window.WORD_BOARDS_MORE[k].map((m, i) => { const B = wordBoard(k, m.w, m.t, A.fan); B.list.forEach((w) => { w.pic = ""; }); return Object.assign(B, { n: i + 2, plain: true, name: `${A.name} ${i + 2}` }); })); });
+  const wbNow = () => { const A = wbLevel(); return (A && A.all && A.all[(S.wbNum || {})[A.key] - 1]) || A; };
+  const wbKey = (B, hard) => (B.n ? B.n + ":" : "") + (hard ? "tap:hard" : "tap"); // best scores: the first board of a level has no number
   const wbRedraw = () => { const c = $("#wbCard"); if (c) c.outerHTML = wbCard(wbNow()); };
   const wbFill = (w, b) => esc(w.ex).replace("___", b ? `<b>${esc(w.en)}</b>` : "_____");
   const WS = (B) => { const x = S[B.key] = S[B.key] || {}; x.bests = x.bests || {}; return x; };
-  const wbFace = (w) => `<img src="${w.pic}" alt=""><span class="cap"><b>${esc(w.en)}</b><small>${esc(w.es)}</small></span>`;
+  const wbFace = (w) => `${w.pic ? `<img src="${w.pic}" alt="">` : ""}<span class="cap${w.pic ? "" : " full"}"><b>${esc(w.en)}</b><small>${esc(w.es)}</small></span>`;
   function wbPopup(w) {
     const el = document.createElement("div"); el.className = "pb-pop";
-    el.innerHTML = `<div class="card"><img src="${w.pic}" alt=""><h2 style="margin:12px 0 0">${esc(w.en)}</h2><div class="muted">${esc(w.es)}</div><p style="margin:10px 0 0">${wbFill(w, true)}</p><p class="small muted" style="margin:10px 0 0">Tap anywhere to close</p></div>`;
+    el.innerHTML = `<div class="card">${w.pic ? `<img src="${w.pic}" alt="">` : ""}<h2 style="margin:12px 0 0">${esc(w.en)}</h2><div class="muted">${esc(w.es)}</div><p style="margin:10px 0 0">${wbFill(w, true)}</p><p class="small muted" style="margin:10px 0 0">Tap anywhere to close</p></div>`;
     el.addEventListener("click", () => el.remove());
     document.body.appendChild(el);
-    sayWord(w.en, w.ex.replace("___", w.en));
+    if (w.pic) sayWord(w.en, w.ex.replace("___", w.en)); else say(w.en + ". " + w.ex.replace("___", w.en));
   }
   function wbLook(B) { // all 24 with their pictures, to learn them before playing
     setAct({ look: (b) => wbPopup(B.list[+b.dataset.i]), play: () => wbPlay(B), quit: () => home() });
     show(`<div style="--c:var(--pink)"><div class="topbar"><button class="x" data-act="quit" aria-label="Close">✕</button><div style="flex:1"></div><span class="chip">${B.name}</span></div>
-      <p>Tap a picture to hear the word in a sentence. <span class="es">Toca un dibujo para escuchar la palabra.</span></p>
+      <p>Tap a ${B.plain ? "word" : "picture"} to hear ${B.plain ? "it" : "the word"} in a sentence. <span class="es">Toca ${B.plain ? "una palabra para escucharla" : "un dibujo para escuchar la palabra"}.</span></p>
       <div class="wb-grid">${B.list.map((w, i) => `<button class="wb-cell face" data-act="look" data-i="${i}">${wbFace(w)}</button>`).join("")}</div>
       <button class="btn" style="margin-top:16px" data-act="play">Play the board</button></div>`, "block");
   }
   function wbPlay(B, only) { // only = practice just these words (the whole board stays on screen)
     stopRec();
     const hard = !!WS(B).hard, cells = shuffle(B.list.slice()), queue = shuffle((only || B.list).slice()).map((w) => ({ w, tries: 0 })), total = queue.length, done = {}, missed = [], t0 = Date.now();
-    B.list.forEach((w) => { new Image().src = w.pic; if (player) clip(w.en).catch(() => {}); });
+    if (!B.plain) B.list.forEach((w) => { new Image().src = w.pic; if (player) clip(w.en).catch(() => {}); });
     let clean = 0, n = 0, over = false;
     show(`<div style="--c:var(--pink)"><div class="pb-head" id="pbHead"><div class="pb-headin"><div class="topbar"><button class="x" data-act="quit" aria-label="Close">✕</button>
       <div class="bar"><i id="wbBar" style="width:0%"></i></div><span class="chip">${hard ? "Hard · " : ""}${B.name}</span></div>
@@ -2208,21 +2213,21 @@
       queue.shift(); n++; done[w.en] = true;
       const ok = !q.tries; if (ok) clean++; else missed.push(w);
       b.classList.remove("hint", "no"); b.classList.add("face", ok ? "ok" : "help"); b.innerHTML = wbFace(w);
-      sayWord(w.en);
+      if (w.pic) sayWord(w.en); else say(w.en);
       if (hard) setTimeout(() => { b.classList.remove("face", "ok", "help"); b.innerHTML = `<b>${esc(w.en)}</b>`; }, 1100);
       if (queue.length) { msg("Right!"); return ask(); }
       over = true;
       setTimeout(() => { if (b.isConnected) end(); }, 1100);
     };
     const end = () => {
-      const secs = Math.round((Date.now() - t0) / 1000), pct = Math.round((clean / total) * 100), ws = WS(B), bk = hard ? "tap:hard" : "tap", prev = ws.bests[bk];
+      const secs = Math.round((Date.now() - t0) / 1000), pct = Math.round((clean / total) * 100), ws = WS(B), bk = wbKey(B, hard), prev = ws.bests[bk];
       const better = !only && (!prev || pct > prev.pct || (pct === prev.pct && secs < prev.secs));
       if (better) ws.bests[bk] = { pct, secs, at: today() };
       save();
       setAct({ again: () => wbPlay(B), missed: () => wbPlay(B, missed), home: () => home() });
       show(`<div class="fin center">${finArt(pct >= 90 ? "star" : pct >= 60 ? "good" : "try")}<div class="score pop">${pct}%</div>
         <p class="muted">${clean} of ${total} words on the first try · ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}${better && prev ? " · new best!" : !only && prev ? ` · best ${prev.pct}%` : ""}</p></div>
-        ${missed.length ? `<div class="card"><h3>To remember · Para recordar</h3><ul class="list">${missed.map((w) => `<li class="hart"><img class="art" src="${w.pic}" alt=""><span><b>${esc(w.en)}</b>, ${esc(w.es)}<br><span class="small muted">${wbFill(w, true)}</span></span></li>`).join("")}</ul></div>` : ""}
+        ${missed.length ? `<div class="card"><h3>To remember · Para recordar</h3><ul class="list">${missed.map((w) => `<li class="hart">${w.pic ? `<img class="art" src="${w.pic}" alt="">` : ""}<span><b>${esc(w.en)}</b>, ${esc(w.es)}<br><span class="small muted">${wbFill(w, true)}</span></span></li>`).join("")}</ul></div>` : ""}
         <div class="stack" style="margin-top:16px">${missed.length ? `<button class="btn" data-act="missed">Practice the ${missed.length} I missed</button>` : ""}<button class="btn ${missed.length ? "alt" : ""}" data-act="again">All ${B.list.length} again</button><button class="btn ghost" data-act="home">Back home</button></div>`, "summary");
     };
     setAct({ cell: tap, skip: () => { if (over || queue.length < 2) return; queue.push(queue.shift()); msg("&nbsp;"); ask(); }, quit: () => { if (confirm("Leave the board? Your progress on it won't be saved.")) { over = true; home(); } } });
@@ -2230,10 +2235,11 @@
   }
   function wbCard(B) {
     if (!B) return "";
-    const hard = !!WS(B).hard, best = WS(B).bests[hard ? "tap:hard" : "tap"];
+    const hard = !!WS(B).hard, best = WS(B).bests[wbKey(B, hard)], all = B.n || B.all ? BOARDS[B.key].all : null;
     return `<div class="card game gw" id="wbCard"><div class="gtop"><div><h2>${B.name}</h2><p>${B.about}</p></div><span class="fan sq">${B.fan.map((w) => `<img src="art/${B.key}/${w}.jpg" alt="">`).join("")}</span></div>
       <p class="small muted" style="margin:0">Pick a level, A1 is the easiest. <span class="es">Elige un nivel, A1 es el más fácil.</span></p>
-      <div class="pb-ranges">${Object.values(BOARDS).map((x) => `<button class="btn ${x === B ? "pick" : "alt"} small" data-act="wblevel" data-b="${x.key}" aria-pressed="${x === B}">${x.key.toUpperCase()}</button>`).join("")}</div>
+      <div class="pb-ranges">${Object.values(BOARDS).map((x) => `<button class="btn ${x.key === B.key ? "pick" : "alt"} small" data-act="wblevel" data-b="${x.key}" aria-pressed="${x.key === B.key}">${x.key.toUpperCase()}</button>`).join("")}</div>
+      ${all ? `<label class="f" for="wbPick" style="margin:0">Board <span class="es">· Tablero</span></label><select id="wbPick">${all.map((x, i) => { const b = WS(x).bests[wbKey(x, hard)]; return `<option value="${i + 1}" ${x === B ? "selected" : ""}>${i + 1}. ${esc(x.n ? x.about : "With drawings · Con dibujos")}${b ? ` (best ${b.pct}%)` : ""}</option>`; }).join("")}</select>` : ""}
       <div class="seg" role="group" aria-label="Difficulty"><button class="${hard ? "" : "on"}" data-act="wbmode" data-h="0" aria-pressed="${!hard}"><b>Easy</b><small>they stay</small></button><button class="${hard ? "on" : ""}" data-act="wbmode" data-h="1" aria-pressed="${hard}"><b>Hard</b><small>no sentence, they disappear</small></button></div>
       <button class="btn cta" data-act="wbplay"><span>Play the board</span>${best ? `<small>best ${best.pct}%</small>` : ""}</button>
       <button class="btn alt li" data-act="wblook"><span>See the ${B.list.length} words first</span></button></div>`;
@@ -2389,7 +2395,7 @@
         <textarea id="bk" placeholder="Paste a backup here to restore"></textarea>
         <div class="row" style="margin-top:8px"><button class="btn alt small" data-act="copy">Copy backup</button><button class="btn alt small" data-act="load">Load</button></div></div>
       <button class="btn ghost" data-act="reset">Erase everything</button>
-      <p class="small muted center">Version 42</p>`, "settings");
+      <p class="small muted center">Version 43</p>`, "settings");
     $("#sname").addEventListener("change", ACT.name);
     if ($("#ses")) $("#ses").addEventListener("change", (e) => ACT.es(e.target));
     $("#ssd").addEventListener("change", (e) => ACT.sound(e.target));
