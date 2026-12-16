@@ -1,5 +1,5 @@
 /* Offline cache. Bump VERSION whenever you change any file. */
-const VERSION = "pocoapoco-v41";
+const VERSION = "pocoapoco-v42";
 const FILES = ["./", "./index.html", "./styles.css", "./words.js", "./words2.js", "./words3.js", "./data.js", "./paras.js", "./presidents.js", "./flags.js", "./boards.js", "./c1.js", "./config.js", "./cloud.js", "./fixes.js", "./app.js", "./manifest.json", "./art/parrot.png", "./art/parrot-happy.png", "./art/logo.png", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", (e) => {
@@ -22,7 +22,7 @@ async function photo(req) {
       const res = await fetch(k ? req.url + "?r=" + k + "-" + Date.now() : req.url, { cache: "no-store" });
       const body = res.ok ? await res.blob() : null;
       if (body && body.size) {
-        const good = new Response(body, { headers: { "Content-Type": /\.png$/.test(new URL(req.url).pathname) ? "image/png" : "image/jpeg" } });
+        const good = new Response(body, { headers: { "Content-Type": /\.mp3$/.test(new URL(req.url).pathname) ? "audio/mpeg" : /\.png$/.test(new URL(req.url).pathname) ? "image/png" : "image/jpeg" } });
         await cache.put(req.url, good.clone());
         return good;
       }
@@ -36,7 +36,7 @@ async function photo(req) {
 self.addEventListener("fetch", (e) => {
   if (e.request.method !== "GET") return;
   const url = new URL(e.request.url);
-  if (url.origin === location.origin && /\/(pics|flags|art)\//.test(url.pathname)) { e.respondWith(photo(e.request)); return; }
+  if (url.origin === location.origin && /\/(pics|flags|art|voice)\//.test(url.pathname)) { e.respondWith(photo(e.request)); return; }
   e.respondWith(
     fetch(e.request, { cache: "no-cache" }) // always ask the server, never a stale browser copy
       .then((res) => {

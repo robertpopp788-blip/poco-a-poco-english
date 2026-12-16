@@ -145,10 +145,28 @@
     if (S && S.settings.voice) { const f = vs.find((v) => v.name === S.settings.voice); if (f) return f; }
     return vs[0] || null;
   }
+  /* Board words have a recording (ElevenLabs, voice/<word>.mp3). It is downloaded first and played from memory, through one
+     shared player that the first tap unlocks (iPhones need that). If anything fails, the phone's own voice says the word. */
+  const player = window.Audio && window.fetch && window.URL && URL.createObjectURL ? new Audio() : null, clips = {};
+  let sayNo = 0; // goes up with every new thing said, so a slow download never talks over the next one
+  if (player) document.addEventListener("click", () => { if (player.src) return; player.src = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA="; const p = player.play(); if (p) p.catch(() => {}); }, true);
+  function hush() { sayNo++; if (player) player.pause(); if (TTS_OK) speechSynthesis.cancel(); }
+  const clip = (word) => (clips[word] = clips[word] || fetch(`voice/${word}.mp3`).then((r) => { if (!r.ok) throw new Error(r.status); return r.blob(); }).then((b) => URL.createObjectURL(b)).catch((e) => { delete clips[word]; throw e; }));
+  function sayWord(word, then) { // then = a sentence for the phone's voice to read afterwards
+    if (!player) return say(then ? word + ". " + then : word);
+    hush();
+    const me = sayNo;
+    clip(word).then((url) => {
+      if (me !== sayNo) return;
+      player.onended = () => { player.onended = null; if (then && me === sayNo) say(then); };
+      player.src = url; player.playbackRate = S.settings.rate || 1;
+      return player.play();
+    }).catch(() => { if (me === sayNo) say(then ? word + ". " + then : word); });
+  }
   function say(text, slow) {
+    hush();
     if (!TTS_OK) return;
     try {
-      speechSynthesis.cancel();
       const v = voice();
       // Speak sentence by sentence: sounds more natural (real pauses) and avoids Chrome cutting off long text.
       const parts = String(text).match(/[^.!?]+[.!?]+["”’]?|[^.!?]+$/g) || [text];
@@ -2146,7 +2164,7 @@
     el.innerHTML = `<div class="card"><img src="${w.pic}" alt=""><h2 style="margin:12px 0 0">${esc(w.en)}</h2><div class="muted">${esc(w.es)}</div><p style="margin:10px 0 0">${wbFill(w, true)}</p><p class="small muted" style="margin:10px 0 0">Tap anywhere to close</p></div>`;
     el.addEventListener("click", () => el.remove());
     document.body.appendChild(el);
-    say(w.en + ". " + w.ex.replace("___", w.en));
+    sayWord(w.en, w.ex.replace("___", w.en));
   }
   function wbLook(B) { // all 24 with their pictures, to learn them before playing
     setAct({ look: (b) => wbPopup(B.list[+b.dataset.i]), play: () => wbPlay(B), quit: () => home() });
@@ -2158,7 +2176,7 @@
   function wbPlay(B, only) { // only = practice just these words (the whole board stays on screen)
     stopRec();
     const hard = !!WS(B).hard, cells = shuffle(B.list.slice()), queue = shuffle((only || B.list).slice()).map((w) => ({ w, tries: 0 })), total = queue.length, done = {}, missed = [], t0 = Date.now();
-    B.list.forEach((w) => { new Image().src = w.pic; });
+    B.list.forEach((w) => { new Image().src = w.pic; if (player) clip(w.en).catch(() => {}); });
     let clean = 0, n = 0, over = false;
     show(`<div style="--c:var(--pink)"><div class="pb-head" id="pbHead"><div class="pb-headin"><div class="topbar"><button class="x" data-act="quit" aria-label="Close">✕</button>
       <div class="bar"><i id="wbBar" style="width:0%"></i></div><span class="chip">${hard ? "Hard · " : ""}${B.name}</span></div>
@@ -2173,7 +2191,7 @@
     const glow = () => { const q = queue[0]; if (q.tries < 3) return; const c = cell(q.w); c.classList.add("hint"); msg(`It's <b>${esc(q.w.en)}</b>, tap it`); c.scrollIntoView({ block: "center", behavior: "smooth" }); };
     const ask = () => {
       document.querySelectorAll(".wb-cell.hint").forEach((c) => c.classList.remove("hint"));
-      $("#wbWho").textContent = queue[0].w.es; $("#wbEx").innerHTML = wbFill(queue[0].w);
+      $("#wbWho").textContent = queue[0].w.es; $("#wbEx").innerHTML = hard ? "" : wbFill(queue[0].w); // Hard: no sentence to help
       $("#wbCount").textContent = `${n}/${total} · ${clean} right`; $("#wbBar").style.width = Math.round((n / total) * 100) + "%"; $("#wbSkip").hidden = queue.length < 2;
       fit(); glow();
     };
@@ -2190,7 +2208,7 @@
       queue.shift(); n++; done[w.en] = true;
       const ok = !q.tries; if (ok) clean++; else missed.push(w);
       b.classList.remove("hint", "no"); b.classList.add("face", ok ? "ok" : "help"); b.innerHTML = wbFace(w);
-      say(w.en);
+      sayWord(w.en);
       if (hard) setTimeout(() => { b.classList.remove("face", "ok", "help"); b.innerHTML = `<b>${esc(w.en)}</b>`; }, 1100);
       if (queue.length) { msg("Right!"); return ask(); }
       over = true;
@@ -2216,7 +2234,7 @@
     return `<div class="card game gw" id="wbCard"><div class="gtop"><div><h2>${B.name}</h2><p>${B.about}</p></div><span class="fan sq">${B.fan.map((w) => `<img src="art/${B.key}/${w}.jpg" alt="">`).join("")}</span></div>
       <p class="small muted" style="margin:0">Pick a level, A1 is the easiest. <span class="es">Elige un nivel, A1 es el más fácil.</span></p>
       <div class="pb-ranges">${Object.values(BOARDS).map((x) => `<button class="btn ${x === B ? "pick" : "alt"} small" data-act="wblevel" data-b="${x.key}" aria-pressed="${x === B}">${x.key.toUpperCase()}</button>`).join("")}</div>
-      <div class="seg" role="group" aria-label="Difficulty"><button class="${hard ? "" : "on"}" data-act="wbmode" data-h="0" aria-pressed="${!hard}"><b>Easy</b><small>they stay</small></button><button class="${hard ? "on" : ""}" data-act="wbmode" data-h="1" aria-pressed="${hard}"><b>Hard</b><small>they disappear</small></button></div>
+      <div class="seg" role="group" aria-label="Difficulty"><button class="${hard ? "" : "on"}" data-act="wbmode" data-h="0" aria-pressed="${!hard}"><b>Easy</b><small>they stay</small></button><button class="${hard ? "on" : ""}" data-act="wbmode" data-h="1" aria-pressed="${hard}"><b>Hard</b><small>no sentence, they disappear</small></button></div>
       <button class="btn cta" data-act="wbplay"><span>Play the board</span>${best ? `<small>best ${best.pct}%</small>` : ""}</button>
       <button class="btn alt li" data-act="wblook"><span>See the ${B.list.length} words first</span></button></div>`;
   }
@@ -2350,6 +2368,7 @@
         <label class="f" for="srate">${bi("Speed", "Velocidad")}</label>
         <select id="srate">${[[0.85, bi("Slower", "Más lento")], [1, "Normal"], [1.1, bi("Faster", "Más rápido")]].map(([r, l]) => `<option value="${r}" ${(st.rate || 1) === r ? "selected" : ""}>${l}</option>`).join("")}</select>
         <button class="btn alt small" style="margin-top:10px" data-act="vtest">▶ Test voice</button>
+        <p class="small muted" style="margin-top:10px">The word boards use a recorded voice by <a href="https://elevenlabs.io" target="_blank" rel="noopener">elevenlabs.io</a>.</p>
         <p class="small muted" style="margin-top:10px">Voices marked ★ sound the most natural. To get even better ones (free):<br>
           <b>iPhone:</b> Settings → Accessibility → Spoken Content → Voices → English → download <i>Ava (Premium)</i> or <i>Zoe (Premium)</i>, then reopen this page.<br>
           <b>Android:</b> Settings → search “Text-to-speech” → Google engine → Install voice data → English (US), pick a high-quality voice.<br>
@@ -2370,7 +2389,7 @@
         <textarea id="bk" placeholder="Paste a backup here to restore"></textarea>
         <div class="row" style="margin-top:8px"><button class="btn alt small" data-act="copy">Copy backup</button><button class="btn alt small" data-act="load">Load</button></div></div>
       <button class="btn ghost" data-act="reset">Erase everything</button>
-      <p class="small muted center">Version 41</p>`, "settings");
+      <p class="small muted center">Version 42</p>`, "settings");
     $("#sname").addEventListener("change", ACT.name);
     if ($("#ses")) $("#ses").addEventListener("change", (e) => ACT.es(e.target));
     $("#ssd").addEventListener("change", (e) => ACT.sound(e.target));
