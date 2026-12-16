@@ -3,7 +3,9 @@
    sentences: paragraph sentence id (p3-1) -> [accepted translations]
    synonyms:  extra English synonym groups, like ["couch", "sofa"] */
 window.POCO_FIXES = {
-  words: {},
+  words: {
+    "v3-3": { en: [], es: ["de acuerdo"] }
+  },
   sentences: {},
   synonyms: []
 };
