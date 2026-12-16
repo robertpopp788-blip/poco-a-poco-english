@@ -95,7 +95,7 @@
   }
   // True when nothing has been practiced yet on either side.
   const isBlank = (x) => !Object.keys(x.items || {}).length && !Object.keys(x.days || {}).length && !Object.keys(x.sorted || {}).length && !Object.keys(x.para || {}).length
-    && !Object.keys((x.pres || {}).items || {}).length && !Object.keys((x.pres || {}).best || {}).length && !(x.flags || {}).best && !Object.keys((x.flags || {}).bests || {}).length && !Object.keys((x.c1 || {}).bests || {}).length;
+    && !Object.keys((x.pres || {}).items || {}).length && !Object.keys((x.pres || {}).best || {}).length && !(x.flags || {}).best && !Object.keys((x.flags || {}).bests || {}).length && !["a1", "a2", "b1", "b2", "c1", "c2"].some((k) => Object.keys((x[k] || {}).bests || {}).length);
   // Days with a finished presidents or flags round. Older rounds are recovered from the dates saved with them.
   function geoDays() {
     const d = Object.assign({}, (S.geo || {}).days), add = (k) => { if (k) d[k] = d[k] || 1; }, ps = S.pres || {}, fs = S.flags || {};
@@ -680,9 +680,10 @@
           <div class="morebtns">${SKILLS.map((k) => `<button class="btn alt small" data-act="extra" data-k="${k}">${META[k].icon} ${META[k].name}</button>`).join("")}</div></div>`;
     }
     setAct({
-      c1play: () => c1Board(),
-      c1look: () => c1Look(),
-      c1mode: (b) => { WS().hard = b.dataset.h === "1"; save(); $("#c1Card").outerHTML = c1Card(); },
+      wbplay: () => wbPlay(wbNow()),
+      wblook: () => wbLook(wbNow()),
+      wbmode: (b) => { WS(wbNow()).hard = b.dataset.h === "1"; save(); wbRedraw(); },
+      wblevel: (b) => { S.wbLevel = b.dataset.b; save(); wbRedraw(); },
       tile: (b) => startBlock(b.dataset.k, [], done[b.dataset.k] ? "extra" : "normal"),
       extra: (b) => startBlock(b.dataset.k, [], "extra"),
       all: () => { const r = remaining.slice(); startBlock(r[0], r.slice(1)); },
@@ -696,7 +697,7 @@
       ${first ? `<div class="tipbox"><b>Welcome!</b>Each day: 4 mini-sessions of about 2 minutes. They get a little bigger when you do well, and old material keeps coming back so it sticks.<br><span class="es">Cada día: 4 mini-sesiones de unos 2 minutos. Crecen poco a poco cuando te va bien, y lo viejo regresa para que no se olvide.</span></div>` : ""}
       ${cta}
       <div class="tiles">${tiles}</div>
-      ${c1Card()}
+      ${wbCard(wbNow())}
       ${boostCards()}
       ${reviewNote()}
       ${window.__cloudOn ? `<p class="small muted center" style="margin-top:12px">Progress is saved to your account</p>`
@@ -2129,33 +2130,38 @@
       <button class="btn alt li" data-act="fplay" data-m="type"><span>${SR ? "Type or say" : "Type"} each flag</span>${best("type" + sfx)}</button></div>`;
   }
 
-  /* ---------- C1 WORDS: 24 English words on a board. A Spanish word comes up, you tap the English one and it turns into its picture ---------- */
-  const C1 = (window.C1_WORDS || []).map((r) => ({ en: r[0], es: r[1], ex: r[2] }));
-  const c1Pic = (w) => `art/c1/${w.en}.jpg`;
-  const c1Fill = (w, b) => esc(w.ex).replace("___", b ? `<b>${esc(w.en)}</b>` : "_____");
-  const WS = () => { const x = S.c1 = S.c1 || {}; x.bests = x.bests || {}; return x; };
-  const c1Face = (w) => `<img src="${c1Pic(w)}" alt=""><span class="cap"><b>${esc(w.en)}</b><small>${esc(w.es)}</small></span>`;
-  function c1Popup(w) {
+  /* ---------- WORD BOARDS (A1 to C2): 24 English words on a board. A Spanish word comes up, you tap the English one and it turns into its picture ---------- */
+  const wordBoard = (key, rows, about, fan) => ({ key, about, fan, name: key.toUpperCase() + " words", list: (rows || []).map((r) => ({ en: r[0], es: r[1], ex: r[2], pic: `art/${key}/${r[0]}.jpg` })) });
+  const BOARDS = {}; // one per level, easiest first
+  [["a1", "Beginner · Principiante", ["apple", "dog", "sun"]], ["a2", "Elementary · Básico", ["butterfly", "beach", "cook"]], ["b1", "Intermediate · Intermedio", ["hug", "spicy", "lazy"]], ["b2", "Upper intermediate · Intermedio alto", ["achieve", "chase", "harvest"]], ["c1", "Advanced · Avanzado", ["thrive", "craving", "wander"]], ["c2", "Near native · Casi nativo", ["quaint", "engulf", "meander"]]]
+    .forEach(([k, about, fan]) => { const rows = k === "c1" ? window.C1_WORDS : (window.WORD_BOARDS || {})[k]; if (rows) BOARDS[k] = wordBoard(k, rows, about, fan); });
+  // The level picked on the card. Until one is picked, it follows the level of the daily lessons.
+  const wbNow = () => BOARDS[S.wbLevel] || BOARDS[["a1", "a2", "b1", "b2"][(S.level || 1) - 1]] || BOARDS.a1;
+  const wbRedraw = () => { const c = $("#wbCard"); if (c) c.outerHTML = wbCard(wbNow()); };
+  const wbFill = (w, b) => esc(w.ex).replace("___", b ? `<b>${esc(w.en)}</b>` : "_____");
+  const WS = (B) => { const x = S[B.key] = S[B.key] || {}; x.bests = x.bests || {}; return x; };
+  const wbFace = (w) => `<img src="${w.pic}" alt=""><span class="cap"><b>${esc(w.en)}</b><small>${esc(w.es)}</small></span>`;
+  function wbPopup(w) {
     const el = document.createElement("div"); el.className = "pb-pop";
-    el.innerHTML = `<div class="card"><img src="${c1Pic(w)}" alt=""><h2 style="margin:12px 0 0">${esc(w.en)}</h2><div class="muted">${esc(w.es)}</div><p style="margin:10px 0 0">${c1Fill(w, true)}</p><p class="small muted" style="margin:10px 0 0">Tap anywhere to close</p></div>`;
+    el.innerHTML = `<div class="card"><img src="${w.pic}" alt=""><h2 style="margin:12px 0 0">${esc(w.en)}</h2><div class="muted">${esc(w.es)}</div><p style="margin:10px 0 0">${wbFill(w, true)}</p><p class="small muted" style="margin:10px 0 0">Tap anywhere to close</p></div>`;
     el.addEventListener("click", () => el.remove());
     document.body.appendChild(el);
     say(w.en + ". " + w.ex.replace("___", w.en));
   }
-  function c1Look() { // all 24 with their pictures, to learn them before playing
-    setAct({ look: (b) => c1Popup(C1[+b.dataset.i]), play: () => c1Board(), quit: () => home() });
-    show(`<div style="--c:var(--pink)"><div class="topbar"><button class="x" data-act="quit" aria-label="Close">✕</button><div style="flex:1"></div><span class="chip">C1 words</span></div>
+  function wbLook(B) { // all 24 with their pictures, to learn them before playing
+    setAct({ look: (b) => wbPopup(B.list[+b.dataset.i]), play: () => wbPlay(B), quit: () => home() });
+    show(`<div style="--c:var(--pink)"><div class="topbar"><button class="x" data-act="quit" aria-label="Close">✕</button><div style="flex:1"></div><span class="chip">${B.name}</span></div>
       <p>Tap a picture to hear the word in a sentence. <span class="es">Toca un dibujo para escuchar la palabra.</span></p>
-      <div class="wb-grid">${C1.map((w, i) => `<button class="wb-cell face" data-act="look" data-i="${i}">${c1Face(w)}</button>`).join("")}</div>
+      <div class="wb-grid">${B.list.map((w, i) => `<button class="wb-cell face" data-act="look" data-i="${i}">${wbFace(w)}</button>`).join("")}</div>
       <button class="btn" style="margin-top:16px" data-act="play">Play the board</button></div>`, "block");
   }
-  function c1Board(only) { // only = practice just these words (the whole board stays on screen)
+  function wbPlay(B, only) { // only = practice just these words (the whole board stays on screen)
     stopRec();
-    const hard = !!WS().hard, cells = shuffle(C1.slice()), queue = shuffle((only || C1).slice()).map((w) => ({ w, tries: 0 })), total = queue.length, done = {}, missed = [], t0 = Date.now();
-    C1.forEach((w) => { new Image().src = c1Pic(w); });
+    const hard = !!WS(B).hard, cells = shuffle(B.list.slice()), queue = shuffle((only || B.list).slice()).map((w) => ({ w, tries: 0 })), total = queue.length, done = {}, missed = [], t0 = Date.now();
+    B.list.forEach((w) => { new Image().src = w.pic; });
     let clean = 0, n = 0, over = false;
     show(`<div style="--c:var(--pink)"><div class="pb-head" id="pbHead"><div class="pb-headin"><div class="topbar"><button class="x" data-act="quit" aria-label="Close">✕</button>
-      <div class="bar"><i id="wbBar" style="width:0%"></i></div><span class="chip">${hard ? "Hard · " : ""}C1 words</span></div>
+      <div class="bar"><i id="wbBar" style="width:0%"></i></div><span class="chip">${hard ? "Hard · " : ""}${B.name}</span></div>
       <div class="row spread small"><span class="ex-label" style="margin:0">Which word is · ¿Cuál es?</span><span class="muted" style="white-space:nowrap" id="wbCount"></span></div>
       <div class="pb-whorow"><div class="who" id="wbWho"></div><button class="pb-skip" id="wbSkip" data-act="skip">Skip ➜</button></div>
       <div id="wbEx"></div><div class="small muted" id="wbMsg">&nbsp;</div></div></div><div id="pbSpace"></div>
@@ -2167,15 +2173,15 @@
     const glow = () => { const q = queue[0]; if (q.tries < 3) return; const c = cell(q.w); c.classList.add("hint"); msg(`It's <b>${esc(q.w.en)}</b>, tap it`); c.scrollIntoView({ block: "center", behavior: "smooth" }); };
     const ask = () => {
       document.querySelectorAll(".wb-cell.hint").forEach((c) => c.classList.remove("hint"));
-      $("#wbWho").textContent = queue[0].w.es; $("#wbEx").innerHTML = c1Fill(queue[0].w);
+      $("#wbWho").textContent = queue[0].w.es; $("#wbEx").innerHTML = wbFill(queue[0].w);
       $("#wbCount").textContent = `${n}/${total} · ${clean} right`; $("#wbBar").style.width = Math.round((n / total) * 100) + "%"; $("#wbSkip").hidden = queue.length < 2;
       fit(); glow();
     };
     const tap = (b) => {
       if (over) return;
-      const w = C1.find((x) => x.en === b.dataset.w), q = queue[0];
+      const w = B.list.find((x) => x.en === b.dataset.w), q = queue[0];
       if (w !== q.w) {
-        if (done[w.en] && !hard) return c1Popup(w);
+        if (done[w.en] && !hard) return wbPopup(w);
         q.tries++;
         b.classList.remove("no"); void b.offsetWidth; b.classList.add("no"); setTimeout(() => b.classList.remove("no"), 600);
         if (q.tries >= 3) glow(); else msg(`“${esc(w.en)}” is ${esc(w.es)}. ${3 - q.tries} ${3 - q.tries === 1 ? "try" : "tries"} left`);
@@ -2183,7 +2189,7 @@
       }
       queue.shift(); n++; done[w.en] = true;
       const ok = !q.tries; if (ok) clean++; else missed.push(w);
-      b.classList.remove("hint", "no"); b.classList.add("face", ok ? "ok" : "help"); b.innerHTML = c1Face(w);
+      b.classList.remove("hint", "no"); b.classList.add("face", ok ? "ok" : "help"); b.innerHTML = wbFace(w);
       say(w.en);
       if (hard) setTimeout(() => { b.classList.remove("face", "ok", "help"); b.innerHTML = `<b>${esc(w.en)}</b>`; }, 1100);
       if (queue.length) { msg("Right!"); return ask(); }
@@ -2191,26 +2197,28 @@
       setTimeout(() => { if (b.isConnected) end(); }, 1100);
     };
     const end = () => {
-      const secs = Math.round((Date.now() - t0) / 1000), pct = Math.round((clean / total) * 100), ws = WS(), bk = hard ? "tap:hard" : "tap", prev = ws.bests[bk];
+      const secs = Math.round((Date.now() - t0) / 1000), pct = Math.round((clean / total) * 100), ws = WS(B), bk = hard ? "tap:hard" : "tap", prev = ws.bests[bk];
       const better = !only && (!prev || pct > prev.pct || (pct === prev.pct && secs < prev.secs));
       if (better) ws.bests[bk] = { pct, secs, at: today() };
       save();
-      setAct({ again: () => c1Board(), missed: () => c1Board(missed), home: () => home() });
+      setAct({ again: () => wbPlay(B), missed: () => wbPlay(B, missed), home: () => home() });
       show(`<div class="fin center">${finArt(pct >= 90 ? "star" : pct >= 60 ? "good" : "try")}<div class="score pop">${pct}%</div>
         <p class="muted">${clean} of ${total} words on the first try · ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}${better && prev ? " · new best!" : !only && prev ? ` · best ${prev.pct}%` : ""}</p></div>
-        ${missed.length ? `<div class="card"><h3>To remember · Para recordar</h3><ul class="list">${missed.map((w) => `<li class="hart"><img class="art" src="${c1Pic(w)}" alt=""><span><b>${esc(w.en)}</b>, ${esc(w.es)}<br><span class="small muted">${c1Fill(w, true)}</span></span></li>`).join("")}</ul></div>` : ""}
-        <div class="stack" style="margin-top:16px">${missed.length ? `<button class="btn" data-act="missed">Practice the ${missed.length} I missed</button>` : ""}<button class="btn ${missed.length ? "alt" : ""}" data-act="again">All ${C1.length} again</button><button class="btn ghost" data-act="home">Back home</button></div>`, "summary");
+        ${missed.length ? `<div class="card"><h3>To remember · Para recordar</h3><ul class="list">${missed.map((w) => `<li class="hart"><img class="art" src="${w.pic}" alt=""><span><b>${esc(w.en)}</b>, ${esc(w.es)}<br><span class="small muted">${wbFill(w, true)}</span></span></li>`).join("")}</ul></div>` : ""}
+        <div class="stack" style="margin-top:16px">${missed.length ? `<button class="btn" data-act="missed">Practice the ${missed.length} I missed</button>` : ""}<button class="btn ${missed.length ? "alt" : ""}" data-act="again">All ${B.list.length} again</button><button class="btn ghost" data-act="home">Back home</button></div>`, "summary");
     };
     setAct({ cell: tap, skip: () => { if (over || queue.length < 2) return; queue.push(queue.shift()); msg("&nbsp;"); ask(); }, quit: () => { if (confirm("Leave the board? Your progress on it won't be saved.")) { over = true; home(); } } });
     ask();
   }
-  function c1Card() {
-    if (!C1.length) return "";
-    const hard = !!WS().hard, best = WS().bests[hard ? "tap:hard" : "tap"];
-    return `<div class="card game gw" id="c1Card"><div class="gtop"><div><h2>C1 words</h2><p>${C1.length} advanced words</p></div><span class="fan sq">${["thrive", "craving", "wander"].map((w) => `<img src="art/c1/${w}.jpg" alt="">`).join("")}</span></div>
-      <div class="seg" role="group" aria-label="Difficulty"><button class="${hard ? "" : "on"}" data-act="c1mode" data-h="0" aria-pressed="${!hard}"><b>Easy</b><small>they stay</small></button><button class="${hard ? "on" : ""}" data-act="c1mode" data-h="1" aria-pressed="${hard}"><b>Hard</b><small>they disappear</small></button></div>
-      <button class="btn cta" data-act="c1play"><span>Play the board</span>${best ? `<small>best ${best.pct}%</small>` : ""}</button>
-      <button class="btn alt li" data-act="c1look"><span>See the ${C1.length} words first</span></button></div>`;
+  function wbCard(B) {
+    if (!B) return "";
+    const hard = !!WS(B).hard, best = WS(B).bests[hard ? "tap:hard" : "tap"];
+    return `<div class="card game gw" id="wbCard"><div class="gtop"><div><h2>${B.name}</h2><p>${B.about}</p></div><span class="fan sq">${B.fan.map((w) => `<img src="art/${B.key}/${w}.jpg" alt="">`).join("")}</span></div>
+      <p class="small muted" style="margin:0">Pick a level, A1 is the easiest. <span class="es">Elige un nivel, A1 es el más fácil.</span></p>
+      <div class="pb-ranges">${Object.values(BOARDS).map((x) => `<button class="btn ${x === B ? "pick" : "alt"} small" data-act="wblevel" data-b="${x.key}" aria-pressed="${x === B}">${x.key.toUpperCase()}</button>`).join("")}</div>
+      <div class="seg" role="group" aria-label="Difficulty"><button class="${hard ? "" : "on"}" data-act="wbmode" data-h="0" aria-pressed="${!hard}"><b>Easy</b><small>they stay</small></button><button class="${hard ? "on" : ""}" data-act="wbmode" data-h="1" aria-pressed="${hard}"><b>Hard</b><small>they disappear</small></button></div>
+      <button class="btn cta" data-act="wbplay"><span>Play the board</span>${best ? `<small>best ${best.pct}%</small>` : ""}</button>
+      <button class="btn alt li" data-act="wblook"><span>See the ${B.list.length} words first</span></button></div>`;
   }
 
   /* ---------- stats ---------- */
@@ -2362,7 +2370,7 @@
         <textarea id="bk" placeholder="Paste a backup here to restore"></textarea>
         <div class="row" style="margin-top:8px"><button class="btn alt small" data-act="copy">Copy backup</button><button class="btn alt small" data-act="load">Load</button></div></div>
       <button class="btn ghost" data-act="reset">Erase everything</button>
-      <p class="small muted center">Version 40</p>`, "settings");
+      <p class="small muted center">Version 41</p>`, "settings");
     $("#sname").addEventListener("change", ACT.name);
     if ($("#ses")) $("#ses").addEventListener("change", (e) => ACT.es(e.target));
     $("#ssd").addEventListener("change", (e) => ACT.sound(e.target));
@@ -2474,5 +2482,5 @@
       reloaded = true; location.reload();
     });
   }
-  window.__poco = { side(v) { setSide(v); home(); }, C1, presHeard, presTyped, PRES, flagHeard, flagTyped, FLAGS, FLAG_SETS, get S() { return S; }, get R() { return R; }, C }; // handy for debugging
+  window.__poco = { side(v) { setSide(v); home(); }, BOARDS, presHeard, presTyped, PRES, flagHeard, flagTyped, FLAGS, FLAG_SETS, get S() { return S; }, get R() { return R; }, C }; // handy for debugging
 })();
