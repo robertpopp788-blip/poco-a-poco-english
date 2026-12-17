@@ -142,6 +142,7 @@ window.FLAG_SETS = {
   ["mv", "Maldives", "The Maldives", "mall dives|maldive|mal dives|mold eaves|mal deeves"],
   ["mm", "Myanmar", "Burma", "me and mar|mi and mar|me on mar|myanma|me in mar|burmese"],
   ["om", "Oman", "", "oh man|o man|omani|oh mon|omaan"],
+  ["ps", "Palestine", "State of Palestine", "palestinian|pal a stein|palace tine|pallet stein|palestein|palistine|pal estine|philistine"],
   ["qa", "Qatar", "", "cutter|guitar|katar|cut are|gutter|catarrh|qatari"],
   ["lk", "Sri Lanka", "", "sri lankan|shri lanka|sree lanka|three lanka|she lanka"],
   ["sy", "Syria", "", "syrian|siri a|serious|sirius|cyria"],
