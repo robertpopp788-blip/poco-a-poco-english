@@ -16,7 +16,7 @@
   };
   const icon = (k, size) => `<svg class="ic" width="${size || "1.15em"}" height="${size || "1.15em"}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.300" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[k]}</svg>`;
   // mood: "happy" = smiling eye
-  const parrot = (w, mood) => `<img class="parrot" width="${w}" src="art/parrot${mood === "happy" ? "-happy" : ""}.png" alt="">`;
+  const parrot = (w, mood) => `<img class="parrot" width="${w}" src="art/${isGeo() ? "parrot" : "cozy/bunny"}${mood === "happy" ? "-happy" : ""}.png" alt="">`; // the English side has a bunny
   // Top of every results screen. face: "star", "good" or "try".
   const finArt = (face) => `<div class="finart pop">${face === "star" ? Array.from({ length: 14 }, (_, i) => `<i style="left:${(i * 37) % 100}%;top:${(i * 53) % 88}%;--d:${(i * 47) % 360}deg"></i>`).join("") : ""}${parrot(124, face === "star" ? "happy" : "")}</div>`;
   const art = (name, cls) => `<img class="art ${cls || ""}" src="art/${name}.jpg" alt="">`; // drawings in /art
@@ -475,6 +475,7 @@
     tabs.hidden = !(view === "home" || view === "stats" || view === "settings");
     document.body.classList.toggle("full", !!$(".fullc"));
     document.body.classList.toggle("geo", isGeo());
+    document.body.classList.toggle("cozy", !isGeo()); // English side: soft pastel island look
     const top = $(".homehead, .band, .fin, .pb-head, .topbar"), tc = document.querySelector('meta[name="theme-color"]'); // the phone's status bar matches the screen
     if (top && tc) tc.content = getComputedStyle(top).backgroundColor || tc.content;
     tabs.querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.nav === view));
@@ -683,7 +684,7 @@
     const tiles = SKILLS.map((k) => {
       const m = META[k], isDone = !!done[k], nDue = dueItems(k).length;
       const status = isDone ? "✓ Done · tap for more" : k === "reading" ? "One short story" : nDue ? `${nDue} to review` : `${S.skills[k].load} new`;
-      return `<button class="tile ${isDone ? "done" : ""}" data-c="${k}" data-act="tile" data-k="${k}">${icon(k, 32)}<span class="nm">${m.name}</span><span class="tes">${m.es}</span><span class="st">${status}</span></button>`;
+      return `<button class="tile ${isDone ? "done" : ""}" data-c="${k}" data-act="tile" data-k="${k}">${isGeo() ? icon(k, 32) : `<img class="tic" src="art/cozy/${k}.png" alt="">`}<span class="nm">${m.name}</span><span class="tes">${m.es}</span><span class="st">${status}</span></button>`;
     }).join("");
     let cta;
     if (remaining.length) {
@@ -2395,7 +2396,7 @@
         <textarea id="bk" placeholder="Paste a backup here to restore"></textarea>
         <div class="row" style="margin-top:8px"><button class="btn alt small" data-act="copy">Copy backup</button><button class="btn alt small" data-act="load">Load</button></div></div>
       <button class="btn ghost" data-act="reset">Erase everything</button>
-      <p class="small muted center">Version 45</p>`, "settings");
+      <p class="small muted center">Version 46</p>`, "settings");
     $("#sname").addEventListener("change", ACT.name);
     if ($("#ses")) $("#ses").addEventListener("change", (e) => ACT.es(e.target));
     $("#ssd").addEventListener("change", (e) => ACT.sound(e.target));

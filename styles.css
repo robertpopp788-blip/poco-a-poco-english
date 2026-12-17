@@ -246,3 +246,71 @@ body.geo .es { display: none; }
 .swap { display: block !important; margin: 14px auto 0; text-decoration: underline; text-underline-offset: 3px; }
 .seg button b { line-height: 1.2; }
 @media (prefers-color-scheme: dark) { body.geo { --pink: #5b21b6; --primary: #c9b3ff; --soft: #2e1c4d; --line: #46307a; } body.geo .dots i.on { background: var(--primary); } body.geo .score.nums .ic { color: var(--primary); } }
+
+/* ---------- English side: "Cozy" look. Soft pastel island, puffy cards, a bunny ---------- */
+body.cozy {
+  --bg: #eaf6ff; --card: #fffaf3; --soft: #fff0f5; --ink: #5a3a40; --muted: #8d6f75; --line: #f4dfe6;
+  --primary: #c9466f; --btn: #c9466f; --btn-ink: #ffffff; --btn-sub: #ffe48a; --btn-edge: #9b2f52;
+  --accent: #ffe48a; --good: #1f7a55; --good-bg: #d8f3e7; --bad: #c23a4a; --bad-bg: #ffe2e6;
+  --pink: #ffc2d9; --vocab: #ffe48a; --grammar: #bdebdd; --reading: #dccbff; --speaking: #ffc9a8;
+  --dark: #5a3a40; --radius: 26px; --puff: 0 5px 0 rgba(122, 82, 72, .13), 0 10px 22px rgba(122, 82, 72, .10);
+  font-family: "Fredoka", "Bricolage Grotesque", system-ui, sans-serif;
+  background: linear-gradient(#d6eeff, var(--bg) 320px) no-repeat, var(--bg);
+}
+@media (prefers-color-scheme: dark) {
+  body.cozy {
+    --bg: #241b30; --card: #33273f; --soft: #3e2f4b; --ink: #fff3f7; --muted: #d9c2cf; --line: #4c3a5a;
+    --primary: #ff9cc2; --btn: #ff9cc2; --btn-ink: #3a1d2b; --btn-sub: #6b2342; --btn-edge: #c1537f;
+    --good: #7fe0b2; --good-bg: #1f3d33; --bad: #ff9aa6; --bad-bg: #4a2431;
+    --puff: 0 5px 0 rgba(0, 0, 0, .25), 0 10px 22px rgba(0, 0, 0, .2);
+    background: linear-gradient(#2e2440, var(--bg) 320px) no-repeat, var(--bg);
+  }
+}
+body.cozy h1, body.cozy h2, body.cozy h3, body.cozy b, body.cozy strong { font-weight: 700; letter-spacing: 0; }
+/* puffy cards and buttons */
+body.cozy .card { border: 3px solid var(--card); box-shadow: var(--puff); }
+body.cozy .card.game { background: var(--card); }
+body.cozy .btn { border-radius: 99px; box-shadow: 0 5px 0 var(--btn-edge); margin-bottom: 5px; font-weight: 600; }
+body.cozy .btn:active { transform: translateY(3px); box-shadow: 0 2px 0 var(--btn-edge); }
+body.cozy .btn.alt { box-shadow: 0 4px 0 var(--line); } body.cozy .btn.alt:active { box-shadow: 0 1px 0 var(--line); }
+body.cozy .btn.ghost { box-shadow: none; margin-bottom: 0; }
+body.cozy .btn.small { border-radius: 99px; }
+body.cozy .opt { border-radius: 22px; box-shadow: 0 4px 0 var(--line); } body.cozy .opt.right, body.cozy .opt.wrong { box-shadow: none; }
+body.cozy .input, body.cozy select, body.cozy input[type=text], body.cozy input[type=email], body.cozy input[type=password], body.cozy input[type=time] { border-radius: 18px; }
+body.cozy .tk { border-radius: 99px; box-shadow: 0 3px 0 #e9c45a; }
+body.cozy .chip { background: var(--soft); }
+/* home: the island */
+body.cozy .homehead { background: #bfe6ff url(art/cozy/island.jpg) center 62% / cover; color: var(--dark); min-height: 330px; border-radius: 0 0 34px 34px; padding-bottom: 26px; margin-bottom: 18px; box-shadow: var(--puff); }
+body.cozy .homehead .papel { display: none; }
+body.cozy .hi { margin-top: 12px; padding: 12px 14px 14px 18px; background: rgba(255, 250, 243, .93); border: 3px solid #fff; border-radius: 26px; box-shadow: 0 5px 0 rgba(122, 82, 72, .12); }
+body.cozy .hi h1 { font-size: 2rem; color: #c9466f; } body.cozy .hi p { color: #5a3a40; margin-right: 0; }
+body.cozy .streak { background: #ffe48a; color: #5a3a40; box-shadow: 0 3px 0 #e9c45a; }
+body.cozy .homehead .parrot { right: auto; left: 50%; transform: translateX(-50%); bottom: -4px; width: 120px; filter: drop-shadow(0 6px 4px rgba(90, 58, 64, .25)); }
+/* skill tiles: pastel, with a picture */
+body.cozy .tile { color: var(--dark); border: 3px solid rgba(255, 255, 255, .75); box-shadow: 0 5px 0 rgba(122, 82, 72, .14); border-radius: 26px; }
+body.cozy .tile:active { transform: translateY(3px); box-shadow: 0 2px 0 rgba(122, 82, 72, .14); }
+body.cozy .tile.done { background: var(--good-bg); color: var(--good); }
+body.cozy .tic { width: 54px; height: 54px; margin: -4px 0 0 -4px; filter: drop-shadow(0 3px 2px rgba(90, 58, 64, .18)); }
+body.cozy .tile.gw { background: #c9466f; color: #fff; }
+body.cozy .gtop { border-radius: 0 0 22px 22px; }
+body.cozy .gw .gtop { background: #ffc2d9; color: var(--dark); }
+/* colored headers: soft scalloped edge instead of papel picado */
+body.cozy .band, body.cozy .fin, body.cozy #app > div > .topbar, body.cozy .pb-head { color: var(--dark); }
+body.cozy .band .es, body.cozy .fin .muted, body.cozy .fin .es, body.cozy .pb-head .muted, body.cozy .pb-head .ex-label { color: var(--dark); }
+body.cozy .band::after, body.cozy #app > div > .topbar::after { height: 18px; background: radial-gradient(circle at 50% 0, var(--c, var(--pink)) 13px, transparent 14px) 0 0 / 28px 18px repeat-x; }
+body.cozy .band::after { --c: var(--pink); }
+body.cozy .band { margin-bottom: 34px; } body.cozy #app > div > .topbar { margin-bottom: 34px; }
+body.cozy .fin { border-radius: 0 0 34px 34px; }
+body.cozy .topbar .bar { background: rgba(255, 255, 255, .6); } body.cozy .topbar .bar > i { background: #c9466f; }
+body.cozy [style*="--c:var(--primary)"] { --c: var(--pink) !important; }
+body.cozy .blank { border-color: #c9466f; }
+body.cozy .dots i.on { background: #ff8fb8; } body.cozy .dots i.part { background: #ffd0e2; }
+/* tab bar: a floating puffy pill */
+body.cozy #tabs { left: 10px; right: 10px; bottom: calc(8px + env(safe-area-inset-bottom)); padding: 7px 10px; border: 3px solid #fff; border-radius: 30px; background: var(--card); box-shadow: var(--puff); max-width: 540px; margin: 0 auto; }
+@media (prefers-color-scheme: dark) { body.cozy #tabs, body.cozy .hi { border-color: var(--line); } body.cozy .card { border-color: var(--card); } }
+body.cozy #tabs button.on { background: var(--soft); }
+body.cozy .side.en { background: #c9466f; box-shadow: 0 5px 0 #9b2f52; }
+body.cozy .wb-cell .cap.full { background: #c9466f; }
+body.cozy { padding-bottom: calc(100px + env(safe-area-inset-bottom)); }
+body.cozy .wb-cell { border-radius: 22px; box-shadow: 0 4px 0 var(--line); } body.cozy .wb-cell.ok, body.cozy .wb-cell.help { box-shadow: none; }
+body.cozy .tic { background: rgba(255, 255, 255, .55); border-radius: 18px; padding: 3px; margin: 0; }
