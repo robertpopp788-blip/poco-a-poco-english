@@ -734,7 +734,7 @@
   function islandInfo() {
     const done = S.days[today()] || {};
     return SKILLS.map((k) => { const nDue = dueItems(k).length; return { k, done: !!done[k], status: k === "reading" ? "One short story · Un cuento corto" : nDue ? `${nDue} to review · por repasar` : `${S.skills[k].load} new · nuevas` }; })
-      .concat([{ k: "boards", done: false, status: "Match words and pictures · Une palabras y dibujos" }]);
+      .concat([(() => { const B = wbNow(); return { k: "boards", done: false, title: B ? B.name : "", sub: B ? B.about : "", pics: B && B.fan ? B.fan.map((x) => `art/${B.key}/${x}.jpg`) : [], status: B ? `${B.list.length} words · palabras` : "" }; })()]);
   }
   function island() {
     stopRec();
@@ -2730,7 +2730,7 @@
         <textarea id="bk" placeholder="Paste a backup here to restore"></textarea>
         <div class="row" style="margin-top:8px"><button class="btn alt small" data-act="copy">Copy backup</button><button class="btn alt small" data-act="load">Load</button></div></div>
       <button class="btn ghost" data-act="reset">Erase everything</button>
-      <p class="small muted center">Version 61</p>`, "settings");
+      <p class="small muted center">Version 62</p>`, "settings");
     $("#sname").addEventListener("change", ACT.name);
     if ($("#ses")) $("#ses").addEventListener("change", (e) => ACT.es(e.target));
     $("#ssd").addEventListener("change", (e) => ACT.sound(e.target));

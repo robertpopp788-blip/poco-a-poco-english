@@ -377,9 +377,19 @@ body.cozy .tic { background: rgba(255, 255, 255, .55); border-radius: 18px; padd
 .isl-bubble { position: absolute; left: 0; top: 0; max-width: 230px; background: #fff; color: #5a3a40; border-radius: 18px; padding: 8px 12px; font-size: .92rem; font-weight: 600; box-shadow: 0 4px 12px rgba(60,40,80,.22); pointer-events: none; opacity: 0; transition: opacity .25s; }
 .isl-bubble::after { content: ""; position: absolute; left: 50%; bottom: -8px; margin-left: -8px; border: 8px solid transparent; border-bottom: 0; border-top-color: #fff; }
 .isl-bubble.on { opacity: 1; } .isl-bubble small { display: block; font-weight: 400; opacity: .75; font-size: .82rem; }
-.isl-card { position: absolute; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 16px); transform: translateX(-50%); width: min(92vw, 380px); background: #fff; border-radius: 26px; padding: 14px 16px; box-shadow: 0 8px 24px rgba(60,40,80,.25); color: #5a3a40; animation: islup .3s cubic-bezier(.3,1.5,.6,1); }
-@keyframes islup { from { transform: translate(-50%, 30px); opacity: 0; } }
-.isl-ct b { display: block; font-size: 1.25rem; } .isl-ct span { font-size: .85rem; opacity: .7; } .isl-cs { margin: 6px 0 10px; font-size: .92rem; }
-.isl-card .btn { width: 100%; }
+.isl-sign { position: absolute; left: 0; top: 0; width: min(82vw, 290px); background: #fffaf3; border: 3px solid #fff; border-radius: 26px; padding: 0 0 12px; box-shadow: 0 10px 26px rgba(60,40,80,.28); color: #5a3a40; overflow: visible; }
+.isl-sign::after { content: ""; position: absolute; left: 50%; bottom: -13px; margin-left: -12px; border: 12px solid transparent; border-bottom: 0; border-top-color: #fffaf3; }
+.isl-sign.pop { animation: islpop .45s cubic-bezier(.3,1.6,.5,1); }
+@keyframes islpop { from { opacity: 0; scale: .5; } }
+.isl-stop { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 23px 23px 18px 18px; background: var(--c, #f5c2d9); }
+.isl-sign[data-c="vocab"] { --c: var(--vocab); } .isl-sign[data-c="grammar"] { --c: var(--grammar); } .isl-sign[data-c="reading"] { --c: var(--reading); } .isl-sign[data-c="speaking"] { --c: var(--speaking); } .isl-sign[data-c="boards"] { --c: #f5c2d9; }
+.isl-stop b { display: block; font-size: 1.25rem; line-height: 1.15; } .isl-stop span { font-size: .88rem; }
+.isl-tic { width: 52px; height: 52px; border-radius: 16px; background: rgba(255,255,255,.6); padding: 4px; flex: none; }
+.isl-fan { display: flex; flex: none; } .isl-fan img { width: 38px; height: 38px; border-radius: 10px; border: 2px solid #fff; object-fit: cover; margin-left: -10px; } .isl-fan img:first-child { margin-left: 0; }
+.isl-what { margin: 10px 14px 4px; font-size: .92rem; font-weight: 600; } .isl-what small { display: block; font-weight: 400; opacity: .75; }
+.isl-cs { margin: 0 14px 10px; font-size: .85rem; opacity: .85; }
+.isl-sign .btn { width: calc(100% - 28px); margin: 0 14px; }
+.isl-place { position: absolute; top: -12px; right: 14px; background: #fff; border-radius: 10px; padding: 2px 9px; font-size: .75rem; font-weight: 600; box-shadow: 0 2px 6px rgba(60,40,80,.18); }
 .isl-help { position: absolute; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 18px); transform: translateX(-50%); margin: 0; width: max-content; max-width: 90vw; text-align: center; background: rgba(255,255,255,.85); border-radius: 14px; padding: 6px 12px; font-size: .82rem; color: #5a3a40; pointer-events: none; transition: opacity .4s; }
-.isl-help.gone, .isl-card:not([hidden]) ~ .isl-help { opacity: 0; }
+.isl-help.gone, .isl-sign:not([hidden]) ~ .isl-help { opacity: 0; }
+.isl-ui { z-index: 3; } .isl-sign { z-index: 2; } #islLabels { z-index: 1; }

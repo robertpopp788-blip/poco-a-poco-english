@@ -12,6 +12,14 @@ const PLACES = {
   speaking: { name: "Chat Café", es: "el Café de charla", skill: "Speaking", say: ["Say it out loud!", "¡Dilo en voz alta!"] },
   boards: { name: "Word Market", es: "el Mercado de palabras", skill: "Word boards", say: ["Match the words and pictures.", "Une las palabras con los dibujos."] }
 };
+const WHAT = {
+  vocab: ["Learn new words with pictures and sound, then review old ones.", "Aprende palabras nuevas con dibujos y sonido, y repasa las de antes."],
+  grammar: ["Build sentences and pick the right word.", "Arma oraciones y elige la palabra correcta."],
+  reading: ["Read one short story.", "Lee un cuento corto."],
+  speaking: ["Listen, then say the phrase out loud.", "Escucha y luego di la frase en voz alta."],
+  boards: ["Match each word to its picture.", "Une cada palabra con su dibujo."]
+};
+const TILE = { vocab: ["Vocabulary", "Vocabulario"], grammar: ["Grammar", "Gramática"], reading: ["Reading", "Lectura"], speaking: ["Speaking", "Pronunciación"], boards: ["Word boards", "Tableros de palabras"] };
 const TALL = { vocab: 4.6, grammar: 4.4, reading: 7.0, speaking: 4.2, boards: 3.6 }; // roof heights, for labels and the star
 const toEs = (k) => PLACES[k].es.replace(/^el /, "al ").replace(/^la /, "a la ");
 const cap = (s) => s[0].toUpperCase() + s.slice(1);
@@ -43,7 +51,7 @@ export async function start(el, api) {
     </div>
     <div class="isl-bubble" id="islBub"></div>
     <div id="islLabels"></div>
-    <div class="isl-card" id="islCard" hidden></div>
+    <div class="isl-sign" id="islCard" hidden></div>
     <p class="isl-help" id="islHelp">Tap the ground to walk, or tap a building · Toca el suelo para caminar, o toca un edificio</p>`;
 
   // ---------- renderer, scene, camera ----------
@@ -133,17 +141,23 @@ export async function start(el, api) {
     else say(`Welcome back! Next: the ${PLACES[k].name}.`, `¡Hola otra vez! Ahora vamos ${toEs(k)}.`);
   }, 500);
 
-  // ---------- building card ----------
+  // ---------- the sign that pops up outside a building when she gets close: which game it is ----------
   function showCard(k) {
     near = k;
-    const i = INFO[k] || {}, P = PLACES[k];
-    card.innerHTML = `<div class="isl-ct"><b>${P.name}</b><span>${cap(P.es.replace(/^(el|la) /, ""))} · ${P.skill}</span></div>
-      <p class="isl-cs">${i.done ? "✓ Done today · tap for more" : i.status || ""}</p>
-      <button class="btn cta" data-w="open" data-k="${k}">${i.done ? "Play again" : "Go in"} <small>${k === "boards" ? "boards" : "2 min"}</small></button>`;
-    card.hidden = false;
-    say(P.say[0], P.say[1], 4000);
+    const i = INFO[k] || {}, T = TILE[k], W = WHAT[k];
+    const pic = i.pics && i.pics.length ? `<span class="isl-fan">${i.pics.slice(0, 3).map((s) => `<img src="${s}" alt="">`).join("")}</span>` : `<img class="isl-tic" src="art/cozy/${k === "boards" ? "vocab" : k}.png" alt="">`;
+    card.dataset.c = k;
+    card.innerHTML = `<div class="isl-stop">${pic}<div><b>${i.title || T[0]}</b><span>${i.title ? esc(i.sub || "") : T[1]}</span></div></div>
+      <p class="isl-what">${W[0]}<small>${W[1]}</small></p>
+      <p class="isl-cs">${i.done ? "✓ Done today · Ya lo hiciste hoy" : i.status || ""}</p>
+      <button class="btn cta" data-w="open" data-k="${k}"><span>${i.done ? "Play again · Otra vez" : "Play · Jugar"}</span><small>${k === "boards" ? "" : "2 min"}</small></button>
+      <span class="isl-place">${PLACES[k].name}</span>`;
+    card.hidden = false; card.classList.remove("pop"); void card.offsetWidth; card.classList.add("pop");
+    for (const l of labels.children) l.style.opacity = l.dataset.k === k ? "0" : "";
+    say(PLACES[k].say[0], PLACES[k].say[1], 4000);
   }
-  function hideCard() { near = null; card.hidden = true; }
+  function esc(s) { return String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]); }
+  function hideCard() { if (!near) return; near = null; card.hidden = true; for (const l of labels.children) l.style.opacity = ""; }
 
   // ---------- input ----------
   const ray = new Raycaster(), v2 = new Vector2();
@@ -157,7 +171,7 @@ export async function start(el, api) {
     if (k) return walkTo(k);
     goal = null; target = hit.point.clone().setY(0); help.classList.add("gone");
   }
-  function walkTo(k) { goal = k; target = bld[k].door.clone(); hideCard(); help.classList.add("gone"); }
+  function walkTo(k) { goal = k; target = bld[k].door.clone(); if (near !== k) hideCard(); help.classList.add("gone"); }
   let down = null, pinch = null;
   const pts = new Map();
   cv.addEventListener("pointerdown", (e) => { pts.set(e.pointerId, e); down = { x: e.clientX, y: e.clientY, t: Date.now() }; if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch = { d: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY), z: zoom }; } });
@@ -166,7 +180,7 @@ export async function start(el, api) {
   cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", (e) => { pts.delete(e.pointerId); pinch = null; });
   const clampZ = (z) => Math.min(1.6, Math.max(0.55, z));
   cv.addEventListener("wheel", (e) => { e.preventDefault(); zoom = clampZ(zoom * Math.exp(Math.max(-50, Math.min(50, e.deltaY)) * 0.004)); }, { passive: false });
-  const kd = (e) => { if (!el.isConnected) return; const k = e.key.toLowerCase(); if (["arrowup", "arrowdown", "arrowleft", "arrowright", "w", "a", "s", "d"].includes(k)) { keys[k] = true; e.preventDefault(); } else if (k === "enter" && near) api.open(near); };
+  const kd = (e) => { if (!el.isConnected) return; const k = e.key.toLowerCase(); if (["arrowup", "arrowdown", "arrowleft", "arrowright", "w", "a", "s", "d"].includes(k)) { keys[k] = true; e.preventDefault(); } else if (k === "enter" && near) { lastSpot = bld[near].door.clone(); api.open(near); } };
   const ku = (e) => { keys[e.key.toLowerCase()] = false; };
   addEventListener("keydown", kd); addEventListener("keyup", ku);
   el.addEventListener("click", (e) => {
@@ -174,7 +188,7 @@ export async function start(el, api) {
     const w = b.dataset.w;
     if (w === "exit") api.exit();
     else if (w === "go") walkTo(b.dataset.k);
-    else if (w === "open") { lastSpot = player.position.clone(); api.open(b.dataset.k); }
+    else if (w === "open") { lastSpot = bld[b.dataset.k].door.clone(); api.open(b.dataset.k); }
     else if (w === "zin") zoom = clampZ(zoom / 1.25);
     else if (w === "zout") zoom = clampZ(zoom * 1.25);
   });
@@ -208,6 +222,12 @@ export async function start(el, api) {
   }
   resize(); addEventListener("resize", resize);
   const P2 = new Vector3();
+  function placeSign(k) { // above the building, kept inside the screen
+    P2.copy(bld[k].pos); P2.y += TALL[k] + 0.3; P2.project(cam);
+    const W = el.clientWidth, H = el.clientHeight, cw = card.offsetWidth, ch = card.offsetHeight;
+    const x = Math.min(W - cw / 2 - 8, Math.max(cw / 2 + 8, ((P2.x + 1) / 2) * W)), y = Math.min(H - 12, Math.max(ch + 64, ((1 - P2.y) / 2) * H));
+    card.style.transform = `translate(${x}px, ${y}px) translate(-50%, -100%)`;
+  }
   function project(v, dy, elx) {
     P2.copy(v); P2.y += dy; P2.project(cam);
     const vis = P2.z < 1 && Math.abs(P2.x) < 1.2 && Math.abs(P2.y) < 1.2;
@@ -223,7 +243,7 @@ export async function start(el, api) {
     // walking: keys (camera-relative) or toward the tapped spot
     let mx = (keys.arrowright || keys.d ? 1 : 0) - (keys.arrowleft || keys.a ? 1 : 0), mz = (keys.arrowdown || keys.s ? 1 : 0) - (keys.arrowup || keys.w ? 1 : 0);
     let moving = false;
-    if (mx || mz) { target = null; goal = null; const l = Math.hypot(mx, mz); fwd.set(mx / l, 0, mz / l); moving = true; hideCard(); help.classList.add("gone"); }
+    if (mx || mz) { target = null; goal = null; const l = Math.hypot(mx, mz); fwd.set(mx / l, 0, mz / l); moving = true; help.classList.add("gone"); }
     else if (target) {
       fwd.subVectors(target, player.position); fwd.y = 0;
       const d = fwd.length();
@@ -240,12 +260,11 @@ export async function start(el, api) {
       pBody.position.y = Math.abs(Math.sin(t * 13)) * 0.12; pBody.rotation.z = Math.sin(t * 13) * 0.08;
     } else { pBody.position.y *= 0.8; pBody.rotation.z *= 0.8; pBody.scale.y = 1 + Math.sin(t * 2.4) * 0.012; }
 
-    // near a door: show its card
-    let at = null;
-    for (const k in bld) if (player.position.distanceTo(bld[k].door) < 1.4) at = k;
-    if (at && at !== near && !moving) showCard(at);
-    else if (!at && near) hideCard();
-    if (at && moving && goal === at && !target) showCard(at);
+    // close to a building: its sign pops up (and stays until she walks a bit further away)
+    let at = null, best = 1e9;
+    for (const k in bld) { const d = player.position.distanceTo(bld[k].door); if (d < best) { best = d; at = k; } }
+    if (best < 4.2 && at !== near) showCard(at);
+    else if (near && player.position.distanceTo(bld[near].door) > 5.2) hideCard();
 
     // the bunny follows a little behind and to the side, hopping
     const back = new Vector3(Math.sin(player.rotation.y), 0, Math.cos(player.rotation.y));
@@ -286,6 +305,7 @@ export async function start(el, api) {
 
     for (const b of labels.children) { const k = b.dataset.k; project(bld[k].pos, TALL[k] + 0.5, b); }
     project(bunny.position, 2.0 + bBody.position.y, bub);
+    if (near) placeSign(near);
     requestAnimationFrame(frame);
   }
   function stop() {
