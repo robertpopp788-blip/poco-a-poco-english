@@ -483,3 +483,30 @@ body.esp .trend { background: var(--soft); }
   body.esp .tipbox { background: #3a3215; color: var(--ink); } body.esp .opt { background: var(--soft); }
   .isl-enter.esn::before { background: linear-gradient(135deg, rgba(23, 37, 64, .96), rgba(31, 49, 82, .95)); } .isl-enter.esn { color: var(--ink); } .isl-enter.esn .ic { color: #ffc300; }
 }
+
+/* ---------- account screen (v65): one job per screen ---------- */
+.ac { max-width: 460px; margin: 0 auto; }
+.ac-tabs { display: flex; gap: 6px; background: var(--card); border: 2px solid var(--line); border-radius: 999px; padding: 4px; margin: 6px 0 14px; }
+.ac-tabs:empty { display: none; }
+.ac-tabs button { flex: 1; font: inherit; font-weight: 700; border: 0; background: none; color: var(--muted, #777); padding: 10px 8px; border-radius: 999px; cursor: pointer; }
+.ac-tabs button.on { background: var(--btn); color: var(--btn-ink); }
+.ac-card h2 { margin: 2px 0 4px; }
+.ac-pw { position: relative; }
+.ac-pw input { padding-right: 52px; }
+.ac-eye { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); border: 0; background: none; color: var(--muted, #777); width: 40px; height: 40px; border-radius: 50%; cursor: pointer; display: grid; place-items: center; }
+.ac-eye.on { color: var(--primary); }
+.ac-hint { margin: 6px 0 0; }
+.ac-msg { min-height: 1.3em; margin: 10px 0 4px; font-size: .92rem; font-weight: 600; color: #b42318; }
+.ac-msg.ok { color: #0f7b52; }
+.ac-go { width: 100%; margin-top: 4px; }
+.ac-go:disabled { opacity: .6; }
+.ac-forgot { display: block; margin: 12px auto 0; }
+/* overseer (owner only) */
+.ov-card h3 { margin: 0; }
+.ov-top { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; margin-bottom: 6px; }
+.ov-when { text-align: right; flex: none; }
+.ov-side { border-top: 1px solid var(--line); padding: 8px 0 4px; display: grid; gap: 3px; }
+.ov-side span { font-size: .9rem; color: var(--muted); } .ov-side span .ic { vertical-align: -3px; }
+.ov-strip { display: flex; gap: 4px; margin-top: 3px; }
+.ov-d { width: 14px; height: 14px; border-radius: 4px; background: var(--line); }
+.ov-d[data-on="1"] { background: var(--primary); }

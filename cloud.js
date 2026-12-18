@@ -8,6 +8,13 @@
   const base = ON ? CFG.url.replace(/\/+$/, "") : "";
   let sess = null;
   try { sess = JSON.parse(localStorage.getItem(SKEY) || "null"); } catch (e) { sess = null; }
+  // A "reset your password" email link lands here with a short-lived session in the address (#access_token=...&type=recovery).
+  let recovering = null;
+  if (ON && /type=recovery/.test(location.hash) && /access_token=/.test(location.hash)) {
+    const h = new URLSearchParams(location.hash.slice(1));
+    recovering = { access: h.get("access_token"), refresh: h.get("refresh_token"), exp: Date.now() + (+h.get("expires_in") || 3600) * 1000 - 60000 };
+    try { history.replaceState(null, "", location.pathname + location.search); } catch (e) { /* ignore */ }
+  }
 
   function keep(s) {
     sess = s;
@@ -130,7 +137,14 @@
     }
   };
 
+  // Overseer (setup_admin.sql): read-only view of every account. The server returns nothing to anyone else.
+  const admin = {
+    async is() { if (!sess) return false; try { return (await rpc("is_admin", {})) === true; } catch (e) { return false; } },
+    list() { return rpc("overseer", {}); }
+  };
+
   window.POCO_CLOUD = {
+    admin,
     isl,
     push,
     protests,
@@ -142,6 +156,16 @@
       keep(pack(j));
     },
     async signIn(email, password) { keep(pack(await auth("token?grant_type=password", { email, password }))); },
+    // Sends a "reset your password" email; its link opens the app on a "choose a new password" screen.
+    async recover(email) { await auth("recover?redirect_to=" + encodeURIComponent(location.origin + location.pathname), { email }); },
+    recovering: () => !!recovering,
+    async setPassword(password) {
+      const t = recovering ? recovering.access : await token();
+      const r = await fetch(base + "/auth/v1/user", { method: "PUT", headers: { apikey: CFG.key, Authorization: "Bearer " + t, "Content-Type": "application/json" }, body: JSON.stringify({ password }) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.error_description || j.msg || j.message || "Something went wrong");
+      if (recovering) { keep({ ...recovering, id: j.id, email: j.email }); recovering = null; }
+    },
     signOut() { keep(null); },
     /* same shape the app already uses for the Claude-account doc: get() -> {exists, data()}, set({json, at}) */
     doc() {

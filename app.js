@@ -7,6 +7,7 @@
   const SKILLS = ["vocab", "grammar", "reading", "speaking"];
   /* ---------- drawings: icons, the parrot, the papel picado banner ---------- */
   const IC = {
+    eye: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
     vocab: '<path d="M4 5c3-1 6-1 8 1 2-2 5-2 8-1v14c-3-1-6-1-8 1-2-2-5-2-8-1z"/><path d="M12 6v14"/>',
     grammar: '<path d="M5 9h4a2 2 0 1 1 4 0h5v4a2 2 0 1 1 0 4v3H5z"/>',
     reading: '<path d="M6 3h9l4 4v14H6z"/><path d="M9 11h7M9 15h7"/>',
@@ -579,7 +580,7 @@
   document.addEventListener("visibilitychange", () => { if (!document.hidden && view === "home" && S) home(); });
 
   /* ---------- account (sign in / create account) ---------- */
-  function accountView() {
+  function accountView(b) {
     const PC = window.POCO_CLOUD, u = PC && PC.user();
     const back = () => (S ? settings() : onboarding());
     if (u) {
@@ -588,7 +589,7 @@
         out: async () => {
           if (!confirm("Sign out? This clears the progress on this device. It stays safe in your account.")) return;
           try { await PC.push.disable(); } catch (e) { /* offline: the server drops dead sign-ups later */ }
-          PC.signOut(); CLOUD = null; window.__cloudOn = false; clearTimeout(cloudT);
+          PC.signOut(); CLOUD = null; window.__admin = false; window.__cloudOn = false; clearTimeout(cloudT);
           try { localStorage.removeItem(KEY); } catch (e) { /* ignore */ }
           S = null; setSide(null); onboarding();
         }
@@ -600,30 +601,128 @@
         <button class="btn ghost" data-act="back">Back</button>`, "account");
       return;
     }
-    const go2 = async (mode) => {
-      const email = ($("#em").value || "").trim(), pw = $("#pw").value || "";
-      if (!/^\S+@\S+\.\S+$/.test(email)) { toast("Type a valid email."); return; }
-      if (pw.length < 6) { toast("Password needs at least 6 characters."); return; }
-      $("#acmsg").textContent = "One moment…";
+    let had = ""; try { had = localStorage.getItem(LAST_EMAIL) || ""; } catch (e) { /* ignore */ }
+    accountForm(b && b.dataset && b.dataset.mode || (had ? "in" : "up"), back);
+  }
+  // Plain, friendly words for what Supabase says.
+  function authMsg(e) {
+    const m = String((e && e.message) || "");
+    if (/invalid login/i.test(m)) return bi("Wrong email or password. Try again, or tap “Forgot password?”.", "Correo o contraseña incorrectos. Intenta otra vez o toca “¿Olvidaste tu contraseña?”.");
+    if (/already (registered|been registered|exists)/i.test(m)) return bi("This email already has an account. Sign in instead.", "Este correo ya tiene cuenta. Mejor entra.");
+    if (/rate limit|too many|seconds/i.test(m)) return bi("Too many tries. Wait a minute and try again.", "Demasiados intentos. Espera un minuto.");
+    if (/fetch|network|failed/i.test(m)) return bi("No internet connection. Try again when you're online.", "Sin conexión. Intenta cuando tengas internet.");
+    if (/password/i.test(m)) return bi("That password won't work. Use at least 6 characters.", "Esa contraseña no sirve. Usa al menos 6 caracteres.");
+    return m || bi("Something went wrong. Try again.", "Algo salió mal. Intenta otra vez.");
+  }
+  const LAST_EMAIL = "pocoapoco.email";
+  const eyeBtn = `<button type="button" class="ac-eye" data-act="eye" aria-label="Show password">${icon("eye")}</button>`;
+  // One clear job per screen: "up" = create an account, "in" = sign in, "forgot" = reset email.
+  function accountForm(mode, back) {
+    const PC = window.POCO_CLOUD;
+    let saved = ""; try { saved = localStorage.getItem(LAST_EMAIL) || ""; } catch (e) { /* ignore */ }
+    const cur = $("#em") ? $("#em").value : saved;
+    const say = (t, ok) => { const m = $("#acmsg"); m.textContent = t; m.className = "ac-msg" + (ok ? " ok" : ""); };
+    const submit = async () => {
+      const email = ($("#em").value || "").trim().toLowerCase(), pw = $("#pw") ? $("#pw").value : "";
+      if (!/^\S+@\S+\.\S+$/.test(email)) return say(bi("Type your email, like name@gmail.com.", "Escribe tu correo, por ejemplo nombre@gmail.com."));
+      if (mode !== "forgot" && pw.length < 6) return say(bi("The password needs at least 6 characters.", "La contraseña necesita al menos 6 caracteres."));
+      const btn = $("[data-act=go]"); btn.disabled = true; say(bi("One moment…", "Un momento…"), true);
+      try { localStorage.setItem(LAST_EMAIL, email); } catch (e) { /* ignore */ }
       try {
-        if (mode === "up") await PC.signUp(email, pw); else await PC.signIn(email, pw);
+        if (mode === "forgot") { await PC.recover(email); btn.disabled = false; return say(bi("Done! Check your email for a link to choose a new password.", "¡Listo! Revisa tu correo: ahí viene un enlace para elegir otra contraseña."), true); }
+        if (mode === "up") {
+          try { await PC.signUp(email, pw); }
+          catch (e) { if (!/already/i.test(e.message || "")) throw e; await PC.signIn(email, pw); } // the account already existed and the password is right: just sign in
+        } else await PC.signIn(email, pw);
         await cloudInit();
+        if (PC.admin) PC.admin.is().then((v) => { window.__admin = v; });
         if (S) home(); else onboarding();
-        toast("Signed in");
-      } catch (e) { $("#acmsg").textContent = e.message || "Something went wrong."; }
+        toast(mode === "up" ? bi("Account ready! Your progress is saved.", "¡Cuenta lista! Tu progreso se guarda.") : bi("Welcome back!", "¡Hola de nuevo!"));
+      } catch (e) {
+        btn.disabled = false; say(authMsg(e));
+        if (mode === "up" && /already/i.test(e.message || "")) setTimeout(() => accountForm("in", back), 1600);
+      }
     };
-    setAct({ back, in: () => go2("in"), up: () => go2("up") });
-    show(`${band("Your account", "Tu cuenta")}
-      <div class="card"><p class="small muted">Sign in on any phone and your progress follows you. <span class="es">Entra desde cualquier teléfono y tu progreso te sigue.</span></p>
-        <label class="f" for="em">Email</label><input id="em" type="email" autocomplete="email" inputmode="email" autocapitalize="off">
-        <label class="f" for="pw">Password · Contraseña</label><input id="pw" type="password" autocomplete="current-password">
-        <p id="acmsg" class="small" style="color:#b45309;min-height:1.2em"></p>
-        <div class="row"><button class="btn" data-act="in">Sign in</button><button class="btn alt" data-act="up">Create account</button></div></div>
-      <button class="btn ghost" data-act="back">Back</button>`, "account");
+    setAct({
+      back, go: submit,
+      toIn: () => accountForm("in", back), toUp: () => accountForm("up", back), forgot: () => accountForm("forgot", back),
+      eye: () => { const p = $("#pw"); p.type = p.type === "password" ? "text" : "password"; $(".ac-eye").classList.toggle("on", p.type === "text"); }
+    });
+    const T = {
+      up: [bi("Create your account", "Crea tu cuenta"), bi("Your progress is saved and follows you to any phone.", "Tu progreso se guarda y te sigue a cualquier teléfono."), bi("Create my account", "Crear mi cuenta"), "new-password"],
+      in: [bi("Welcome back", "Hola de nuevo"), bi("Sign in with the email and password you used before.", "Entra con el correo y la contraseña que usaste antes."), bi("Sign in", "Entrar"), "current-password"],
+      forgot: [bi("Forgot your password?", "¿Olvidaste tu contraseña?"), bi("Type your email and we'll send you a link to choose a new one.", "Escribe tu correo y te mandamos un enlace para elegir otra."), bi("Send me the link", "Mándame el enlace"), ""]
+    }[mode];
+    show(`<div class="ac">
+      <div class="ac-tabs">${mode === "forgot" ? "" : `<button class="${mode === "up" ? "on" : ""}" data-act="toUp">${bi("New here", "Soy nuevo")}</button><button class="${mode === "in" ? "on" : ""}" data-act="toIn">${bi("I have an account", "Ya tengo cuenta")}</button>`}</div>
+      <div class="card ac-card"><h2>${T[0]}</h2><p class="small muted">${T[1]}</p>
+        <form id="acf" onsubmit="return false">
+        <label class="f" for="em">${bi("Email", "Correo")}</label><input id="em" type="email" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false" placeholder="name@gmail.com" value="${esc(cur)}">
+        ${mode === "forgot" ? "" : `<label class="f" for="pw">${bi("Password", "Contraseña")}</label>
+        <div class="ac-pw"><input id="pw" type="password" autocomplete="${T[3]}" placeholder="${mode === "up" ? bi("6+ characters", "6+ caracteres") : ""}">${eyeBtn}</div>`}
+        ${mode === "up" ? `<p class="small muted ac-hint">${bi("Pick something you'll remember. You'll use it to sign in on another phone.", "Elige algo fácil de recordar. Lo usarás para entrar en otro teléfono.")}</p>` : ""}
+        <p id="acmsg" class="ac-msg" role="status"></p>
+        <button class="btn ac-go" data-act="go" type="submit">${T[2]}</button></form>
+        ${mode === "in" ? `<button class="link ac-forgot" data-act="forgot">${bi("Forgot password?", "¿Olvidaste tu contraseña?")}</button>` : ""}
+        ${mode === "forgot" ? `<button class="link ac-forgot" data-act="toIn">${bi("Back to sign in", "Volver a entrar")}</button>` : ""}
+      </div>
+      <button class="btn ghost" data-act="back">${bi("Not now", "Ahora no")}</button></div>`, "account");
+    $("#acf").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); e.stopPropagation(); submit(); } });
+    const first = $("#em").value ? $("#pw") : $("#em"); if (first && window.matchMedia && matchMedia("(pointer: fine)").matches) first.focus();
+  }
+  // The "reset your password" email link opens the app here.
+  function newPasswordView() {
+    const PC = window.POCO_CLOUD;
+    const say = (t, ok) => { const m = $("#acmsg"); m.textContent = t; m.className = "ac-msg" + (ok ? " ok" : ""); };
+    const submit = async () => {
+      const pw = $("#pw").value;
+      if (pw.length < 6) return say(bi("The password needs at least 6 characters.", "La contraseña necesita al menos 6 caracteres."));
+      say(bi("One moment…", "Un momento…"), true);
+      try { await PC.setPassword(pw); await cloudInit(); if (S) home(); else onboarding(); toast(bi("New password saved. You're signed in.", "Contraseña nueva guardada. Ya entraste.")); }
+      catch (e) { say(authMsg(e).replace(/Try again, or.*$/, "")); }
+    };
+    setAct({ go: submit, eye: () => { const p = $("#pw"); p.type = p.type === "password" ? "text" : "password"; } });
+    show(`<div class="ac"><div class="card ac-card"><h2>${bi("Choose a new password", "Elige una contraseña nueva")}</h2>
+      <form id="acf" onsubmit="return false"><label class="f" for="pw">${bi("New password", "Contraseña nueva")}</label>
+      <div class="ac-pw"><input id="pw" type="password" autocomplete="new-password" placeholder="${bi("6+ characters", "6+ caracteres")}">${eyeBtn}</div>
+      <p id="acmsg" class="ac-msg" role="status"></p><button class="btn ac-go" data-act="go" type="submit">${bi("Save and sign in", "Guardar y entrar")}</button></form></div></div>`, "account");
+    $("#acf").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); e.stopPropagation(); submit(); } });
+  }
+
+  /* ---------- overseer (owner only, read-only): every account's progress ---------- */
+  async function overseer() {
+    const PC = window.POCO_CLOUD;
+    setAct({ back: () => settings(), reload: () => overseer() });
+    show(`${band("Overseer", "Every account")}<p class="center muted">Loading…</p>`, "overseer");
+    let rows;
+    try { rows = await PC.admin.list(); } catch (e) { rows = null; }
+    if (view !== "overseer") return;
+    if (!rows || !rows.length) { show(`${band("Overseer", "Every account")}<div class="card">${rows ? "Nothing to show. Only the overseer account can see this." : "Couldn't load. Check the connection."}</div><button class="btn ghost" data-act="back">Back</button>`, "overseer"); return; }
+    const ago = (t) => { if (!t) return "never"; const m = Math.round((Date.now() - new Date(t)) / 60000); return m < 2 ? "just now" : m < 60 ? m + " min ago" : m < 1440 ? Math.round(m / 60) + " h ago" : Math.round(m / 1440) + " days ago"; };
+    const strip = (days) => { let h = "", d = addDays(today(), -13); for (let i = 0; i < 14; i++, d = addDays(d, 1)) { const n = Object.keys((days || {})[d] || {}).length; h += `<i class="ov-d" style="opacity:${n ? .35 + n * .16 : 1}" data-on="${n ? 1 : 0}" title="${d}: ${n}"></i>`; } return `<div class="ov-strip">${h}</div>`; };
+    const side = (name, d, items, pre) => {
+      const days = d && d.days || {}, n = Object.keys(days).length;
+      if (!n && !Object.keys(items || {}).some((k) => k.startsWith(pre))) return "";
+      const words = Object.entries(items || {}).filter(([k, v]) => k.startsWith(pre) && v.box >= 2).length;
+      return `<div class="ov-side"><b>${name}</b><span>${icon("fire")} ${streak(days)} day streak · ${n} day${n === 1 ? "" : "s"} practised · ${words} word${words === 1 ? "" : "s"} known</span>${strip(days)}</div>`;
+    };
+    const cards = rows.map((r) => {
+      let x = null; try { x = JSON.parse(r.progress || "null"); } catch (e) { /* ignore */ }
+      const eco = x && x.eco, geoN = x ? Object.keys((x.flags || {}).bests || {}).length + Object.keys((x.caps || {}).bests || {}).length + Object.keys((x.capsEu || {}).bests || {}).length + Object.keys((x.pres || {}).best || {}).length : 0;
+      const name = x && x.settings && x.settings.name;
+      return `<div class="card ov-card"><div class="ov-top"><div><h3>${esc(name || r.email || "?")}</h3><div class="small muted">${esc(r.email || "")}</div></div>
+        <div class="small muted ov-when">Active ${ago(r.updated || r.last_sign_in)}<br>Joined ${r.created ? new Date(r.created).toLocaleDateString() : "?"}</div></div>
+        ${x ? side("English", x, x.items, "v") + side("Spanish", x.es, x.items, "ev") : `<p class="small muted">No progress saved yet.</p>`}
+        ${geoN ? `<div class="ov-side"><b>Geography</b><span>${geoN} saved scores</span></div>` : ""}
+        ${eco ? `<div class="ov-side"><b>Island</b><span>${eco.carrots || 0} carrots now · ${eco.total || 0} earned in all · ${(eco.placed || []).length} things placed · ${((eco.coop || {}).chickens || []).length} chickens${r.island_code ? ` · code ${esc(r.island_code)}` : ""}</span></div>` : ""}
+      </div>`;
+    }).join("");
+    show(`${band("Overseer", `${rows.length} account${rows.length === 1 ? "" : "s"}`)}${cards}
+      <div class="row"><button class="btn alt" data-act="reload">Refresh</button><button class="btn ghost" data-act="back">Back</button></div>`, "overseer");
   }
 
   /* ---------- onboarding ---------- */
-  const signInLine = () => (window.POCO_CLOUD && window.POCO_CLOUD.on && !S ? `<p class="small center" style="margin:14px 0 0">Already have an account? <button class="link" data-act="acct">Sign in · Entrar</button></p>` : "");
+  const signInLine = () => (window.POCO_CLOUD && window.POCO_CLOUD.on && !S ? `<p class="small center" style="margin:14px 0 0">Already have an account? <button class="link" data-act="acct" data-mode="in">Sign in · Entrar</button></p>` : "");
   function pickSide() { // first screen: which side does this phone open to?
     setAct({
       acct: accountView,
@@ -964,7 +1063,8 @@
     return `<div class="card small center" style="margin-top:12px">${art("bell", "mid")}<br>Want a nudge? <button class="link" data-act="goset">Set daily reminders</button></div>`;
   }
   BASE.goset = () => settings();
-  BASE.acct = () => accountView();
+  BASE.acct = (b) => accountView(b);
+  BASE.overseer = () => overseer();
 
   /* ---------- block runner ---------- */
   function startBlock(skill, chain, mode) {
@@ -2979,12 +3079,12 @@
       ${isGeo() ? "" : `<div class="card"><h3>Level · Nivel</h3><p class="small muted">Jump new material to a different level (your old progress stays).</p>
         <select id="lvl">${(isEs() ? [1, 2, 3, 4] : [1, 2, 3]).map((l) => `<option value="${l}" ${P().level === l ? "selected" : ""}>${C.levels[l]}</option>`).join("")}</select>
         <div class="row" style="margin-top:8px"><button class="btn alt small" data-act="level">Apply</button><button class="btn alt small" data-act="retest">Retake level check</button></div></div>`}
-      ${window.POCO_CLOUD && window.POCO_CLOUD.on ? `<div class="card"><h3 class="hart">${art("cloud")}${bi("Account", "Cuenta")}</h3>${window.POCO_CLOUD.user() ? `<p class="small">Signed in as <b>${esc(window.POCO_CLOUD.user().email || "")}</b></p>` : `<p class="small muted">Sign in to keep your progress on every phone.</p>`}<button class="btn alt small" data-act="acct">${window.POCO_CLOUD.user() ? "Manage account" : "Sign in / Create account"}</button></div>` : ""}
+      ${window.POCO_CLOUD && window.POCO_CLOUD.on ? `<div class="card"><h3 class="hart">${art("cloud")}${bi("Account", "Cuenta")}</h3>${window.POCO_CLOUD.user() ? `<p class="small">Signed in as <b>${esc(window.POCO_CLOUD.user().email || "")}</b></p>` : `<p class="small muted">Sign in to keep your progress on every phone.</p>`}<button class="btn alt small" data-act="acct">${window.POCO_CLOUD.user() ? "Manage account" : "Sign in / Create account"}</button>${window.__admin ? `<button class="btn small" style="margin-top:8px" data-act="overseer">Overseer: see every account</button>` : ""}</div>` : ""}
       <div class="card"><h3>Backup</h3><p class="small muted">Progress lives on this device. Copy a backup if you change phones.</p>
         <textarea id="bk" placeholder="Paste a backup here to restore"></textarea>
         <div class="row" style="margin-top:8px"><button class="btn alt small" data-act="copy">Copy backup</button><button class="btn alt small" data-act="load">Load</button></div></div>
       <button class="btn ghost" data-act="reset">Erase everything</button>
-      <p class="small muted center">Version 64</p>`, "settings");
+      <p class="small muted center">Version 65</p>`, "settings");
     $("#sname").addEventListener("change", ACT.name);
     if ($("#ses")) $("#ses").addEventListener("change", (e) => ACT.es(e.target));
     $("#ssd").addEventListener("change", (e) => ACT.sound(e.target));
@@ -3085,10 +3185,12 @@
       if (view === "home") home();
     } catch (e) { /* no cloud: local storage only */ }
   }
+  if (window.POCO_CLOUD && window.POCO_CLOUD.recovering && window.POCO_CLOUD.recovering()) newPasswordView();
   cloudInit().then(async () => {
     fixTimes();
     const PCr = window.POCO_CLOUD;
     if (S && PCr && PCr.on && PCr.user()) {
+      if (PCr.admin) PCr.admin.is().then((v) => { window.__admin = v; if (v && view === "settings") settings(); });
       PCr.protests.flush();
       try { REVIEWS = await PCr.protests.reviewedSince(S.revSeen || 0); if (REVIEWS.length && view === "home") home(); } catch (e) { /* offline */ }
     }
