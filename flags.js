@@ -181,6 +181,32 @@ window.FLAG_SETS = {
   ["tv", "Tuvalu", "", "to valu|too vah loo|tuvalo|tu valu"],
   ["vu", "Vanuatu", "", "van a two|vanuato|vanu atu|van ooh a two|vanwatu"],
   ["fm", "Micronesia", "Federated States of Micronesia|The Federated States of Micronesia|FSM", "micro nesia|micronesian|micro nisha"]
+  ] },
+  na: { name: "North America", list: [
+  ["bz", "Belize", "", "beliz|be lees|belizean|police"],
+  ["ca", "Canada", "", "canadian|can a da|canida"],
+  ["cr", "Costa Rica", "", "costa rican|costa reeka|coast a rica|costarica"],
+  ["sv", "El Salvador", "Salvador", "salvadoran|el salvadore|elsalvador"],
+  ["gt", "Guatemala", "", "guatemalan|guate mala|wata mala|what a mala"],
+  ["hn", "Honduras", "", "honduran|hon duras|hondura"],
+  ["mx", "Mexico", "", "mexican|mehico|mexic oh"],
+  ["ni", "Nicaragua", "", "nicaraguan|nicara gua|nicaragwa|nick a rag wa"],
+  ["pa", "Panama", "", "panamanian|pan a ma|panam a"],
+  ["us", "United States", "United States of America|USA|US|America|The United States|The US|The USA", "u s a|u s|united state"]
+  ] },
+  sa: { name: "South America", list: [
+  ["ar", "Argentina", "", "argentine|argentinian|argentinean|argent tina"],
+  ["bo", "Bolivia", "", "bolivian|boliva|bo livia"],
+  ["br", "Brazil", "Brasil", "brazilian|bra zil|brasil"],
+  ["cl", "Chile", "", "chilly|chili|chilean|chee lay"],
+  ["co", "Colombia", "Columbia", "colombian|columbian|columbia|co lombia"],
+  ["ec", "Ecuador", "", "ecuadorian|equator|ecuador ian|equador"],
+  ["gy", "Guyana", "", "guyanese|guy anna|gayana|guiana"],
+  ["py", "Paraguay", "", "paraguayan|para guay|para gway|paragway"],
+  ["pe", "Peru", "", "peruvian|pe roo|perú|pay roo"],
+  ["sr", "Suriname", "Surinam", "surinamese|sure i name|suri name|surname"],
+  ["uy", "Uruguay", "", "uruguayan|uru gway|you are a guy|euro guy"],
+  ["ve", "Venezuela", "", "venezuelan|vene zuela|venezwela|vanezuela"]
   ] }
 };
 window.FLAG_WHICH = ["Congo", "Korea"]; // could be two countries
