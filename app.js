@@ -741,7 +741,7 @@
       flook: (b) => { FS().look = b.dataset.k; save(); lookRedraw(); },
       lplay: (b) => { const k = lookNow().key, m = b.dataset.m; if (m === "one") flagStart(k); else if (m === "see") lookSee(lookNow()); else flagBoard(k, m === "type"); },
       cplay: (b) => capPlay(CAPREG[b.dataset.r]),
-      cgroup: (b) => { const R = CAPREG[b.dataset.r], cs = CS(R), g = +b.dataset.g, gs = capSel(R).gs; cs.groups = gs.includes(g) ? (gs.length > 1 ? gs.filter((x) => x !== g) : gs) : gs.concat(g); if (cs.groups.length === 5) delete cs.groups; save(); capRedraw(R); },
+      cgroup: (b) => { const R = CAPREG[b.dataset.r], cs = CS(R), g = +b.dataset.g, gs = capSel(R).gs; cs.groups = gs.includes(g) ? (gs.length > 1 ? gs.filter((x) => x !== g) : gs) : gs.concat(g); if (cs.groups.length === R.groups) delete cs.groups; save(); capRedraw(R); },
       cmode: (b) => { const R = CAPREG[b.dataset.r]; CS(R).hard = b.dataset.h === "1"; save(); capRedraw(R); },
       csee: (b) => capSee(CAPREG[b.dataset.r]),
       cmap: (b) => capMap(CAPREG[b.dataset.r]),
@@ -2194,14 +2194,16 @@
     .split(";").map((r) => { const [st, c] = r.split(":"), alts = c.split("|"); return { st, cap: alts[0], alts }; });
   // One set of capitals games for each place. US keeps its saved scores in S.caps, Europe in S.capsEu.
   const CAPREG = {
-    us: { k: "us", title: "US Capitals", list: CAPS, unit: "states", one: "state", store: "caps", map: () => window.US_MAP && { w: 975, h: 610, c: window.US_MAP }, see: "US state capitals" },
-    eu: { k: "eu", title: "Europe Capitals", list: EUCAPS, unit: "countries", one: "country", store: "capsEu", map: () => window.EU_MAP, see: "Capitals of Europe" }
+    us: { k: "us", title: "US Capitals", list: CAPS, unit: "states", one: "state", store: "caps", groups: 5, map: () => window.US_MAP && { w: 975, h: 610, c: window.US_MAP }, see: "US state capitals" },
+    eu: { k: "eu", title: "Europe Capitals", list: EUCAPS, unit: "countries", one: "country", store: "capsEu", groups: 2, map: () => window.EU_MAP, see: "Capitals of Europe" }
   };
-  const CS = (R) => { R = R || CAPREG.us; const x = S[R.store] = S[R.store] || {}; x.bests = x.bests || {}; return x; };
+  const CS = (R) => { R = R || CAPREG.us; const x = S[R.store] = S[R.store] || {}; x.bests = x.bests || {};
+    if (R.k === "eu" && !x.g2) { Object.keys(x.bests).forEach((k) => { if (!/^(map:?)?(1-45)?(:hard)?$/.test(k)) delete x.bests[k]; }); delete x.groups; x.g2 = 1; } // Europe went from 5 groups to 2 (v58)
+    return x; };
   // 5 groups, A–Z (10 states each for the US, 9 countries for Europe), picked on the card; any mix.
   // Best-score keys: "1-50" for all (US; Europe "1-45"), "1-10", "1-10+21-30", ...; the map adds "map".
-  const capSize = (R) => Math.ceil(R.list.length / 5);
-  const capSel = (R) => { R = R || CAPREG.us; const cs = CS(R), z = capSize(R), N = R.list.length, gs = (cs.groups && cs.groups.length ? cs.groups : [1, 2, 3, 4, 5]).slice().sort(), all = gs.length === 5;
+  const capSize = (R) => Math.ceil(R.list.length / R.groups), capAll = (R) => Array.from({ length: R.groups }, (_, i) => i + 1);
+  const capSel = (R) => { R = R || CAPREG.us; const cs = CS(R), z = capSize(R), N = R.list.length, gs0 = (cs.groups || []).filter((g) => g <= R.groups), gs = (gs0.length ? gs0 : capAll(R)).slice().sort(), all = gs.length === R.groups;
     return { gs, all, key: all ? `1-${N}` : gs.map((g) => `${g * z - z + 1}-${Math.min(g * z, N)}`).join("+"), name: all ? `All ${N}` : `Group${gs.length > 1 ? "s" : ""} ${gs.join(" + ")}`, list: [].concat(...gs.map((g) => R.list.slice(g * z - z, g * z))) }; };
   const capName = (R, k) => { const z = capSize(R), m = k.startsWith("map"), r = k.replace(/^map:?/, ""); const nm = !r || r === `1-${R.list.length}` ? `All ${R.list.length}` : `Group${r.includes("+") ? "s" : ""} ${r.split("+").map((x) => Math.ceil(+x.split("-")[1] / z)).join(" + ")}`; return m ? "Map, " + nm : nm; };
   const capRedraw = (R) => { const c = $("#capCard-" + R.k); if (c) c.outerHTML = capCard(R); };
@@ -2210,8 +2212,8 @@
     const cs = CS(R), hard = !!cs.hard, sfx = hard ? ":hard" : "", bt = (k) => { const x = cs.bests[k + sfx]; return x ? `<small>best ${x.pct}%</small>` : ""; }, N = R.list.length, z = capSize(R), all = cs.bests[`1-${N}` + sfx], sel = capSel(R);
     return `<div class="card game gc gc-${R.k}" id="capCard-${R.k}"><div class="gtop"><div><h2>${R.title}</h2><p>${all ? `Best ${all.pct}% of ${N}` : `${N} ${R.unit}, type the capital`}</p></div></div>
       <div class="seg" role="group" aria-label="Difficulty"><button class="${hard ? "" : "on"}" data-act="cmode" data-r="${R.k}" data-h="0" aria-pressed="${!hard}"><b>Easy</b><small>hints after a miss</small></button><button class="${hard ? "on" : ""}" data-act="cmode" data-r="${R.k}" data-h="1" aria-pressed="${hard}"><b>Hard</b><small>no hints</small></button></div>
-      <p class="small muted" style="margin:0">Groups of ${z}, A to Z. Tap them on or off to mix: <b>${sel.list.length} ${R.unit}</b></p>
-      <div class="pb-ranges">${[1, 2, 3, 4, 5].map((g) => { const on = sel.gs.includes(g); return `<button class="btn ${on ? "pick" : "alt"} small" data-act="cgroup" data-r="${R.k}" data-g="${g}" aria-pressed="${on}" title="${esc(R.list[g * z - z].st)} to ${esc(R.list[Math.min(g * z, N) - 1].st)}">${on ? "✓ " : ""}${g}</button>`; }).join("")}</div>
+      <p class="small muted" style="margin:0">${R.groups} groups of ${z}, A to Z. Tap them on or off to mix: <b>${sel.list.length} ${R.unit}</b></p>
+      <div class="pb-ranges">${capAll(R).map((g) => { const on = sel.gs.includes(g); return `<button class="btn ${on ? "pick" : "alt"} small" data-act="cgroup" data-r="${R.k}" data-g="${g}" aria-pressed="${on}" title="${esc(R.list[g * z - z].st)} to ${esc(R.list[Math.min(g * z, N) - 1].st)}">${on ? "✓ " : ""}${g}</button>`; }).join("")}</div>
       <button class="btn cta" data-act="cplay" data-r="${R.k}"><span>Type the capital, one at a time</span>${bt(sel.key)}</button>
       ${R.map() ? `<button class="btn alt li" data-act="cmap" data-r="${R.k}"><span>Map: tap the capital</span>${bt(sel.all ? "map" : "map:" + sel.key)}</button>` : ""}
       <button class="btn ghost small" data-act="csee" data-r="${R.k}">See them all</button></div>`;
@@ -2274,49 +2276,119 @@
   }
 
   /* Map version: a capital's name comes up, tap its dot on the map (the closest dot to the tap counts). Easy also names the state.
-     3 tries, then the right dot blinks. Found states turn green. */
+     Zoom: trackpad pinch or Ctrl/⌘ + scroll, two-finger pinch on a phone, the + and − buttons. When zoomed, scroll or drag to move.
+     Hovering a dot lights it up. Right answers pop, ring out and count a streak; 3 misses and the right dot blinks. */
+  function chime(step) { // rising notes for a streak
+    if (!S || !S.settings.sound) return;
+    try {
+      actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+      const t = actx.currentTime, base = 523 * Math.pow(2, Math.min(step, 12) / 12);
+      [0, 0.07].forEach((d, i) => { const o = actx.createOscillator(), g = actx.createGain(); o.connect(g); g.connect(actx.destination); o.type = "triangle"; o.frequency.setValueAtTime(base * (i ? 1.5 : 1), t + d); g.gain.setValueAtTime(0.0001, t + d); g.gain.exponentialRampToValueAtTime(0.08, t + d + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + d + 0.28); o.start(t + d); o.stop(t + d + 0.3); });
+    } catch (e) { /* ignore */ }
+  }
+  function confetti(n) {
+    const box = document.createElement("div"); box.className = "cm-confetti";
+    const cols = ["#e4007c", "#ffc300", "#00837d", "#ff7a1a", "#2b59ff", "#16a34a"];
+    box.innerHTML = Array.from({ length: n || 60 }, (_, i) => `<i style="left:${Math.random() * 100}%;background:${cols[i % 6]};animation-delay:${Math.random() * 0.3}s;animation-duration:${1.2 + Math.random() * 1.2}s;--dx:${Math.round(Math.random() * 160 - 80)}px;--rot:${Math.round(Math.random() * 720)}deg"></i>`).join("");
+    document.body.appendChild(box); setTimeout(() => box.remove(), 3000);
+  }
   function capMap(R) {
     stopRec();
-    const MAP = R.map(), M = MAP.c, cs = CS(R), hard = !!cs.hard, sel = capSel(R), list = R.list.filter((c) => M[c.st]), queue = shuffle(sel.list.filter((c) => M[c.st])).map((c) => ({ c, tries: 0 })), total = queue.length, missed = [], t0 = Date.now();
-    let clean = 0, n = 0, over = false, zoom = false;
+    const MAP = R.map(), M = MAP.c, cs = CS(R), hard = !!cs.hard, sel = capSel(R), list = sel.list.filter((c) => M[c.st]), queue = shuffle(list.slice()).map((c) => ({ c, tries: 0 })), total = queue.length, missed = [], t0 = Date.now();
+    let clean = 0, n = 0, over = false, run = 0, bestRun = 0;
     show(`<div style="--c:var(--reading)"><div class="pb-head" id="pbHead"><div class="pb-headin"><div class="topbar"><button class="x" data-act="quit" aria-label="Close">✕</button>
       <div class="bar"><i id="cmBar" style="width:0%"></i></div><span class="chip">${hard ? "Hard · " : ""}Map${sel.all ? "" : " · " + sel.name}</span></div>
       <div class="row spread small"><span class="ex-label" style="margin:0">Tap the capital</span><span class="muted" style="white-space:nowrap" id="cmCount"></span></div>
-      <div class="pb-whorow"><div class="who" id="cmWho"></div><button class="pb-skip" id="cmSkip" data-act="skip">Skip ➜</button></div>
+      <div class="pb-whorow"><div class="who" id="cmWho"></div><span class="cm-run" id="cmRun"></span><button class="pb-skip" id="cmSkip" data-act="skip">Skip ➜</button></div>
       <div class="small muted" id="cmMsg">&nbsp;</div></div></div><div id="pbSpace"></div>
-      <div class="cm-wrap" id="cmWrap" style="--ar:${(MAP.w / MAP.h).toFixed(3)}"><svg class="cm-map cm-${R.k}" id="cmMap" viewBox="0 0 ${MAP.w} ${MAP.h}" role="img" aria-label="Map">${MAP.bg ? `<rect class="cm-sea" width="${MAP.w}" height="${MAP.h}"/><path class="cm-bg" d="${MAP.bg}"/>` : ""}
-        ${list.map((c) => `<path class="cm-st" data-st="${esc(c.st)}" d="${M[c.st].d}"/>`).join("")}
-        ${list.map((c) => `<circle class="cm-dot" data-st="${esc(c.st)}" cx="${M[c.st].x}" cy="${M[c.st].y}" r="7"/>`).join("")}</svg></div>
-      <div class="row" style="justify-content:center;margin-top:10px"><button class="btn alt small" data-act="zoom" id="cmZoom">Zoom in</button></div></div>`, "block");
-    const svg = $("#cmMap"), msg = (t) => { const m = $("#cmMsg"); if (m) m.innerHTML = t; };
+      <div class="cm-wrap" id="cmWrap" style="--ar:${(MAP.w / MAP.h).toFixed(3)}"><svg class="cm-map cm-${R.k}" id="cmMap" viewBox="0 0 ${MAP.w} ${MAP.h}" role="img" aria-label="Map">${MAP.bg ? `<rect class="cm-sea" x="-2000" y="-2000" width="${MAP.w + 4000}" height="${MAP.h + 4000}"/><path class="cm-bg" d="${MAP.bg}"/>` : ""}
+        ${R.list.filter((c) => M[c.st]).map((c) => `<path class="cm-st${list.includes(c) ? "" : " off"}" data-st="${esc(c.st)}" d="${M[c.st].d}"/>`).join("")}
+        <g id="cmFx"></g>
+        ${list.map((c) => `<circle class="cm-dot" data-st="${esc(c.st)}" cx="${M[c.st].x}" cy="${M[c.st].y}" r="7"/>`).join("")}</svg>
+        <div class="cm-zoom"><button data-act="zin" aria-label="Zoom in">+</button><button data-act="zout" aria-label="Zoom out">−</button><button data-act="zreset" aria-label="Reset zoom">⟲</button></div>
+        <div class="cm-tip" id="cmTip">Pinch or Ctrl + scroll to zoom</div></div></div>`, "block");
+    const svg = $("#cmMap"), wrap = $("#cmWrap"), fx = $("#cmFx"), msg = (t) => { const m = $("#cmMsg"); if (m) m.innerHTML = t; };
     const dot = (st) => svg.querySelector(`.cm-dot[data-st="${st}"]`), shape = (st) => svg.querySelector(`.cm-st[data-st="${st}"]`);
     const fit = () => { const h = $("#pbHead"), sp = $("#pbSpace"); if (h && sp) sp.style.height = h.offsetHeight + "px"; };
     appEl.style.animation = "none"; setTimeout(fit, 50);
     if (window.ResizeObserver) new ResizeObserver(fit).observe($("#pbHead"));
-    const glow = () => { const q = queue[0]; if (q.tries < 3) return; dot(q.c.st).classList.add("hint"); msg(`It's in <b>${esc(q.c.st)}</b>, tap the blinking dot`); };
+    setTimeout(() => { const t = $("#cmTip"); if (t) t.classList.add("gone"); }, 3500);
+    // zoom and pan by moving the viewBox
+    const W = MAP.w, H = MAP.h, vb = { x: 0, y: 0, w: W, h: H };
+    const k = () => W / vb.w;
+    const apply = () => {
+      vb.w = Math.min(W, Math.max(W / 8, vb.w)); vb.h = vb.w * H / W;
+      vb.x = Math.min(W - vb.w, Math.max(0, vb.x)); vb.y = Math.min(H - vb.h, Math.max(0, vb.y));
+      svg.setAttribute("viewBox", `${vb.x} ${vb.y} ${vb.w} ${vb.h}`);
+      const r = 7 / Math.pow(k(), 0.55); svg.style.setProperty("--r", r); svg.querySelectorAll(".cm-dot").forEach((d) => d.setAttribute("r", r));
+      wrap.classList.toggle("zoomed", k() > 1.01);
+    };
+    const toMap = (cx, cy) => { const b = svg.getBoundingClientRect(); return { x: vb.x + (cx - b.left) / b.width * vb.w, y: vb.y + (cy - b.top) / b.height * vb.h }; };
+    const zoomAt = (f, cx, cy) => { const p = toMap(cx, cy), nw = Math.min(W, Math.max(W / 8, vb.w / f)), s = nw / vb.w; vb.x = p.x - (p.x - vb.x) * s; vb.y = p.y - (p.y - vb.y) * s; vb.w = nw; apply(); };
+    const zoomMid = (f) => { const b = svg.getBoundingClientRect(); zoomAt(f, b.left + b.width / 2, b.top + b.height / 2); };
+    svg.addEventListener("wheel", (e) => {
+      if (e.ctrlKey || e.metaKey) { e.preventDefault(); zoomAt(Math.exp(-Math.max(-50, Math.min(50, e.deltaY)) * 0.01), e.clientX, e.clientY); return; }
+      if (k() > 1.01) { e.preventDefault(); const b = svg.getBoundingClientRect(); vb.x += e.deltaX / b.width * vb.w; vb.y += e.deltaY / b.height * vb.h; apply(); }
+    }, { passive: false });
+    // Safari trackpad pinch
+    let gs0 = 1; svg.addEventListener("gesturestart", (e) => { e.preventDefault(); gs0 = 1; });
+    svg.addEventListener("gesturechange", (e) => { e.preventDefault(); zoomAt(e.scale / gs0, e.clientX, e.clientY); gs0 = e.scale; });
+    // drag to move, two fingers to pinch; a tap that didn't move counts as a tap
+    const pts = new Map(); let moved = false, pinch0 = 0;
+    svg.addEventListener("pointerdown", (e) => { pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); moved = false; if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch0 = Math.hypot(a.x - b.x, a.y - b.y); } });
+    svg.addEventListener("pointermove", (e) => {
+      const p = pts.get(e.pointerId);
+      if (!p) return hover(e);
+      if (pts.size === 2) { const o = [...pts.entries()].find(([id]) => id !== e.pointerId)[1], d = Math.hypot(e.clientX - o.x, e.clientY - o.y); if (pinch0) zoomAt(d / pinch0, (e.clientX + o.x) / 2, (e.clientY + o.y) / 2); pinch0 = d; moved = true; }
+      else if (k() > 1.01 && (moved || Math.hypot(e.clientX - p.x, e.clientY - p.y) > 6)) { if (!moved) svg.setPointerCapture(e.pointerId); moved = true; const b = svg.getBoundingClientRect(); vb.x -= (e.clientX - p.x) / b.width * vb.w; vb.y -= (e.clientY - p.y) / b.height * vb.h; apply(); }
+      pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    });
+    const up = (e) => { pts.delete(e.pointerId); if (pts.size < 2) pinch0 = 0; };
+    svg.addEventListener("pointerup", up); svg.addEventListener("pointercancel", up);
+    svg.addEventListener("touchmove", (e) => { if (e.touches.length > 1 || k() > 1.01) e.preventDefault(); }, { passive: false });
+    // the dot nearest the pointer, if it's close enough
+    const near = (cx, cy) => { const p = toMap(cx, cy); let best = null, bd = 1e9; list.forEach((c) => { const m = M[c.st], d = (m.x - p.x) ** 2 + (m.y - p.y) ** 2; if (d < bd) { bd = d; best = c; } }); const lim = 40 / k(); return bd <= lim * lim ? best : null; };
+    let hov = null;
+    const hover = (e) => {
+      if (e.pointerType && e.pointerType !== "mouse") return;
+      const c = near(e.clientX, e.clientY), d = c && dot(c.st);
+      if (d === hov) return;
+      if (hov) { hov.classList.remove("hov"); shape(hov.dataset.st).classList.remove("hov"); }
+      hov = d; if (d) { d.classList.add("hov"); shape(c.st).classList.add("hov"); d.parentNode.appendChild(d); }
+      svg.style.cursor = d ? "pointer" : k() > 1.01 ? "grab" : "default";
+    };
+    svg.addEventListener("pointerleave", () => { if (hov) { hov.classList.remove("hov"); shape(hov.dataset.st).classList.remove("hov"); hov = null; } });
+    const ring = (c, cls) => { const m = M[c.st], r = 7 / Math.pow(k(), 0.55); fx.insertAdjacentHTML("beforeend", `<circle class="cm-ring ${cls}" cx="${m.x}" cy="${m.y}" r="${r}" style="--r2:${r * 5}px"/>`); const el = fx.lastChild; setTimeout(() => el.remove(), 900); };
+    const plus = (c, text) => { const m = M[c.st], s = 1 / Math.pow(k(), 0.8); fx.insertAdjacentHTML("beforeend", `<text class="cm-plus" x="${m.x}" y="${m.y - 14 * s}" style="font-size:${22 * s}px">${text}</text>`); const el = fx.lastChild; setTimeout(() => el.remove(), 1000); };
+    const glow = () => { const q = queue[0]; if (q.tries < 3) return; const d = dot(q.c.st); d.classList.add("hint"); d.parentNode.appendChild(d); msg(`It's in <b>${esc(q.c.st)}</b>, tap the blinking dot`); };
+    const showRun = () => { const el = $("#cmRun"); el.textContent = run >= 2 ? `${run} in a row` : ""; el.classList.toggle("hot", run >= 5); el.classList.remove("bump"); void el.offsetWidth; if (run >= 2) el.classList.add("bump"); };
     const ask = () => {
       svg.querySelectorAll(".hint").forEach((d) => d.classList.remove("hint"));
-      const c = queue[0].c; $("#cmWho").innerHTML = `${esc(c.cap)}${hard ? "" : `<span class="small" style="display:block;font-weight:600">${esc(c.st)}</span>`}`;
+      const c = queue[0].c, who = $("#cmWho"); who.innerHTML = `${esc(c.cap)}${hard ? "" : `<span class="small" style="display:block;font-weight:600">${esc(c.st)}</span>`}`;
+      who.classList.remove("cm-in"); void who.offsetWidth; who.classList.add("cm-in");
       $("#cmCount").textContent = `${n}/${total} · ${clean} right`; $("#cmBar").style.width = Math.round((n / total) * 100) + "%"; $("#cmSkip").hidden = queue.length < 2;
       fit(); glow();
     };
-    const tap = (e) => {
-      if (over) return;
-      const pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY; const p = pt.matrixTransform(svg.getScreenCTM().inverse());
-      let best = null, bd = 1e9; list.forEach((c) => { const m = M[c.st], d = (m.x - p.x) ** 2 + (m.y - p.y) ** 2; if (d < bd) { bd = d; best = c; } });
-      if (!best || bd > 45 * 45) return;
+    svg.addEventListener("click", (e) => {
+      if (over || moved) return;
+      const best = near(e.clientX, e.clientY); if (!best) return;
       const q = queue[0];
       if (best !== q.c) {
-        q.tries++; const d = dot(best.st); d.classList.remove("no"); void d.getBBox(); d.classList.add("no"); setTimeout(() => d.classList.remove("no"), 600);
+        q.tries++; run = 0; showRun(); beep(false);
+        const d = dot(best.st); d.classList.remove("no"); void d.getBBox(); d.classList.add("no"); setTimeout(() => d.classList.remove("no"), 600); ring(best, "bad");
+        const h = $("#pbHead"); h.classList.remove("cm-shake"); void h.offsetWidth; h.classList.add("cm-shake");
         if (q.tries >= 3) glow(); else msg(`That's ${esc(best.cap)}, ${esc(best.st)}. ${3 - q.tries} ${3 - q.tries === 1 ? "try" : "tries"} left`);
         return;
       }
-      queue.shift(); n++; const ok = !q.tries; if (ok) clean++; else missed.push(q.c);
-      dot(q.c.st).classList.remove("hint"); dot(q.c.st).classList.add(ok ? "ok" : "help"); shape(q.c.st).classList.add(ok ? "ok" : "help");
-      if (queue.length) { msg(`Right! ${esc(q.c.cap)}, ${esc(q.c.st)}`); return ask(); }
-      over = true; setTimeout(() => { if (svg.isConnected) end(); }, 900);
-    };
-    svg.addEventListener("click", tap);
+      queue.shift(); n++; const ok = !q.tries; if (ok) { clean++; run++; bestRun = Math.max(bestRun, run); } else missed.push(q.c);
+      const d = dot(q.c.st); d.classList.remove("hint", "hov"); d.classList.add(ok ? "ok" : "help", "pop"); shape(q.c.st).classList.add(ok ? "ok" : "help");
+      ring(q.c, ok ? "good" : "meh"); if (ok) { plus(q.c, run >= 3 ? `+1 ×${run}` : "+1"); chime(run); } else beep(true);
+      showRun();
+      if (ok && run > 0 && run % 10 === 0) { confetti(50); msg(`<b>${run} in a row!</b> On fire`); }
+      else msg(ok ? `${["Right!", "Nice!", "Yes!", "Got it!", "Boom!"][Math.floor(Math.random() * 5)]} ${esc(q.c.cap)}, ${esc(q.c.st)}` : `${esc(q.c.cap)}, ${esc(q.c.st)}`);
+      if (queue.length) return ask();
+      $("#cmBar").style.width = "100%"; over = true; setTimeout(() => { if (svg.isConnected) end(); }, 1000);
+    });
     const end = () => {
       const secs = Math.round((Date.now() - t0) / 1000), pct = Math.round((clean / total) * 100), bk = (sel.all ? "map" : "map:" + sel.key) + (hard ? ":hard" : ""), prev = cs.bests[bk];
       const better = !prev || pct > prev.pct || (pct === prev.pct && secs < prev.secs);
@@ -2324,14 +2396,15 @@
       geoRound();
       setAct({ again: () => capMap(R), home: () => home() });
       show(`<div class="fin center">${finArt(pct >= 90 ? "star" : pct >= 60 ? "good" : "try")}<div class="score pop">${pct}%</div>
-        <p class="muted">${clean} of ${total} on the first try · ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}${better && prev ? " · new best!" : prev ? ` · best ${prev.pct}%` : ""}</p></div>
+        <p class="muted">${clean} of ${total} on the first try · ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}${bestRun >= 3 ? ` · longest streak ${bestRun}` : ""}${better && prev ? " · new best!" : prev ? ` · best ${prev.pct}%` : ""}</p></div>
         ${missed.length ? `<div class="card"><h3>To remember</h3><ul class="list">${missed.map((c) => `<li class="row spread"><span>${esc(c.st)}</span><b>${esc(c.cap)}</b></li>`).join("")}</ul></div>` : ""}
         <div class="stack" style="margin-top:16px"><button class="btn" data-act="again">Play the map again</button><button class="btn ghost" data-act="home">Back home</button></div>`, "summary");
+      if (pct >= 90 || (better && prev)) confetti(pct === 100 ? 120 : 70);
     };
-    setAct({ skip: () => { if (over || queue.length < 2) return; queue.push(queue.shift()); msg("&nbsp;"); ask(); },
-      zoom: () => { zoom = !zoom; $("#cmWrap").classList.toggle("big", zoom); $("#cmZoom").textContent = zoom ? "Zoom out" : "Zoom in"; },
+    setAct({ skip: () => { if (over || queue.length < 2) return; queue.push(queue.shift()); run = 0; showRun(); msg("&nbsp;"); ask(); },
+      zin: () => zoomMid(1.6), zout: () => zoomMid(1 / 1.6), zreset: () => { vb.x = 0; vb.y = 0; vb.w = W; apply(); },
       quit: () => { if (n === 0 || confirm("Leave the map? Your progress on it won't be saved.")) { over = true; home(); } } });
-    ask();
+    apply(); ask();
   }
 
   /* ---------- WORD BOARDS (A1 to C2): 24 English words on a board. A Spanish word comes up, you tap the English one and it turns into its picture ---------- */
@@ -2630,7 +2703,7 @@
         <textarea id="bk" placeholder="Paste a backup here to restore"></textarea>
         <div class="row" style="margin-top:8px"><button class="btn alt small" data-act="copy">Copy backup</button><button class="btn alt small" data-act="load">Load</button></div></div>
       <button class="btn ghost" data-act="reset">Erase everything</button>
-      <p class="small muted center">Version 57</p>`, "settings");
+      <p class="small muted center">Version 58</p>`, "settings");
     $("#sname").addEventListener("change", ACT.name);
     if ($("#ses")) $("#ses").addEventListener("change", (e) => ACT.es(e.target));
     $("#ssd").addEventListener("change", (e) => ACT.sound(e.target));
