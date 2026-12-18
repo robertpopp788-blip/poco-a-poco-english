@@ -673,7 +673,7 @@
   function home(first) {
     stopRec();
     if (!SIDE) return pickSide();
-    if (isGeo()) return geoHome();
+    if (isGeo()) return S.settings.islandGeo && !W3FAIL ? island() : geoHome();
     if (S.noLevel) return onboarding();
     if (S.settings.island && !first && !W3FAIL) return island();
     const t = today(), done = S.days[t] || {};
@@ -736,29 +736,58 @@
     return SKILLS.map((k) => { const nDue = dueItems(k).length; return { k, done: !!done[k], status: k === "reading" ? "One short story · Un cuento corto" : nDue ? `${nDue} to review · por repasar` : `${S.skills[k].load} new · nuevas` }; })
       .concat([(() => { const B = wbNow(); return { k: "boards", done: false, title: B ? B.name : "", sub: B ? B.about : "", pics: B && B.fan ? B.fan.map((x) => `art/${B.key}/${x}.jpg`) : [], status: B ? `${B.list.length} words · palabras` : "" }; })()]);
   }
+  const islandKey = () => (isGeo() ? "islandGeo" : "island");
+  function geoIslandInfo() {
+    const fg = flagGroup(FS().group), lk = lookNow();
+    return [{ k: "pres", status: `${PRES.length} presidents` }, { k: "capus", status: "50 states" }, { k: "capeu", status: `${EUCAPS.length} countries` },
+      { k: "flags", status: `${fg.name}, ${fg.list.length} flags` }, { k: "looks", status: lk ? `${lk.name}, ${lk.list.length} flags` : "" }];
+  }
+  let W3ARRIVE = false; // true right after sailing over on the Ecocat
   function island() {
     stopRec();
-    if (!S.settings.island) { S.settings.island = true; save(); }
+    if (!S.settings[islandKey()]) { S.settings[islandKey()] = true; save(); }
     setAct({});
     show(`<div class="isl" id="isl"></div>`, "island");
-    const el = $("#isl"), fail = (e) => { console.error("island", e && (e.stack || e.message || e)); W3FAIL = true; S.settings.island = false; save(); toast("The 3D island didn't load here · La isla 3D no cargó"); home(); };
+    const arrive = W3ARRIVE; W3ARRIVE = false;
+    const el = $("#isl"), fail = (e) => { console.error("island", e && (e.stack || e.message || e)); W3FAIL = true; S.settings[islandKey()] = false; save(); toast(bi("The 3D island didn't load here", "La isla 3D no cargó")); home(); };
     import("./world/world3d.js").then((m) => {
       if (!m.supported()) return fail();
       m.start(el, {
+        world: isGeo() ? "geo" : "en", arrive,
         name: S.settings.name || "",
-        info: islandInfo,
-        open: (k) => k === "boards" ? wbPlay(wbNow()) : startBlock(k, [], (S.days[today()] || {})[k] ? "extra" : "normal"),
-        exit: () => { S.settings.island = false; save(); home(); },
+        info: isGeo() ? geoIslandInfo : islandInfo,
+        open: (k) => isGeo() ? geoGame(k) : k === "boards" ? wbPlay(wbNow()) : startBlock(k, [], (S.days[today()] || {})[k] ? "extra" : "normal"),
+        exit: () => { S.settings[islandKey()] = false; save(); home(); },
+        sail: () => { setSide(isGeo() ? "en" : "geo"); S.settings[islandKey()] = true; save(); W3ARRIVE = true; home(); }, // the Ecocat goes to the other side
         fail
       });
     }).catch(fail);
+  }
+  // One Geography game's card on its own page, opened from its building on Geography Island
+  function geoGame(k) {
+    stopRec();
+    const card = { pres: presCard, capus: () => capCard(CAPREG.us), capeu: () => capCard(CAPREG.eu), flags: flagCard, looks: lookCard }[k];
+    setAct(Object.assign(geoActs(), { isl: () => home() }));
+    show(`<div class="topbar"><button class="btn ghost small" data-act="isl">‹ Back to the island</button></div>${card ? card() : ""}`, "home");
   }
   const switchLine = () => `<button class="btn ghost small swap" data-act="swap">Switch to ${esc(SIDES[isGeo() ? "en" : "geo"])}</button>`;
   BASE.swap = () => { setSide(isGeo() ? "en" : "geo"); home(); };
   /* ---------- geography & history home: presidents and flags ---------- */
   function geoHome() {
     const days = geoDays(), n = streak(days);
-    setAct({
+    setAct(geoActs());
+    show(`
+      <div class="homehead"><div class="papel"></div><div class="hi"><div><h1>Hi${S.settings.name ? ", " + esc(S.settings.name) : ""}!</h1>
+        <p>${days[today()] ? "You've played today. Beat a best score?" : "Pick a board to play."}</p></div>
+        <div class="streak" title="Days in a row">${icon("fire")} ${n}</div></div>${parrot(118, days[today()] ? "happy" : "")}</div>
+      ${W3FAIL ? "" : `<button class="isl-enter geo" data-act="island"><img src="art/parrot.png" alt=""><span><b>Walk Geography Island</b><small>Every game has its own building</small></span><i>3D</i></button>`}
+      ${presCard()}${capCards()}${flagCard()}${lookCard()}
+      ${!window.__cloudOn && window.POCO_CLOUD && window.POCO_CLOUD.on ? `<div class="card small center" style="margin-top:16px">${art("cloud", "mid")}<br>Save your progress so it follows you to any phone. <button class="link" data-act="acct">Sign in or create an account</button></div>` : ""}
+      ${switchLine()}`, "home");
+  }
+  function geoActs() {
+    return {
+      island: () => island(),
       pres: () => presStart(),
       pball: () => presBoard(1, PRES.length, !!PS().hard),
       pbr: (b) => presBoard(+b.dataset.a, +b.dataset.b, !!PS().hard),
@@ -775,14 +804,7 @@
       ptall: () => presTypeAll(!!PS().hard),
       ptrand: () => presTypeAll(!!PS().hard, true),
       pbmode: (b) => { PS().hard = b.dataset.h === "1"; save(); const c = $("#presCard"); if (c) c.outerHTML = presCard(); }
-    });
-    show(`
-      <div class="homehead"><div class="papel"></div><div class="hi"><div><h1>Hi${S.settings.name ? ", " + esc(S.settings.name) : ""}!</h1>
-        <p>${days[today()] ? "You've played today. Beat a best score?" : "Pick a board to play."}</p></div>
-        <div class="streak" title="Days in a row">${icon("fire")} ${n}</div></div>${parrot(118, days[today()] ? "happy" : "")}</div>
-      ${presCard()}${capCards()}${flagCard()}${lookCard()}
-      ${!window.__cloudOn && window.POCO_CLOUD && window.POCO_CLOUD.on ? `<div class="card small center" style="margin-top:16px">${art("cloud", "mid")}<br>Save your progress so it follows you to any phone. <button class="link" data-act="acct">Sign in or create an account</button></div>` : ""}
-      ${switchLine()}`, "home");
+    };
   }
   // Results of the daily protest review, shown once.
   let REVIEWS = [];
@@ -2730,7 +2752,7 @@
         <textarea id="bk" placeholder="Paste a backup here to restore"></textarea>
         <div class="row" style="margin-top:8px"><button class="btn alt small" data-act="copy">Copy backup</button><button class="btn alt small" data-act="load">Load</button></div></div>
       <button class="btn ghost" data-act="reset">Erase everything</button>
-      <p class="small muted center">Version 62</p>`, "settings");
+      <p class="small muted center">Version 63</p>`, "settings");
     $("#sname").addEventListener("change", ACT.name);
     if ($("#ses")) $("#ses").addEventListener("change", (e) => ACT.es(e.target));
     $("#ssd").addEventListener("change", (e) => ACT.sound(e.target));

@@ -393,3 +393,8 @@ body.cozy .tic { background: rgba(255, 255, 255, .55); border-radius: 18px; padd
 .isl-help { position: absolute; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 18px); transform: translateX(-50%); margin: 0; width: max-content; max-width: 90vw; text-align: center; background: rgba(255,255,255,.85); border-radius: 14px; padding: 6px 12px; font-size: .82rem; color: #5a3a40; pointer-events: none; transition: opacity .4s; }
 .isl-help.gone, .isl-sign:not([hidden]) ~ .isl-help { opacity: 0; }
 .isl-ui { z-index: 3; } .isl-sign { z-index: 2; } #islLabels { z-index: 1; }
+.isl-fade { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; z-index: 4; }
+.isl-sign[data-c="boat"] { --c: #cfe3ff; } .isl-lab.boat { background: #1f4fa8; color: #fff; }
+.isl-sign[data-c="pres"] { --c: #dbe4ff; } .isl-sign[data-c="capus"] { --c: #fff0c2; } .isl-sign[data-c="capeu"] { --c: #ece2ff; } .isl-sign[data-c="flags"] { --c: #c8f1ea; } .isl-sign[data-c="looks"] { --c: #ffe0ef; }
+.isl-geo .isl-sign .btn.cta { background: #5b21b6; } .isl-geo .isl-prog b { color: #5b21b6; }
+.isl-enter.geo { background: linear-gradient(135deg, #e6dcff, #fff0c2); }
