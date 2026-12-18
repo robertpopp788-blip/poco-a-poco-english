@@ -95,11 +95,11 @@
   }
   // True when nothing has been practiced yet on either side.
   const isBlank = (x) => !Object.keys(x.items || {}).length && !Object.keys(x.days || {}).length && !Object.keys(x.sorted || {}).length && !Object.keys(x.para || {}).length
-    && !Object.keys((x.pres || {}).items || {}).length && !Object.keys((x.pres || {}).best || {}).length && !(x.flags || {}).best && !Object.keys((x.flags || {}).bests || {}).length && !["a1", "a2", "b1", "b2", "c1", "c2"].some((k) => Object.keys((x[k] || {}).bests || {}).length);
+    && !Object.keys((x.pres || {}).items || {}).length && !Object.keys((x.pres || {}).best || {}).length && !(x.flags || {}).best && !Object.keys((x.flags || {}).bests || {}).length && !Object.keys((x.caps || {}).bests || {}).length && !["a1", "a2", "b1", "b2", "c1", "c2"].some((k) => Object.keys((x[k] || {}).bests || {}).length);
   // Days with a finished presidents or flags round. Older rounds are recovered from the dates saved with them.
   function geoDays() {
     const d = Object.assign({}, (S.geo || {}).days), add = (k) => { if (k) d[k] = d[k] || 1; }, ps = S.pres || {}, fs = S.flags || {};
-    Object.values(ps.items || {}).forEach((x) => add(x.last)); Object.values(ps.best || {}).concat(Object.values(fs.bests || {})).forEach((x) => add(x.at));
+    Object.values(ps.items || {}).forEach((x) => add(x.last)); Object.values(ps.best || {}).concat(Object.values(fs.bests || {}), Object.values((S.caps || {}).bests || {})).forEach((x) => add(x.at));
     return d;
   }
   function geoRound() { const g = S.geo = S.geo || {}; g.days = g.days || {}; g.days[today()] = (g.days[today()] || 0) + 1; save(); }
@@ -740,6 +740,9 @@
       fmode: (b) => { FS().hard = b.dataset.h === "1"; save(); flagRedraw(); lookRedraw(); },
       flook: (b) => { FS().look = b.dataset.k; save(); lookRedraw(); },
       lplay: (b) => { const k = lookNow().key, m = b.dataset.m; if (m === "one") flagStart(k); else if (m === "see") lookSee(lookNow()); else flagBoard(k, m === "type"); },
+      cplay: (b) => capPlay(+b.dataset.a, +b.dataset.b),
+      cmode: (b) => { CS().hard = b.dataset.h === "1"; save(); capRedraw(); },
+      csee: () => capSee(),
       ptall: () => presTypeAll(!!PS().hard),
       ptrand: () => presTypeAll(!!PS().hard, true),
       pbmode: (b) => { PS().hard = b.dataset.h === "1"; save(); const c = $("#presCard"); if (c) c.outerHTML = presCard(); }
@@ -748,7 +751,7 @@
       <div class="homehead"><div class="papel"></div><div class="hi"><div><h1>Hi${S.settings.name ? ", " + esc(S.settings.name) : ""}!</h1>
         <p>${days[today()] ? "You've played today. Beat a best score?" : "Pick a board to play."}</p></div>
         <div class="streak" title="Days in a row">${icon("fire")} ${n}</div></div>${parrot(118, days[today()] ? "happy" : "")}</div>
-      ${presCard()}${flagCard()}${lookCard()}
+      ${presCard()}${capCard()}${flagCard()}${lookCard()}
       ${!window.__cloudOn && window.POCO_CLOUD && window.POCO_CLOUD.on ? `<div class="card small center" style="margin-top:16px">${art("cloud", "mid")}<br>Save your progress so it follows you to any phone. <button class="link" data-act="acct">Sign in or create an account</button></div>` : ""}
       ${switchLine()}`, "home");
   }
@@ -2182,6 +2185,77 @@
       <button class="btn" style="margin-top:16px" data-act="go">Play the board</button></div>`, "look");
   }
 
+  /* ---------- US CAPITALS: a state comes up, type its capital. One at a time; 3 tries with hints, then the answer shows and the state comes back later ---------- */
+  const CAPS = "Alabama:Montgomery;Alaska:Juneau;Arizona:Phoenix;Arkansas:Little Rock;California:Sacramento;Colorado:Denver;Connecticut:Hartford;Delaware:Dover;Florida:Tallahassee;Georgia:Atlanta;Hawaii:Honolulu;Idaho:Boise;Illinois:Springfield;Indiana:Indianapolis;Iowa:Des Moines;Kansas:Topeka;Kentucky:Frankfort;Louisiana:Baton Rouge;Maine:Augusta;Maryland:Annapolis;Massachusetts:Boston;Michigan:Lansing;Minnesota:Saint Paul|St Paul|St. Paul;Mississippi:Jackson;Missouri:Jefferson City;Montana:Helena;Nebraska:Lincoln;Nevada:Carson City;New Hampshire:Concord;New Jersey:Trenton;New Mexico:Santa Fe;New York:Albany;North Carolina:Raleigh;North Dakota:Bismarck;Ohio:Columbus;Oklahoma:Oklahoma City;Oregon:Salem;Pennsylvania:Harrisburg;Rhode Island:Providence;South Carolina:Columbia;South Dakota:Pierre;Tennessee:Nashville;Texas:Austin;Utah:Salt Lake City;Vermont:Montpelier;Virginia:Richmond;Washington:Olympia;West Virginia:Charleston;Wisconsin:Madison;Wyoming:Cheyenne"
+    .split(";").map((r) => { const [st, c] = r.split(":"), alts = c.split("|"); return { st, cap: alts[0], alts }; });
+  const CAP_RANGES = [[1, 10], [11, 20], [21, 30], [31, 40], [41, 50]];
+  const CS = () => { const x = S.caps = S.caps || {}; x.bests = x.bests || {}; return x; };
+  const capRedraw = () => { const c = $("#capCard"); if (c) c.outerHTML = capCard(); };
+  function capCard() {
+    const cs = CS(), hard = !!cs.hard, sfx = hard ? ":hard" : "", bt = (k) => { const x = cs.bests[k + sfx]; return x ? `<small>best ${x.pct}%</small>` : ""; }, all = cs.bests["1-50" + sfx];
+    return `<div class="card game gc" id="capCard"><div class="gtop"><div><h2>US Capitals</h2><p>${all ? `Best ${all.pct}% of 50` : "50 states, type the capital"}</p></div></div>
+      <div class="seg" role="group" aria-label="Difficulty"><button class="${hard ? "" : "on"}" data-act="cmode" data-h="0" aria-pressed="${!hard}"><b>Easy</b><small>hints after a miss</small></button><button class="${hard ? "on" : ""}" data-act="cmode" data-h="1" aria-pressed="${hard}"><b>Hard</b><small>no hints</small></button></div>
+      <button class="btn cta" data-act="cplay" data-a="1" data-b="50"><span>All 50 states, one at a time</span>${bt("1-50")}</button>
+      <div class="pb-ranges">${CAP_RANGES.map(([a, b]) => { const x = cs.bests[a + "-" + b + sfx]; return `<button class="btn alt small" data-act="cplay" data-a="${a}" data-b="${b}">${CAPS[a - 1].st}–${CAPS[b - 1].st}${x ? ` · ${x.pct}%` : ""}</button>`; }).join("")}</div>
+      <button class="btn ghost small" data-act="csee">See them all</button></div>`;
+  }
+  function capSee() {
+    setAct({ quit: () => home() });
+    show(`<div style="--c:var(--reading)"><div class="topbar"><button class="x" data-act="quit" aria-label="Close">✕</button><div class="grow"><b>US state capitals</b></div></div>
+      <div class="card"><ul class="list">${CAPS.map((c) => `<li class="row spread"><span>${esc(c.st)}</span><b>${esc(c.cap)}</b></li>`).join("")}</ul></div></div>`, "caps");
+  }
+  function capPlay(a, b, only) {
+    stopRec();
+    const cs = CS(), hard = !!cs.hard, list = only || CAPS.slice(a - 1, b), queue = shuffle(list.slice()).map((c) => ({ c, tries: 0 })), total = queue.length, missed = [], t0 = Date.now();
+    let clean = 0, n = 0, pause = false, over = false;
+    show(`<div style="--c:var(--reading)"><div class="topbar"><button class="x" data-act="quit" aria-label="Close">✕</button>
+      <div class="bar"><i id="caBar" style="width:0%"></i></div><span class="chip">${hard ? "Hard · " : ""}${only ? "Practice" : a === 1 && b === 50 ? "All 50" : `${esc(CAPS[a - 1].st)}–${esc(CAPS[b - 1].st)}`}</span></div>
+      <div class="row spread small"><span class="ex-label" style="margin:0">What's the capital of</span><span class="muted" id="caCount"></span></div>
+      <div class="prompt" id="caSt" style="margin-bottom:6px"></div>
+      <div class="wo-ans" id="caAns"></div>
+      <div class="row" style="margin-top:6px"><input class="input" id="caIn" enterkeyhint="go" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false" placeholder="Type the capital…" style="margin:0;flex:1;min-width:0"><button class="btn small" data-act="enter" style="margin:0">Enter</button></div>
+      <div class="small" id="caMsg" style="min-height:1.5em;margin-top:8px">Type it and press Enter.</div>
+      <div class="row" style="justify-content:center;gap:10px;margin-top:10px"><button class="btn alt small" data-act="reveal">Show me</button><button class="btn alt small" id="caSkip" data-act="skip">Skip ➜</button></div></div>`, "block");
+    const inp = $("#caIn"), msg = (t) => { const m = $("#caMsg"); if (m) m.innerHTML = t; };
+    const ask = () => {
+      pause = false; inp.value = "";
+      $("#caSt").textContent = queue[0].c.st + "?"; $("#caAns").innerHTML = "";
+      $("#caCount").textContent = `${n}/${total} · ${clean} right`; $("#caBar").style.width = Math.round((n / total) * 100) + "%"; $("#caSkip").hidden = queue.length < 2;
+    };
+    const next = (ok) => {
+      const q = queue.shift(), c = q.c; pause = true;
+      if (ok) { n++; if (!q.bad) clean++; } else { if (!q.bad) missed.push(c); queue.splice(Math.min(3, queue.length), 0, { c, tries: 0, bad: true }); }
+      $("#caAns").innerHTML = `<b class="${ok ? "ok" : "no"}">${esc(c.cap)}</b>`;
+      setTimeout(() => { if (!inp.isConnected || over) return; if (!queue.length) { over = true; return end(); } msg("&nbsp;"); ask(); inp.focus(); }, ok ? 1100 : 2400);
+    };
+    const check = () => {
+      if (pause || over) { inp.value = ""; return; }
+      const q = queue[0], r = checkTyped(inp.value, q.c.alts);
+      if (r === "empty") return;
+      if (r === "ok" || r === "close") { msg(r === "ok" ? "Right!" : `Close enough! It's spelled <b>${esc(q.c.cap)}</b>.`); return next(true); }
+      q.tries++; if (!q.bad) { q.bad = true; missed.push(q.c); }
+      inp.classList.remove("shake"); void inp.offsetWidth; inp.classList.add("shake");
+      if (q.tries >= 3) { msg("It'll come back in a moment."); return next(false); }
+      msg(`Not quite. ${3 - q.tries} ${3 - q.tries === 1 ? "try" : "tries"} left${hard ? "" : `. Starts with “${esc(q.c.cap.slice(0, q.tries))}”`}`); inp.select();
+    };
+    const end = () => {
+      const secs = Math.round((Date.now() - t0) / 1000), pct = Math.round((clean / total) * 100), bk = a + "-" + b + (hard ? ":hard" : ""), prev = cs.bests[bk];
+      const better = !only && (!prev || pct > prev.pct || (pct === prev.pct && secs < prev.secs));
+      if (better) cs.bests[bk] = { pct, secs, at: today() };
+      geoRound();
+      setAct({ again: () => capPlay(a, b), missed: () => capPlay(a, b, missed), home: () => home() });
+      show(`<div class="fin center">${finArt(pct >= 90 ? "star" : pct >= 60 ? "good" : "try")}<div class="score pop">${pct}%</div>
+        <p class="muted">${clean} of ${total} on the first try · ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}${better && prev ? " · new best!" : !only && prev ? ` · best ${prev.pct}%` : ""}</p></div>
+        ${missed.length ? `<div class="card"><h3>To remember</h3><ul class="list">${missed.map((c) => `<li class="row spread"><span>${esc(c.st)}</span><b>${esc(c.cap)}</b></li>`).join("")}</ul></div>` : ""}
+        <div class="stack" style="margin-top:16px">${missed.length ? `<button class="btn" data-act="missed">Practice the ${missed.length} I missed</button>` : ""}<button class="btn ${missed.length ? "alt" : ""}" data-act="again">All ${only ? b - a + 1 : total} again</button><button class="btn ghost" data-act="home">Back home</button></div>`, "summary");
+    };
+    inp.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); e.stopPropagation(); check(); } });
+    setAct({ enter: () => { check(); inp.focus(); }, reveal: () => { if (pause || over) return; msg("It'll come back in a moment."); next(false); },
+      skip: () => { if (pause || over || queue.length < 2) return; queue.push(queue.shift()); msg("&nbsp;"); ask(); inp.focus(); },
+      quit: () => { if (n === 0 || confirm("Leave? Your progress won't be saved.")) { over = true; home(); } } });
+    ask(); setTimeout(() => inp.focus(), 100);
+  }
+
   /* ---------- WORD BOARDS (A1 to C2): 24 English words on a board. A Spanish word comes up, you tap the English one and it turns into its picture ---------- */
   const wordBoard = (key, rows, about, fan) => ({ key, about, fan, name: key.toUpperCase() + " words", list: (rows || []).map((r) => ({ en: r[0], es: r[1], ex: r[2], pic: `art/${key}/${r[0]}.jpg` })) });
   const BOARDS = {}; // one per level, easiest first
@@ -2349,6 +2423,7 @@
     setAct({});
     show(`${band("Progress", "")}${streakRow(days)}
       <div class="card"><div class="hart">${art("calendar")}<b>Last 14 days</b></div><div class="dots" style="margin-top:8px">${dots}</div></div>
+      <div class="card"><h3>US Capitals, best scores</h3>${(() => { const c = modes((k) => CS().bests[k], [["1-50", "All 50"]].concat(CAP_RANGES.map(([a, b]) => [a + "-" + b, `${CAPS[a - 1].st}–${CAPS[b - 1].st}`]))); return c.length ? list(c) : none; })()}</div>
       <div class="card"><h3>US Presidents, best scores</h3>${pr.length ? list(pr) : none}${known ? `<p class="small muted" style="margin:10px 0 0">Typing practice: ${known} of ${PRES.length} started, ${strong} strong</p>` : ""}</div>
       ${FLAG_SETS.concat(Array.from(new Set(Object.keys(fs.bests).map((k) => k.split(":")[0]))).filter((k) => !FLAG_SETS.some((g) => g.key === k)).sort((a, b) => !!LOOKS[a] - !!LOOKS[b]).map(flagGroup)).map((g) => { const f = modes((k) => fs.bests[g.key + ":" + k], [["one", "One flag pops up"], ["tap", "Tap the right flag"], ["type", "Type each flag"]]); return `<div class="card"><h3>Flags: ${g.name}</h3>${f.length ? list(f) : none}</div>`; }).join("")}
       ${weak.length ? `<div class="card"><h3>Presidents to practice</h3><ul class="list">${weak.map((p) => `<li><img class="pres-thumb" src="${presPic(p)}" alt="">${p.n}: <b>${esc(p.name)}</b> <span class="muted small">(${st[p.id].wrong} miss${st[p.id].wrong === 1 ? "" : "es"})</span></li>`).join("")}</ul></div>` : ""}`, "stats");
@@ -2477,7 +2552,7 @@
         <textarea id="bk" placeholder="Paste a backup here to restore"></textarea>
         <div class="row" style="margin-top:8px"><button class="btn alt small" data-act="copy">Copy backup</button><button class="btn alt small" data-act="load">Load</button></div></div>
       <button class="btn ghost" data-act="reset">Erase everything</button>
-      <p class="small muted center">Version 52</p>`, "settings");
+      <p class="small muted center">Version 53</p>`, "settings");
     $("#sname").addEventListener("change", ACT.name);
     if ($("#ses")) $("#ses").addEventListener("change", (e) => ACT.es(e.target));
     $("#ssd").addEventListener("change", (e) => ACT.sound(e.target));
@@ -2589,5 +2664,5 @@
       reloaded = true; location.reload();
     });
   }
-  window.__poco = { side(v) { setSide(v); home(); }, BOARDS, presHeard, presTyped, PRES, flagHeard, flagTyped, FLAGS, FLAG_SETS, get S() { return S; }, get R() { return R; }, C }; // handy for debugging
+  window.__poco = { side(v) { setSide(v); home(); }, BOARDS, presHeard, presTyped, PRES, flagHeard, flagTyped, FLAGS, FLAG_SETS, CAPS, get S() { return S; }, get R() { return R; }, C }; // handy for debugging
 })();
