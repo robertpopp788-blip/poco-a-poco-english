@@ -15,6 +15,11 @@
     fire: '<path d="M12 3c1 4 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 2 1 2 1-2 0-5 2-8z" fill="currentColor"/>'
   };
   const icon = (k, size) => `<svg class="ic" width="${size || "1.15em"}" height="${size || "1.15em"}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.300" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[k]}</svg>`;
+  const carrot = `<svg class="eco-carrot" viewBox="0 0 36 36" aria-hidden="true">
+    <path fill="#58bc76" stroke="#36895a" stroke-width="1.5" d="M20 14C15 3 22 1 23 9C27-2 35 2 27 10C36 6 37 14 23 16Z"/>
+    <path fill="#ff983f" stroke="#d86136" stroke-width="1.8" d="M4 32C1 29 10 12 15 10C22 7 30 16 25 22C21 27 7 35 4 32Z"/>
+    <path fill="none" stroke="#e76b32" stroke-width="2" stroke-linecap="round" d="M11 15l4 3m6 7-3-3m-12 2 3 2"/>
+    <path stroke="#ffd08b" stroke-width="2.5" stroke-linecap="round" d="M16 13q2-1 4 1"/></svg>`;
   // mood: "happy" = smiling eye
   const parrot = (w, mood) => `<img class="parrot" width="${w}" src="art/${isGeo() ? "parrot" : "cozy/bunny"}${mood === "happy" ? "-happy" : ""}.png" alt="">`; // the English side has a bunny
   // Top of every results screen. face: "star", "good" or "try".
@@ -702,6 +707,7 @@
           <div class="morebtns">${SKILLS.map((k) => `<button class="btn alt small" data-act="extra" data-k="${k}">${META[k].icon} ${META[k].name}</button>`).join("")}</div></div>`;
     }
     setAct({
+      shop: () => window.POCO_SHOP.page(),
       wbplay: () => wbPlay(wbNow()),
       wblook: () => wbLook(wbNow()),
       wbone: () => wbOne(wbNow()),
@@ -719,6 +725,7 @@
         <p>${greet[0]}. ${remaining.length ? `${remaining.length} mini lesson${remaining.length === 1 ? "" : "s"} left today` : "You did it all today!"}</p></div>
         <div class="streak" title="Days in a row">${icon("fire")} ${st}</div></div>${parrot(118, remaining.length ? "" : "happy")}</div>
       ${W3FAIL ? "" : `<button class="isl-enter" data-act="island"><img src="art/cozy/bunny.png" alt=""><span><b>Walk the island</b><small>Pasea por la isla con tu conejita</small></span><i>3D</i></button>`}
+      <div class="eco-wallet">${carrot}<b>${ECO().carrots} ${bi("carrots", "zanahorias")}</b><button data-act="shop">${bi("Shop", "Tienda")}</button></div>
       ${first ? `<div class="tipbox"><b>Welcome!</b>Each day: 4 mini-sessions of about 2 minutes. They get a little bigger when you do well, and old material keeps coming back so it sticks.<br><span class="es">Cada día: 4 mini-sesiones de unos 2 minutos. Crecen poco a poco cuando te va bien, y lo viejo regresa para que no se olvide.</span></div>` : ""}
       ${cta}
       <div class="tiles">${tiles}</div>
@@ -742,8 +749,42 @@
     const e = S.eco = S.eco || {};
     e.carrots = e.carrots || 0; e.total = e.total || 0; e.inv = e.inv || {}; e.placed = e.placed || []; e.diary = e.diary || []; e.fish = e.fish || {};
     e.wear = e.wear || { player: {}, pet: {} }; e.coop = e.coop || { eggs: [], chickens: [] }; e.land = e.land || {};
-    if (!e.day || e.day.date !== today()) e.day = { date: today(), earned: 0, runs: {} };
+    if (!e.day || e.day.date !== today()) e.day = { date: today(), earned: 0, runs: { vocab: 0, grammar: 0, reading: 0, speaking: 0, boards: 0 } };
     return e;
+  }
+  // Count completions even at the cap. The caller saves progress and the reward together.
+  function lessonReward(skill, accuracy, mode) {
+    if (SIDE !== "en") return "";
+    const e = ECO(), { day, coop } = e;
+    // An older save may already have today's normal lesson, before carrots were added.
+    const normalDone = (S.days[day.date] || {})[skill];
+    const runs = day.runs[skill] || (normalDone ? 1 : 0);
+    let amount;
+    if (skill === "boards") {
+      amount = runs < 2 ? 5 + Math.round(5 * accuracy) : 0;
+    } else {
+      const extras = normalDone ? runs - 1 : runs;
+      const multiplier = mode === "normal" && !normalDone ? 2 : ([.5, .25][extras] || 0);
+      amount = Math.round((8 + Math.round(6 * accuracy)) * multiplier);
+    }
+    amount = Math.min(amount, Math.max(0, 150 - day.earned));
+    day.runs[skill] = runs + 1;
+    day.earned += amount;
+    e.carrots += amount;
+    e.total += amount;
+
+    const before = coop.chickens.length;
+    coop.eggs = coop.eggs.filter((egg) => {
+      if (egg.laid >= day.date || coop.chickens.length >= 6) return true;
+      const color = Math.random() < .1 ? "gold" : pick(["white", "brown"]);
+      coop.chickens.push({ color, born: day.date });
+      return false;
+    });
+    const hatched = coop.chickens.length > before;
+    if (hatched) e.inv.egg = coop.eggs.length;
+    return `<div class="eco-reward">${carrot}<div><b>${bi(`+${amount} carrots`, `+${amount} zanahorias`)}</b>
+      <div>${bi(`Total ${e.carrots}`, `En total ${e.carrots}`)}</div></div></div>
+      ${hatched ? `<p class="eco-hatch">${bi("Your egg hatched!", "¡Tu huevo nació!")}</p>` : ""}`;
   }
   const islandKey = () => (isGeo() ? "islandGeo" : "island");
   function geoIslandInfo() {
@@ -763,7 +804,7 @@
     import("./world/world3d.js").then((m) => {
       if (!m.supported()) return fail();
       m.start(el, {
-        world: isGeo() ? "geo" : "en", arrive,
+        world: isGeo() ? "geo" : "en", arrive, place: opts.place,
         eco: opts.visit ? opts.visit.eco : isGeo() ? null : ECO(), visit: opts.visit || null,
         save, toast, shop: () => window.POCO_SHOP ? POCO_SHOP.page() : null, friends: () => window.POCO_FRIENDS ? POCO_FRIENDS.page() : null,
         home: () => { W3ARRIVE = true; island(); },
@@ -1325,6 +1366,7 @@
   function finishBlock() {
     const r = R, skill = r.skill, m = META[skill];
     const acc = r.total ? r.correct / r.total : 1;
+    const reward = lessonReward(skill, acc, r.mode);
     let trend = null;
     if (r.mode === "normal") {
       S.days[today()] = S.days[today()] || {};
@@ -1363,7 +1405,7 @@
     const keepGoing = `<button class="btn alt" data-act="extra">Keep going: another round of ${m.name.toLowerCase()} · Otra ronda</button>`;
     show(`<div class="fin center">${finArt(face)}
       <div class="score pop">${r.correct}/${r.total}</div><p class="muted">${modeLbl}${msg}</p></div>
-      ${trendHtml}${missed}
+      ${reward}${trendHtml}${missed}
       ${allDone && r.mode === "normal" ? `<div class="card center pop" style="margin-top:14px">${art("pinata", "big")}<h2>Today's goal complete!</h2><p>${streak()} day${streak() === 1 ? "" : "s"} in a row. ¡Muy bien!</p></div>` : ""}
       <div class="stack" style="margin-top:16px">
         ${nextK ? `<button class="btn" data-act="next">Next: ${META[nextK].icon} ${META[nextK].name} →</button>`
@@ -2549,10 +2591,12 @@
       const secs = Math.round((Date.now() - t0) / 1000), pct = Math.round((clean / total) * 100), ws = WS(B), bk = wbKey(B, hard, o.mode), prev = ws.bests[bk];
       const better = !only && (!prev || pct > prev.pct || (pct === prev.pct && secs < prev.secs));
       if (better) ws.bests[bk] = { pct, secs, at: today() };
+      const reward = only ? "" : lessonReward("boards", clean / total);
       save();
       setAct({ again: o.again, missed: o.retry, home: () => home() });
       show(`<div class="fin center">${finArt(pct >= 90 ? "star" : pct >= 60 ? "good" : "try")}<div class="score pop">${pct}%</div>
         <p class="muted">${clean} of ${total} words on the first try · ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}${better && prev ? " · new best!" : !only && prev ? ` · best ${prev.pct}%` : ""}</p></div>
+        ${reward}
         ${missed.length ? `<div class="card"><h3>To remember · Para recordar</h3><ul class="list">${missed.map((w) => `<li class="hart">${w.pic ? `<img class="art" src="${w.pic}" alt="">` : ""}<span><b>${esc(w.en)}</b>, ${esc(w.es)}<br><span class="small muted">${wbFill(w, true)}</span></span></li>`).join("")}</ul></div>` : ""}
         <div class="stack" style="margin-top:16px">${missed.length ? `<button class="btn" data-act="missed">Practice the ${missed.length} I missed</button>` : ""}<button class="btn ${missed.length ? "alt" : ""}" data-act="again">All ${B.list.length} again</button><button class="btn ghost" data-act="home">Back home</button></div>`, "summary");
     }
@@ -2877,6 +2921,6 @@
       reloaded = true; location.reload();
     });
   }
-  window.POCO_APP = { get S() { return S; }, save, show, setAct, toast, home, island, esc, bi, ECO, today, isGeo, onSave: window.POCO_APP ? window.POCO_APP.onSave : [] };
+  window.POCO_APP = { get S() { return S; }, save, show, setAct, toast, home, island, esc, bi, carrot, ECO, today, isGeo, onSave: window.POCO_APP ? window.POCO_APP.onSave : [] };
   window.__poco = { side(v) { setSide(v); home(); }, BOARDS, presHeard, presTyped, PRES, flagHeard, flagTyped, FLAGS, FLAG_SETS, CAPS, EUCAPS, get S() { return S; }, get R() { return R; }, C }; // handy for debugging
 })();

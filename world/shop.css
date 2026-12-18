@@ -1,0 +1,108 @@
+/* English island rewards and shop */
+.eco-carrot { flex: none; width: 28px; height: 28px; vertical-align: middle; }
+.eco-wallet, .eco-reward, .eco-hatch {
+  display: flex; align-items: center; gap: 8px; margin: 0 0 16px; padding: 7px 9px 7px 14px;
+  background: var(--card); box-shadow: var(--puff); border-radius: 24px; line-height: 1.2;
+}
+.eco-wallet b { font-size: .96rem; }
+.eco-wallet button, .shop-action {
+  background: #e4007c; color: white; border: 0; border-radius: 22px; padding: 10px 12px;
+  box-shadow: 0 3px 0 #a72961; line-height: 1.2; font-size: .94rem; font-weight: 600;
+}
+.eco-wallet button { margin: 0 0 3px auto; flex: none; }
+.eco-reward, .eco-hatch { justify-content: center; text-align: center; padding: 12px; }
+.eco-reward { background: #ffecad; color: var(--dark); }
+.eco-reward b { font-size: 1.14rem; }
+.eco-reward .eco-carrot { width: 44px; height: 44px; }
+.eco-hatch { background: var(--good-bg); color: var(--good); }
+
+#app:has(> .shop) { max-width: 996px; }
+.shop { --berry: #e4007c; line-height: 1.26; overflow-wrap: anywhere; }
+.shop-back { background: none; border: 0; padding: 10px 0; font-size: 1rem; font-weight: 600; margin: -6px 0 4px; }
+.shop-sign {
+  display: flex; gap: 10px; align-items: center; padding: 22px 16px 0; position: relative;
+  background: var(--card); border-radius: 26px; box-shadow: var(--puff); overflow: hidden;
+}
+.shop-sign::before {
+  content: ""; position: absolute; inset: 0 0 auto; height: 19px;
+  background: repeating-linear-gradient(90deg, #ff9bbc 0 32px, #ffe3ed 32px 64px);
+  mask: radial-gradient(ellipse 16px 19px at top, black 97%, transparent) 0 0 / 32px 100%;
+}
+.shop-sign > img { width: 64px; height: 78px; object-fit: contain; align-self: end; transform: translateY(6px) rotate(-8deg); }
+.shop-sign h1 { margin: 10px 0; font-size: clamp(1.45rem, 5vw, 2rem); }
+.shop-balance, .shop-price { display: flex; align-items: center; gap: 4px; font-weight: 700; }
+.shop-balance { flex: none; margin-left: auto; border-radius: 30px; background: #ffe48a; color: var(--dark); padding: 6px 12px 6px 8px; font-size: 1.18rem; }
+.shop-nav, .shop-cats { display: flex; gap: 8px; flex-wrap: wrap; margin: 18px 0; }
+.shop-nav button, .shop-cats button {
+  border: 0; border-radius: 16px; padding: 8px 12px; font-size: .95rem; line-height: 1.18;
+  min-height: 40px; font-weight: 600; box-shadow: 0 3px 0 rgba(90,58,64,.13);
+}
+.shop-nav button { flex: 1 1 20%; color: var(--dark); background: #ffd2e4; }
+.shop-nav button:nth-child(2) { background: #bdebdd; }
+.shop-nav button:nth-child(3) { background: #ffe6a6; }
+.shop-nav button:nth-child(4) { background: #ddceff; }
+.shop-cats { gap: 8px 6px; padding-top: 14px; border-top: 2px dashed #9bbad180; }
+.shop-cats button { flex: 1 0 auto; text-wrap: balance; background: var(--card); border-radius: 24px; font-size: .9rem; }
+.shop-cats button:nth-last-child(-n+2) { flex-basis: 45%; }
+@media (min-width: 880px) {
+  .shop-cats { display: grid; grid-template-columns: 1.4fr repeat(4, 1fr) 1.35fr 1.35fr; }
+}
+.shop-cats [aria-pressed="true"] { color: #fff; background: var(--berry); }
+.shop button:enabled:active, .eco-wallet button:active { transform: translateY(2px); box-shadow: none; }
+
+.shop-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(195px, 100%), 1fr)); gap: 18px 14px; margin-bottom: 28px; }
+.shop-grid .card, .shop-missing { margin: 0; padding: 10px 10px 14px; text-align: center; }
+.shop-card { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.shop-card h3 { font-size: 1.04rem; line-height: 1.18; margin: 0 0 auto; }
+.shop-picture { width: 100%; background: #ffead5; border-radius: 18px; position: relative; }
+.shop-card:nth-child(4n+2) .shop-picture { background: #d5f4e9; }
+.shop-card:nth-child(4n+3) .shop-picture { background: #ece3ff; }
+.shop-card:nth-child(4n+4) .shop-picture { background: #ffe0ed; }
+.shop-picture b { position: absolute; top: 5px; right: 5px; background: var(--card); border-radius: 14px; padding: 3px 7px; font-size: .82rem; }
+.shop-thumb { display: block; width: 100%; height: 110px; object-fit: contain; }
+.shop-price { font-size: 1.12rem; }
+.shop-action { width: 100%; min-height: 44px; text-wrap: balance; }
+.shop-action:disabled { color: var(--ink); background: var(--line); font-size: .88rem; box-shadow: none; cursor: default; }
+.shop h2 { margin: 0 0 14px; }
+.shop h2 small { color: var(--muted); font-size: 1rem; }
+.shop-preview { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 12px; text-align: center; font-size: .88rem; }
+.shop-slot { margin: 0 auto 4px; max-width: 126px; border-radius: 18px; border: 2px dashed var(--line); background: var(--soft); height: 80px; }
+.shop-slot .shop-thumb { height: 100%; }
+.shop-choice, .shop-entry { display: flex; align-items: center; gap: 12px; text-align: left; }
+.shop-choice { width: 100%; border: 0; border-radius: 16px; padding: 6px 10px; margin-top: 6px; background: var(--soft); }
+.shop-choice b { margin-left: auto; color: var(--primary); font-size: .9rem; text-align: center; }
+.shop-choice[aria-pressed="true"] { background: var(--good-bg); }
+.shop-choice[aria-pressed="true"] b { color: var(--good); }
+.shop-choice .shop-thumb { width: 48px; height: 48px; }
+.shop-entry .shop-thumb { width: 80px; height: 80px; background: var(--soft); border-radius: 20px; }
+.shop time { color: var(--muted); font-size: .92rem; }
+.shop-fish { width: 80px; height: 60px; color: #64bedb; }
+.shop-fish.uncommon { color: #ff9170; }
+.shop-fish.rare { color: #ac8cf4; }
+.shop-fish.legendary { color: #ffbb32; }
+.shop-missing {
+  border-radius: 22px; border: 2px dashed #9bbad18c; min-height: 118px; display: grid;
+  place-items: center; color: var(--muted); font-weight: 700; font-size: 2rem; background: #9bbad11c;
+}
+@media (max-width: 700px) {
+  .shop-nav button { flex-basis: 42%; }
+  .shop-sign { gap: 6px; padding-inline: 10px; }
+  .shop-sign > img { width: 50px; height: 64px; }
+  .shop-balance { font-size: 1rem; padding: 5px 9px 5px 5px; }
+  .shop-cats button { padding: 7px 10px; }
+  .shop-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 10px; }
+  .shop-grid .card { padding: 7px 7px 11px; }
+  .shop-card h3, .shop-choice { font-size: .97rem; }
+  .shop-action { padding: 8px 6px; }
+  .shop-preview { font-size: .8rem; }
+  .shop-slot { height: 62px; }
+  .shop-choice { gap: 7px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .shop-bought .shop-picture, .eco-reward .eco-carrot { animation: shop-hop .52s ease-in-out; }
+  @keyframes shop-hop {
+    35% { transform: translateY(-9px) rotate(-5deg); }
+    65% { transform: translateY(1px) rotate(3deg); }
+    85% { transform: translateY(-4px); }
+  }
+}
