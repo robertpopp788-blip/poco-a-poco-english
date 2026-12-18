@@ -165,6 +165,22 @@ window.FLAG_SETS = {
   ["lc", "Saint Lucia", "St Lucia", "saint lucy a|st lucy|saint lucha|saint loosha"],
   ["vc", "Saint Vincent and the Grenadines", "St Vincent and the Grenadines|Saint Vincent|St Vincent|Saint Vincent & the Grenadines", "saint vincent grenadines|saint vincent and the grenades"],
   ["tt", "Trinidad and Tobago", "Trinidad|Trinidad & Tobago", "trinidad tobago|trini dad|trinidadian"]
+  ] },
+  oc: { name: "Oceania", list: [
+  ["au", "Australia", "", "australian|oz|a stralia|ostralia"],
+  ["fj", "Fiji", "", "fiji an|fee jee|fijian|fiji island"],
+  ["ki", "Kiribati", "", "kiri bati|kiribass|kiribas|kirby bass|key ree bass|kiri bas"],
+  ["mh", "Marshall Islands", "The Marshall Islands|Marshall", "martial islands|marshal islands|marshall island"],
+  ["nr", "Nauru", "", "now roo|na uru|naru|now ru|nauruan"],
+  ["nz", "New Zealand", "", "new zeeland|new zealander|nu zealand|new zeland"],
+  ["pw", "Palau", "", "pa lau|pal ow|palao|pillow|pa louw"],
+  ["pg", "Papua New Guinea", "PNG", "papa new guinea|papua guinea|pap new guinea|papua new ginny"],
+  ["ws", "Samoa", "", "samoan|sa moa|some oa|somoa"],
+  ["sb", "Solomon Islands", "The Solomon Islands|Solomons|Solomon", "solomon island|salmon islands|soloman islands"],
+  ["to", "Tonga", "", "tongan|tonger|tanga|tong a"],
+  ["tv", "Tuvalu", "", "to valu|too vah loo|tuvalo|tu valu"],
+  ["vu", "Vanuatu", "", "van a two|vanuato|vanu atu|van ooh a two|vanwatu"],
+  ["fm", "Micronesia", "Federated States of Micronesia|The Federated States of Micronesia|FSM", "micro nesia|micronesian|micro nisha"]
   ] }
 };
 window.FLAG_WHICH = ["Congo", "Korea"]; // could be two countries
