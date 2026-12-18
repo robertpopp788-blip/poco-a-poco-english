@@ -95,11 +95,11 @@
   }
   // True when nothing has been practiced yet on either side.
   const isBlank = (x) => !Object.keys(x.items || {}).length && !Object.keys(x.days || {}).length && !Object.keys(x.sorted || {}).length && !Object.keys(x.para || {}).length
-    && !Object.keys((x.pres || {}).items || {}).length && !Object.keys((x.pres || {}).best || {}).length && !(x.flags || {}).best && !Object.keys((x.flags || {}).bests || {}).length && !Object.keys((x.caps || {}).bests || {}).length && !["a1", "a2", "b1", "b2", "c1", "c2"].some((k) => Object.keys((x[k] || {}).bests || {}).length);
+    && !Object.keys((x.pres || {}).items || {}).length && !Object.keys((x.pres || {}).best || {}).length && !(x.flags || {}).best && !Object.keys((x.flags || {}).bests || {}).length && !Object.keys((x.caps || {}).bests || {}).length && !Object.keys((x.capsEu || {}).bests || {}).length && !["a1", "a2", "b1", "b2", "c1", "c2"].some((k) => Object.keys((x[k] || {}).bests || {}).length);
   // Days with a finished presidents or flags round. Older rounds are recovered from the dates saved with them.
   function geoDays() {
     const d = Object.assign({}, (S.geo || {}).days), add = (k) => { if (k) d[k] = d[k] || 1; }, ps = S.pres || {}, fs = S.flags || {};
-    Object.values(ps.items || {}).forEach((x) => add(x.last)); Object.values(ps.best || {}).concat(Object.values(fs.bests || {}), Object.values((S.caps || {}).bests || {})).forEach((x) => add(x.at));
+    Object.values(ps.items || {}).forEach((x) => add(x.last)); Object.values(ps.best || {}).concat(Object.values(fs.bests || {}), Object.values((S.caps || {}).bests || {}), Object.values((S.capsEu || {}).bests || {})).forEach((x) => add(x.at));
     return d;
   }
   function geoRound() { const g = S.geo = S.geo || {}; g.days = g.days || {}; g.days[today()] = (g.days[today()] || 0) + 1; save(); }
@@ -740,11 +740,11 @@
       fmode: (b) => { FS().hard = b.dataset.h === "1"; save(); flagRedraw(); lookRedraw(); },
       flook: (b) => { FS().look = b.dataset.k; save(); lookRedraw(); },
       lplay: (b) => { const k = lookNow().key, m = b.dataset.m; if (m === "one") flagStart(k); else if (m === "see") lookSee(lookNow()); else flagBoard(k, m === "type"); },
-      cplay: () => capPlay(),
-      cgroup: (b) => { const cs = CS(), g = +b.dataset.g, gs = capSel().gs; cs.groups = gs.includes(g) ? (gs.length > 1 ? gs.filter((x) => x !== g) : gs) : gs.concat(g); if (cs.groups.length === 5) delete cs.groups; save(); capRedraw(); },
-      cmode: (b) => { CS().hard = b.dataset.h === "1"; save(); capRedraw(); },
-      csee: () => capSee(),
-      cmap: () => capMap(),
+      cplay: (b) => capPlay(CAPREG[b.dataset.r]),
+      cgroup: (b) => { const R = CAPREG[b.dataset.r], cs = CS(R), g = +b.dataset.g, gs = capSel(R).gs; cs.groups = gs.includes(g) ? (gs.length > 1 ? gs.filter((x) => x !== g) : gs) : gs.concat(g); if (cs.groups.length === 5) delete cs.groups; save(); capRedraw(R); },
+      cmode: (b) => { const R = CAPREG[b.dataset.r]; CS(R).hard = b.dataset.h === "1"; save(); capRedraw(R); },
+      csee: (b) => capSee(CAPREG[b.dataset.r]),
+      cmap: (b) => capMap(CAPREG[b.dataset.r]),
       ptall: () => presTypeAll(!!PS().hard),
       ptrand: () => presTypeAll(!!PS().hard, true),
       pbmode: (b) => { PS().hard = b.dataset.h === "1"; save(); const c = $("#presCard"); if (c) c.outerHTML = presCard(); }
@@ -753,7 +753,7 @@
       <div class="homehead"><div class="papel"></div><div class="hi"><div><h1>Hi${S.settings.name ? ", " + esc(S.settings.name) : ""}!</h1>
         <p>${days[today()] ? "You've played today. Beat a best score?" : "Pick a board to play."}</p></div>
         <div class="streak" title="Days in a row">${icon("fire")} ${n}</div></div>${parrot(118, days[today()] ? "happy" : "")}</div>
-      ${presCard()}${capCard()}${flagCard()}${lookCard()}
+      ${presCard()}${capCards()}${flagCard()}${lookCard()}
       ${!window.__cloudOn && window.POCO_CLOUD && window.POCO_CLOUD.on ? `<div class="card small center" style="margin-top:16px">${art("cloud", "mid")}<br>Save your progress so it follows you to any phone. <button class="link" data-act="acct">Sign in or create an account</button></div>` : ""}
       ${switchLine()}`, "home");
   }
@@ -2187,33 +2187,43 @@
       <button class="btn" style="margin-top:16px" data-act="go">Play the board</button></div>`, "look");
   }
 
-  /* ---------- US CAPITALS: a state comes up, type its capital. One at a time; 3 tries with hints, then the answer shows and the state comes back later ---------- */
+  /* ---------- CAPITALS (US states, Europe): a state or country comes up, type its capital. One at a time; 3 tries with hints, then the answer shows and the state comes back later ---------- */
   const CAPS = "Alabama:Montgomery;Alaska:Juneau;Arizona:Phoenix;Arkansas:Little Rock;California:Sacramento;Colorado:Denver;Connecticut:Hartford;Delaware:Dover;Florida:Tallahassee;Georgia:Atlanta;Hawaii:Honolulu;Idaho:Boise;Illinois:Springfield;Indiana:Indianapolis;Iowa:Des Moines;Kansas:Topeka;Kentucky:Frankfort;Louisiana:Baton Rouge;Maine:Augusta;Maryland:Annapolis;Massachusetts:Boston;Michigan:Lansing;Minnesota:Saint Paul|St Paul|St. Paul;Mississippi:Jackson;Missouri:Jefferson City;Montana:Helena;Nebraska:Lincoln;Nevada:Carson City;New Hampshire:Concord;New Jersey:Trenton;New Mexico:Santa Fe;New York:Albany;North Carolina:Raleigh;North Dakota:Bismarck;Ohio:Columbus;Oklahoma:Oklahoma City;Oregon:Salem;Pennsylvania:Harrisburg;Rhode Island:Providence;South Carolina:Columbia;South Dakota:Pierre;Tennessee:Nashville;Texas:Austin;Utah:Salt Lake City;Vermont:Montpelier;Virginia:Richmond;Washington:Olympia;West Virginia:Charleston;Wisconsin:Madison;Wyoming:Cheyenne"
     .split(";").map((r) => { const [st, c] = r.split(":"), alts = c.split("|"); return { st, cap: alts[0], alts }; });
-  const CS = () => { const x = S.caps = S.caps || {}; x.bests = x.bests || {}; return x; };
-  // Groups of 10 (A–Z) picked on the card; any mix. Best-score keys: "1-50" for all, "1-10", "1-10+21-30", ...; the map adds "map".
-  const capSel = () => { const cs = CS(), gs = (cs.groups && cs.groups.length ? cs.groups : [1, 2, 3, 4, 5]).slice().sort(), all = gs.length === 5;
-    return { gs, all, key: all ? "1-50" : gs.map((g) => `${g * 10 - 9}-${g * 10}`).join("+"), name: all ? "All 50" : `Group${gs.length > 1 ? "s" : ""} ${gs.join(" + ")}`, list: [].concat(...gs.map((g) => CAPS.slice(g * 10 - 10, g * 10))) }; };
-  const capName = (k) => { const m = k.startsWith("map"), r = k.replace(/^map:?/, ""); const nm = !r || r === "1-50" ? "All 50" : `Group${r.includes("+") ? "s" : ""} ${r.split("+").map((x) => (+x.split("-")[1]) / 10).join(" + ")}`; return m ? "Map, " + nm : nm; };
-  const capRedraw = () => { const c = $("#capCard"); if (c) c.outerHTML = capCard(); };
-  function capCard() {
-    const cs = CS(), hard = !!cs.hard, sfx = hard ? ":hard" : "", bt = (k) => { const x = cs.bests[k + sfx]; return x ? `<small>best ${x.pct}%</small>` : ""; }, all = cs.bests["1-50" + sfx], sel = capSel();
-    return `<div class="card game gc" id="capCard"><div class="gtop"><div><h2>US Capitals</h2><p>${all ? `Best ${all.pct}% of 50` : "50 states, type the capital"}</p></div></div>
-      <div class="seg" role="group" aria-label="Difficulty"><button class="${hard ? "" : "on"}" data-act="cmode" data-h="0" aria-pressed="${!hard}"><b>Easy</b><small>hints after a miss</small></button><button class="${hard ? "on" : ""}" data-act="cmode" data-h="1" aria-pressed="${hard}"><b>Hard</b><small>no hints</small></button></div>
-      <p class="small muted" style="margin:0">Groups of 10, A to Z. Tap them on or off to mix: <b>${sel.list.length} states</b></p>
-      <div class="pb-ranges">${[1, 2, 3, 4, 5].map((g) => { const on = sel.gs.includes(g); return `<button class="btn ${on ? "pick" : "alt"} small" data-act="cgroup" data-g="${g}" aria-pressed="${on}" title="${esc(CAPS[g * 10 - 10].st)} to ${esc(CAPS[g * 10 - 1].st)}">${on ? "✓ " : ""}${g}</button>`; }).join("")}</div>
-      <button class="btn cta" data-act="cplay"><span>Type the capital, one at a time</span>${bt(sel.key)}</button>
-      <button class="btn alt li" data-act="cmap"><span>Map: tap the capital</span>${bt(sel.all ? "map" : "map:" + sel.key)}</button>
-      <button class="btn ghost small" data-act="csee">See them all</button></div>`;
+  const EUCAPS = "Albania:Tirana|Tirane;Andorra:Andorra la Vella|Andorra;Austria:Vienna;Belarus:Minsk;Belgium:Brussels;Bosnia and Herzegovina:Sarajevo;Bulgaria:Sofia;Croatia:Zagreb;Cyprus:Nicosia;Czechia:Prague;Denmark:Copenhagen;Estonia:Tallinn;Finland:Helsinki;France:Paris;Germany:Berlin;Greece:Athens;Hungary:Budapest;Iceland:Reykjavik;Ireland:Dublin;Italy:Rome;Kosovo:Pristina|Prishtina;Latvia:Riga;Liechtenstein:Vaduz;Lithuania:Vilnius;Luxembourg:Luxembourg|Luxembourg City;Malta:Valletta;Moldova:Chisinau;Monaco:Monaco|Monaco City;Montenegro:Podgorica;Netherlands:Amsterdam;North Macedonia:Skopje;Norway:Oslo;Poland:Warsaw;Portugal:Lisbon;Romania:Bucharest;Russia:Moscow;San Marino:San Marino|City of San Marino;Serbia:Belgrade;Slovakia:Bratislava;Slovenia:Ljubljana;Spain:Madrid;Sweden:Stockholm;Switzerland:Bern|Berne;Ukraine:Kyiv|Kiev;United Kingdom:London"
+    .split(";").map((r) => { const [st, c] = r.split(":"), alts = c.split("|"); return { st, cap: alts[0], alts }; });
+  // One set of capitals games for each place. US keeps its saved scores in S.caps, Europe in S.capsEu.
+  const CAPREG = {
+    us: { k: "us", title: "US Capitals", list: CAPS, unit: "states", one: "state", store: "caps", map: () => window.US_MAP && { w: 975, h: 610, c: window.US_MAP }, see: "US state capitals" },
+    eu: { k: "eu", title: "Europe Capitals", list: EUCAPS, unit: "countries", one: "country", store: "capsEu", map: () => window.EU_MAP, see: "Capitals of Europe" }
+  };
+  const CS = (R) => { R = R || CAPREG.us; const x = S[R.store] = S[R.store] || {}; x.bests = x.bests || {}; return x; };
+  // 5 groups, A–Z (10 states each for the US, 9 countries for Europe), picked on the card; any mix.
+  // Best-score keys: "1-50" for all (US; Europe "1-45"), "1-10", "1-10+21-30", ...; the map adds "map".
+  const capSize = (R) => Math.ceil(R.list.length / 5);
+  const capSel = (R) => { R = R || CAPREG.us; const cs = CS(R), z = capSize(R), N = R.list.length, gs = (cs.groups && cs.groups.length ? cs.groups : [1, 2, 3, 4, 5]).slice().sort(), all = gs.length === 5;
+    return { gs, all, key: all ? `1-${N}` : gs.map((g) => `${g * z - z + 1}-${Math.min(g * z, N)}`).join("+"), name: all ? `All ${N}` : `Group${gs.length > 1 ? "s" : ""} ${gs.join(" + ")}`, list: [].concat(...gs.map((g) => R.list.slice(g * z - z, g * z))) }; };
+  const capName = (R, k) => { const z = capSize(R), m = k.startsWith("map"), r = k.replace(/^map:?/, ""); const nm = !r || r === `1-${R.list.length}` ? `All ${R.list.length}` : `Group${r.includes("+") ? "s" : ""} ${r.split("+").map((x) => Math.ceil(+x.split("-")[1] / z)).join(" + ")}`; return m ? "Map, " + nm : nm; };
+  const capRedraw = (R) => { const c = $("#capCard-" + R.k); if (c) c.outerHTML = capCard(R); };
+  const capCards = () => Object.values(CAPREG).map(capCard).join("");
+  function capCard(R) {
+    const cs = CS(R), hard = !!cs.hard, sfx = hard ? ":hard" : "", bt = (k) => { const x = cs.bests[k + sfx]; return x ? `<small>best ${x.pct}%</small>` : ""; }, N = R.list.length, z = capSize(R), all = cs.bests[`1-${N}` + sfx], sel = capSel(R);
+    return `<div class="card game gc gc-${R.k}" id="capCard-${R.k}"><div class="gtop"><div><h2>${R.title}</h2><p>${all ? `Best ${all.pct}% of ${N}` : `${N} ${R.unit}, type the capital`}</p></div></div>
+      <div class="seg" role="group" aria-label="Difficulty"><button class="${hard ? "" : "on"}" data-act="cmode" data-r="${R.k}" data-h="0" aria-pressed="${!hard}"><b>Easy</b><small>hints after a miss</small></button><button class="${hard ? "on" : ""}" data-act="cmode" data-r="${R.k}" data-h="1" aria-pressed="${hard}"><b>Hard</b><small>no hints</small></button></div>
+      <p class="small muted" style="margin:0">Groups of ${z}, A to Z. Tap them on or off to mix: <b>${sel.list.length} ${R.unit}</b></p>
+      <div class="pb-ranges">${[1, 2, 3, 4, 5].map((g) => { const on = sel.gs.includes(g); return `<button class="btn ${on ? "pick" : "alt"} small" data-act="cgroup" data-r="${R.k}" data-g="${g}" aria-pressed="${on}" title="${esc(R.list[g * z - z].st)} to ${esc(R.list[Math.min(g * z, N) - 1].st)}">${on ? "✓ " : ""}${g}</button>`; }).join("")}</div>
+      <button class="btn cta" data-act="cplay" data-r="${R.k}"><span>Type the capital, one at a time</span>${bt(sel.key)}</button>
+      ${R.map() ? `<button class="btn alt li" data-act="cmap" data-r="${R.k}"><span>Map: tap the capital</span>${bt(sel.all ? "map" : "map:" + sel.key)}</button>` : ""}
+      <button class="btn ghost small" data-act="csee" data-r="${R.k}">See them all</button></div>`;
   }
-  function capSee() {
+  function capSee(R) {
     setAct({ quit: () => home() });
-    show(`<div style="--c:var(--reading)"><div class="topbar"><button class="x" data-act="quit" aria-label="Close">✕</button><div class="grow"><b>US state capitals</b></div></div>
-      <div class="card"><ul class="list">${CAPS.map((c) => `<li class="row spread"><span>${esc(c.st)}</span><b>${esc(c.cap)}</b></li>`).join("")}</ul></div></div>`, "caps");
+    show(`<div style="--c:var(--reading)"><div class="topbar"><button class="x" data-act="quit" aria-label="Close">✕</button><div class="grow"><b>${R.see}</b></div></div>
+      <div class="card"><ul class="list">${R.list.map((c) => `<li class="row spread"><span>${esc(c.st)}</span><b>${esc(c.cap)}</b></li>`).join("")}</ul></div></div>`, "caps");
   }
-  function capPlay(only) {
+  function capPlay(R, only) {
     stopRec();
-    const cs = CS(), hard = !!cs.hard, sel = capSel(), list = only || sel.list, queue = shuffle(list.slice()).map((c) => ({ c, tries: 0 })), total = queue.length, missed = [], t0 = Date.now();
+    const cs = CS(R), hard = !!cs.hard, sel = capSel(R), list = only || sel.list, queue = shuffle(list.slice()).map((c) => ({ c, tries: 0 })), total = queue.length, missed = [], t0 = Date.now();
     let clean = 0, n = 0, pause = false, over = false;
     show(`<div style="--c:var(--reading)"><div class="topbar"><button class="x" data-act="quit" aria-label="Close">✕</button>
       <div class="bar"><i id="caBar" style="width:0%"></i></div><span class="chip">${hard ? "Hard · " : ""}${only ? "Practice" : sel.name}</span></div>
@@ -2237,7 +2247,7 @@
     };
     const check = () => {
       if (pause || over) { inp.value = ""; return; }
-      const q = queue[0], r = checkTyped(inp.value, q.c.alts);
+      const q = queue[0], r = checkTyped(deaccent(inp.value), q.c.alts.map(deaccent));
       if (r === "empty") return;
       if (r === "ok" || r === "close") { msg(r === "ok" ? "Right!" : `Close enough! It's spelled <b>${esc(q.c.cap)}</b>.`); return next(true); }
       q.tries++; if (!q.bad) { q.bad = true; missed.push(q.c); }
@@ -2250,7 +2260,7 @@
       const better = !only && (!prev || pct > prev.pct || (pct === prev.pct && secs < prev.secs));
       if (better) cs.bests[bk] = { pct, secs, at: today() };
       geoRound();
-      setAct({ again: () => capPlay(), missed: () => capPlay(missed), home: () => home() });
+      setAct({ again: () => capPlay(R), missed: () => capPlay(R, missed), home: () => home() });
       show(`<div class="fin center">${finArt(pct >= 90 ? "star" : pct >= 60 ? "good" : "try")}<div class="score pop">${pct}%</div>
         <p class="muted">${clean} of ${total} on the first try · ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}${better && prev ? " · new best!" : !only && prev ? ` · best ${prev.pct}%` : ""}</p></div>
         ${missed.length ? `<div class="card"><h3>To remember</h3><ul class="list">${missed.map((c) => `<li class="row spread"><span>${esc(c.st)}</span><b>${esc(c.cap)}</b></li>`).join("")}</ul></div>` : ""}
@@ -2265,16 +2275,16 @@
 
   /* Map version: a capital's name comes up, tap its dot on the map (the closest dot to the tap counts). Easy also names the state.
      3 tries, then the right dot blinks. Found states turn green. */
-  function capMap() {
+  function capMap(R) {
     stopRec();
-    const M = window.US_MAP || {}, cs = CS(), hard = !!cs.hard, sel = capSel(), list = CAPS.filter((c) => M[c.st]), queue = shuffle(sel.list.filter((c) => M[c.st])).map((c) => ({ c, tries: 0 })), total = queue.length, missed = [], t0 = Date.now();
+    const MAP = R.map(), M = MAP.c, cs = CS(R), hard = !!cs.hard, sel = capSel(R), list = R.list.filter((c) => M[c.st]), queue = shuffle(sel.list.filter((c) => M[c.st])).map((c) => ({ c, tries: 0 })), total = queue.length, missed = [], t0 = Date.now();
     let clean = 0, n = 0, over = false, zoom = false;
     show(`<div style="--c:var(--reading)"><div class="pb-head" id="pbHead"><div class="pb-headin"><div class="topbar"><button class="x" data-act="quit" aria-label="Close">✕</button>
       <div class="bar"><i id="cmBar" style="width:0%"></i></div><span class="chip">${hard ? "Hard · " : ""}Map${sel.all ? "" : " · " + sel.name}</span></div>
       <div class="row spread small"><span class="ex-label" style="margin:0">Tap the capital</span><span class="muted" style="white-space:nowrap" id="cmCount"></span></div>
       <div class="pb-whorow"><div class="who" id="cmWho"></div><button class="pb-skip" id="cmSkip" data-act="skip">Skip ➜</button></div>
       <div class="small muted" id="cmMsg">&nbsp;</div></div></div><div id="pbSpace"></div>
-      <div class="cm-wrap" id="cmWrap"><svg class="cm-map" id="cmMap" viewBox="0 0 975 610" role="img" aria-label="Map of the United States">
+      <div class="cm-wrap" id="cmWrap" style="--ar:${(MAP.w / MAP.h).toFixed(3)}"><svg class="cm-map cm-${R.k}" id="cmMap" viewBox="0 0 ${MAP.w} ${MAP.h}" role="img" aria-label="Map">${MAP.bg ? `<rect class="cm-sea" width="${MAP.w}" height="${MAP.h}"/><path class="cm-bg" d="${MAP.bg}"/>` : ""}
         ${list.map((c) => `<path class="cm-st" data-st="${esc(c.st)}" d="${M[c.st].d}"/>`).join("")}
         ${list.map((c) => `<circle class="cm-dot" data-st="${esc(c.st)}" cx="${M[c.st].x}" cy="${M[c.st].y}" r="7"/>`).join("")}</svg></div>
       <div class="row" style="justify-content:center;margin-top:10px"><button class="btn alt small" data-act="zoom" id="cmZoom">Zoom in</button></div></div>`, "block");
@@ -2312,7 +2322,7 @@
       const better = !prev || pct > prev.pct || (pct === prev.pct && secs < prev.secs);
       if (better) cs.bests[bk] = { pct, secs, at: today() };
       geoRound();
-      setAct({ again: () => capMap(), home: () => home() });
+      setAct({ again: () => capMap(R), home: () => home() });
       show(`<div class="fin center">${finArt(pct >= 90 ? "star" : pct >= 60 ? "good" : "try")}<div class="score pop">${pct}%</div>
         <p class="muted">${clean} of ${total} on the first try · ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}${better && prev ? " · new best!" : prev ? ` · best ${prev.pct}%` : ""}</p></div>
         ${missed.length ? `<div class="card"><h3>To remember</h3><ul class="list">${missed.map((c) => `<li class="row spread"><span>${esc(c.st)}</span><b>${esc(c.cap)}</b></li>`).join("")}</ul></div>` : ""}
@@ -2491,7 +2501,7 @@
     setAct({});
     show(`${band("Progress", "")}${streakRow(days)}
       <div class="card"><div class="hart">${art("calendar")}<b>Last 14 days</b></div><div class="dots" style="margin-top:8px">${dots}</div></div>
-      <div class="card"><h3>US Capitals, best scores</h3>${(() => { const b = CS().bests, ks = Object.keys(b).sort((x, y) => (x.endsWith(":hard") - y.endsWith(":hard")) || (x.startsWith("map") - y.startsWith("map")) || x.localeCompare(y)); return ks.length ? list(ks.map((k) => [capName(k.replace(/:hard$/, "")) + (k.endsWith(":hard") ? ", hard" : ""), `${b[k].pct}%`])) : none; })()}</div>
+      ${Object.values(CAPREG).map((R) => { const b = CS(R).bests, ks = Object.keys(b).sort((x, y) => (x.endsWith(":hard") - y.endsWith(":hard")) || (x.startsWith("map") - y.startsWith("map")) || x.localeCompare(y)); return `<div class="card"><h3>${R.title}, best scores</h3>${ks.length ? list(ks.map((k) => [capName(R, k.replace(/:hard$/, "")) + (k.endsWith(":hard") ? ", hard" : ""), `${b[k].pct}%`])) : none}</div>`; }).join("")}
       <div class="card"><h3>US Presidents, best scores</h3>${pr.length ? list(pr) : none}${known ? `<p class="small muted" style="margin:10px 0 0">Typing practice: ${known} of ${PRES.length} started, ${strong} strong</p>` : ""}</div>
       ${FLAG_SETS.concat(Array.from(new Set(Object.keys(fs.bests).map((k) => k.split(":")[0]))).filter((k) => !FLAG_SETS.some((g) => g.key === k)).sort((a, b) => !!LOOKS[a] - !!LOOKS[b]).map(flagGroup)).map((g) => { const f = modes((k) => fs.bests[g.key + ":" + k], [["one", "One flag pops up"], ["tap", "Tap the right flag"], ["type", "Type each flag"]]); return `<div class="card"><h3>Flags: ${g.name}</h3>${f.length ? list(f) : none}</div>`; }).join("")}
       ${weak.length ? `<div class="card"><h3>Presidents to practice</h3><ul class="list">${weak.map((p) => `<li><img class="pres-thumb" src="${presPic(p)}" alt="">${p.n}: <b>${esc(p.name)}</b> <span class="muted small">(${st[p.id].wrong} miss${st[p.id].wrong === 1 ? "" : "es"})</span></li>`).join("")}</ul></div>` : ""}`, "stats");
@@ -2620,7 +2630,7 @@
         <textarea id="bk" placeholder="Paste a backup here to restore"></textarea>
         <div class="row" style="margin-top:8px"><button class="btn alt small" data-act="copy">Copy backup</button><button class="btn alt small" data-act="load">Load</button></div></div>
       <button class="btn ghost" data-act="reset">Erase everything</button>
-      <p class="small muted center">Version 56</p>`, "settings");
+      <p class="small muted center">Version 57</p>`, "settings");
     $("#sname").addEventListener("change", ACT.name);
     if ($("#ses")) $("#ses").addEventListener("change", (e) => ACT.es(e.target));
     $("#ssd").addEventListener("change", (e) => ACT.sound(e.target));
@@ -2732,5 +2742,5 @@
       reloaded = true; location.reload();
     });
   }
-  window.__poco = { side(v) { setSide(v); home(); }, BOARDS, presHeard, presTyped, PRES, flagHeard, flagTyped, FLAGS, FLAG_SETS, CAPS, get S() { return S; }, get R() { return R; }, C }; // handy for debugging
+  window.__poco = { side(v) { setSide(v); home(); }, BOARDS, presHeard, presTyped, PRES, flagHeard, flagTyped, FLAGS, FLAG_SETS, CAPS, EUCAPS, get S() { return S; }, get R() { return R; }, C }; // handy for debugging
 })();
