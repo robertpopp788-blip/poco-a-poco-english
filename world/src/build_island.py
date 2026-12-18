@@ -396,34 +396,49 @@ def cloud(name, p, s):
     o = g.done(name, p, 0); o.scale = (s, s, s); return o
 cloud("cloud1", (-16, 22, 11), 1.6); cloud("cloud2", (14, 30, 14), 2.0); cloud("cloud3", (22, 8, 9), 1.2); cloud("cloud4", (-26, -4, 10), 1.4)
 
-# ---------- the bunny (companion) ----------
-BUN, BUN2, EYE, SCARF = "#fde6d2", "#f6a6bc", "#3a2422", "#d63a6e"
+# ---------- the bunny (companion), like art/cozy/bunny.png ----------
+BUN, BELLY, BUN2, EYE, SCARF = "#fde3cf", "#fff1e4", "#f6a5bb", "#3b2420", "#d63a6e"
 def bunny():
     g = Group()
-    sphere((0, 0, 0.32), (0.3, 0.27, 0.31), BUN)
-    sphere((0, 0, 0.8), (0.35, 0.31, 0.3), BUN)
+    # body (pear shaped) with a lighter tummy, feet with pink pads, a fluffy tail
+    sphere((0, 0, 0.3), (0.27, 0.25, 0.3), BUN)
+    sphere((0, -0.17, 0.27), (0.17, 0.1, 0.19), BELLY)
     for s in (-1, 1):
-        sphere((s * 0.13, 0.03, 0.05), (0.1, 0.15, 0.06), BUN)
-        sphere((s * 0.29, -0.06, 0.38), (0.08, 0.08, 0.13), BUN, rot=(0, s * 0.5, 0))
-        sphere((s * 0.13, -0.28, 0.83), (0.052, 0.025, 0.062), EYE)
-        sphere((s * 0.12 - 0.012 * s, -0.302, 0.855), (0.016, 0.01, 0.016), WHITE)
-        sphere((s * 0.22, -0.24, 0.73), (0.06, 0.02, 0.04), BUN2)
-    sphere((0, -0.31, 0.76), (0.03, 0.015, 0.022), HOTPINK)
-    torus((0, 0, 0.56), 0.25, 0.075, SCARF, ms=20, mn=8)
-    box((0.14, -0.22, 0.36), (0.14, 0.06, 0.3), SCARF, rot=(0.1, 0, 0.3), bevel=0.03)
-    for i in range(6):
-        a = i * 2 * math.pi / 6 + 0.4
-        sphere((math.cos(a) * 0.255, math.sin(a) * 0.255, 0.585 + 0.02 * (i % 2)), 0.022, WHITE, seg=8, rings=5)
-    sphere((0, 0.27, 0.25), 0.09, WHITE)
+        sphere((s * 0.12, -0.07, 0.05), (0.11, 0.14, 0.07), BUN)
+        sphere((s * 0.12, -0.2, 0.06), (0.04, 0.015, 0.03), BUN2)
+    sphere((0, 0.25, 0.22), 0.09, WHITE)
+    sphere((-0.26, -0.08, 0.36), (0.075, 0.075, 0.13), BUN, rot=(0, -0.35, 0))  # left arm down
+    # the big round head
+    sphere((0, 0, 0.88), (0.42, 0.37, 0.36), BUN, seg=28, rings=16)
+    for s in (-1, 1):
+        sphere((s * 0.15, -0.335, 0.86), (0.072, 0.03, 0.085), EYE)              # big shiny eyes
+        sphere((s * 0.15 + 0.025, -0.36, 0.895), (0.026, 0.01, 0.026), WHITE)
+        sphere((s * 0.15 - 0.022, -0.36, 0.83), (0.012, 0.006, 0.012), WHITE)
+        sphere((s * 0.235, -0.27, 0.75), (0.068, 0.025, 0.042), BUN2)                 # pink cheeks
+    sphere((0, -0.355, 0.8), (0.036, 0.02, 0.026), HOTPINK)                       # nose
+    for i, x in enumerate((-0.033, -0.012, 0.012, 0.033)):                         # little "w" mouth
+        sphere((x, -0.352, 0.762), (0.013, 0.006, 0.0045), EYE, seg=8, rings=5, rot=(0, (0.75 if i % 2 else -0.75), 0))
+    # raspberry scarf with white polka dots and a hanging end
+    torus((0, 0, 0.56), 0.26, 0.085, SCARF, ms=28, mn=10)
+    sphere((0.13, -0.26, 0.4), (0.1, 0.05, 0.19), SCARF, rot=(0, 0.25, 0))
+    for i in range(11):
+        a = i * 2 * math.pi / 11 + 0.2
+        sphere((math.cos(a) * 0.33, math.sin(a) * 0.33, 0.56 + 0.04 * ((i % 2) * 2 - 1)), 0.024, WHITE, seg=8, rings=5)
+    for (x, z) in ((0.12, 0.46), (0.16, 0.37), (0.11, 0.3)):
+        sphere((x, -0.305, z), 0.02, WHITE, seg=8, rings=5)
     body = g.done("bunny_body")
     ears = []
     for s, nm in ((-1, "bunny_earL"), (1, "bunny_earR")):
         g = Group()
-        sphere((0, 0, 0.2), (0.085, 0.055, 0.24), BUN)
-        sphere((0, -0.035, 0.2), (0.05, 0.03, 0.18), BUN2)
-        ears.append(g.done(nm, (s * 0.13, 0.0, 1.0), 0)); ears[-1].rotation_euler = (0, s * 0.18, 0)
-    root = empty("bunny", (1.2, -4.0, 0))
-    for o in [body] + ears: o.parent = root
+        sphere((0, 0, 0.23), (0.11, 0.07, 0.26), BUN)
+        sphere((0, -0.05, 0.23), (0.068, 0.03, 0.19), BUN2)
+        ears.append(g.done(nm, (s * 0.17, 0.0, 1.14), 0)); ears[-1].rotation_euler = (0, s * 0.15, 0)
+    g = Group()  # right arm, waving (pivot at the shoulder)
+    sphere((0.07, 0, 0.1), (0.075, 0.075, 0.14), BUN, rot=(0, 0.6, 0))
+    sphere((0.13, -0.068, 0.17), (0.035, 0.01, 0.03), BUN2)
+    arm = g.done("bunny_arm", (0.25, -0.05, 0.47), 0)
+    root = empty("bunny", (1.2, -4.0, 0)); root.scale = (1.3, 1.3, 1.3)
+    for o in [body, arm] + ears: o.parent = root
     return root
 bunny()
 

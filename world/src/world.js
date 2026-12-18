@@ -85,7 +85,7 @@ export async function start(el, api) {
   });
   scene.add(world);
   const player = node("player"), bunny = node("bunny"), marker = node("marker");
-  const earL = node("bunny_earL"), earR = node("bunny_earR"), pBody = node("player_body"), bBody = node("bunny_body");
+  const earL = node("bunny_earL"), earR = node("bunny_earR"), arm = node("bunny_arm"), pBody = node("player_body"), bBody = node("bunny_body");
   const clouds = ["cloud1", "cloud2", "cloud3", "cloud4"].map(node).filter(Boolean);
   clouds.forEach((c) => (c.userData.x0 = c.position.x));
   const bld = {};
@@ -262,12 +262,15 @@ export async function start(el, api) {
       bIdle = 0;
     } else {
       bIdle += dt;
-      turn(bunny, Math.atan2(player.position.x - bunny.position.x, player.position.z - bunny.position.z), dt * 4);
+      const lookAt = bub.classList.contains("on") ? cam.position : player.position; // looks at you while she talks
+      turn(bunny, Math.atan2(lookAt.x - bunny.position.x, lookAt.z - bunny.position.z), dt * 4);
       const ph = bIdle % 4; // a little happy hop now and then, and an ear twitch
       bBody.position.y = !reduce && bIdle > 1 && ph < 0.35 ? Math.sin((ph / 0.35) * Math.PI) * 0.2 : bBody.position.y * 0.8;
       earL.rotation.x = earR.rotation.x *= 0.9;
-      earL.rotation.z = 0.18 + (ph > 2 && ph < 2.3 ? Math.sin((ph - 2) * 21) * 0.3 : 0); earR.rotation.z = -0.18;
+      earL.rotation.z = 0.12 + (ph > 2 && ph < 2.3 ? Math.sin((ph - 2) * 21) * 0.3 : 0); earR.rotation.z = -0.12;
     }
+
+    arm.rotation.z = bub.classList.contains("on") && !reduce ? Math.sin(t * 9) * 0.35 : arm.rotation.z * 0.9; // waves while talking
 
     // star over the suggested building
     const nk = nextPlace() || (INFO.boards ? "boards" : null);
@@ -282,7 +285,7 @@ export async function start(el, api) {
     renderer.render(scene, cam);
 
     for (const b of labels.children) { const k = b.dataset.k; project(bld[k].pos, TALL[k] + 0.5, b); }
-    project(bunny.position, 1.6 + bBody.position.y, bub);
+    project(bunny.position, 2.0 + bBody.position.y, bub);
     requestAnimationFrame(frame);
   }
   function stop() {
