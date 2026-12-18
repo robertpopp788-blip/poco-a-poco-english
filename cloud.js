@@ -40,7 +40,7 @@
   const b64 = (s) => Uint8Array.from(atob((s + "===".slice((s.length + 3) % 4)).replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
   async function rest(path, o) {
     const r = await fetch(base + path, Object.assign({}, o, { headers: Object.assign({ apikey: CFG.key, Authorization: "Bearer " + (await token()), "Content-Type": "application/json" }, o.headers) }));
-    if (!r.ok) throw new Error("Couldn't reach the server");
+    if (!r.ok) throw Object.assign(new Error("Couldn't reach the server"), { status: r.status });
     return r;
   }
   const current = async () => (canPush() ? (await navigator.serviceWorker.ready).pushManager.getSubscription() : null);
@@ -96,7 +96,42 @@
     }
   };
 
+  /* ---------- English islands ---------- */
+  async function islandRequest(path, options = {}) {
+    if (!ON || !sess) throw new Error("Sign in required");
+    return (await rest("/rest/v1/" + path, options)).json();
+  }
+  const rpc = (name, args) => islandRequest("rpc/" + name, { method: "POST", body: JSON.stringify(args) });
+  const isl = {
+    publish(eco, name) {
+      // Explicit allowlist. The wallet, diary, inventory and progress stay private.
+      const { placed, wear, coop, land, total } = eco;
+      return rpc("publish_island", { eco: { placed, wear, coop, land, total }, name: name || "" });
+    },
+    async mine() { return (await rpc("get_island", { code: null }))[0] || null; },
+    async byCode(code) { return (await rpc("get_island", { code }))[0] || null; },
+    async addFriend(code) { return (await rpc("add_friend", { code }))[0]; },
+    friends() { return rpc("list_friends", {}); },
+    async visit(userId) {
+      return (await islandRequest("islands?select=user_id,name,eco,updated&user_id=eq." + encodeURIComponent(userId)))[0] || null;
+    },
+    send(toId, kind, item, note) {
+      return rpc("send_gift", { to: toId, kind, item: item || null, note: note || "" });
+    },
+    inbox() {
+      return islandRequest("gifts?select=id,from_id,kind,item,note,created&opened=is.false&order=created.desc&to_id=eq." + sess.id);
+    },
+    async open(id) {
+      // An empty result means another device already opened this gift.
+      const rows = await islandRequest("gifts?id=eq." + encodeURIComponent(id) + "&to_id=eq." + sess.id + "&opened=is.false", {
+        method: "PATCH", headers: { Prefer: "return=representation" }, body: JSON.stringify({ opened: true })
+      });
+      return rows[0] || null;
+    }
+  };
+
   window.POCO_CLOUD = {
+    isl,
     push,
     protests,
     on: ON,
