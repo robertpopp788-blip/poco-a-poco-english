@@ -182,7 +182,7 @@ window.FLAG_SETS = {
   ["vu", "Vanuatu", "", "van a two|vanuato|vanu atu|van ooh a two|vanwatu"],
   ["fm", "Micronesia", "Federated States of Micronesia|The Federated States of Micronesia|FSM", "micro nesia|micronesian|micro nisha"]
   ] },
-  na: { name: "North America", list: [
+  am: { name: "The Americas", list: [
   ["bz", "Belize", "", "beliz|be lees|belizean|police"],
   ["ca", "Canada", "", "canadian|can a da|canida"],
   ["cr", "Costa Rica", "", "costa rican|costa reeka|coast a rica|costarica"],
@@ -192,9 +192,7 @@ window.FLAG_SETS = {
   ["mx", "Mexico", "", "mexican|mehico|mexic oh"],
   ["ni", "Nicaragua", "", "nicaraguan|nicara gua|nicaragwa|nick a rag wa"],
   ["pa", "Panama", "", "panamanian|pan a ma|panam a"],
-  ["us", "United States", "United States of America|USA|US|America|The United States|The US|The USA", "u s a|u s|united state"]
-  ] },
-  sa: { name: "South America", list: [
+  ["us", "United States", "United States of America|USA|US|America|The United States|The US|The USA", "u s a|u s|united state"],
   ["ar", "Argentina", "", "argentine|argentinian|argentinean|argent tina"],
   ["bo", "Bolivia", "", "bolivian|boliva|bo livia"],
   ["br", "Brazil", "Brasil", "brazilian|bra zil|brasil"],
