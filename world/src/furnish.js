@@ -50,13 +50,17 @@ export function furnish({ scene, models, player, pet, visit, own, eco, map, obst
       const def = catalog.get(id);
       if (!def || def.who !== who || slot !== def.slot) continue;
       if (def.color) {
-        const from = who === "pet" ? "#d63a6e" : "#ff8fb6";
+        const from = who === "pet" ? "#d63a6e" : root.name === "player_boy" ? "#00a091" : "#ff8fb6";
         dye(root, m => m.name === "m" + from || "#" + m.color.getHexString() === from, def.color);
         continue;
       }
       const accessory = model("wear_" + id);
-      const body = root.getObjectByName(who + "_body");
-      if (accessory) body.add(accessory);
+      const body = root.getObjectByName(root.name + "_body");
+      if (accessory) {
+        // Both faces share an eye line. The boy's hair sits 3 cm lower.
+        if (root.name === "player_boy" && slot === "head") accessory.position.y -= 0.03;
+        body.add(accessory);
+      }
       else {
         const bunny = who === "pet", c = colors[def.cat];
         if (slot === "head") body.add(pastel(ball, c, 0, bunny ? 1.24 : 1.43, 0, 0.31, 0.13, 0.29));

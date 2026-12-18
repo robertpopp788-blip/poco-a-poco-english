@@ -1,4 +1,4 @@
-# Builds the 3D island for the English home (world/island.glb) and world/src/layout.json.
+# Builds the requested island and layout. The English build also exports the shared players.
 # Run: blender --background --factory-startup --python world/src/build_island.py
 # Everything is made from simple shapes here, no outside models. Blender is Z-up; the glTF file is Y-up
 # (three.js x = Blender x, three.js z = -Blender y). Fronts of buildings face Blender -Y before rotation.
@@ -7,7 +7,10 @@ import bpy, bmesh, math, random, json, os
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.normpath(os.path.join(HERE, ".."))
 random.seed(7)
-GEO = os.environ.get("ISLAND") == "geo"  # the Geography island (violet Fiesta look) instead of the English one
+SIDE = os.environ.get("ISLAND", "en")
+if SIDE not in ("en", "geo", "es"):
+    raise ValueError("ISLAND must be en, geo or es")
+EN, GEO, ES = SIDE == "en", SIDE == "geo", SIDE == "es"
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
@@ -108,6 +111,23 @@ def empty(name, loc):
     e = bpy.data.objects.new(name, None); bpy.context.collection.objects.link(e); e.location = loc
     return e
 
+def cord(points, radius, color):
+    curve = bpy.data.curves.new("cord", "CURVE")
+    curve.dimensions = "3D"
+    curve.bevel_depth = radius
+    curve.bevel_resolution = 1
+    curve.use_fill_caps = True
+    line = curve.splines.new("POLY")
+    line.points.add(len(points) - 1)
+    for pt, xyz in zip(line.points, points): pt.co = (*xyz, 1)
+    o = bpy.data.objects.new("cord", curve)
+    bpy.context.collection.objects.link(o)
+    bpy.ops.object.select_all(action="DESELECT")
+    o.select_set(True)
+    bpy.context.view_layer.objects.active = o
+    bpy.ops.object.convert(target="MESH")
+    return _finish(o, color)
+
 def wobble(o, amp=(0.035, 0.025), freq=(3, 7)):
     for v in o.data.vertices:
         a = math.atan2(v.co.y, v.co.x)
@@ -118,6 +138,10 @@ if GEO:  # Fiesta colours: marigold, teal, pink, cobalt, a warmer grass
     GRASS, GRASS2, SAND = "#b9dc7e", "#9fcf6a", "#f8dcae"
     PINK, PINK2, MINT, MINT2, LAV, LAV2, BLUE, CORAL = "#ff6fae", "#ff9cc8", "#3cc2a8", "#2aa892", "#a98bf0", "#8b6ae6", "#5b7cff", "#ff8a4c"
 VIOLET, COBALT, TEAL, MARI = "#7c4dff", "#2b59ff", "#00a091", "#ffc300"
+TALAVERA, CLAY, JADE, FUCHSIA = "#1b4f9c", "#d9653b", "#0f9d76", "#ed3681"
+if ES:
+    GRASS, GRASS2, SAND, STONE = "#a5d87e", "#75bc73", "#ffdfad", "#fff0d3"
+    PINK, MINT, MINT2 = "#c093f4", "#9b72de", "#46b587"
 
 # ---------- the island ----------
 R_ISLAND = 13.0
@@ -353,7 +377,108 @@ def g_looks():  # Look-alike flags: a kiosk with two nearly matching flags
     flag(0.5, 0.3, 1.2, ["#c8102e", WHITE, "#c8102e"], 1.4, 0.7)
     return g.done("bld_looks", (*BLD["looks"], 0), facing(BLD["looks"]))
 
-if GEO:
+# ---------- Spanish island: the pueblo around the kiosco ----------
+def tiles(y, z, color, count=9):
+    for i in range(count):
+        x = (i - (count - 1)/2) * 0.37
+        box((x, y, z), (0.34, 0.05, 0.34), WHITE, bevel=0.018)
+        box((x, y-0.03, z), (0.19, 0.04, 0.19), color, (0, math.pi/4, 0), bevel=0.01)
+
+def stucco(key, wall, trim, h):
+    d = FRONT[key]
+    box((0, 0, h/2), (3.6, 2*d, h), wall, bevel=0.13)
+    box((0, 0, 0.22), (3.68, 2*d+0.08, 0.44), trim)
+    box((0, 0, h), (3.9, 2*d+0.3, 0.22), WHITE)
+    door(-d-0.07, col=trim, frame=WHITE)
+    steps(-d)
+    for s in (-1, 1):
+        x = s * 1.15
+        for yy, r, c in [(-d, 0.38, WHITE), (-d-0.05, 0.28, M(GLOW, 0.6))]:
+            box((x, yy, 1.12), (2*r, 0.13, 0.72), c, bevel=0.025)
+            cyl((x, yy, 1.48), r, 0.13, c, rot=(math.pi/2, 0, 0))
+        box((x, -d-0.13, 1.24), (0.06, 0.06, 1.0), trim, bevel=0.01)
+        box((x, -d-0.16, 0.72), (0.9, 0.36, 0.25), CLAY)
+        for i in range(4):
+            sphere((x-0.3+i*0.2, -d-0.19, 0.91), 0.14, [MARI, FUCHSIA][i%2], 10, 6)
+        round_window(1.79*s, 0, 1.37, 0.45, s*math.pi/2)
+
+def pueblo(key):
+    g = Group()
+    if key == "vocab":  # La Casa de Palabras, a tiled house with clay barrel tiles
+        stucco(key, "#74c9ed", TALAVERA, 2.55)
+        tiles(-2.23, 2.2, TALAVERA)
+        gable((0, 0, 2.6), 4.1, 4.85, 1.08, CLAY)
+        for s in (-1, 1):
+            for i in range(-7, 8):
+                cyl((i*0.28, s*1.21, 3.14), 0.115, 2.66, "#ed8450", 10, (s*1.15, 0, 0))
+        cyl((0, 0, 3.71), 0.16, 4.3, CLAY, 12, (0, math.pi/2, 0))
+        for x, c, letter in [(-0.48, MARI, "A"), (0.48, JADE, "B")]:
+            box((x, 0, 4.06), (0.95, 0.84, 0.98), c, bevel=0.12)
+            bpy.ops.object.text_add(location=(x, -0.43, 4.06), rotation=(math.pi/2, 0, 0))
+            t = bpy.context.object
+            t.data.body = letter
+            t.data.align_x = t.data.align_y = "CENTER"
+            t.data.size = 0.9
+            t.data.extrude = 0.02
+            bpy.ops.object.convert(target="MESH")
+            _finish(t, WHITE, smooth=False)
+    elif key == "grammar":  # El Taller, a stepped parapet and the workshop gear
+        stucco(key, MARI, CLAY, 2.5)
+        for i in range(3):
+            box((0, 0, 2.66+0.33*i), (3.82-0.8*i, 3.2-i, 0.36), CLAY if i == 0 else MARI)
+        cyl((0, -1.51, 3.05), 0.97, 0.44, WHITE, rot=(math.pi/2, 0, 0), bevel=0.06)
+        torus((0, -1.75, 3.05), 0.46, 0.17, TALAVERA, rot=(math.pi/2, 0, 0))
+        for i in range(8):
+            a = i*math.pi/4
+            box((0.64*math.sin(a), -1.75, 3.05+0.64*math.cos(a)), (0.24, 0.21, 0.28), TALAVERA, (0, a, 0))
+        box((1.22, 0.8, 3.4), (0.6, 0.6, 1.6), CLAY)
+        box((1.22, 0.8, 4.21), (0.73, 0.73, 0.19), WHITE)
+    elif key == "reading":  # La Biblioteca, three giant books above the library
+        stucco(key, "#ff9c74", TALAVERA, 2.6)
+        tiles(-1.74, 2.19, JADE)
+        for i, c in enumerate((TALAVERA, JADE, "#cf3656")):
+            w, z, a = 3.92-i*0.28, 2.96+i*0.57, (i-1)*0.2
+            box((0, 0, z), (w-0.16, 2.84, 0.42), CREAM, (0, 0, a))
+            for s in (-1, 1):
+                box((0, 0, z+s*0.21), (w, 3, 0.14), c, (0, 0, a))
+            box((-w/2*math.cos(a)+0.1, -w/2*math.sin(a), z), (0.27, 3, 0.54), c, (0, 0, a), bevel=0.11)
+        box((0.43, -1.42, 3.36), (0.34, 0.07, 0.94), MARI, rot=(0, 0, 0.2))
+    elif key == "speaking":  # La Cafetería, a café de olla cup on the roof
+        stucco(key, "#ffb6a5", JADE, 2.44)
+        for i in range(9):
+            x, color = (i-4)*0.43, JADE if i%2 == 0 else WHITE
+            box((x, -1.96, 2.18), (0.43, 1.1, 0.1), color, (0.34, 0, 0), bevel=0.02)
+            sphere((x, -2.46, 1.98), (0.22, 0.11, 0.15), color)
+        cyl((0, 0, 2.62), 1.42, 0.16, JADE, bevel=0.06)
+        cyl((0, 0, 3.24), 0.68, 1.14, CLAY, r2=0.96, bevel=0.12)
+        torus((0, 0, 3.8), 0.91, 0.08, WHITE)
+        cyl((0, 0, 3.82), 0.87, 0.03, "#643628")
+        torus((0.09, 0.06, 3.84), 0.49, 0.019, "#da9c67")
+        torus((-0.01, 0.11, 3.84), 0.28, 0.021, "#da9c67")
+        torus((-0.91, 0, 3.3), 0.4, 0.13, CLAY, rot=(math.pi/2, 0, 0))
+        for i in range(12):
+            a = i*math.pi/6
+            sphere((0.84*math.sin(a), 0.84*math.cos(a), 3.31), 0.12, MARI if i%2 else WHITE, 10, 6)
+    else:  # El Mercado, fruit crates and a striped canopy
+        box((0, 0, 0.54), (3.56, 2.24, 1.08), JADE)
+        tiles(-1.13, 0.55, FUCHSIA)
+        box((0, 0, 1.13), (3.77, 2.43, 0.16), WOOD)
+        for s in (-1, 1):
+            for y in (-0.97, 0.97): cyl((s*1.65, y, 1.88), 0.09, 2.26, BROWN, 10)
+            for i in range(9):
+                x, color = (i-4)*0.48, (FUCHSIA, WHITE, MARI, WHITE)[i%4]
+                box((x, s*0.8, 3.02), (0.48, 1.83, 0.13), color, (-s*0.48, 0, 0), bevel=0.03)
+                sphere((x, s*1.59, 2.56), (0.24, 0.1, 0.18), color, 12, 8)
+        for i, c in enumerate(("#f14b3c", MARI, "#a5d940", "#ad59b3")):
+            x = (i-1.5)*0.77
+            box((x, -0.54, 1.29), (0.75, 1, 0.28), CLAY)
+            for j in range(6):
+                sphere((x-0.15+0.3*(j%2), -0.83+0.3*(j//2), 1.53), 0.18, c, 10, 6)
+    return g.done("bld_"+key, (*BLD[key], 0), facing(BLD[key]))
+
+if ES:
+    bld = [pueblo(k) for k in BLD]
+elif GEO:
     bld = [g_pres(), g_capus(), g_capeu(), g_flags(), g_looks()]
 else:
     bld = [b_vocab(), b_grammar(), b_reading(), b_speaking(), b_boards()]
@@ -437,7 +562,125 @@ def cactus(p, s=1.0):
     sphere((0, 0, 1.8 * s), 0.12 * s, PINK)
     colliders.append((p[0], p[1], 0.45 * s))
     return g.done("tree", (p[0], p[1], 0), random.uniform(0, 6.28))
-if GEO:
+def papel(a, b):
+    # Each cut-paper panel has three open diamonds and a scalloped hem.
+    dx, dy = b[0]-a[0], b[1]-a[1]
+    length = math.hypot(dx, dy)
+    n = round(length/0.82)
+    def point(t, z=0):
+        return (a[0]+t*dx, a[1]+t*dy, 3.74-3.2*t*(1-t)+z)
+    cord([point(i/20) for i in range(21)], 0.022, BROWN)
+    for i in range(n):
+        verts, faces = [], []
+        for j in range(3):
+            # Outer and inner rings, going clockwise from the top.
+            for u, z in [(0, 0), (1, 0), (1, -0.24), (1, -0.47), (0, -0.55), (-1, -0.47), (-1, -0.24), (-1, 0),
+                         (0, -0.11), (0.32, -0.17), (0.63, -0.24), (0.32, -0.31), (0, -0.37), (-0.32, -0.31), (-0.63, -0.24), (-0.32, -0.17)]:
+                verts.append(point((i+0.5+(j-1+u/2)*0.28)/n, z))
+            for k in range(8):
+                p, q = 16*j+k, 16*j+(k+1)%8
+                faces.append((p, q, q+8, p+8))
+        mesh = bpy.data.meshes.new("paper")
+        mesh.from_pydata(verts, [], faces)
+        panel = bpy.data.objects.new("paper", mesh)
+        bpy.context.collection.objects.link(panel)
+        _finish(panel, [FUCHSIA, MARI, JADE, TALAVERA, CLAY][i%5], smooth=False)
+        bpy.context.view_layer.objects.active = panel
+        mod = panel.modifiers.new("paper", "SOLIDIFY")
+        mod.thickness = 0.015
+        bpy.ops.object.modifier_apply(modifier=mod.name)
+
+def plaza():
+    g = Group()
+    for i in range(24):
+        a = i*math.pi/12
+        box((2.37*math.sin(a), 2.37*math.cos(a), 0.071), (0.32, 0.32, 0.05),
+            TALAVERA if i%2 else WHITE, (0, 0, math.pi/4-a), bevel=0.02)
+    for z, r, c in [(0.14, 1.49, CLAY), (0.3, 1.37, WHITE), (0.4, 1.32, TALAVERA)]:
+        cyl((0, 0, z), r, 0.18, c, 8, bevel=0.04)
+    for i in range(8):
+        a = math.pi*(i+0.5)/4
+        x, y = 1.14*math.sin(a), 1.14*math.cos(a)
+        cyl((x, y, 1.35), 0.075, 1.8, JADE, 10)
+        for z in (0.66, 2.06): cyl((x, y, z), 0.13, 0.36, MARI, 8, bevel=0.04)
+        sphere((x, y, 1.88), 0.125, WHITE, 10, 6)
+    cyl((0, 0, 2.22), 1.6, 0.22, WHITE, 8, bevel=0.045)
+    cyl((0, 0, 2.64), 1.71, 0.74, TALAVERA, 8, r2=0.36)
+    for i in range(8):
+        a = (i+0.5)*math.pi/4
+        cord([(r*math.sin(a), r*math.cos(a), z) for r,z in [(0.33, 3.04), (1.7, 2.28)]], 0.04, JADE)
+    cyl((0, 0, 3.11), 0.34, 0.26, JADE, 8)
+    sphere((0, 0, 3.33), 0.2, MARI)
+    g.done("kiosco")
+    colliders.append((0, 0, 1.49))
+
+    g = Group()  # open belfry with a hanging brass bell
+    box((0, 0, 1.86), (1.9, 1.9, 3.72), CREAM, bevel=0.1)
+    for z in (0.26, 3.55, 5.33):
+        box((0, 0, z), (2.18, 2.18, 0.28), CLAY)
+        box((0, 0, z+0.19), (2.32, 2.32, 0.12), WHITE)
+    round_window(0, -0.97, 2.55)
+    for x in (-0.75, 0.75):
+        for y in (-0.75, 0.75):
+            box((x, y, 4.5), (0.39, 0.39, 1.52), CREAM)
+            sphere((x, y, 5.68), 0.16, MARI)
+    cyl((0, 0, 4.96), 0.07, 0.65, BROWN)
+    cyl((0, 0, 4.55), 0.46, 0.67, MARI, r2=0.22, bevel=0.09)
+    torus((0, 0, 4.23), 0.43, 0.08, GOLD)
+    sphere((0, 0, 4.12), 0.13, CLAY)
+    sphere((0, 0, 5.55), (0.98, 0.98, 1.13), TALAVERA)
+    sphere((0, 0, 6.73), 0.21, MARI)
+    g.done("campanario", (-4, 8.6, 0), 0.24)
+    colliders.append((-4, 8.6, 1.18))
+
+    g = Group()
+    for s in (-1, 1):
+        points = [(s*1.9, 5.6), (s*4.45, 1.42), (s*4.45, -1.42), (s*2.84, -5.05)]
+        for x, y in points:
+            cyl((x, y, 1.88), 0.048, 3.76, WOOD, 8)
+            sphere((x, y, 3.8), 0.11, MARI, 10, 6)
+        for a, b in zip(points, points[1:]): papel(a, b)
+    g.done("papel_picado")
+
+def plant(kind, x, y, scale):
+    g = Group()
+    if kind == "agave":
+        for row in range(2):
+            for j in range(8):
+                a = j*math.pi/4+row*0.39
+                r = 0.39-row*0.2
+                cyl((r*math.cos(a), r*math.sin(a), 0.32+row*0.18), 0.195, 1.17,
+                    ["#168986", "#47b498"][row], 6, (0, 0.98-row*0.56, a), r2=0.01)
+    elif kind == "nopal":
+        for px, z, a in [(0, 0.54, 0), (-0.45, 1.04, -0.67), (0.38, 1.18, 0.51), (0.53, 1.91, -0.14)]:
+            sphere((px, 0, z), (0.32, 0.16, 0.53), JADE, 14, 8, (0, a, 0))
+            for u, v in [(-0.12, 0.11), (0.08, 0.16), (0, -0.12)]:
+                sphere((px+u, -0.14, z+v), 0.028, "#c3df6b", 6, 4)
+        for px, z in [(-0.8, 1.47), (-0.58, 1.58), (0.42, 2.48), (0.65, 2.42)]:
+            sphere((px, 0, z), (0.11, 0.1, 0.14), FUCHSIA, 10, 6)
+    else:  # jacaranda, spreading branches and clusters of violet blossoms
+        cyl((0, 0, 1.11), 0.23, 2.22, BROWN, 10, r2=0.13)
+        for i in range(6):
+            a = i*math.pi/3
+            u, v = math.cos(a), math.sin(a)
+            cyl((0.45*u, 0.45*v, 1.79), 0.12, 1.52, BROWN, 8, (0, 0.72, a), r2=0.06)
+            sphere((0.88*u, 0.88*v, 2.46+i%2*0.29), (0.86, 0.87, 0.68), ["#a06be1", "#b780e9"][i%2], 14, 8)
+            sphere((1.39*u, 1.39*v, 2.75+i%2*0.27), 0.36, "#ca9afa", 10, 6)
+            sphere((1.14*u, 1.14*v, 0.055), (0.18, 0.12, 0.06), PINK, 8, 5)
+        sphere((0, 0, 3.04), (1.3, 1.17, 0.97), "#c28ef6", 16, 10)
+    obj = g.done(kind, (x, y, 0), random.uniform(-0.48, 0.48))
+    obj.scale = (scale,)*3
+    colliders.append((x, y, 0.57*scale))
+
+if ES:
+    plaza()
+    for i, (x, y, _) in enumerate(TREES):
+        if i == 1: continue  # room for the bell tower
+        kind = "jacaranda" if i in (0, 2, 3, 5, 7, 8) else "nopal" if i in (4, 6, 10, 11) else "agave"
+        plant(kind, x, y, random.uniform(0.85, 1.06))
+    for x, y in [(-8, -7.7), (7.8, 8.1), (-7.6, 8.2), (-1.7, -9.8), (8.8, -0.4)]:
+        plant("agave", x, y, 0.85)
+elif GEO:
     trees = [(palm if i % 3 else cactus)((x, y), random.uniform(0.85, 1.1)) for i, (x, y, c) in enumerate(TREES)]
 else:
     trees = [tree((x, y), c, random.uniform(0.85, 1.1)) for x, y, c in TREES]
@@ -457,7 +700,7 @@ for i in range(900):
 bushes = g.done("bushes")
 
 g = Group()
-FL = [PINK2, WHITE, LAV, CORAL, "#ffb3d1"]
+FL = [MARI, WHITE, FUCHSIA, CLAY, MARI] if ES else [PINK2, WHITE, LAV, CORAL, "#ffb3d1"]
 nf = 0
 for i in range(3000):
     p = (random.uniform(-12, 12), random.uniform(-12, 12))
@@ -595,9 +838,53 @@ def parrot():
     root = empty("pet", (1.2, -4.0, 0)); root.scale = (1.3, 1.3, 1.3)
     for o in [body, crest] + wings: o.parent = root
     return root
-parrot() if GEO else bunny()
 
-# ---------- the Ecocat: a white sailing catamaran with a blue canopy (both islands) ----------
+# Ajo, the axolotl. Each fan of three gills pivots at the cheek.
+def axolotl():
+    rose, petal, berry, ink = "#ffabc6", "#ffd6da", "#ed3f77", "#401d47"
+    g = Group()
+    sphere((0, 0.04, 0.35), (0.28, 0.26, 0.37), rose)
+    sphere((0, -0.155, 0.32), (0.205, 0.095, 0.25), petal)
+    sphere((0, 0.43, 0.24), (0.16, 0.43, 0.16), rose, rot=(0.12, 0, 0))
+    sphere((0, 0.64, 0.38), (0.065, 0.41, 0.17), "#ff779e", rot=(0.46, 0, 0))
+    sphere((0, 0, 0.88), (0.523, 0.42, 0.414), rose, 32, 20)
+    for s in (-1, 1):
+        sphere((s*0.16, -0.08, 0.091), (0.134, 0.165, 0.095), rose)
+        sphere((s*0.212, -0.383, 0.9), (0.073, 0.033, 0.088), ink, rot=(0, 0, s*0.27))
+        sphere((s*0.205-0.013, -0.412, 0.932), 0.024, WHITE, 12, 8)
+        sphere((s*0.205+0.019, -0.412, 0.878), 0.011, WHITE, 10, 6)
+        sphere((s*0.292, -0.333, 0.802), (0.079, 0.023, 0.046), "#fa648d", rot=(0, 0, s*0.55))
+        sphere((s*0.051, -0.415, 0.915), 0.012, "#ae4966", 10, 6)
+        sphere((s*0.072, -0.342, 1.112), (0.028, 0.021, 0.028), petal)
+    sphere((0, -0.295, 1.167), 0.043, petal)
+    cord([(i*0.012, -0.411+0.000036*i*i, 0.786+0.00052*i*i) for i in range(-10, 11)], 0.015, ink)
+    for s in (-1, 1): sphere((s*0.12, -0.407, 0.838), 0.015, ink, 10, 6)
+    sphere((-0.28, -0.079, 0.345), (0.085, 0.085, 0.163), rose, rot=(0, 0.68, 0))
+    body = g.done("pet_body")
+    root = empty("pet", (1.2, -4, 0))
+    root.scale = (1.05,)*3
+    body.parent = root
+    for s, name in [(-1, "pet_earL"), (1, "pet_earR")]:
+        g = Group()
+        for a in (-0.58, 0.18, 0.94):
+            u, v = s*math.cos(a), math.sin(a)
+            sphere((u*0.246, 0, v*0.246), (0.302, 0.077, 0.087), berry, 16, 10, (0, -s*a, 0))
+            for side in (-1, 1):
+                for j in range(3):
+                    d = 0.24+0.091*j
+                    sphere((d*u-s*side*v*0.076, 0, d*v+s*side*u*0.076),
+                           (0.105, 0.049, 0.044), "#ff668d", 10, 6, (0, -s*(a+side*0.87), 0))
+        g.done(name, (s*0.39, 0.055, 0.9)).parent = root
+    g = Group()
+    sphere((0.116, 0, 0.05), (0.175, 0.087, 0.084), rose, rot=(0, -0.48, 0))
+    for i in (-1, 0, 1):
+        sphere((0.25-i*0.023, 0, 0.12+i*0.048), (0.061, 0.049, 0.035), rose, 12, 6, (0, -0.5-i*0.5, 0))
+    g.done("pet_arm", (0.206, -0.11, 0.35)).parent = root
+    return root
+
+parrot() if GEO else axolotl() if ES else bunny()
+
+# ---------- the Ecocat: a white sailing catamaran with a blue canopy (all islands) ----------
 BOAT_AT = (5.2, -14.4)
 def boat():
     g = Group()
@@ -634,45 +921,6 @@ def boat():
     return g.done("boat", (*BOAT_AT, 0), 0)
 boat()
 
-# ---------- the player: a little chibi girl (English) or boy (Geography) ----------
-SKIN, HAIR, DRESS, SHOE = "#f5cfb0", "#4a2c2a", "#ff8fb6", "#7a4a8f"
-def player():
-    g = Group()
-    sphere((0, 0, 1.08), (0.34, 0.32, 0.33), SKIN)
-    sphere((0, 0.07, 1.14), (0.37, 0.35, 0.36), HAIR)
-    sphere((0, -0.16, 1.33), (0.3, 0.16, 0.12), HAIR)
-    for s in (-1, 1):
-        sphere((s * 0.36, 0.05, 1.2), 0.13, HAIR)
-        sphere((s * 0.33, 0.02, 1.2), 0.06, HOTPINK)
-        sphere((s * 0.12, -0.31, 1.03), (0.045, 0.02, 0.06), EYE)
-        sphere((s * 0.11, -0.325, 1.055), (0.014, 0.008, 0.014), WHITE)
-        sphere((s * 0.2, -0.27, 0.95), (0.055, 0.02, 0.035), BUN2)
-        sphere((s * 0.27, -0.02, 0.6), (0.07, 0.07, 0.15), SKIN, rot=(0, s * 0.4, 0))
-        cyl((s * 0.1, 0, 0.17), 0.065, 0.3, SKIN, v=10)
-        sphere((s * 0.1, -0.04, 0.04), (0.08, 0.12, 0.06), SHOE)
-    cyl((0, 0, 0.5), 0.33, 0.55, DRESS, v=24, r2=0.17, bevel=0.04)
-    sphere((0, 0, 0.77), (0.18, 0.16, 0.08), DRESS)
-    torus((0, 0, 0.27), 0.31, 0.04, WHITE, ms=24, mn=6)
-    return g.done("player_body")
-def boy():
-    g = Group()
-    sphere((0, 0, 1.08), (0.34, 0.32, 0.33), SKIN)
-    sphere((0, 0.06, 1.17), (0.36, 0.34, 0.3), HAIR)
-    sphere((0, -0.17, 1.3), (0.28, 0.14, 0.1), HAIR)
-    for sd in (-1, 1):
-        sphere((sd * 0.12, -0.31, 1.03), (0.045, 0.02, 0.06), EYE)
-        sphere((sd * 0.11, -0.325, 1.055), (0.014, 0.008, 0.014), WHITE)
-        sphere((sd * 0.34, 0.0, 1.05), (0.06, 0.05, 0.08), SKIN)
-        sphere((sd * 0.28, -0.02, 0.6), (0.07, 0.07, 0.15), SKIN, rot=(0, sd * 0.4, 0))
-        cyl((sd * 0.11, 0, 0.17), 0.07, 0.3, SKIN, v=10)
-        sphere((sd * 0.11, -0.04, 0.04), (0.09, 0.13, 0.07), WHITE)
-    cyl((0, 0, 0.6), 0.3, 0.45, TEAL, v=24, r2=0.22, bevel=0.05)
-    sphere((0, 0, 0.82), (0.2, 0.17, 0.07), TEAL)
-    cyl((0, 0, 0.33), 0.29, 0.18, "#2b3a8f", v=24, bevel=0.04)
-    sphere((0, -0.28, 0.62), (0.07, 0.02, 0.07), MARI)
-    return g.done("player_body")
-pr = boy() if GEO else player(); root = empty("player", (0, -2.6, 0)); pr.parent = root
-
 # ---------- marker above the suggested building ----------
 g = Group()
 cyl((0, 0, 0), 0.32, 0.5, GOLD, v=4, r2=0.0, rot=(math.pi, 0, 0))
@@ -680,7 +928,7 @@ cyl((0, 0, 0.42), 0.32, 0.34, GOLD, v=4, r2=0.0)
 mk = g.done("marker", (0, 0, -20))
 
 # ---------- unlockable meadow (English only) ----------
-if not GEO:
+if EN:
     ISLET = (19.0, 4.0)
     BRIDGE = ((10.8, 4.0), (14.8, 4.0))  # overlap both walkable circles
     g = Group()
@@ -721,12 +969,14 @@ if not GEO:
         o["visible"] = False  # glTF extras for loaders without node visibility support
 
 # ---------- export ----------
-bpy.ops.object.select_all(action="SELECT")
-glb = os.path.join(OUT, "geo.glb" if GEO else "island.glb")
-bpy.ops.export_scene.gltf(filepath=glb, export_format="GLB", export_apply=True, export_yup=True,
+def export_model(glb, extras=False):
+    bpy.ops.export_scene.gltf(filepath=glb, export_format="GLB", export_apply=True, export_yup=True,
                           export_draco_mesh_compression_enable=(os.environ.get("NODRACO") != "1"), export_draco_mesh_compression_level=6,
-                          export_materials="EXPORT", export_cameras=False, export_lights=False, export_extras=not GEO)
-if not GEO:
+                          export_materials="EXPORT", export_cameras=False, export_lights=False, export_extras=extras)
+
+glb = os.path.join(OUT, "island.glb" if EN else SIDE + ".glb")
+export_model(glb, EN)
+if EN:
     # Blender doesn't export hide_render to glTF. Add the optional visibility
     # extension to the JSON chunk, keeping the compressed mesh data intact.
     import struct
@@ -752,8 +1002,70 @@ layout = {
     "dock": [three(DOCK[0]), three(DOCK[1])],
     "boat": three(BOAT_AT),
 }
-if not GEO:
+if EN:
     layout["islet"] = {"x": ISLET[0], "z": -ISLET[1], "r": 4.5, "bridge": [three(p) for p in BRIDGE]}
-with open(os.path.join(HERE, "layout_geo.json" if GEO else "layout.json"), "w") as f: json.dump(layout, f, indent=1)
+layout_path = os.path.join(OUT if ES else HERE, "layout.json" if EN else "layout_" + SIDE + ".json")
+with open(layout_path, "w") as f: json.dump(layout, f, indent=1)
 tris = sum(len(o.data.polygons) for o in bpy.data.objects if o.type == "MESH")
 print("BUILT", glb, os.path.getsize(glb), "bytes, faces", tris, "flowers", nf, "bushes", placed)
+
+# ---------- shared players, each pivoting at the feet ----------
+SKIN, HAIR, DRESS, SHOE = "#f5cfb0", "#4a2c2a", "#ff8fb6", "#7a4a8f"
+def face():
+    sphere((0, 0, 1.08), (0.34, 0.32, 0.33), SKIN)
+    cord([(i*0.01, -0.292 - 0.0001*i*i, 0.939 + 0.0007*i*i) for i in range(-6, 7)], 0.009, EYE)
+    for s in (-1, 1):
+        sphere((s * 0.12, -0.31, 1.03), (0.045, 0.02, 0.06), EYE)
+        sphere((s * 0.11, -0.325, 1.055), (0.014, 0.008, 0.014), WHITE)
+        sphere((s * 0.194, -0.246, 0.955), (0.052, 0.018, 0.03), "#f79893", rot=(0, 0, s*0.55))
+
+def girl():
+    g = Group()
+    face()
+    sphere((0, 0.07, 1.14), (0.37, 0.35, 0.36), HAIR)
+    sphere((0, -0.16, 1.33), (0.3, 0.16, 0.12), HAIR)
+    for s in (-1, 1):
+        sphere((s * 0.36, 0.05, 1.2), 0.13, HAIR)
+        sphere((s * 0.33, -0.058, 1.2), 0.06, HOTPINK)
+        sphere((s * 0.26, -0.12, 1.19), (0.085, 0.13, 0.18), HAIR, rot=(0, -s * 0.45, 0))
+        sphere((s * 0.28, -0.05, 0.59), (0.07, 0.07, 0.165), SKIN, rot=(-0.2, -s * 0.48, 0))
+        sphere((s * 0.21, -0.02, 0.696), (0.095, 0.11, 0.097), DRESS)
+        sphere((s * 0.064, -0.17, 0.715), (0.072, 0.038, 0.065), WHITE)
+        cyl((s * 0.1, 0, 0.17), 0.065, 0.3, SKIN, v=10)
+        sphere((s * 0.1, -0.04, 0.04), (0.08, 0.12, 0.06), SHOE)
+    cyl((0, 0, 0.5), 0.33, 0.55, DRESS, v=24, r2=0.17, bevel=0.04)
+    sphere((0, 0, 0.77), (0.18, 0.16, 0.08), DRESS)
+    torus((0, 0, 0.27), 0.31, 0.04, WHITE, ms=24, mn=6)
+    return g.done("player_girl_body")
+
+def boy():
+    g = Group()
+    face()
+    sphere((0, 0.06, 1.17), (0.36, 0.34, 0.3), HAIR)
+    sphere((-0.08, -0.18, 1.31), (0.23, 0.15, 0.113), HAIR, rot=(0, -0.34, 0))
+    sphere((0.18, -0.14, 1.28), (0.16, 0.14, 0.1), HAIR, rot=(0, 0.65, 0))
+    for sd in (-1, 1):
+        sphere((sd * 0.34, 0.0, 1.05), (0.06, 0.05, 0.08), SKIN)
+        sphere((sd * 0.295, -0.045, 0.58), (0.07, 0.07, 0.155), SKIN, rot=(-0.2, -sd * 0.42, 0))
+        sphere((sd * 0.246, -0.02, 0.685), (0.095, 0.11, 0.11), TEAL)
+        cyl((sd * 0.11, 0, 0.17), 0.07, 0.3, SKIN, v=10)
+        sphere((sd * 0.11, -0.04, 0.04), (0.09, 0.13, 0.07), WHITE)
+    cyl((0, 0, 0.6), 0.3, 0.45, TEAL, v=24, r2=0.22, bevel=0.05)
+    sphere((0, 0, 0.82), (0.2, 0.17, 0.07), TEAL)
+    cyl((0, 0, 0.33), 0.29, 0.18, "#2b3a8f", v=24, bevel=0.04)
+    sphere((0, -0.266, 0.59), (0.059, 0.025, 0.059), MARI)
+    for i in range(8):
+        a = i*math.pi/4
+        sphere((0.091*math.sin(a), -0.262+0.016*math.cos(a), 0.59+0.091*math.cos(a)),
+               (0.012, 0.02, 0.022), MARI, 10, 6, (0, a, 0))
+    return g.done("player_boy_body")
+
+if EN:
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    MATS.clear()
+    for build in (girl, boy):
+        body = build()
+        body.parent = empty("player_" + build.__name__, (0, 0, 0))
+    glb = os.path.join(OUT, "characters.glb")
+    export_model(glb)
+    print("BUILT", glb, os.path.getsize(glb), "bytes")
