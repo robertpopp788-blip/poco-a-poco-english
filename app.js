@@ -2220,14 +2220,14 @@
   }
   function capSee(R) {
     setAct({ quit: () => home() });
-    show(`<div style="--c:var(--reading)"><div class="topbar"><button class="x" data-act="quit" aria-label="Close">✕</button><div class="grow"><b>${R.see}</b></div></div>
+    show(`<div style="--c:#5b21b6"><div class="topbar"><button class="x" data-act="quit" aria-label="Close">✕</button><div class="grow"><b>${R.see}</b></div></div>
       <div class="card"><ul class="list">${R.list.map((c) => `<li class="row spread"><span>${esc(c.st)}</span><b>${esc(c.cap)}</b></li>`).join("")}</ul></div></div>`, "caps");
   }
   function capPlay(R, only) {
     stopRec();
     const cs = CS(R), hard = !!cs.hard, sel = capSel(R), list = only || sel.list, queue = shuffle(list.slice()).map((c) => ({ c, tries: 0 })), total = queue.length, missed = [], t0 = Date.now();
     let clean = 0, n = 0, pause = false, over = false;
-    show(`<div style="--c:var(--reading)"><div class="topbar"><button class="x" data-act="quit" aria-label="Close">✕</button>
+    show(`<div style="--c:#5b21b6"><div class="topbar"><button class="x" data-act="quit" aria-label="Close">✕</button>
       <div class="bar"><i id="caBar" style="width:0%"></i></div><span class="chip">${hard ? "Hard · " : ""}${only ? "Practice" : sel.name}</span></div>
       <div class="row spread small"><span class="ex-label" style="margin:0">What's the capital of</span><span class="muted" id="caCount"></span></div>
       <div class="prompt" id="caSt" style="margin-bottom:6px"></div>
@@ -2296,7 +2296,7 @@
     stopRec();
     const MAP = R.map(), M = MAP.c, cs = CS(R), hard = !!cs.hard, sel = capSel(R), list = sel.list.filter((c) => M[c.st]), queue = shuffle(list.slice()).map((c) => ({ c, tries: 0 })), total = queue.length, missed = [], t0 = Date.now();
     let clean = 0, n = 0, over = false, run = 0, bestRun = 0;
-    show(`<div style="--c:var(--reading)"><div class="pb-head" id="pbHead"><div class="pb-headin"><div class="topbar"><button class="x" data-act="quit" aria-label="Close">✕</button>
+    show(`<div style="--c:#5b21b6"><div class="pb-head" id="pbHead"><div class="pb-headin"><div class="topbar"><button class="x" data-act="quit" aria-label="Close">✕</button>
       <div class="bar"><i id="cmBar" style="width:0%"></i></div><span class="chip">${hard ? "Hard · " : ""}Map${sel.all ? "" : " · " + sel.name}</span></div>
       <div class="row spread small"><span class="ex-label" style="margin:0">Tap the capital</span><span class="muted" style="white-space:nowrap" id="cmCount"></span></div>
       <div class="pb-whorow"><div class="who" id="cmWho"></div><span class="cm-run" id="cmRun"></span><button class="pb-skip" id="cmSkip" data-act="skip">Skip ➜</button></div>
@@ -2703,7 +2703,7 @@
         <textarea id="bk" placeholder="Paste a backup here to restore"></textarea>
         <div class="row" style="margin-top:8px"><button class="btn alt small" data-act="copy">Copy backup</button><button class="btn alt small" data-act="load">Load</button></div></div>
       <button class="btn ghost" data-act="reset">Erase everything</button>
-      <p class="small muted center">Version 58</p>`, "settings");
+      <p class="small muted center">Version 59</p>`, "settings");
     $("#sname").addEventListener("change", ACT.name);
     if ($("#ses")) $("#ses").addEventListener("change", (e) => ACT.es(e.target));
     $("#ssd").addEventListener("change", (e) => ACT.sound(e.target));
