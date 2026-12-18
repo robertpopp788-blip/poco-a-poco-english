@@ -292,7 +292,15 @@
   const ART = /^(el|la|los|las|un|una|unos|unas) /i;
   const bareEs = (w) => String(w).trim().replace(ART, "");
   const esAnswers = (w, adj) => String(w).split("/").map((x) => x.replace(/\([^)]*\)/g, "").trim()).filter(Boolean)
-    .reduce((a, x) => a.concat(x, bareEs(x) !== x ? [bareEs(x)] : [], adj && !ART.test(x) && /^[^\s]+os?$/i.test(x) ? [x.replace(/o(s?)$/i, "a$1")] : []), []);
+    .reduce((a, x) => a.concat(x, bareEs(x) !== x ? [bareEs(x)] : [], adj && !ART.test(x) && /^[^\s]{3,}os?$/i.test(x) ? [x.replace(/o(s?)$/i, "a$1")] : []), []);
+  /* A Spanish-side vocab word: its Spanish answers, plus the ones its English note gives ("bedroom (also: el cuarto)",
+     "friend (male; female: la amiga)"). Its English answers: each " / " choice without notes, with or without "to". */
+  function esWordAnswers(it) {
+    const notes = [].concat(...(String(it.en).match(/\(([^)]*)\)/g) || []).map((n) => n.slice(1, -1).split(";")))
+      .map((p) => (p.trim().match(/^(?:also|female):\s*(.+)$/i) || [])[1]).filter(Boolean);
+    return esAnswers(it.es, true).concat(...notes.map((x) => esAnswers(x.replace(/,/g, "/"))));
+  }
+  const enAnswers = (en) => String(en).split("/").map((x) => x.replace(/\([^)]*\)/g, "").trim()).filter(Boolean).reduce((a, x) => a.concat(x, /^to /i.test(x) ? [x.slice(3)] : []), []);
   const plainEs = (s) => String(s).toLowerCase().replace(/[’‘']/g, "").replace(/[^a-z0-9áéíóúüñ\s]/g, " ").replace(/\s+/g, " ").trim();
   function checkEs(input, answers) {
     const r = checkTyped(deaccent(input), answers.map(deaccent), false);
@@ -630,7 +638,7 @@
         <p>What do you want to learn?<br>¿Qué quieres aprender?</p></div>
       <button class="side en" data-act="side" data-v="en"><span class="nm">English</span><span>Words, grammar, reading and speaking<br>Palabras, gramática, lectura y conversación</span><span class="fan sq">${["thrive", "craving", "wander"].map((w) => `<img src="art/c1/${w}.jpg" alt="">`).join("")}</span></button>
       <button class="side geo" data-act="side" data-v="geo"><span class="nm">Geography &amp; History</span><span>Flags and US presidents<br>Banderas y presidentes de EE. UU.</span><span class="fan">${PRES.slice(0, 3).map((p) => `<img src="${presPic(p)}" alt="">`).join("")}</span></button>
-      ${SIDES.es ? `<button class="side esn" data-act="side" data-v="es"><span class="nm">Spanish · Español</span><span>Learn Mexican Spanish: words, grammar, reading and speaking<br>Para quien habla inglés</span><span class="fan sq">${["house", "sun", "dog"].map((w) => `<img src="art/a1/${w}.jpg" alt="">`).join("")}</span></button>` : ""}
+      ${SIDES.es ? `<button class="side esn" data-act="side" data-v="es"><span class="nm">Spanish · Español</span><span>Mexican Spanish for English speakers<br>Español de México</span><span class="fan sq">${["house", "sun", "dog"].map((w) => `<img src="art/a1/${w}.jpg" alt="">`).join("")}</span></button>` : ""}
       <p class="small muted center" style="margin:14px 0 0">This phone will open here from now on. You can switch any time in Settings.<br>Puedes cambiarlo en Ajustes.</p>
       ${signInLine()}`, "side");
   }
@@ -1197,7 +1205,7 @@
   function exVocabEs(q) {
     const it = q.it, s = S.items[it.id], mode = vocabMode(q, s);
     if (mode === "sayEn") return vocabSay(q);
-    const v = vocabEnd(q), T = it.es, bare = bareEs(T), ans = esAnswers(T, true).concat(extraAns(it, "es"));
+    const v = vocabEnd(q), T = it.es, bare = bareEs(T), ans = esWordAnswers(it).concat(extraAns(it, "es"));
     const note = (x, r) => (r === "accent" ? accentMsg(x, ans) : r === "close" ? `Almost! Check the spelling: <b>${esc(T)}</b>` : null);
     const toEs = (x) => { v.typed = x; v.es = true; return checkEs(x, ans); };
     const label = q.check ? "Quick check: type it from memory" : { typeEsEn: "Type it in Spanish · Escríbelo en español", typeEnEs: "What does it mean in English?", cloze: "Fill in the blank · Completa", dictate: "Listen and type what you hear · Escucha y escribe" }[mode];
@@ -1210,8 +1218,8 @@
       wireType(toEs, (ok, r) => v.finish(ok, note(v.typed, r)));
     } else if (mode === "typeEnEs") {
       show(shell(`<div class="ex-label">${label}</div><div class="row spread"><div class="prompt">${esc(T)}</div>${sayBtn(T)}</div>
-        <p class="small muted">Starts with “${esc(it.en.replace(/^to /, "")[0])}”</p>${v.guessNote}${typedUI("Type it in English…")}${v.guessUI}`), "block");
-      wireType((x) => { v.typed = x; v.es = false; return checkTyped(x, [it.en].concat(extraAns(it, "en")), !/^to /.test(it.en)); }, (ok, r) => v.finish(ok, r === "close" ? `Almost! Check the spelling: ${esc(it.en)}` : null));
+        <p class="small muted">Starts with “${esc(enAnswers(it.en).concat(it.en)[0][0])}”</p>${v.guessNote}${typedUI("Type it in English…")}${v.guessUI}`), "block");
+      wireType((x) => { v.typed = x; v.es = false; return checkTyped(x, enAnswers(it.en).concat(extraAns(it, "en")), true); }, (ok, r) => v.finish(ok, r === "close" ? `Almost! Check the spelling: ${esc(it.en)}` : null));
       setTimeout(() => say(T), 200);
     } else { // dictate
       show(shell(`<div class="ex-label">${label}</div><div class="center" style="margin:10px 0">${sayBtn(T)} ${sayBtn(T, true)}</div>${typedUI("¿Qué escuchaste?")}`), "block");
@@ -1561,7 +1569,7 @@
       const toEs = Math.random() < 0.5; // English shown -> type Spanish, or the other way round
       const E = isEs(), shownT = E ? !toEs : toEs; // shownT: the word on screen is in the language being learned (it gets read aloud)
       const deacc = (x) => String(x).normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-      const answers = (toEs ? (E ? esAnswers(it.es, true) : it.es.split("/").map((x) => x.replace(/\([^)]*\)/g, "").trim()).filter(Boolean).map(deacc)) : [it.en]).concat(extraAns(it, toEs ? "es" : "en"));
+      const answers = (toEs ? (E ? esWordAnswers(it) : it.es.split("/").map((x) => x.replace(/\([^)]*\)/g, "").trim()).filter(Boolean).map(deacc)) : E ? enAnswers(it.en) : [it.en]).concat(extraAns(it, toEs ? "es" : "en"));
       const place = (isKnown) => { if (isKnown) { markKnown(it); known++; } else { markNotYet(it); no++; } save(); i++; next(); };
       const reveal = () => {
         stopRec();
@@ -1592,7 +1600,7 @@
         ${typedUI(toEs ? "Escribe en español…" : "Type in English…")}
         <p class="center" id="idkrow"><button class="link small" data-act="idk">I don't know yet · No sé</button></p>
         <div id="res"></div></div>`, "block");
-      wireType((v) => (E && toEs ? checkEs(v, answers) : checkTyped(toEs ? deacc(v) : v, answers, !toEs && !/^to /.test(it.en))), (ok, r) => {
+      wireType((v) => (E && toEs ? checkEs(v, answers) : checkTyped(toEs ? deacc(v) : v, answers, !toEs && (E || !/^to /.test(it.en)))), (ok, r) => {
         if (ok) { beep(true); toast(r === "accent" ? accentMsg($("#ans").value, answers) : `${esc(tw(it))} = ${esc(nw(it))}`); place(true); } else reveal();
       });
       if (shownT) say(tw(it));
@@ -3104,5 +3112,5 @@
   }
   // isGeo here means "not the English side": the shop and friends (carrots, island visits) are English Island only.
   window.POCO_APP = { get S() { return S; }, save, show, setAct, toast, home, island, esc, bi, carrot, ECO, today, isGeo: () => isGeo() || isEs(), side: () => SIDE, me, onSave: window.POCO_APP ? window.POCO_APP.onSave : [] };
-  window.__poco = { side(v) { setSide(v); home(); }, get BOARDS() { return BOARDS; }, presHeard, presTyped, PRES, flagHeard, flagTyped, FLAGS, FLAG_SETS, CAPS, EUCAPS, get S() { return S; }, get R() { return R; }, get C() { return C; } }; // handy for debugging
+  window.__poco = { side(v) { setSide(v); home(); }, get BOARDS() { return BOARDS; }, presHeard, presTyped, PRES, flagHeard, flagTyped, FLAGS, FLAG_SETS, CAPS, EUCAPS, get S() { return S; }, get R() { return R; }, get C() { return C; }, checkEs, esWordAnswers, enAnswers }; // handy for debugging
 })();

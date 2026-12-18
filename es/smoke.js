@@ -87,7 +87,7 @@ async function step(page, opts) {
       if (R.skill === "grammar") v = opts.noAccents ? deacc(it.a[0]) : it.a[0];
       else if (side === "es") {
         const toEn = prompt.trim() === it.es; // a Spanish word shown: write what it means
-        v = toEn ? it.en : opts.noAccents ? deacc(it.es.replace(/^(el|la|los|las) /, "")) : it.es;
+        v = toEn ? it.en.split("/")[0].replace(/\([^)]*\)/g, "").trim() : opts.noAccents ? deacc(it.es.replace(/^(el|la|los|las) /, "")) : it.es;
       } else v = prompt.trim() === it.es ? it.en : it.es; // English side: the reverse
       type(v); return "typed " + v;
     }
@@ -145,6 +145,17 @@ const state = (page) => page.evaluate(() => JSON.parse(JSON.stringify(window.__p
   ok(!(await page.$(".eco-wallet")), "no carrot wallet on the Spanish home");
   ok(await page.evaluate(() => !document.querySelector('#app img[src*="bunny"]')), "no bunny on the Spanish home");
   await shot(page, "02-es-home");
+
+  console.log("Answer checking");
+  const chk = await page.evaluate(() => { const p = window.__poco; return {
+    q: p.checkEs("como estas", ["¿cómo estás?"]), q2: p.checkEs("¿Cómo estás?", ["¿cómo estás?"]), n: p.checkEs("ano", ["año"]), wrong: p.checkEs("esta", ["estoy"]),
+    fem: p.esWordAnswers({ es: "preocupado", en: "worried" }), also: p.esWordAnswers({ es: "la recámara", en: "bedroom (also: el cuarto)" }),
+    noun: p.esWordAnswers({ es: "el libro", en: "book" }), en: p.enAnswers("hello / hi"), to: p.enAnswers("to eat (food)") }; });
+  ok(chk.q === "accent" && chk.q2 === "ok", "“como estas” counts for “¿cómo estás?” with an accent note; punctuation is ignored");
+  ok(chk.n === "accent" && chk.wrong === "no", "a missing ñ counts with a note; a different word doesn't");
+  ok(chk.fem.includes("preocupada") && !chk.noun.includes("libra"), "an adjective's feminine counts, a noun's doesn't change gender");
+  ok(chk.also.includes("cuarto"), "“also: el cuarto” in the English note is accepted");
+  ok(chk.en.join() === "hello,hi" && chk.to.includes("eat"), `English choices are split (${chk.en} / ${chk.to})`);
 
   console.log("Spanish lessons");
   for (const k of ["vocab", "grammar", "reading", "speaking"]) {
