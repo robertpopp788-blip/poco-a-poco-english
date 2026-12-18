@@ -222,8 +222,6 @@ window.FLAG_LOOK = {
   extra: [
   ["mc", "Monaco", "", "mon a co|monica|monegasque"]
   ],
-  one: [["td", "ro", "ad", "be"], ["ci", "ie", "it", "mx"], ["id", "mc", "pl", "sg"], ["nl", "lu"], ["jo", "ps", "sd", "kw", "ae"], ["sy", "iq", "eg", "ye"],
-    ["sn", "ml", "gn", "cm"], ["tn", "tr"], ["km", "st"], ["ne", "in"], ["ht", "li"], ["bj", "mg"]],
-  two: [["au", "nz", "tv", "fj"], ["pg", "tl"], ["sv", "hn", "ni", "gt", "ar", "uy"], ["si", "ru"], ["ve", "ec", "co"],
-    ["qa", "bh"], ["lr", "us", "my"], ["gh", "bo", "lt"], ["at", "lv", "dk"], ["hu", "bg"], ["cu", "cl"], ["gm", "zm"]]
+  one: [["td", "ro", "ad"], ["ci", "ie"], ["id", "mc", "pl", "sg"], ["nl", "lu"], ["jo", "ps", "sd", "kw", "ae"], ["sn", "ml", "gn", "cm"], ["km", "st"], ["ht", "li"], ["bj", "mg"]],
+  two: [["au", "nz", "tv", "fj"], ["sy", "iq", "eg", "ye"], ["sv", "hn", "ni", "gt", "ar"], ["gh", "bo", "lt"], ["at", "lv"], ["hu", "bg"], ["cu", "cl"], ["gm", "zm"]]
 };

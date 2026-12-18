@@ -702,6 +702,7 @@
     setAct({
       wbplay: () => wbPlay(wbNow()),
       wblook: () => wbLook(wbNow()),
+      wbone: () => wbOne(wbNow()),
       wbmode: (b) => { WS(wbNow()).hard = b.dataset.h === "1"; save(); wbRedraw(); },
       wblevel: (b) => { S.wbLevel = b.dataset.b; save(); wbRedraw(); },
       tile: (b) => startBlock(b.dataset.k, [], done[b.dataset.k] ? "extra" : "normal"),
@@ -2191,7 +2192,7 @@
   // A level can have more boards (boards2.js). They are text only: no drawings or recordings yet, so pic is "" and plain is true.
   Object.keys(window.WORD_BOARDS_MORE || {}).forEach((k) => { const A = BOARDS[k]; if (A) A.all = [A].concat(window.WORD_BOARDS_MORE[k].map((m, i) => { const B = wordBoard(k, m.w, m.t, A.fan); B.list.forEach((w) => { w.pic = ""; }); return Object.assign(B, { n: i + 2, plain: true, name: `${A.name} ${i + 2}` }); })); });
   const wbNow = () => { const A = wbLevel(); return (A && A.all && A.all[(S.wbNum || {})[A.key] - 1]) || A; };
-  const wbKey = (B, hard) => (B.n ? B.n + ":" : "") + (hard ? "tap:hard" : "tap"); // best scores: the first board of a level has no number
+  const wbKey = (B, hard, m) => (B.n ? B.n + ":" : "") + (m || "tap") + (hard ? ":hard" : ""); // best scores: the first board of a level has no number
   const wbRedraw = () => { const c = $("#wbCard"); if (c) c.outerHTML = wbCard(wbNow()); };
   const wbFill = (w, b) => esc(w.ex).replace("___", b ? `<b>${esc(w.en)}</b>` : "_____");
   const WS = (B) => { const x = S[B.key] = S[B.key] || {}; x.bests = x.bests || {}; return x; };
@@ -2251,19 +2252,67 @@
       over = true;
       setTimeout(() => { if (b.isConnected) end(); }, 1100);
     };
-    const end = () => {
-      const secs = Math.round((Date.now() - t0) / 1000), pct = Math.round((clean / total) * 100), ws = WS(B), bk = wbKey(B, hard), prev = ws.bests[bk];
+    const end = () => wbEnd({ B, hard, only, clean, total, missed, t0, mode: "tap", again: () => wbPlay(B), retry: () => wbPlay(B, missed) });
+    setAct({ cell: tap, skip: () => { if (over || queue.length < 2) return; queue.push(queue.shift()); msg("&nbsp;"); ask(); }, quit: () => { if (confirm("Leave the board? Your progress on it won't be saved.")) { over = true; home(); } } });
+    ask();
+  }
+  function wbEnd(o) { // shared end screen for the board and one-at-a-time
+    const { B, hard, only, clean, total, missed, t0 } = o;
+    {
+      const secs = Math.round((Date.now() - t0) / 1000), pct = Math.round((clean / total) * 100), ws = WS(B), bk = wbKey(B, hard, o.mode), prev = ws.bests[bk];
       const better = !only && (!prev || pct > prev.pct || (pct === prev.pct && secs < prev.secs));
       if (better) ws.bests[bk] = { pct, secs, at: today() };
       save();
-      setAct({ again: () => wbPlay(B), missed: () => wbPlay(B, missed), home: () => home() });
+      setAct({ again: o.again, missed: o.retry, home: () => home() });
       show(`<div class="fin center">${finArt(pct >= 90 ? "star" : pct >= 60 ? "good" : "try")}<div class="score pop">${pct}%</div>
         <p class="muted">${clean} of ${total} words on the first try · ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}${better && prev ? " · new best!" : !only && prev ? ` · best ${prev.pct}%` : ""}</p></div>
         ${missed.length ? `<div class="card"><h3>To remember · Para recordar</h3><ul class="list">${missed.map((w) => `<li class="hart">${w.pic ? `<img class="art" src="${w.pic}" alt="">` : ""}<span><b>${esc(w.en)}</b>, ${esc(w.es)}<br><span class="small muted">${wbFill(w, true)}</span></span></li>`).join("")}</ul></div>` : ""}
         <div class="stack" style="margin-top:16px">${missed.length ? `<button class="btn" data-act="missed">Practice the ${missed.length} I missed</button>` : ""}<button class="btn ${missed.length ? "alt" : ""}" data-act="again">All ${B.list.length} again</button><button class="btn ghost" data-act="home">Back home</button></div>`, "summary");
+    }
+  }
+  /* One word at a time: the Spanish word (and in Easy its sentence) comes up, she types the English word.
+     When it's right the picture shows and the word is said. 3 tries, then the answer shows and the word comes back a few words later. */
+  function wbOne(B, only) {
+    stopRec();
+    const hard = !!WS(B).hard, queue = shuffle((only || B.list).slice()).map((w) => ({ w, tries: 0 })), total = queue.length, missed = [], t0 = Date.now();
+    if (!B.plain) B.list.forEach((w) => { new Image().src = w.pic; if (player) clip(w.en).catch(() => {}); });
+    let clean = 0, n = 0, pause = false, over = false;
+    show(`<div style="--c:var(--pink)"><div class="topbar"><button class="x" data-act="quit" aria-label="Close">✕</button>
+      <div class="bar"><i id="woBar" style="width:0%"></i></div><span class="chip">${hard ? "Hard · " : ""}${B.name}</span></div>
+      <div class="row spread small"><span class="ex-label" style="margin:0">In English? · ¿En inglés?</span><span class="muted" id="woCount"></span></div>
+      <div class="prompt" id="woEs" style="margin-bottom:6px"></div><div id="woEx" class="wo-ex"></div>
+      <div class="wo-ans" id="woAns"></div>
+      <div class="row" style="margin-top:6px"><input class="input" id="woIn" enterkeyhint="go" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Type it in English…" style="margin:0;flex:1;min-width:0"><button class="btn small" data-act="enter" style="margin:0">Enter</button></div>
+      <div class="small" id="woMsg" style="min-height:1.5em;margin-top:8px">Type it and press Enter. <span class="es">Escríbelo y presiona Enter.</span></div>
+      <div class="row" style="justify-content:center;gap:10px;margin-top:10px"><button class="btn alt small" data-act="reveal">Show me · Muéstrame</button><button class="btn alt small" id="woSkip" data-act="skip">Skip ➜</button></div></div>`, "block");
+    const inp = $("#woIn"), msg = (t) => { const m = $("#woMsg"); if (m) m.innerHTML = t; };
+    const ask = () => {
+      pause = false; inp.value = ""; const w = queue[0].w;
+      $("#woEs").textContent = w.es; $("#woEx").innerHTML = hard ? "" : wbFill(w); $("#woAns").innerHTML = "";
+      $("#woCount").textContent = `${n}/${total} · ${clean} right`; $("#woBar").style.width = Math.round((n / total) * 100) + "%"; $("#woSkip").hidden = queue.length < 2;
     };
-    setAct({ cell: tap, skip: () => { if (over || queue.length < 2) return; queue.push(queue.shift()); msg("&nbsp;"); ask(); }, quit: () => { if (confirm("Leave the board? Your progress on it won't be saved.")) { over = true; home(); } } });
-    ask();
+    const next = (ok) => {
+      const q = queue.shift(), w = q.w; pause = true;
+      if (ok) { n++; if (!q.bad) clean++; } else { if (!q.bad) missed.push(w); queue.splice(Math.min(3, queue.length), 0, { w, tries: 0, bad: true }); }
+      $("#woAns").innerHTML = `${w.pic ? `<img src="${w.pic}" alt="">` : ""}<b class="${ok ? "ok" : "no"}">${esc(w.en)}</b>`; $("#woEx").innerHTML = hard ? "" : wbFill(w, true);
+      if (w.pic) sayWord(w.en); else say(w.en);
+      setTimeout(() => { if (!inp.isConnected || over) return; if (!queue.length) { over = true; return wbEnd({ B, hard, only, clean, total, missed, t0, mode: "one", again: () => wbOne(B), retry: () => wbOne(B, missed) }); } msg("&nbsp;"); ask(); inp.focus(); }, ok ? 1400 : 2600);
+    };
+    const check = () => {
+      if (pause || over) { inp.value = ""; return; }
+      const q = queue[0], r = checkTyped(inp.value, [q.w.en], true);
+      if (r === "empty") return;
+      if (r === "ok" || r === "close") { msg(r === "ok" ? "Right! · ¡Bien!" : "Close enough! Check the spelling. · ¡Casi! Revisa la ortografía."); return next(true); }
+      q.tries++; if (!q.bad) { q.bad = true; missed.push(q.w); }
+      inp.classList.remove("shake"); void inp.offsetWidth; inp.classList.add("shake");
+      if (q.tries >= 3) { msg("It'll come back in a moment. · Volverá en un momento."); return next(false); }
+      msg(`Not quite. ${3 - q.tries} ${3 - q.tries === 1 ? "try" : "tries"} left · Casi. ${q.tries === 1 ? `Starts with “${esc(q.w.en[0])}”` : `Starts with “${esc(q.w.en.slice(0, 2))}”`}`); inp.select();
+    };
+    inp.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); e.stopPropagation(); check(); } });
+    setAct({ enter: () => { check(); inp.focus(); }, reveal: () => { if (pause || over) return; msg("It'll come back in a moment. · Volverá en un momento."); next(false); },
+      skip: () => { if (pause || over || queue.length < 2) return; queue.push(queue.shift()); msg("&nbsp;"); ask(); inp.focus(); },
+      quit: () => { if (n === 0 || confirm("Leave? Your progress won't be saved.")) { over = true; home(); } } });
+    ask(); setTimeout(() => inp.focus(), 100);
   }
   function wbCard(B) {
     if (!B) return "";
@@ -2274,6 +2323,7 @@
       ${all ? `<label class="f" for="wbPick" style="margin:0">Board <span class="es">· Tablero</span></label><select id="wbPick">${all.map((x, i) => { const b = WS(x).bests[wbKey(x, hard)]; return `<option value="${i + 1}" ${x === B ? "selected" : ""}>${i + 1}. ${esc(x.n ? x.about : "With drawings · Con dibujos")}${b ? ` (best ${b.pct}%)` : ""}</option>`; }).join("")}</select>` : ""}
       <div class="seg" role="group" aria-label="Difficulty"><button class="${hard ? "" : "on"}" data-act="wbmode" data-h="0" aria-pressed="${!hard}"><b>Easy</b><small>they stay</small></button><button class="${hard ? "on" : ""}" data-act="wbmode" data-h="1" aria-pressed="${hard}"><b>Hard</b><small>no sentence, they disappear</small></button></div>
       <button class="btn cta" data-act="wbplay"><span>Play the board</span>${best ? `<small>best ${best.pct}%</small>` : ""}</button>
+      <button class="btn alt li" data-act="wbone"><span>One word at a time · Una por una</span>${WS(B).bests[wbKey(B, hard, "one")] ? `<small>best ${WS(B).bests[wbKey(B, hard, "one")].pct}%</small>` : ""}</button>
       <button class="btn alt li" data-act="wblook"><span>See the ${B.list.length} words first</span></button></div>`;
   }
 
@@ -2427,7 +2477,7 @@
         <textarea id="bk" placeholder="Paste a backup here to restore"></textarea>
         <div class="row" style="margin-top:8px"><button class="btn alt small" data-act="copy">Copy backup</button><button class="btn alt small" data-act="load">Load</button></div></div>
       <button class="btn ghost" data-act="reset">Erase everything</button>
-      <p class="small muted center">Version 51</p>`, "settings");
+      <p class="small muted center">Version 52</p>`, "settings");
     $("#sname").addEventListener("change", ACT.name);
     if ($("#ses")) $("#ses").addEventListener("change", (e) => ACT.es(e.target));
     $("#ssd").addEventListener("change", (e) => ACT.sound(e.target));
