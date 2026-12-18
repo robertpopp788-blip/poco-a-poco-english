@@ -1,17 +1,18 @@
 #!/bin/bash
-# Rebuilds both islands, shop models and icons, then the three.js bundle. Run from the repo root.
+# Rebuilds the three islands, players, shop models and icons, then the three.js bundle. Run from the repo root.
 set -eo pipefail
 BL="${BLENDER:-$LOCALAPPDATA/Programs/Blender/blender-5.3.1-windows-x64/blender.exe}"
 if [ "$1" != "js" ]; then
   build_model() {
     "$BL" --background --factory-startup --python-exit-code 1 --python "$1" 2>&1 | grep -E "BUILT|Error|Traceback|line [0-9]"
   }
-  build_model world/src/build_island.py
+  ISLAND=en build_model world/src/build_island.py
   ISLAND=geo build_model world/src/build_island.py
+  ISLAND=es build_model world/src/build_island.py
   build_model world/src/build_items.py
 fi
 cd world/src
 [ -d node_modules/three ] || npm install --no-save --silent three@0.187.0 esbuild@0.25
 npx esbuild world.js --bundle --format=esm --minify --target=es2020 --outfile=../world3d.js --legal-comments=none
 mkdir -p ../draco && cp node_modules/three/examples/jsm/libs/draco/gltf/draco_decoder.wasm node_modules/three/examples/jsm/libs/draco/gltf/draco_wasm_wrapper.js ../draco/
-ls -la ../world3d.js ../island.glb ../geo.glb ../items.glb ../draco
+ls -la ../world3d.js ../island.glb ../geo.glb ../es.glb ../characters.glb ../items.glb ../draco
