@@ -13,7 +13,8 @@ models are built in Blender from code (world/src/build_island.py). The Geography
 - Payout per finished block: `base 8 + round(6 * accuracy)`, where accuracy is `r.correct / r.total`.
   - The first finished "normal" block of each skill today pays double.
   - Extra rounds the same day pay 50%, then 25%, then 0.
-  - Word boards pay `5 + round(5 * pct)` for the first two boards a day, then 0.
+  - Word boards pay `10 + round(10 * pct)` only the FIRST time each board is ever finished; replays pay 0.
+  - Review rounds (mode "practice": only old material) pay 0. Nothing already completed earns carrots.
   - Daily cap: 150 carrots. Show "+N carrots · +N zanahorias" on the end screen and a running total.
 - Nothing is ever lost or taken away. No timers that punish missed days.
 

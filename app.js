@@ -753,7 +753,9 @@
     return e;
   }
   // Count completions even at the cap. The caller saves progress and the reward together.
-  function lessonReward(skill, accuracy, mode) {
+  // No pay for work already done: a board pays only the first time it is ever finished (fresh),
+  // and review rounds (mode "practice", old material only) pay nothing.
+  function lessonReward(skill, accuracy, mode, fresh) {
     if (SIDE !== "en") return "";
     const e = ECO(), { day, coop } = e;
     // An older save may already have today's normal lesson, before carrots were added.
@@ -761,7 +763,9 @@
     const runs = day.runs[skill] || (normalDone ? 1 : 0);
     let amount;
     if (skill === "boards") {
-      amount = runs < 2 ? 5 + Math.round(5 * accuracy) : 0;
+      amount = fresh ? 10 + Math.round(10 * accuracy) : 0;
+    } else if (mode === "practice") {
+      amount = 0;
     } else {
       const extras = normalDone ? runs - 1 : runs;
       const multiplier = mode === "normal" && !normalDone ? 2 : ([.5, .25][extras] || 0);
@@ -782,7 +786,7 @@
     });
     const hatched = coop.chickens.length > before;
     if (hatched) e.inv.egg = coop.eggs.length;
-    return `<div class="eco-reward">${carrot}<div><b>${bi(`+${amount} carrots`, `+${amount} zanahorias`)}</b>
+    return `<div class="eco-reward">${carrot}<div><b>${amount ? bi(`+${amount} carrots`, `+${amount} zanahorias`) : day.earned >= 150 ? bi("Carrot limit reached today", "Ya llegaste al límite de hoy") : bi("Already done: no carrots this time", "Ya lo hiciste: sin zanahorias esta vez")}</b>
       <div>${bi(`Total ${e.carrots}`, `En total ${e.carrots}`)}</div></div></div>
       ${hatched ? `<p class="eco-hatch">${bi("Your egg hatched!", "¡Tu huevo nació!")}</p>` : ""}`;
   }
@@ -2363,6 +2367,7 @@
     };
     const end = () => {
       const secs = Math.round((Date.now() - t0) / 1000), pct = Math.round((clean / total) * 100), bk = sel.key + (hard ? ":hard" : ""), prev = cs.bests[bk];
+      const fresh = !only && !Object.keys(ws.bests).length; // this board was never finished before
       const better = !only && (!prev || pct > prev.pct || (pct === prev.pct && secs < prev.secs));
       if (better) cs.bests[bk] = { pct, secs, at: today() };
       geoRound();
@@ -2589,9 +2594,10 @@
     const { B, hard, only, clean, total, missed, t0 } = o;
     {
       const secs = Math.round((Date.now() - t0) / 1000), pct = Math.round((clean / total) * 100), ws = WS(B), bk = wbKey(B, hard, o.mode), prev = ws.bests[bk];
+      const fresh = !only && !Object.keys(ws.bests).length; // this board was never finished before
       const better = !only && (!prev || pct > prev.pct || (pct === prev.pct && secs < prev.secs));
       if (better) ws.bests[bk] = { pct, secs, at: today() };
-      const reward = only ? "" : lessonReward("boards", clean / total);
+      const reward = only ? "" : lessonReward("boards", clean / total, "", fresh);
       save();
       setAct({ again: o.again, missed: o.retry, home: () => home() });
       show(`<div class="fin center">${finArt(pct >= 90 ? "star" : pct >= 60 ? "good" : "try")}<div class="score pop">${pct}%</div>
