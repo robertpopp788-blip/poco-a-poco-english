@@ -3,12 +3,14 @@
 window.FLAG_SETS = {
   eu: { name: "Europe", list: [
   ["al", "Albania", "", "albanian|all bania"],
+  ["ad", "Andorra", "", "and ora|andora|an dora"],
   ["at", "Austria", "", "austrian|ostria"],
   ["by", "Belarus", "", "bella ruse|bellarus|bella rus|bielarus"],
   ["be", "Belgium", "", "belgian|bell jim"],
   ["ba", "Bosnia and Herzegovina", "Bosnia|Bosnia Herzegovina|Herzegovina", "bosnian|basnia"],
   ["bg", "Bulgaria", "", "bulgarian|vulgaria"],
   ["hr", "Croatia", "", "croatian|crow asia|croasia"],
+  ["cy", "Cyprus", "", "cypriot|sigh prus|cypress|sypress|sigh press"],
   ["cz", "Czech Republic", "Czechia|Czech|The Czech Republic", "check republic|checkia|chechia|check ia|chech republic|check"],
   ["dk", "Denmark", "", "den mark|then mark"],
   ["ee", "Estonia", "", "estonian|a stonia|astonia"],
@@ -22,7 +24,10 @@ window.FLAG_SETS = {
   ["it", "Italy", "", "italian|it lee"],
   ["xk", "Kosovo", "", "kosova|cosovo|coso vo|casovo"],
   ["lv", "Latvia", "", "latvian|lat via|lafvia"],
+  ["li", "Liechtenstein", "", "lick ten stein|liechtenstien|lichtenstein|lick tin stein"],
   ["lt", "Lithuania", "", "lithuanian|lithwania"],
+  ["lu", "Luxembourg", "Luxemburg", "luxemburg|lux em burg|luxembourgish"],
+  ["mt", "Malta", "", "maltese|mall ta|molta|malt a"],
   ["md", "Moldova", "", "moldavia|mall dova|mole dova|maldova"],
   ["me", "Montenegro", "", "mount negro|montenegra|monty negro"],
   ["nl", "Netherlands", "The Netherlands|Holland", "netherland|nether lands|another lands"],
@@ -31,6 +36,7 @@ window.FLAG_SETS = {
   ["pl", "Poland", "", "pole and|polling|polish|pollen"],
   ["pt", "Portugal", "", "port you gull|portuguese"],
   ["ro", "Romania", "", "romanian|rumania|roman ia"],
+  ["sm", "San Marino", "", "san marina|sammarino|sam marino|sanmarino"],
   ["rs", "Serbia", "", "serbian|sir via|syrbia|survia"],
   ["sk", "Slovakia", "", "slovak|slow vakia|slovak ia"],
   ["si", "Slovenia", "", "slovene|slow venia|slovenian"],
@@ -38,7 +44,8 @@ window.FLAG_SETS = {
   ["se", "Sweden", "", "sweeten|swedish|sweet in"],
   ["ch", "Switzerland", "", "switzer land|swiss|swiss land"],
   ["ua", "Ukraine", "", "you crane|ukrain|your crane"],
-  ["gb", "United Kingdom", "The United Kingdom|UK|The UK|Great Britain|Britain", "united kingdoms|you k"]
+  ["gb", "United Kingdom", "The United Kingdom|UK|The UK|Great Britain|Britain", "united kingdoms|you k"],
+  ["va", "Vatican City", "Vatican|The Vatican|Holy See|The Holy See|Vatican City State", "vatic an|the vatican city|vatican state"]
   ] },
   af1: { name: "Africa 1", list: [
   ["dz", "Algeria", "", "algerian|al jeria"],
@@ -123,7 +130,8 @@ window.FLAG_SETS = {
   ["th", "Thailand", "", "thai|tie land|thai land|tyland"],
   ["tr", "Türkiye", "Turkey", "turkish|turkeys|turkia|turkiya|tour key a|turk ia"],
   ["ae", "United Arab Emirates", "The United Arab Emirates|UAE|The UAE|Emirates|The Emirates", "united arab emirate|u a e|united arabs emirates"],
-  ["vn", "Vietnam", "", "vietnamese|viet nam|vietnom"]
+  ["vn", "Vietnam", "", "vietnamese|viet nam|vietnom"],
+  ["af", "Afghanistan", "", "afghan|afgan|afganistan|af ganistan|afghani"]
   ] },
   as2: { name: "Asia 2", list: [
   ["am", "Armenia", "", "armenian|are media|our media|ar menia"],
@@ -208,3 +216,14 @@ window.FLAG_SETS = {
   ] }
 };
 window.FLAG_WHICH = ["Congo", "Korea"]; // could be two countries
+/* Look-alikes: families of flags that are easy to mix up. They sit side by side on the board.
+   extra = small countries that are only in this game, not in a region. */
+window.FLAG_LOOK = {
+  extra: [
+  ["mc", "Monaco", "", "mon a co|monica|monegasque"]
+  ],
+  one: [["td", "ro", "ad", "be"], ["ci", "ie", "it", "mx"], ["id", "mc", "pl", "sg"], ["nl", "lu"], ["jo", "ps", "sd", "kw", "ae"], ["sy", "iq", "eg", "ye"],
+    ["sn", "ml", "gn", "cm"], ["tn", "tr"], ["km", "st"], ["ne", "in"], ["ht", "li"], ["bj", "mg"]],
+  two: [["au", "nz", "tv", "fj"], ["pg", "tl"], ["sv", "hn", "ni", "gt", "ar", "uy"], ["si", "ru"], ["ve", "ec", "co"],
+    ["qa", "bh"], ["lr", "us", "my"], ["gh", "bo", "lt"], ["at", "lv", "dk"], ["hu", "bg"], ["cu", "cl"], ["gm", "zm"]]
+};

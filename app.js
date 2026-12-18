@@ -736,7 +736,9 @@
       pbr: (b) => presBoard(+b.dataset.a, +b.dataset.b, !!PS().hard),
       fplay: (b) => { const k = flagGroup(FS().group).key, m = b.dataset.m; if (m === "one") flagStart(k); else flagBoard(k, m === "type"); },
       fgroup: (b) => flagToggle(b.dataset.k),
-      fmode: (b) => { FS().hard = b.dataset.h === "1"; save(); flagRedraw(); },
+      fmode: (b) => { FS().hard = b.dataset.h === "1"; save(); flagRedraw(); lookRedraw(); },
+      flook: (b) => { FS().look = b.dataset.k; save(); lookRedraw(); },
+      lplay: (b) => { const k = lookNow().key, m = b.dataset.m; if (m === "one") flagStart(k); else if (m === "see") lookSee(lookNow()); else flagBoard(k, m === "type"); },
       ptall: () => presTypeAll(!!PS().hard),
       ptrand: () => presTypeAll(!!PS().hard, true),
       pbmode: (b) => { PS().hard = b.dataset.h === "1"; save(); const c = $("#presCard"); if (c) c.outerHTML = presCard(); }
@@ -745,7 +747,7 @@
       <div class="homehead"><div class="papel"></div><div class="hi"><div><h1>Hi${S.settings.name ? ", " + esc(S.settings.name) : ""}!</h1>
         <p>${days[today()] ? "You've played today. Beat a best score?" : "Pick a board to play."}</p></div>
         <div class="streak" title="Days in a row">${icon("fire")} ${n}</div></div>${parrot(118, days[today()] ? "happy" : "")}</div>
-      ${presCard()}${flagCard()}
+      ${presCard()}${flagCard()}${lookCard()}
       ${!window.__cloudOn && window.POCO_CLOUD && window.POCO_CLOUD.on ? `<div class="card small center" style="margin-top:16px">${art("cloud", "mid")}<br>Save your progress so it follows you to any phone. <button class="link" data-act="acct">Sign in or create an account</button></div>` : ""}
       ${switchLine()}`, "home");
   }
@@ -1932,8 +1934,15 @@
   }
 
   /* ---------- FLAGS: one flag at a time, type or say the country ---------- */
-  const FLAG_SETS = Object.keys(window.FLAG_SETS || {}).map((k) => ({ key: k, name: window.FLAG_SETS[k].name, list: window.FLAG_SETS[k].list.map((r) => ({ code: r[0], name: r[1], ans: [r[1]].concat(r[2] ? r[2].split("|") : []).map(deaccent), ear: r[3] ? r[3].split("|") : [] })) }));
-  const FLAGS = [].concat(...FLAG_SETS.map((g) => g.list));
+  const flagRow = (r) => ({ code: r[0], name: r[1], ans: [r[1]].concat(r[2] ? r[2].split("|") : []).map(deaccent), ear: r[3] ? r[3].split("|") : [] });
+  const FLAG_SETS = Object.keys(window.FLAG_SETS || {}).map((k) => ({ key: k, name: window.FLAG_SETS[k].name, list: window.FLAG_SETS[k].list.map(flagRow) }));
+  const FLAG_LOOK = window.FLAG_LOOK || {}, FLAGS = [].concat(...FLAG_SETS.map((g) => g.list), (FLAG_LOOK.extra || []).map(flagRow));
+  // Look-alike flags: two sets of families of flags that are easy to mix up, or both sets together ("lk")
+  const LOOKS = (() => {
+    if (!FLAG_LOOK.one) return {};
+    const by = (c) => FLAGS.find((f) => f.code === c), mk = (key, name, fams) => { fams = fams.map((x) => x.map(by).filter(Boolean)); return { key, name, fams, list: [].concat(...fams) }; };
+    return { lk1: mk("lk1", "Look-alikes 1", FLAG_LOOK.one), lk2: mk("lk2", "Look-alikes 2", FLAG_LOOK.two), lk: mk("lk", "All look-alikes", FLAG_LOOK.one.concat(FLAG_LOOK.two)) };
+  })();
   const flagPic = (f) => `flags/${f.code}.png`;
   const flagNames = (() => { const exact = {}; (window.FLAG_WHICH || []).forEach((x) => { exact[presNames.flat(x)] = "?" + x; }); FLAGS.forEach((f) => f.ans.forEach((a) => { exact[presNames.flat(a)] = f.name; })); return { exact, keys: Object.keys(exact) }; })();
   // "ok", "no", "empty", "close" (small typo), or "?..." = can't tell which country is meant, so it isn't counted as a miss
@@ -1959,6 +1968,7 @@
   const flagParts = (k) => { const ks = String(k || "").split("+"), on = FLAG_SETS.filter((g) => ks.includes(g.key) || (/\d$/.test(g.key) && ks.includes(g.key.slice(0, -1)))); return on.length ? on : FLAG_SETS.slice(0, 1); };
   const flagKey = (parts) => parts.map((g) => g.key).join("+").replace("af1+af2", "af").replace("as1+as2", "as");
   function flagGroup(k) {
+    if (LOOKS[k]) return LOOKS[k];
     const ps = flagParts(k);
     if (ps.length === 1) return ps[0];
     return { key: flagKey(ps), name: ps.length === FLAG_SETS.length ? "All regions" : ps.map((g) => g.name).join(" + ").replace("Africa 1 + Africa 2", "All Africa").replace("Asia 1 + Asia 2", "All Asia"), list: [].concat(...ps.map((g) => g.list)) };
@@ -1984,7 +1994,7 @@
      Easy: the flags you've done gray out, with their name. Hard: the name flashes, then the flag looks untouched again. */
   function flagBoard(key, say_) {
     stopRec();
-    const g = flagGroup(key), set = g.list, hard = !!FS().hard, cells = shuffle(set.slice());
+    const g = flagGroup(key), set = g.list, hard = !!FS().hard, cells = g.fams ? [].concat(...shuffle(g.fams).map(shuffle)) : shuffle(set.slice()); // look-alikes stay side by side
     const queue = (say_ ? cells : shuffle(set.slice())).map((f) => ({ f, tries: 0 })), done = {}, missed = [], recent = [], t0 = Date.now();
     let clean = 0, n = 0, over = false;
     const cur = () => queue[0], title = `${hard ? "Hard · " : ""}${g.name}`;
@@ -2150,6 +2160,27 @@
       <button class="btn alt li" data-act="fplay" data-m="type"><span>${SR ? "Type or say" : "Type"} each flag</span>${best("type" + sfx)}</button></div>`;
   }
 
+  // Look-alike flags card on the Geography home, and a page to study the families side by side
+  const lookNow = () => LOOKS[FS().look] || LOOKS.lk1;
+  const lookRedraw = () => { const c = $("#lookCard"); if (c) c.outerHTML = lookCard(); };
+  function lookCard() {
+    if (!LOOKS.lk) return "";
+    const fs = FS(), g = lookNow(), hard = !!fs.hard, sfx = hard ? ":hard" : "", best = (m) => { const x = fs.bests[g.key + ":" + m]; return x ? `<small>best ${x.pct}%</small>` : ""; };
+    return `<div class="card game gf gl" id="lookCard"><div class="gtop"><div><h2>Look-alike flags</h2><p>Easy to mix up, side by side. <span class="chip">${g.list.length}</span> flags</p></div><span class="fls">${g.list.slice(0, 6).map((f) => `<img src="${flagPic(f)}" alt="">`).join("")}</span></div>
+      <div class="pb-ranges">${[["lk1", "Set 1"], ["lk2", "Set 2"], ["lk", "Both"]].map(([k, nm]) => `<button class="btn ${g.key === k ? "pick" : "alt"} small" data-act="flook" data-k="${k}" aria-pressed="${g.key === k}">${g.key === k ? "✓ " : ""}${nm}</button>`).join("")}</div>
+      <button class="btn cta" data-act="lplay" data-m="one"><span>One flag pops up</span>${best("one")}</button>
+      <div class="seg" role="group" aria-label="Difficulty" style="margin-top:12px"><button class="${hard ? "" : "on"}" data-act="fmode" data-h="0" aria-pressed="${!hard}"><b>Easy</b><small>they gray out</small></button><button class="${hard ? "on" : ""}" data-act="fmode" data-h="1" aria-pressed="${hard}"><b>Hard</b><small>they disappear</small></button></div>
+      <button class="btn alt li" data-act="lplay" data-m="tap"><span>Tap the right flag</span>${best("tap" + sfx)}</button>
+      <button class="btn alt li" data-act="lplay" data-m="type"><span>${SR ? "Type or say" : "Type"} each flag</span>${best("type" + sfx)}</button>
+      <button class="btn ghost small" data-act="lplay" data-m="see">See them side by side</button></div>`;
+  }
+  function lookSee(g) {
+    setAct({ quit: () => home(), go: () => flagBoard(g.key, false) });
+    show(`<div style="--c:var(--flags)"><div class="topbar"><button class="x" data-act="quit" aria-label="Close">✕</button><div class="grow"><b>${g.name}</b></div></div>
+      ${g.fams.map((fam) => `<div class="card"><div class="fg-list">${fam.map((f) => `<div><img src="${flagPic(f)}" alt=""><b>${esc(f.name)}</b></div>`).join("")}</div></div>`).join("")}
+      <button class="btn" style="margin-top:16px" data-act="go">Play the board</button></div>`, "look");
+  }
+
   /* ---------- WORD BOARDS (A1 to C2): 24 English words on a board. A Spanish word comes up, you tap the English one and it turns into its picture ---------- */
   const wordBoard = (key, rows, about, fan) => ({ key, about, fan, name: key.toUpperCase() + " words", list: (rows || []).map((r) => ({ en: r[0], es: r[1], ex: r[2], pic: `art/${key}/${r[0]}.jpg` })) });
   const BOARDS = {}; // one per level, easiest first
@@ -2269,7 +2300,7 @@
     show(`${band("Progress", "")}${streakRow(days)}
       <div class="card"><div class="hart">${art("calendar")}<b>Last 14 days</b></div><div class="dots" style="margin-top:8px">${dots}</div></div>
       <div class="card"><h3>US Presidents, best scores</h3>${pr.length ? list(pr) : none}${known ? `<p class="small muted" style="margin:10px 0 0">Typing practice: ${known} of ${PRES.length} started, ${strong} strong</p>` : ""}</div>
-      ${FLAG_SETS.concat(Array.from(new Set(Object.keys(fs.bests).map((k) => k.split(":")[0]))).filter((k) => !FLAG_SETS.some((g) => g.key === k)).map(flagGroup)).map((g) => { const f = modes((k) => fs.bests[g.key + ":" + k], [["one", "One flag pops up"], ["tap", "Tap the right flag"], ["type", "Type each flag"]]); return `<div class="card"><h3>Flags: ${g.name}</h3>${f.length ? list(f) : none}</div>`; }).join("")}
+      ${FLAG_SETS.concat(Array.from(new Set(Object.keys(fs.bests).map((k) => k.split(":")[0]))).filter((k) => !FLAG_SETS.some((g) => g.key === k)).sort((a, b) => !!LOOKS[a] - !!LOOKS[b]).map(flagGroup)).map((g) => { const f = modes((k) => fs.bests[g.key + ":" + k], [["one", "One flag pops up"], ["tap", "Tap the right flag"], ["type", "Type each flag"]]); return `<div class="card"><h3>Flags: ${g.name}</h3>${f.length ? list(f) : none}</div>`; }).join("")}
       ${weak.length ? `<div class="card"><h3>Presidents to practice</h3><ul class="list">${weak.map((p) => `<li><img class="pres-thumb" src="${presPic(p)}" alt="">${p.n}: <b>${esc(p.name)}</b> <span class="muted small">(${st[p.id].wrong} miss${st[p.id].wrong === 1 ? "" : "es"})</span></li>`).join("")}</ul></div>` : ""}`, "stats");
   }
   function stats() {
@@ -2396,7 +2427,7 @@
         <textarea id="bk" placeholder="Paste a backup here to restore"></textarea>
         <div class="row" style="margin-top:8px"><button class="btn alt small" data-act="copy">Copy backup</button><button class="btn alt small" data-act="load">Load</button></div></div>
       <button class="btn ghost" data-act="reset">Erase everything</button>
-      <p class="small muted center">Version 50</p>`, "settings");
+      <p class="small muted center">Version 51</p>`, "settings");
     $("#sname").addEventListener("change", ACT.name);
     if ($("#ses")) $("#ses").addEventListener("change", (e) => ACT.es(e.target));
     $("#ssd").addEventListener("change", (e) => ACT.sound(e.target));

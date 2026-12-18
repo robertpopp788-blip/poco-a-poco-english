@@ -314,3 +314,4 @@ body.cozy .wb-cell .cap.full { background: #c9466f; }
 body.cozy { padding-bottom: calc(100px + env(safe-area-inset-bottom)); }
 body.cozy .wb-cell { border-radius: 22px; box-shadow: 0 4px 0 var(--line); } body.cozy .wb-cell.ok, body.cozy .wb-cell.help { box-shadow: none; }
 body.cozy .tic { background: rgba(255, 255, 255, .55); border-radius: 18px; padding: 3px; margin: 0; }
+.gl .gtop { background: var(--speaking); color: var(--dark); }
