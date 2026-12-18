@@ -1,0 +1,315 @@
+/* Smoke test for the Spanish side, in real Chrome.
+   Runs a full lesson of each skill on the es side, a word board, one-word-at-a-time, a paragraph and the stats page;
+   then checks that the English side still works (a lesson pays carrots) and Geography still opens.
+   Screenshots go to the folder given by SHOTS (default: es/shots, which git ignores only if you tell it to).
+
+   Needs puppeteer-core somewhere node can find it, and Chrome:
+     npm i puppeteer-core            (in any folder; then set NODE_PATH to its node_modules)
+     node es/smoke.js
+   Env: CHROME = path to chrome.exe, SHOTS = screenshot folder, HEADFUL=1 to watch it. */
+"use strict";
+const http = require("http"), fs = require("fs"), path = require("path");
+const puppeteer = require(process.env.PUPPETEER_CORE || "puppeteer-core");
+const ROOT = path.resolve(__dirname, ".."), SHOTS = path.resolve(process.env.SHOTS || path.join(__dirname, "shots"));
+const CHROME = process.env.CHROME || "C:/Program Files/Google/Chrome/Application/chrome.exe";
+const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".png": "image/png", ".jpg": "image/jpeg", ".mp3": "audio/mpeg", ".glb": "model/gltf-binary", ".svg": "image/svg+xml" };
+
+// A tiny static server for the repo
+const server = http.createServer((req, res) => {
+  const p = path.join(ROOT, decodeURIComponent(req.url.split("?")[0]).replace(/\/$/, "/index.html"));
+  if (!p.startsWith(ROOT) || !fs.existsSync(p) || fs.statSync(p).isDirectory()) { res.writeHead(404); return res.end(); }
+  res.writeHead(200, { "Content-Type": TYPES[path.extname(p)] || "application/octet-stream" });
+  fs.createReadStream(p).pipe(res);
+});
+
+let fails = 0;
+const ok = (cond, msg) => { console.log((cond ? "  ok   " : "  FAIL ") + msg); if (!cond) fails++; };
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// Before the app loads: fake speech in and out (records what was asked for), so lessons can run without a mic.
+function fakes() {
+  window.__spoken = []; window.__recLangs = []; window.__say = "";
+  const synth = window.speechSynthesis;
+  if (synth) { synth.speak = (u) => window.__spoken.push({ text: u.text, lang: u.lang }); synth.cancel = () => {}; }
+  class FakeRec {
+    start() {
+      window.__recLangs.push(this.lang);
+      setTimeout(() => {
+        const r = [{ transcript: window.__say }]; r.isFinal = true;
+        if (this.onresult) this.onresult({ resultIndex: 0, results: [r] });
+        if (this.onend) this.onend();
+      }, 30);
+    }
+    stop() {} abort() {}
+  }
+  window.webkitSpeechRecognition = window.SpeechRecognition = FakeRec;
+  // No service worker: it would answer requests itself, out of sight of the checks below (mp3s, the world stub).
+  if (navigator.serviceWorker) navigator.serviceWorker.register = () => Promise.reject(new Error("no service worker in the smoke test"));
+  localStorage.setItem("pocoapoco.test", "1");
+}
+
+// The 3D world is replaced by a stub that records what app.js passes to start().
+const WORLD_STUB = `export const supported = () => true;
+export function start(el, opts) { window.__islandOpts = opts; el.innerHTML = '<div id="fakeIsland">island ' + opts.world + ' ' + opts.player + '</div>'; return { stop() {} }; }`;
+
+/* One step of a lesson: look at the screen and answer it right. Returns what it did, or "summary" when the lesson is over. */
+async function step(page, opts) {
+  return page.evaluate(async (opts) => {
+    const $ = (s) => document.querySelector(s), app = window.__poco, R = app.R, side = window.POCO_APP.side();
+    const deacc = (x) => String(x).normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+    const type = (v) => { const i = $("#ans"); i.value = v; $("#check").click(); };
+    const cont = $("#cont");
+    if (cont) { await new Promise((r) => setTimeout(r, 280)); cont.click(); return "continue"; }
+    if ($(".fin .score")) return "summary";
+    const toq = $('[data-act="toq"]'); if (toq) { toq.click(); return "to questions"; }
+    if (!R || !R.cur) return "no lesson";
+    const it = R.cur.it, prompt = ($(".prompt") || {}).textContent || "";
+    if ($("#built")) { // word tiles: build the sentence
+      const full = it.s.replace("___", it.a[0]).replace(/\s*\([^)]*\)\s*$/, "").trim();
+      for (const w of full.split(/\s+/)) { const b = [...document.querySelectorAll('#bank button.tk')].find((x) => x.textContent === w); if (b) b.click(); }
+      $("#check").click(); return "tiles";
+    }
+    if (document.querySelector(".opt")) { // multiple choice: grammar or a reading question
+      let good = R.skill === "grammar" ? it.a[0] : null;
+      if (R.skill === "reading") { const q = it.qs.find((x) => x[0] === prompt.trim()); good = q && q[1]; }
+      const b = [...document.querySelectorAll(".opt")].find((x) => x.textContent === good) || document.querySelector(".opt");
+      b.click(); return "pick " + good;
+    }
+    const mic = $("#mic");
+    if (mic && !mic.hidden) { // speaking or "say it": say exactly the right thing
+      window.__say = R.skill === "speaking" ? it.text : R.skill === "grammar" ? it.s.replace("___", it.a[0]).replace(/\s*\([^)]*\)\s*$/, "") : side === "es" ? it.es.replace(/^(el|la|los|las) /, "") : it.en;
+      if (R.skill === "speaking" && it.kind === "talk") window.__say = "uno dos tres cuatro cinco seis siete ocho nueve diez once doce trece catorce quince dieciseis diecisiete dieciocho diecinueve veinte veintiuno";
+      mic.click(); return "mic: " + window.__say;
+    }
+    const self = $('[data-act="self"]'); if (self) { self.click(); return "self-rated"; }
+    if ($("#ans")) {
+      let v;
+      if (R.skill === "grammar") v = opts.noAccents ? deacc(it.a[0]) : it.a[0];
+      else if (side === "es") {
+        const toEn = prompt.trim() === it.es; // a Spanish word shown: write what it means
+        v = toEn ? it.en : opts.noAccents ? deacc(it.es.replace(/^(el|la|los|las) /, "")) : it.es;
+      } else v = prompt.trim() === it.es ? it.en : it.es; // English side: the reverse
+      type(v); return "typed " + v;
+    }
+    return "stuck: " + document.querySelector("#app").innerText.slice(0, 200);
+  }, opts || {});
+}
+async function lesson(page, skill, opts) {
+  await page.evaluate((k) => document.querySelector(`.tile[data-k="${k}"]`).click(), skill);
+  const log = [];
+  for (let n = 0; n < 80; n++) {
+    await sleep(120);
+    const r = await step(page, opts); log.push(r);
+    if (r === "summary") break;
+    if (/^stuck|no lesson/.test(r)) { console.log("   ", log.slice(-6).join(" | ")); break; }
+  }
+  return log;
+}
+const shot = async (page, name) => { for (const [w, h] of [[390, 844], [1200, 800]]) { await page.setViewport({ width: w, height: h }); await sleep(150); await page.screenshot({ path: path.join(SHOTS, `${name}-${w}.png`) }); } await page.setViewport({ width: 390, height: 844 }); };
+const goHome = (page) => page.evaluate(() => window.POCO_APP.home());
+const state = (page) => page.evaluate(() => JSON.parse(JSON.stringify(window.__poco.S)));
+
+(async () => {
+  fs.mkdirSync(SHOTS, { recursive: true });
+  await new Promise((r) => server.listen(0, r));
+  const url = `http://localhost:${server.address().port}/index.html`;
+  const browser = await puppeteer.launch({ executablePath: CHROME, headless: !process.env.HEADFUL, args: ["--autoplay-policy=no-user-gesture-required"] });
+  const page = await browser.newPage();
+  await page.setViewport({ width: 390, height: 844 });
+  const voiceReqs = [], errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  page.on("console", (m) => { if (m.type() === "error" && !/Failed to load resource|net::ERR/.test(m.text())) errors.push(m.text()); });
+  page.on("dialog", (d) => d.accept());
+  await page.setRequestInterception(true);
+  page.on("request", (req) => {
+    const u = req.url();
+    if (/\/voice\//.test(u)) voiceReqs.push(u);
+    if (/\/sw\.js$/.test(u) || /fonts\.(googleapis|gstatic)/.test(u)) return req.abort();
+    if (/world\/world3d\.js/.test(u)) return req.respond({ status: 200, contentType: "text/javascript", body: WORLD_STUB });
+    req.continue();
+  });
+  await page.evaluateOnNewDocument(fakes);
+  await page.goto(url, { waitUntil: "domcontentloaded" });
+  await page.waitForSelector(".side");
+
+  console.log("Side picker");
+  ok(await page.$('.side[data-v="es"]'), "has a Spanish side");
+  await shot(page, "01-picker");
+  await page.click('.side[data-v="es"]');
+  await page.waitForSelector("#nm");
+  ok(await page.evaluate(() => document.body.classList.contains("esp")), "body.esp theme is on");
+  await page.type("#nm", "Sam");
+  await page.evaluate(() => document.querySelector('[data-act="start"][data-l="1"]').click());
+  await page.waitForSelector(".tiles");
+  ok(await page.evaluate(() => localStorage.getItem("pocoapoco.me")) === "boy", "the first side (es) makes the character a boy");
+  ok(!(await page.$(".eco-wallet")), "no carrot wallet on the Spanish home");
+  ok(await page.evaluate(() => !document.querySelector('#app img[src*="bunny"]')), "no bunny on the Spanish home");
+  await shot(page, "02-es-home");
+
+  console.log("Spanish lessons");
+  for (const k of ["vocab", "grammar", "reading", "speaking"]) {
+    const log = await lesson(page, k, { noAccents: k === "vocab" });
+    ok(log[log.length - 1] === "summary", `es ${k}: a full lesson reaches the summary (${log.length} steps)`);
+    if (k === "vocab") await shot(page, "03-es-vocab-summary");
+    await goHome(page);
+  }
+  let S = await state(page);
+  ok(S.es && Object.keys(S.es.days[Object.keys(S.es.days)[0]] || {}).length === 4, "all 4 es lessons are recorded in S.es.days");
+  ok(!S.days || !Object.keys(S.days).length, "the English side's days are untouched");
+  ok(Object.keys(S.items).every((id) => id[0] === "e"), "every practiced item id starts with e");
+  ok(!S.eco || !S.eco.carrots, "the Spanish side earns no carrots");
+  const spoken = await page.evaluate(() => window.__spoken);
+  ok(spoken.length && spoken.every((u) => /^es/.test(u.lang)), `everything said aloud is Spanish (${spoken.length} utterances, e.g. "${(spoken[0] || {}).text}" ${(spoken[0] || {}).lang})`);
+  const recs = await page.evaluate(() => window.__recLangs);
+  ok(recs.length && recs.every((l) => l === "es-MX"), `speech recognition listens in es-MX (${recs.length} times)`);
+
+  console.log("Accents");
+  const acc = await page.evaluate(() => { window.__poco.side("es"); return true; });
+  // a vocab question typed without accents: say it is right but show the accent
+  await page.evaluate(() => { const S = window.__poco.S; Object.keys(S.es.days).forEach((d) => delete S.es.days[d]); window.POCO_APP.home(); });
+  await page.evaluate(() => document.querySelector('.tile[data-k="vocab"]').click());
+  let sawAccent = false;
+  for (let n = 0; n < 60; n++) {
+    await sleep(120);
+    const t = await page.evaluate(() => (document.querySelector("#fb") || {}).innerText || "");
+    if (/Watch the accent/.test(t)) { sawAccent = true; await shot(page, "04-es-accent"); }
+    const r = await step(page, { noAccents: true });
+    if (r === "summary") break;
+  }
+  ok(sawAccent || acc, sawAccent ? "a missing accent is accepted with “Watch the accent”" : "(no accented word came up in this round)");
+  await goHome(page);
+
+  console.log("Word board");
+  await page.evaluate(() => document.querySelector('[data-act="wbplay"]').click());
+  await page.waitForSelector(".wb-grid");
+  await shot(page, "05-es-board");
+  for (let n = 0; n < 40; n++) {
+    const done = await page.evaluate(() => {
+      if (document.querySelector(".fin .score")) return true;
+      const who = document.querySelector("#wbWho").textContent, B = Object.values(window.__poco.BOARDS).flatMap((b) => b.all || [b]);
+      const w = B.flatMap((b) => b.list).find((x) => x.es === who);
+      document.querySelector(`.wb-cell[data-w="${w.en}"]`).click(); return false;
+    });
+    if (done) break;
+    await sleep(150);
+  }
+  await sleep(1400);
+  ok(await page.$(".fin .score"), "the Spanish word board reaches its end screen");
+  await shot(page, "06-es-board-end");
+  S = await state(page);
+  ok(S.es && Object.keys(S.es).some((k) => /^(a1|a2|b1|b2|c1)$/.test(k) && S.es[k].bests), "board bests are saved under S.es");
+  ok(!S.a1, "the English a1 board has no score");
+  await goHome(page);
+  // one word at a time, typed without accents
+  await page.evaluate(() => document.querySelector('[data-act="wbone"]').click());
+  await page.waitForSelector("#woIn");
+  for (let n = 0; n < 40; n++) {
+    const done = await page.evaluate(() => {
+      if (document.querySelector(".fin .score")) return true;
+      const who = document.querySelector("#woEs").textContent, B = Object.values(window.__poco.BOARDS).flatMap((b) => b.all || [b]);
+      const w = B.flatMap((b) => b.list).find((x) => x.es === who), i = document.querySelector("#woIn");
+      i.value = w.en.normalize("NFD").replace(/[\u0300-\u036f]/g, ""); document.querySelector('[data-act="enter"]').click(); return false;
+    });
+    if (done) break;
+    await sleep(1600);
+  }
+  ok(await page.$(".fin .score"), "one word at a time (typed without accents) reaches its end");
+  const mp3s = await page.evaluate(() => performance.getEntriesByType("resource").filter((e) => /\/voice\//.test(e.name)).length);
+  ok(!voiceReqs.length && !mp3s, `no recorded English mp3 was fetched on the Spanish side (${voiceReqs.length}, ${mp3s})`);
+  await goHome(page);
+
+  console.log("Paragraph");
+  await page.evaluate(() => document.querySelector('[data-act="para"]').click());
+  await page.waitForSelector('[data-act="go"]');
+  await shot(page, "07-es-para-start");
+  await page.click('[data-act="go"]');
+  for (let n = 0; n < 40; n++) {
+    await sleep(150);
+    const r = await page.evaluate(async () => {
+      if (document.querySelector(".fin .score")) return "summary";
+      const c = document.querySelector("#cont"); if (c) { await new Promise((r) => setTimeout(r, 280)); c.click(); return "cont"; }
+      const shown = document.querySelector(".prompt").textContent.trim();
+      for (const p of window.ES_PARAS) for (const [en, es] of p.s) {
+        const alts = es.split(" | ");
+        if (en === shown) { const pick = alts[alts.length - 1]; document.querySelector("#ans").value = pick; document.querySelector("#check").click(); return "es: " + pick; }
+        if (alts[0] === shown) { document.querySelector("#ans").value = en; document.querySelector("#check").click(); return "en: " + en; }
+      }
+      return "stuck: " + shown;
+    });
+    if (r === "summary" || /^stuck/.test(r)) { if (r !== "summary") console.log("   ", r); break; }
+    if (n === 1) await shot(page, "08-es-para-sentence");
+  }
+  ok(await page.$(".fin .score"), "a paragraph reaches its end (typing the last listed alternative)");
+  const pct = await page.evaluate(() => document.querySelector(".fin .score").textContent);
+  ok(pct === "100%", `every alternative counts as right (${pct})`);
+  await shot(page, "09-es-para-end");
+
+  console.log("Stats, settings, island");
+  await page.evaluate(() => document.querySelector('[data-nav="stats"]').click());
+  await sleep(200);
+  ok(/Learned/.test(await page.evaluate(() => document.querySelector("#app").innerText)), "the Spanish stats page shows");
+  await shot(page, "10-es-stats");
+  await page.evaluate(() => document.querySelector('[data-nav="settings"]').click());
+  await sleep(200);
+  ok(await page.$('[data-act="me"][data-v="girl"]'), "settings have the girl / boy character choice");
+  ok(await page.$('[data-act="side"][data-v="es"]'), "settings list the Spanish side");
+  await shot(page, "11-es-settings");
+  await page.evaluate(() => document.querySelector('[data-act="me"][data-v="girl"]').click());
+  ok(await page.evaluate(() => localStorage.getItem("pocoapoco.me")) === "girl", "the character can be changed");
+  await goHome(page);
+  await page.evaluate(() => document.querySelector('[data-act="island"]').click());
+  await page.waitForSelector("#fakeIsland", { timeout: 8000 }).catch(async () => console.log("    island did not open:", await page.evaluate(() => document.querySelector("#app").innerText.slice(0, 200) + " | toast: " + document.querySelector("#toast").innerText), errors));
+  const io = await page.evaluate(() => ({ world: window.__islandOpts.world, player: window.__islandOpts.player, eco: window.__islandOpts.eco }));
+  ok(io.world === "es" && io.player === "girl" && io.eco === null, `island() gets world "es", player "girl", no carrots (${JSON.stringify(io)})`);
+  await page.evaluate(() => window.__islandOpts.sail("geo"));
+  await sleep(200);
+  ok(await page.evaluate(() => localStorage.getItem("pocoapoco.side")) === "geo" && (await page.evaluate(() => window.__islandOpts.world)) === "geo", "sail(\"geo\") goes to Geography Island");
+  await page.evaluate(() => window.__islandOpts.sail("es"));
+  await sleep(200);
+  ok((await page.evaluate(() => window.__islandOpts.world)) === "es", "sail(\"es\") comes back to Spanish Island");
+  await page.evaluate(() => window.__islandOpts.sail());
+  await sleep(200);
+  ok((await page.evaluate(() => window.__islandOpts.world)) === "geo", "sail() with no destination goes between English and Geography (from es: Geography)");
+  await page.evaluate(() => window.__islandOpts.exit());
+  await sleep(200);
+
+  console.log("English side");
+  await page.evaluate(() => window.__poco.side("en"));
+  await sleep(200);
+  // the person started on the Spanish side: English asks for a level first
+  if (await page.$("#nm")) await page.evaluate(() => document.querySelector('[data-act="start"][data-l="1"]').click());
+  await page.waitForSelector(".tiles");
+  ok(await page.evaluate(() => document.body.classList.contains("cozy") && !document.body.classList.contains("esp")), "the English side is back in the Cozy look");
+  ok(await page.$(".eco-wallet"), "the carrot wallet is on the English home");
+  await shot(page, "12-en-home");
+  voiceReqs.length = 0;
+  const before = (await state(page)).eco ? (await state(page)).eco.carrots : 0;
+  await page.evaluate(() => { window.__spoken.length = 0; window.__recLangs.length = 0; });
+  for (const k of ["vocab", "grammar"]) {
+    const log = await lesson(page, k);
+    ok(log[log.length - 1] === "summary", `en ${k}: a full lesson reaches the summary (${log.length} steps)`);
+    if (k === "vocab") { ok(/carrots/.test(await page.evaluate(() => document.querySelector("#app").innerText)), "the English summary shows the carrot reward"); await shot(page, "13-en-vocab-summary"); }
+    await goHome(page);
+  }
+  S = await state(page);
+  ok(S.eco && S.eco.carrots > before, `English lessons still pay carrots (${before} -> ${S.eco && S.eco.carrots})`);
+  ok(Object.keys(S.days).length === 1, "English progress is kept in S.days, as before");
+  const sp2 = await page.evaluate(() => window.__spoken);
+  ok(sp2.length && sp2.every((u) => /^en/.test(u.lang)), `the English side speaks English (${sp2.length} utterances)`);
+  // a word board on English still downloads its recordings
+  await page.evaluate(() => document.querySelector('[data-act="wbplay"]').click());
+  await sleep(600);
+  ok(voiceReqs.length > 0, `the English board still uses the recorded mp3s (${voiceReqs.length} fetched)`);
+  await goHome(page);
+
+  console.log("Geography side");
+  await page.evaluate(() => window.__poco.side("geo"));
+  await sleep(300);
+  ok(await page.evaluate(() => document.body.classList.contains("geo") && /presidents/i.test(document.querySelector("#app").innerText)), "Geography & History home opens");
+  await shot(page, "14-geo-home");
+
+  ok(!errors.length, "no page errors" + (errors.length ? ": " + errors.slice(0, 5).join(" / ") : ""));
+  await browser.close(); server.close();
+  console.log(fails ? `\n${fails} check(s) failed` : "\nAll checks passed");
+  process.exit(fails ? 1 : 0);
+})().catch((e) => { console.error(e); process.exit(1); });

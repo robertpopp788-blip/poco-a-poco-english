@@ -2,7 +2,7 @@
    Spaced repetition (review) + adaptive daily load (progressive overload). */
 (function () {
   "use strict";
-  const C = window.CONTENT;
+  let C = window.CONTENT; // the open side's lessons: CONTENT (English) or ES_CONTENT (Spanish), swapped by useSide()
   const KEY = "pocoapoco.v1";
   const SKILLS = ["vocab", "grammar", "reading", "speaking"];
   /* ---------- drawings: icons, the parrot, the papel picado banner ---------- */
@@ -12,7 +12,8 @@
     reading: '<path d="M6 3h9l4 4v14H6z"/><path d="M9 11h7M9 15h7"/>',
     speaking: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
     sound: '<path d="M4 10v4h4l5 4V6L8 10z"/><path d="M16.500 9a4 4 0 0 1 0 6M19 6.500a8 8 0 0 1 0 11"/>',
-    fire: '<path d="M12 3c1 4 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 2 1 2 1-2 0-5 2-8z" fill="currentColor"/>'
+    fire: '<path d="M12 3c1 4 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 2 1 2 1-2 0-5 2-8z" fill="currentColor"/>',
+    island: '<path d="M3 20c2-1.500 4-1.500 6 0s4 1.500 6 0 4-1.500 6 0"/><path d="M12 17c0-4 0-7 1-10"/><path d="M13 7c-2-2-5-2-7 0 2 0 4 0 5 1M13 7c1-2 4-3 6-2-2 1-3 1-4 2M13 7c3 0 5 2 5 4-2-1-3-2-5-3"/>'
   };
   const icon = (k, size) => `<svg class="ic" width="${size || "1.15em"}" height="${size || "1.15em"}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.300" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[k]}</svg>`;
   const carrot = `<svg class="eco-carrot" viewBox="0 0 36 36" aria-hidden="true">
@@ -21,7 +22,7 @@
     <path fill="none" stroke="#e76b32" stroke-width="2" stroke-linecap="round" d="M11 15l4 3m6 7-3-3m-12 2 3 2"/>
     <path stroke="#ffd08b" stroke-width="2.5" stroke-linecap="round" d="M16 13q2-1 4 1"/></svg>`;
   // mood: "happy" = smiling eye
-  const parrot = (w, mood) => `<img class="parrot" width="${w}" src="art/${isGeo() ? "parrot" : "cozy/bunny"}${mood === "happy" ? "-happy" : ""}.png" alt="">`; // the English side has a bunny
+  const parrot = (w, mood) => `<img class="parrot" width="${w}" src="art/${isGeo() || isEs() ? "parrot" : "cozy/bunny"}${mood === "happy" ? "-happy" : ""}.png" alt="">`; // the English side has a bunny
   // Top of every results screen. face: "star", "good" or "try".
   const finArt = (face) => `<div class="finart pop">${face === "star" ? Array.from({ length: 14 }, (_, i) => `<i style="left:${(i * 37) % 100}%;top:${(i * 53) % 88}%;--d:${(i * 47) % 360}deg"></i>`).join("") : ""}${parrot(124, face === "star" ? "happy" : "")}</div>`;
   const art = (name, cls) => `<img class="art ${cls || ""}" src="art/${name}.jpg" alt="">`; // drawings in /art
@@ -40,7 +41,7 @@
   const DUE_CAP = { vocab: 8, grammar: 6, reading: 1, speaking: 4 };   // max review items per mini-session
   const PRACTICE_N = { vocab: 8, grammar: 6, reading: 1, speaking: 4 };
 
-  SKILLS.forEach((k) => C[k].forEach((it, i) => (it.i = i)));
+  [window.CONTENT, window.ES_CONTENT].filter(Boolean).forEach((c) => SKILLS.forEach((k) => c[k].forEach((it, i) => (it.i = i))));
 
   /* ---------- tiny helpers ---------- */
   const $ = (s, el) => (el || document).querySelector(s);
@@ -60,18 +61,33 @@
     if (S && S.settings && !S.settings.every) { S.settings.every = 3; S.settings.times = hoursEvery(3); save(); }
   }
 
-  /* ---------- the two sides: "en" = English lessons, "geo" = geography & history ----------
+  /* ---------- the sides: "en" = English lessons, "geo" = geography & history, "es" = Spanish lessons for English speakers ----------
      Which one opens is remembered per phone, not in the account, so two phones never change each other. */
   const SIDE_KEY = "pocoapoco.side", SIDES = { en: "English", geo: "Geography & History" };
+  if (window.ES_CONTENT) SIDES.es = "Spanish · Español";
   let SIDE = null;
   try { SIDE = localStorage.getItem(SIDE_KEY); } catch (e) { /* ignore */ }
   if (!SIDES[SIDE]) SIDE = null;
+  // The island character belongs to the person (this phone), not the side. The first side ever picked sets it: English gives the girl.
+  const ME_KEY = "pocoapoco.me";
+  const me = () => { try { return localStorage.getItem(ME_KEY) === "boy" ? "boy" : "girl"; } catch (e) { return "girl"; } };
+  const setMe = (v) => { try { localStorage.setItem(ME_KEY, v); } catch (e) { /* ignore */ } };
+  function meDefault(v) { try { if (v && !localStorage.getItem(ME_KEY)) setMe(v === "en" ? "girl" : "boy"); } catch (e) { /* ignore */ } }
+  meDefault(SIDE);
   function setSide(v) {
     SIDE = v;
     try { if (v) localStorage.setItem(SIDE_KEY, v); else localStorage.removeItem(SIDE_KEY); } catch (e) { /* ignore */ }
+    meDefault(v);
+    useSide();
   }
   const isGeo = () => SIDE === "geo";
-  const bi = (en, es) => (isGeo() ? en : `${en} · ${es}`); // Spanish only on the English side
+  const isEs = () => SIDE === "es";
+  const bi = (en, es) => (isGeo() ? en : `${en} · ${es}`); // Spanish only on the language sides
+  /* Progress of the open language side. The English side keeps it at the top of S (as it always has); the Spanish side under S.es.
+     S.items is shared: Spanish ids start with "e". */
+  const P = () => (isEs() ? S.es : S);
+  // The word being learned and its meaning: English words on the English side, Spanish words on the Spanish side.
+  const tw = (it) => (isEs() ? it.es : it.en), nw = (it) => (isEs() ? it.en : it.es);
 
   /* ---------- state ---------- */
   let S = null;
@@ -99,9 +115,21 @@
     SKILLS.forEach((k) => (s.skills[k] = { ptr: firstIdx(k, lvl), load: START_LOAD[k], good: 0, hist: [] }));
     return s;
   }
+  // The Spanish side's own progress (S.es): the same parts as the English side, minus settings and items.
+  function newProg(lvl) {
+    const s = { started: today(), level: lvl, skills: {}, days: {}, sorted: {}, para: {} };
+    SKILLS.forEach((k) => (s.skills[k] = { ptr: firstIdx(k, lvl), load: START_LOAD[k], good: 0, hist: [] }));
+    return s;
+  }
+  function fixProg(x) { // forward-compat for a saved S.es (built with the Spanish content in use)
+    const c = C; C = window.ES_CONTENT || C;
+    x.skills = x.skills || {}; x.days = x.days || {}; x.sorted = x.sorted || {}; x.para = x.para || {};
+    SKILLS.forEach((k) => { if (!x.skills[k]) x.skills[k] = { ptr: firstIdx(k, x.level || 1), load: START_LOAD[k], good: 0, hist: [] }; });
+    C = c;
+  }
   // True when nothing has been practiced yet on either side.
   const isBlank = (x) => !Object.keys(x.items || {}).length && !Object.keys(x.days || {}).length && !Object.keys(x.sorted || {}).length && !Object.keys(x.para || {}).length
-    && !Object.keys((x.pres || {}).items || {}).length && !Object.keys((x.pres || {}).best || {}).length && !(x.flags || {}).best && !Object.keys((x.flags || {}).bests || {}).length && !Object.keys((x.caps || {}).bests || {}).length && !Object.keys((x.capsEu || {}).bests || {}).length && !["a1", "a2", "b1", "b2", "c1", "c2"].some((k) => Object.keys((x[k] || {}).bests || {}).length);
+    && !Object.keys((x.pres || {}).items || {}).length && !Object.keys((x.pres || {}).best || {}).length && !(x.flags || {}).best && !Object.keys((x.flags || {}).bests || {}).length && !Object.keys((x.caps || {}).bests || {}).length && !Object.keys((x.capsEu || {}).bests || {}).length && !["a1", "a2", "b1", "b2", "c1", "c2"].some((k) => Object.keys((x[k] || {}).bests || {}).length) && (!x.es || isBlank(x.es));
   // Days with a finished presidents or flags round. Older rounds are recovered from the dates saved with them.
   function geoDays() {
     const d = Object.assign({}, (S.geo || {}).days), add = (k) => { if (k) d[k] = d[k] || 1; }, ps = S.pres || {}, fs = S.flags || {};
@@ -110,14 +138,14 @@
   }
   function geoRound() { const g = S.geo = S.geo || {}; g.days = g.days || {}; g.days[today()] = (g.days[today()] || 0) + 1; save(); }
   function streak(days) {
-    days = days || S.days;
+    days = days || P().days;
     let n = 0, d = today();
     if (!days[d]) d = addDays(d, -1);
     while (days[d]) { n++; d = addDays(d, -1); }
     return n;
   }
   function bestStreak(days) {
-    const keys = Object.keys(days || S.days).sort();
+    const keys = Object.keys(days || P().days).sort();
     let best = 0, run = 0, prev = null;
     keys.forEach((k) => { run = prev && addDays(prev, 1) === k ? run + 1 : 1; best = Math.max(best, run); prev = k; });
     return best;
@@ -145,10 +173,23 @@
     if (/^en[-_]US/i.test(v.lang)) s += 10; else if (/^en[-_](GB|CA|AU|IE|NZ)/i.test(v.lang)) s += 4;
     return s;
   }
-  function rankedVoices() { return enVoices().sort((a, b) => voiceScore(b) - voiceScore(a)); }
+  // Spanish side: Mexican Spanish first, then any other Spanish voice.
+  const esVoices = () => (TTS_OK ? speechSynthesis.getVoices().filter((v) => /^es[-_]/i.test(v.lang)) : []);
+  function esScore(v) {
+    const n = v.name; let s = 0;
+    if (ROBOTIC.test(n)) s -= 100;
+    if (/premium|natural|neural/i.test(n)) s += 50;
+    if (/enhanced/i.test(n)) s += 45;
+    if (/online/i.test(n)) s += 10;
+    if (/^es[-_]MX/i.test(v.lang)) s += 40; else if (/^es[-_](US|419)/i.test(v.lang)) s += 25; else if (/^es[-_](CO|AR|CL|PE)/i.test(v.lang)) s += 12;
+    if (/\b(paulina|dalia|jorge|sabina|raul|monica|marisol)\b/i.test(n)) s += 15;
+    return s;
+  }
+  function rankedVoices() { return isEs() ? esVoices().sort((a, b) => esScore(b) - esScore(a)) : enVoices().sort((a, b) => voiceScore(b) - voiceScore(a)); }
+  const voiceKey = () => (isEs() ? "voiceEs" : "voice"); // each language remembers its own voice
   function voice() {
-    const vs = rankedVoices();
-    if (S && S.settings.voice) { const f = vs.find((v) => v.name === S.settings.voice); if (f) return f; }
+    const vs = rankedVoices(), want = S && S.settings[voiceKey()];
+    if (want) { const f = vs.find((v) => v.name === want); if (f) return f; }
     return vs[0] || null;
   }
   /* Board words have a recording (ElevenLabs, voice/<word>.mp3). It is downloaded first and played from memory, through one
@@ -156,11 +197,12 @@
   const player = window.Audio && window.fetch && window.URL && URL.createObjectURL ? new Audio() : null, clips = {};
   let sayNo = 0; // goes up with every new thing said, so a slow download never talks over the next one
   if (player) document.addEventListener("click", () => { if (player.src) return; player.src = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA="; const p = player.play(); if (p) p.catch(() => {}); }, true);
-  document.addEventListener("change", (e) => { if (e.target.id !== "wbPick") return; const k = wbNow().key; (S.wbNum = S.wbNum || {})[k] = +e.target.value; save(); wbRedraw(); });
+  document.addEventListener("change", (e) => { if (e.target.id !== "wbPick") return; const k = wbNow().key; (P().wbNum = P().wbNum || {})[k] = +e.target.value; save(); wbRedraw(); });
   function hush() { sayNo++; if (player) player.pause(); if (TTS_OK) speechSynthesis.cancel(); }
   const clip = (word) => (clips[word] = clips[word] || fetch(`voice/${word}.mp3`).then((r) => { if (!r.ok) throw new Error(r.status); return r.blob(); }).then((b) => URL.createObjectURL(b)).catch((e) => { delete clips[word]; throw e; }));
+  const mp3 = () => player && !isEs(); // the recordings are English: never on the Spanish side
   function sayWord(word, then) { // then = a sentence for the phone's voice to read afterwards
-    if (!player) return say(then ? word + ". " + then : word);
+    if (!mp3()) return say(then ? word + ". " + then : word);
     hush();
     const me = sayNo;
     clip(word).then((url) => {
@@ -179,7 +221,7 @@
       const parts = String(text).match(/[^.!?]+[.!?]+["”’]?|[^.!?]+$/g) || [text];
       parts.map((p) => p.trim()).filter(Boolean).forEach((p) => {
         const u = new SpeechSynthesisUtterance(p);
-        u.lang = v ? v.lang : "en-US";
+        u.lang = v ? v.lang : isEs() ? "es-MX" : "en-US";
         u.rate = (slow ? 0.68 : 0.95) * (S && S.settings.rate ? S.settings.rate : 1);
         u.pitch = 1;
         if (v) u.voice = v;
@@ -208,7 +250,7 @@
   function startRec(continuous, onUpdate, onEnd) {
     stopRec();
     const r = new SR();
-    r.lang = "en-US"; r.interimResults = true; r.continuous = continuous; r.maxAlternatives = 1;
+    r.lang = isEs() ? "es-MX" : "en-US"; r.interimResults = true; r.continuous = continuous; r.maxAlternatives = 1;
     let fin = "", interim = "", err = "";
     r.onresult = (e) => {
       interim = "";
@@ -244,6 +286,27 @@
     if (as.some((a) => a.length >= 5 && lev(n, a) <= 1)) return "close";
     return "no";
   }
+  /* Spanish answers: missing accents, ñ (n) and ¿?¡! are forgiven, but "accent" is returned so the right spelling can be shown.
+     answers can carry an article ("la casa"): typing just "casa" counts too. adj: a one-word answer without an article is an
+     adjective (vocab keeps nouns with their article), stored masculine, so the feminine counts too (preocupado -> preocupada). */
+  const ART = /^(el|la|los|las|un|una|unos|unas) /i;
+  const bareEs = (w) => String(w).trim().replace(ART, "");
+  const esAnswers = (w, adj) => String(w).split("/").map((x) => x.replace(/\([^)]*\)/g, "").trim()).filter(Boolean)
+    .reduce((a, x) => a.concat(x, bareEs(x) !== x ? [bareEs(x)] : [], adj && !ART.test(x) && /^[^\s]+os?$/i.test(x) ? [x.replace(/o(s?)$/i, "a$1")] : []), []);
+  const plainEs = (s) => String(s).toLowerCase().replace(/[’‘']/g, "").replace(/[^a-z0-9áéíóúüñ\s]/g, " ").replace(/\s+/g, " ").trim();
+  function checkEs(input, answers) {
+    const r = checkTyped(deaccent(input), answers.map(deaccent), false);
+    return r === "ok" && !answers.some((a) => plainEs(a) === plainEs(input)) ? "accent" : r;
+  }
+  // The right spelling to show after "accent": the answer that matched, accents and all.
+  const esMatch = (input, answers) => answers.find((a) => normT(deaccent(a)) === normT(deaccent(input))) || answers[0];
+  const accentMsg = (input, answers) => `Watch the accent: <b>${esc(esMatch(input, answers))}</b>`;
+  // Words of a Spanish sentence, without accents (for comparing what was said or typed)
+  const wordsEs = (s) => String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9\s]/g, " ").split(/\s+/).filter(Boolean);
+  const wordsT = (s) => (isEs() ? wordsEs(s) : wordsOf(s)); // words in the language being learned
+  // A whole Spanish word or phrase inside a text. \b only knows a-z, so the edges are "not a letter" in any alphabet (\p{L}, u flag).
+  // The word is the second group: text.replace(re, (m, pre, w) => pre + ...).
+  const esWordRe = (src, flags) => new RegExp("(^|[^\\p{L}\\p{N}])(" + src + ")(?![\\p{L}\\p{N}])", (flags || "") + "u");
   /* ---------- PROTEST: "my answer should count" -> re-checked by rules, not by a person ----------
      She's right if her answer
        - is the same word with a small typo, a different article, plural/singular, or (Spanish) the other gender, or
@@ -266,14 +329,14 @@
   ].map((g) => g.split("|"));
   let DICT = null;
   function dict() {
-    if (DICT) return DICT;
+    if (DICT && DICT.c === C) return DICT; // one dictionary per side
     const en2es = new Map(), es2en = new Map();
     const add = (m, k, v) => { if (!m.has(k)) m.set(k, new Set()); m.get(k).add(v); };
     C.vocab.forEach((v) => {
       const en = normT(v.en);
       esTerms(v.es).forEach((e) => { add(en2es, en, e); add(es2en, e, en); });
     });
-    DICT = { en2es, es2en };
+    DICT = { en2es, es2en, c: C };
     return DICT;
   }
   const synOf = (w) => { const n = normT(w), out = new Set([n]); SYN.forEach((g) => { if (g.includes(n)) g.forEach((x) => out.add(x)); }); return out; };
@@ -384,7 +447,7 @@
     let s = S.items[it.id];
     if (!s) {
       s = S.items[it.id] = { box: 0, due: today(), seen: 0, right: 0, wrong: 0 };
-      const sk = S.skills[skill]; sk.ptr = Math.max(sk.ptr, it.i + 1);
+      const sk = P().skills[skill]; sk.ptr = Math.max(sk.ptr, it.i + 1);
     }
     s.seen++; s.last = today();
     if (ok && hard) {
@@ -411,11 +474,11 @@
     return shuffle(seen).slice(0, n);
   }
   function buildQueue(skill, mode) {
-    const list = C[skill], sk = S.skills[skill];
+    const list = C[skill], sk = P().skills[skill];
     let fresh = list.slice(sk.ptr).filter((it) => !S.items[it.id]);
-    if (skill === "vocab" && S.sorted) { // words she said "not yet" in the word sort get taught first
-      const nope = fresh.filter((it) => S.sorted[it.id]);
-      if (nope.length) fresh = nope.concat(fresh.filter((it) => !S.sorted[it.id]));
+    if (skill === "vocab" && P().sorted) { // words she said "not yet" in the word sort get taught first
+      const nope = fresh.filter((it) => P().sorted[it.id]);
+      if (nope.length) fresh = nope.concat(fresh.filter((it) => !P().sorted[it.id]));
     }
     if (mode === "practice") {
       return weakest(skill, PRACTICE_N[skill]).map((it) => ({ it, isNew: false, practice: true }));
@@ -451,7 +514,7 @@
   /* Progressive overload: do well twice in a row -> more new material tomorrow.
      Struggle -> ease off. */
   function overload(skill, acc) {
-    const sk = S.skills[skill], before = sk.load;
+    const sk = P().skills[skill], before = sk.load;
     sk.hist = (sk.hist || []).concat(acc).slice(-8);
     if (skill === "reading") return "same";
     if (acc >= 0.85) sk.good++;
@@ -481,7 +544,8 @@
     tabs.hidden = !(view === "home" || view === "stats" || view === "settings");
     document.body.classList.toggle("full", !!$(".fullc"));
     document.body.classList.toggle("geo", isGeo());
-    document.body.classList.toggle("cozy", !isGeo()); // English side: soft pastel island look
+    document.body.classList.toggle("cozy", !isGeo() && !isEs()); // English side: soft pastel island look
+    document.body.classList.toggle("esp", isEs()); // Spanish side: talavera tiles and marigold
     const top = $(".homehead, .band, .fin, .pb-head, .topbar"), tc = document.querySelector('meta[name="theme-color"]'); // the phone's status bar matches the screen
     if (top && tc) tc.content = getComputedStyle(top).backgroundColor || tc.content;
     tabs.querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.nav === view));
@@ -558,6 +622,7 @@
       side: (b) => {
         setSide(b.dataset.v);
         if (!S && isGeo()) { S = newState("", 1); S.noLevel = true; save(); }
+        if (isEs() && S && !S.es) return onboarding();
         if (S) home(); else onboarding();
       }
     });
@@ -565,16 +630,22 @@
         <p>What do you want to learn?<br>¿Qué quieres aprender?</p></div>
       <button class="side en" data-act="side" data-v="en"><span class="nm">English</span><span>Words, grammar, reading and speaking<br>Palabras, gramática, lectura y conversación</span><span class="fan sq">${["thrive", "craving", "wander"].map((w) => `<img src="art/c1/${w}.jpg" alt="">`).join("")}</span></button>
       <button class="side geo" data-act="side" data-v="geo"><span class="nm">Geography &amp; History</span><span>Flags and US presidents<br>Banderas y presidentes de EE. UU.</span><span class="fan">${PRES.slice(0, 3).map((p) => `<img src="${presPic(p)}" alt="">`).join("")}</span></button>
+      ${SIDES.es ? `<button class="side esn" data-act="side" data-v="es"><span class="nm">Spanish · Español</span><span>Learn Mexican Spanish: words, grammar, reading and speaking<br>Para quien habla inglés</span><span class="fan sq">${["house", "sun", "dog"].map((w) => `<img src="art/a1/${w}.jpg" alt="">`).join("")}</span></button>` : ""}
       <p class="small muted center" style="margin:14px 0 0">This phone will open here from now on. You can switch any time in Settings.<br>Puedes cambiarlo en Ajustes.</p>
       ${signInLine()}`, "side");
   }
   function begin(name, lvl) { // start English: a new person, or someone who has only used the geography side so far
+    if (isEs()) { // start Spanish: its progress lives in S.es; a brand-new person also gets an (empty, unplaced) English side
+      if (!S) { S = newState(name, 1); S.noLevel = true; } else if (name) S.settings.name = name;
+      S.es = newProg(lvl); save(); return home(true);
+    }
     if (S) { SKILLS.forEach((k) => (S.skills[k].ptr = firstIdx(k, lvl))); S.level = lvl; if (name) S.settings.name = name; delete S.noLevel; }
     else S = newState(name, lvl);
     save(); home(true);
   }
   function onboarding() {
     if (!SIDE || (!S && isGeo())) return pickSide();
+    const E = isEs();
     setAct({
       acct: accountView,
       other: () => { setSide(null); pickSide(); },
@@ -590,8 +661,9 @@
     show(`
       <div class="fin center first">
         <h1><img class="logo" src="art/logo.png" alt="Poco a Poco"></h1>
-        <p class="muted">A few minutes a day. A little harder each time. And we keep going back to what you already learned.</p>
-        <p class="es">Unos minutos al día. Poco a poco, un poquito más difícil. Y repasamos lo que ya aprendiste.</p>
+        ${E ? `<p class="muted">Mexican Spanish, a few minutes a day. A little harder each time, and what you learned keeps coming back.</p>
+        <p class="es">Poco a poco se va lejos.</p>` : `<p class="muted">A few minutes a day. A little harder each time. And we keep going back to what you already learned.</p>
+        <p class="es">Unos minutos al día. Poco a poco, un poquito más difícil. Y repasamos lo que ya aprendiste.</p>`}
       </div>
       <div class="card">
         <label class="f" for="nm" style="margin-top:0">What's your name? <span class="es">¿Cómo te llamas?</span></label>
@@ -605,6 +677,7 @@
           <button class="opt" data-act="start" data-l="1">${art("sprout")}<span>Beginner (A1)<small>Simple words and sentences · Palabras y frases sencillas</small></span></button>
           <button class="opt" data-act="start" data-l="2">${art("plant")}<span>Elementary (A2)<small>Past tense, plans, daily life · Pasado, planes, vida diaria</small></span></button>
           <button class="opt" data-act="start" data-l="3">${art("tree")}<span>Intermediate (B1)<small>Opinions, longer reading · Opiniones, lecturas más largas</small></span></button>
+          ${E ? `<button class="opt" data-act="start" data-l="4">${art("tree")}<span>Upper intermediate (B2)<small>Subjunctive, the news, real conversations · Subjuntivo y conversaciones reales</small></span></button>` : ""}
         </div>
         <p class="small muted" style="margin-top:12px">Not sure? Take the level check, or pick the easier one — it adapts quickly. <span class="es">¿No sabes? Haz la prueba o elige el más fácil.</span></p>
       </details>
@@ -617,8 +690,8 @@
   const PASS = 4;
   function placementQs(lvl) {
     const v = shuffle(C.vocab.filter((x) => x.lvl === lvl)).slice(0, 2).map((it) => {
-      const { o, idx } = optionSet(it.es, others(it, "es", 3));
-      return { label: "What does it mean? · ¿Qué significa?", prompt: esc(it.en), big: true, o, idx };
+      const { o, idx } = optionSet(nw(it), others(it, isEs() ? "en" : "es", 3));
+      return { label: "What does it mean? · ¿Qué significa?", prompt: esc(tw(it)), big: true, o, idx };
     });
     const byTopic = {};
     C.grammar.filter((x) => x.lvl === lvl).forEach((g) => (byTopic[g.topic] = byTopic[g.topic] || []).push(g));
@@ -673,16 +746,17 @@
 
   /* ---------- home ---------- */
   function lvlName(skill) {
-    const list = C[skill], sk = S.skills[skill];
+    const list = C[skill], sk = P().skills[skill];
+    if (!list.length) return "–";
     return C.levels[list[Math.min(sk.ptr, list.length - 1)].lvl].split(" · ")[0];
   }
   function home(first) {
     stopRec();
     if (!SIDE) return pickSide();
     if (isGeo()) return S.settings.islandGeo && !W3FAIL ? island() : geoHome();
-    if (S.noLevel) return onboarding();
-    if (S.settings.island && !first && !W3FAIL) return island();
-    const t = today(), done = S.days[t] || {};
+    if (isEs() ? !S || !S.es : S.noLevel) return onboarding();
+    if (S.settings[islandKey()] && !first && !W3FAIL) return island();
+    const t = today(), done = P().days[t] || {}, E = isEs();
     const remaining = SKILLS.filter((k) => !done[k]);
     const nDone = SKILLS.length - remaining.length;
     const h = new Date().getHours();
@@ -690,8 +764,8 @@
     const st = streak();
     const tiles = SKILLS.map((k) => {
       const m = META[k], isDone = !!done[k], nDue = dueItems(k).length;
-      const status = isDone ? "✓ Done · tap for more" : k === "reading" ? "One short story" : nDue ? `${nDue} to review` : `${S.skills[k].load} new`;
-      return `<button class="tile ${isDone ? "done" : ""}" data-c="${k}" data-act="tile" data-k="${k}">${isGeo() ? icon(k, 32) : `<img class="tic" src="art/cozy/${k}.png" alt="">`}<span class="nm">${m.name}</span><span class="tes">${m.es}</span><span class="st">${status}</span></button>`;
+      const status = isDone ? "✓ Done · tap for more" : k === "reading" ? "One short story" : nDue ? `${nDue} to review` : `${P().skills[k].load} new`;
+      return `<button class="tile ${isDone ? "done" : ""}" data-c="${k}" data-act="tile" data-k="${k}">${E ? `<span class="tic">${icon(k, 30)}</span>` : `<img class="tic" src="art/cozy/${k}.png" alt="">`}<span class="nm">${m.name}</span><span class="tes">${m.es}</span><span class="st">${status}</span></button>`;
     }).join("");
     let cta;
     if (remaining.length) {
@@ -712,7 +786,7 @@
       wblook: () => wbLook(wbNow()),
       wbone: () => wbOne(wbNow()),
       wbmode: (b) => { WS(wbNow()).hard = b.dataset.h === "1"; save(); wbRedraw(); },
-      wblevel: (b) => { S.wbLevel = b.dataset.b; save(); wbRedraw(); },
+      wblevel: (b) => { P().wbLevel = b.dataset.b; save(); wbRedraw(); },
       tile: (b) => startBlock(b.dataset.k, [], done[b.dataset.k] ? "extra" : "normal"),
       extra: (b) => startBlock(b.dataset.k, [], "extra"),
       all: () => { const r = remaining.slice(); startBlock(r[0], r.slice(1)); },
@@ -722,10 +796,11 @@
     });
     show(`
       <div class="homehead"><div class="papel"></div><div class="hi"><div><h1>¡Hola${S.settings.name ? ", " + esc(S.settings.name) : ""}!</h1>
-        <p>${greet[0]}. ${remaining.length ? `${remaining.length} mini lesson${remaining.length === 1 ? "" : "s"} left today` : "You did it all today!"}</p></div>
+        <p>${greet[E ? 1 : 0]}. ${remaining.length ? `${remaining.length} mini lesson${remaining.length === 1 ? "" : "s"} left today` : "You did it all today!"}</p></div>
         <div class="streak" title="Days in a row">${icon("fire")} ${st}</div></div>${parrot(118, remaining.length ? "" : "happy")}</div>
-      ${W3FAIL ? "" : `<button class="isl-enter" data-act="island"><img src="art/cozy/bunny.png" alt=""><span><b>Walk the island</b><small>Pasea por la isla con tu conejita</small></span><i>3D</i></button>`}
-      <div class="eco-wallet">${carrot}<b>${ECO().carrots} ${bi("carrots", "zanahorias")}</b><button data-act="shop">${bi("Shop", "Tienda")}</button></div>
+      ${W3FAIL ? "" : E ? `<button class="isl-enter esn" data-act="island">${icon("island", 44)}<span><b>Walk the island</b><small>Explore with Ajo, your axolotl · Pasea por la isla</small></span><i>3D</i></button>`
+        : `<button class="isl-enter" data-act="island"><img src="art/cozy/bunny.png" alt=""><span><b>Walk the island</b><small>Pasea por la isla con tu conejita</small></span><i>3D</i></button>`}
+      ${E ? "" : `<div class="eco-wallet">${carrot}<b>${ECO().carrots} ${bi("carrots", "zanahorias")}</b><button data-act="shop">${bi("Shop", "Tienda")}</button></div>`}
       ${first ? `<div class="tipbox"><b>Welcome!</b>Each day: 4 mini-sessions of about 2 minutes. They get a little bigger when you do well, and old material keeps coming back so it sticks.<br><span class="es">Cada día: 4 mini-sesiones de unos 2 minutos. Crecen poco a poco cuando te va bien, y lo viejo regresa para que no se olvide.</span></div>` : ""}
       ${cta}
       <div class="tiles">${tiles}</div>
@@ -740,8 +815,8 @@
   /* ---------- 3D island home (world/): walk to a building to start its lesson, the bunny follows ---------- */
   let W3FAIL = false;
   function islandInfo() {
-    const done = S.days[today()] || {};
-    return SKILLS.map((k) => { const nDue = dueItems(k).length; return { k, done: !!done[k], status: k === "reading" ? "One short story · Un cuento corto" : nDue ? `${nDue} to review · por repasar` : `${S.skills[k].load} new · nuevas` }; })
+    const done = P().days[today()] || {};
+    return SKILLS.map((k) => { const nDue = dueItems(k).length; return { k, done: !!done[k], status: k === "reading" ? "One short story · Un cuento corto" : nDue ? `${nDue} to review · por repasar` : `${P().skills[k].load} new · nuevas` }; })
       .concat([(() => { const B = wbNow(); return { k: "boards", done: false, title: B ? B.name : "", sub: B ? B.about : "", pics: B && B.fan ? B.fan.map((x) => `art/${B.key}/${x}.jpg`) : [], status: B ? `${B.list.length} words · palabras` : "" }; })()]);
   }
   // The island economy (see world/src/ISLAND_SPEC.md): carrots from English lessons only
@@ -790,7 +865,7 @@
       <div>${bi(`Total ${e.carrots}`, `En total ${e.carrots}`)}</div></div></div>
       ${hatched ? `<p class="eco-hatch">${bi("Your egg hatched!", "¡Tu huevo nació!")}</p>` : ""}`;
   }
-  const islandKey = () => (isGeo() ? "islandGeo" : "island");
+  const islandKey = () => (isGeo() ? "islandGeo" : isEs() ? "islandEs" : "island");
   function geoIslandInfo() {
     const fg = flagGroup(FS().group), lk = lookNow();
     return [{ k: "pres", status: `${PRES.length} presidents` }, { k: "capus", status: "50 states" }, { k: "capeu", status: `${EUCAPS.length} countries` },
@@ -808,15 +883,16 @@
     import("./world/world3d.js").then((m) => {
       if (!m.supported()) return fail();
       m.start(el, {
-        world: isGeo() ? "geo" : "en", arrive, place: opts.place,
-        eco: opts.visit ? opts.visit.eco : isGeo() ? null : ECO(), visit: opts.visit || null,
+        world: SIDE, player: me(), arrive, place: opts.place,
+        eco: opts.visit ? opts.visit.eco : SIDE === "en" ? ECO() : null, visit: opts.visit || null, // carrots and the shop: English Island only
         save, toast, shop: () => window.POCO_SHOP ? POCO_SHOP.page() : null, friends: () => window.POCO_FRIENDS ? POCO_FRIENDS.page() : null,
         home: () => { W3ARRIVE = true; island(); },
         name: S.settings.name || "",
         info: isGeo() ? geoIslandInfo : islandInfo,
-        open: (k) => isGeo() ? geoGame(k) : k === "boards" ? wbPlay(wbNow()) : startBlock(k, [], (S.days[today()] || {})[k] ? "extra" : "normal"),
+        open: (k) => isGeo() ? geoGame(k) : k === "boards" ? wbPlay(wbNow()) : startBlock(k, [], (P().days[today()] || {})[k] ? "extra" : "normal"),
         exit: () => { S.settings[islandKey()] = false; save(); home(); },
-        sail: () => { setSide(isGeo() ? "en" : "geo"); S.settings[islandKey()] = true; save(); W3ARRIVE = true; home(); }, // the Ecocat goes to the other side
+        // The Ecocat sails to another island: sail("en" | "geo" | "es"). With no destination it goes between English and Geography.
+        sail: (to) => { setSide(SIDES[to] && to !== SIDE ? to : isGeo() ? "en" : "geo"); S.settings[islandKey()] = true; save(); W3ARRIVE = true; home(); },
         fail
       });
     }).catch(fail);
@@ -828,8 +904,8 @@
     setAct(Object.assign(geoActs(), { isl: () => home() }));
     show(`<div class="topbar"><button class="btn ghost small" data-act="isl">‹ Back to the island</button></div>${card ? card() : ""}`, "home");
   }
-  const switchLine = () => `<button class="btn ghost small swap" data-act="swap">Switch to ${esc(SIDES[isGeo() ? "en" : "geo"])}</button>`;
-  BASE.swap = () => { setSide(isGeo() ? "en" : "geo"); home(); };
+  const switchLine = () => Object.keys(SIDES).filter((k) => k !== SIDE).map((k) => `<button class="btn ghost small swap" data-act="swap" data-v="${k}">Switch to ${esc(SIDES[k])}</button>`).join("");
+  BASE.swap = (b) => { setSide(b.dataset.v); home(); };
   /* ---------- geography & history home: presidents and flags ---------- */
   function geoHome() {
     const days = geoDays(), n = streak(days);
@@ -888,7 +964,7 @@
     mode = mode || "normal";
     const queue = buildQueue(skill, mode);
     if (!queue.length) {
-      if (mode === "normal") { S.days[today()] = S.days[today()] || {}; S.days[today()][skill] = { c: 0, n: 0, empty: true }; save(); }
+      if (mode === "normal") { P().days[today()] = P().days[today()] || {}; P().days[today()][skill] = { c: 0, n: 0, empty: true }; save(); }
       setAct({ back: () => (chain && chain.length ? startBlock(chain[0], chain.slice(1)) : home()) });
       show(`<div class="card center">${parrot(96, "happy")}<h2>Nothing to do here yet</h2><p class="muted">You're all caught up with ${META[skill].name.toLowerCase()}. New material appears as you progress.</p><button class="btn" data-act="back">Continue</button></div>`, "block");
       return;
@@ -974,6 +1050,10 @@
 
   /* ---------- VOCAB ---------- */
   function clozeOf(it) {
+    if (isEs()) { // the Spanish word (without its article) inside the Spanish example, between letters that aren't Spanish letters
+      const re = esWordRe(escRe(bareEs(it.es)), "i");
+      return it.ex && re.test(it.ex) ? it.ex.replace(re, "$1___") : null;
+    }
     const re = new RegExp("\\b" + it.en.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\b", "i");
     return re.test(it.ex) ? it.ex.replace(re, "___") : null;
   }
@@ -1014,67 +1094,76 @@
   const offMic = () => { const m = $("#mic"); if (m) { m.dataset.off = "1"; m.hidden = true; } stopRec(); };
   /* true if every word of `answer` appears in what was heard */
   function heardAll(answer, txt) {
-    const t = wordsOf(answer), hit = alignWords(t, wordsOf(txt));
+    const t = wordsT(answer), hit = alignWords(t, wordsT(txt));
     return t.length > 0 && hit.every(Boolean);
   }
 
-  /* Say it: see Spanish, say the English word out loud. */
+  /* Say it: see Spanish, say the English word out loud (on the Spanish side: see English, say the Spanish word). */
   function vocabSay(q) {
-    const it = q.it;
+    const it = q.it, E = isEs(), T = E ? bareEs(it.es) : it.en;
     let tries = 0;
-    const detail = `<b>${esc(it.en)}</b> = ${esc(it.es)}<br><span class="muted">“${esc(it.ex)}”</span> ${sayBtn(it.en)}`;
-    const finish = (ok, note) => { offMic(); resolve(q, ok); fb(ok, ok ? (note || pick(PRAISE)) : "The word is:", detail); say(it.en); };
+    const detail = vocabDetail(it);
+    const finish = (ok, note) => { offMic(); resolve(q, ok); fb(ok, ok ? (note || pick(PRAISE)) : "The word is:", detail); say(tw(it)); };
     setAct({ giveup: () => finish(false), nomic: () => { offMic(); q.noMic = true; exVocab(q); } });
-    show(shell(`<div class="ex-label">Say it in English · Dilo en inglés</div>
-      <div class="prompt">${esc(it.es)}</div>
-      <p class="small muted">Starts with “${esc(it.en[0])}”</p>
-      ${micUI("Tap the mic and say the English word", `<button class="link small" data-act="giveup">Show me · No me acuerdo</button> · <button class="link small" data-act="nomic">Can't talk now</button>`)}`), "block");
+    show(shell(`<div class="ex-label">${E ? "Say it in Spanish · Dilo en español" : "Say it in English · Dilo en inglés"}</div>
+      <div class="prompt">${esc(nw(it))}</div>
+      <p class="small muted">Starts with “${esc(T[0])}”</p>
+      ${micUI(E ? "Tap the mic and say the Spanish word" : "Tap the mic and say the English word", `<button class="link small" data-act="giveup">Show me · No me acuerdo</button> · <button class="link small" data-act="nomic">Can't talk now</button>`)}`), "block");
     wireMic((txt, st) => {
       tries++;
-      if (heardAll(it.en, txt)) return finish(true, `Yes! “${esc(it.en)}”`);
+      if (heardAll(T, txt)) return finish(true, `Yes! “${esc(T)}”`);
       if (tries >= 2) return finish(false);
       $("#res").innerHTML = `<p class="heard center">I heard: “${esc(txt)}”</p>`;
       st.textContent = "Not quite — try once more.";
     });
   }
-  function exVocab(q) {
-    const it = q.it, s = S.items[it.id], box = s ? s.box : 0;
-    const mode = vocabMode(q, s);
-    if (mode === "sayEn") return vocabSay(q);
-    const praise = () => pick(PRAISE);
-    const detail = `<b>${esc(it.en)}</b> = ${esc(it.es)}<br><span class="muted">“${esc(it.ex)}”</span> ${sayBtn(it.en)}`;
-    const isNew = !s && !q.retry;
-    let snap = null, typed = "", typedEs = false;
-    const finish = (ok, note) => {
+  // The answer card under a vocab question: the word, its meaning and the example sentence.
+  const vocabDetail = (it) => isEs()
+    ? `<b>${esc(it.es)}</b> = ${esc(it.en)}${it.ex ? `<br><span class="muted">“${esc(it.ex)}”</span>` : ""} ${sayBtn(it.es)}${it.exEn ? `<br><span class="small muted">${esc(it.exEn)}</span>` : ""}`
+    : `<b>${esc(it.en)}</b> = ${esc(it.es)}<br><span class="muted">“${esc(it.ex)}”</span> ${sayBtn(it.en)}`;
+  /* The shared end of a typed vocab question: feedback, the quick-learner re-check and "my answer should count".
+     v.typed / v.es = what was typed and whether it was Spanish. */
+  function vocabEnd(q) {
+    const it = q.it, isNew = !S.items[it.id] && !q.retry, detail = vocabDetail(it), v = { typed: "", es: false, isNew };
+    let snap = null;
+    v.finish = (ok, note) => {
       if (!ok) snap = { item: S.items[it.id] ? JSON.parse(JSON.stringify(S.items[it.id])) : null, done: R.done, missed: R.missed.length, queue: R.queue.length };
       resolve(q, ok);
       // Quick learner: got a brand-new word right straight away -> check it again in a minute; pass and it skips a box.
       if (isNew && ok) R.queue.splice(Math.min(3, R.queue.length), 0, { it, isNew: false, check: true });
-      fb(ok, ok ? (note || (q.check ? "Quick learner! This word jumps ahead." : praise())) : "Not quite — it's:", detail + (!ok && typed ? protestBtn : ""));
-      if (ok) say(it.en);
+      fb(ok, ok ? (note || (q.check ? "Quick learner! This word jumps ahead." : pick(PRAISE))) : "Not quite — it's:", detail + (!ok && v.typed ? protestBtn : ""));
+      if (ok) say(tw(it));
     };
     // Protest: re-check by rules. If she's right, undo the miss and count it as correct.
-    const protest = () => {
-      const r = protestWord(it, typed, typedEs), w = $("#protestWrap");
-      logProtest({ kind: "word", item: it.id, to_es: typedEs, prompt: typedEs ? it.en : it.es, expected: typedEs ? it.es : it.en, answer: typed, auto_ok: r.ok });
+    v.protest = () => {
+      const r = protestWord(it, v.typed, v.es), w = $("#protestWrap");
+      logProtest({ kind: "word", item: it.id, to_es: v.es, prompt: v.es ? it.en : it.es, expected: v.es ? it.es : it.en, answer: v.typed, auto_ok: r.ok });
       if (!r.ok) { if (w) w.innerHTML = `<span class="muted">${esc(r.why)}</span>`; return; }
       if (snap) {
         if (snap.item) S.items[it.id] = snap.item; else delete S.items[it.id];
         R.done = snap.done; R.missed.length = snap.missed;
         if (R.queue.length > snap.queue) R.queue.splice(Math.min(3, snap.queue), 1);
       }
-      remember(it, typed, typedEs);
+      remember(it, v.typed, v.es);
       resolve(q, true);
       const f = $("#fb .fb"); if (f) { f.classList.remove("no"); f.classList.add("ok"); const tt = f.querySelector(".t"); if (tt) tt.textContent = "You were right! · ¡Tenías razón!"; }
       if (w) w.innerHTML = `<span>${esc(r.why)}</span>`;
       beep(true);
     };
+    v.idk = () => { v.typed = ""; const i = $("#ans"); if (i) { i.readOnly = true; i.blur(); } const c = $("#check"); if (c) c.hidden = true; v.finish(false); };
+    const s = S.items[it.id], learning = isNew || q.retry || (s ? s.box : 0) <= 4;
+    v.guessUI = learning ? `<p class="center"><button class="link small" data-act="idk">I don't know yet · No sé</button></p>` : "";
+    v.guessNote = isNew ? `<p class="small">New word: take a guess! If you don't know, tap “I don't know”. · Palabra nueva: ¡adivina!</p>` : "";
+    setAct({ idk: v.idk, protest: v.protest });
+    return v;
+  }
+  function exVocab(q) {
+    if (isEs()) return exVocabEs(q);
+    const it = q.it, s = S.items[it.id];
+    const mode = vocabMode(q, s);
+    if (mode === "sayEn") return vocabSay(q);
+    const v = vocabEnd(q), finish = v.finish, { guessNote, guessUI } = v;
     const label = q.check ? "Quick check: type it from memory" : { mcEnEs: "What does it mean?", mcEsEn: "How do you say it in English?", typeEsEn: "Type it in English", typeEnEs: "Type it in Spanish · Escríbelo en español", cloze: "Fill in the blank", dictate: "Listen and type what you hear" }[mode];
-    const idk = () => { typed = ""; const i = $("#ans"); if (i) { i.readOnly = true; i.blur(); } const c = $("#check"); if (c) c.hidden = true; finish(false); };
-    const learning = isNew || q.retry || box <= 4;
-    const guessUI = learning ? `<p class="center"><button class="link small" data-act="idk">I don't know yet · No sé</button></p>` : "";
-    const guessNote = isNew ? "New word: take a guess! If you don't know, tap “I don't know”. · Palabra nueva: ¡adivina!" : "";
-    setAct({ idk, protest });
     if (mode === "mcEnEs") {
       const { o, idx } = optionSet(it.es, others(it, "es", 3));
       show(shell(`<div class="ex-label">${label}</div><div class="row spread"><div class="prompt">${esc(it.en)}</div>${sayBtn(it.en)}</div>${mcUI(o)}`), "block");
@@ -1088,19 +1177,46 @@
       const hint = `Starts with “${esc(it.en[0])}” · ${it.en.replace(/ /g, "").length} letters`;
       show(shell(`<div class="ex-label">${label}</div>
         ${cl ? `<div class="prompt sentence">${esc(cl).replace("___", '<span class="blank">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>')}</div><p class="es">${esc(it.es)}</p>` : `<div class="prompt">${esc(it.es)}</div>`}
-        <p class="small muted">${hint}</p>${guessNote ? `<p class="small">${guessNote}</p>` : ""}${typedUI()}${guessUI}`), "block");
-      wireType((v) => { typed = v; return checkTyped(v, [it.en].concat(extraAns(it, "en")), !/^to /.test(it.en)); }, (ok, r) => finish(ok, r === "close" ? `Almost! Check the spelling: ${esc(it.en)}` : null));
+        <p class="small muted">${hint}</p>${guessNote}${typedUI()}${guessUI}`), "block");
+      wireType((x) => { v.typed = x; return checkTyped(x, [it.en].concat(extraAns(it, "en")), !/^to /.test(it.en)); }, (ok, r) => finish(ok, r === "close" ? `Almost! Check the spelling: ${esc(it.en)}` : null));
     } else if (mode === "typeEnEs") {
       const deacc = (x) => String(x).normalize("NFD").replace(/[\u0300-\u036f]/g, "");
       const answers = it.es.split("/").map((x) => x.replace(/\([^)]*\)/g, "").trim()).filter(Boolean).map(deacc);
       const first = deacc(answers[0] || it.es);
       show(shell(`<div class="ex-label">${label}</div><div class="row spread"><div class="prompt">${esc(it.en)}</div>${sayBtn(it.en)}</div>
-        <p class="small muted">Starts with “${esc(first[0])}” · accents don't matter</p>${guessNote ? `<p class="small">${guessNote}</p>` : ""}${typedUI("Escribe en español…")}${guessUI}`), "block");
-      wireType((v) => { typed = v; typedEs = true; return checkTyped(deacc(v), answers.concat(extraAns(it, "es")), false); }, (ok, r) => finish(ok, r === "close" ? "Almost! Check the spelling." : null));
+        <p class="small muted">Starts with “${esc(first[0])}” · accents don't matter</p>${guessNote}${typedUI("Escribe en español…")}${guessUI}`), "block");
+      wireType((x) => { v.typed = x; v.es = true; return checkTyped(deacc(x), answers.concat(extraAns(it, "es")), false); }, (ok, r) => finish(ok, r === "close" ? "Almost! Check the spelling." : null));
     } else { // dictate
       show(shell(`<div class="ex-label">${label}</div><div class="center" style="margin:10px 0">${sayBtn(it.en)} ${sayBtn(it.en, true)}</div>${typedUI("What did you hear?")}`), "block");
-      wireType((v) => checkTyped(v, [it.en], !/^to /.test(it.en)), (ok, r) => finish(ok, r === "close" ? `Almost! Check the spelling: ${esc(it.en)}` : null));
+      wireType((x) => checkTyped(x, [it.en], !/^to /.test(it.en)), (ok, r) => finish(ok, r === "close" ? `Almost! Check the spelling: ${esc(it.en)}` : null));
       setTimeout(() => say(it.en), 200);
+    }
+  }
+  /* The Spanish side's vocab: the same ladder, reversed. "typeEsEn" = write the Spanish word, "typeEnEs" = say what a Spanish word means.
+     Spanish answers forgive accents, ñ and a missing article, and point out the accent. */
+  function exVocabEs(q) {
+    const it = q.it, s = S.items[it.id], mode = vocabMode(q, s);
+    if (mode === "sayEn") return vocabSay(q);
+    const v = vocabEnd(q), T = it.es, bare = bareEs(T), ans = esAnswers(T, true).concat(extraAns(it, "es"));
+    const note = (x, r) => (r === "accent" ? accentMsg(x, ans) : r === "close" ? `Almost! Check the spelling: <b>${esc(T)}</b>` : null);
+    const toEs = (x) => { v.typed = x; v.es = true; return checkEs(x, ans); };
+    const label = q.check ? "Quick check: type it from memory" : { typeEsEn: "Type it in Spanish · Escríbelo en español", typeEnEs: "What does it mean in English?", cloze: "Fill in the blank · Completa", dictate: "Listen and type what you hear · Escucha y escribe" }[mode];
+    if (mode === "typeEsEn" || mode === "cloze") {
+      const cl = mode === "cloze" ? clozeOf(it) : null;
+      const hint = `Starts with “${esc(bare[0])}” · ${bare.replace(/ /g, "").length} letters${bare !== T ? " · the article is optional" : ""} · accents count, but gently`;
+      show(shell(`<div class="ex-label">${label}</div>
+        ${cl ? `<div class="prompt sentence">${esc(cl).replace("___", '<span class="blank">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>')}</div><p class="es">${esc(it.en)}</p>` : `<div class="prompt">${esc(it.en)}</div>`}
+        <p class="small muted">${hint}</p>${v.guessNote}${typedUI("Escribe en español…")}${v.guessUI}`), "block");
+      wireType(toEs, (ok, r) => v.finish(ok, note(v.typed, r)));
+    } else if (mode === "typeEnEs") {
+      show(shell(`<div class="ex-label">${label}</div><div class="row spread"><div class="prompt">${esc(T)}</div>${sayBtn(T)}</div>
+        <p class="small muted">Starts with “${esc(it.en.replace(/^to /, "")[0])}”</p>${v.guessNote}${typedUI("Type it in English…")}${v.guessUI}`), "block");
+      wireType((x) => { v.typed = x; v.es = false; return checkTyped(x, [it.en].concat(extraAns(it, "en")), !/^to /.test(it.en)); }, (ok, r) => v.finish(ok, r === "close" ? `Almost! Check the spelling: ${esc(it.en)}` : null));
+      setTimeout(() => say(T), 200);
+    } else { // dictate
+      show(shell(`<div class="ex-label">${label}</div><div class="center" style="margin:10px 0">${sayBtn(T)} ${sayBtn(T, true)}</div>${typedUI("¿Qué escuchaste?")}`), "block");
+      wireType((x) => checkEs(x, ans), (ok, r) => v.finish(ok, note(document.getElementById("ans").value, r)));
+      setTimeout(() => say(T), 200);
     }
   }
 
@@ -1122,7 +1238,7 @@
     if (mode === "tiles") return grammarTiles(q);
     if (mode === "say") return grammarSay(q);
     const typed = mode === "type";
-    const tipHtml = `<div class="tipbox"><b>${esc(it.topic)}</b>${esc(it.tip)}${S.settings.es ? `<br><span class="es">${esc(it.tipEs)}</span>` : ""}</div>`;
+    const tipHtml = `<div class="tipbox"><b>${esc(it.topic)}</b>${esc(it.tip)}${S.settings.es && it.tipEs ? `<br><span class="es">${esc(it.tipEs)}</span>` : ""}</div>`;
     const autoTip = q.isNew && !q.retry;
     const sentence = esc(it.s).replace("___", '<span class="blank">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>');
     const wrapTip = autoTip ? tipHtml : `<div id="tipslot"><button class="link" data-act="tip">Need a hint? · ¿Una pista?</button></div>`;
@@ -1130,7 +1246,7 @@
     const done = (ok, r) => {
       resolve(q, ok);
       const full = `<b>${esc(it.full)}</b> ${sayBtn(it.full)}`;
-      if (ok) { fb(true, r === "close" ? "Almost! Check the spelling." : pick(PRAISE), full); say(it.full); }
+      if (ok) { fb(true, r === "accent" ? accentMsg($("#ans").value, it.a) : r === "close" ? "Almost! Check the spelling." : pick(PRAISE), full); say(it.full); }
       else fb(false, "Not quite — the answer is:", full + (autoTip ? "" : tipHtml));
     };
     if (!typed) {
@@ -1139,10 +1255,10 @@
       wireMC(idx, (ok) => done(ok));
     } else {
       show(shell(`<div class="ex-label">Type the missing word(s)</div>${wrapTip}<div class="prompt sentence">${sentence}</div>${typedUI()}`), "block");
-      wireType((v) => checkTyped(v, it.a, false), (ok, r) => done(ok, r));
+      wireType((v) => (isEs() ? checkEs(v, it.a) : checkTyped(v, it.a, false)), (ok, r) => done(ok, r));
     }
   }
-  const grammarTipHtml = (it) => `<div class="tipbox"><b>${esc(it.topic)}</b>${esc(it.tip)}${S.settings.es ? `<br><span class="es">${esc(it.tipEs)}</span>` : ""}</div>`;
+  const grammarTipHtml = (it) => `<div class="tipbox"><b>${esc(it.topic)}</b>${esc(it.tip)}${S.settings.es && it.tipEs ? `<br><span class="es">${esc(it.tipEs)}</span>` : ""}</div>`;
   function grammarResult(q, ok, extra) {
     const it = q.it, full = cleanFull(it);
     resolve(q, ok);
@@ -1155,8 +1271,9 @@
   function grammarTiles(q) {
     const it = q.it, full = cleanFull(it), hint = hintOf(it);
     const words = full.split(/\s+/);
-    const inSentence = new Set(words.map(normT));
-    const trap = it.d.find((d) => !/\s/.test(d) && !inSentence.has(normT(d)));
+    const norm = isEs() ? (x) => normT(deaccent(x)) : normT; // Spanish: compare without accents ("él" isn't an empty word)
+    const inSentence = new Set(words.map(norm));
+    const trap = it.d.find((d) => !/\s/.test(d) && !inSentence.has(norm(d)));
     const bank = shuffle(words.concat(trap ? [trap] : []).map((w, i) => ({ w, i })));
     let built = [];
     const render = () => {
@@ -1176,8 +1293,8 @@
       check: () => {
         if (locked || !built.length) return;
         locked = true;
-        const answer = normT(built.map((t) => t.w).join(" "));
-        const ok = it.a.some((a) => normT(cleanFull(it, a)) === answer);
+        const answer = norm(built.map((t) => t.w).join(" "));
+        const ok = it.a.some((a) => norm(cleanFull(it, a)) === answer);
         $("#built").classList.add(ok ? "right" : "wrong");
         $("#check").hidden = true;
         grammarResult(q, ok, trap && ok ? `<br><span class="small muted">You skipped the trap word “${esc(trap)}”</span>` : "");
@@ -1204,7 +1321,7 @@
       ${micUI("Fill the blank in your head, then say the full sentence", `<button class="link small" data-act="giveup">Show me</button> · <button class="link small" data-act="nomic">Can't talk now</button>`)}`), "block");
     wireMic((txt, st) => {
       tries++;
-      const target = wordsOf(full), hit = alignWords(target, wordsOf(txt));
+      const target = wordsT(full), hit = alignWords(target, wordsT(txt));
       const score = hit.filter(Boolean).length / target.length;
       const blankOk = it.a.some((a) => heardAll(a, txt));
       if (blankOk && score >= 0.75) { offMic(); return grammarResult(q, true, `<br><span class="small muted">I heard: “${esc(txt)}”</span>`); }
@@ -1220,7 +1337,10 @@
     const map = {};
     Object.keys(it.gloss).forEach((k) => (map[k.toLowerCase()] = it.gloss[k]));
     const keys = Object.keys(map).sort((a, b) => b.length - a.length).map((k) => k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
-    if (keys.length) {
+    if (keys.length && isEs()) { // \b doesn't see accented letters as part of a word, so Spanish gets its own edges
+      const re = esWordRe(keys.join("|"), "gi");
+      html = html.replace(re, (m, pre, w) => `${pre}<span class="gl" data-act="gloss" data-w="${esc(w)}" data-es="${esc(map[w.toLowerCase()] || "")}">${w}</span>`);
+    } else if (keys.length) {
       const re = new RegExp("\\b(" + keys.join("|") + ")\\b", "gi");
       html = html.replace(re, (m) => `<span class="gl" data-act="gloss" data-w="${esc(m)}" data-es="${esc(map[m.toLowerCase()])}">${m}</span>`);
     }
@@ -1235,7 +1355,7 @@
     show(shell(`<div class="ex-label">${q.isNew ? "New story" : "Read it again"} · ${esc(C.levels[it.lvl].split(" · ")[0])}</div>
       <h2>${esc(it.title)}</h2>
       <div class="card passage">${passageHtml(it)}</div>
-      <div class="row" style="margin:10px 0">${sayBtn(it.text)}${sayBtn(it.text, true)}<span class="small muted">Tap the dotted words for Spanish · Toca las palabras con puntos</span></div>
+      <div class="row" style="margin:10px 0">${sayBtn(it.text)}${sayBtn(it.text, true)}<span class="small muted">${isEs() ? "Tap the dotted words for English" : "Tap the dotted words for Spanish · Toca las palabras con puntos"}</span></div>
       <button class="btn" data-act="toq">I read it → Questions</button>`), "block");
     function questions() {
       const qs = shuffle(it.qs.map((x, i) => i));
@@ -1268,9 +1388,9 @@
     const it = q.it, s = S.items[it.id], box = s ? s.box : 0;
     if (it.kind === "talk") return exTalk(q, box);
     const thresh = box >= 3 ? 0.85 : 0.7;
-    const target = wordsOf(it.text);
+    const target = wordsT(it.text), tipsOn = isEs() || S.settings.es; // Spanish side: the tips are in English, always shown
     let attempts = 0, listening = false, finished = false;
-    const tipH = it.tip && S.settings.es ? `<div class="tipbox"><b>Pronunciation tip</b><span class="es" style="font-style:normal">${esc(it.tip)}</span></div>` : "";
+    const tipH = it.tip && tipsOn ? `<div class="tipbox"><b>Pronunciation tip</b><span class="es" style="font-style:normal">${esc(it.tip)}</span></div>` : "";
     // Stages: 0-1 listen & repeat · 2-3 read it yourself first (audio after your try) · 4+ repeat from memory (text hidden)
     const stage = q.retry || !SR ? 0 : box <= 1 ? 0 : box <= 3 ? 1 : 2;
     const label = ["Listen, then repeat · Escucha y repite", "Read it out loud yourself · Léela tú primero", "Listen — no text! · ¡Sin texto!"][stage];
@@ -1311,11 +1431,11 @@
         if (!txt) { st.textContent = "I didn't hear anything. Tap the mic and try again."; return; }
         attempts++;
         const sp = $("#sprow"); if (sp) sp.hidden = false; // after a try, she can listen to compare
-        const heard = wordsOf(txt), hit = alignWords(target, heard);
+        const heard = wordsT(txt), hit = alignWords(target, heard);
         const score = hit.filter(Boolean).length / target.length;
         let off = 0;
         $("#tgt").innerHTML = it.text.split(/\s+/).map((w) => {
-          const n = wordsOf(w).length, idxs = [];
+          const n = wordsT(w).length, idxs = [];
           for (let k = 0; k < n; k++) idxs.push(off + k);
           off += n;
           const matched = idxs.every((k) => hit[k]);
@@ -1324,7 +1444,7 @@
         $("#tgt").classList.add("words");
         $("#res").innerHTML = `<p class="heard">I heard: “${esc(txt)}” · ${Math.round(score * 100)}%</p>`;
         if (score >= thresh) finish(true, `You said it clearly (${Math.round(score * 100)}%).`);
-        else if (attempts >= 2) finish(false, `Listen once more and compare.${it.tip && S.settings.es ? `<br><span class="es">${esc(it.tip)}</span>` : ""}`);
+        else if (attempts >= 2) finish(false, `Listen once more and compare.${it.tip && tipsOn ? `<br><span class="es">${esc(it.tip)}</span>` : ""}`);
         else st.textContent = "Close! Red words need work. Listen and try again.";
       });
     };
@@ -1334,7 +1454,7 @@
     let finished = false, listening = false, latest = "";
     const finish = (ok, note) => { finished = true; resolve(q, ok); fb(ok, ok ? "Great talking!" : "Good try — say a bit more next time", note || ""); };
     const header = `<div class="ex-label">Free speaking · Habla libre</div><div class="prompt sentence">${esc(it.text)}</div>
-      ${it.tip && S.settings.es ? `<div class="tipbox"><b>Idea</b><span class="es" style="font-style:normal">${esc(it.tip)}</span></div>` : ""}
+      ${it.tip && (isEs() || S.settings.es) ? `<div class="tipbox"><b>Idea</b><span class="es" style="font-style:normal">${esc(it.tip)}</span></div>` : ""}
       <p class="muted small">Goal: about ${it.min} words. Don't worry about mistakes!</p>`;
     setAct({});
     if (!SR) {
@@ -1360,7 +1480,7 @@
         if (err === "not-allowed" || err === "service-not-allowed") { st.textContent = "Please allow the microphone, then try again."; return; }
         txt = txt || latest;
         if (!txt) { st.textContent = "I didn't hear anything. Tap the mic and try again."; return; }
-        const n = wordsOf(txt).length;
+        const n = wordsT(txt).length;
         finish(n >= it.min, `You said <b>${n}</b> words (goal ${it.min}).<br><span class="muted">“${esc(txt)}”</span>`);
       });
     };
@@ -1373,13 +1493,13 @@
     const reward = lessonReward(skill, acc, r.mode);
     let trend = null;
     if (r.mode === "normal") {
-      S.days[today()] = S.days[today()] || {};
-      S.days[today()][skill] = { c: r.correct, n: r.total, new: r.newCount };
+      P().days[today()] = P().days[today()] || {};
+      P().days[today()][skill] = { c: r.correct, n: r.total, new: r.newCount };
       trend = overload(skill, acc);
     }
     save();
-    const sk = S.skills[skill];
-    const allDone = SKILLS.every((k) => S.days[today()] && S.days[today()][k]);
+    const sk = P().skills[skill];
+    const allDone = SKILLS.every((k) => P().days[today()] && P().days[today()][k]);
     const face = acc >= 0.85 ? "star" : acc >= 0.6 ? "good" : "try";
     const msg = acc >= 0.85 ? "Excellent work!" : acc >= 0.6 ? "Good job — it's getting easier!" : "Mistakes are how we learn. These will come back soon.";
     let trendHtml = "";
@@ -1394,9 +1514,9 @@
       trendHtml = `<div class="trend" style="margin-top:14px"><span>This story will come back in a few days to keep it fresh.</span></div>`;
     }
     const missed = r.missed.length ? `<div class="card" style="margin-top:14px"><h3>To remember · Para recordar</h3><ul class="list">${r.missed.map((it) =>
-      `<li>${skill === "vocab" ? `<b>${esc(it.en)}</b> — ${esc(it.es)}` : skill === "grammar" ? esc(it.full) : skill === "reading" ? `Re-read “${esc(it.title)}”` : esc(it.text)}</li>`).join("")}</ul></div>` : "";
+      `<li>${skill === "vocab" ? `<b>${esc(tw(it))}</b> — ${esc(nw(it))}` : skill === "grammar" ? esc(it.full) : skill === "reading" ? `Re-read “${esc(it.title)}”` : esc(it.text)}</li>`).join("")}</ul></div>` : "";
     const nextK = r.chain[0];
-    const undone = SKILLS.filter((k) => !(S.days[today()] && S.days[today()][k]));
+    const undone = SKILLS.filter((k) => !(P().days[today()] && P().days[today()][k]));
     const freshLeft = C[skill].slice(sk.ptr).some((it) => !S.items[it.id]);
     setAct({
       next: () => startBlock(nextK, r.chain.slice(1)),
@@ -1422,14 +1542,14 @@
 
   /* ---------- WORD SORT: translate it right -> already-known box, otherwise it gets taught ---------- */
   const SORT_N = 12;
-  const unsorted = () => (S.sorted = S.sorted || {}, C.vocab.filter((it) => !S.items[it.id] && !S.sorted[it.id]));
+  const unsorted = () => (P().sorted = P().sorted || {}, C.vocab.filter((it) => !S.items[it.id] && !P().sorted[it.id]));
   function markKnown(it) {
     // Spread the first review over 10-35 days so 100s of known words don't all come back on one day.
     S.items[it.id] = { box: 4, due: addDays(today(), 10 + Math.floor(Math.random() * 26)), seen: 1, right: 1, wrong: 0, last: today(), kn: 1 };
   }
   function markNotYet(it) {
-    S.sorted[it.id] = 1;
-    const sk = S.skills.vocab; sk.ptr = Math.min(sk.ptr, it.i); // make sure it gets taught
+    P().sorted[it.id] = 1;
+    const sk = P().skills.vocab; sk.ptr = Math.min(sk.ptr, it.i); // make sure it gets taught
   }
   function sortWords() {
     stopRec();
@@ -1439,19 +1559,20 @@
     const card = () => {
       const it = batch[i];
       const toEs = Math.random() < 0.5; // English shown -> type Spanish, or the other way round
+      const E = isEs(), shownT = E ? !toEs : toEs; // shownT: the word on screen is in the language being learned (it gets read aloud)
       const deacc = (x) => String(x).normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-      const answers = (toEs ? it.es.split("/").map((x) => x.replace(/\([^)]*\)/g, "").trim()).filter(Boolean).map(deacc) : [it.en]).concat(extraAns(it, toEs ? "es" : "en"));
+      const answers = (toEs ? (E ? esAnswers(it.es, true) : it.es.split("/").map((x) => x.replace(/\([^)]*\)/g, "").trim()).filter(Boolean).map(deacc)) : [it.en]).concat(extraAns(it, toEs ? "es" : "en"));
       const place = (isKnown) => { if (isKnown) { markKnown(it); known++; } else { markNotYet(it); no++; } save(); i++; next(); };
       const reveal = () => {
         stopRec();
         const i2 = $("#ans"); if (i2) { i2.readOnly = true; i2.blur(); }
         $("#check").hidden = true; $("#idkrow").hidden = true;
-        $("#res").innerHTML = `<div class="card center" style="margin-top:12px"><p><b>${esc(it.en)}</b> = ${esc(it.es)}</p>
+        $("#res").innerHTML = `<div class="card center" style="margin-top:12px"><p><b>${esc(tw(it))}</b> = ${esc(nw(it))}</p>
           <p class="small muted">We'll practice this one. · Vamos a practicarla.</p>
           <button class="btn" id="cont" data-act="cont">Next · Siguiente</button>
           ${i2 && i2.value.trim() ? protestBtn : ""}
           </div>`;
-        if (!toEs) say(it.en);
+        if (!shownT) say(tw(it));
       };
       setAct({
         cont: () => place(false),
@@ -1467,14 +1588,14 @@
       show(`<div style="--c:var(--vocab)"><div class="topbar"><button class="x" data-act="quit" aria-label="Close">✕</button>
         <div class="bar"><i style="width:${Math.round((i / batch.length) * 100)}%"></i></div><span class="chip">Sort</span></div>
         <div class="ex-label">${toEs ? "Translate to Spanish · Tradúcela al español" : "Translate to English · Tradúcela al inglés"}</div>
-        <div class="row spread"><div class="prompt">${esc(toEs ? it.en : it.es)}</div>${toEs ? sayBtn(it.en) : ""}</div>
+        <div class="row spread"><div class="prompt">${esc(toEs ? it.en : it.es)}</div>${shownT ? sayBtn(tw(it)) : ""}</div>
         ${typedUI(toEs ? "Escribe en español…" : "Type in English…")}
         <p class="center" id="idkrow"><button class="link small" data-act="idk">I don't know yet · No sé</button></p>
         <div id="res"></div></div>`, "block");
-      wireType((v) => checkTyped(toEs ? deacc(v) : v, answers, !toEs && !/^to /.test(it.en)), (ok) => {
-        if (ok) { beep(true); toast(`${esc(it.en)} = ${esc(it.es)}`); place(true); } else reveal();
+      wireType((v) => (E && toEs ? checkEs(v, answers) : checkTyped(toEs ? deacc(v) : v, answers, !toEs && !/^to /.test(it.en))), (ok, r) => {
+        if (ok) { beep(true); toast(r === "accent" ? accentMsg($("#ans").value, answers) : `${esc(tw(it))} = ${esc(nw(it))}`); place(true); } else reveal();
       });
-      if (toEs) say(it.en);
+      if (shownT) say(tw(it));
     };
     const next = () => {
       if (i < batch.length) return card();
@@ -1490,22 +1611,38 @@
     card();
   }
 
-  /* ---------- TRANSLATE A PARAGRAPH: Spanish -> English, sentence by sentence ---------- */
-  const PARAS = window.PARAS || [];
+  /* ---------- TRANSLATE A PARAGRAPH: Spanish -> English, sentence by sentence (the Spanish side: mostly English -> Spanish) ---------- */
   const escRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const vocabIn = (text) => C.vocab.filter((v) => new RegExp("\\b" + escRe(v.en) + "(s|es|ed|d|ing)?\\b", "i").test(text));
-  PARAS.forEach((p, i) => {
-    p.id = "p" + i;
-    p.s.forEach((x) => (x.keys = vocabIn(x[1])));
-    p.words = Array.from(new Set([].concat(...p.s.map((x) => x.keys.map((v) => v.id)))));
-  });
-  const vById = {}; C.vocab.forEach((v) => (vById[v.id] = v));
+  /* One set of paragraphs per side, made the first time the side opens. Every sentence is [spanish, english] on both sides
+     (ES_PARAS is written [english, spanish] and turned round here). keys = the vocab words a sentence uses, found by
+     their English word on the English side and by their Spanish word (without its article) on the Spanish side.
+     An ES_PARAS Spanish sentence can list equally good versions, "A | B | C": x.alts keeps them all, x[0] is the first (the model). */
+  const PARA_PACK = {};
+  function paraPack(side) {
+    if (PARA_PACK[side]) return PARA_PACK[side];
+    const es = side === "es", c = es ? window.ES_CONTENT : window.CONTENT;
+    const vocabIn = es
+      ? (text) => c.vocab.filter((v) => { const w = bareEs(v.es.split("/")[0]); return w.length > 1 && esWordRe(escRe(w), "i").test(text); })
+      : (text) => c.vocab.filter((v) => new RegExp("\\b" + escRe(v.en) + "(s|es|ed|d|ing)?\\b", "i").test(text));
+    const list = es ? (window.ES_PARAS || []).filter((p) => p && Array.isArray(p.s)).map((p) => Object.assign({}, p, { s: p.s.map((x) => {
+      const alts = String(x[1] || "").split(" | ").map((a) => a.trim()).filter(Boolean), y = [alts[0] || "", x[0]];
+      y.alts = alts; return y;
+    }) })) : window.PARAS || [];
+    list.forEach((p, i) => {
+      p.id = (es ? "ep" : "p") + i;
+      p.s.forEach((x) => (x.keys = vocabIn(x[es ? 0 : 1])));
+      p.words = Array.from(new Set([].concat(...p.s.map((x) => x.keys.map((v) => v.id)))));
+    });
+    const byId = {}; c.vocab.forEach((v) => (byId[v.id] = v));
+    return (PARA_PACK[side] = { list, byId });
+  }
+  let PARAS = [], vById = {}; // the open side's, set by useSide()
   const paraCover = (p) => (p.words.length ? p.words.filter((id) => S.items[id]).length / p.words.length : 1);
   function nextPara() {
-    const t = today(), st = (S.para = S.para || {});
+    const t = today(), st = (P().para = P().para || {});
     const due = PARAS.filter((p) => st[p.id] && st[p.id].due <= t).sort((a, b) => (st[a.id].due < st[b.id].due ? -1 : 1));
     if (due[0]) return { p: due[0], isNew: false };
-    let maxL = S.level || 1;
+    let maxL = P().level || 1;
     for (let L = 1; L < 3; L++) if (PARAS.filter((p) => p.lvl <= L).every((p) => st[p.id])) maxL = Math.max(maxL, L + 1);
     const fresh = PARAS.filter((p) => !st[p.id] && p.lvl <= maxL).sort((a, b) => paraCover(b) - paraCover(a) || a.lvl - b.lvl);
     if (fresh[0]) return { p: fresh[0], isNew: true };
@@ -1519,35 +1656,42 @@
     const p = nx.p;
     const chips = p.words.map((id) => vById[id]).map((v) => {
       const have = !!S.items[v.id];
-      return `<span class="chip" style="margin:2px;${have ? "" : "background:var(--accent);color:#000"}" title="${esc(v.es)}">${have ? "✓ " : "new · "}${esc(v.en)}${have ? "" : " = " + esc(v.es)}</span>`;
+      return `<span class="chip" style="margin:2px;${have ? "" : "background:var(--accent);color:#000"}" title="${esc(nw(v))}">${have ? "✓ " : "new · "}${esc(tw(v))}${have ? "" : " = " + esc(nw(v))}</span>`;
     }).join("");
     setAct({ go: () => paraSentence(p, nx, 0, []), quit: () => home() });
     show(`<div style="--c:var(--vocab)"><div class="topbar"><button class="x" data-act="quit" aria-label="Close">✕</button>
       <div class="bar"><i style="width:0%"></i></div><span class="chip">Translate</span></div>
       <div class="ex-label">${nx.isNew ? "New paragraph" : "Review paragraph"} · Párrafo</div>
       <div class="card"><h2 style="margin-bottom:2px">${esc(p.title)}</h2>
-        <p class="small muted" style="margin:0 0 10px">Grammar: <b>${esc(p.g)}</b><br><span class="es">${esc(p.ges)}</span></p>
+        <p class="small muted" style="margin:0 0 10px">Grammar: <b>${esc(p.g)}</b>${p.ges ? `<br><span class="es">${esc(p.ges)}</span>` : ""}</p>
         <p class="small" style="margin-bottom:4px"><b>Words in this paragraph · Palabras</b></p><div>${chips}</div></div>
-      <div class="tipbox"><b>How it works</b>Some sentences are in Spanish (type them in English), some are in English (type them in Spanish). Accents don't matter.<br><span class="es">Unas oraciones están en español (escríbelas en inglés) y otras en inglés (escríbelas en español). Los acentos no importan.</span></div>
+      ${isEs() ? `<div class="tipbox"><b>How it works</b>Most sentences are in English: write them in Spanish. A few are in Spanish: write them in English. Missing accents won't cost you points.</div>`
+        : `<div class="tipbox"><b>How it works</b>Some sentences are in Spanish (type them in English), some are in English (type them in Spanish). Accents don't matter.<br><span class="es">Unas oraciones están en español (escríbelas en inglés) y otras en inglés (escríbelas en español). Los acentos no importan.</span></div>`}
       <button class="btn" data-act="go">Start · Empezar →</button></div>`, "block");
   }
   function paraSentence(p, nx, i, scores) {
     const [es, en] = p.s[i], keys = p.s[i].keys;
     // Both directions: mostly Spanish -> English, but every paragraph mixes in English -> Spanish.
-    if (!p.dirs || p.dirs.length !== p.s.length || i === 0) { const flip = Math.random() < 0.5; p.dirs = p.s.map((_, k) => (k % 2 === 1) !== flip); }
+    // The Spanish side: two sentences in three go into Spanish.
+    const E = isEs();
+    if (!p.dirs || p.dirs.length !== p.s.length || i === 0) {
+      const flip = Math.random() < 0.5, off = Math.floor(Math.random() * 3);
+      p.dirs = p.s.map((_, k) => (E ? (k + off) % 3 !== 2 : (k % 2 === 1) !== flip));
+    }
     const toEs = p.dirs[i];
-    const wordsEs = (s) => String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9\s]/g, " ").split(/\s+/).filter(Boolean);
+    const tgt = E ? es : en, shownT = E ? !toEs : toEs; // tgt: the sentence in the language being learned, which gets read aloud
     const split = toEs ? wordsEs : wordsOf;
     const model = toEs ? es : en, shown = toEs ? en : es;
-    const target = split(model);
+    const alts = toEs && p.s[i].alts ? p.s[i].alts : [model]; // the Spanish side's other good versions
+    let target = split(model), best = model; // best: the version closest to what was typed
     let score = 0, hits = [], mine = false;
     const pct = Math.round((i / p.s.length) * 100);
     setAct({
       quit: () => { if (confirm("Leave this paragraph? Your progress on it is not saved.")) home(); },
-      hint: () => { $("#hint").innerHTML = keys.length ? `Use: ${keys.map((v) => `<span class="chip">${esc(toEs ? v.es.split("/")[0].trim() : v.en)}</span>`).join(" ")}` : toEs ? "Empieza con el verbo o la persona: yo / él / ella…" : "Start with the person: I / he / she / we…"; $("#hintbtn").hidden = true; },
+      hint: () => { $("#hint").innerHTML = keys.length ? `Use: ${keys.map((v) => `<span class="chip">${esc(toEs ? v.es.split("/")[0].trim() : v.en)}</span>`).join(" ")}` : toEs ? (E ? "Start with the verb: the ending already says who (como, comes, come…)" : "Empieza con el verbo o la persona: yo / él / ella…") : "Start with the person: I / he / she / we…"; $("#hintbtn").hidden = true; },
       cont: () => { if (Date.now() - fbAt <= 250) return; scores.push(mine ? 1 : score); i + 1 < p.s.length ? paraSentence(p, nx, i + 1, scores) : paraDone(p, nx, scores); },
       protest: () => {
-        const r = protestSentence(model, $("#ans").value, toEs), w = $("#protestWrap");
+        const r = protestSentence(best, $("#ans").value, toEs), w = $("#protestWrap");
         logProtest({ kind: "sentence", item: p.id + "-" + i, to_es: toEs, prompt: shown, expected: model, answer: $("#ans").value, auto_ok: r.ok });
         if (!r.ok) { if (w) w.innerHTML = `<span class="muted">${r.why}</span>`; return; }
         mine = true; beep(true);
@@ -1559,30 +1703,32 @@
     show(`<div style="--c:var(--vocab)"><div class="topbar"><button class="x" data-act="quit" aria-label="Close">✕</button>
       <div class="bar"><i style="width:${pct}%"></i></div><span class="chip">${i + 1}/${p.s.length}</span></div>
       <div class="ex-label">${esc(p.title)} · ${toEs ? "Translate into Spanish · Traduce al español" : "Translate into English · Traduce al inglés"}</div>
-      <div class="row spread"><div class="prompt sentence">${esc(shown)}</div>${toEs ? sayBtn(en) : ""}</div>
+      <div class="row spread"><div class="prompt sentence">${esc(shown)}</div>${shownT ? sayBtn(tgt) : ""}</div>
       <div id="hint" class="small" style="margin:6px 0"></div>
       <p><button class="link small" id="hintbtn" data-act="hint">Need a hint? · Una pista</button></p>
       ${typedUI(toEs ? "Escríbelo en español…" : "Type it in English…")}<div id="fb"></div></div>`, "block");
-    if (toEs) say(en);
+    if (shownT) say(tgt);
     wireType((v) => {
       const heard = split(v);
       if (!heard.length) return "empty";
       if ((FIX.sentences[p.id + "-" + i] || []).some((x) => split(x).join(" ") === heard.join(" "))) { hits = target.map(() => true); score = 1; return "ok"; }
-      hits = alignWords(target, heard);
-      score = hits.filter(Boolean).length / target.length;
+      score = -1; // score against every version, keep the best
+      alts.forEach((a) => { const t = split(a), h = alignWords(t, heard), sc = h.filter(Boolean).length / t.length; if (sc > score) { score = sc; hits = h; target = t; best = a; } });
       return score >= 0.85 ? "ok" : score >= 0.6 ? "close" : "no";
     }, (ok, r) => {
       const missing = target.filter((w, k) => !hits[k]);
-      const detail = `<b>${esc(model)}</b> ${toEs ? "" : sayBtn(en)}` +
+      const accents = E && toEs && r === "ok" && plainEs($("#ans").value) !== plainEs(best) && wordsEs($("#ans").value).join(" ") === wordsEs(best).join(" ");
+      const detail = `<b>${esc(model)}</b> ${shownT ? "" : sayBtn(tgt)}` + (best !== model ? `<br><span class="small">${r === "ok" ? "Yours matches another good version:" : "Closest version:"} <b>${esc(best)}</b></span>` : "") +
+        (accents ? `<br><span class="small">Watch the accents.</span>` : "") +
         (missing.length ? `<br><span class="small">Missing: ${missing.map((w) => `<b>${esc(w)}</b>`).join(", ")}</span>` : "") +
         (r !== "ok" ? protestBtn : "");
       fb(ok, r === "ok" ? "Great translation!" : r === "close" ? "Almost there:" : "Here's a model answer:", detail);
-      if (r === "ok" && !toEs) say(en);
+      if (r === "ok" && !shownT) say(tgt);
     });
   }
   function paraDone(p, nx, scores) {
     const avg = scores.reduce((a, b) => a + b, 0) / scores.length;
-    const st = S.para[p.id] || (S.para[p.id] = { box: 0, due: today(), seen: 0 });
+    const st = P().para[p.id] || (P().para[p.id] = { box: 0, due: today(), seen: 0 });
     st.seen++; st.last = today(); st.best = Math.max(st.best || 0, avg);
     if (!nx.practice) {
       if (avg >= 0.8) { st.box = Math.min(INTERVALS.length - 1, st.box + 1); st.due = addDays(today(), INTERVALS[st.box]); }
@@ -1590,7 +1736,7 @@
       else st.due = addDays(today(), 1);
     }
     save();
-    const full = p.s.map((x) => x[1]).join(" ");
+    const full = p.s.map((x) => x[isEs() ? 0 : 1]).join(" "); // the paragraph in the language being learned
     const face = avg >= 0.85 ? "star" : avg >= 0.6 ? "good" : "try";
     const msg = avg >= 0.85 ? "Excellent!" : avg >= 0.6 ? "Good job. This paragraph will come back soon." : "It's okay! This paragraph comes back tomorrow.";
     setAct({ again: paraStart, home: () => home() });
@@ -2517,19 +2663,27 @@
   }
 
   /* ---------- WORD BOARDS (A1 to C2): 24 English words on a board. A Spanish word comes up, you tap the English one and it turns into its picture ---------- */
-  const wordBoard = (key, rows, about, fan) => ({ key, about, fan, name: key.toUpperCase() + " words", list: (rows || []).map((r) => ({ en: r[0], es: r[1], ex: r[2], pic: `art/${key}/${r[0]}.jpg` })) });
-  const BOARDS = {}; // one per level, easiest first
-  [["a1", "Beginner · Principiante", ["apple", "dog", "sun"]], ["a2", "Elementary · Básico", ["butterfly", "beach", "cook"]], ["b1", "Intermediate · Intermedio", ["hug", "spicy", "lazy"]], ["b2", "Upper intermediate · Intermedio alto", ["achieve", "chase", "harvest"]], ["c1", "Advanced · Avanzado", ["thrive", "craving", "wander"]], ["c2", "Near native · Casi nativo", ["quaint", "engulf", "meander"]]]
-    .forEach(([k, about, fan]) => { const rows = k === "c1" ? window.C1_WORDS : (window.WORD_BOARDS || {})[k]; if (rows) BOARDS[k] = wordBoard(k, rows, about, fan); });
+  /* A board word: en = the word being learned, es = what it means, ex = a sentence with ___ for it.
+     On the Spanish side the rows are [english, spanish, spanishSentence], so en holds the Spanish word and es the English one:
+     the game below then works the same, reversed. The picture always goes by the English word. */
+  const wordBoard = (key, rows, about, fan, es) => ({ key, about, fan, name: key.toUpperCase() + " words", list: (rows || []).filter(Array.isArray).map((r) => ({ en: r[es ? 1 : 0], es: r[es ? 0 : 1], ex: r[2] || "", pic: `art/${key}/${r[0]}.jpg` })) });
+  const BOARD_LEVELS = [["a1", "Beginner · Principiante", ["apple", "dog", "sun"]], ["a2", "Elementary · Básico", ["butterfly", "beach", "cook"]], ["b1", "Intermediate · Intermedio", ["hug", "spicy", "lazy"]], ["b2", "Upper intermediate · Intermedio alto", ["achieve", "chase", "harvest"]], ["c1", "Advanced · Avanzado", ["thrive", "craving", "wander"]], ["c2", "Near native · Casi nativo", ["quaint", "engulf", "meander"]]];
+  function boardSet(es) { // one board per level, easiest first
+    const out = {}, main = es ? window.ES_BOARDS || {} : Object.assign({}, window.WORD_BOARDS, { c1: window.C1_WORDS }), more = es ? window.ES_BOARDS_MORE || {} : window.WORD_BOARDS_MORE || {};
+    BOARD_LEVELS.forEach(([k, about, fan]) => { const rows = main[k]; if (rows && rows.length) out[k] = wordBoard(k, rows, about, fan, es); });
+    // A level can have more boards (boards2.js). They are text only: no drawings or recordings yet, so pic is "" and plain is true.
+    Object.keys(more).forEach((k) => { const A = out[k]; if (A && Array.isArray(more[k]) && more[k].length) A.all = [A].concat(more[k].map((m, i) => { const B = wordBoard(k, m.w, m.t, A.fan, es); B.list.forEach((w) => { w.pic = ""; }); return Object.assign(B, { n: i + 2, plain: true, name: `${A.name} ${i + 2}` }); })); });
+    return out;
+  }
+  const BOARDS_EN = boardSet(false);
+  let BOARDS = BOARDS_EN, BOARDS_ES = null; // the open side's boards (useSide)
   // The level picked on the card. Until one is picked, it follows the level of the daily lessons.
-  const wbLevel = () => BOARDS[S.wbLevel] || BOARDS[["a1", "a2", "b1", "b2"][(S.level || 1) - 1]] || BOARDS.a1;
-  // A level can have more boards (boards2.js). They are text only: no drawings or recordings yet, so pic is "" and plain is true.
-  Object.keys(window.WORD_BOARDS_MORE || {}).forEach((k) => { const A = BOARDS[k]; if (A) A.all = [A].concat(window.WORD_BOARDS_MORE[k].map((m, i) => { const B = wordBoard(k, m.w, m.t, A.fan); B.list.forEach((w) => { w.pic = ""; }); return Object.assign(B, { n: i + 2, plain: true, name: `${A.name} ${i + 2}` }); })); });
-  const wbNow = () => { const A = wbLevel(); return (A && A.all && A.all[(S.wbNum || {})[A.key] - 1]) || A; };
+  const wbLevel = () => BOARDS[P().wbLevel] || BOARDS[["a1", "a2", "b1", "b2"][(P().level || 1) - 1]] || BOARDS.a1 || Object.values(BOARDS)[0];
+  const wbNow = () => { const A = wbLevel(); return (A && A.all && A.all[(P().wbNum || {})[A.key] - 1]) || A; };
   const wbKey = (B, hard, m) => (B.n ? B.n + ":" : "") + (m || "tap") + (hard ? ":hard" : ""); // best scores: the first board of a level has no number
   const wbRedraw = () => { const c = $("#wbCard"); if (c) c.outerHTML = wbCard(wbNow()); };
   const wbFill = (w, b) => esc(w.ex).replace("___", b ? `<b>${esc(w.en)}</b>` : "_____");
-  const WS = (B) => { const x = S[B.key] = S[B.key] || {}; x.bests = x.bests || {}; return x; };
+  const WS = (B) => { const x = P()[B.key] = P()[B.key] || {}; x.bests = x.bests || {}; return x; };
   const wbFace = (w) => `${w.pic ? `<img src="${w.pic}" alt="">` : ""}<span class="cap${w.pic ? "" : " full"}"><b>${esc(w.en)}</b><small>${esc(w.es)}</small></span>`;
   function wbPopup(w) {
     const el = document.createElement("div"); el.className = "pb-pop";
@@ -2548,7 +2702,7 @@
   function wbPlay(B, only) { // only = practice just these words (the whole board stays on screen)
     stopRec();
     const hard = !!WS(B).hard, cells = shuffle(B.list.slice()), queue = shuffle((only || B.list).slice()).map((w) => ({ w, tries: 0 })), total = queue.length, done = {}, missed = [], t0 = Date.now();
-    if (!B.plain) B.list.forEach((w) => { new Image().src = w.pic; if (player) clip(w.en).catch(() => {}); });
+    if (!B.plain) B.list.forEach((w) => { new Image().src = w.pic; if (mp3()) clip(w.en).catch(() => {}); });
     let clean = 0, n = 0, over = false;
     show(`<div style="--c:var(--pink)"><div class="pb-head" id="pbHead"><div class="pb-headin"><div class="topbar"><button class="x" data-act="quit" aria-label="Close">✕</button>
       <div class="bar"><i id="wbBar" style="width:0%"></i></div><span class="chip">${hard ? "Hard · " : ""}${B.name}</span></div>
@@ -2612,14 +2766,14 @@
   function wbOne(B, only) {
     stopRec();
     const hard = !!WS(B).hard, queue = shuffle((only || B.list).slice()).map((w) => ({ w, tries: 0 })), total = queue.length, missed = [], t0 = Date.now();
-    if (!B.plain) B.list.forEach((w) => { new Image().src = w.pic; if (player) clip(w.en).catch(() => {}); });
+    if (!B.plain) B.list.forEach((w) => { new Image().src = w.pic; if (mp3()) clip(w.en).catch(() => {}); });
     let clean = 0, n = 0, pause = false, over = false;
     show(`<div style="--c:var(--pink)"><div class="topbar"><button class="x" data-act="quit" aria-label="Close">✕</button>
       <div class="bar"><i id="woBar" style="width:0%"></i></div><span class="chip">${hard ? "Hard · " : ""}${B.name}</span></div>
-      <div class="row spread small"><span class="ex-label" style="margin:0">In English? · ¿En inglés?</span><span class="muted" id="woCount"></span></div>
+      <div class="row spread small"><span class="ex-label" style="margin:0">${isEs() ? "In Spanish? · ¿En español?" : "In English? · ¿En inglés?"}</span><span class="muted" id="woCount"></span></div>
       <div class="prompt" id="woEs" style="margin-bottom:6px"></div><div id="woEx" class="wo-ex"></div>
       <div class="wo-ans" id="woAns"></div>
-      <div class="row" style="margin-top:6px"><input class="input" id="woIn" enterkeyhint="go" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Type it in English…" style="margin:0;flex:1;min-width:0"><button class="btn small" data-act="enter" style="margin:0">Enter</button></div>
+      <div class="row" style="margin-top:6px"><input class="input" id="woIn" enterkeyhint="go" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="${isEs() ? "Escríbelo en español…" : "Type it in English…"}" style="margin:0;flex:1;min-width:0"><button class="btn small" data-act="enter" style="margin:0">Enter</button></div>
       <div class="small" id="woMsg" style="min-height:1.5em;margin-top:8px">Type it and press Enter. <span class="es">Escríbelo y presiona Enter.</span></div>
       <div class="row" style="justify-content:center;gap:10px;margin-top:10px"><button class="btn alt small" data-act="reveal">Show me · Muéstrame</button><button class="btn alt small" id="woSkip" data-act="skip">Skip ➜</button></div></div>`, "block");
     const inp = $("#woIn"), msg = (t) => { const m = $("#woMsg"); if (m) m.innerHTML = t; };
@@ -2637,8 +2791,9 @@
     };
     const check = () => {
       if (pause || over) { inp.value = ""; return; }
-      const q = queue[0], r = checkTyped(inp.value, [q.w.en], true);
+      const q = queue[0], r = isEs() ? checkEs(inp.value, esAnswers(q.w.en)) : checkTyped(inp.value, [q.w.en], true);
       if (r === "empty") return;
+      if (r === "accent") { msg(accentMsg(inp.value, esAnswers(q.w.en))); return next(true); }
       if (r === "ok" || r === "close") { msg(r === "ok" ? "Right! · ¡Bien!" : "Close enough! Check the spelling. · ¡Casi! Revisa la ortografía."); return next(true); }
       q.tries++; if (!q.bad) { q.bad = true; missed.push(q.w); }
       inp.classList.remove("shake"); void inp.offsetWidth; inp.classList.add("shake");
@@ -2668,7 +2823,7 @@
   function wordsCard() {
     const v = C.vocab, known = v.filter((x) => S.items[x.id] && S.items[x.id].kn).length;
     const learning = v.filter((x) => S.items[x.id] && !S.items[x.id].kn).length;
-    const left = unsorted().length, pd = PARAS.filter((p) => (S.para || {})[p.id]).length;
+    const left = unsorted().length, pd = PARAS.filter((p) => (P().para || {})[p.id]).length;
     return `<div class="card"><b>Your ${v.length} words</b><div class="small muted" style="margin-top:6px">${known} already known · ${learning} learning · ${left} not sorted yet<br>Paragraphs translated: ${pd}/${PARAS.length}</div></div>`;
   }
   const streakRow = (days) => `<div class="card row spread center"><div class="grow"><div class="score nums">${icon("fire", 34)}${streak(days)}</div><div class="small muted">day streak</div></div>
@@ -2696,7 +2851,7 @@
     const rows = SKILLS.map((k) => {
       const list = C[k], learned = list.filter((it) => S.items[it.id]).length;
       const mastered = list.filter((it) => S.items[it.id] && S.items[it.id].box >= 4).length;
-      const recent = (S.skills[k].hist || []).slice(-5);
+      const recent = (P().skills[k].hist || []).slice(-5);
       const avg = recent.length ? Math.round((recent.reduce((a, b) => a + b, 0) / recent.length) * 100) + "%" : "–";
       return `<div class="card" style="--c:var(--${k})"><div class="row spread"><b>${META[k].icon} ${META[k].name}</b><span class="chip">${lvlName(k)}</span></div>
         <div class="bar" style="margin:8px 0"><i style="width:${Math.round((learned / list.length) * 100)}%;background:var(--${k})"></i></div>
@@ -2704,18 +2859,18 @@
     }).join("");
     const days = [];
     for (let i = 13; i >= 0; i--) {
-      const k = addDays(today(), -i), d = S.days[k], n = d ? Object.keys(d).length : 0;
+      const k = addDays(today(), -i), d = P().days[k], n = d ? Object.keys(d).length : 0;
       days.push(`<i class="${n >= 4 ? "on" : n > 0 ? "part" : ""}" title="${k}"></i>`);
     }
     const weak = [];
     SKILLS.forEach((k) => C[k].forEach((it) => { const s = S.items[it.id]; if (s && s.wrong > 0) weak.push({ k, it, s }); }));
     weak.sort((a, b) => b.s.wrong / b.s.seen - a.s.wrong / a.s.seen || b.s.wrong - a.s.wrong);
     const weakHtml = weak.slice(0, 6).map(({ k, it, s }) =>
-      `<li>${META[k].icon} ${k === "vocab" ? `<b>${esc(it.en)}</b> — ${esc(it.es)}` : k === "grammar" ? esc(it.full) : k === "reading" ? esc(it.title) : esc(it.text)} <span class="muted small">(${s.wrong} miss${s.wrong === 1 ? "" : "es"})</span></li>`).join("");
+      `<li>${META[k].icon} ${k === "vocab" ? `<b>${esc(tw(it))}</b> — ${esc(nw(it))}` : k === "grammar" ? esc(it.full) : k === "reading" ? esc(it.title) : esc(it.text)} <span class="muted small">(${s.wrong} miss${s.wrong === 1 ? "" : "es"})</span></li>`).join("");
     setAct({});
     show(`${band("Progress", "Tu progreso")}
-      ${streakRow(S.days)}
-      <div class="card"><div class="hart">${art("calendar")}<b>Last 14 days</b></div><div class="dots" style="margin-top:8px">${days.join("")}</div><div class="small muted" style="margin-top:6px">Bright pink = all 4 mini-sessions done · light pink = some</div></div>
+      ${streakRow(P().days)}
+      <div class="card"><div class="hart">${art("calendar")}<b>Last 14 days</b></div><div class="dots" style="margin-top:8px">${days.join("")}</div><div class="small muted" style="margin-top:6px">${isEs() ? "Dark = all 4 mini-sessions done · light = some" : "Bright pink = all 4 mini-sessions done · light pink = some"}</div></div>
       ${rows}
       ${wordsCard()}
       <div class="card"><h3>Needs more practice</h3>${weakHtml ? `<ul class="list">${weakHtml}</ul>` : `<p class="muted">Nothing yet — keep going!</p>`}</div>`, "stats");
@@ -2732,9 +2887,9 @@
       const end = new Date(2000, 0, 1, h, m + 10);
       L.push("BEGIN:VEVENT", `UID:pocoapoco-${i}-${t.replace(":", "")}@pocoapoco`, `DTSTAMP:${stamp}`,
         `DTSTART:${day}T${pad(h)}${pad(m)}00`, `DTEND:${day}T${pad(end.getHours())}${pad(end.getMinutes())}00`,
-        "RRULE:FREQ=DAILY", "SUMMARY:Poco a Poco – " + (isGeo() ? "flags and presidents" : "2 minutes of English"),
-        `DESCRIPTION:${isGeo() ? "Quick practice time!" : "Quick English practice time!"}${url ? " " + url : ""}`, ...(url ? [`URL:${url}`] : []),
-        "BEGIN:VALARM", "TRIGGER:PT0M", "ACTION:DISPLAY", isGeo() ? "DESCRIPTION:Time to play!" : "DESCRIPTION:English time!", "END:VALARM", "END:VEVENT");
+        "RRULE:FREQ=DAILY", "SUMMARY:Poco a Poco – " + (isGeo() ? "flags and presidents" : isEs() ? "2 minutes of Spanish" : "2 minutes of English"),
+        `DESCRIPTION:${isGeo() ? "Quick practice time!" : isEs() ? "Quick Spanish practice time!" : "Quick English practice time!"}${url ? " " + url : ""}`, ...(url ? [`URL:${url}`] : []),
+        "BEGIN:VALARM", "TRIGGER:PT0M", "ACTION:DISPLAY", isGeo() ? "DESCRIPTION:Time to play!" : isEs() ? "DESCRIPTION:Spanish time!" : "DESCRIPTION:English time!", "END:VALARM", "END:VEVENT");
     });
     L.push("END:VCALENDAR");
     return L.join("\r\n");
@@ -2744,6 +2899,7 @@
     const st = S.settings;
     setAct({
       side: (b) => { if (b.dataset.v !== SIDE) { setSide(b.dataset.v); home(); } },
+      me: (b) => { setMe(b.dataset.v); settings(); },
       name: () => { st.name = $("#sname").value.trim(); save(); },
       es: (b) => { st.es = b.checked; save(); },
       sound: (b) => { st.sound = b.checked; save(); },
@@ -2762,12 +2918,12 @@
       },
       level: () => {
         const l = +$("#lvl").value;
-        SKILLS.forEach((k) => (S.skills[k].ptr = Math.max(0, firstIdx(k, l))));
-        S.level = l; save(); toast("Done! New material will start from that level.");
+        SKILLS.forEach((k) => (P().skills[k].ptr = Math.max(0, firstIdx(k, l))));
+        P().level = l; save(); toast("Done! New material will start from that level.");
       },
       retest: () => placement((l) => {
-        SKILLS.forEach((k) => (S.skills[k].ptr = Math.max(0, firstIdx(k, l))));
-        S.level = l; save(); home(); toast(`New material now starts at ${C.levels[l]}`);
+        SKILLS.forEach((k) => (P().skills[k].ptr = Math.max(0, firstIdx(k, l))));
+        P().level = l; save(); home(); toast(`New material now starts at ${C.levels[l]}`);
       }, settings),
       copy: () => { const t = $("#bk"); t.value = JSON.stringify(S); t.select(); try { document.execCommand("copy"); toast("Backup copied. Paste it somewhere safe."); } catch (e) { /* ignore */ } },
       load: () => {
@@ -2777,28 +2933,34 @@
           S = o; save(); toast("Progress loaded"); settings();
         } catch (e) { toast("That doesn't look like a backup."); }
       },
-      reset: () => { if (confirm("Erase ALL progress, English and Geography & History, and start over?")) { try { localStorage.removeItem(KEY); } catch (e) { /* ignore */ } S = null; setSide(null); onboarding(); } }
+      reset: () => { if (confirm(`Erase ALL progress, ${Object.values(SIDES).join(", ")}, and start over?`)) { try { localStorage.removeItem(KEY); } catch (e) { /* ignore */ } S = null; setSide(null); onboarding(); } }
     });
     const times = `<label class="f" for="severy" style="margin-top:4px">${bi("Remind me", "Recordarme")}</label><select id="severy">${[2, 3, 4].map((n) => `<option value="${n}" ${st.every === n ? "selected" : ""}>${bi(`Every ${n} hours`, `Cada ${n} horas`)}</option>`).join("")}</select>
       <div class="row">${[["from", bi("Awake from", "Desde"), [5, 6, 7, 8, 9, 10, 11, 12], 9], ["to", bi("Until", "Hasta"), [18, 19, 20, 21, 22, 23], 21]].map(([k, label, hs, d]) => `<div class="grow"><label class="f" for="s${k}">${label}</label><select id="s${k}" data-k="${k}">${hs.map((h) => `<option value="${h}" ${(st[k] || d) === h ? "selected" : ""}>${pad(h)}:00</option>`).join("")}</select></div>`).join("")}</div>
       <p class="small muted">Reminders at ${st.times.join(", ")}. Nothing while you sleep.</p>`;
     show(`${band("Settings", "Ajustes")}
       <div class="card"><h3>${bi("This phone opens to", "Este teléfono abre en")}</h3>
-        <div class="seg" role="group" aria-label="Side" style="margin:8px 0 0">${Object.keys(SIDES).map((k) => `<button class="${k === SIDE ? "on" : ""}" data-act="side" data-v="${k}" aria-pressed="${k === SIDE}"><b>${esc(SIDES[k])}</b></button>`).join("")}</div>
+        <div class="seg" role="group" aria-label="Side" style="margin:8px 0 0;grid-template-columns:repeat(${Object.keys(SIDES).length}, 1fr)">${Object.keys(SIDES).map((k) => `<button class="${k === SIDE ? "on" : ""}" data-act="side" data-v="${k}" aria-pressed="${k === SIDE}"><b>${esc(SIDES[k])}</b></button>`).join("")}</div>
         <p class="small muted" style="margin:8px 0 0">${bi("Each side keeps its own progress.", "Cada lado guarda su propio progreso.")}</p></div>
       <div class="card"><label class="f" for="sname" style="margin-top:0">Name</label><input id="sname" type="text" value="${esc(st.name)}" placeholder="Your name">
-        ${isGeo() ? "" : `<div class="switch" style="margin-top:8px"><span>Spanish help <span class="es">· Ayuda en español</span></span><input type="checkbox" id="ses" ${st.es ? "checked" : ""}></div>`}
+        ${isGeo() || isEs() ? "" : `<div class="switch" style="margin-top:8px"><span>Spanish help <span class="es">· Ayuda en español</span></span><input type="checkbox" id="ses" ${st.es ? "checked" : ""}></div>`}
         <div class="switch"><span>Sounds <span class="es">· Sonidos</span></span><input type="checkbox" id="ssd" ${st.sound ? "checked" : ""}></div></div>
+      <div class="card"><h3>${bi("Your character", "Tu personaje")}</h3><p class="small muted" style="margin:0 0 8px">${bi("Who walks around the islands.", "Quién pasea por las islas.")}</p>
+        <div class="seg" role="group" aria-label="Character">${[["girl", bi("Girl", "Niña")], ["boy", bi("Boy", "Niño")]].map(([k, l]) => `<button class="${me() === k ? "on" : ""}" data-act="me" data-v="${k}" aria-pressed="${me() === k}"><b>${l}</b></button>`).join("")}</div></div>
       <div class="card"><h3 class="hart">${art("voice")}${bi("Voice", "Voz")}</h3>
         ${TTS_OK ? `<label class="f" for="svoice" style="margin-top:4px">Who reads to you</label><select id="svoice"></select>
         <label class="f" for="srate">${bi("Speed", "Velocidad")}</label>
         <select id="srate">${[[0.85, bi("Slower", "Más lento")], [1, "Normal"], [1.1, bi("Faster", "Más rápido")]].map(([r, l]) => `<option value="${r}" ${(st.rate || 1) === r ? "selected" : ""}>${l}</option>`).join("")}</select>
         <button class="btn alt small" style="margin-top:10px" data-act="vtest">▶ Test voice</button>
-        <p class="small muted" style="margin-top:10px">The word boards use a recorded voice by <a href="https://elevenlabs.io" target="_blank" rel="noopener">elevenlabs.io</a>.</p>
+        ${isEs() ? `<p class="small muted" style="margin-top:10px">Voices marked ★ sound the most natural; Mexican voices come first. To get better ones (free):<br>
+          <b>iPhone:</b> Settings → Accessibility → Spoken Content → Voices → Spanish → download <i>Paulina (Mexico)</i>, enhanced if offered, then reopen this page.<br>
+          <b>Android:</b> Settings → search “Text-to-speech” → Google engine → Install voice data → Spanish (Mexico or United States).<br>
+          <b>Computer:</b> Microsoft Edge has very natural “Dalia” and “Jorge” (Mexico) online voices.</p>`
+        : `<p class="small muted" style="margin-top:10px">The word boards use a recorded voice by <a href="https://elevenlabs.io" target="_blank" rel="noopener">elevenlabs.io</a>.</p>
         <p class="small muted" style="margin-top:10px">Voices marked ★ sound the most natural. To get even better ones (free):<br>
           <b>iPhone:</b> Settings → Accessibility → Spoken Content → Voices → English → download <i>Ava (Premium)</i> or <i>Zoe (Premium)</i>, then reopen this page.<br>
           <b>Android:</b> Settings → search “Text-to-speech” → Google engine → Install voice data → English (US), pick a high-quality voice.<br>
-          <b>Computer:</b> Microsoft Edge has very natural “Online (Natural)” voices.</p>` : `<p class="small muted">This browser can't read text aloud. Try Chrome, Safari or Edge.</p>`}</div>
+          <b>Computer:</b> Microsoft Edge has very natural “Online (Natural)” voices.</p>`}` : `<p class="small muted">This browser can't read text aloud. Try Chrome, Safari or Edge.</p>`}</div>
       <div class="card"><h3 class="hart">${art("bell")}Daily reminders</h3>
         <div id="pushbox"></div>
         <p class="small muted">Short sessions spread through the day work best. Choose how often. You can also add the times to your phone's calendar, each with an alarm.</p>
@@ -2808,7 +2970,7 @@
       <div class="card"><h3 class="hart">${art("phone")}Put it on your home screen</h3>
         <p class="small"><b>iPhone:</b> open in Safari → Share → <i>Add to Home Screen</i>.<br><b>Android:</b> Chrome menu ⋮ → <i>Install app</i>.</p></div>
       ${isGeo() ? "" : `<div class="card"><h3>Level · Nivel</h3><p class="small muted">Jump new material to a different level (your old progress stays).</p>
-        <select id="lvl">${[1, 2, 3].map((l) => `<option value="${l}" ${S.level === l ? "selected" : ""}>${C.levels[l]}</option>`).join("")}</select>
+        <select id="lvl">${(isEs() ? [1, 2, 3, 4] : [1, 2, 3]).map((l) => `<option value="${l}" ${P().level === l ? "selected" : ""}>${C.levels[l]}</option>`).join("")}</select>
         <div class="row" style="margin-top:8px"><button class="btn alt small" data-act="level">Apply</button><button class="btn alt small" data-act="retest">Retake level check</button></div></div>`}
       ${window.POCO_CLOUD && window.POCO_CLOUD.on ? `<div class="card"><h3 class="hart">${art("cloud")}${bi("Account", "Cuenta")}</h3>${window.POCO_CLOUD.user() ? `<p class="small">Signed in as <b>${esc(window.POCO_CLOUD.user().email || "")}</b></p>` : `<p class="small muted">Sign in to keep your progress on every phone.</p>`}<button class="btn alt small" data-act="acct">${window.POCO_CLOUD.user() ? "Manage account" : "Sign in / Create account"}</button></div>` : ""}
       <div class="card"><h3>Backup</h3><p class="small muted">Progress lives on this device. Copy a backup if you change phones.</p>
@@ -2823,9 +2985,10 @@
     pushBox();
     if (TTS_OK) {
       fillVoices();
-      $("#svoice").addEventListener("change", (e) => { st.voice = e.target.value; save(); say("Hi! Let's practice English together."); });
-      $("#srate").addEventListener("change", (e) => { st.rate = +e.target.value; save(); say("This is how fast I will talk."); });
-      ACT.vtest = () => say("Hi! I'm your English practice voice. Let's learn a little every day.");
+      const E = isEs();
+      $("#svoice").addEventListener("change", (e) => { st[voiceKey()] = e.target.value; save(); say(E ? "¡Hola! Vamos a practicar español juntos." : "Hi! Let's practice English together."); });
+      $("#srate").addEventListener("change", (e) => { st.rate = +e.target.value; save(); say(E ? "Así de rápido voy a hablar." : "This is how fast I will talk."); });
+      ACT.vtest = () => say(E ? "¡Hola! Soy tu voz para practicar español. Vamos a aprender un poquito cada día." : "Hi! I'm your English practice voice. Let's learn a little every day.");
     }
   }
   function fillVoices() {
@@ -2859,13 +3022,26 @@
   }
 
   /* ---------- boot ---------- */
-  S = loadState();
-  if (S && S.skills) {
-    // forward-compat: make sure every skill exists
+  // Point C, the paragraphs and the boards at the open side's lessons.
+  function useSide() {
+    const es = isEs() && !!window.ES_CONTENT;
+    C = es ? window.ES_CONTENT : window.CONTENT;
+    ({ list: PARAS, byId: vById } = paraPack(es ? "es" : "en"));
+    BOARDS = es ? (BOARDS_ES = BOARDS_ES || boardSet(true)) : BOARDS_EN;
+  }
+  // forward-compat: make sure every skill exists (each side measured with its own lessons)
+  function fixState() {
+    const c = C; C = window.CONTENT;
     SKILLS.forEach((k) => { if (!S.skills[k]) S.skills[k] = { ptr: firstIdx(k, S.level || 1), load: START_LOAD[k], good: 0, hist: [] }; });
     S.sorted = S.sorted || {}; S.para = S.para || {};
+    C = c;
+    if (S.es) fixProg(S.es);
+  }
+  S = loadState();
+  if (S && S.skills) {
+    fixState(); useSide();
     home();
-  } else { S = null; onboarding(); }
+  } else { S = null; useSide(); onboarding(); }
   /* Inside claude.ai the page's own storage doesn't stick (phone home-screen launches, cleared site data),
      so progress is also kept in the viewer's account. Newest copy wins. Elsewhere this does nothing. */
   async function cloudInit() {
@@ -2890,8 +3066,7 @@
         let remote = null; try { remote = JSON.parse(d.json); } catch (e) { /* ignore */ }
         if (remote && remote.skills && (!S || (isBlank(S) && !isBlank(remote)) || (remote.savedAt || d.at || 0) > (S.savedAt || 0))) {
           await idle();
-          S = remote; S.sorted = S.sorted || {}; S.para = S.para || {};
-          SKILLS.forEach((k) => { if (!S.skills[k]) S.skills[k] = { ptr: firstIdx(k, S.level || 1), load: START_LOAD[k], good: 0, hist: [] }; });
+          S = remote; fixState();
           try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* ignore */ }
           CLOUD = ref; window.__cloudOn = true;
           if (view !== "block" && view !== "summary") home();
@@ -2927,6 +3102,7 @@
       reloaded = true; location.reload();
     });
   }
-  window.POCO_APP = { get S() { return S; }, save, show, setAct, toast, home, island, esc, bi, carrot, ECO, today, isGeo, onSave: window.POCO_APP ? window.POCO_APP.onSave : [] };
-  window.__poco = { side(v) { setSide(v); home(); }, BOARDS, presHeard, presTyped, PRES, flagHeard, flagTyped, FLAGS, FLAG_SETS, CAPS, EUCAPS, get S() { return S; }, get R() { return R; }, C }; // handy for debugging
+  // isGeo here means "not the English side": the shop and friends (carrots, island visits) are English Island only.
+  window.POCO_APP = { get S() { return S; }, save, show, setAct, toast, home, island, esc, bi, carrot, ECO, today, isGeo: () => isGeo() || isEs(), side: () => SIDE, me, onSave: window.POCO_APP ? window.POCO_APP.onSave : [] };
+  window.__poco = { side(v) { setSide(v); home(); }, get BOARDS() { return BOARDS; }, presHeard, presTyped, PRES, flagHeard, flagTyped, FLAGS, FLAG_SETS, CAPS, EUCAPS, get S() { return S; }, get R() { return R; }, get C() { return C; } }; // handy for debugging
 })();
