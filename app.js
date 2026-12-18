@@ -78,6 +78,7 @@
   function save() {
     if (S) S.savedAt = Date.now();
     try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* ignore */ }
+    (window.POCO_APP && POCO_APP.onSave || []).forEach((f) => { try { f(S); } catch (e) { /* a listener failed */ } });
     if (CLOUD && S) {
       clearTimeout(cloudT);
       cloudT = setTimeout(() => { try { CLOUD.set({ json: JSON.stringify(S), at: S.savedAt }).catch(() => {}); } catch (e) { /* ignore */ } }, 1500);
@@ -736,6 +737,14 @@
     return SKILLS.map((k) => { const nDue = dueItems(k).length; return { k, done: !!done[k], status: k === "reading" ? "One short story · Un cuento corto" : nDue ? `${nDue} to review · por repasar` : `${S.skills[k].load} new · nuevas` }; })
       .concat([(() => { const B = wbNow(); return { k: "boards", done: false, title: B ? B.name : "", sub: B ? B.about : "", pics: B && B.fan ? B.fan.map((x) => `art/${B.key}/${x}.jpg`) : [], status: B ? `${B.list.length} words · palabras` : "" }; })()]);
   }
+  // The island economy (see world/src/ISLAND_SPEC.md): carrots from English lessons only
+  function ECO() {
+    const e = S.eco = S.eco || {};
+    e.carrots = e.carrots || 0; e.total = e.total || 0; e.inv = e.inv || {}; e.placed = e.placed || []; e.diary = e.diary || []; e.fish = e.fish || {};
+    e.wear = e.wear || { player: {}, pet: {} }; e.coop = e.coop || { eggs: [], chickens: [] }; e.land = e.land || {};
+    if (!e.day || e.day.date !== today()) e.day = { date: today(), earned: 0, runs: {} };
+    return e;
+  }
   const islandKey = () => (isGeo() ? "islandGeo" : "island");
   function geoIslandInfo() {
     const fg = flagGroup(FS().group), lk = lookNow();
@@ -743,7 +752,8 @@
       { k: "flags", status: `${fg.name}, ${fg.list.length} flags` }, { k: "looks", status: lk ? `${lk.name}, ${lk.list.length} flags` : "" }];
   }
   let W3ARRIVE = false; // true right after sailing over on the Ecocat
-  function island() {
+  function island(opts) {
+    opts = opts || {};
     stopRec();
     if (!S.settings[islandKey()]) { S.settings[islandKey()] = true; save(); }
     setAct({});
@@ -754,6 +764,9 @@
       if (!m.supported()) return fail();
       m.start(el, {
         world: isGeo() ? "geo" : "en", arrive,
+        eco: opts.visit ? opts.visit.eco : isGeo() ? null : ECO(), visit: opts.visit || null,
+        save, toast, shop: () => window.POCO_SHOP ? POCO_SHOP.page() : null, friends: () => window.POCO_FRIENDS ? POCO_FRIENDS.page() : null,
+        home: () => { W3ARRIVE = true; island(); },
         name: S.settings.name || "",
         info: isGeo() ? geoIslandInfo : islandInfo,
         open: (k) => isGeo() ? geoGame(k) : k === "boards" ? wbPlay(wbNow()) : startBlock(k, [], (S.days[today()] || {})[k] ? "extra" : "normal"),
@@ -2864,5 +2877,6 @@
       reloaded = true; location.reload();
     });
   }
+  window.POCO_APP = { get S() { return S; }, save, show, setAct, toast, home, island, esc, bi, ECO, today, isGeo, onSave: window.POCO_APP ? window.POCO_APP.onSave : [] };
   window.__poco = { side(v) { setSide(v); home(); }, BOARDS, presHeard, presTyped, PRES, flagHeard, flagTyped, FLAGS, FLAG_SETS, CAPS, EUCAPS, get S() { return S; }, get R() { return R; }, C }; // handy for debugging
 })();
