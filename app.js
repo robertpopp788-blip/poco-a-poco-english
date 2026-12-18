@@ -743,6 +743,7 @@
       cplay: (b) => capPlay(+b.dataset.a, +b.dataset.b),
       cmode: (b) => { CS().hard = b.dataset.h === "1"; save(); capRedraw(); },
       csee: () => capSee(),
+      cmap: () => capMap(),
       ptall: () => presTypeAll(!!PS().hard),
       ptrand: () => presTypeAll(!!PS().hard, true),
       pbmode: (b) => { PS().hard = b.dataset.h === "1"; save(); const c = $("#presCard"); if (c) c.outerHTML = presCard(); }
@@ -2197,6 +2198,7 @@
       <div class="seg" role="group" aria-label="Difficulty"><button class="${hard ? "" : "on"}" data-act="cmode" data-h="0" aria-pressed="${!hard}"><b>Easy</b><small>hints after a miss</small></button><button class="${hard ? "on" : ""}" data-act="cmode" data-h="1" aria-pressed="${hard}"><b>Hard</b><small>no hints</small></button></div>
       <button class="btn cta" data-act="cplay" data-a="1" data-b="50"><span>All 50 states, one at a time</span>${bt("1-50")}</button>
       <div class="pb-ranges">${CAP_RANGES.map(([a, b]) => { const x = cs.bests[a + "-" + b + sfx]; return `<button class="btn alt small" data-act="cplay" data-a="${a}" data-b="${b}">${(a + 9) / 10}${x ? ` · ${x.pct}%` : ""}</button>`; }).join("")}</div>
+      <button class="btn alt li" data-act="cmap"><span>Map: tap the capital</span>${bt("map")}</button>
       <button class="btn ghost small" data-act="csee">See them all</button></div>`;
   }
   function capSee() {
@@ -2254,6 +2256,67 @@
       skip: () => { if (pause || over || queue.length < 2) return; queue.push(queue.shift()); msg("&nbsp;"); ask(); inp.focus(); },
       quit: () => { if (n === 0 || confirm("Leave? Your progress won't be saved.")) { over = true; home(); } } });
     ask(); setTimeout(() => inp.focus(), 100);
+  }
+
+  /* Map version: a capital's name comes up, tap its dot on the map (the closest dot to the tap counts). Easy also names the state.
+     3 tries, then the right dot blinks. Found states turn green. */
+  function capMap() {
+    stopRec();
+    const M = window.US_MAP || {}, cs = CS(), hard = !!cs.hard, list = CAPS.filter((c) => M[c.st]), queue = shuffle(list.slice()).map((c) => ({ c, tries: 0 })), total = queue.length, missed = [], t0 = Date.now();
+    let clean = 0, n = 0, over = false, zoom = false;
+    show(`<div style="--c:var(--reading)"><div class="pb-head" id="pbHead"><div class="pb-headin"><div class="topbar"><button class="x" data-act="quit" aria-label="Close">✕</button>
+      <div class="bar"><i id="cmBar" style="width:0%"></i></div><span class="chip">${hard ? "Hard · " : ""}Map</span></div>
+      <div class="row spread small"><span class="ex-label" style="margin:0">Tap the capital</span><span class="muted" style="white-space:nowrap" id="cmCount"></span></div>
+      <div class="pb-whorow"><div class="who" id="cmWho"></div><button class="pb-skip" id="cmSkip" data-act="skip">Skip ➜</button></div>
+      <div class="small muted" id="cmMsg">&nbsp;</div></div></div><div id="pbSpace"></div>
+      <div class="cm-wrap" id="cmWrap"><svg class="cm-map" id="cmMap" viewBox="0 0 975 610" role="img" aria-label="Map of the United States">
+        ${list.map((c) => `<path class="cm-st" data-st="${esc(c.st)}" d="${M[c.st].d}"/>`).join("")}
+        ${list.map((c) => `<circle class="cm-dot" data-st="${esc(c.st)}" cx="${M[c.st].x}" cy="${M[c.st].y}" r="7"/>`).join("")}</svg></div>
+      <div class="row" style="justify-content:center;margin-top:10px"><button class="btn alt small" data-act="zoom" id="cmZoom">Zoom in</button></div></div>`, "block");
+    const svg = $("#cmMap"), msg = (t) => { const m = $("#cmMsg"); if (m) m.innerHTML = t; };
+    const dot = (st) => svg.querySelector(`.cm-dot[data-st="${st}"]`), shape = (st) => svg.querySelector(`.cm-st[data-st="${st}"]`);
+    const fit = () => { const h = $("#pbHead"), sp = $("#pbSpace"); if (h && sp) sp.style.height = h.offsetHeight + "px"; };
+    appEl.style.animation = "none"; setTimeout(fit, 50);
+    if (window.ResizeObserver) new ResizeObserver(fit).observe($("#pbHead"));
+    const glow = () => { const q = queue[0]; if (q.tries < 3) return; dot(q.c.st).classList.add("hint"); msg(`It's in <b>${esc(q.c.st)}</b>, tap the blinking dot`); };
+    const ask = () => {
+      svg.querySelectorAll(".hint").forEach((d) => d.classList.remove("hint"));
+      const c = queue[0].c; $("#cmWho").innerHTML = `${esc(c.cap)}${hard ? "" : `<span class="small" style="display:block;font-weight:600">${esc(c.st)}</span>`}`;
+      $("#cmCount").textContent = `${n}/${total} · ${clean} right`; $("#cmBar").style.width = Math.round((n / total) * 100) + "%"; $("#cmSkip").hidden = queue.length < 2;
+      fit(); glow();
+    };
+    const tap = (e) => {
+      if (over) return;
+      const pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY; const p = pt.matrixTransform(svg.getScreenCTM().inverse());
+      let best = null, bd = 1e9; list.forEach((c) => { const m = M[c.st], d = (m.x - p.x) ** 2 + (m.y - p.y) ** 2; if (d < bd) { bd = d; best = c; } });
+      if (!best || bd > 45 * 45) return;
+      const q = queue[0];
+      if (best !== q.c) {
+        q.tries++; const d = dot(best.st); d.classList.remove("no"); void d.getBBox(); d.classList.add("no"); setTimeout(() => d.classList.remove("no"), 600);
+        if (q.tries >= 3) glow(); else msg(`That's ${esc(best.cap)}, ${esc(best.st)}. ${3 - q.tries} ${3 - q.tries === 1 ? "try" : "tries"} left`);
+        return;
+      }
+      queue.shift(); n++; const ok = !q.tries; if (ok) clean++; else missed.push(q.c);
+      dot(q.c.st).classList.remove("hint"); dot(q.c.st).classList.add(ok ? "ok" : "help"); shape(q.c.st).classList.add(ok ? "ok" : "help");
+      if (queue.length) { msg(`Right! ${esc(q.c.cap)}, ${esc(q.c.st)}`); return ask(); }
+      over = true; setTimeout(() => { if (svg.isConnected) end(); }, 900);
+    };
+    svg.addEventListener("click", tap);
+    const end = () => {
+      const secs = Math.round((Date.now() - t0) / 1000), pct = Math.round((clean / total) * 100), bk = "map" + (hard ? ":hard" : ""), prev = cs.bests[bk];
+      const better = !prev || pct > prev.pct || (pct === prev.pct && secs < prev.secs);
+      if (better) cs.bests[bk] = { pct, secs, at: today() };
+      geoRound();
+      setAct({ again: () => capMap(), home: () => home() });
+      show(`<div class="fin center">${finArt(pct >= 90 ? "star" : pct >= 60 ? "good" : "try")}<div class="score pop">${pct}%</div>
+        <p class="muted">${clean} of ${total} on the first try · ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}${better && prev ? " · new best!" : prev ? ` · best ${prev.pct}%` : ""}</p></div>
+        ${missed.length ? `<div class="card"><h3>To remember</h3><ul class="list">${missed.map((c) => `<li class="row spread"><span>${esc(c.st)}</span><b>${esc(c.cap)}</b></li>`).join("")}</ul></div>` : ""}
+        <div class="stack" style="margin-top:16px"><button class="btn" data-act="again">Play the map again</button><button class="btn ghost" data-act="home">Back home</button></div>`, "summary");
+    };
+    setAct({ skip: () => { if (over || queue.length < 2) return; queue.push(queue.shift()); msg("&nbsp;"); ask(); },
+      zoom: () => { zoom = !zoom; $("#cmWrap").classList.toggle("big", zoom); $("#cmZoom").textContent = zoom ? "Zoom out" : "Zoom in"; },
+      quit: () => { if (n === 0 || confirm("Leave the map? Your progress on it won't be saved.")) { over = true; home(); } } });
+    ask();
   }
 
   /* ---------- WORD BOARDS (A1 to C2): 24 English words on a board. A Spanish word comes up, you tap the English one and it turns into its picture ---------- */
@@ -2423,7 +2486,7 @@
     setAct({});
     show(`${band("Progress", "")}${streakRow(days)}
       <div class="card"><div class="hart">${art("calendar")}<b>Last 14 days</b></div><div class="dots" style="margin-top:8px">${dots}</div></div>
-      <div class="card"><h3>US Capitals, best scores</h3>${(() => { const c = modes((k) => CS().bests[k], [["1-50", "All 50"]].concat(CAP_RANGES.map(([a, b]) => [a + "-" + b, `Group ${(a + 9) / 10}`]))); return c.length ? list(c) : none; })()}</div>
+      <div class="card"><h3>US Capitals, best scores</h3>${(() => { const c = modes((k) => CS().bests[k], [["1-50", "All 50"], ["map", "Map"]].concat(CAP_RANGES.map(([a, b]) => [a + "-" + b, `Group ${(a + 9) / 10}`]))); return c.length ? list(c) : none; })()}</div>
       <div class="card"><h3>US Presidents, best scores</h3>${pr.length ? list(pr) : none}${known ? `<p class="small muted" style="margin:10px 0 0">Typing practice: ${known} of ${PRES.length} started, ${strong} strong</p>` : ""}</div>
       ${FLAG_SETS.concat(Array.from(new Set(Object.keys(fs.bests).map((k) => k.split(":")[0]))).filter((k) => !FLAG_SETS.some((g) => g.key === k)).sort((a, b) => !!LOOKS[a] - !!LOOKS[b]).map(flagGroup)).map((g) => { const f = modes((k) => fs.bests[g.key + ":" + k], [["one", "One flag pops up"], ["tap", "Tap the right flag"], ["type", "Type each flag"]]); return `<div class="card"><h3>Flags: ${g.name}</h3>${f.length ? list(f) : none}</div>`; }).join("")}
       ${weak.length ? `<div class="card"><h3>Presidents to practice</h3><ul class="list">${weak.map((p) => `<li><img class="pres-thumb" src="${presPic(p)}" alt="">${p.n}: <b>${esc(p.name)}</b> <span class="muted small">(${st[p.id].wrong} miss${st[p.id].wrong === 1 ? "" : "es"})</span></li>`).join("")}</ul></div>` : ""}`, "stats");
@@ -2552,7 +2615,7 @@
         <textarea id="bk" placeholder="Paste a backup here to restore"></textarea>
         <div class="row" style="margin-top:8px"><button class="btn alt small" data-act="copy">Copy backup</button><button class="btn alt small" data-act="load">Load</button></div></div>
       <button class="btn ghost" data-act="reset">Erase everything</button>
-      <p class="small muted center">Version 54</p>`, "settings");
+      <p class="small muted center">Version 55</p>`, "settings");
     $("#sname").addEventListener("change", ACT.name);
     if ($("#ses")) $("#ses").addEventListener("change", (e) => ACT.es(e.target));
     $("#ssd").addEventListener("change", (e) => ACT.sound(e.target));
