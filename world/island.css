@@ -1,3 +1,41 @@
+/* Ecocat destinations */
+.isl-sign[data-c="boat"] [data-to] {
+  display: block; text-align: center; font-size: 1rem; line-height: 1.25; color: #fff;
+  margin-top: 10px; min-height: 46px; padding: 11px 5px;
+}
+.isl-sign [data-to] small { display: block; color: inherit; font-weight: 400; font-size: .82rem; }
+.isl-sign[data-c="boat"] [data-to="en"] { background: #b62768; }
+.isl-sign[data-c="boat"] [data-to="geo"] { background: #5b21b6; }
+.isl-sign[data-c="boat"] [data-to="es"] { background: #1b4f9c; }
+
+/* Spanish island */
+.isl-es .isl-load, .isl-es .isl-sign, .isl-es .isl-prog, .isl-es .isl-btn,
+.isl-es .isl-lab:not(.boat), .isl-es .isl-bubble, .isl-es .isl-help { color: #153968; }
+.isl-es .isl-prog { text-align: center; }
+.isl-es .isl-bubble { max-width: min(230px, 43vw); }
+.isl-es .isl-bubble.below { translate: 0 100%; }
+.isl-es .isl-bubble.below::after { top: -8px; bottom: auto; transform: rotate(180deg); }
+.isl-es .isl-prog .bar { background: #ffe4ab; }
+.isl-es .isl-prog .bar i { background: #0f9d76; }
+.isl-es .isl-lab small { display: block; font-size: .76rem; font-weight: 400; color: #1b4f9c; }
+.isl-es .isl-sign[data-c="vocab"] { --c: #bedcff; }
+.isl-es .isl-sign[data-c="grammar"] { --c: #ffda63; }
+.isl-es .isl-sign[data-c="reading"] { --c: #ffc1a2; }
+.isl-es .isl-sign[data-c="speaking"] { --c: #99e7cd; }
+.isl-es .isl-sign[data-c="boards"] { --c: #ffbed8; }
+.isl-es .isl-sign [data-w="open"] { background: #1b4f9c; color: white; }
+.isl-es .isl-load::before {
+  content: ""; width: 36px; height: 36px; transform: rotate(45deg);
+  background: #ffc300; border: 8px solid #1b4f9c; box-shadow: inset 0 0 0 6px #fffaf3;
+}
+@media (max-width: 540px) {
+  .isl-es .isl-lab { font-size: .78rem; padding: 4px 7px; }
+  .isl-es .isl-lab small { font-size: .68rem; }
+}
+@media (max-height: 440px) {
+  .isl-sign[data-c="boat"] [data-to] { margin-top: 5px; padding: 5px; }
+}
+
 /* English island controls */
 .isle { --ink: #563846; --edge: #ecd9cb; --paper: #fffaf3; --lift: 0 5px 18px #39265735; }
 .isle [hidden] { display: none !important; }
