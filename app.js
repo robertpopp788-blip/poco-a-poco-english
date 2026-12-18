@@ -675,6 +675,7 @@
     if (!SIDE) return pickSide();
     if (isGeo()) return geoHome();
     if (S.noLevel) return onboarding();
+    if (S.settings.island && !first && !W3FAIL) return island();
     const t = today(), done = S.days[t] || {};
     const remaining = SKILLS.filter((k) => !done[k]);
     const nDone = SKILLS.length - remaining.length;
@@ -709,12 +710,14 @@
       extra: (b) => startBlock(b.dataset.k, [], "extra"),
       all: () => { const r = remaining.slice(); startBlock(r[0], r.slice(1)); },
       sort: () => sortWords(),
-      para: () => paraStart()
+      para: () => paraStart(),
+      island: () => island()
     });
     show(`
       <div class="homehead"><div class="papel"></div><div class="hi"><div><h1>¡Hola${S.settings.name ? ", " + esc(S.settings.name) : ""}!</h1>
         <p>${greet[0]}. ${remaining.length ? `${remaining.length} mini lesson${remaining.length === 1 ? "" : "s"} left today` : "You did it all today!"}</p></div>
         <div class="streak" title="Days in a row">${icon("fire")} ${st}</div></div>${parrot(118, remaining.length ? "" : "happy")}</div>
+      ${W3FAIL ? "" : `<button class="isl-enter" data-act="island"><img src="art/cozy/bunny.png" alt=""><span><b>Walk the island</b><small>Pasea por la isla con tu conejita</small></span><i>3D</i></button>`}
       ${first ? `<div class="tipbox"><b>Welcome!</b>Each day: 4 mini-sessions of about 2 minutes. They get a little bigger when you do well, and old material keeps coming back so it sticks.<br><span class="es">Cada día: 4 mini-sesiones de unos 2 minutos. Crecen poco a poco cuando te va bien, y lo viejo regresa para que no se olvide.</span></div>` : ""}
       ${cta}
       <div class="tiles">${tiles}</div>
@@ -725,6 +728,30 @@
         : window.POCO_CLOUD && window.POCO_CLOUD.on ? `<div class="card small center" style="margin-top:12px">${art("cloud", "mid")}<br>Save your progress so it follows you to any phone. <button class="link" data-act="acct">Sign in or create an account</button></div>` : ""}
       <p class="small muted center" style="margin-top:16px">Level · Nivel: <b>${lvlName("vocab")}</b> vocabulary · <b>${lvlName("grammar")}</b> grammar</p>
       ${noRemindersHint()}${switchLine()}`, "home");
+  }
+  /* ---------- 3D island home (world/): walk to a building to start its lesson, the bunny follows ---------- */
+  let W3FAIL = false;
+  function islandInfo() {
+    const done = S.days[today()] || {};
+    return SKILLS.map((k) => { const nDue = dueItems(k).length; return { k, done: !!done[k], status: k === "reading" ? "One short story · Un cuento corto" : nDue ? `${nDue} to review · por repasar` : `${S.skills[k].load} new · nuevas` }; })
+      .concat([{ k: "boards", done: false, status: "Match words and pictures · Une palabras y dibujos" }]);
+  }
+  function island() {
+    stopRec();
+    if (!S.settings.island) { S.settings.island = true; save(); }
+    setAct({});
+    show(`<div class="isl" id="isl"></div>`, "island");
+    const el = $("#isl"), fail = (e) => { console.error("island", e && (e.stack || e.message || e)); W3FAIL = true; S.settings.island = false; save(); toast("The 3D island didn't load here · La isla 3D no cargó"); home(); };
+    import("./world/world3d.js").then((m) => {
+      if (!m.supported()) return fail();
+      m.start(el, {
+        name: S.settings.name || "",
+        info: islandInfo,
+        open: (k) => k === "boards" ? wbPlay(wbNow()) : startBlock(k, [], (S.days[today()] || {})[k] ? "extra" : "normal"),
+        exit: () => { S.settings.island = false; save(); home(); },
+        fail
+      });
+    }).catch(fail);
   }
   const switchLine = () => `<button class="btn ghost small swap" data-act="swap">Switch to ${esc(SIDES[isGeo() ? "en" : "geo"])}</button>`;
   BASE.swap = () => { setSide(isGeo() ? "en" : "geo"); home(); };
@@ -2703,7 +2730,7 @@
         <textarea id="bk" placeholder="Paste a backup here to restore"></textarea>
         <div class="row" style="margin-top:8px"><button class="btn alt small" data-act="copy">Copy backup</button><button class="btn alt small" data-act="load">Load</button></div></div>
       <button class="btn ghost" data-act="reset">Erase everything</button>
-      <p class="small muted center">Version 59</p>`, "settings");
+      <p class="small muted center">Version 60</p>`, "settings");
     $("#sname").addEventListener("change", ACT.name);
     if ($("#ses")) $("#ses").addEventListener("change", (e) => ACT.es(e.target));
     $("#ssd").addEventListener("change", (e) => ACT.sound(e.target));

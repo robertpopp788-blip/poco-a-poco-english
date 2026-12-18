@@ -355,3 +355,31 @@ body.cozy .tic { background: rgba(255, 255, 255, .55); border-radius: 18px; padd
 .cm-sea { fill: #d6ecf5; } .cm-bg { fill: #e0ddd6; stroke: #fff; stroke-width: .8; vector-effect: non-scaling-stroke; }
 @media (prefers-color-scheme: dark) { .cm-sea { fill: #1d2a3a; } .cm-bg { fill: #3a3440; stroke: #150a18; } }
 @media (prefers-color-scheme: dark) { .cm-wrap { background: #1d2a3a; } }
+/* ---------- 3D island home (world/world3d.js) ---------- */
+.isl-enter { display: flex; align-items: center; gap: 12px; width: 100%; margin: 0 0 14px; padding: 10px 16px 10px 10px; border: 0; border-radius: 24px; background: linear-gradient(135deg, #bfe6ff, #ffe1ee); box-shadow: var(--puff, 0 6px 16px rgba(0,0,0,.12)); color: var(--dark); font: inherit; text-align: left; cursor: pointer; }
+.isl-enter img { width: 54px; height: 64px; object-fit: contain; filter: drop-shadow(0 3px 2px rgba(90,58,64,.25)); }
+.isl-enter span { flex: 1; display: flex; flex-direction: column; } .isl-enter b { font-size: 1.15rem; } .isl-enter small { opacity: .75; }
+.isl-enter i { font-style: normal; font-weight: 700; background: #fff; color: #e4007c; border-radius: 12px; padding: 4px 10px; }
+.isl { position: fixed; inset: 0; z-index: 30; overflow: hidden; background: linear-gradient(#9fd3ff 0%, #cfe9ff 45%, #dcefff 60%); touch-action: none; user-select: none; -webkit-user-select: none; font-family: inherit; }
+.isl-cv { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.isl-load { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #5a3a40; }
+.isl-load img { width: 110px; animation: islhop 0.8s ease-in-out infinite; }
+@keyframes islhop { 50% { transform: translateY(-14px); } }
+.isl-ui { position: absolute; left: 0; right: 0; top: 0; display: flex; align-items: flex-start; gap: 8px; padding: calc(env(safe-area-inset-top) + 10px) 10px 0; pointer-events: none; }
+.isl-ui > * { pointer-events: auto; }
+.isl-btn { border: 0; border-radius: 16px; background: rgba(255,255,255,.88); color: #5a3a40; font: inherit; font-weight: 600; padding: 8px 12px; box-shadow: 0 3px 10px rgba(60,40,80,.18); cursor: pointer; }
+.isl-prog { flex: 1; max-width: 230px; margin: 0 auto; background: rgba(255,255,255,.88); border-radius: 16px; padding: 6px 12px; font-size: .85rem; color: #5a3a40; box-shadow: 0 3px 10px rgba(60,40,80,.18); }
+.isl-prog .bar { display: block; height: 7px; border-radius: 4px; background: #f3dde6; margin-top: 4px; overflow: hidden; } .isl-prog .bar i { display: block; height: 100%; background: linear-gradient(90deg, #ff8fb6, #e4007c); border-radius: 4px; transition: width .6s; }
+.isl-zoom { display: flex; flex-direction: column; gap: 6px; } .isl-zoom .isl-btn { width: 40px; height: 40px; padding: 0; font-size: 1.3rem; }
+#islLabels { position: absolute; inset: 0; pointer-events: none; }
+.isl-lab { position: absolute; left: 0; top: 0; pointer-events: auto; border: 0; white-space: nowrap; border-radius: 14px; padding: 5px 11px; background: #fff; color: #5a3a40; font: inherit; font-weight: 600; font-size: .85rem; box-shadow: 0 3px 8px rgba(60,40,80,.2); cursor: pointer; }
+.isl-lab.done { background: #e9fbe6; } .isl-lab .ck { font-style: normal; color: #16a34a; margin-right: 4px; }
+.isl-bubble { position: absolute; left: 0; top: 0; max-width: 230px; background: #fff; color: #5a3a40; border-radius: 18px; padding: 8px 12px; font-size: .92rem; font-weight: 600; box-shadow: 0 4px 12px rgba(60,40,80,.22); pointer-events: none; opacity: 0; transition: opacity .25s; }
+.isl-bubble::after { content: ""; position: absolute; left: 50%; bottom: -8px; margin-left: -8px; border: 8px solid transparent; border-bottom: 0; border-top-color: #fff; }
+.isl-bubble.on { opacity: 1; } .isl-bubble small { display: block; font-weight: 400; opacity: .75; font-size: .82rem; }
+.isl-card { position: absolute; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 16px); transform: translateX(-50%); width: min(92vw, 380px); background: #fff; border-radius: 26px; padding: 14px 16px; box-shadow: 0 8px 24px rgba(60,40,80,.25); color: #5a3a40; animation: islup .3s cubic-bezier(.3,1.5,.6,1); }
+@keyframes islup { from { transform: translate(-50%, 30px); opacity: 0; } }
+.isl-ct b { display: block; font-size: 1.25rem; } .isl-ct span { font-size: .85rem; opacity: .7; } .isl-cs { margin: 6px 0 10px; font-size: .92rem; }
+.isl-card .btn { width: 100%; }
+.isl-help { position: absolute; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 18px); transform: translateX(-50%); margin: 0; width: max-content; max-width: 90vw; text-align: center; background: rgba(255,255,255,.85); border-radius: 14px; padding: 6px 12px; font-size: .82rem; color: #5a3a40; pointer-events: none; transition: opacity .4s; }
+.isl-help.gone, .isl-card:not([hidden]) ~ .isl-help { opacity: 0; }
