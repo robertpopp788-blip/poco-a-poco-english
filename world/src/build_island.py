@@ -679,12 +679,71 @@ cyl((0, 0, 0), 0.32, 0.5, GOLD, v=4, r2=0.0, rot=(math.pi, 0, 0))
 cyl((0, 0, 0.42), 0.32, 0.34, GOLD, v=4, r2=0.0)
 mk = g.done("marker", (0, 0, -20))
 
+# ---------- unlockable meadow (English only) ----------
+if not GEO:
+    ISLET = (19.0, 4.0)
+    BRIDGE = ((10.8, 4.0), (14.8, 4.0))  # overlap both walkable circles
+    g = Group()
+    wobble(cyl((0, 0, -0.25), 5.0, 0.5, GRASS, v=64, bevel=0.22), (0.02, 0.015))
+    wobble(cyl((0, 0, -1.3), 3.5, 1.9, CLIFF, v=48, r2=4.85))
+    wobble(cyl((0, 0, -2.7), 2.1, 1.0, CLIFF2, v=48, r2=3.6))
+    for i in range(19):
+        a = 2 * math.pi * i / 19
+        if abs(a - math.pi) < 0.35: continue
+        r = random.uniform(3.1, 4.35)
+        x, y = r * math.cos(a), r * math.sin(a)
+        for k in range(5):
+            b = k * 2 * math.pi / 5
+            sphere((x + 0.13 * math.cos(b), y + 0.13 * math.sin(b), 0.08),
+                   (0.11, 0.11, 0.06), FL[i % len(FL)], seg=8, rings=5)
+        sphere((x, y, 0.12), 0.08, GOLD, seg=8, rings=5)
+    meadow = g.done("exp_islet", (*ISLET, 0))
+    for x, y, s in [(-1.6, 2.9, 0.88), (3.0, 1.3, 1.05)]:
+        o = tree((ISLET[0] + x, ISLET[1] + y), PINK, s)
+        o.parent = meadow
+        o.location = (x, y, 0)
+
+    g = Group()
+    span = BRIDGE[1][0] - BRIDGE[0][0]
+    for i in range(11):
+        box(((i + 0.5) * span / 11, 0, -0.045), (span / 11 - 0.014, 1.9, 0.15),
+            WOOD if i % 2 else "#e8ae79", bevel=0.035)
+    for y in (-0.88, 0.88):
+        box((span / 2, y, -0.19), (span, 0.16, 0.2), BROWN)
+        box((span / 2, y, 0.47), (span, 0.095, 0.1), WOOD, bevel=0.03)
+        for x in (0.14, span / 2, span - 0.14):
+            cyl((x, y, -0.27), 0.11, 1.8, BROWN, v=12)
+            cyl((x, y, 0.57), 0.125, 0.09, CREAM, v=12)
+            sphere((x, y, 0.68), 0.135, PINK, seg=12, rings=8)
+    bridge = g.done("exp_bridge", (*BRIDGE[0], 0))
+    for o in (meadow, bridge):
+        o.hide_render = True
+        o["visible"] = False  # glTF extras for loaders without node visibility support
+
 # ---------- export ----------
 bpy.ops.object.select_all(action="SELECT")
 glb = os.path.join(OUT, "geo.glb" if GEO else "island.glb")
 bpy.ops.export_scene.gltf(filepath=glb, export_format="GLB", export_apply=True, export_yup=True,
                           export_draco_mesh_compression_enable=(os.environ.get("NODRACO") != "1"), export_draco_mesh_compression_level=6,
-                          export_materials="EXPORT", export_cameras=False, export_lights=False)
+                          export_materials="EXPORT", export_cameras=False, export_lights=False, export_extras=not GEO)
+if not GEO:
+    # Blender doesn't export hide_render to glTF. Add the optional visibility
+    # extension to the JSON chunk, keeping the compressed mesh data intact.
+    import struct
+    with open(glb, "rb") as f:
+        header = f.read(12)
+        length, kind = struct.unpack("<I4s", f.read(8))
+        doc = json.loads(f.read(length))
+        binary = f.read()
+    doc.setdefault("extensionsUsed", []).append("KHR_node_visibility")
+    for node in doc["nodes"]:
+        if node.get("name") in ("exp_islet", "exp_bridge"):
+            node.setdefault("extensions", {})["KHR_node_visibility"] = {"visible": False}
+    data = json.dumps(doc, separators=(",", ":")).encode()
+    data += b" " * (-len(data) % 4)
+    with open(glb, "wb") as f:
+        f.write(header[:8] + struct.pack("<II4s", 20 + len(data) + len(binary), len(data), kind))
+        f.write(data + binary)
 def three(p): return [round(p[0], 2), round(-p[1], 2)]
 layout = {
     "radius": R_ISLAND - 1.3,
@@ -693,6 +752,8 @@ layout = {
     "dock": [three(DOCK[0]), three(DOCK[1])],
     "boat": three(BOAT_AT),
 }
+if not GEO:
+    layout["islet"] = {"x": ISLET[0], "z": -ISLET[1], "r": 4.5, "bridge": [three(p) for p in BRIDGE]}
 with open(os.path.join(HERE, "layout_geo.json" if GEO else "layout.json"), "w") as f: json.dump(layout, f, indent=1)
 tris = sum(len(o.data.polygons) for o in bpy.data.objects if o.type == "MESH")
 print("BUILT", glb, os.path.getsize(glb), "bytes, faces", tris, "flowers", nf, "bushes", placed)
