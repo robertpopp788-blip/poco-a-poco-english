@@ -1,0 +1,63 @@
+/* English island controls */
+.isle { --ink: #563846; --edge: #ecd9cb; --paper: #fffaf3; --lift: 0 5px 18px #39265735; }
+.isle [hidden] { display: none !important; }
+.isle .isl-help { bottom: calc(env(safe-area-inset-bottom) + 100px); }
+.isle .isl-prog { text-align: center; overflow-wrap: anywhere; }
+.isle .isl-sign [data-w="fish"] { display: block; margin: 8px auto 0; min-height: 44px; color: #194573; background: #d8ebff; }
+.isle .isl-sign[data-c="boat"] .isl-stop { margin-bottom: 10px; }
+.isle-tools, .isle-drawer, .isle-cast {
+  position: absolute; z-index: 3; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 12px);
+  transform: translateX(-50%); color: var(--ink); border-radius: 26px; box-shadow: var(--lift);
+  background: var(--paper); border: 3px solid white; padding: 7px; max-width: calc(100% - 16px);
+  display: flex; align-items: center; gap: 7px; width: max-content; text-align: center;
+}
+.isle-tools button, .isle-drawer button, .isle-cast button, .isle-wallet {
+  display: flex; align-items: center; justify-content: center; gap: 6px; flex: 1 1 auto; border: 0; border-radius: 16px;
+  font: inherit; font-size: .93rem; line-height: 1.1; font-weight: 600; min-height: 46px; padding: 8px 14px;
+  background: #ffe3ef; color: var(--ink); box-shadow: inset 0 -3px 0 #59204214; cursor: pointer; touch-action: manipulation;
+}
+.isle-tools svg { flex-shrink: 0; }
+.isle-wallet { flex: none; background: #fff1cb; padding: 6px 10px; cursor: default; font-size: 1.08rem; }
+.isle-tools [data-eco="shop"] { background: #ffdfec; color: #902653; }
+.isle-tools [data-eco="decorate"] { background: #c9f0df; color: #265c50; }
+.isle-tools [data-eco="friends"] { background: #e5deff; color: #513a83; }
+.isle-tools [data-eco="heart"] { color: #a92356; }
+.isle-tools [data-eco="heart"] svg { fill: #ff87a9; }
+.isle [data-eco]:disabled { opacity: .55; cursor: default; }
+.isle [data-eco]:enabled:active { transform: translateY(2px); box-shadow: none; }
+.isle-edit .isle-tools, .isle-edit .isl-ui > :not(.isl-zoom), .isle-sailing .isle-tools,
+.isle-fishing .isle-tools, .isle-fishing .isl-ui { display: none; }
+.isle-edit .isl-help { display: none; }
+.isle-edit .isl-zoom { margin-left: auto; }
+.isle-drawer { display: block; width: min(630px, calc(100% - 16px)); padding: 12px; }
+.isle-drawer p { font-size: .85rem; margin: 4px 0 10px; }
+.isle-row, .isle-stock { display: flex; align-items: center; gap: 7px; }
+.isle-row strong { flex: 1; text-align: left; padding-left: 5px; }
+.isle [data-eco="done"] { flex: none; }
+.isle [data-eco="done"], .isle [data-eco="place"] { background: #acf0ca; color: #195640; }
+.isle [data-eco="rotate"] { background: #dadffc; color: #3d4070; }
+.isle [data-eco="cancel"] { background: #efe7e3; }
+.isle-stock { overflow-x: auto; overscroll-behavior-x: contain; touch-action: pan-x; }
+.isle-stock button { flex: 0 0 auto; max-width: 175px; min-height: 60px; background: #ffe7ba; font-size: .88rem; }
+.isle-stock button:nth-child(even) { background: #e6defc; }
+.isle-stock b { display: inline-block; white-space: nowrap; background: #ffffff90; padding: 2px 5px; border-radius: 12px; }
+.isle-cast { font-weight: 600; padding-left: 12px; }
+.isle-bite { position: absolute; top: 0; left: 0; border-radius: 50%; border: 4px solid white; box-shadow: var(--lift); width: 60px; height: 60px; background: #ed346f; color: white; font: inherit; font-size: 2.3rem; font-weight: 800; line-height: 1; cursor: pointer; }
+@media (max-width: 710px) {
+  .isle-tools { gap: 4px; padding: 5px; border-radius: 22px; }
+  .isle-tools button { flex-direction: column; font-size: .76rem; padding: 6px; gap: 3px; min-height: 53px; }
+  .isle-tools [data-eco="heart"] { flex-direction: row; font-size: .9rem; padding: 8px 14px; }
+  .isle-wallet { flex-direction: column; gap: 0; padding: 4px 7px; font-size: .88rem; min-height: 53px; }
+  .isle-row button { font-size: .8rem; padding: 6px; }
+  .isle .isl-btn { font-size: .86rem; }
+  .isle .isl-prog { font-size: .78rem; }
+  .isle .isl-zoom .isl-btn { font-size: 1.3rem; }
+  .isle .isl-lab { font-size: .75rem; }
+  .isle .isl-sign[data-c="boat"] .isl-place { right: 46px; }
+}
+@media (max-height: 440px) {
+  .isle-drawer { bottom: 4px; padding: 5px 10px; }
+  .isle-drawer p, .isle .isl-help { display: none; }
+  .isle-stock button { min-height: 45px; }
+  .isle .isl-sign { font-size: .8rem; }
+}
