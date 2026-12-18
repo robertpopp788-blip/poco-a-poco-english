@@ -2196,7 +2196,7 @@
     return `<div class="card game gc" id="capCard"><div class="gtop"><div><h2>US Capitals</h2><p>${all ? `Best ${all.pct}% of 50` : "50 states, type the capital"}</p></div></div>
       <div class="seg" role="group" aria-label="Difficulty"><button class="${hard ? "" : "on"}" data-act="cmode" data-h="0" aria-pressed="${!hard}"><b>Easy</b><small>hints after a miss</small></button><button class="${hard ? "on" : ""}" data-act="cmode" data-h="1" aria-pressed="${hard}"><b>Hard</b><small>no hints</small></button></div>
       <button class="btn cta" data-act="cplay" data-a="1" data-b="50"><span>All 50 states, one at a time</span>${bt("1-50")}</button>
-      <div class="pb-ranges">${CAP_RANGES.map(([a, b]) => { const x = cs.bests[a + "-" + b + sfx]; return `<button class="btn alt small" data-act="cplay" data-a="${a}" data-b="${b}">${CAPS[a - 1].st}–${CAPS[b - 1].st}${x ? ` · ${x.pct}%` : ""}</button>`; }).join("")}</div>
+      <div class="pb-ranges">${CAP_RANGES.map(([a, b]) => { const x = cs.bests[a + "-" + b + sfx]; return `<button class="btn alt small" data-act="cplay" data-a="${a}" data-b="${b}">${(a + 9) / 10}${x ? ` · ${x.pct}%` : ""}</button>`; }).join("")}</div>
       <button class="btn ghost small" data-act="csee">See them all</button></div>`;
   }
   function capSee() {
@@ -2209,7 +2209,7 @@
     const cs = CS(), hard = !!cs.hard, list = only || CAPS.slice(a - 1, b), queue = shuffle(list.slice()).map((c) => ({ c, tries: 0 })), total = queue.length, missed = [], t0 = Date.now();
     let clean = 0, n = 0, pause = false, over = false;
     show(`<div style="--c:var(--reading)"><div class="topbar"><button class="x" data-act="quit" aria-label="Close">✕</button>
-      <div class="bar"><i id="caBar" style="width:0%"></i></div><span class="chip">${hard ? "Hard · " : ""}${only ? "Practice" : a === 1 && b === 50 ? "All 50" : `${esc(CAPS[a - 1].st)}–${esc(CAPS[b - 1].st)}`}</span></div>
+      <div class="bar"><i id="caBar" style="width:0%"></i></div><span class="chip">${hard ? "Hard · " : ""}${only ? "Practice" : a === 1 && b === 50 ? "All 50" : `Group ${(a + 9) / 10}`}</span></div>
       <div class="row spread small"><span class="ex-label" style="margin:0">What's the capital of</span><span class="muted" id="caCount"></span></div>
       <div class="prompt" id="caSt" style="margin-bottom:6px"></div>
       <div class="wo-ans" id="caAns"></div>
@@ -2219,7 +2219,7 @@
     const inp = $("#caIn"), msg = (t) => { const m = $("#caMsg"); if (m) m.innerHTML = t; };
     const ask = () => {
       pause = false; inp.value = "";
-      $("#caSt").textContent = queue[0].c.st + "?"; $("#caAns").innerHTML = "";
+      $("#caSt").textContent = queue[0].c.st; $("#caAns").innerHTML = "";
       $("#caCount").textContent = `${n}/${total} · ${clean} right`; $("#caBar").style.width = Math.round((n / total) * 100) + "%"; $("#caSkip").hidden = queue.length < 2;
     };
     const next = (ok) => {
@@ -2423,7 +2423,7 @@
     setAct({});
     show(`${band("Progress", "")}${streakRow(days)}
       <div class="card"><div class="hart">${art("calendar")}<b>Last 14 days</b></div><div class="dots" style="margin-top:8px">${dots}</div></div>
-      <div class="card"><h3>US Capitals, best scores</h3>${(() => { const c = modes((k) => CS().bests[k], [["1-50", "All 50"]].concat(CAP_RANGES.map(([a, b]) => [a + "-" + b, `${CAPS[a - 1].st}–${CAPS[b - 1].st}`]))); return c.length ? list(c) : none; })()}</div>
+      <div class="card"><h3>US Capitals, best scores</h3>${(() => { const c = modes((k) => CS().bests[k], [["1-50", "All 50"]].concat(CAP_RANGES.map(([a, b]) => [a + "-" + b, `Group ${(a + 9) / 10}`]))); return c.length ? list(c) : none; })()}</div>
       <div class="card"><h3>US Presidents, best scores</h3>${pr.length ? list(pr) : none}${known ? `<p class="small muted" style="margin:10px 0 0">Typing practice: ${known} of ${PRES.length} started, ${strong} strong</p>` : ""}</div>
       ${FLAG_SETS.concat(Array.from(new Set(Object.keys(fs.bests).map((k) => k.split(":")[0]))).filter((k) => !FLAG_SETS.some((g) => g.key === k)).sort((a, b) => !!LOOKS[a] - !!LOOKS[b]).map(flagGroup)).map((g) => { const f = modes((k) => fs.bests[g.key + ":" + k], [["one", "One flag pops up"], ["tap", "Tap the right flag"], ["type", "Type each flag"]]); return `<div class="card"><h3>Flags: ${g.name}</h3>${f.length ? list(f) : none}</div>`; }).join("")}
       ${weak.length ? `<div class="card"><h3>Presidents to practice</h3><ul class="list">${weak.map((p) => `<li><img class="pres-thumb" src="${presPic(p)}" alt="">${p.n}: <b>${esc(p.name)}</b> <span class="muted small">(${st[p.id].wrong} miss${st[p.id].wrong === 1 ? "" : "es"})</span></li>`).join("")}</ul></div>` : ""}`, "stats");
@@ -2552,7 +2552,7 @@
         <textarea id="bk" placeholder="Paste a backup here to restore"></textarea>
         <div class="row" style="margin-top:8px"><button class="btn alt small" data-act="copy">Copy backup</button><button class="btn alt small" data-act="load">Load</button></div></div>
       <button class="btn ghost" data-act="reset">Erase everything</button>
-      <p class="small muted center">Version 53</p>`, "settings");
+      <p class="small muted center">Version 54</p>`, "settings");
     $("#sname").addEventListener("change", ACT.name);
     if ($("#ses")) $("#ses").addEventListener("change", (e) => ACT.es(e.target));
     $("#ssd").addEventListener("change", (e) => ACT.sound(e.target));
