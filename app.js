@@ -907,7 +907,7 @@
         <div class="streak" title="Days in a row">${icon("fire")} ${st}</div></div>${parrot(118, remaining.length ? "" : "happy")}</div>
       ${W3FAIL ? "" : E ? `<button class="isl-enter esn" data-act="island">${icon("island", 44)}<span><b>Walk the island</b><small>Explore with Ajo, your axolotl · Pasea por la isla</small></span><i>3D</i></button>`
         : `<button class="isl-enter" data-act="island"><img src="art/cozy/bunny.png" alt=""><span><b>Walk the island</b><small>Pasea por la isla con tu conejita</small></span><i>3D</i></button>`}
-      ${E ? "" : `<div class="eco-wallet">${carrot}<b>${ECO().carrots} ${bi("carrots", "zanahorias")}</b><button data-act="shop">${bi("Shop", "Tienda")}</button></div>`}
+      ${`<div class="eco-wallet">${carrot}<b>${ECO().carrots} ${bi("carrots", "zanahorias")}</b><button data-act="shop">${bi("Shop", "Tienda")}</button></div>`}
       ${first ? `<div class="tipbox"><b>Welcome!</b>Each day: 4 mini-sessions of about 2 minutes. They get a little bigger when you do well, and old material keeps coming back so it sticks.<br><span class="es">Cada día: 4 mini-sesiones de unos 2 minutos. Crecen poco a poco cuando te va bien, y lo viejo regresa para que no se olvide.</span></div>` : ""}
       ${cta}
       <div class="tiles">${tiles}</div>
@@ -938,13 +938,13 @@
   // No pay for work already done: a board pays only the first time it is ever finished (fresh),
   // and review rounds (mode "practice", old material only) pay nothing.
   function lessonReward(skill, accuracy, mode, fresh) {
-    if (SIDE !== "en") return "";
-    const e = ECO(), { day, coop } = e;
+    // Every side pays its own learner (one wallet per account). Geography pays like a board: first finish only.
+    const e = ECO(), { day, coop } = e, rk = (isEs() ? "es:" : "") + skill;
     // An older save may already have today's normal lesson, before carrots were added.
-    const normalDone = (S.days[day.date] || {})[skill];
-    const runs = day.runs[skill] || (normalDone ? 1 : 0);
+    const normalDone = skill !== "boards" && skill !== "geo" && (P().days[day.date] || {})[skill];
+    const runs = day.runs[rk] || (normalDone ? 1 : 0);
     let amount;
-    if (skill === "boards") {
+    if (skill === "boards" || skill === "geo") {
       amount = fresh ? 10 + Math.round(10 * accuracy) : 0;
     } else if (mode === "practice") {
       amount = 0;
@@ -954,7 +954,7 @@
       amount = Math.round((8 + Math.round(6 * accuracy)) * multiplier);
     }
     amount = Math.min(amount, Math.max(0, 150 - day.earned));
-    day.runs[skill] = runs + 1;
+    day.runs[rk] = runs + 1;
     day.earned += amount;
     e.carrots += amount;
     e.total += amount;
@@ -972,6 +972,10 @@
       <div>${bi(`Total ${e.carrots}`, `En total ${e.carrots}`)}</div></div></div>
       ${hatched ? `<p class="eco-hatch">${bi("Your egg hatched!", "¡Tu huevo nació!")}</p>` : ""}`;
   }
+  // Geography end screens: carrots only the first time a game/group/mode is ever finished.
+  const geoReward = (prev, pct, only) => lessonReward("geo", pct / 100, "", !prev && !only);
+  // A friend's island = the island with most of their decorations (English Island when they have none).
+  const homeWorld = (eco) => { const n = {}; ((eco || {}).placed || []).forEach((p) => { const w = p.w || "en"; n[w] = (n[w] || 0) + 1; }); return Object.keys(n).sort((a, b) => n[b] - n[a])[0] || "en"; };
   const islandKey = () => (isGeo() ? "islandGeo" : isEs() ? "islandEs" : "island");
   function geoIslandInfo() {
     const fg = flagGroup(FS().group), lk = lookNow();
@@ -990,8 +994,8 @@
     import("./world/world3d.js").then((m) => {
       if (!m.supported()) return fail();
       m.start(el, {
-        world: SIDE, player: me(), arrive, place: opts.place,
-        eco: opts.visit ? opts.visit.eco : SIDE === "en" ? ECO() : null, visit: opts.visit || null, // carrots and the shop: English Island only
+        world: opts.visit ? homeWorld(opts.visit.eco) : SIDE, player: me(), arrive, place: opts.place,
+        eco: opts.visit ? opts.visit.eco : ECO(), visit: opts.visit || null, // one wallet per person, every island can be decorated
         save, toast, shop: () => window.POCO_SHOP ? POCO_SHOP.page() : null, friends: () => window.POCO_FRIENDS ? POCO_FRIENDS.page() : null,
         home: () => { W3ARRIVE = true; island(); },
         name: S.settings.name || "",
@@ -1022,13 +1026,14 @@
         <p>${days[today()] ? "You've played today. Beat a best score?" : "Pick a board to play."}</p></div>
         <div class="streak" title="Days in a row">${icon("fire")} ${n}</div></div>${parrot(118, days[today()] ? "happy" : "")}</div>
       ${W3FAIL ? "" : `<button class="isl-enter geo" data-act="island"><img src="art/parrot.png" alt=""><span><b>Walk Geography Island</b><small>Every game has its own building</small></span><i>3D</i></button>`}
+      <div class="eco-wallet">${carrot}<b>${ECO().carrots} carrots</b><button data-act="shop">Shop</button></div>
       ${presCard()}${capCards()}${flagCard()}${lookCard()}
       ${!window.__cloudOn && window.POCO_CLOUD && window.POCO_CLOUD.on ? `<div class="card small center" style="margin-top:16px">${art("cloud", "mid")}<br>Save your progress so it follows you to any phone. <button class="link" data-act="acct">Sign in or create an account</button></div>` : ""}
       ${switchLine()}`, "home");
   }
   function geoActs() {
     return {
-      island: () => island(),
+      island: () => island(), shop: () => window.POCO_SHOP.page(),
       pres: () => presStart(),
       pball: () => presBoard(1, PRES.length, !!PS().hard),
       pbr: (b) => presBoard(+b.dataset.a, +b.dataset.b, !!PS().hard),
@@ -2186,12 +2191,12 @@
       const ps = PS(); ps.best = ps.best || {};
       const prev = ps.best[key], better = !prev || pct > prev.pct || (pct === prev.pct && secs < prev.secs);
       if (better) ps.best[key] = { pct, secs, at: today() };
-      geoRound();
+      geoRound(); const reward = geoReward(prev, pct, false);
       const face = pct >= 90 ? "star" : pct >= 60 ? "good" : "try";
       setAct({ again: () => presBoard(a, b, hard), home: () => home() });
       show(`<div class="fin center">${finArt(face)}
         <div class="score pop">${pct}%</div>${hard ? `<div class="chip">Hard mode</div>` : ""}<p class="muted">${firstTry} of ${pool.length} on the first try · ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}${better && prev ? " · new best!" : prev ? ` · best ${prev.pct}%` : ""}</p></div>
-        ${missed.length ? `<div class="card" style="margin-top:14px"><h3>To remember</h3><ul class="list">${missed.sort((x, y) => x.n - y.n).map((p) => `<li><img class="pres-thumb" src="${presPic(p)}" alt="">${p.n}: <b>${esc(p.name)}</b> (${esc(p.yrs)})</li>`).join("")}</ul></div>` : ""}
+        ${reward}${missed.length ? `<div class="card" style="margin-top:14px"><h3>To remember</h3><ul class="list">${missed.sort((x, y) => x.n - y.n).map((p) => `<li><img class="pres-thumb" src="${presPic(p)}" alt="">${p.n}: <b>${esc(p.name)}</b> (${esc(p.yrs)})</li>`).join("")}</ul></div>` : ""}
         <div class="stack" style="margin-top:16px"><button class="btn" data-act="again">Again</button><button class="btn ghost" data-act="home">Back home</button></div>`, "summary");
     };
     setAct({ quit, cell: tap, skip });
@@ -2276,11 +2281,11 @@
       const ps = PS(); ps.best = ps.best || {};
       const bk = (random ? "rand" : "type") + (hard ? ":hard" : ""), prev = ps.best[bk], better = !prev || pct > prev.pct || (pct === prev.pct && secs < prev.secs);
       if (better) ps.best[bk] = { pct, secs, at: today() };
-      geoRound();
+      geoRound(); const reward = geoReward(prev, pct, false);
       setAct({ again: () => presTypeAll(hard, random), home: () => home() });
       show(`<div class="fin center">${finArt(pct >= 90 ? "star" : pct >= 60 ? "good" : "try")}
         <div class="score pop">${pct}%</div><div class="chip">${hard ? "Hard · " : ""}All ${pool.length} ${random ? "in random order" : "in order"}</div><p class="muted">${clean} of ${pool.length} without help · ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}${better && prev ? " · new best!" : prev ? ` · best ${prev.pct}%` : ""}</p></div>
-        ${missed.length ? `<div class="card" style="margin-top:14px"><h3>To remember</h3><ul class="list">${missed.sort((x, y) => x.n - y.n).map((p) => `<li><img class="pres-thumb" src="${presPic(p)}" alt="">${p.n}: <b>${esc(p.name)}</b> (${esc(p.yrs)})</li>`).join("")}</ul></div>` : ""}
+        ${reward}${missed.length ? `<div class="card" style="margin-top:14px"><h3>To remember</h3><ul class="list">${missed.sort((x, y) => x.n - y.n).map((p) => `<li><img class="pres-thumb" src="${presPic(p)}" alt="">${p.n}: <b>${esc(p.name)}</b> (${esc(p.yrs)})</li>`).join("")}</ul></div>` : ""}
         <div class="stack" style="margin-top:16px"><button class="btn" data-act="again">Again</button><button class="btn ghost" data-act="home">Back home</button></div>`, "summary");
     };
     setAct({ quit, reveal, voice: toggleVoice });
@@ -2350,11 +2355,11 @@
     const secs = Math.round((Date.now() - o.t0) / 1000), pct = Math.round((o.clean / o.set.length) * 100), fs = FS(), bk = o.g.key + ":" + o.mode, prev = fs.bests[bk], missed = o.missed;
     const better = o.all && (!prev || pct > prev.pct || (pct === prev.pct && secs < prev.secs));
     if (better) fs.bests[bk] = { pct, secs, at: today() };
-    geoRound();
+    geoRound(); const reward = geoReward(prev, pct, !o.all);
     setAct({ again: o.again, missed: () => flagStart(o.g.key, missed), home: () => home() });
     show(`<div class="fin center">${finArt(pct >= 90 ? "star" : pct >= 60 ? "good" : "try")}
       <div class="score pop">${pct}%</div><div class="chip">${o.title}</div><p class="muted">${o.clean} of ${o.set.length} flags on the first try · ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}${better && prev ? " · new best!" : o.all && prev ? ` · best ${prev.pct}%` : ""}</p></div>
-      ${missed.length ? `<div class="card" style="margin-top:14px"><h3>To remember</h3><div class="fg-list">${missed.map((f) => `<div><img src="${flagPic(f)}" alt=""><b>${esc(f.name)}</b></div>`).join("")}</div></div>` : ""}
+      ${reward}${missed.length ? `<div class="card" style="margin-top:14px"><h3>To remember</h3><div class="fg-list">${missed.map((f) => `<div><img src="${flagPic(f)}" alt=""><b>${esc(f.name)}</b></div>`).join("")}</div></div>` : ""}
       <div class="stack" style="margin-top:16px">${missed.length ? `<button class="btn" data-act="missed">Practice the ${missed.length} I missed</button>` : ""}<button class="btn ${missed.length ? "alt" : ""}" data-act="again">All ${o.g.list.length} again</button><button class="btn ghost" data-act="home">Back home</button></div>`, "summary");
   }
   /* Flag board: every flag of the region is on screen, in a new random order each time.
@@ -2623,11 +2628,11 @@
       const secs = Math.round((Date.now() - t0) / 1000), pct = Math.round((clean / total) * 100), bk = sel.key + (hard ? ":hard" : ""), prev = cs.bests[bk];
       const better = !only && (!prev || pct > prev.pct || (pct === prev.pct && secs < prev.secs));
       if (better) cs.bests[bk] = { pct, secs, at: today() };
-      geoRound();
+      geoRound(); const reward = geoReward(prev, pct, only);
       setAct({ again: () => capPlay(R), missed: () => capPlay(R, missed), home: () => home() });
       show(`<div class="fin center">${finArt(pct >= 90 ? "star" : pct >= 60 ? "good" : "try")}<div class="score pop">${pct}%</div>
         <p class="muted">${clean} of ${total} on the first try · ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}${better && prev ? " · new best!" : !only && prev ? ` · best ${prev.pct}%` : ""}</p></div>
-        ${missed.length ? `<div class="card"><h3>To remember</h3><ul class="list">${missed.map((c) => `<li class="row spread"><span>${esc(c.st)}</span><b>${esc(c.cap)}</b></li>`).join("")}</ul></div>` : ""}
+        ${reward}${missed.length ? `<div class="card"><h3>To remember</h3><ul class="list">${missed.map((c) => `<li class="row spread"><span>${esc(c.st)}</span><b>${esc(c.cap)}</b></li>`).join("")}</ul></div>` : ""}
         <div class="stack" style="margin-top:16px">${missed.length ? `<button class="btn" data-act="missed">Practice the ${missed.length} I missed</button>` : ""}<button class="btn ${missed.length ? "alt" : ""}" data-act="again">All ${sel.list.length} again</button><button class="btn ghost" data-act="home">Back home</button></div>`, "summary");
     };
     inp.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); e.stopPropagation(); check(); } });
@@ -2755,11 +2760,11 @@
       const secs = Math.round((Date.now() - t0) / 1000), pct = Math.round((clean / total) * 100), bk = (sel.all ? "map" : "map:" + sel.key) + (hard ? ":hard" : ""), prev = cs.bests[bk];
       const better = !prev || pct > prev.pct || (pct === prev.pct && secs < prev.secs);
       if (better) cs.bests[bk] = { pct, secs, at: today() };
-      geoRound();
+      geoRound(); const reward = geoReward(prev, pct, false);
       setAct({ again: () => capMap(R), home: () => home() });
       show(`<div class="fin center">${finArt(pct >= 90 ? "star" : pct >= 60 ? "good" : "try")}<div class="score pop">${pct}%</div>
         <p class="muted">${clean} of ${total} on the first try · ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}${bestRun >= 3 ? ` · longest streak ${bestRun}` : ""}${better && prev ? " · new best!" : prev ? ` · best ${prev.pct}%` : ""}</p></div>
-        ${missed.length ? `<div class="card"><h3>To remember</h3><ul class="list">${missed.map((c) => `<li class="row spread"><span>${esc(c.st)}</span><b>${esc(c.cap)}</b></li>`).join("")}</ul></div>` : ""}
+        ${reward}${missed.length ? `<div class="card"><h3>To remember</h3><ul class="list">${missed.map((c) => `<li class="row spread"><span>${esc(c.st)}</span><b>${esc(c.cap)}</b></li>`).join("")}</ul></div>` : ""}
         <div class="stack" style="margin-top:16px"><button class="btn" data-act="again">Play the map again</button><button class="btn ghost" data-act="home">Back home</button></div>`, "summary");
       if (pct >= 90 || (better && prev)) confetti(pct === 100 ? 120 : 70);
     };

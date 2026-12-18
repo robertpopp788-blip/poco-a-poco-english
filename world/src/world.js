@@ -71,7 +71,25 @@ export async function start(el, api) {
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
   el.classList.toggle("isl-es", spanish);
   el.innerHTML = `<div class="isl-load">${Wd.pet ? `<img src="${Wd.pet}" alt="">` : ""}<p>${two("Getting the island ready…", "Preparando la isla…")}</p></div>`;
-  const visit = english && api.visit, eco = english && (visit?.eco || api.eco);
+  // Only English Island speaks two languages. Elsewhere drop the " · Spanish" half of the shared island UI.
+  if (!english) {
+    const cut = (x) => String(x).replace(/\s·\s[^·]*$/, "");
+    const strip = (root) => { const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); for (let n; (n = w.nextNode());) if (n.nodeValue.includes(" · ")) n.nodeValue = cut(n.nodeValue); };
+    new MutationObserver((ms) => ms.forEach((m) => { m.addedNodes.forEach((n) => (n.nodeType === 3 ? n.nodeValue.includes(" · ") && (n.nodeValue = cut(n.nodeValue)) : strip(n))); if (m.type === "characterData" && m.target.nodeValue.includes(" · ")) m.target.nodeValue = cut(m.target.nodeValue); }))
+      .observe(el, { childList: true, subtree: true, characterData: true });
+    const toast0 = api.toast; api = { ...api, toast: (x) => toast0 && toast0(cut(x)) };
+  }
+  const visit = api.visit;
+  // Every island can be decorated. One wallet per person; each placed item remembers its island (w, "en" when missing).
+  let eco = visit?.eco || api.eco || null;
+  if (eco) {
+    const all = eco, wk = api.world || "en", mine = (all.placed || []).filter((p) => (p.w || "en") === wk);
+    eco = new Proxy(all, { get: (t, k) => (k === "placed" ? mine : k === "otherPlaced" ? (t.placed || []).filter((p) => (p.w || "en") !== wk) : t[k]), set: (t, k, v) => { if (k === "placed") mine.splice(0, mine.length, ...v); else t[k] = v; return true; } });
+    if (!visit) {
+      const save0 = api.save;
+      api = { ...api, save: () => { mine.forEach((p) => { p.w = wk; }); all.placed = (all.placed || []).filter((p) => (p.w || "en") !== wk).concat(mine); save0 && save0(); } };
+    }
+  }
   const own = visit && api.eco === visit.eco ? window.POCO_APP?.S?.eco : api.eco;
   const arrive = api.arrive || !!visit;
   let gltf, characters, items;

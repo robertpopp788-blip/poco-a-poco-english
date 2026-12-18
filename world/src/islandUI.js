@@ -24,7 +24,7 @@ export function islandUI({ el, api, eco, visit, scene, player, furniture, catalo
   const ring = new Mesh(new RingGeometry(0.89, 1, 48), new MeshBasicMaterial({ depthTest: false }));
   ring.rotation.x = -Math.PI / 2; ring.position.y = 0.09; ring.renderOrder = 2;
   let selected, original, valid, drag = false;
-  const available = def => (eco.inv?.[def.id] || 0) - furniture.entries.filter(e => e.def === def).length;
+  const available = def => (eco.inv?.[def.id] || 0) - furniture.entries.filter(e => e.def === def).length - (eco.otherPlaced || []).filter(p => p.id === def.id).length; // items on other islands are in use
   function list() {
     if (original) original.root.visible = true;
     selected = original = null; ghost.removeFromParent(); ghost.clear();

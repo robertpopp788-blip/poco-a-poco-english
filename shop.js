@@ -43,7 +43,6 @@
   }
 
   function page() {
-    if (app.isGeo()) return;
     let category = cats[0].id;
     const tabs = cats.map((c) => `<button data-act="category" data-cat="${c.id}" aria-pressed="${c.id === category}">${name(c)}</button>`).join("");
     function cards(bought) {
@@ -84,11 +83,10 @@
     dress: ["Dress", "Vestido"], scarf: ["Scarf", "Bufanda"]
   };
   function wardrobe() {
-    if (app.isGeo()) return;
     const e = ECO();
     function outfit(who) {
       const wearing = e.wear[who];
-      const title = who === "player" ? bi("My outfit", "Mi atuendo") : bi("My bunny", "Mi conejita");
+      const title = who === "player" ? bi("My outfit", "Mi atuendo") : (app.side() === "geo" ? "My parrot" : app.side() === "es" ? "Ajo, my axolotl" : bi("My bunny", "Mi conejita"));
       const options = items.filter((it) => it.who === who && e.inv[it.id]);
       const preview = ["head", "face", "back", who === "player" ? "dress" : "scarf"].map((slot) => {
         const it = item(wearing[slot]);
@@ -116,7 +114,6 @@
   }
 
   function bag() {
-    if (app.isGeo()) return;
     const e = ECO();
     const cards = items.filter((it) => e.inv[it.id]).map((it) => {
       const n = e.inv[it.id], placed = e.placed.filter((p) => p.id === it.id).length;
@@ -135,13 +132,12 @@
   }
 
   function diary() {
-    if (app.isGeo()) return;
     const entries = ECO().diary.slice().reverse().sort((a, b) => b.date.localeCompare(a.date));
     open("diary", entries.map((entry) => {
       const it = item(entry.id);
       return `<article class="card shop-entry">${it ? thumb(it.id) : ""}
         <div><time>${esc(entry.date)}</time><div>${name(entry)}</div></div></article>`;
-    }).join("") || empty("Your bunny’s adventures will appear here", "Aquí verás las aventuras de tu conejita"));
+    }).join("") || empty("Your companion’s adventures will appear here", "Aquí verás las aventuras de tu compañero"));
   }
 
   // Shared with the fishing game. Weight controls how often each species bites.
@@ -161,7 +157,6 @@
   const chickens = { white: ["White chicken", "Gallina blanca"], brown: ["Brown chicken", "Gallina café"], gold: ["Golden chicken", "Gallina dorada"] };
 
   function album() {
-    if (app.isGeo()) return;
     const e = ECO(), flock = e.coop.chickens;
     const caught = fish.filter((f) => e.fish[f.id]).length;
     const missing = `<div class="shop-missing" aria-label="${bi("Not found yet", "Aún por descubrir")}">?</div>`;

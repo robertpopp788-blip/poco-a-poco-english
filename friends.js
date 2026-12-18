@@ -3,7 +3,7 @@
   "use strict";
   const app = window.POCO_APP, cloud = window.POCO_CLOUD, api = cloud.isl;
   const { esc, bi } = app, catalog = window.ISLAND_CATALOG.items;
-  const account = () => !app.isGeo() && app.S && cloud.on && cloud.user()?.id;
+  const account = () => app.S && cloud.on && cloud.user()?.id;
   const retry = () => app.toast(bi("Couldn't connect. Try again.", "No se pudo conectar. Inténtalo de nuevo."));
   const label = (item) => bi(esc(item.en), esc(item.es));
   const art = {
@@ -143,7 +143,6 @@
   }
 
   async function page() {
-    if (app.isGeo()) return;
     const id = account();
     app.setAct({ back: () => app.home() }); // BASE.acct opens the existing sign-in page.
     app.show(`<div class="fr-page">
