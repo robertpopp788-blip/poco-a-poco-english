@@ -150,6 +150,21 @@ window.FLAG_SETS = {
   ["tm", "Turkmenistan", "", "turkmen stan|turk menistan|turkmen|turk man stan"],
   ["uz", "Uzbekistan", "", "uzbek stan|uzbek|whos beckistan|use beckistan|uzbeck istan"],
   ["ye", "Yemen", "", "yemeni|yeah man|ye men|yamen|yeman"]
+  ] },
+  ca: { name: "Caribbean", list: [
+  ["ag", "Antigua and Barbuda", "Antigua|Antigua & Barbuda", "an tea ga|antiga|antigua barbuda|and teeg a"],
+  ["bs", "The Bahamas", "Bahamas", "bahama|ba hamas|bahamian|the bahama"],
+  ["bb", "Barbados", "", "barbadose|bar bay dose|barbadian|bar bados"],
+  ["cu", "Cuba", "", "cuban|kuba|cooba|q ba"],
+  ["dm", "Dominica", "", "dom in eeka|domineca|dominique a|the minica"],
+  ["do", "Dominican Republic", "Dominican|The Dominican Republic", "dominican republican|dominic in republic"],
+  ["gd", "Grenada", "", "granada|gren aid a|grenadine|grenadian"],
+  ["ht", "Haiti", "", "hay tea|haitian|hay ti|hate he"],
+  ["jm", "Jamaica", "", "jamaican|ja make a|jamaca"],
+  ["kn", "Saint Kitts and Nevis", "St Kitts and Nevis|Saint Kitts|St Kitts|Saint Kitts & Nevis|St Kitts & Nevis", "saint kits|st kits|saint kitts and nevus|saint kitts nevis"],
+  ["lc", "Saint Lucia", "St Lucia", "saint lucy a|st lucy|saint lucha|saint loosha"],
+  ["vc", "Saint Vincent and the Grenadines", "St Vincent and the Grenadines|Saint Vincent|St Vincent|Saint Vincent & the Grenadines", "saint vincent grenadines|saint vincent and the grenades"],
+  ["tt", "Trinidad and Tobago", "Trinidad|Trinidad & Tobago", "trinidad tobago|trini dad|trinidadian"]
   ] }
 };
 window.FLAG_WHICH = ["Congo", "Korea"]; // could be two countries
