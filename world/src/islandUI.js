@@ -1,0 +1,132 @@
+import { Group, Mesh, MeshBasicMaterial, Plane, RingGeometry, Vector3 } from "three";
+
+const carrot = '<svg viewBox="0 0 28 28" width="26" height="26" aria-hidden="true"><path d="M17 11Q12 0 17 1Q20 1 19 8Q23 0 26 3Q28 6 21 9Q30 8 26 13L17 12" fill="#429660"/><path d="M3 25Q1 23 10 10C15 3 25 12 19 17Q5 27 3 25" fill="#fa8234" stroke="#d45d21"/><path d="m10 12 3 2m0 5 2 1m-9-2 2 1" stroke="#ffcc81" stroke-width="2" stroke-linecap="round"/></svg>';
+const icons = {
+  shop: "M4 10v10h16V10M2 10l3-6h14l3 6c-1 3-4 3-5 0-1 3-4 3-5 0-1 3-4 3-5 0-1 3-4 3-5 0M10 20v-5h4v5",
+  decorate: "M5 3h14v7H5zM19 6h3v7H12v3M10 16h4v6h-4z",
+  friends: "M12 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M1 20v-1a7 6 0 0 1 14 0v1M16 5a3.5 3.5 0 0 1 0 7m1 2q6 0 6 6",
+  heart: "M12 21 3 12C-2 5 7 0 12 7 17 0 26 5 21 12Z"
+};
+const button = (id, label) => `<button data-eco="${id}" type="button">${icons[id] ? `<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="${icons[id]}"/></svg>` : ""}<span>${label}</span></button>`;
+
+const plane = new Plane(new Vector3(0, 1, 0), 0);
+const snap = x => Math.round(x * 2) / 2;
+
+export function islandUI({ el, api, eco, visit, scene, player, furniture, catalog, map, pause, resume }) {
+  const bar = document.createElement("div"), drawer = document.createElement("div");
+  bar.className = "isle-tools"; drawer.className = "isle-drawer"; drawer.hidden = true;
+  el.append(bar, drawer);
+  bar.innerHTML = visit ? button("heart", "Leave a heart · Dejar un corazón") :
+    `<div class="isle-wallet" aria-label="Carrots · Zanahorias">${carrot}<b>${Number(eco.carrots) || 0}</b></div>` +
+    button("shop", "Shop · Tienda") + button("decorate", "Decorate · Decorar") + button("friends", "Friends · Amigos");
+  const focus = new Vector3(), point = new Vector3(), start = new Vector3();
+  const ghost = new Group(), tint = new MeshBasicMaterial({ transparent: true, opacity: 0.67, depthWrite: false });
+  const ring = new Mesh(new RingGeometry(0.89, 1, 48), new MeshBasicMaterial({ depthTest: false }));
+  ring.rotation.x = -Math.PI / 2; ring.position.y = 0.09; ring.renderOrder = 2;
+  let selected, original, valid, drag = false;
+  const available = def => (eco.inv?.[def.id] || 0) - furniture.entries.filter(e => e.def === def).length;
+  function list() {
+    if (original) original.root.visible = true;
+    selected = original = null; ghost.removeFromParent(); ghost.clear();
+    const items = Array.from(catalog.values()).filter(d => d.r && available(d) > 0);
+    drawer.innerHTML = `<div class="isle-row"><strong>Decorate · Decorar</strong>${button("done", "Done · Listo")}</div>
+      <p>Drag the map or tap an item · Arrastra el mapa o toca un objeto</p>
+      <div class="isle-stock">${items.map(d => button(d.id, `${d.en} · ${d.es} <b>×${available(d)}</b>`)).join("") ||
+        "No spare items · No hay objetos guardados"}</div>`;
+  }
+  function move(x, z) {
+    x = snap(x); z = snap(z);
+    ghost.position.set(x, 0, z);
+    valid = map.allowed(x, z, selected.r, original?.item);
+    const color = valid ? 0x19ce81 : 0xf63354;
+    ring.material.color.set(color); tint.color.set(color);
+    drawer.querySelector('[data-eco="place"]').disabled = !valid;
+    drawer.querySelector("p").textContent = valid ? "Drag the map, tap to move · Arrastra el mapa y toca para mover" : "Tap a clear spot · Toca un espacio libre";
+  }
+  function choose(def, entry) {
+    if (!def?.r || (!entry && available(def) <= 0)) return;
+    selected = def; original = entry;
+    if (entry) entry.root.visible = false;
+    drawer.innerHTML = `<strong>${def.en} · ${def.es}</strong><p></p><div class="isle-row">${button("rotate", "Rotate · Girar")}${button("place", "Place · Colocar")}${button("cancel", "Cancel · Cancelar")}${entry ? button("store", "Put away · Guardar") : ""}</div>`;
+    const model = furniture.itemModel(def);
+    model.traverse(o => { if (o.isMesh) { o.material = tint; o.castShadow = false; } });
+    ghost.rotation.y = entry?.root.rotation.y || 0;
+    ring.scale.setScalar(def.r); ghost.add(model, ring); scene.add(ghost);
+    move(entry?.item.x ?? focus.x, entry?.item.z ?? focus.z);
+  }
+  function open(id) {
+    if (visit) return;
+    pause(); furniture.editing(true);
+    focus.copy(player.position).setY(0);
+    el.classList.add("isle-edit"); drawer.hidden = false;
+    list(); if (id) choose(catalog.get(id));
+  }
+  function close() {
+    list(); drawer.hidden = true;
+    el.classList.remove("isle-edit"); furniture.editing(false); resume();
+  }
+  function commit(store) {
+    if ((store && !original) || (!store && !valid)) return;
+    const placed = eco.placed ||= [];
+    if (store) placed.splice(placed.indexOf(original.item), 1);
+    else {
+      const { x, z } = ghost.position, rot = ghost.rotation.y;
+      if (original) Object.assign(original.item, { x, z, rot });
+      else placed.push({ id: selected.id, uid: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), x, z, rot });
+    }
+    original = null; furniture.rebuild(true); list(); api.save();
+  }
+  bar.addEventListener("click", async e => {
+    const b = e.target.closest("button");
+    if (!b || b.disabled) return;
+    switch (b.dataset.eco) {
+      case "shop": api.shop(); break;
+      case "friends": api.friends(); break;
+      case "decorate": open(); break;
+      case "heart":
+        b.disabled = true;
+        try {
+          const result = visit.heart();
+          if (result?.then && !await result) { b.disabled = false; break; }
+          b.querySelector("span").textContent = "Heart left · Corazón enviado";
+        } catch {
+          b.disabled = false;
+          api.toast("Try again · Inténtalo de nuevo");
+        }
+        break;
+    }
+  });
+  drawer.addEventListener("click", e => {
+    const action = e.target.closest("button")?.dataset.eco;
+    switch (action) {
+      case "done": close(); break;
+      case "cancel": list(); break;
+      case "rotate": ghost.rotation.y = (ghost.rotation.y + Math.PI / 2) % (Math.PI * 2); break;
+      case "place": commit(false); break;
+      case "store": commit(true); break;
+      default: if (!selected) choose(catalog.get(action));
+    }
+  });
+  function pick(ray) {
+    if (!ray.ray.intersectPlane(plane, point)) return;
+    if (selected) return move(point.x, point.z);
+    const entries = furniture.entries;
+    const hit = ray.intersectObjects(entries.map(e => e.root), true)[0];
+    const entry = entries.find(e => hit && e.root.getObjectById(hit.object.id)) ||
+      entries.find(e => point.distanceTo(e.root.position) < Math.max(0.6, e.def.r));
+    if (entry) choose(entry.def, entry);
+  }
+  function pan(ray, begin) {
+    if (begin) {
+      drag = !!ray.ray.intersectPlane(plane, start);
+      start.sub(ray.ray.origin); return;
+    }
+    if (!drag || !ray.ray.intersectPlane(plane, point)) return;
+    point.sub(ray.ray.origin);
+    const east = map.islet ? map.islet.x + map.islet.r : 12;
+    focus.x = Math.max(-12, Math.min(east, focus.x + start.x - point.x));
+    focus.z = Math.max(-12, Math.min(12, focus.z + start.z - point.z));
+    start.copy(point);
+  }
+  return { open, pick, pan, focus, get editing() { return !drawer.hidden; } };
+}
