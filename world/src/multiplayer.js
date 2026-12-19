@@ -5,6 +5,7 @@
 import { Vector3 } from "three";
 import { readLook, avatar } from "./look.js";
 import { islandChat } from "./chat.js";
+import { publicFields } from "./fields.js";
 
 const svg = (body, size = 24) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true">${body}</svg>`;
 const face = (eyes, mouth) => `<circle cx="12" cy="12" r="9.5" fill="#ffd65e" stroke="#c98a12" stroke-width="1.4"/>${eyes}${mouth}`;
@@ -28,6 +29,7 @@ function decorFrom(d) {
     .map((p) => ({ id: p.id, uid: String(p.uid || "").slice(0, 24), x: p.x, z: p.z, rot: num(p.rot, -10, 10) || 0 })) : null;
   const flock = (list) => Array.isArray(list) ? list.slice(0, 12).map((x) => ({ color: ["white", "brown", "gold"].includes(x?.color) ? x.color : "white" })) : [];
   const out = {}, placed = items(d.placed), indoor = items(d.indoor);
+  if (d.fields || d.land?.crops) out.fields = publicFields(d.fields || d.land.crops);
   if (placed) out.placed = placed;
   if (indoor) out.indoor = indoor;
   for (const k of ["wall", "floor"]) if (d[k] === null || (typeof d[k] === "string" && ID.test(d[k]))) out[k] = d[k];
@@ -204,7 +206,8 @@ export function multiplayer(ctx) {
   let seen = new Set(), sentAt = -1e9, sentPos = new Vector3(1e9, 0, 0), sentRot = 0, wasMoving = false, decorJSON = "";
   function decor() {
     if (!home || visit || !own) return null;
-    return { placed: own.placed || [], indoor: own.indoor || [], wall: own.wall ?? null, floor: own.floor ?? null, coop: own.coop || { eggs: [], chickens: [] } };
+    const fields = window.POCO_CROPS?.publicView(own);
+    return { placed: own.placed || [], indoor: own.indoor || [], wall: own.wall ?? null, floor: own.floor ?? null, coop: own.coop || { eggs: [], chickens: [] }, fields };
   }
   function sendDecor(force) {
     const d = decor();

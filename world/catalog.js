@@ -21,6 +21,51 @@ globalThis.ISLAND_CATALOG = {
     { id: "pet", en: "For your companion", es: "Para tu compañero" },
     { id: "land", en: "Bigger island", es: "Isla más grande" }
   ],
+  /* The ten farms (world/src/FARMS_SPEC.md), run by crops-state.js. Unlock price, starting plots, most plots, price of
+     one more plot, sprinklers (one watering covers 3 or 7 days). Crops: seed/sapling/fry price, days to grow, harvest.
+     kind: crop (dies on the 3rd dry day), tree (stops fruiting, fruits again `regrow` days after a harvest), fish (fed,
+     not watered, from the animal feed bag). Produce ids are inventory ids and kitchen.js ingredients; never sold. */
+  farms: [
+    { key: "garden", en: "Vegetable garden", es: "Huerto", price: 150, plots: 4, maxPlots: 9, plotPrice: 25, sprinklers: { 3: 25, 7: 60 }, kind: "crop", crops: [
+      { id: "tomato", en: "Tomato", es: "Jitomate", seed: 3, days: 2, yield: 3 },
+      { id: "lettuce", en: "Lettuce", es: "Lechuga", seed: 2, days: 1, yield: 1 },
+      { id: "pumpkin", en: "Pumpkin", es: "Calabaza", seed: 5, days: 3, yield: 2 }] },
+    { key: "orchard", en: "Orchard", es: "Huerta de frutales", price: 350, plots: 3, maxPlots: 6, plotPrice: 60, sprinklers: { 3: 35, 7: 80 }, kind: "tree", crops: [
+      { id: "apple", en: "Apple", es: "Manzana", seed: 20, days: 3, yield: 3, regrow: 2 },
+      { id: "orange", en: "Orange", es: "Naranja", seed: 25, days: 4, yield: 3, regrow: 3 },
+      { id: "mango", en: "Mango", es: "Mango", seed: 35, days: 5, yield: 3, regrow: 3 }] },
+    { key: "berries", en: "Berry patch", es: "Bayas", price: 120, plots: 4, maxPlots: 8, plotPrice: 25, sprinklers: { 3: 25, 7: 60 }, kind: "crop", crops: [
+      { id: "strawberry", en: "Strawberry", es: "Fresa", seed: 3, days: 2, yield: 4 },
+      { id: "blueberry", en: "Blueberry", es: "Arándano", seed: 4, days: 2, yield: 4 }] },
+    { key: "flowers", en: "Flower field", es: "Campo de flores", price: 100, plots: 4, maxPlots: 9, plotPrice: 20, sprinklers: { 3: 20, 7: 50 }, kind: "crop", crops: [
+      { id: "sunflower_cut", en: "Sunflower", es: "Girasol", seed: 2, days: 2, yield: 2 },
+      { id: "tulip", en: "Tulip", es: "Tulipán", seed: 3, days: 2, yield: 2 },
+      { id: "marigold", en: "Marigold", es: "Cempasúchil", seed: 2, days: 2, yield: 3 }] },
+    { key: "mushrooms", en: "Mushroom shed", es: "Cobertizo de hongos", price: 180, plots: 3, maxPlots: 6, plotPrice: 35, sprinklers: { 3: 30, 7: 70 }, kind: "crop", crops: [
+      { id: "mushroom_button", en: "Button mushroom", es: "Champiñón", seed: 3, days: 2, yield: 3 },
+      { id: "mushroom_oyster", en: "Oyster mushroom", es: "Seta", seed: 4, days: 2, yield: 3 },
+      { id: "mushroom_golden", en: "Golden mushroom", es: "Hongo dorado", seed: 8, days: 3, yield: 2 }] },
+    { key: "pond", en: "Fish pond", es: "Estanque de peces", price: 250, plots: 3, maxPlots: 6, plotPrice: 40, sprinklers: { 3: 30, 7: 70 }, kind: "fish", crops: [
+      { id: "tilapia", en: "Tilapia", es: "Tilapia", seed: 6, days: 3, yield: 2 },
+      { id: "koi", en: "Koi", es: "Koi", seed: 10, days: 4, yield: 1 },
+      { id: "golden_carp", en: "Golden carp", es: "Carpa dorada", seed: 12, days: 4, yield: 1 }] },
+    { key: "agave", en: "Desert garden", es: "Jardín del desierto", price: 200, plots: 3, maxPlots: 6, plotPrice: 35, sprinklers: { 3: 25, 7: 60 }, kind: "crop", crops: [
+      { id: "nopal", en: "Nopal", es: "Nopal", seed: 3, days: 2, yield: 3 },
+      { id: "prickly_pear", en: "Prickly pear", es: "Tuna", seed: 5, days: 3, yield: 3 },
+      { id: "agave_heart", en: "Agave heart", es: "Piña de agave", seed: 12, days: 6, yield: 2 }] },
+    { key: "milpa", en: "Milpa", es: "Milpa", price: 220, plots: 3, maxPlots: 9, plotPrice: 30, sprinklers: { 3: 25, 7: 60 }, kind: "crop", crops: [
+      { id: "corn", en: "Corn", es: "Maíz", seed: 3, days: 3, yield: 3 },
+      { id: "beans", en: "Beans", es: "Frijoles", seed: 3, days: 3, yield: 3 },
+      { id: "squash", en: "Squash", es: "Calabacita", seed: 3, days: 3, yield: 2 }] },
+    { key: "greenhouse", en: "Greenhouse", es: "Invernadero", price: 300, plots: 4, maxPlots: 8, plotPrice: 45, sprinklers: { 3: 30, 7: 70 }, kind: "crop", crops: [
+      { id: "chile", en: "Chile", es: "Chile", seed: 3, days: 2, yield: 4 },
+      { id: "tomatillo", en: "Tomatillo", es: "Tomate verde", seed: 3, days: 2, yield: 3 },
+      { id: "cilantro", en: "Cilantro", es: "Cilantro", seed: 2, days: 2, yield: 2 }] },
+    { key: "cacao", en: "Cacao grove", es: "Cacaotal", price: 400, plots: 3, maxPlots: 6, plotPrice: 60, sprinklers: { 3: 40, 7: 90 }, kind: "tree", crops: [
+      { id: "cacao_pod", en: "Cacao pod", es: "Mazorca de cacao", seed: 30, days: 5, yield: 2, regrow: 3 },
+      { id: "coffee_cherry", en: "Coffee cherries", es: "Cerezas de café", seed: 25, days: 4, yield: 3, regrow: 3 },
+      { id: "vanilla", en: "Vanilla", es: "Vainilla", seed: 35, days: 6, yield: 2, regrow: 4 }] }
+  ],
   items: [
     // A bowl upgrade applies to every companion. Meals are stocked individually.
     { id: "bowl", en: "3-day food bowl", es: "Tazón de 3 días", cat: "companions", price: 30, capacity: 3, noPlace: true },
@@ -146,6 +191,46 @@ globalThis.ISLAND_CATALOG = {
     // bigger island
     { id: "land2", en: "Bigger island 2", es: "Isla más grande 2", cat: "land", size: 2, price: 250, max: 1, noPlace: true },
     { id: "land3", en: "Bigger island 3", es: "Isla más grande 3", cat: "land", size: 3, price: 600, max: 1, noPlace: true },
-    { id: "land4", en: "Bigger island 4", es: "Isla más grande 4", cat: "land", size: 4, price: 1200, max: 1, noPlace: true }
+    { id: "land4", en: "Bigger island 4", es: "Isla más grande 4", cat: "land", size: 4, price: 1200, max: 1, noPlace: true },
+    // the ten farms: ownership marks (bought through POCO_CROPS.unlock) and produce (from the fields, never sold)
+    { id: "farm_garden", en: "Vegetable garden", es: "Huerto", cat: "fields", farm: "garden", max: 1, noPlace: true },
+    { id: "farm_orchard", en: "Orchard", es: "Huerta de frutales", cat: "fields", farm: "orchard", max: 1, noPlace: true },
+    { id: "farm_berries", en: "Berry patch", es: "Bayas", cat: "fields", farm: "berries", max: 1, noPlace: true },
+    { id: "farm_flowers", en: "Flower field", es: "Campo de flores", cat: "fields", farm: "flowers", max: 1, noPlace: true },
+    { id: "farm_mushrooms", en: "Mushroom shed", es: "Cobertizo de hongos", cat: "fields", farm: "mushrooms", max: 1, noPlace: true },
+    { id: "farm_pond", en: "Fish pond", es: "Estanque de peces", cat: "fields", farm: "pond", max: 1, noPlace: true },
+    { id: "farm_agave", en: "Desert garden", es: "Jardín del desierto", cat: "fields", farm: "agave", max: 1, noPlace: true },
+    { id: "farm_milpa", en: "Milpa", es: "Milpa", cat: "fields", farm: "milpa", max: 1, noPlace: true },
+    { id: "farm_greenhouse", en: "Greenhouse", es: "Invernadero", cat: "fields", farm: "greenhouse", max: 1, noPlace: true },
+    { id: "farm_cacao", en: "Cacao grove", es: "Cacaotal", cat: "fields", farm: "cacao", max: 1, noPlace: true },
+    { id: "tomato", en: "Tomato", es: "Jitomate", cat: "produce", farm: "garden", noPlace: true },
+    { id: "lettuce", en: "Lettuce", es: "Lechuga", cat: "produce", farm: "garden", noPlace: true },
+    { id: "pumpkin", en: "Pumpkin", es: "Calabaza", cat: "produce", farm: "garden", noPlace: true },
+    { id: "apple", en: "Apple", es: "Manzana", cat: "produce", farm: "orchard", noPlace: true },
+    { id: "orange", en: "Orange", es: "Naranja", cat: "produce", farm: "orchard", noPlace: true },
+    { id: "mango", en: "Mango", es: "Mango", cat: "produce", farm: "orchard", noPlace: true },
+    { id: "strawberry", en: "Strawberry", es: "Fresa", cat: "produce", farm: "berries", noPlace: true },
+    { id: "blueberry", en: "Blueberry", es: "Arándano", cat: "produce", farm: "berries", noPlace: true },
+    { id: "sunflower_cut", en: "Sunflower", es: "Girasol", cat: "produce", farm: "flowers", noPlace: true },
+    { id: "tulip", en: "Tulip", es: "Tulipán", cat: "produce", farm: "flowers", noPlace: true },
+    { id: "marigold", en: "Marigold", es: "Cempasúchil", cat: "produce", farm: "flowers", noPlace: true },
+    { id: "mushroom_button", en: "Button mushroom", es: "Champiñón", cat: "produce", farm: "mushrooms", noPlace: true },
+    { id: "mushroom_oyster", en: "Oyster mushroom", es: "Seta", cat: "produce", farm: "mushrooms", noPlace: true },
+    { id: "mushroom_golden", en: "Golden mushroom", es: "Hongo dorado", cat: "produce", farm: "mushrooms", noPlace: true },
+    { id: "tilapia", en: "Tilapia", es: "Tilapia", cat: "produce", farm: "pond", noPlace: true },
+    { id: "koi", en: "Koi", es: "Koi", cat: "produce", farm: "pond", noPlace: true },
+    { id: "golden_carp", en: "Golden carp", es: "Carpa dorada", cat: "produce", farm: "pond", noPlace: true },
+    { id: "nopal", en: "Nopal", es: "Nopal", cat: "produce", farm: "agave", noPlace: true },
+    { id: "prickly_pear", en: "Prickly pear", es: "Tuna", cat: "produce", farm: "agave", noPlace: true },
+    { id: "agave_heart", en: "Agave heart", es: "Piña de agave", cat: "produce", farm: "agave", noPlace: true },
+    { id: "corn", en: "Corn", es: "Maíz", cat: "produce", farm: "milpa", noPlace: true },
+    { id: "beans", en: "Beans", es: "Frijoles", cat: "produce", farm: "milpa", noPlace: true },
+    { id: "squash", en: "Squash", es: "Calabacita", cat: "produce", farm: "milpa", noPlace: true },
+    { id: "chile", en: "Chile", es: "Chile", cat: "produce", farm: "greenhouse", noPlace: true },
+    { id: "tomatillo", en: "Tomatillo", es: "Tomate verde", cat: "produce", farm: "greenhouse", noPlace: true },
+    { id: "cilantro", en: "Cilantro", es: "Cilantro", cat: "produce", farm: "greenhouse", noPlace: true },
+    { id: "cacao_pod", en: "Cacao pod", es: "Mazorca de cacao", cat: "produce", farm: "cacao", noPlace: true },
+    { id: "coffee_cherry", en: "Coffee cherries", es: "Cerezas de café", cat: "produce", farm: "cacao", noPlace: true },
+    { id: "vanilla", en: "Vanilla", es: "Vainilla", cat: "produce", farm: "cacao", noPlace: true }
   ]
 };

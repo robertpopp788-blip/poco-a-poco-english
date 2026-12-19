@@ -38,6 +38,10 @@
     friends: '<circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c.800-3.500 3.400-5 6.500-5s5.700 1.500 6.500 5M16 4.500a3.500 3.500 0 0 1 0 7M18.500 15c1.800.700 2.700 2.300 3 5"/>',
     bell: '<path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21h4"/>',
     cloud: '<path d="M7 18a5 5 0 0 1-.500-9.980A6 6 0 0 1 18 9a4.500 4.500 0 0 1-.500 9z"/>',
+    sprout: '<path d="M12 21v-9M12 12c0-4-3-6-7-6 0 4 3 6 7 6zM12 10c0-3.500 2.500-5.500 7-5.500 0 3.500-2.500 5.500-7 5.500z"/>',
+    barn: '<path d="M3 21V10l9-6 9 6v11z"/><path d="M9 21v-6h6v6M9 15l6 6M15 15l-6 6"/>',
+    paw: '<circle cx="6" cy="11" r="2"/><circle cx="10" cy="6.500" r="2"/><circle cx="14" cy="6.500" r="2"/><circle cx="18" cy="11" r="2"/><path d="M8 18c0-3 2-5 4-5s4 2 4 5c0 2-2 2.500-4 2.500S8 20 8 18z"/>',
+    bag: '<path d="M5 8h14l-1 13H6z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>',
     sliders: '<path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>'
   };
   const icon = (k, size) => `<svg class="ic" width="${size || "1.15em"}" height="${size || "1.15em"}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.300" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[k]}</svg>`;
@@ -836,15 +840,26 @@
       : islandText("Your animals are hungry!", "¡Tus animales tienen hambre!");
   }
   BASE.farm = () => window.POCO_SHOP.farm();
+  // crops-state.js (the ten farms) may be absent too: same no-op fallback.
+  const CROPS = () => window.POCO_CROPS || { status: () => ({}), sync: () => false };
+  function cropsWarning() {
+    const c = CROPS().status();
+    if (c.wilting) return islandText("Your plants are wilting! Water them today.", "¡Tus plantas se marchitan! Riégalas hoy.");
+    if (c.thirsty) return islandText("Water my fields", "Regar mis campos");
+    if (c.ready) return islandText("My harvest is ready", "Mi cosecha está lista");
+    return "";
+  }
+  BASE.fields = (b) => window.POCO_SHOP.fields(b?.dataset?.farm);
   // PETS: settle local calendar days before drawing either home screen.
   let petSavePending = false, cloudChecked = false;
   const petWarning = () => window.POCO_PETS?.warning(ECO(), today(), islandText) || "";
   function wallet() {
-    const grabs = upForGrabs(), warning = petWarning(), farmAlert = farmWarning(); // grabs: first finishes still open on this side, plus today's practice carrots
+    const grabs = upForGrabs(), warning = petWarning(), farmAlert = farmWarning(), cropAlert = cropsWarning(); // grabs: first finishes still open on this side, plus today's practice carrots
     return `<div class="eco-wallet">${carrot}<b>${ECO().carrots} ${islandText("carrots", "zanahorias")}<small class="eco-grabs" title="${islandText("New boards and games pay the most. Anything you finished before pays 1 a day.", "Lo nuevo paga más. Lo que ya terminaste paga 1 al día.")}">${islandText(`${grabs} more up for grabs`, `${grabs} más por ganar`)}</small></b>
       ${W3FAIL ? "" : `<button data-act="myIsland">${islandText("My island", "Mi isla")}</button>`}
       <button data-act="shop">${islandText("Shop", "Tienda")}</button></div>
       ${farmAlert ? `<button class="farm-alert" data-act="farm">${farmAlert}</button>` : ""}
+      ${cropAlert ? `<button class="farm-alert" data-act="fields">${cropAlert}</button>` : ""}
       ${warning ? `<button class="pet-warning" data-act="pets">${esc(warning)}</button>` :
         window.POCO_PETS && ECO().pets.owned.some(p => window.POCO_PETS.mood(p, today()).missed)
           ? `<button class="pet-warning" data-act="pets">${islandText("Feed my companions", "Alimentar a mis compañeros")}</button>` : ""}`;
@@ -952,6 +967,7 @@
     if (!e.day || e.day.date !== today()) e.day = { date: today(), earned: 0, runs: {}, paid: {} };
     e.day.paid = e.day.paid || {}; e.day.runs = e.day.runs || {};
     if (FARM().sync(e, today())) farmChanged = true;
+    if (CROPS().sync(e, today())) farmChanged = true;
     if (window.POCO_PETS?.sync(e, today(), SIDE)) { // PETS: don't advance savedAt before cloud comparison.
       if (cloudChecked) save(); else petSavePending = true;
     }
@@ -3089,13 +3105,14 @@
         } catch (e) { toast("That doesn't look like a backup."); }
       },
       friends: () => window.POCO_FRIENDS.page(),
+      shopgo: (b) => window.POCO_SHOP[b.dataset.p](),
       reset: () => { if (confirm(`Erase ALL progress, ${Object.values(SIDES).join(", ")}, and start over?`)) { try { localStorage.removeItem(KEY); } catch (e) { /* ignore */ } S = null; setSide(null); onboarding(); } }
     });
     const times = `<label class="f" for="severy" style="margin-top:4px">${bi("Remind me", "Recordarme")}</label><select id="severy">${[2, 3, 4].map((n) => `<option value="${n}" ${st.every === n ? "selected" : ""}>${bi(`Every ${n} hours`, `Cada ${n} horas`)}</option>`).join("")}</select>
       <div class="row">${[["from", bi("Awake from", "Desde"), [5, 6, 7, 8, 9, 10, 11, 12], 9], ["to", bi("Until", "Hasta"), [18, 19, 20, 21, 22, 23], 21]].map(([k, label, hs, d]) => `<div class="grow"><label class="f" for="s${k}">${label}</label><select id="s${k}" data-k="${k}">${hs.map((h) => `<option value="${h}" ${(st[k] || d) === h ? "selected" : ""}>${pad(h)}:00</option>`).join("")}</select></div>`).join("")}</div>
       <p class="small muted">Reminders at ${st.times.join(", ")}. Nothing while you sleep.</p>`;
     show(`${band("Me", bi("Settings, account and friends", "Ajustes, cuenta y amistades"))}
-      <nav class="set-jump" aria-label="Sections">${[["you", "You"], ["learning", "Learning"], ["voice", "Sound and voice"], ["reminders", "Reminders"], ["account", "Account and friends"], ["sides", "Other sides"]].map(([k, t]) => `<button class="chip" data-ui="jump" data-to="set-${k}">${t}</button>`).join("")}</nav>
+      <nav class="set-jump" aria-label="Sections">${[["you", "You"], ["learning", "Learning"], ["voice", "Sound and voice"], ["reminders", "Reminders"], ["island", "My island"], ["account", "Account"], ["sides", "Other sides"]].map(([k, t]) => `<button class="chip" data-ui="jump" data-to="set-${k}">${t}</button>`).join("")}</nav>
       <section class="set-sec" id="set-you" data-sec="you"><h2 class="set-h">${icon("me")}You${isGeo() ? "" : ` <small class="es">· Tú</small>`}</h2>
       <div class="card"><label class="f" for="sname" style="margin-top:0">Name</label><input id="sname" type="text" value="${esc(st.name)}" placeholder="Your name"></div>
       <div class="card"><h3>${bi("Your character", "Tu personaje")}</h3><p class="small muted" style="margin:0 0 8px">${bi("Who walks around the islands.", "Quién pasea por las islas.")}</p>
@@ -3136,9 +3153,13 @@
       <div class="card"><h3 class="hart">${art("phone")}Put it on your home screen</h3>
         <p class="small"><b>iPhone:</b> open in Safari → Share → <i>Add to Home Screen</i>.<br><b>Android:</b> Chrome menu ⋮ → <i>Install app</i>.</p></div>
       </section>
-      <section class="set-sec" id="set-account" data-sec="account"><h2 class="set-h">${icon("cloud")}Account and friends${isGeo() ? "" : ` <small class="es">· Cuenta y amistades</small>`}</h2>
+      <section class="set-sec" id="set-island" data-sec="island"><h2 class="set-h">${icon("island")}My island${isGeo() ? "" : ` <small class="es">· Mi isla</small>`}</h2>
+        <div class="set-grid">${[["myIsland", "island", "My island", "Mi isla", ""], ["shopgo", "sprout", "Fields", "Campos", "fields"], ["shopgo", "barn", "Farm", "Granja", "farm"], ["pets", "paw", "Companions", "Compañeros", "pets"], ["shopgo", "bag", "Shop", "Tienda", "page"], ["friends", "friends", "Friends and chat", "Amistades y chat", ""]]
+          .filter(([a, , , , p]) => (a === "friends" ? window.POCO_FRIENDS : a === "myIsland" ? !W3FAIL : window.POCO_SHOP && (!p || window.POCO_SHOP[p])))
+          .map(([a, ic, en, es, p]) => `<button class="btn alt set-row" data-act="${a}"${p ? ` data-p="${p}"` : ""}>${icon(ic)}<span>${bi(en, es)}</span></button>`).join("")}</div>
+      </section>
+      <section class="set-sec" id="set-account" data-sec="account"><h2 class="set-h">${icon("cloud")}Account${isGeo() ? "" : ` <small class="es">· Cuenta</small>`}</h2>
       ${window.POCO_CLOUD && window.POCO_CLOUD.on ? `<div class="card"><h3 class="hart">${art("cloud")}${bi("Account", "Cuenta")}</h3>${window.POCO_CLOUD.user() ? `<p class="small">Signed in as <b>${esc(window.POCO_CLOUD.user().email || "")}</b></p>` : `<p class="small muted">Sign in to keep your progress on every phone.</p>`}<button class="btn alt small" data-act="acct">${window.POCO_CLOUD.user() ? "Manage account" : "Sign in / Create account"}</button>${window.__admin ? `<button class="btn small" style="margin-top:8px" data-act="overseer">Overseer: see every account</button>` : ""}</div>` : ""}
-      ${window.POCO_FRIENDS ? `<button class="btn alt set-row" data-act="friends">${icon("friends")}<span>${bi("Friends", "Amistades")}</span></button>` : ""}
       <div class="card"><h3>Backup</h3><p class="small muted">Progress lives on this device. Copy a backup if you change phones.</p>
         <textarea id="bk" placeholder="Paste a backup here to restore"></textarea>
         <div class="row" style="margin-top:8px"><button class="btn alt small" data-act="copy">Copy backup</button><button class="btn alt small" data-act="load">Load</button></div></div>
@@ -3285,7 +3306,7 @@
     });
   }
   // The island pages use bilingual labels on the English side.
-  window.POCO_APP = { get S() { return S; }, save, show, setAct, toast, home, island, sail: sailTo, esc, bi: islandText, carrot, ECO, today, farmWarning, farmStatus: () => FARM().status(ECO().farm), isGeo: () => isGeo() || isEs(), side: () => SIDE, me, look, onSave: window.POCO_APP ? window.POCO_APP.onSave : [] };
+  window.POCO_APP = { get S() { return S; }, save, show, setAct, toast, home, island, sail: sailTo, esc, bi: islandText, carrot, ECO, today, farmWarning, cropsWarning, farmStatus: () => FARM().status(ECO().farm), isGeo: () => isGeo() || isEs(), side: () => SIDE, me, look, onSave: window.POCO_APP ? window.POCO_APP.onSave : [] };
   // MEMORY HOOK: what memory.js (review checks, medals, achievements) reads and opens
   Object.assign(window.POCO_APP, {
     get view() { return view; }, act: (k, f) => { BASE[k] = f; ACT[k] = f; },

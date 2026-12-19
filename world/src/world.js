@@ -363,6 +363,7 @@ export async function start(el, api) {
       return greet(false);
     }
     if (!room && furniture?.pickPen(ray)) return; // Farm care
+    if (furniture?.plots.pick(ray)) return;
     if (mp?.pick(ray)) return;
     mp?.unfollow();
     if (room) {
@@ -479,11 +480,13 @@ export async function start(el, api) {
 
   let map = terrain(LAYOUT, obst, tier);
   let ui, furniture, companion, fish, changeRoom, dressUp, redecorate, mp;
+  const gardens = [];
   let doorHold = false;
   const catalog = new Map((window.ISLAND_CATALOG?.items || []).map(d => [d.id, d]));
   if (eco) {
     function space(root, map, obst, room = null) {
-      const furniture = furnish({ scene: root, models: items?.scene, extras: extras?.scene, player, pet, petKind, visit, own: { wear: mine.wear }, eco, map, obstacles: obst, catalog, reduce });
+      const furniture = furnish({ scene: root, models: items?.scene, extras: extras?.scene, player, pet, petKind, visit, own: { wear: mine.wear }, eco, map, obstacles: obst, catalog, reduce, load, api });
+      gardens.push(furniture.plots);
       const companion = bunny({ player, pet, book: room?.book, arm, earL, earR, bBody, api, visit, eco, furniture, map, reduce, turn });
       return { room, map, obst, furniture, companion };
     }
@@ -892,6 +895,7 @@ export async function start(el, api) {
     if (fish?.active) fish.stop();
     mp?.stop();
     tools.stop();
+    for (const garden of gardens) garden.dispose();
     scene.remove(world); // keep the loaded model for next time
     renderer.dispose(); renderer.forceContextLoss();
   }
