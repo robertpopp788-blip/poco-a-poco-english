@@ -142,7 +142,7 @@ const state = (page) => page.evaluate(() => JSON.parse(JSON.stringify(window.__p
   await page.evaluate(() => document.querySelector('[data-act="start"][data-l="1"]').click());
   await page.waitForSelector(".tiles");
   ok(await page.evaluate(() => localStorage.getItem("pocoapoco.me")) === "boy", "the first side (es) makes the character a boy");
-  ok(!(await page.$(".eco-wallet")), "no carrot wallet on the Spanish home");
+  ok(await page.$(".eco-wallet [data-act=myIsland]"), "the Spanish home shows the wallet and My island");
   ok(await page.evaluate(() => !document.querySelector('#app img[src*="bunny"]')), "no bunny on the Spanish home");
   await shot(page, "02-es-home");
 
@@ -168,7 +168,7 @@ const state = (page) => page.evaluate(() => JSON.parse(JSON.stringify(window.__p
   ok(S.es && Object.keys(S.es.days[Object.keys(S.es.days)[0]] || {}).length === 4, "all 4 es lessons are recorded in S.es.days");
   ok(!S.days || !Object.keys(S.days).length, "the English side's days are untouched");
   ok(Object.keys(S.items).every((id) => id[0] === "e"), "every practiced item id starts with e");
-  ok(!S.eco || !S.eco.carrots, "the Spanish side earns no carrots");
+  ok(S.eco?.carrots > 0 && await page.$eval(".eco-wallet b", b => parseInt(b.textContent)) === S.eco.carrots, "Spanish lessons pay carrots and the wallet shows the balance");
   const spoken = await page.evaluate(() => window.__spoken);
   ok(spoken.length && spoken.every((u) => /^es/.test(u.lang)), `everything said aloud is Spanish (${spoken.length} utterances, e.g. "${(spoken[0] || {}).text}" ${(spoken[0] || {}).lang})`);
   const recs = await page.evaluate(() => window.__recLangs);
@@ -271,7 +271,7 @@ const state = (page) => page.evaluate(() => JSON.parse(JSON.stringify(window.__p
   await page.evaluate(() => document.querySelector('[data-act="island"]').click());
   await page.waitForSelector("#fakeIsland", { timeout: 8000 }).catch(async () => console.log("    island did not open:", await page.evaluate(() => document.querySelector("#app").innerText.slice(0, 200) + " | toast: " + document.querySelector("#toast").innerText), errors));
   const io = await page.evaluate(() => ({ world: window.__islandOpts.world, player: window.__islandOpts.player, eco: window.__islandOpts.eco }));
-  ok(io.world === "es" && io.player === "girl" && io.eco === null, `island() gets world "es", player "girl", no carrots (${JSON.stringify(io)})`);
+  ok(io.world === "es" && io.player === "girl" && io.eco === null, `island() gets world "es", player "girl", no economy UI (${JSON.stringify(io)})`);
   await page.evaluate(() => window.__islandOpts.sail("geo"));
   await sleep(200);
   ok(await page.evaluate(() => localStorage.getItem("pocoapoco.side")) === "geo" && (await page.evaluate(() => window.__islandOpts.world)) === "geo", "sail(\"geo\") goes to Geography Island");
@@ -294,6 +294,8 @@ const state = (page) => page.evaluate(() => JSON.parse(JSON.stringify(window.__p
   ok(await page.$(".eco-wallet"), "the carrot wallet is on the English home");
   await shot(page, "12-en-home");
   voiceReqs.length = 0;
+  // Spanish practice can exhaust the shared cap. Test English payouts on a fresh day.
+  await page.evaluate(() => { window.POCO_APP.ECO().day.date = "2000-01-01"; });
   const before = (await state(page)).eco ? (await state(page)).eco.carrots : 0;
   await page.evaluate(() => { window.__spoken.length = 0; window.__recLangs.length = 0; });
   for (const k of ["vocab", "grammar"]) {

@@ -1,4 +1,4 @@
-/* English island pages. The app owns navigation, state and persistence. */
+/* Personal island pages. The app owns navigation, state and persistence. */
 (function () {
   "use strict";
   const app = window.POCO_APP, { bi, esc, carrot, ECO } = app;
@@ -16,12 +16,12 @@
     const nav = Object.keys(pages).filter((k) => k !== view).map((k) =>
       `<button data-act="section" data-page="${k}">${bi(...pages[k])}</button>`).join("");
     app.setAct({
-      island: () => app.island(),
+      island: () => app.island({ home: true }),
       section: (b) => window.POCO_SHOP[b.dataset.page](),
       ...actions
     });
     app.show(`<main class="shop">
-      <button class="shop-back" data-act="island">‹ ${bi("Back to the island", "Volver a la isla")}</button>
+      <button class="shop-back" data-act="island">‹ ${bi("Back to my island", "Volver a mi isla")}</button>
       <header class="shop-sign">
         <img src="art/cozy/bunny-happy.png" alt="">
         <h1>${bi(...pages[view])}</h1>
@@ -33,9 +33,13 @@
   }
 
   function unavailable(it, e) {
+    if (it.cat === "land") {
+      if (e.land.size >= it.size) return bi("Owned", "Ya lo tienes");
+      if (e.land.size < it.size - 1) return bi(`Get size ${it.size - 1} first`, `Compra el tamaño ${it.size - 1} primero`);
+    }
     if (it.needs && !e.inv[it.needs]) return bi("Get a coop first", "Compra el gallinero primero");
     if (it.id === "egg" && e.coop.chickens.length + e.coop.eggs.length >= it.max) return bi("Coop full", "Gallinero lleno");
-    if ((e.inv[it.id] || 0) >= (it.max || 1) || (it.id === "islet" && e.land.islet)) {
+    if ((e.inv[it.id] || 0) >= (it.max || 1)) {
       return it.max > 1 ? bi("Limit reached", "Límite alcanzado") : bi("Owned", "Ya lo tienes");
     }
     const n = it.price - e.carrots;
@@ -69,7 +73,7 @@
         e.carrots -= it.price;
         e.inv[it.id] = (e.inv[it.id] || 0) + 1;
         if (it.id === "egg") e.coop.eggs.push({ laid: app.today(), color: "white" });
-        if (it.id === "islet") e.land.islet = true;
+        if (it.cat === "land") e.land.size = it.size;
         app.save();
         document.querySelector(".shop-balance b").textContent = e.carrots;
         document.querySelector(".shop-grid").innerHTML = cards(it.id);
@@ -127,7 +131,7 @@
       </article>`;
     }).join("");
     open("bag", cards ? `<div class="shop-grid">${cards}</div>` : empty("Your bag is empty", "Tu bolsa está vacía"), {
-      place: (b) => app.island({ place: b.dataset.id })
+      place: (b) => app.island({ home: true, place: b.dataset.id })
     });
   }
 

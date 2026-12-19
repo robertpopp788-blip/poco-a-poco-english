@@ -1,15 +1,22 @@
-/* English island rewards and shop */
+/* Personal island rewards and shop */
 .eco-carrot { flex: none; width: 28px; height: 28px; vertical-align: middle; }
 .eco-wallet, .eco-reward, .eco-hatch {
   display: flex; align-items: center; gap: 8px; margin: 0 0 16px; padding: 7px 9px 7px 14px;
   background: var(--card); box-shadow: var(--puff); border-radius: 24px; line-height: 1.2;
 }
-.eco-wallet b { font-size: .96rem; }
+.eco-wallet b { font-size: .96rem; flex: 1; }
 .eco-wallet button, .shop-action {
   background: #e4007c; color: white; border: 0; border-radius: 22px; padding: 10px 12px;
   box-shadow: 0 3px 0 #a72961; line-height: 1.2; font-size: .94rem; font-weight: 600;
 }
-.eco-wallet button { margin: 0 0 3px auto; flex: none; }
+.eco-wallet button { margin-bottom: 3px; flex: none; max-width: 32%; }
+.eco-wallet [data-act="myIsland"] { background: #217769; box-shadow: 0 3px 0 #13544a; }
+@media (max-width: 440px) {
+  .eco-wallet { gap: 5px; padding-inline: 8px; }
+  .eco-wallet b, .eco-wallet button { font-size: .88rem; }
+  .eco-wallet button { padding-inline: 6px; }
+  .eco-wallet [data-act="shop"] { max-width: 25%; }
+}
 .eco-reward, .eco-hatch { justify-content: center; text-align: center; padding: 12px; }
 .eco-reward { background: #ffecad; color: var(--dark); }
 .eco-reward b { font-size: 1.14rem; }

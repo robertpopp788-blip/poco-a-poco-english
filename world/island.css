@@ -8,6 +8,10 @@
 .isl-sign[data-c="boat"] [data-to="geo"] { background: #5b21b6; }
 .isl-sign[data-c="boat"] [data-to="es"] { background: #1b4f9c; }
 
+.isl-sign[data-c="boat"] [data-to="home"] { background: #217769; }
+.isl-sign[data-c="boat"] { max-height: calc(100% - 84px); overflow-y: auto; }
+.isle .isl-sign[data-c="boat"] { max-height: calc(100% - 176px); }
+
 /* Spanish island */
 .isl-es .isl-load, .isl-es .isl-sign, .isl-es .isl-prog, .isl-es .isl-btn,
 .isl-es .isl-lab:not(.boat), .isl-es .isl-bubble, .isl-es .isl-help { color: #153968; }
@@ -36,7 +40,7 @@
   .isl-sign[data-c="boat"] [data-to] { margin-top: 5px; padding: 5px; }
 }
 
-/* English island controls */
+/* Personal island controls */
 .isle { --ink: #563846; --edge: #ecd9cb; --paper: #fffaf3; --lift: 0 5px 18px #39265735; }
 .isle [hidden] { display: none !important; }
 .isle .isl-help { bottom: calc(env(safe-area-inset-bottom) + 100px); }

@@ -84,6 +84,7 @@
   const isGeo = () => SIDE === "geo";
   const isEs = () => SIDE === "es";
   const bi = (en, es) => (isGeo() ? en : `${en} · ${es}`); // Spanish only on the language sides
+  const islandText = (en, es) => SIDE === "en" ? bi(en, es) : en;
   /* Progress of the open language side. The English side keeps it at the top of S (as it always has); the Spanish side under S.es.
      S.items is shared: Spanish ids start with "e". */
   const P = () => (isEs() ? S.es : S);
@@ -857,12 +858,17 @@
     if (!list.length) return "–";
     return C.levels[list[Math.min(sk.ptr, list.length - 1)].lvl].split(" · ")[0];
   }
+  function wallet() {
+    return `<div class="eco-wallet">${carrot}<b>${ECO().carrots} ${islandText("carrots", "zanahorias")}</b>
+      ${W3FAIL ? "" : `<button data-act="myIsland">${islandText("My island", "Mi isla")}</button>`}
+      <button data-act="shop">${islandText("Shop", "Tienda")}</button></div>`;
+  }
   function home(first) {
     stopRec();
     if (!SIDE) return pickSide();
     if (isGeo()) return S.settings.islandGeo && !W3FAIL ? island() : geoHome();
     if (isEs() ? !S || !S.es : S.noLevel) return onboarding();
-    if (S.settings[islandKey()] && !first && !W3FAIL) return island();
+    if (S.settings[islandKey()] && (!first || W3ARRIVE) && !W3FAIL) return island();
     const t = today(), done = P().days[t] || {}, E = isEs();
     const remaining = SKILLS.filter((k) => !done[k]);
     const nDone = SKILLS.length - remaining.length;
@@ -907,7 +913,7 @@
         <div class="streak" title="Days in a row">${icon("fire")} ${st}</div></div>${parrot(118, remaining.length ? "" : "happy")}</div>
       ${W3FAIL ? "" : E ? `<button class="isl-enter esn" data-act="island">${icon("island", 44)}<span><b>Walk the island</b><small>Explore with Ajo, your axolotl · Pasea por la isla</small></span><i>3D</i></button>`
         : `<button class="isl-enter" data-act="island"><img src="art/cozy/bunny.png" alt=""><span><b>Walk the island</b><small>Pasea por la isla con tu conejita</small></span><i>3D</i></button>`}
-      ${`<div class="eco-wallet">${carrot}<b>${ECO().carrots} ${bi("carrots", "zanahorias")}</b><button data-act="shop">${bi("Shop", "Tienda")}</button></div>`}
+      ${wallet()}
       ${first ? `<div class="tipbox"><b>Welcome!</b>Each day: 4 mini-sessions of about 2 minutes. They get a little bigger when you do well, and old material keeps coming back so it sticks.<br><span class="es">Cada día: 4 mini-sesiones de unos 2 minutos. Crecen poco a poco cuando te va bien, y lo viejo regresa para que no se olvide.</span></div>` : ""}
       ${cta}
       <div class="tiles">${tiles}</div>
@@ -923,14 +929,20 @@
   let W3FAIL = false;
   function islandInfo() {
     const done = P().days[today()] || {};
-    return SKILLS.map((k) => { const nDue = dueItems(k).length; return { k, done: !!done[k], status: k === "reading" ? "One short story · Un cuento corto" : nDue ? `${nDue} to review · por repasar` : `${P().skills[k].load} new · nuevas` }; })
-      .concat([(() => { const B = wbNow(); return { k: "boards", done: false, title: B ? B.name : "", sub: B ? B.about : "", pics: B && B.fan ? B.fan.map((x) => `art/${B.key}/${x}.jpg`) : [], status: B ? `${B.list.length} words · palabras` : "" }; })()]);
+    return SKILLS.map((k) => { const nDue = dueItems(k).length; return { k, done: !!done[k], status: k === "reading" ? islandText("One short story", "Un cuento corto") : nDue ? islandText(`${nDue} to review`, "por repasar") : islandText(`${P().skills[k].load} new`, "nuevas") }; })
+      .concat([(() => { const B = wbNow(); return { k: "boards", done: false, title: B ? B.name : "", sub: B ? B.about : "", pics: B && B.fan ? B.fan.map((x) => `art/${B.key}/${x}.jpg`) : [], status: B ? islandText(`${B.list.length} words`, "palabras") : "" }; })()]);
   }
-  // The island economy (see world/src/ISLAND_SPEC.md): carrots from English lessons only
+  // One personal island per account, shared by all three sides.
   function ECO() {
     const e = S.eco = S.eco || {};
     e.carrots = e.carrots || 0; e.total = e.total || 0; e.inv = e.inv || {}; e.placed = e.placed || []; e.diary = e.diary || []; e.fish = e.fish || {};
     e.wear = e.wear || { player: {}, pet: {} }; e.coop = e.coop || { eggs: [], chickens: [] }; e.land = e.land || {};
+    if (!e.land.size) {
+      e.land.size = e.land.islet || e.inv.islet ? 4 : 1;
+      delete e.land.islet; delete e.inv.islet;
+      // Older placements share one lawn now. The world packs any that no longer fit.
+      for (const p of e.placed) delete p.w;
+    }
     if (!e.day || e.day.date !== today()) e.day = { date: today(), earned: 0, runs: { vocab: 0, grammar: 0, reading: 0, speaking: 0, boards: 0 } };
     return e;
   }
@@ -974,8 +986,6 @@
   }
   // Geography end screens: carrots only the first time a game/group/mode is ever finished.
   const geoReward = (prev, pct, only) => lessonReward("geo", pct / 100, "", !prev && !only);
-  // A friend's island = the island with most of their decorations (English Island when they have none).
-  const homeWorld = (eco) => { const n = {}; ((eco || {}).placed || []).forEach((p) => { const w = p.w || "en"; n[w] = (n[w] || 0) + 1; }); return Object.keys(n).sort((a, b) => n[b] - n[a])[0] || "en"; };
   const islandKey = () => (isGeo() ? "islandGeo" : isEs() ? "islandEs" : "island");
   function geoIslandInfo() {
     const fg = flagGroup(FS().group), lk = lookNow();
@@ -985,25 +995,30 @@
   let W3ARRIVE = false; // true right after sailing over on the Ecocat
   function island(opts) {
     opts = opts || {};
+    const personal = !!(opts.home || opts.visit || opts.place);
     stopRec();
-    if (!S.settings[islandKey()]) { S.settings[islandKey()] = true; save(); }
+    if (!personal && !S.settings[islandKey()]) { S.settings[islandKey()] = true; save(); }
     setAct({});
     show(`<div class="isl" id="isl"></div>`, "island");
     const arrive = W3ARRIVE; W3ARRIVE = false;
     const el = $("#isl"), fail = (e) => { console.error("island", e && (e.stack || e.message || e)); W3FAIL = true; S.settings[islandKey()] = false; save(); toast(bi("The 3D island didn't load here", "La isla 3D no cargó")); home(); };
     import("./world/world3d.js").then((m) => {
       if (!m.supported()) return fail();
-      m.start(el, {
-        world: opts.visit ? homeWorld(opts.visit.eco) : SIDE, player: me(), arrive, place: opts.place,
-        eco: opts.visit ? opts.visit.eco : ECO(), visit: opts.visit || null, // one wallet per person, every island can be decorated
+      return m.start(el, {
+        world: personal ? "home" : SIDE, player: me(), arrive, place: opts.place,
+        pet: isGeo() ? "parrot" : isEs() ? "ajo" : "bunny", lang: SIDE === "en" ? "bi" : "en",
+        eco: personal ? ECO() : null, visit: opts.visit || null,
         save, toast, shop: () => window.POCO_SHOP ? POCO_SHOP.page() : null, friends: () => window.POCO_FRIENDS ? POCO_FRIENDS.page() : null,
-        home: () => { W3ARRIVE = true; island(); },
         name: S.settings.name || "",
         info: isGeo() ? geoIslandInfo : islandInfo,
         open: (k) => isGeo() ? geoGame(k) : k === "boards" ? wbPlay(wbNow()) : startBlock(k, [], (P().days[today()] || {})[k] ? "extra" : "normal"),
         exit: () => { S.settings[islandKey()] = false; save(); home(); },
-        // The Ecocat sails to another island: sail("en" | "geo" | "es"). With no destination it goes between English and Geography.
-        sail: (to) => { setSide(SIDES[to] && to !== SIDE ? to : isGeo() ? "en" : "geo"); S.settings[islandKey()] = true; save(); W3ARRIVE = true; home(); },
+        sail: (to) => {
+          W3ARRIVE = true;
+          if (to === "home") return island({ home: true });
+          setSide(SIDES[to] ? to : isGeo() ? "en" : "geo");
+          S.settings[islandKey()] = true; save(); home();
+        },
         fail
       });
     }).catch(fail);
@@ -1016,6 +1031,7 @@
     show(`<div class="topbar"><button class="btn ghost small" data-act="isl">‹ Back to the island</button></div>${card ? card() : ""}`, "home");
   }
   const switchLine = () => Object.keys(SIDES).filter((k) => k !== SIDE).map((k) => `<button class="btn ghost small swap" data-act="swap" data-v="${k}">Switch to ${esc(SIDES[k])}</button>`).join("");
+  BASE.myIsland = () => island({ home: true });
   BASE.swap = (b) => { setSide(b.dataset.v); home(); };
   /* ---------- geography & history home: presidents and flags ---------- */
   function geoHome() {
@@ -1026,7 +1042,7 @@
         <p>${days[today()] ? "You've played today. Beat a best score?" : "Pick a board to play."}</p></div>
         <div class="streak" title="Days in a row">${icon("fire")} ${n}</div></div>${parrot(118, days[today()] ? "happy" : "")}</div>
       ${W3FAIL ? "" : `<button class="isl-enter geo" data-act="island"><img src="art/parrot.png" alt=""><span><b>Walk Geography Island</b><small>Every game has its own building</small></span><i>3D</i></button>`}
-      <div class="eco-wallet">${carrot}<b>${ECO().carrots} carrots</b><button data-act="shop">Shop</button></div>
+      ${wallet()}
       ${presCard()}${capCards()}${flagCard()}${lookCard()}
       ${!window.__cloudOn && window.POCO_CLOUD && window.POCO_CLOUD.on ? `<div class="card small center" style="margin-top:16px">${art("cloud", "mid")}<br>Save your progress so it follows you to any phone. <button class="link" data-act="acct">Sign in or create an account</button></div>` : ""}
       ${switchLine()}`, "home");
@@ -3216,7 +3232,7 @@
       reloaded = true; location.reload();
     });
   }
-  // isGeo here means "not the English side": the shop and friends (carrots, island visits) are English Island only.
-  window.POCO_APP = { get S() { return S; }, save, show, setAct, toast, home, island, esc, bi, carrot, ECO, today, isGeo: () => isGeo() || isEs(), side: () => SIDE, me, onSave: window.POCO_APP ? window.POCO_APP.onSave : [] };
+  // The island pages use bilingual labels on the English side.
+  window.POCO_APP = { get S() { return S; }, save, show, setAct, toast, home, island, esc, bi: islandText, carrot, ECO, today, isGeo: () => isGeo() || isEs(), side: () => SIDE, me, onSave: window.POCO_APP ? window.POCO_APP.onSave : [] };
   window.__poco = { side(v) { setSide(v); home(); }, get BOARDS() { return BOARDS; }, presHeard, presTyped, PRES, flagHeard, flagTyped, FLAGS, FLAG_SETS, CAPS, EUCAPS, get S() { return S; }, get R() { return R; }, get C() { return C; }, checkEs, esWordAnswers, enAnswers }; // handy for debugging
 })();

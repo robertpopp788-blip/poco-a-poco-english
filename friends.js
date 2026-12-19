@@ -1,4 +1,4 @@
-/* English island visits and gifts. The account and navigation belong to app.js. */
+/* Personal island visits and gifts. The account and navigation belong to app.js. */
 (function () {
   "use strict";
   const app = window.POCO_APP, cloud = window.POCO_CLOUD, api = cloud.isl;
@@ -78,7 +78,7 @@
   }
 
   function available(eco, item) {
-    if (item.id === "egg" || item.id === "islet") return false;
+    if (item.id === "egg" || item.cat === "land") return false;
     if (item.id === "coop" && (eco.coop.eggs.length || eco.coop.chickens.length)) return false;
     const used = eco.placed.filter((p) => p.id === item.id).length;
     const worn = item.who && eco.wear[item.who]?.[item.slot];
@@ -144,7 +144,7 @@
 
   async function page() {
     const id = account();
-    app.setAct({ back: () => app.home() }); // BASE.acct opens the existing sign-in page.
+    app.setAct({ back: () => app.island({ home: true }) }); // BASE.acct opens the existing sign-in page.
     app.show(`<div class="fr-page">
       <div class="topbar"><button data-act="back" aria-label="${bi("Back", "Volver")}">${icon("back")}</button>
         <h1>${bi("Friends", "Amistades")}</h1><img alt="" src="art/cozy/bunny-happy.png"></div>
@@ -163,7 +163,7 @@
     } catch (e) {
       if (!root.isConnected) return;
       if (!account()) return page();
-      app.setAct({ back: () => app.home(), again: page });
+      app.setAct({ back: () => app.island({ home: true }), again: page });
       root.innerHTML = `<div class="card center"><p>${bi("Couldn't load your friends.", "No se pudieron cargar tus amistades.")}</p>
         <button class="btn" data-act="again">${bi("Try again", "Intentar de nuevo")}</button></div>`;
       return;
@@ -204,7 +204,7 @@
       finally { busy = false; b.disabled = false; }
     };
     app.setAct({
-      back: () => { if (!busy) app.home(); },
+      back: () => { if (!busy) app.island({ home: true }); },
       copy: async () => {
         try {
           await navigator.clipboard.writeText(code);
@@ -223,7 +223,7 @@
         const userId = friendId(b), island = await api.visit(userId);
         if (!active()) return;
         if (!island) return app.toast(bi("Island not found", "No se encontró la isla"));
-        app.island({ visit: { name: island.name, eco: island.eco, heart: () => window.POCO_FRIENDS.heart(userId) } });
+        app.island({ home: true, visit: { name: island.name, eco: island.eco, heart: () => window.POCO_FRIENDS.heart(userId) } });
       }),
       heart: async (b) => {
         b.disabled = true;

@@ -713,22 +713,25 @@ def fishing_rod():
     torus((.555, 0, .184), .081, .016, INK, FACE)
 
 
-def islet():
-    cyl((0, 0, -.213), .606, .324, CLIFF, v=28, r2=.888, bevel=.045)
-    cyl((0, 0, -.042), .921, .155, GRASS, v=28, bevel=.045)
-    for x, y, s in [(-.354, .18, .867), (.326, .266, 1.1)]:
+def land(level):
+    radius = .51 + level*.21
+    cyl((0, 0, -.21), radius*.8, .32, CLIFF, v=32, r2=radius, bevel=.045)
+    cyl((0, 0, -.098), radius+.09, .13, SAND, v=32, bevel=.04)
+    cyl((0, 0, -.025), radius, .15, GRASS, v=32, bevel=.045)
+    box((0, .1, .29), (.59,.49,.51), CREAM)
+    for s in SIDES:
+        box((s*.165,.1,.67), (.51,.66,.12), CORAL, (0,s*.71,0))
+    box((0,-.161,.22), (.19,.06,.32), SEA)
+    for i, (x,y,col) in enumerate([(-.6,.23,PINK), (.62,.32,MINT2), (.99,-.28,LAV), (-1.01,-.28,PINK)]):
+        if i >= level: break
         cyl((x, y, .256), .063, .49, BROWN)
-        for a, z, r in [(-.134, .531, .224), (.125, .545, .223), (0, .697, .243)]:
-            sphere((x+a, y, z*s), r*s, PINK if a else PINK2)
-    for i in range(6):
-        box((-1.392+i*.136, -.153, .042), (.13, .479, .065), WOOD, bevel=.014)
-    for y in (-.366, .056):
-        box((-1.05, y, .189), (.739, .034, .045), BROWN)
-        for x in (-1.379, -.708):
-            cyl((x, y, .032), .04, .399, BROWN)
-            sphere((x, y, .246), .056, PINK)
-    for i in range(3):
-        flower(-.068+.194*i, -.526, .122, .082, [WHITE, CORAL, LAV][i])
+        for a, z, r in [(-.134,.531,.224),(.125,.545,.223),(0,.697,.243)]:
+            sphere((x+a,y,z),r,col)
+    for i in range(5):
+        box((0,-radius+.33-i*.14,.063), (.33,.128,.06), WOOD, bevel=.014)
+    for s in SIDES:
+        for i in range(3):
+            flower(s*(.33+.16*i), -.43, .135, .078, [WHITE, CORAL, LAV][i])
 
 # ---------- inventory portraits ----------
 def studio():
@@ -807,13 +810,18 @@ def build():
         func(model)
         models[name] = model.finish()
 
+    # The bunny has a built-in scarf. Other companions put one on when selected.
+    model = Model("wear_scarf")
+    scarf("#d63a6e")
+    model.finish()
     glb = OUT / "items.glb"
     bpy.ops.export_scene.gltf(filepath=str(glb), export_format="GLB", export_apply=True, export_yup=True,
                               export_draco_mesh_compression_enable=True, export_draco_mesh_compression_level=6,
                               export_materials="EXPORT", export_cameras=False, export_lights=False)
 
     # Recolour icons and unlocks aren't spawned in the world.
-    for name, draw in [("egg", egg), ("rod", fishing_rod), ("islet", islet)]:
+    for name, draw in [("egg", egg), ("rod", fishing_rod), ("land2", lambda: land(2)),
+                       ("land3", lambda: land(3)), ("land4", lambda: land(4))]:
         model = Model(name)
         draw()
         models[name] = model.finish()

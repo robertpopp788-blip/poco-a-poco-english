@@ -1,4 +1,4 @@
-# Builds the requested island and layout. The English build also exports the shared players.
+# Builds the requested island and layout. The home build also exports the shared players and companions.
 # Run: blender --background --factory-startup --python world/src/build_island.py
 # Everything is made from simple shapes here, no outside models. Blender is Z-up; the glTF file is Y-up
 # (three.js x = Blender x, three.js z = -Blender y). Fronts of buildings face Blender -Y before rotation.
@@ -8,8 +8,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.normpath(os.path.join(HERE, ".."))
 random.seed(7)
 SIDE = os.environ.get("ISLAND", "en")
-if SIDE not in ("en", "geo", "es"):
-    raise ValueError("ISLAND must be en, geo or es")
+HOME = SIDE == "home"
+if SIDE not in ("en", "geo", "es", "home"):
+    raise ValueError("ISLAND must be en, geo, es or home")
 EN, GEO, ES = SIDE == "en", SIDE == "geo", SIDE == "es"
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -145,11 +146,12 @@ if ES:
 
 # ---------- the island ----------
 R_ISLAND = 13.0
-g = Group()
-top = cyl((0, 0, -0.25), R_ISLAND, 0.5, GRASS, v=96, bevel=0.22); wobble(top)
-c1 = cyl((0, 0, -1.6), R_ISLAND - 0.25, 2.4, CLIFF, v=96, r2=R_ISLAND - 1.6); wobble(c1)
-c2 = cyl((0, 0, -3.6), R_ISLAND - 1.7, 1.8, CLIFF2, v=64, r2=R_ISLAND - 4.5); wobble(c2, (0.05, 0.03), (4, 9))
-island = g.done("island")
+if not HOME:
+    g = Group()
+    top = cyl((0, 0, -0.25), R_ISLAND, 0.5, GRASS, v=96, bevel=0.22); wobble(top)
+    c1 = cyl((0, 0, -1.6), R_ISLAND - 0.25, 2.4, CLIFF, v=96, r2=R_ISLAND - 1.6); wobble(c1)
+    c2 = cyl((0, 0, -3.6), R_ISLAND - 1.7, 1.8, CLIFF2, v=64, r2=R_ISLAND - 4.5); wobble(c2, (0.05, 0.03), (4, 9))
+    island = g.done("island")
 
 # buildings: key -> position (Blender XY); they face the plaza in the middle
 BLD = {"vocab": (-6.2, 3.6), "grammar": (0.0, 7.6), "reading": (6.4, 3.8), "speaking": (-6.6, -3.9), "boards": (6.6, -4.0)}
@@ -476,37 +478,38 @@ def pueblo(key):
                 sphere((x-0.15+0.3*(j%2), -0.83+0.3*(j//2), 1.53), 0.18, c, 10, 6)
     return g.done("bld_"+key, (*BLD[key], 0), facing(BLD[key]))
 
-if ES:
-    bld = [pueblo(k) for k in BLD]
-elif GEO:
-    bld = [g_pres(), g_capus(), g_capeu(), g_flags(), g_looks()]
-else:
-    bld = [b_vocab(), b_grammar(), b_reading(), b_speaking(), b_boards()]
-for k in BLD:
-    d = door_at(k); empty("door_" + k, (d[0], d[1], 0))
+if not HOME:
+    if ES:
+        bld = [pueblo(k) for k in BLD]
+    elif GEO:
+        bld = [g_pres(), g_capus(), g_capeu(), g_flags(), g_looks()]
+    else:
+        bld = [b_vocab(), b_grammar(), b_reading(), b_speaking(), b_boards()]
+    for k in BLD:
+        d = door_at(k); empty("door_" + k, (d[0], d[1], 0))
 
-# ---------- paths: a sandy plaza and winding sandy paths with stepping stones ----------
-segs = []
-g = Group()
-cyl((0, 0, 0.02), 2.8, 0.08, SAND, v=40); top_plaza = None
-for k in BLD:
-    d = door_at(k, 0.3); L = math.hypot(*d); n = int(L / 0.45)
-    ux, uy = d[0] / L, d[1] / L; px, py = -uy, ux
-    prev = (0, 0)
-    for i in range(n + 1):
-        t = i / n; w = math.sin(t * math.pi * 1.5) * 0.5 * (1 - t)
-        x, y = d[0] * t + px * w, d[1] * t + py * w
-        cyl((x, y, 0.02), 0.72, 0.08, SAND, v=18)
-        if i % 3 == 1 and t > 0.3: cyl((x + px * 0.1, y + py * 0.1, 0.07), 0.24, 0.06, STONE, v=14, bevel=0.02)
-        segs.append((prev, (x, y))); prev = (x, y)
-prev = (0, 0)  # a path down to the dock
-for i in range(1, 22):
-    t = i / 21; x, y = 2.0 * t + math.sin(t * 3.0) * 0.6 * (1 - t), -11.0 * t
-    cyl((x, y, 0.02), 0.7, 0.08, SAND, v=18); segs.append((prev, (x, y))); prev = (x, y)
-for a in range(5):
-    t = a * 2 * math.pi / 5 + 0.3
-    cyl((math.cos(t) * 1.6, math.sin(t) * 1.6, 0.07), 0.3, 0.06, STONE, v=14, bevel=0.02)
-paths = g.done("paths")
+    # ---------- paths: a sandy plaza and winding sandy paths with stepping stones ----------
+    segs = []
+    g = Group()
+    cyl((0, 0, 0.02), 2.8, 0.08, SAND, v=40); top_plaza = None
+    for k in BLD:
+        d = door_at(k, 0.3); L = math.hypot(*d); n = int(L / 0.45)
+        ux, uy = d[0] / L, d[1] / L; px, py = -uy, ux
+        prev = (0, 0)
+        for i in range(n + 1):
+            t = i / n; w = math.sin(t * math.pi * 1.5) * 0.5 * (1 - t)
+            x, y = d[0] * t + px * w, d[1] * t + py * w
+            cyl((x, y, 0.02), 0.72, 0.08, SAND, v=18)
+            if i % 3 == 1 and t > 0.3: cyl((x + px * 0.1, y + py * 0.1, 0.07), 0.24, 0.06, STONE, v=14, bevel=0.02)
+            segs.append((prev, (x, y))); prev = (x, y)
+    prev = (0, 0)  # a path down to the dock
+    for i in range(1, 22):
+        t = i / 21; x, y = 2.0 * t + math.sin(t * 3.0) * 0.6 * (1 - t), -11.0 * t
+        cyl((x, y, 0.02), 0.7, 0.08, SAND, v=18); segs.append((prev, (x, y))); prev = (x, y)
+    for a in range(5):
+        t = a * 2 * math.pi / 5 + 0.3
+        cyl((math.cos(t) * 1.6, math.sin(t) * 1.6, 0.07), 0.3, 0.06, STONE, v=14, bevel=0.02)
+    paths = g.done("paths")
 
 def d_seg(p, a, b):
     ax, ay = a; bx, by = b; dx, dy = bx - ax, by - ay; L2 = dx * dx + dy * dy or 1e-9
@@ -672,63 +675,64 @@ def plant(kind, x, y, scale):
     obj.scale = (scale,)*3
     colliders.append((x, y, 0.57*scale))
 
-if ES:
-    plaza()
-    for i, (x, y, _) in enumerate(TREES):
-        if i == 1: continue  # room for the bell tower
-        kind = "jacaranda" if i in (0, 2, 3, 5, 7, 8) else "nopal" if i in (4, 6, 10, 11) else "agave"
-        plant(kind, x, y, random.uniform(0.85, 1.06))
-    for x, y in [(-8, -7.7), (7.8, 8.1), (-7.6, 8.2), (-1.7, -9.8), (8.8, -0.4)]:
-        plant("agave", x, y, 0.85)
-elif GEO:
-    trees = [(palm if i % 3 else cactus)((x, y), random.uniform(0.85, 1.1)) for i, (x, y, c) in enumerate(TREES)]
-else:
-    trees = [tree((x, y), c, random.uniform(0.85, 1.1)) for x, y, c in TREES]
+if not HOME:
+    if ES:
+        plaza()
+        for i, (x, y, _) in enumerate(TREES):
+            if i == 1: continue  # room for the bell tower
+            kind = "jacaranda" if i in (0, 2, 3, 5, 7, 8) else "nopal" if i in (4, 6, 10, 11) else "agave"
+            plant(kind, x, y, random.uniform(0.85, 1.06))
+        for x, y in [(-8, -7.7), (7.8, 8.1), (-7.6, 8.2), (-1.7, -9.8), (8.8, -0.4)]:
+            plant("agave", x, y, 0.85)
+    elif GEO:
+        trees = [(palm if i % 3 else cactus)((x, y), random.uniform(0.85, 1.1)) for i, (x, y, c) in enumerate(TREES)]
+    else:
+        trees = [tree((x, y), c, random.uniform(0.85, 1.1)) for x, y, c in TREES]
 
-g = Group()
-placed = 0
-for i in range(900):
-    p = (random.uniform(-12, 12), random.uniform(-12, 12))
-    rr = math.hypot(*p)
-    if rr < R_ISLAND - 2.6 or not free(p): continue
-    if any(math.hypot(p[0] - t[0], p[1] - t[1]) < 1.3 for t in TREES): continue
-    s = random.uniform(0.35, 0.6); col = random.choice([GRASS2, MINT2, "#9ad48a"])
-    for j in range(3):
-        sphere((p[0] + (j - 1) * s * 0.8, p[1] + random.uniform(-0.2, 0.2), s * 0.55), (s, s, s * 0.8), col, seg=12, rings=8)
-    placed += 1
-    if placed > 26: break
-bushes = g.done("bushes")
+    g = Group()
+    placed = 0
+    for i in range(900):
+        p = (random.uniform(-12, 12), random.uniform(-12, 12))
+        rr = math.hypot(*p)
+        if rr < R_ISLAND - 2.6 or not free(p): continue
+        if any(math.hypot(p[0] - t[0], p[1] - t[1]) < 1.3 for t in TREES): continue
+        s = random.uniform(0.35, 0.6); col = random.choice([GRASS2, MINT2, "#9ad48a"])
+        for j in range(3):
+            sphere((p[0] + (j - 1) * s * 0.8, p[1] + random.uniform(-0.2, 0.2), s * 0.55), (s, s, s * 0.8), col, seg=12, rings=8)
+        placed += 1
+        if placed > 26: break
+    bushes = g.done("bushes")
 
-g = Group()
-FL = [MARI, WHITE, FUCHSIA, CLAY, MARI] if ES else [PINK2, WHITE, LAV, CORAL, "#ffb3d1"]
-nf = 0
-for i in range(3000):
-    p = (random.uniform(-12, 12), random.uniform(-12, 12))
-    if not free(p, -0.4): continue
-    c = random.choice(FL); s = random.uniform(0.11, 0.16)
-    for k in range(5):
-        a = k * 2 * math.pi / 5
-        sphere((p[0] + math.cos(a) * s, p[1] + math.sin(a) * s, 0.12), (s * 0.8, s * 0.8, s * 0.4), c, seg=8, rings=5)
-    sphere((p[0], p[1], 0.15), s * 0.55, GOLD, seg=8, rings=5)
-    nf += 1
-    if nf > 70: break
-flowers = g.done("flowers")
+    g = Group()
+    FL = [MARI, WHITE, FUCHSIA, CLAY, MARI] if ES else [PINK2, WHITE, LAV, CORAL, "#ffb3d1"]
+    nf = 0
+    for i in range(3000):
+        p = (random.uniform(-12, 12), random.uniform(-12, 12))
+        if not free(p, -0.4): continue
+        c = random.choice(FL); s = random.uniform(0.11, 0.16)
+        for k in range(5):
+            a = k * 2 * math.pi / 5
+            sphere((p[0] + math.cos(a) * s, p[1] + math.sin(a) * s, 0.12), (s * 0.8, s * 0.8, s * 0.4), c, seg=8, rings=5)
+        sphere((p[0], p[1], 0.15), s * 0.55, GOLD, seg=8, rings=5)
+        nf += 1
+        if nf > 70: break
+    flowers = g.done("flowers")
 
-g = Group()
-ng = 0
-for i in range(3000):
-    p = (random.uniform(-12, 12), random.uniform(-12, 12))
-    if not free(p, -0.5): continue
-    for k in range(3):
-        box((p[0] + (k - 1) * 0.09, p[1], 0.12), (0.06, 0.06, 0.24 + 0.08 * (k == 1)), GRASS2, rot=(0, (k - 1) * 0.35, 0), bevel=0.02, seg=2)
-    ng += 1
-    if ng > 60: break
-tufts = g.done("tufts")
+    g = Group()
+    ng = 0
+    for i in range(3000):
+        p = (random.uniform(-12, 12), random.uniform(-12, 12))
+        if not free(p, -0.5): continue
+        for k in range(3):
+            box((p[0] + (k - 1) * 0.09, p[1], 0.12), (0.06, 0.06, 0.24 + 0.08 * (k == 1)), GRASS2, rot=(0, (k - 1) * 0.35, 0), bevel=0.02, seg=2)
+        ng += 1
+        if ng > 60: break
+    tufts = g.done("tufts")
 
-g = Group()
-for (x, y, s) in [(11.4, -4.6, 0.8), (12.0, -3.6, 0.55), (-11.6, 2.4, 0.7), (-12.2, 3.4, 0.45), (0.4, -12.4, 0.6), (4.0, -12.3, 0.7), (-7.0, 10.6, 0.6)]:
-    sphere((x, y, -0.15), (s * 1.2, s, s * 0.8), ROCK, seg=14, rings=10)
-rocks = g.done("rocks")
+    g = Group()
+    for (x, y, s) in [(11.4, -4.6, 0.8), (12.0, -3.6, 0.55), (-11.6, 2.4, 0.7), (-12.2, 3.4, 0.45), (0.4, -12.4, 0.6), (4.0, -12.3, 0.7), (-7.0, 10.6, 0.6)]:
+        sphere((x, y, -0.15), (s * 1.2, s, s * 0.8), ROCK, seg=14, rings=10)
+    rocks = g.done("rocks")
 
 # ---------- dock ----------
 g = Group()
@@ -882,7 +886,6 @@ def axolotl():
     g.done("pet_arm", (0.206, -0.11, 0.35)).parent = root
     return root
 
-parrot() if GEO else axolotl() if ES else bunny()
 
 # ---------- the Ecocat: a white sailing catamaran with a blue canopy (all islands) ----------
 BOAT_AT = (5.2, -14.4)
@@ -927,46 +930,196 @@ cyl((0, 0, 0), 0.32, 0.5, GOLD, v=4, r2=0.0, rot=(math.pi, 0, 0))
 cyl((0, 0, 0.42), 0.32, 0.34, GOLD, v=4, r2=0.0)
 mk = g.done("marker", (0, 0, -20))
 
-# ---------- unlockable meadow (English only) ----------
-if EN:
-    ISLET = (19.0, 4.0)
-    BRIDGE = ((10.8, 4.0), (14.8, 4.0))  # overlap both walkable circles
+# ---------- personal island ----------
+def cottage():
     g = Group()
-    wobble(cyl((0, 0, -0.25), 5.0, 0.5, GRASS, v=64, bevel=0.22), (0.02, 0.015))
-    wobble(cyl((0, 0, -1.3), 3.5, 1.9, CLIFF, v=48, r2=4.85))
-    wobble(cyl((0, 0, -2.7), 2.1, 1.0, CLIFF2, v=48, r2=3.6))
-    for i in range(19):
-        a = 2 * math.pi * i / 19
-        if abs(a - math.pi) < 0.35: continue
-        r = random.uniform(3.1, 4.35)
-        x, y = r * math.cos(a), r * math.sin(a)
-        for k in range(5):
-            b = k * 2 * math.pi / 5
-            sphere((x + 0.13 * math.cos(b), y + 0.13 * math.sin(b), 0.08),
-                   (0.11, 0.11, 0.06), FL[i % len(FL)], seg=8, rings=5)
-        sphere((x, y, 0.12), 0.08, GOLD, seg=8, rings=5)
-    meadow = g.done("exp_islet", (*ISLET, 0))
-    for x, y, s in [(-1.6, 2.9, 0.88), (3.0, 1.3, 1.05)]:
-        o = tree((ISLET[0] + x, ISLET[1] + y), PINK, s)
-        o.parent = meadow
-        o.location = (x, y, 0)
+    # Buttercream walls, berry shingles, a mint door and a daisy in the gable.
+    berry, tile, trim = "#c74c68", "#ff8186", "#875047"
+    box((0, 0, 1.03), (3.35, 2.65, 2.1), "#ffe7ad", bevel=.22)
+    box((0, 0, .15), (3.44, 2.73, .3), PEACH, bevel=.12)
+    gable((0, 0, 1.93), 2.64, 3.34, 1.37, CREAM).rotation_euler.z = math.pi/2
+    for side in (-1, 1):
+        a = side*math.atan(.8)
+        box((side*.97, 0, 2.59), (2.64, 3.36, .23), berry, (0, a, 0), .1)
+        for j in range(4):
+            for i in range(7):
+                x = 1.72 - j*.49
+                box((side*x, (i-3)*.47, 3.55-x*.8), (.79, .49, .19),
+                    [tile, "#fa7081", "#ff998a"][(i*3+j*2+i//3)%3], (0, a-.065*side, 0), .09)
+        box((side*.99, -1.7, 2.63), (2.61, .17, .18), WHITE, (0, a, 0), .08)
+        round_window(side*1.06, -1.34, 1.19, .34)
+        flowerbox(side*1.06, -1.47, .65)
+        for i in range(4):
+            x = side*(1.85+i*.32)
+            box((x, -1.02, .34), (.22, .12, .74-.05*(i%2)), CREAM)
+        box((side*2.28, -.95, .41), (1.4, .12, .14), WOOD)
+        for i in range(3):
+            sphere((side*(1.8+.42*i), -1.27, .17), (.35, .32, .33), "#65bc88", 12, 8)
+            sphere((side*(1.8+.42*i), -1.48, .41), .12, [PINK, GOLD, WHITE][i], 10, 6)
+    cyl((0, 0, 3.47), .15, 3.55, berry, rot=(math.pi/2, 0, 0), bevel=.05)
+    box((1.04, .69, 3.17), (.49, .54, 1.18), CREAM)
+    box((1.04, .69, 3.78), (.64, .69, .2), berry)
+    box((1.04, .69, 3.87), (.38, .4, .04), trim)
+    door(-1.355, .91, 1.28, "#54cabe", trim)
+    steps(-1.4)
+    round_window(0, -1.49, 1.24, .17)
+    for j in range(7):
+        a = j*math.tau/7
+        sphere((.23*math.cos(a), -1.36, 2.43+.23*math.sin(a)), (.14, .085, .14), WHITE, 12, 8)
+    sphere((0, -1.42, 2.43), (.17, .11, .17), GOLD)
+    return g.done("cottage", (0, 3.5, 0))
 
+def ribbon_mesh(name, rings, colors):
+    # Adjacent strips share their exact shoreline, including the dock inlet.
+    n = len(rings[0])
+    mesh = bpy.data.meshes.new(name)
+    faces = []
+    for j in range(len(rings)-1):
+        for i in range(n):
+            a, b = j*n+i, j*n+(i+1)%n
+            faces.append((a, a+n, b+n, b))
+    mesh.from_pydata([p for ring in rings for p in ring], [], faces)
+    for color in colors: mesh.materials.append(M(color))
+    for f in mesh.polygons: f.material_index = f.index//n
+    obj = bpy.data.objects.new(name, mesh)
+    bpy.context.collection.objects.link(obj)
+    return obj
+
+def build_home():
+    lawn, leaf = "#a6df87", "#64bd78"
+    tiers, inner = [], None
+    cottage()
+    for name in ("far1", "far2", "far3", "cloud1", "cloud2", "cloud3", "cloud4"):
+        bpy.data.objects[name].location.x *= 1.45
+    # Extend the shared dock over the shallows to meet even the smallest lawn.
     g = Group()
-    span = BRIDGE[1][0] - BRIDGE[0][0]
+    for i in range(9):
+        box((2, -5.6-i*.6, -.025), (1.82, .57, .16), "#edb577" if i%2 else WOOD, bevel=.04)
+    for x in (1.07, 2.93):
+        for y in (-5.7, -8.4):
+            cyl((x, y, -.27), .13, 1.67, BROWN, v=12)
+            cyl((x, y, .47), .135, .085, CREAM, v=12)
+            sphere((x, y, .61), .15, CORAL, 12, 8)
+        for y in (-5.7, -8.4):
+            cord([(x, y-.34*j, .42-.22*math.sin(j*math.pi/8)) for j in range(9)], .035, CREAM)
+    g.done("boardwalk")
+    trail = []
+    g = Group()
     for i in range(11):
-        box(((i + 0.5) * span / 11, 0, -0.045), (span / 11 - 0.014, 1.9, 0.15),
-            WOOD if i % 2 else "#e8ae79", bevel=0.035)
-    for y in (-0.88, 0.88):
-        box((span / 2, y, -0.19), (span, 0.16, 0.2), BROWN)
-        box((span / 2, y, 0.47), (span, 0.095, 0.1), WOOD, bevel=0.03)
-        for x in (0.14, span / 2, span - 0.14):
-            cyl((x, y, -0.27), 0.11, 1.8, BROWN, v=12)
-            cyl((x, y, 0.57), 0.125, 0.09, CREAM, v=12)
-            sphere((x, y, 0.68), 0.135, PINK, seg=12, rings=8)
-    bridge = g.done("exp_bridge", (*BRIDGE[0], 0))
-    for o in (meadow, bridge):
-        o.hide_render = True
-        o["visible"] = False  # glTF extras for loaders without node visibility support
+        t = i/10
+        x, z = 2*t*t*(3-2*t)+.15*(-1)**i, -1.12+t*6.32
+        sphere((x, -z, -.026), (.41, .287, .079), CREAM if i%3 else SAND, 10, 6, (0, 0, .27*(-1)**i))
+        trail.append([round(x, 2), round(z, 2), .43])
+    g.done("paths")
+    colliders.extend([(0, 3.5, 1.7), (-1.2, 3, .88), (1.2, 3, .88), (-2.26, 2.32, .64), (2.26, 2.32, .64)])
+    orchards = [
+        [(-3.55, 3, PINK, 1.08), (3.44, 3.32, MINT2, .92), (-5.17, -.88, "#72c990", .78)],
+        [(-6.46, -4.68, MINT2, .78), (8.48, -.85, PINK, .88), (2.44, 7.68, LAV, 1.09)],
+        [(-10.03, 5.3, LAV, 1), (8.6, 6.45, "#72c990", 1.1), (7.95, -7.06, None, .93), (-2.37, 10.36, PINK, .95)],
+        [(-12.92, -3.29, None, 1.08), (-8.43, 10.3, PINK, 1.12), (6.23, 11.62, MINT2, 1.18), (12.91, 3.22, LAV, .96), (-7.1, -10.81, PINK, .88)]
+    ]
+    def on_path(x, y):
+        return (abs(x-2) < 1.2 and y < -4.9) or any(math.hypot(x-a, y+b) < .59 for a,b,_ in trail)
+
+    for level, radius in enumerate([7, 9.5, 12, 14.5], 1):
+        parent = empty("land_"+str(level), (0, 0, 0))
+        if level > 1: parent["visible"] = False
+        angles = [i*math.tau/96 for i in range(96)]
+        def point(a, offset=0, height=0):
+            d = radius+.32*math.sin(3*a+.3)+.23*math.sin(7*a+1.3)+.13*math.cos(5*a)
+            # The sheltered inlet leaves water under the Ecocat and fishing line.
+            inlet = max(0, math.cos(a+1.27))**9
+            d -= max(0, radius-9)*.88*inlet
+            return ((d+offset)*math.cos(a), (d+offset)*math.sin(a), height)
+        outer = [point(a) for a in angles]
+        if inner:
+            ground = ribbon_mesh("lawn", [inner, outer], [lawn])
+        else:
+            mesh = bpy.data.meshes.new("lawn")
+            mesh.from_pydata(outer, [], [tuple(range(len(outer)))])
+            mesh.materials.append(M(lawn))
+            ground = bpy.data.objects.new("lawn", mesh)
+            bpy.context.collection.objects.link(ground)
+        ground.name = "lawn_"+str(level)
+        ground.parent = parent
+        inner = outer
+        beach = [outer]
+        for width, height in [(.11, -.05), (.22, -.23), (.34, -.28), (.83, -.48), (1.02, -.85), (1.22, -.858), (1.88, -.88)]:
+            beach.append([point(a, width*(1+.23*math.cos(5*a+.2)), height) for a in angles])
+        shore = ribbon_mesh("shore_"+str(level), beach, [lawn, leaf, CLIFF, SAND, CLIFF, "#e0ffff", "#a8e9ed"])
+        shore.parent = parent
+        for x,y,c,s in orchards[level-1]:
+            obj = tree((x,y), c, s) if c else palm((x,y), s)
+            obj.parent = parent
+        g = Group()
+        for x,y,c,s in orchards[level-1]:
+            # Tiny fruit and two-tone foliage at the foot of each tree.
+            if c:
+                for j in range(6):
+                    a = math.tau*j/6+.15
+                    z = 2.75 if j%2 else 2.31
+                    sphere((x+.91*s*math.cos(a), y+.91*s*math.sin(a), z*s),
+                           .134*s, GOLD if c!=PINK else WHITE, 10, 6)
+            for j in range(4):
+                a = math.tau*j/4+.42
+                bx,by = x+.39*s*math.cos(a), y+.39*s*math.sin(a)
+                sphere((bx,by,.16*s),(.39*s,.39*s,.35*s), ["#68bc78","#8cd766"][j%2], 10, 6)
+                sphere((bx,by,.5*s),.093*s, [WHITE,CORAL,GOLD,PINK][j], 8, 5)
+        for j in range(13+level*4):
+            a = (j+random.random()*.55)*math.tau/(13+level*4)
+            x,y,_ = point(a, -random.uniform(.46, 1.5))
+            if abs(x-2)<1.65 and y < -2: continue
+            if level==1 and j%2: x *= .67; y *= .67
+            for k in range(random.choice([1,2,3])):
+                xx, yy = x+.32*k, y+.17*(k%2)
+                color = random.choice([WHITE, "#ff92ae", GOLD, LAV, WHITE])
+                if on_path(xx, yy): continue
+                for i in range(5):
+                    b = i*math.tau/5
+                    sphere((xx+.094*math.cos(b), yy+.094*math.sin(b), .083), (.083,.083,.047), color, 7, 4)
+                sphere((xx, yy, .114), .062, GOLD if color!=GOLD else CORAL, 8, 5)
+        for j in range(46):
+            a = random.random()*math.tau
+            x,y,_ = point(a, -random.uniform(.35, 2.3 if level>1 else 6.4))
+            if on_path(x, y): continue
+            for side in (-1,1):
+                sphere((x+.056*side, y, .068), (.045, .032, .113), "#81cc72", 6, 4, (0, .52*side, 0))
+        g.done("flowers_"+str(level)).parent = parent
+        g = Group()
+        for j in range(19):
+            a = (j+.3)*math.tau/19
+            x,y,_ = point(a, .62)
+            if abs(x-2)<1.4 and y<0: continue
+            if j%4 == 0:
+                for ray in range(5):
+                    b = a+ray*math.tau/5
+                    sphere((x+.13*math.cos(b),y+.13*math.sin(b),-.355),
+                           (.2,.079,.06), "#ff8867", 9, 6, (0,0,b))
+                sphere((x,y,-.324),.077, PEACH, 8, 6)
+                continue
+            for k in range(3):
+                s = random.uniform(.085, .245)
+                sphere((x+.28*k, y+.21*(k%2), -.39), (s, s*.8, s*.76), [CREAM, PEACH, ROCK][k], 9, 6)
+        # Bright little ripples just beyond the sand.
+        for j in range(40):
+            a = (j+.37)*math.tau/40
+            x,y,_ = point(a, 1.5+.28*math.sin(j*2.7))
+            sphere((x,y,-.85), (.26+.18*math.cos(j),.06,.024), "#dcfffc", 10, 5, (0,0,a+math.pi/2))
+        g.done("pebbles_"+str(level)).parent = shore
+        tiers.append({"radius": radius, "bounds": [[round(x,3),round(-y,3)] for x,y,_ in outer],
+                      "colliders": [[round(x,2),round(-y,2),round(r,2)] for x,y,r in colliders]})
+    g = Group()
+    for j in range(175):
+        x,y = random.uniform(-25,25),random.uniform(-25,25)
+        if math.hypot(x,y)<8.6: continue
+        for k in range(2):
+            sphere((x+k*.49,y+.21*k,-.887),(.49-.2*k,.071,.018),
+                   "#b8e6ff" if j%3 else "#d6f6ff", 10, 5)
+    g.done("ripples")
+    return {"tiers": tiers, "trail": trail, "approach": [2, 5.6]}
+
+if HOME:
+    home_layout = build_home()
 
 # ---------- export ----------
 def export_model(glb, extras=False):
@@ -975,8 +1128,7 @@ def export_model(glb, extras=False):
                           export_materials="EXPORT", export_cameras=False, export_lights=False, export_extras=extras)
 
 glb = os.path.join(OUT, "island.glb" if EN else SIDE + ".glb")
-export_model(glb, EN)
-if EN:
+def patch_nodes(glb, characters=False):
     # Blender doesn't export hide_render to glTF. Add the optional visibility
     # extension to the JSON chunk, keeping the compressed mesh data intact.
     import struct
@@ -985,29 +1137,33 @@ if EN:
         length, kind = struct.unpack("<I4s", f.read(8))
         doc = json.loads(f.read(length))
         binary = f.read()
-    doc.setdefault("extensionsUsed", []).append("KHR_node_visibility")
+    if not characters: doc.setdefault("extensionsUsed", []).append("KHR_node_visibility")
     for node in doc["nodes"]:
-        if node.get("name") in ("exp_islet", "exp_bridge"):
+        name = node.get("name", "")
+        if characters and name.startswith("pet_"):
+            # Blender requires globally unique names. glTF allows local pivots to repeat.
+            node["name"] = name.split(".")[0]
+        if name in ("land_2", "land_3", "land_4"):
             node.setdefault("extensions", {})["KHR_node_visibility"] = {"visible": False}
     data = json.dumps(doc, separators=(",", ":")).encode()
     data += b" " * (-len(data) % 4)
     with open(glb, "wb") as f:
         f.write(header[:8] + struct.pack("<II4s", 20 + len(data) + len(binary), len(data), kind))
         f.write(data + binary)
+
+export_model(glb, HOME)
+if HOME: patch_nodes(glb)
 def three(p): return [round(p[0], 2), round(-p[1], 2)]
-layout = {
+layout = home_layout if HOME else {
     "radius": R_ISLAND - 1.3,
     "buildings": {k: {"pos": three(BLD[k]), "door": three(door_at(k)), "r": 2.4 if k != "reading" else 2.1} for k in BLD},
     "trees": [[round(x, 2), round(-y, 2), round(r, 2)] for x, y, r in colliders],
-    "dock": [three(DOCK[0]), three(DOCK[1])],
-    "boat": three(BOAT_AT),
 }
-if EN:
-    layout["islet"] = {"x": ISLET[0], "z": -ISLET[1], "r": 4.5, "bridge": [three(p) for p in BRIDGE]}
-layout_path = os.path.join(OUT if ES else HERE, "layout.json" if EN else "layout_" + SIDE + ".json")
-with open(layout_path, "w") as f: json.dump(layout, f, indent=1)
+layout.update(dock=[three(p) for p in DOCK], boat=three(BOAT_AT))
+layout_path = os.path.join(OUT if ES or HOME else HERE, "layout.json" if EN else "layout_" + SIDE + ".json")
+with open(layout_path, "w", newline="\n") as f: json.dump(layout, f, indent=1)
 tris = sum(len(o.data.polygons) for o in bpy.data.objects if o.type == "MESH")
-print("BUILT", glb, os.path.getsize(glb), "bytes, faces", tris, "flowers", nf, "bushes", placed)
+print("BUILT", glb, os.path.getsize(glb), "bytes, faces", tris)
 
 # ---------- shared players, each pivoting at the feet ----------
 SKIN, HAIR, DRESS, SHOE = "#f5cfb0", "#4a2c2a", "#ff8fb6", "#7a4a8f"
@@ -1060,12 +1216,17 @@ def boy():
                (0.012, 0.02, 0.022), MARI, 10, 6, (0, a, 0))
     return g.done("player_boy_body")
 
-if EN:
+if HOME:
     bpy.ops.wm.read_factory_settings(use_empty=True)
     MATS.clear()
     for build in (girl, boy):
         body = build()
         body.parent = empty("player_" + build.__name__, (0, 0, 0))
+    for name, build in [("bunny", bunny), ("parrot", parrot), ("ajo", axolotl)]:
+        root = build()
+        root.name = "pet_" + name
+        root.location = (0, 0, 0)
     glb = os.path.join(OUT, "characters.glb")
     export_model(glb)
+    patch_nodes(glb, characters=True)
     print("BUILT", glb, os.path.getsize(glb), "bytes")

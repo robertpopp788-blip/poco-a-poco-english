@@ -1,5 +1,5 @@
 // Bundled into world/world3d.js by world/src/build.sh.
-// start(el, api): api.world "en"|"geo"|"es", api.player "girl"|"boy",
+// start(el, api): api.world "en"|"geo"|"es"|"home", api.player "girl"|"boy",
 // api.info() -> [{k, done, status, title, sub, pics}], api.open(k), api.exit(),
 // api.sail(to), api.arrive (true = arrive by boat), api.name, api.fail(e)
 import { CircleGeometry, DirectionalLight, Fog, Group, HemisphereLight, Mesh, MeshBasicMaterial, MeshLambertMaterial, NoToneMapping, PCFSoftShadowMap, PerspectiveCamera, Raycaster, RingGeometry, SRGBColorSpace, Scene, Vector2, Vector3, WebGLRenderer } from "three";
@@ -14,6 +14,8 @@ import LAYOUT_EN from "./layout.json";
 import LAYOUT_GEO from "./layout_geo.json";
 import LAYOUT_ES from "../layout_es.json";
 
+import LAYOUT_HOME from "../layout_home.json";
+
 const WORLDS = {
   en: {
     file: "island.glb", layout: LAYOUT_EN, pet: "art/cozy/bunny.png", star: true,
@@ -24,7 +26,7 @@ const WORLDS = {
       speaking: { name: "Chat Café", es: "el Café de charla", tile: ["Speaking", "Pronunciación"], tall: 4.2, say: ["Say it out loud!", "¡Dilo en voz alta!"], what: ["Listen, then say the phrase out loud.", "Escucha y luego di la frase en voz alta."] },
       boards: { name: "Word Market", es: "el Mercado de palabras", tile: ["Word boards", "Tableros de palabras"], tall: 3.6, say: ["Match the words and pictures.", "Une las palabras con los dibujos."], what: ["Match each word to its picture.", "Une cada palabra con su dibujo."] }
     },
-    boat: ["Sail to English Island"]
+    boat: ["Sail to English Island", "Navega a la isla de Inglés"]
   },
   geo: {
     file: "geo.glb", layout: LAYOUT_GEO, pet: "art/parrot.png", star: false,
@@ -47,6 +49,10 @@ const WORLDS = {
       boards: { name: "Market", es: "El Mercado", tile: ["Word boards"], tall: 3.5, say: ["How many words do you know?"], what: ["Match Spanish words to pictures on a word board."] }
     },
     boat: ["Sail to Spanish Island", "Navega a la isla de Español"]
+  },
+  home: {
+    file: "home.glb", layout: LAYOUT_HOME, places: {}, star: false,
+    boat: ["Sail home", "Volver a casa"]
   }
 };
 const BASE = new URL(".", import.meta.url).href; // the world/ folder
@@ -64,33 +70,21 @@ export function supported() {
 }
 
 export async function start(el, api) {
-  const Wd = WORLDS[api.world] || WORLDS.en, PLACES = Wd.places, LAYOUT = Wd.layout;
+  const visit = api.visit;
+  const Wd = visit ? WORLDS.home : WORLDS[api.world] || WORLDS.en;
+  const PLACES = Wd.places, LAYOUT = Wd.layout;
   const english = Wd === WORLDS.en, spanish = Wd === WORLDS.es;
   const who = ["girl", "boy"].includes(api.player) ? api.player : english ? "girl" : "boy";
-  const two = (en, es) => (english && es ? `${en} · ${es}` : en);
+  const home = Wd === WORLDS.home, bilingual = api.lang ? api.lang === "bi" : english;
+  const two = (en, es) => (bilingual && es ? `${en} · ${es}` : en);
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
   el.classList.toggle("isl-es", spanish);
   el.innerHTML = `<div class="isl-load">${Wd.pet ? `<img src="${Wd.pet}" alt="">` : ""}<p>${two("Getting the island ready…", "Preparando la isla…")}</p></div>`;
-  // Only English Island speaks two languages. Elsewhere drop the " · Spanish" half of the shared island UI.
-  if (!english) {
-    const cut = (x) => String(x).replace(/\s·\s[^·]*$/, "");
-    const strip = (root) => { const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); for (let n; (n = w.nextNode());) if (n.nodeValue.includes(" · ")) n.nodeValue = cut(n.nodeValue); };
-    new MutationObserver((ms) => ms.forEach((m) => { m.addedNodes.forEach((n) => (n.nodeType === 3 ? n.nodeValue.includes(" · ") && (n.nodeValue = cut(n.nodeValue)) : strip(n))); if (m.type === "characterData" && m.target.nodeValue.includes(" · ")) m.target.nodeValue = cut(m.target.nodeValue); }))
-      .observe(el, { childList: true, subtree: true, characterData: true });
-    const toast0 = api.toast; api = { ...api, toast: (x) => toast0 && toast0(cut(x)) };
-  }
-  const visit = api.visit;
-  // Every island can be decorated. One wallet per person; each placed item remembers its island (w, "en" when missing).
-  let eco = visit?.eco || api.eco || null;
-  if (eco) {
-    const all = eco, wk = api.world || "en", mine = (all.placed || []).filter((p) => (p.w || "en") === wk);
-    eco = new Proxy(all, { get: (t, k) => (k === "placed" ? mine : k === "otherPlaced" ? (t.placed || []).filter((p) => (p.w || "en") !== wk) : t[k]), set: (t, k, v) => { if (k === "placed") mine.splice(0, mine.length, ...v); else t[k] = v; return true; } });
-    if (!visit) {
-      const save0 = api.save;
-      api = { ...api, save: () => { mine.forEach((p) => { p.w = wk; }); all.placed = (all.placed || []).filter((p) => (p.w || "en") !== wk).concat(mine); save0 && save0(); } };
-    }
-  }
-  const own = visit && api.eco === visit.eco ? window.POCO_APP?.S?.eco : api.eco;
+  const eco = home ? visit?.eco || api.eco : null;
+  const size = eco?.land?.size ?? (eco?.land?.islet ? 4 : 1);
+  const tier = home && (LAYOUT.tiers[size - 1] || LAYOUT.tiers[0]);
+  const petKind = home ? api.pet || "bunny" : spanish ? "ajo" : english ? "bunny" : "parrot";
+  api = { ...api, two };
   const arrive = api.arrive || !!visit;
   let gltf, characters, items;
   try {
@@ -107,7 +101,7 @@ export async function start(el, api) {
     <div class="isl-bubble" id="islBub"></div>
     <div id="islLabels"></div>
     <div class="isl-sign" id="islCard" hidden></div>
-    <p class="isl-help" id="islHelp">${two("Tap the ground to walk, or tap a building", "Toca el suelo para caminar, o toca un edificio")}</p>
+    <p class="isl-help" id="islHelp">${home ? two("Tap to walk or choose Ecocat to sail", "Toca para caminar o elige Ecocat para navegar") : two("Tap the ground to walk, or tap a building", "Toca el suelo para caminar, o toca un edificio")}</p>
     <div class="isl-fade" id="islFade"></div>`;
 
   // ---------- renderer, scene, camera ----------
@@ -131,13 +125,17 @@ export async function start(el, api) {
   scene.add(sun, sun.target);
   const sea = new Mesh(new CircleGeometry(220, 64), new MeshLambertMaterial({ color: 0x86cdef }));
   sea.rotation.x = -Math.PI / 2; sea.position.y = -0.9; sea.receiveShadow = true; scene.add(sea);
-  const foam = new Mesh(new RingGeometry(12.2, 13.6, 96), new MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.55 }));
-  foam.rotation.x = -Math.PI / 2; foam.position.y = -0.86; scene.add(foam);
+  const foam = !home && new Mesh(new RingGeometry(12.2, 13.6, 96), new MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.55 }));
+  if (foam) { foam.rotation.x = -Math.PI / 2; foam.position.y = -0.86; scene.add(foam); }
 
   // Clone the hierarchy, sharing geometry but keeping clothing and poses local to this visit.
   const world = gltf.scene.clone();
   const player = characters.scene.getObjectByName("player_" + who).clone();
-  world.add(player);
+  const pet = characters.scene.getObjectByName("pet_" + petKind).clone();
+  // GLTFLoader disambiguates duplicate pivot names across the three rigs.
+  for (const part of pet.children) part.name = part.userData.name;
+  pet.name = "pet";
+  world.add(player, pet);
   const node = (n) => world.getObjectByName(n);
   world.traverse((o) => {
     if (!o.isMesh) return;
@@ -147,7 +145,7 @@ export async function start(el, api) {
     o.receiveShadow = !/^(cloud|marker)/.test(o.name);
   });
   scene.add(world);
-  const pet = node("pet"), marker = node("marker"), boat = node("boat");
+  const marker = node("marker"), boat = node("boat");
   const earL = node("pet_earL"), earR = node("pet_earR"), arm = node("pet_arm"), pBody = node(player.name + "_body");
   // Hop as one, with ears, wings or gills still free to turn about their own pivots.
   const bBody = new Group();
@@ -155,11 +153,6 @@ export async function start(el, api) {
   pet.add(bBody);
   pet.rotation.order = "YXZ";
   marker.visible = Wd.star && !visit;
-  const islet = eco?.land?.islet && LAYOUT.islet;
-  if (english) for (const key of ["exp_islet", "exp_bridge"]) {
-    const mesh = node(key);
-    if (mesh) mesh.visible = !!islet;
-  }
   const clouds = ["cloud1", "cloud2", "cloud3", "cloud4"].map(node).filter(Boolean);
   clouds.forEach((c) => (c.userData.x0 = c.userData.x0 ?? c.position.x));
   const bld = {};
@@ -174,20 +167,28 @@ export async function start(el, api) {
   let via = null, boatHold = !!arrive; // just got off the boat: no "sail back" sign until you've walked off the dock
   const groundMeshes = ["island", "paths", "dock"].map(node).filter(Boolean);
 
-  if (islet) groundMeshes.push(...["exp_islet", "exp_bridge"].map(node).filter(Boolean));
+  if (home) {
+    groundMeshes.push(node("boardwalk"));
+    LAYOUT.tiers.forEach((t, i) => {
+      const n = i + 1;
+      node("land_" + n).visible = t.radius <= tier.radius;
+      node("shore_" + n).visible = t === tier;
+      if (t.radius <= tier.radius) groundMeshes.push(node("lawn_" + n));
+    });
+  }
   // ---------- state ----------
-  const info = () => { const m = {}; api.info().forEach((x) => (m[x.k] = x)); return m; };
+  const info = () => home ? {} : Object.fromEntries(api.info().map(x => [x.k, x]));
   let INFO = info();
   const skills = ["vocab", "grammar", "reading", "speaking"];
   const nextPlace = () => {
     if (Wd.star) for (const k of skills) if (INFO[k] && !INFO[k].done) return k;
     return null;
   };
-  const meadow = islet && new Vector3(islet.x, 0, islet.z);
   const lastSpot = arrive ? DOCKEND.clone() : LAST[api.world];
-  const spot = lastSpot ? lastSpot.clone() : new Vector3(0, 0, 2.6);
+  const spot = lastSpot ? lastSpot.clone() : new Vector3(home ? .65 : 0, 0, home ? 1.2 : 2.6);
   player.position.copy(spot); player.rotation.y = lastSpot ? Math.atan2(-spot.x, -spot.z) : 0;
-  pet.position.set(spot.x + 1, 0, spot.z + 0.8);
+  if (home && !arrive) pet.position.set(spot.x + .75, 0, spot.z - 1.25);
+  else pet.position.set(spot.x + 1, 0, spot.z + .8);
   boat.position.copy(BOAT0); boat.rotation.y = Math.PI; // moored, bow toward the island
   let target = null, goal = null, keys = {}, near = null, zoom = 1, camT = player.position.clone();
   let sailing = arrive ? { dir: -1, t: 0 } : null; // -1 = arriving, 1 = leaving
@@ -199,9 +200,9 @@ export async function start(el, api) {
   function drawLabels() {
     INFO = info();
     labels.innerHTML = Object.keys(PLACES).map((k) => `<button class="isl-lab ${INFO[k] && INFO[k].done ? "done" : ""}" data-w="go" data-k="${k}">${INFO[k] && INFO[k].done ? '<i class="ck">✓</i>' : ""}${PLACES[k].name}${spanish ? `<small lang="es">${PLACES[k].es}</small>` : ""}</button>`).join("")
-      + `<button class="isl-lab boat" data-w="go" data-k="boat">Ecocat</button>`
-      + (meadow ? '<button class="isl-lab" data-w="go" data-k="islet">Meadow · Pradera</button>' : "");
-    if (visit) prog.textContent = `Visiting ${visit.name}'s island · Visitando la isla de ${visit.name}`;
+      + `<button class="isl-lab boat" data-w="go" data-k="boat">Ecocat</button>`;
+    if (visit) prog.textContent = two(`Visiting ${visit.name}'s island`, `Visitando la isla de ${visit.name}`);
+    else if (home) prog.textContent = two("My island", "Mi isla");
     else if (Wd.star) {
       const n = skills.filter((k) => INFO[k] && INFO[k].done).length;
       prog.innerHTML = `<b>${n}</b> ${two("of 4 today", "de 4 hoy")}<span class="bar"><i style="width:${n * 25}%"></i></span>`;
@@ -212,14 +213,15 @@ export async function start(el, api) {
   // ---------- the companion talks ----------
   let bubT = 0;
   function say(en, es, ms) {
-    bub.innerHTML = `${en}${english && es ? `<small>${es}</small>` : ""}`;
+    bub.innerHTML = `${en}${bilingual && es ? `<small>${es}</small>` : ""}`;
     bub.classList.add("on"); clearTimeout(bubT);
     bubT = setTimeout(() => bub.classList.remove("on"), ms || 5200);
   }
   const nm = api.name ? ", " + esc(api.name) : "";
   const toEs = (k) => PLACES[k].es.replace(/^el /, "al ").replace(/^la /, "a la ");
   function greet() {
-    if (visit || ui?.editing || fish?.active) return;
+    if (visit || ui?.editing || fish?.active || sailing) return;
+    if (home) return say(`Welcome home${nm}!`, "¡Ya estamos en casa!", 3200);
     if (!Wd.star) return say(api.arrive ? "Land ho! Welcome to Geography Island." : `Hi${nm}! Pick a game. Beat a best score?`, "", 6000);
     const k = nextPlace();
     if (spanish) {
@@ -227,7 +229,7 @@ export async function start(el, api) {
       if (!k) return say("¡Muy bien! You finished all four today. The Market is still open!");
       return say(`¡Hola${nm}! I'm Ajo. Follow the star to the ${PLACES[k].name}.`);
     }
-    if (api.arrive) say("Land ho! Welcome home.", "¡Tierra a la vista! ¡Ya estamos en casa!");
+    if (api.arrive) say("Land ho! Welcome to English Island.", "¡Tierra a la vista! ¡Llegamos a la isla de Inglés!");
     else if (!k) say(`You did all 4 today${nm}! Bravo!`, "¡Hiciste las 4 hoy! El Mercado de palabras sigue abierto.");
     else if (!lastSpot) say(`Hi${nm}! Let's go to the ${PLACES[k].name}. Follow the star!`, `¡Hola! Vamos ${toEs(k)}. ¡Sigue la estrella!`, 7000);
     else say(`Welcome back! Next: the ${PLACES[k].name}.`, `¡Hola otra vez! Ahora vamos ${toEs(k)}.`);
@@ -239,23 +241,19 @@ export async function start(el, api) {
   function showCard(k) {
     near = k;
     card.dataset.c = k;
-    if (visit) {
-      card.innerHTML = k === "boat"
-        ? '<div class="isl-stop"><b>Ecocat</b></div><button class="btn cta" data-w="sail">Sail home · Volver a casa</button>'
-        : `<div class="isl-stop"><b>${PLACES[k].name}</b></div><p class="isl-what">Closed while visiting · Cerrado de visita</p>`;
-    } else if (k === "boat") {
-      const destinations = Object.entries(WORLDS).filter(([, w]) => w !== Wd);
+    if (k === "boat") {
+      const destinations = Object.entries(WORLDS).filter(([, w]) => visit ? w === WORLDS.home : w !== Wd);
       card.innerHTML = `<div class="isl-stop"><b>Ecocat</b><span>${two("Where to?", "¿Adónde vamos?")}</span></div>
-        ${destinations.map(([to, w]) => `<button class="btn cta" data-w="sail" data-to="${to}">${w.boat[0]}${english ? `<small>${w.boat[1]}</small>` : ""}</button>`).join("")}
-        ${eco?.inv?.rod ? '<button class="isl-btn" data-w="fish">Fish · Pescar</button>' : ""}`;
+        ${destinations.map(([to, w]) => `<button class="btn cta" data-w="sail" data-to="${to}">${w.boat[0]}${bilingual ? `<small>${w.boat[1]}</small>` : ""}</button>`).join("")}
+        ${!visit && eco?.inv?.rod ? `<button class="isl-btn" data-w="fish">${two("Fish", "Pescar")}</button>` : ""}`;
     } else {
       const i = INFO[k] || {}, P = PLACES[k], T = P.tile;
       const pic = i.pics && i.pics.length ? `<span class="isl-fan">${i.pics.slice(0, 3).map((s) => `<img src="${s}" alt="">`).join("")}</span>` : english ? `<img class="isl-tic" src="art/cozy/${k === "boards" ? "vocab" : k}.png" alt="">` : "";
-      const title = spanish ? P.name : i.title || T[0], sub = spanish ? P.es : i.title ? i.sub : T[1] || i.sub;
+      const title = spanish ? P.name : i.title || T[0], sub = spanish ? P.es : !bilingual ? "" : i.title ? i.sub : T[1] || i.sub;
       card.innerHTML = `<div class="isl-stop">${pic}<div><b>${esc(title)}</b><span>${esc(sub || "")}</span></div></div>
-        <p class="isl-what">${spanish && i.title ? `<b>${esc(i.title)}</b> ` : ""}${P.what[0]}${english ? `<small>${P.what[1]}</small>` : ""}</p>
+        <p class="isl-what">${spanish && i.title ? `<b>${esc(i.title)}</b> ` : ""}${P.what[0]}${bilingual && P.what[1] ? `<small>${P.what[1]}</small>` : ""}</p>
         <p class="isl-cs">${i.done ? two("✓ Done today", "Ya lo hiciste hoy") : esc(i.status || "")}</p>
-        <button class="btn cta" data-w="open" data-k="${k}"><span>${english ? (i.done ? "Play again · Otra vez" : "Play · Jugar") : i.done ? "Play again" : "Play"}</span><small>${english && k !== "boards" ? "2 min" : ""}</small></button>
+        <button class="btn cta" data-w="open" data-k="${k}"><span>${i.done ? two("Play again", "Otra vez") : two("Play", "Jugar")}</span><small>${english && k !== "boards" ? "2 min" : ""}</small></button>
         <span class="isl-place">${spanish ? T[0] : P.name}</span>`;
       say(P.say[0], P.say[1], 4000);
     }
@@ -293,7 +291,6 @@ export async function start(el, api) {
   }
   function walkTo(k) {
     if (sailing || fish?.active || ui?.editing) return;
-    if (k === "islet") return navigate(meadow, null);
     if (k === "boat") boatHold = false;
     navigate(doorOf(k).clone(), k);
     if (near !== k) hideCard();
@@ -308,11 +305,11 @@ export async function start(el, api) {
     if (pinch && pts.size === 2) { const [a, b] = [...pts.values()]; zoom = clampZ(pinch.z * pinch.d / Math.max(20, Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY))); } });
   const up = (e) => { pts.delete(e.pointerId); if (pts.size === 0 && !pinch && down && Math.hypot(e.clientX - down.x, e.clientY - down.y) < 12 && Date.now() - down.t < 600) pick(e.clientX, e.clientY); if (pts.size === 0) { pinch = null; down = null; } };
   cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", (e) => { pts.delete(e.pointerId); pinch = null; });
-  const clampZ = (z) => Math.min(1.6, Math.max(0.55, z));
+  const clampZ = (z) => Math.min(home ? 3.3 : 1.6, Math.max(home ? .36 : .55, z));
   cv.addEventListener("wheel", (e) => { e.preventDefault(); zoom = clampZ(zoom * Math.exp(Math.max(-50, Math.min(50, e.deltaY)) * 0.004)); }, { passive: false });
   function go(k) {
     if (k === "boat") return card.querySelector('[data-w="sail"]')?.focus();
-    if (visit) return;
+    if (home) return;
     LAST[api.world] = bld[k].door.clone(); api.open(k);
   }
   const kd = (e) => { if (!el.isConnected || ui?.editing || fish?.active) return; const k = e.key.toLowerCase(); if (["arrowup", "arrowdown", "arrowleft", "arrowright", "w", "a", "s", "d"].includes(k)) { keys[k] = true; e.preventDefault(); } else if (k === "enter" && near && !sailing && !e.target.closest?.("button")) go(near); };
@@ -330,7 +327,7 @@ export async function start(el, api) {
     else if (w === "zout") zoom = clampZ(zoom * 1.25);
   });
   function setSail(to) {
-    if (sailing || near !== "boat" || (!visit && (!WORLDS[to] || WORLDS[to] === Wd))) return;
+    if (sailing || near !== "boat" || (visit ? to !== "home" : !WORLDS[to] || WORLDS[to] === Wd)) return;
     hideCard(); help.classList.add("gone"); target = null; goal = null;
     companion?.stop();
     sailing = { dir: 1, t: 0, to };
@@ -338,8 +335,8 @@ export async function start(el, api) {
   }
 
   // ---------- movement ----------
-  const obst = Object.values(bld).map((b) => ({ x: b.pos.x, z: b.pos.z, r: b.r + 0.35 })).concat(LAYOUT.trees.map(([x, z, r]) => ({ x, z, r: r + 0.3 })));
-  const D0 = LAYOUT.dock[0], D1 = LAYOUT.dock[1];
+  const obst = Object.values(bld).map((b) => ({ x: b.pos.x, z: b.pos.z, r: b.r + 0.35 })).concat((home ? tier.colliders : LAYOUT.trees).map(([x, z, r]) => ({ x, z, r: r + 0.3 })));
+  const D0 = LAYOUT.approach || LAYOUT.dock[0], D1 = LAYOUT.dock[1];
   const onDock = (p) => Math.abs(p.x - D0[0]) < 0.75 && p.z > D0[1] - 1.5 && p.z < D1[1] - 0.3;
   function legal(p) {
     if (!map.shore(p.x, p.z)) return p.copy(player.position);
@@ -353,23 +350,27 @@ export async function start(el, api) {
   const tmp = new Vector3(), fwd = new Vector3();
   function turn(obj, ang, k) { let d = ang - obj.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); obj.rotation.y += d * Math.min(1, k); }
 
-  const map = terrain(LAYOUT, obst, islet);
+  const map = terrain(LAYOUT, obst, tier);
   let ui, furniture, companion, fish;
   if (eco) {
     const catalog = new Map((window.ISLAND_CATALOG?.items || []).map(d => [d.id, d]));
-    furniture = furnish({ scene, models: items?.scene, player, pet, visit, own, eco, map, obstacles: obst, catalog, reduce });
+    furniture = furnish({ scene, models: items?.scene, player, pet, petKind, visit, own: api.eco, eco, map, obstacles: obst, catalog, reduce });
+    if (!visit && furniture.entries.length !== (eco.placed || []).length) {
+      // Old islands may have overlapped each other or extended past today's beach.
+      eco.placed = furniture.entries.map(e => e.item);
+      api.save();
+      api.toast(two("Some items went back into My things", "Algunos objetos volvieron a Mis cosas"));
+    }
     companion = bunny({ player, pet, arm, earL, earR, bBody, api, visit, eco, furniture, map, reduce, turn });
     function pause() {
       keys = {}; via = target = goal = null;
       companion.stop(); hideCard(); help.classList.add("gone"); bub.classList.remove("on");
-      marker.visible = false;
     }
     function resume() {
-      marker.visible = true;
       legal(player.position);
     }
     if (!visit) fish = fishing({ el, scene, player, eco, api, reduce, pause, resume });
-    ui = islandUI({ el, api, eco, visit, scene, player, furniture, catalog, map, pause, resume });
+    ui = islandUI({ el, api, eco, visit, scene, furniture, catalog, map, pause, resume });
     if (api.place && !sailing) ui.open(api.place);
   }
 
@@ -390,7 +391,7 @@ export async function start(el, api) {
       boat.position.x = BOAT0.x + Math.max(0, T - 0.8) * 1.2;
       seat();
       fade.style.opacity = Math.max(0, Math.min(1, (T - 3.4) / 0.8));
-      if (T > 4.3 && !sailing.done) { sailing.done = true; if (visit) api.home(); else api.sail(sailing.to); }
+      if (T > 4.3 && !sailing.done) { sailing.done = true; api.sail(sailing.to); }
     } else { // arrive: sail in from the sea, then step onto the dock
       const k = Math.min(1, T / 3.2);
       boat.rotation.y = Math.PI; boat.position.set(BOAT0.x + (1 - ease(k)) * 6, 0, BOAT0.z + (1 - ease(k)) * 28);
@@ -413,7 +414,7 @@ export async function start(el, api) {
     if (w === sw && h === sh) return;
     sw = w; sh = h;
     renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix();
-    const distance = spanish ? Math.min(2.25, Math.max(1.3, h / w)) : w < h ? 1.55 : 1;
+    const distance = home ? Math.max(1.15, Math.min(2.3, h / w * 1.17)) * (1 + .045 * (tier.radius - 7)) : spanish ? Math.min(2.25, Math.max(1.3, h / w)) : w < h ? 1.55 : 1;
     camOff.set(0, 12.5, 14.5).multiplyScalar(distance);
   }
   resize(); addEventListener("resize", resize);
@@ -422,21 +423,27 @@ export async function start(el, api) {
     if (k === "boat") { P2.copy(BOAT0); P2.y += 3.5; } else { P2.copy(bld[k].pos); P2.y += PLACES[k].tall + 0.3; }
     P2.project(cam);
     const W = el.clientWidth, H = el.clientHeight, cw = card.offsetWidth, ch = card.offsetHeight;
-    const x = Math.min(W - cw / 2 - 8, Math.max(cw / 2 + 8, ((P2.x + 1) / 2) * W)), y = Math.min(H - 12, Math.max(ch + 64, ((1 - P2.y) / 2) * H));
+    const x = Math.min(W - cw / 2 - 8, Math.max(cw / 2 + 8, ((P2.x + 1) / 2) * W)), y = Math.min(H - 12, Math.max(ch + (k === "boat" && H > 520 ? 106 : 64), ((1 - P2.y) / 2) * H));
     card.style.transform = `translate(${x}px, ${y}px) translate(-50%, -100%)`;
   }
   function project(v, dy, elx) {
     P2.copy(v); P2.y += dy; P2.project(cam);
     const vis = P2.z < 1 && Math.abs(P2.x) < 1.2 && Math.abs(P2.y) < 1.2;
     let x = ((P2.x + 1) / 2) * sw, y = ((1 - P2.y) / 2) * sh;
-    if (eco && elx.parentNode === labels) y = Math.max(P2.x > 0.63 ? 129 : visit ? 92 : 84, y);
+    if (elx.parentNode === labels) y = Math.max(P2.x > .63 ? 129 : 84, y);
+    if (elx.dataset.k === "boat") {
+      const edge = elx.offsetWidth / 2 + 8;
+      if (P2.z > 1) { x = sw - edge; y = sh; }
+      x = Math.max(edge, Math.min(sw - edge, x));
+      y = Math.max(134, Math.min(sh - (home ? 144 : 76), y));
+    }
     if (spanish && elx.parentNode === labels) {
       const edge = elx.offsetWidth / 2 + 5;
       x = Math.min(sw - edge, Math.max(edge, x));
       y = Math.max(x > sw - edge - 50 ? 145 : 104, y);
     }
     elx.style.transform = `translate(${x}px, ${y}px) translate(-50%, -100%)`;
-    elx.style.visibility = vis ? "" : "hidden";
+    elx.style.visibility = vis || elx.dataset.k === "boat" ? "" : "hidden";
   }
   const back = new Vector3(), side = new Vector3(), want = new Vector3();
   function frame(now) {
@@ -518,7 +525,7 @@ export async function start(el, api) {
       marker.rotation.y = t * 1.8;
     }
     clouds.forEach((c, i) => (c.position.x = c.userData.x0 + Math.sin(t * 0.05 + i * 2) * 4));
-    foam.scale.setScalar(1 + Math.sin(t * 1.2) * 0.012);
+    if (foam) foam.scale.setScalar(1 + Math.sin(t * 1.2) * 0.012);
     if (!sailing) { boat.position.y = Math.sin(t * 1.6) * 0.04; boat.rotation.z = Math.sin(t * 1.3) * 0.015; }
 
     // camera follows smoothly
@@ -541,7 +548,6 @@ export async function start(el, api) {
     if (!busy) for (const b of labels.children) {
       const k = b.dataset.k;
       if (k === "boat") project(BOAT0, 7.2, b);
-      else if (k === "islet") project(meadow, 2.4, b);
       else project(bld[k].pos, PLACES[k].tall + 0.5, b);
     }
     // Leave the strip between a lesson card and the walking player clear.

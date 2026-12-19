@@ -4,7 +4,7 @@ import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeom
 const colors = { home: 0xffb8a7, garden: 0x93ddbc, fun: 0xb8b1f7, farm: 0xffcf83, wear: 0xffdb8c, pet: 0xf799b9 };
 const plumage = { white: "#fffaf2", brown: "#b77246", gold: "#ffcb41" };
 
-export function furnish({ scene, models, player, pet, visit, own, eco, map, obstacles, catalog, reduce }) {
+export function furnish({ scene, models, player, pet, petKind, visit, own, eco, map, obstacles, catalog, reduce }) {
   const ball = new SphereGeometry(1, 16, 10), box = new RoundedBoxGeometry(2, 1, 1.3, 2, 0.24);
   const group = new Group(), entries = [], flock = [], materials = new Map();
   scene.add(group);
@@ -45,21 +45,46 @@ export function furnish({ scene, models, player, pet, visit, own, eco, map, obst
       o.material.color.set(color);
     });
   }
+  // Wear models have their origin at the bunny's feet. Fit to each rig's
+  // eye spacing, brow height, shoulder line and tail before the root scales it.
+  const fit = {
+    parrot: {
+      pglasses: [.82, 1, .84, .14, 0], ptophat: [.85, 1, .85, -.025, 0],
+      pbow: [.85, 1, 1, -.09, .045], pbag: [1, 1, 1, .085, -.02], scarf: [.94, 1, .94, .095, 0]
+    },
+    ajo: {
+      pglasses: [1.35, 1, 1.15, .04, 0], ptophat: [1, 1, 1, .06, -.04],
+      pbow: [1, 1, 1, -.018, .125], pbag: [1.1, 1, 1, .09, -.067], scarf: [1.06, 1, 1.06, -.048, 0]
+    }
+  };
   function dress(root, who, slots) {
+    const body = root.getObjectByName(root.name + "_body");
+    function attach(accessory, id) {
+      const transform = who === "pet" && fit[petKind]?.[id];
+      if (transform) {
+        const [sx, sy, sz, y, z] = transform;
+        accessory.scale.set(sx, sy, sz);
+        accessory.position.set(0, y, z);
+      }
+      body.add(accessory);
+    }
     for (const [slot, id] of Object.entries(slots || {})) {
       const def = catalog.get(id);
       if (!def || def.who !== who || slot !== def.slot) continue;
       if (def.color) {
+        if (slot === "scarf" && petKind !== "bunny") {
+          const scarf = model("wear_scarf");
+          if (scarf) attach(scarf, "scarf");
+        }
         const from = who === "pet" ? "#d63a6e" : root.name === "player_boy" ? "#00a091" : "#ff8fb6";
         dye(root, m => m.name === "m" + from || "#" + m.color.getHexString() === from, def.color);
         continue;
       }
       const accessory = model("wear_" + id);
-      const body = root.getObjectByName(root.name + "_body");
       if (accessory) {
         // Both faces share an eye line. The boy's hair sits 3 cm lower.
         if (root.name === "player_boy" && slot === "head") accessory.position.y -= 0.03;
-        body.add(accessory);
+        attach(accessory, id);
       }
       else {
         const bunny = who === "pet", c = colors[def.cat];
@@ -146,6 +171,7 @@ export function furnish({ scene, models, player, pet, visit, own, eco, map, obst
     for (const item of eco.placed || []) {
       const def = catalog.get(item.id);
       if (!def?.r || !Number.isFinite(item.x) || !Number.isFinite(item.z)) continue;
+      if (!map.allowed(item.x, item.z, def.r)) continue;
       const root = itemModel(def), anim = root.getObjectByName(def.id + "_anim"), lights = [];
       root.position.set(item.x, 0, item.z); root.rotation.y = Number(item.rot) || 0;
       if (anim && (def.anim === "glow" || def.anim === "flicker")) anim.traverse(o => {

@@ -18,10 +18,11 @@ function catchFish() {
 }
 
 export function fishing({ el, scene, player, eco, api, reduce, pause, resume }) {
+  const { two } = api;
   const panel = document.createElement("div"), alert = document.createElement("button");
   panel.className = "isle-cast"; alert.className = "isle-bite";
   alert.hidden = panel.hidden = true;
-  alert.textContent = "!"; alert.setAttribute("aria-label", "Catch · Atrapar");
+  alert.textContent = "!"; alert.setAttribute("aria-label", two("Catch", "Atrapar"));
   el.append(panel, alert);
   const rod = new Group(), stick = new Mesh(new CylinderGeometry(0.013, 0.035, 2.1, 8), new MeshLambertMaterial({ color: 0x925b3a }));
   stick.position.y = 1.05; rod.add(stick); rod.position.set(0.35, 0.6, 0.21);
@@ -47,22 +48,22 @@ export function fishing({ el, scene, player, eco, api, reduce, pause, resume }) 
     const f = catchFish();
     const counts = eco.fish ||= {};
     counts[f.id] = (counts[f.id] || 0) + 1;
-    api.save(); end(`Caught! ${f.en} · ¡Atrapado! ${f.es}`);
+    api.save(); end(two(`Caught! ${f.en}`, `¡Atrapado! ${f.es}`));
   }
-  const miss = () => end("It got away! · ¡Se escapó!");
+  const miss = () => end(two("It got away!", "¡Se escapó!"));
   function cast() {
     if (!panel.hidden || !eco.inv?.rod) return;
     pause(); el.classList.add("isle-fishing");
     angle = player.rotation.y; player.rotation.y = -Math.PI / 2;
     started = performance.now();
     rod.visible = true; panel.hidden = false;
-    panel.innerHTML = '<span>Tap when you see ! · Toca cuando veas !</span><button>Cancel · Cancelar</button>';
+    panel.innerHTML = `<span>${two("Tap when you see !", "Toca cuando veas !")}</span><button>${two("Cancel", "Cancelar")}</button>`;
     panel.querySelector("button").onclick = () => end();
     timer = setTimeout(() => {
       if (!el.isConnected) return stop();
       alert.hidden = false;
       deadline = performance.now() + 1000;
-      panel.innerHTML = "<button>Catch! · ¡Atrapa!</button>";
+      panel.innerHTML = `<button>${two("Catch!", "¡Atrapa!")}</button>`;
       panel.querySelector("button").onclick = reel;
       timer = setTimeout(miss, 1000);
     }, 2000 + Math.random() * 4000);

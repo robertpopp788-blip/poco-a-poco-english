@@ -1,6 +1,6 @@
-/* Things she can buy for her island with carrots. Carrots come ONLY from finishing English lessons.
+/* Personal island shop, paid for with carrots earned on the learning sides.
    Shared by app.js (shop, wardrobe, inventory) and world/world3d.js (placing, animations).
-   Fields: id, en, es, cat, price, r = footprint radius (island units), use = what the bunny does with it,
+   Fields: id, en, es, cat, price, r = footprint radius (island units), use = what the companion does with it,
    anim = its own idle animation, max = how many she can own. The 3D model for item X is the node "item_X"
    in world/items.glb; wear items are "wear_X". See world/src/ISLAND_SPEC.md. */
 window.ISLAND_CATALOG = {
@@ -10,7 +10,7 @@ window.ISLAND_CATALOG = {
     { id: "garden", en: "Garden", es: "Jardín" },
     { id: "farm", en: "Farm", es: "Granja" },
     { id: "wear", en: "Clothes", es: "Ropa" },
-    { id: "pet", en: "For the bunny", es: "Para la conejita" },
+    { id: "pet", en: "For your companion", es: "Para tu compañero" },
     { id: "land", en: "Bigger island", es: "Isla más grande" }
   ],
   items: [
@@ -55,15 +55,17 @@ window.ISLAND_CATALOG = {
     { id: "dye_lav", en: "Lavender dress", es: "Vestido lavanda", cat: "wear", price: 25, slot: "dress", who: "player", color: "#b9a7f0" },
     { id: "dye_sun", en: "Sunny dress", es: "Vestido amarillo", cat: "wear", price: 25, slot: "dress", who: "player", color: "#ffd86b" },
     { id: "dye_sky", en: "Sky dress", es: "Vestido celeste", cat: "wear", price: 25, slot: "dress", who: "player", color: "#9ab8f4" },
-    // for the bunny
-    { id: "pbow", en: "Bunny bow", es: "Moñito", cat: "pet", price: 25, slot: "head", who: "pet" },
+    // for all companions
+    { id: "pbow", en: "Companion bow", es: "Moñito", cat: "pet", price: 25, slot: "head", who: "pet" },
     { id: "ptophat", en: "Tiny top hat", es: "Sombrerito", cat: "pet", price: 60, slot: "head", who: "pet" },
-    { id: "pglasses", en: "Bunny glasses", es: "Lentecitos", cat: "pet", price: 40, slot: "face", who: "pet" },
-    { id: "pbag", en: "Bunny backpack", es: "Mochilita", cat: "pet", price: 70, slot: "back", who: "pet" },
+    { id: "pglasses", en: "Companion glasses", es: "Lentecitos", cat: "pet", price: 40, slot: "face", who: "pet" },
+    { id: "pbag", en: "Companion backpack", es: "Mochilita", cat: "pet", price: 70, slot: "back", who: "pet" },
     { id: "scarf_sky", en: "Blue scarf", es: "Bufanda azul", cat: "pet", price: 20, slot: "scarf", who: "pet", color: "#5b8def" },
     { id: "scarf_sun", en: "Yellow scarf", es: "Bufanda amarilla", cat: "pet", price: 20, slot: "scarf", who: "pet", color: "#ffc94d" },
     { id: "scarf_mint", en: "Mint scarf", es: "Bufanda menta", cat: "pet", price: 20, slot: "scarf", who: "pet", color: "#3cc2a8" },
     // bigger island
-    { id: "islet", en: "Meadow islet + bridge", es: "Islita con puente", cat: "land", price: 1200, max: 1, noPlace: true }
+    { id: "land2", en: "Bigger island 2", es: "Isla más grande 2", cat: "land", size: 2, price: 250, max: 1, noPlace: true },
+    { id: "land3", en: "Bigger island 3", es: "Isla más grande 3", cat: "land", size: 3, price: 600, max: 1, noPlace: true },
+    { id: "land4", en: "Bigger island 4", es: "Isla más grande 4", cat: "land", size: 4, price: 1200, max: 1, noPlace: true }
   ]
 };

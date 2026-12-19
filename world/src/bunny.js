@@ -24,8 +24,8 @@ export function bunny({ player, pet, arm, earL, earR, bBody, api, visit, eco, fu
     if (active.def.use === "swing" && active.anim) active.anim.rotation.x = active.rx;
     pet.rotation.x = pet.rotation.z = pet.position.y = bBody.position.y = arm.rotation.z = 0;
     pet.scale.copy(scale);
-    // Rejoin the player along the bridge after playing on the other shore.
-    if (follow && map.islet && pet.position.distanceTo(player.position) > 4) {
+    // Route around furniture and the cottage after a trip across the lawn.
+    if (follow && pet.position.distanceTo(player.position) > 4) {
       const approach = path?.length ? path[path.length - 1] : active.approach;
       const start = approach && map.clear(approach.x, approach.z) ? approach : pet.position;
       returning = map.route(start, player.position.clone());
@@ -40,7 +40,7 @@ export function bunny({ player, pet, arm, earL, earR, bBody, api, visit, eco, fu
     const [en, es] = notes[use], now = new Date();
     const date = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
     diary.push({ date, id, en, es });
-    api.save(); api.toast("New diary page · Nueva página del diario");
+    api.save(); api.toast(api.two("New diary page", "Nueva página del diario"));
   }
   function pose(s) {
     const { def, root, anim, rx } = active;

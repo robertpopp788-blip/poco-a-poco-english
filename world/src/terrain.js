@@ -6,26 +6,25 @@ function segmentDistance(x, z, [[ax, az], [bx, bz]]) {
   return Math.hypot(x - ax - t * dx, z - az - t * dz);
 }
 
-export function terrain(layout, obstacles, islet) {
-  // Match the plaza and the overlapping sandy discs in build_island.py.
-  const sand = [{ x: 0, z: 0, r: 2.8 }];
-  for (const { door: [x, z] } of Object.values(layout.buildings)) {
-    const len = Math.hypot(x, z), n = Math.floor((len + 0.7) / 0.45);
-    for (let i = 1; i <= n; i++) {
-      const t = i / n, w = Math.sin(t * 1.5 * Math.PI) * 0.5 * (1 - t), d = t * (len + 0.7);
-      sand.push({ x: (x * d + z * w) / len, z: (z * d - x * w) / len, r: 0.72 });
+export function terrain(layout, obstacles, tier) {
+  // The lawn and its walkable polygon come from the same Blender vertices.
+  // Check the whole footprint against every edge when placing an item.
+  const dock = layout.approach ? [layout.approach, layout.dock[1]] : layout.dock;
+  const bounds = tier?.bounds;
+  const edges = bounds?.map((a, i) => [a, bounds[(i + 1) % bounds.length]]);
+  function land(x, z, r) {
+    if (!edges) return Math.hypot(x, z) + r <= layout.radius;
+    let inside = false;
+    for (const edge of edges) {
+      const [[ax, az], [bx, bz]] = edge;
+      if ((az > z) !== (bz > z) && x < ax + (z - az) * (bx - ax) / (bz - az)) inside = !inside;
+      if (r && segmentDistance(x, z, edge) < r) return false;
     }
+    return inside;
   }
-  for (let i = 1; i <= 21; i++) {
-    const t = i / 21;
-    sand.push({ x: 2 * t + Math.sin(t * 3) * 0.6 * (1 - t), z: 11 * t, r: 0.7 });
-  }
-  const land = (x, z, r) => Math.hypot(x, z) + r <= layout.radius ||
-    (islet && Math.hypot(x - islet.x, z - islet.z) + r <= islet.r);
   function allowed(x, z, r, original) {
-    if (!land(x, z, r) || segmentDistance(x, z, layout.dock) < r + 1 ||
-        (islet && segmentDistance(x, z, islet.bridge) < r + 0.95)) return false;
-    for (const p of sand) if (Math.hypot(x - p.x, z - p.z) < r + p.r) return false;
+    if (!tier || !land(x, z, r) || segmentDistance(x, z, dock) < r + 1.2) return false;
+    for (const [px, pz, pr] of layout.trail) if (Math.hypot(x - px, z - pz) < r + pr) return false;
     for (const o of obstacles) {
       if (o.item && o.item === original) continue;
       if (Math.hypot(x - o.x, z - o.z) < r + (o.footprint ?? o.r)) return false;
@@ -33,8 +32,8 @@ export function terrain(layout, obstacles, islet) {
     return true;
   }
   function shore(x, z) {
-    return land(x, z, 0) || (islet && segmentDistance(x, z, islet.bridge) <= 0.72) ||
-      segmentDistance(x, z, layout.dock) <= 0.72 && z <= layout.dock[1][1] - 0.3;
+    return land(x, z, 0) ||
+      segmentDistance(x, z, dock) <= 0.72 && z <= layout.dock[1][1] - 0.3;
   }
   function clear(x, z) {
     if (!shore(x, z)) return false;
@@ -56,7 +55,7 @@ export function terrain(layout, obstacles, islet) {
         if (seen.has(key)) continue;
         const x = a * step, z = b * step;
         if (!clear(x, z)) { seen.add(key); continue; }
-        // Do not cut across the water at the dock and bridge corners.
+        // Do not cut across the water at the dock corners.
         if (dx && dz && (!shore(x, p.z) || !shore(p.x, z))) continue;
         seen.add(key);
         q.push(new Vector3(a * step, 0, b * step)); parent.push(i);
@@ -77,5 +76,5 @@ export function terrain(layout, obstacles, islet) {
     }
     return path;
   }
-  return { allowed, shore, clear, route, islet };
+  return { allowed, shore, clear, route, radius: tier?.radius ?? layout.radius };
 }

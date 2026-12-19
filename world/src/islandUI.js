@@ -12,27 +12,28 @@ const button = (id, label) => `<button data-eco="${id}" type="button">${icons[id
 const plane = new Plane(new Vector3(0, 1, 0), 0);
 const snap = x => Math.round(x * 2) / 2;
 
-export function islandUI({ el, api, eco, visit, scene, player, furniture, catalog, map, pause, resume }) {
+export function islandUI({ el, api, eco, visit, scene, furniture, catalog, map, pause, resume }) {
+  const { two } = api;
   const bar = document.createElement("div"), drawer = document.createElement("div");
   bar.className = "isle-tools"; drawer.className = "isle-drawer"; drawer.hidden = true;
   el.append(bar, drawer);
-  bar.innerHTML = visit ? button("heart", "Leave a heart · Dejar un corazón") :
-    `<div class="isle-wallet" aria-label="Carrots · Zanahorias">${carrot}<b>${Number(eco.carrots) || 0}</b></div>` +
-    button("shop", "Shop · Tienda") + button("decorate", "Decorate · Decorar") + button("friends", "Friends · Amigos");
+  bar.innerHTML = visit ? button("heart", two("Leave a heart", "Dejar un corazón")) :
+    `<div class="isle-wallet" aria-label="${two("Carrots", "Zanahorias")}">${carrot}<b>${Number(eco.carrots) || 0}</b></div>` +
+    button("shop", two("Shop", "Tienda")) + button("decorate", two("Decorate", "Decorar")) + button("friends", two("Friends", "Amigos"));
   const focus = new Vector3(), point = new Vector3(), start = new Vector3();
   const ghost = new Group(), tint = new MeshBasicMaterial({ transparent: true, opacity: 0.67, depthWrite: false });
   const ring = new Mesh(new RingGeometry(0.89, 1, 48), new MeshBasicMaterial({ depthTest: false }));
   ring.rotation.x = -Math.PI / 2; ring.position.y = 0.09; ring.renderOrder = 2;
   let selected, original, valid, drag = false;
-  const available = def => (eco.inv?.[def.id] || 0) - furniture.entries.filter(e => e.def === def).length - (eco.otherPlaced || []).filter(p => p.id === def.id).length; // items on other islands are in use
+  const available = def => (eco.inv?.[def.id] || 0) - furniture.entries.filter(e => e.def === def).length;
   function list() {
     if (original) original.root.visible = true;
     selected = original = null; ghost.removeFromParent(); ghost.clear();
     const items = Array.from(catalog.values()).filter(d => d.r && available(d) > 0);
-    drawer.innerHTML = `<div class="isle-row"><strong>Decorate · Decorar</strong>${button("done", "Done · Listo")}</div>
-      <p>Drag the map or tap an item · Arrastra el mapa o toca un objeto</p>
-      <div class="isle-stock">${items.map(d => button(d.id, `${d.en} · ${d.es} <b>×${available(d)}</b>`)).join("") ||
-        "No spare items · No hay objetos guardados"}</div>`;
+    drawer.innerHTML = `<div class="isle-row"><strong>${two("Decorate", "Decorar")}</strong>${button("done", two("Done", "Listo"))}</div>
+      <p>${two("Drag the map or tap an item", "Arrastra el mapa o toca un objeto")}</p>
+      <div class="isle-stock">${items.map(d => button(d.id, `${two(d.en, d.es)} <b>×${available(d)}</b>`)).join("") ||
+        two("No spare items", "No hay objetos guardados")}</div>`;
   }
   function move(x, z) {
     x = snap(x); z = snap(z);
@@ -41,13 +42,13 @@ export function islandUI({ el, api, eco, visit, scene, player, furniture, catalo
     const color = valid ? 0x19ce81 : 0xf63354;
     ring.material.color.set(color); tint.color.set(color);
     drawer.querySelector('[data-eco="place"]').disabled = !valid;
-    drawer.querySelector("p").textContent = valid ? "Drag the map, tap to move · Arrastra el mapa y toca para mover" : "Tap a clear spot · Toca un espacio libre";
+    drawer.querySelector("p").textContent = valid ? two("Drag the map, tap to move", "Arrastra el mapa y toca para mover") : two("Tap a clear spot", "Toca un espacio libre");
   }
   function choose(def, entry) {
     if (!def?.r || (!entry && available(def) <= 0)) return;
     selected = def; original = entry;
     if (entry) entry.root.visible = false;
-    drawer.innerHTML = `<strong>${def.en} · ${def.es}</strong><p></p><div class="isle-row">${button("rotate", "Rotate · Girar")}${button("place", "Place · Colocar")}${button("cancel", "Cancel · Cancelar")}${entry ? button("store", "Put away · Guardar") : ""}</div>`;
+    drawer.innerHTML = `<strong>${two(def.en, def.es)}</strong><p></p><div class="isle-row">${button("rotate", two("Rotate", "Girar"))}${button("place", two("Place", "Colocar"))}${button("cancel", two("Cancel", "Cancelar"))}${entry ? button("store", two("Put away", "Guardar")) : ""}</div>`;
     const model = furniture.itemModel(def);
     model.traverse(o => { if (o.isMesh) { o.material = tint; o.castShadow = false; } });
     ghost.rotation.y = entry?.root.rotation.y || 0;
@@ -57,7 +58,7 @@ export function islandUI({ el, api, eco, visit, scene, player, furniture, catalo
   function open(id) {
     if (visit) return;
     pause(); furniture.editing(true);
-    focus.copy(player.position).setY(0);
+    focus.set(0, 0, 1);
     el.classList.add("isle-edit"); drawer.hidden = false;
     list(); if (id) choose(catalog.get(id));
   }
@@ -88,10 +89,10 @@ export function islandUI({ el, api, eco, visit, scene, player, furniture, catalo
         try {
           const result = visit.heart();
           if (result?.then && !await result) { b.disabled = false; break; }
-          b.querySelector("span").textContent = "Heart left · Corazón enviado";
+          b.querySelector("span").textContent = two("Heart left", "Corazón enviado");
         } catch {
           b.disabled = false;
-          api.toast("Try again · Inténtalo de nuevo");
+          api.toast(two("Try again", "Inténtalo de nuevo"));
         }
         break;
     }
@@ -123,9 +124,9 @@ export function islandUI({ el, api, eco, visit, scene, player, furniture, catalo
     }
     if (!drag || !ray.ray.intersectPlane(plane, point)) return;
     point.sub(ray.ray.origin);
-    const east = map.islet ? map.islet.x + map.islet.r : 12;
-    focus.x = Math.max(-12, Math.min(east, focus.x + start.x - point.x));
-    focus.z = Math.max(-12, Math.min(12, focus.z + start.z - point.z));
+    const limit = map.radius + 1;
+    focus.x = Math.max(-limit, Math.min(limit, focus.x + start.x - point.x));
+    focus.z = Math.max(-limit, Math.min(limit, focus.z + start.z - point.z));
     start.copy(point);
   }
   return { open, pick, pan, focus, get editing() { return !drawer.hidden; } };

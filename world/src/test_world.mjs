@@ -58,7 +58,7 @@ try {
       const keys = world === "geo" ? ["pres","capus","capeu","flags","looks"] : ["vocab","grammar","reading","speaking","boards"];
       const outfit = { head: "sunhat", face: "glasses", back: "backpack", dress: "dye_mint" };
       window.game = await start(el, {
-        world, player, arrive,
+        world, player, arrive, lang: world === "en" ? "bi" : "en",
         eco: { carrots: 7, inv: { rod: 1 }, wear: { player: wear ? outfit : {} } },
         info: () => keys.map(k => ({ k, status: "Ready" })),
         open: k => window.opened = k, sail: to => window.destination = to,
@@ -103,7 +103,7 @@ try {
     await photo("pueblo", null, 0.4, 38);
     await photo("ajo", "pet", 0.7, 3.6);
     for (const p of ["girl", "boy"]) for (const wear of [false, true]) {
-      await page.evaluate((p, wear) => run("en", p, false, wear), p, wear);
+      await page.evaluate((p, wear) => run("home", p, false, wear), p, wear);
       await photo(p + (wear ? "-hat" : ""), "player_" + p, 0.79, 3.05);
     }
     await page.evaluate(() => run("es", "girl"));
@@ -136,7 +136,7 @@ async function checkWorlds(page) {
   };
   for (const [player, route] of [["girl", ["en","es","geo","en"]], ["boy", ["en","geo","es","en"]]]) {
     for (const [i, world] of route.entries()) {
-      const next = route[i+1], en = world === "en";
+      const next = route[i+1];
       await page.evaluate((world, player, i) => run(world, player, !!i, world === "en"), world, player, i);
       await wait(() => !__isl.sailing);
       if (i) {
@@ -160,8 +160,8 @@ async function checkWorlds(page) {
       }, player);
       assert.ok(state.pet);
       assert.equal(state.other, false);
-      assert.equal(state.worn, en);
-      assert.equal(state.economy, en);
+      assert.equal(state.worn, false);
+      assert.equal(state.economy, false);
       const start = await page.evaluate(() => __isl.p);
       await page.keyboard.down("ArrowUp");
       await wait(z => __isl.p[1] < z - 0.4, start[1]);
@@ -187,8 +187,8 @@ async function checkWorlds(page) {
         const p = node("pet").position;
         return Math.hypot(x-p.x,z-p.z)>2 && Math.hypot(p.x-__isl.p[0],p.z-__isl.p[1])<2.5;
       }, beforeDock);
-      assert.deepEqual(await page.$$eval("[data-to]", bs => bs.map(b => b.dataset.to)), ["en","geo","es"].filter(k => k !== world));
-      assert.equal(await page.evaluate(() => !!document.querySelector('[data-w="fish"]')), en);
+      assert.deepEqual(await page.$$eval("[data-to]", bs => bs.map(b => b.dataset.to)), ["en","geo","es","home"].filter(k => k !== world));
+      assert.equal(await page.evaluate(() => !!document.querySelector('[data-w="fish"]')), false);
       console.log(world, player, "sailing to", next);
       await click('[data-to="' + next + '"]');
       await wait(() => destination);
