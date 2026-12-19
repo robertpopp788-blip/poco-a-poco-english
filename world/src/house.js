@@ -45,5 +45,16 @@ export function house(root, catalog, eco) {
     camera.position.copy(center).add(offset);
     camera.lookAt(center);
   }
-  return { root, layout, boards, exit, book, camera, frame, paint };
+  const panes = new Set();
+  root.traverse(o => {
+    if (o.isMesh && ["m#abebffe", "m#89ddffe"].includes(o.material.name)) panes.add(o.material);
+  });
+  function night(d) {
+    light.intensity = 5.5 - d * 4.6;
+    for (const m of panes) {
+      m.color.set(m.name.slice(1,-1)).multiplyScalar(1 - .93*d);
+      m.emissiveIntensity = 1 - .87*d;
+    }
+  }
+  return { root, layout, boards, exit, book, camera, frame, paint, night };
 }
