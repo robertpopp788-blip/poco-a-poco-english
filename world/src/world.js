@@ -363,6 +363,7 @@ export async function start(el, api) {
       clearTimeout(greeting);
       return greet(false);
     }
+    if (!room && life?.crew?.pick(ray)) return;
     if (!room && furniture?.pickPen(ray)) return; // Farm care
     if (mp?.pick(ray)) return;
     mp?.unfollow();
@@ -507,7 +508,7 @@ export async function start(el, api) {
       api.save();
       api.toast(two("Some items went back into My things", "Algunos objetos volvieron a Mis cosas"));
     }
-    if (owned) life = companions({ eco, api, bBody, earL, earR, arm, map, furniture, world, characters, extras, shade, reduce }); // PETS
+    if (owned) life = companions({ pet, obstacles: obst, dock: DOCKEND, el, esc, eco, api, bBody, earL, earR, arm, map, furniture, world, characters, extras, shade, reduce }); // PETS
     function pause() {
       keys = {}; via = target = goal = null;
       companion.stop(); hideCard(); help.classList.add("gone"); bub.classList.remove("on");
@@ -800,10 +801,13 @@ export async function start(el, api) {
 
       // the companion follows a little behind and to the side, hopping
       const petStep = dt * (life?.speed ?? 1); // PETS
-      if (!companion?.tick(petStep, seconds, moving)) {
+      const desk = !room && life?.crew?.manager;
+      const managing = desk && player.position.distanceToSquared(desk) < 14 && player.position.distanceToSquared(desk) > .85;
+      if (!companion?.tick(petStep, seconds, moving || managing)) {
         back.set(Math.sin(player.rotation.y), 0, Math.cos(player.rotation.y));
         side.set(back.z, 0, -back.x);
         want.copy(player.position).addScaledVector(back, -1.25).addScaledVector(side, 0.75);
+        if (managing) want.copy(desk);
         if (room && doorHold && !moving) want.set(player.position.x+1.1, 0, player.position.z-.66);
         if (onDock(player.position)) want.set(D0[0] + 0.38, 0, player.position.z - 1.42);
         legal(want);
@@ -829,7 +833,7 @@ export async function start(el, api) {
     if (guide) guide.tick(t, bub.classList.contains("on"));
     else if (!companion?.active) arm.rotation.z = bub.classList.contains("on") && !reduce ? Math.sin(t * 9) * 0.35 : arm.rotation.z * 0.9; // waves while talking
 
-    life?.tick(t, busy || companion.active, bIdle > 0, ui.editing); // PETS
+    life?.tick(t, busy || companion.active, bIdle > 0, ui.editing, dt); // PETS
 
     // star over the suggested building
     const nk = nextPlace() || (INFO.boards ? "boards" : null);
@@ -872,6 +876,7 @@ export async function start(el, api) {
     if (!busy && !near) measureHud();
     mp?.draw();
 
+    life?.crew?.draw(project, busy || room || near || bub.classList.contains("on"));
     if (fish?.active) fish.tick(now, project);
     labels.style.display = busy || room ? "none" : "";
     if (!busy && !room && !near) {
@@ -892,6 +897,7 @@ export async function start(el, api) {
     sizes.disconnect(); removeEventListener("keydown", kd); removeEventListener("keyup", ku);
     clearTimeout(greeting); clearTimeout(bubT); clearTimeout(hold);
     if (fish?.active) fish.stop();
+    life?.crew?.stop();
     mp?.stop();
     tools.stop();
     scene.remove(world); // keep the loaded model for next time

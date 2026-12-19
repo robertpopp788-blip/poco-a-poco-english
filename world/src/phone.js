@@ -5,7 +5,7 @@ const apps = {
   shop: ["Shop", "Tienda"], bag: ["Bag", "Bolsa"], decorate: ["Decorate", "Decorar"], home: ["My island", "Mi isla"],
   farm: ["Farm & Fields", "Granja y huerto"], pets: ["Companions", "Mascotas"], trophy: ["Trophies", "Trofeos"],
   diary: ["Diary", "Diario"], wardrobe: ["Wardrobe", "Ropero"], camera: ["Camera", "Cámara"], settings: ["Settings", "Ajustes"],
-  list: ["List", "Lista"], heart: ["Leave a heart", "Dejar corazón"]
+  taxes: ["Taxes", "Impuestos"], list: ["List", "Lista"], heart: ["Leave a heart", "Dejar corazón"]
 };
 const carrot = '<svg viewBox="0 0 28 28" width="23" height="23" aria-hidden="true"><path d="M17 11Q12 0 17 1Q20 1 19 8Q23 0 26 3Q28 6 21 9Q30 8 26 13L17 12" fill="#429660"/><path d="M3 25Q1 23 10 10C15 3 25 12 19 17Q5 27 3 25" fill="#fa8234" stroke="#d45d21"/><path d="m10 12 3 2m0 5 2 1m-9-2 2 1" stroke="#ffcc81" stroke-width="2" stroke-linecap="round"/></svg>';
 const arrow = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 15 7-7 7 7"/></svg>';
@@ -13,6 +13,8 @@ const arrow = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" strok
 // Keep the existing data-eco actions in one place, including while the phone is tucked away.
 export function islandBar({ el, api, eco, visit, decorate, home }) {
   const { two, bilingual } = api;
+  const jobs = !visit && window.POCO_JOBS;
+  const tray = jobs ? ["camera","taxes","settings","list"] : ["camera","settings","list"];
   const bar = document.createElement("nav");
   bar.setAttribute("aria-label", two("Island", "Isla"));
   bar.className = "isle-tools";
@@ -36,7 +38,7 @@ export function islandBar({ el, api, eco, visit, decorate, home }) {
         <div class="phone-menu">
           <div class="phone-banner">${scenery}<time></time><b>${name}</b></div>
           <div class="phone-grid">${ids.map(icon).join("")}</div>
-          <div class="phone-tray">${["camera", "settings", "list"].map(icon).join("")}</div>
+          <div class="phone-tray">${tray.map(icon).join("")}</div>
         </div>
       </div>
     </dialog>
@@ -75,10 +77,13 @@ export function islandBar({ el, api, eco, visit, decorate, home }) {
     const hungry = !visit && pens.some(p => p.animals.some(a => a.hunger > 0));
     const ready = !visit && window.POCO_CROPS?.status()?.ready;
     badge("missions", missions, two("Reward ready", "Premio listo"));
-    badge("pets", pets, two("Time to feed", "Hora de comer"));
+    const report = jobs && jobs.badge(), due = jobs && jobs.taxBadge();
+    badge("pets", pets || report, [pets && two("Time to feed", "Hora de comer"),
+      report && two("Daily report ready", "Informe diario listo")].filter(Boolean).join(", "));
+    badge("taxes", due, two("Tax bill due", "Impuestos pendientes"));
     badge("farm", hungry || ready, hungry ? two("Hungry animals", "Animales con hambre") : two("Harvest ready", "Cosecha lista"));
     peek.classList.toggle("reward", !!missions);
-    peek.classList.toggle("care", !!(pets || hungry || ready));
+    peek.classList.toggle("care", !!(pets || hungry || ready || report || due));
     peek.setAttribute("aria-label", [two("Open phone", "Abrir teléfono"), !visit && two(n + " carrots", n + " zanahorias"),
       messages && two(messages + " new messages", messages + " mensajes nuevos"),
       ...Array.from(grid.querySelectorAll(".dot"), b => b.title)].filter(Boolean).join(", "));
@@ -92,6 +97,7 @@ export function islandBar({ el, api, eco, visit, decorate, home }) {
   refresh();
   addEventListener("poco:saved", refresh);
   const off = window.POCO_CROPS?.onChange(refresh);
+  const offJobs = jobs ? jobs.onChange(refresh) : null;
 
   function reveal() { bar.classList.remove("dim"); }
   function motion(moving) {
@@ -221,6 +227,11 @@ export function islandBar({ el, api, eco, visit, decorate, home }) {
       node.querySelector("img").src = node.querySelector("a").href = url;
       return;
     }
+    if (id === "pets" && jobs) {
+      const node = view(id);
+      node.innerHTML = `<button data-eco="jobs">${two("Jobs & report", "Trabajos e informe")}</button><button data-eco="care">${two("Care & feeding", "Cuidado y comida")}</button>`;
+      return;
+    }
     if (id === "farm" && window.POCO_SHOP?.fields) {
       const node = view(id);
       node.innerHTML = `<button data-eco="animals">${two("Animals", "Animales")}</button><button data-eco="fields">${two("Fields", "Cultivos")}</button>`;
@@ -230,7 +241,9 @@ export function islandBar({ el, api, eco, visit, decorate, home }) {
     switch (id) {
       case "animals": case "farm": window.POCO_SHOP.farm(); break;
       case "fields": case "bag": case "wardrobe": case "diary": window.POCO_SHOP[id](); break;
-      case "pets": case "warning": api.pets(); break;
+      case "taxes": jobs.taxPage(); break;
+      case "jobs": jobs.page(); break;
+      case "pets": case "care": case "warning": api.pets(); break;
       case "shop": api.shop(); break;
       case "trophy": window.MEM.trophy(); break;
       case "settings": api.settings(); break;
@@ -250,7 +263,7 @@ export function islandBar({ el, api, eco, visit, decorate, home }) {
     }
   });
   function stop() {
-    close(); off?.(); clearInterval(clockTimer);
+    close(); off?.(); offJobs?.(); clearInterval(clockTimer);
     removeEventListener("popstate", pop);
     removeEventListener("poco:saved", refresh);
   }

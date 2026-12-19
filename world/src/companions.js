@@ -1,5 +1,7 @@
 import { DoubleSide, Group, Mesh, MeshBasicMaterial, Shape, ShapeGeometry, SphereGeometry } from "three";
 
+import { workers } from "./workers.js";
+
 const lines = {
   kitten: [
     ["I saved you the sunny spot.", "Te guardé el lugar soleado."],
@@ -146,7 +148,7 @@ function heart(body) {
   return mesh;
 }
 
-export function companions({ eco, api, bBody, earL, earR, arm, map, furniture, world, characters, extras, shade, reduce }) {
+export function companions({ pet, obstacles, dock, el, esc, eco, api, bBody, earL, earR, arm, map, furniture, world, characters, extras, shade, reduce }) {
   const care = window.POCO_PETS, { active, owned } = eco.pets;
   memorials(eco, map, furniture, api);
   const hungry = p => care.mood(p, api.today()).missed > 0;
@@ -157,29 +159,36 @@ export function companions({ eco, api, bBody, earL, earR, arm, map, furniture, w
   resting.name = "resting";
   world.add(resting);
   // Short, separate walking circuits around the house. Recheck after decorating.
-  const walkers = owned.filter(p => p.id !== active).slice(0, 3).map(friend => {
-    const model = rig(friend.id, characters, extras), sad = hungry(friend);
+  const makePet = id => {
+    const model = rig(id, characters, extras);
     model.traverse(shade);
-    if (sad) worried(model, friend.id);
-    model.scale.multiplyScalar(.78);
-    model.name = "resting_" + friend.id;
-    resting.add(model);
-    return { model, sad };
-  });
+    return model;
+  };
+  const crew = workers({ world, api, eco, map, pet, makePet, reduce, obstacles, dock, el, esc });
+  let walkers = [];
   function settle() {
+    resting.clear();
+    walkers = [];
     const spots = [[-2.6,-.7],[2.9,-.55],[-4.1,-.16],[4.5,.35],[-2.9,1.45],[3.5,1.8]];
-    for (const walker of walkers) {
-      const slot = spots.findIndex(([x,z]) => map.allowed(x,z,{r:.83}));
-      walker.model.visible = slot >= 0;
-      if (slot >= 0) [walker.center] = spots.splice(slot,1);
+    for (const friend of owned) {
+      if (walkers.length >= Math.min(3,6-(crew?.working.size || 0))) break;
+      if (friend.id === active || crew?.working.has(friend.id)) continue;
+      const slot = spots.findIndex(([x,z]) => map.allowed(x,z,{r:.83}) && (!crew || crew.free(x,z)));
+      if (slot < 0) break;
+      const model = makePet(friend.id), sad = hungry(friend);
+      if (sad) worried(model, friend.id);
+      model.scale.multiplyScalar(.78);
+      model.name = "resting_" + friend.id;
+      resting.add(model);
+      walkers.push({ model, sad, center:spots.splice(slot,1)[0] });
     }
   }
   settle();
   const flying = ["duckling","penguin","dragon","starjelly","parrot"].includes(active);
   const spring = ["frog","bunny","hamster","puppy"].includes(active);
   const pace = flying ? 5 : spring ? 3.8 : 2.6;
-  function tick(t, busy, idle, editing) {
-    if (!editing && !resting.visible) settle();
+  function tick(t, busy, idle, editing, dt) {
+    if (crew?.tick(t,dt,editing) || (!editing && !resting.visible)) settle();
     resting.visible = !editing;
     walkers.forEach(({model, sad, center}, i) => {
       if (!model.visible) return;
@@ -216,9 +225,10 @@ export function companions({ eco, api, bBody, earL, earR, arm, map, furniture, w
   }
   function greet(say) {
     if (sad) return say("I’m hungry. Carrots, please!", "Tengo hambre. ¡Zanahorias, por favor!");
+    if (crew?.report(say)) return;
     const choices = lines[active];
     if (choices) return say(...choices[Math.floor(Math.random()*choices.length)], 4200);
     say("Welcome home!", "¡Ya estamos en casa!", 3200);
   }
-  return { greet, tick, speed: sad ? .55 : 1 };
+  return { crew, greet, tick, speed: sad ? .55 : 1 };
 }

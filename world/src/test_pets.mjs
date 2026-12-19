@@ -166,6 +166,7 @@ try {
   await island("kitten");
   assert.ok(await page.evaluate(()=>!!node("worried") && !node("happy-heart")));
   await click("[data-eco=pets]");
+  if (await page.$("[data-eco=care]")) await click("[data-eco=care]");
   await click("[data-act=feed][data-id=kitten][data-meals='1']");
   assert.equal(await page.evaluate(()=>POCO_APP.ECO().carrots),3157);
   assert.equal(await page.evaluate(()=>POCO_APP.ECO().diary.at(-1).pet),"kitten");

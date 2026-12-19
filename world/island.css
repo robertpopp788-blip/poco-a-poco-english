@@ -351,6 +351,15 @@
   flex: none; grid-template-columns: repeat(3,minmax(0,1fr)); background: var(--sky); border-radius: 24px;
   margin: 8px 11px 10px; padding: 8px;
 }
+.phone-tray:has([data-eco=taxes]) { grid-template-columns: repeat(4,minmax(0,1fr)); }
+.isl .tax-tag {
+  position: absolute; top: 0; left: 0; padding: 4px; width: 44px; height: 44px; background: transparent; box-shadow: none;
+}
+.tax-tag .phone-tile {
+  display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%;
+  background: #fff8eb; border: 2px solid #228688; box-shadow: var(--lift);
+}
+.tax-tag svg { width: 24px; height: 24px; }
 .phone-app {
   font: inherit; font-weight: 650; font-size: .76rem; line-height: 1.13; color: var(--ink); text-align: center;
   display: flex; flex-direction: column; align-items: center; gap: 7px;
@@ -407,7 +416,7 @@
   .phone-banner { display: none; }
   .phone-menu { display: grid; grid-template-columns: 1fr 24%; }
   .phone-grid { gap: 1px 0; padding: 5px 0 5px 8px; }
-  .phone-tray { grid-template-columns: 1fr; margin: 5px 10px; gap: 0; }
+  .phone-tray, .phone-tray:has([data-eco=taxes]) { grid-template-columns: 1fr; margin: 5px 10px; gap: 0; }
   .phone-app { justify-content: center; gap: 5px; }
   .phone-app .phone-tile { width: 40px; height: 38px; border-radius: 13px; }
   .phone-app .phone-tile svg { width: 27px; height: 27px; }
