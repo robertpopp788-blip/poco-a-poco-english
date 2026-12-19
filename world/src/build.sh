@@ -16,10 +16,12 @@ if [ "$1" != "js" ]; then
   ISLAND=home build_model world/src/build_island.py
   build_model world/src/build_house.py
   build_model world/src/build_items.py
+  build_model world/src/build_farms.py
+  build_model world/src/build_kitchen.py
   build_model world/src/build_companions.py
   node world/src/pack-icons.mjs
 fi
 cd world/src
 npx esbuild world.js --bundle --format=esm --minify --target=es2020 --outfile=../world3d.js --legal-comments=none
 mkdir -p ../draco && cp node_modules/three/examples/jsm/libs/draco/gltf/draco_decoder.wasm node_modules/three/examples/jsm/libs/draco/gltf/draco_wasm_wrapper.js ../draco/
-ls -la ../world3d.js ../island.glb ../geo.glb ../es.glb ../home.glb ../house.glb ../characters.glb ../items.glb ../draco
+ls -la ../world3d.js ../island.glb ../geo.glb ../es.glb ../home.glb ../house.glb ../characters.glb ../items.glb ../farms.glb ../kitchen.glb ../draco
