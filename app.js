@@ -1106,6 +1106,14 @@
     beep(ok);
   }
   const sayBtn = (t, slow, label) => `<button class="icon-btn" data-act="say" data-t="${esc(t)}" ${slow ? 'data-slow="1"' : ""} aria-label="${label || (slow ? "Listen slowly" : "Listen")}">${slow ? "<b>½×</b>" : icon("sound")}</button>`;
+  /* Answer boxes that stay on screen between questions: a miss shakes the box red, and it goes back to plain as soon as
+     the learner types again (same question) or the next question shows (inputClear in each game's ask). */
+  function inputClear(inp) { if (inp) { inp.classList.remove("shake", "wrong", "right"); inp.removeAttribute("aria-invalid"); } }
+  function inputMiss(inp) {
+    if (!inp) return;
+    inp.classList.remove("shake"); void inp.offsetWidth; inp.classList.add("shake"); inp.setAttribute("aria-invalid", "true");
+    if (!inp.__clr) { inp.__clr = () => inputClear(inp); inp.addEventListener("input", inp.__clr); }
+  }
   const typedUI = (ph) => `<input class="input" id="ans" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="${ph || "Type here…"}"><button class="btn" id="check" data-act="check" style="margin-top:12px">Check</button>`;
   function mcUI(options) {
     return `<div class="opts">${options.map((o, i) => `<button class="opt" data-act="pick" data-i="${i}">${esc(o)}</button>`).join("")}</div>`;
@@ -1857,7 +1865,7 @@
     if (window.ResizeObserver) new ResizeObserver(fit).observe($("#pbHead"));
     const twiceNote = (p) => (PRES.some((x) => x !== p && x.name === p.name) ? " (a name can come twice)" : "");
     const ask = () => {
-      const p = pool[i];
+      const p = pool[i]; inputClear(inp);
       $("#ptLabel").textContent = `Who was ${ordinal(p.n)}? · ¿Quién fue el ${p.n}º?`;
       $("#ptCount").innerHTML = `${i}/${pool.length} · ${clean} right`;
       $("#pbBar").style.width = Math.round((i / pool.length) * 100) + "%";
@@ -1890,7 +1898,7 @@
     const miss = (said) => {
       const p = pool[i];
       tries++;
-      inp.classList.remove("shake"); void inp.offsetWidth; inp.classList.add("shake");
+      inputMiss(inp);
       if (tries >= 3) { msg(`It was <b>${esc(p.name)}</b>${twiceNote(p)}`); place(p, false); }
       else msg(`${said ? `${esc(said)}? ` : ""}Not quite. ${3 - tries} ${3 - tries === 1 ? "try" : "tries"} left, or tap Show me`);
     };
@@ -2025,7 +2033,7 @@
       const q = cur();
       $("#fbCount").textContent = `${n}/${set.length} · ${clean} right`; $("#fbBar").style.width = Math.round((n / set.length) * 100) + "%";
       document.querySelectorAll(".fb-cell.hint, .fb-cell.now").forEach((c) => c.classList.remove("hint", "now"));
-      if (say_) { inp.value = ""; cell(q.f).classList.add("now"); if (scroll) cell(q.f).scrollIntoView({ block: "nearest", behavior: "smooth" }); }
+      if (say_) { inp.value = ""; inputClear(inp); cell(q.f).classList.add("now"); if (scroll) cell(q.f).scrollIntoView({ block: "nearest", behavior: "smooth" }); }
       else { $("#fbWho").textContent = q.f.name; $("#fbSkip").hidden = queue.length < 2; if (q.tries >= 3) glow(); }
     };
     const glow = () => { const c = cell(cur().f); c.classList.add("hint"); msg("It's the glowing one. Tap it."); c.scrollIntoView({ block: "center", behavior: "smooth" }); };
@@ -2056,7 +2064,7 @@
     const skip = () => { if (over || queue.length < 2) return; queue.push(queue.shift()); msg("&nbsp;"); ask(); };
     const miss = (said) => {
       const q = cur(); q.tries++;
-      inp.classList.remove("shake"); void inp.offsetWidth; inp.classList.add("shake");
+      inputMiss(inp);
       if (q.tries >= 3) return reveal();
       msg(`${said ? `${esc(said)}? ` : ""}Not quite. ${tl(3 - q.tries)}`);
     };
@@ -2103,7 +2111,7 @@
       <div class="row" style="justify-content:center;gap:10px;margin-top:14px"><button class="pb-skip" data-act="reveal">Show me</button><button class="pb-skip" id="fgSkip" data-act="skip">Skip ➜</button></div></div>`, "block");
     const inp = $("#fgIn"), msg = (t) => { const m = $("#fgMsg"); if (m) m.innerHTML = t; };
     const ask = () => {
-      pause = false; inp.value = "";
+      pause = false; inp.value = ""; inputClear(inp);
       $("#fgImg").src = flagPic(cur().f); $("#fgName").innerHTML = "&nbsp;"; $("#fgName").className = "fg-name";
       $("#fgCount").textContent = `${done}/${set.length} · ${clean} right`; $("#fgBar").style.width = Math.round((done / set.length) * 100) + "%";
       $("#fgSkip").hidden = queue.length < 2;
@@ -2120,7 +2128,7 @@
     const right = (note) => { msg(note || "Right!"); next(true); };
     const miss = (said) => {
       const q = cur(); q.tries = (q.tries || 0) + 1;
-      inp.classList.remove("shake"); void inp.offsetWidth; inp.classList.add("shake");
+      inputMiss(inp);
       if (q.tries >= 3) { msg("It'll come back in a moment."); next(false); return; }
       if (!q.bad) { q.bad = true; missed.push(q.f); }
       msg(`${said ? `${esc(said)}? ` : ""}Not quite. ${3 - q.tries} ${3 - q.tries === 1 ? "try" : "tries"} left`);
@@ -2352,7 +2360,7 @@
       <div class="row" style="justify-content:center;gap:10px;margin-top:10px"><button class="btn alt small" data-act="reveal">Show me</button><button class="btn alt small" id="caSkip" data-act="skip">Skip ➜</button></div></div>`, "block");
     const inp = $("#caIn"), msg = (t) => { const m = $("#caMsg"); if (m) m.innerHTML = t; };
     const ask = () => {
-      pause = false; inp.value = "";
+      pause = false; inp.value = ""; inputClear(inp);
       $("#caSt").textContent = queue[0].c.st; $("#caAns").innerHTML = ""; $("#caFlag").innerHTML = trFlag(key, queue[0].c.st);
       $("#caCount").textContent = `${n}/${total} · ${clean} right`; $("#caBar").style.width = Math.round((n / total) * 100) + "%"; $("#caSkip").hidden = queue.length < 2;
     };
@@ -2370,7 +2378,7 @@
       if (r === "empty") return;
       if (r === "ok" || r === "close") { msg(r === "ok" ? "Right!" : `Close enough! It's spelled <b>${esc(q.c.cap)}</b>.`); return next(true); }
       q.tries++; if (!q.bad) { q.bad = true; missed.push(q.c); }
-      inp.classList.remove("shake"); void inp.offsetWidth; inp.classList.add("shake");
+      inputMiss(inp);
       if (q.tries >= 3) { msg("It'll come back in a moment."); return next(false); }
       msg(`Not quite. ${3 - q.tries} ${3 - q.tries === 1 ? "try" : "tries"} left${hard ? "" : `. Starts with “${esc(q.c.cap.slice(0, q.tries))}”`}`); inp.select();
     };
@@ -2721,7 +2729,7 @@
       <div class="row" style="justify-content:center;gap:10px;margin-top:10px"><button class="btn alt small" data-act="reveal">Show me · Muéstrame</button><button class="btn alt small" id="woSkip" data-act="skip">Skip ➜</button></div></div>`, "block");
     const inp = $("#woIn"), msg = (t) => { const m = $("#woMsg"); if (m) m.innerHTML = t; };
     const ask = () => {
-      pause = false; inp.value = ""; const w = queue[0].w;
+      pause = false; inp.value = ""; inputClear(inp); const w = queue[0].w;
       $("#woEs").textContent = w.es; $("#woEx").innerHTML = hard || isEs() ? "" : wbFill(w); $("#woAns").innerHTML = "";
       $("#woPos").innerHTML = isEs() && w.pos ? `<span class="chip">${wbPosLabel(w)}</span>` : "";
       $("#woCount").textContent = `${n}/${total} · ${clean} right`; $("#woBar").style.width = Math.round((n / total) * 100) + "%"; $("#woSkip").hidden = queue.length < 2;
@@ -2744,7 +2752,7 @@
       if (r === "accent") { msg(accentMsg(typed, ans) + note); return next(true); }
       if (r === "ok" || r === "close") { msg((r === "ok" ? "Right! · ¡Bien!" : "Close enough! Check the spelling. · ¡Casi! Revisa la ortografía.") + note); return next(true); }
       q.tries++; if (!q.bad) { q.bad = true; missed.push(q.w); }
-      inp.classList.remove("shake"); void inp.offsetWidth; inp.classList.add("shake");
+      inputMiss(inp);
       if (q.tries >= 3) { msg("It'll come back in a moment. · Volverá en un momento."); return next(false); }
       msg(`Not quite. ${3 - q.tries} ${3 - q.tries === 1 ? "try" : "tries"} left · Casi. ${q.tries === 1 ? `Starts with “${esc(q.w.en[0])}”` : `Starts with “${esc(q.w.en.slice(0, 2))}”`}`); inp.select();
     };
@@ -3059,8 +3067,8 @@
   // MEMORY HOOK: what memory.js (review checks, medals, achievements) reads and opens
   Object.assign(window.POCO_APP, {
     get view() { return view; }, act: (k, f) => { BASE[k] = f; ACT[k] = f; },
-    lib: { PRES, PB_RANGES, PS, presPic, presTyped, ordinal, presBoard, FLAG_SETS, FLAGS, LOOKS, FS, flagPic, flagTyped, flagParts: (k) => flagParts(k).map((g) => g.key), flagStart,
-      CAPREG, CS, capSize, capPlay, isTrouble: trIsMem, get boards() { return BOARDS; }, P, wbPlay, checkTyped, deaccent, checkEs, esAnswers, accentMsg,
+    lib: { inputMiss, inputClear, PRES, PB_RANGES, PS, presPic, presTyped, ordinal, presBoard, FLAG_SETS, FLAGS, LOOKS, FS, flagPic, flagTyped, flagParts: (k) => flagParts(k).map((g) => g.key), flagStart,
+      CAPREG, CS, capSize, capPlay, isTrouble: trIsMem, get boards() { return BOARDS; }, P, wbPlay, wbOne, checkTyped, deaccent, checkEs, esAnswers, accentMsg,
       lessonDue: () => SKILLS.map((k) => [k, Math.min(dueItems(k).length, DUE_CAP[k])]), say, sayWord, beep, stopRec, geoRound, go }
   });
   window.__poco = { side(v) { setSide(v); home(); }, get BOARDS() { return BOARDS; }, get wb() { return wbNow(); }, presHeard, presTyped, PRES, flagHeard, flagTyped, FLAGS, FLAG_SETS, CAPS, EUCAPS, get S() { return S; }, get R() { return R; }, get C() { return C; }, checkEs, carrots: { payCarrots, lessonReward, geoReward, geoThings, upForGrabs, wbThing, wbDone, rwTag, FIRST_MAX },
