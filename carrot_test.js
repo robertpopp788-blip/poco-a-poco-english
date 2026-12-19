@@ -1,8 +1,8 @@
 /* The carrot rules (app.js "CARROTS"), checked on the real app in jsdom.
-   Run: NODE_PATH=dev/node_modules node carrot_test.js   (needs jsdom; exits 1 on any failure) */
+   Run: node carrot_test.js   (needs jsdom, from NODE_PATH or dev/node_modules; exits 1 on any failure) */
 "use strict";
 const fs = require("fs"), path = require("path");
-const { JSDOM } = require("jsdom");
+const { JSDOM } = (() => { try { return require("jsdom"); } catch (e) { return require(path.join(__dirname, "dev", "node_modules", "jsdom")); } })();
 const ROOT = __dirname;
 let fails = 0, passes = 0;
 const ok = (cond, msg) => { if (cond) passes++; else fails++; console.log((cond ? "  ok   " : "  FAIL ") + msg); };
