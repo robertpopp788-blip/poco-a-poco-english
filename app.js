@@ -55,6 +55,9 @@
   const today = () => dkey(new Date());
   const addDays = (k, n) => { const [y, m, d] = k.split("-").map(Number); return dkey(new Date(y, m - 1, d + n)); };
   const PRAISE = ["Nice!", "Correct!", "You got it!", "Great!", "Perfect!", "Exactly!", "Muy bien!"];
+  /* ---------- MEMORY HOOKS: memory.js (quick checks, medals, achievements) listens through POCO_APP.mem. Each hook is one
+     call marked "MEMORY HOOK"; without memory.js they do nothing. ---------- */
+  const memo = (f, ...a) => { try { const m = window.POCO_APP && window.POCO_APP.mem; return (m && m[f] && m[f](...a)) || ""; } catch (e) { console.error("memory", e); return ""; } };
 
   // Reminders go out every N hours, only during awake hours (9:00-21:00 unless changed).
   const hoursEvery = (n, from, to) => { const a = []; for (let h = from || 9; h <= (to || 21); h += n) a.push(pad(h) + ":00"); return a; };
@@ -913,7 +916,7 @@
         <div class="streak" title="Days in a row">${icon("fire")} ${st}</div></div>${parrot(118, remaining.length ? "" : "happy")}</div>
       ${W3FAIL ? "" : E ? `<button class="isl-enter esn" data-act="island">${icon("island", 44)}<span><b>Walk the island</b><small>Explore with Ajo, your axolotl · Pasea por la isla</small></span><i>3D</i></button>`
         : `<button class="isl-enter" data-act="island"><img src="art/cozy/bunny.png" alt=""><span><b>Walk the island</b><small>Pasea por la isla con tu conejita</small></span><i>3D</i></button>`}
-      ${wallet()}
+      ${wallet()}${memo("todayCard")}
       ${first ? `<div class="tipbox"><b>Welcome!</b>Each day: 4 mini-sessions of about 2 minutes. They get a little bigger when you do well, and old material keeps coming back so it sticks.<br><span class="es">Cada día: 4 mini-sesiones de unos 2 minutos. Crecen poco a poco cuando te va bien, y lo viejo regresa para que no se olvide.</span></div>` : ""}
       ${cta}
       <div class="tiles">${tiles}</div>
@@ -1042,7 +1045,7 @@
         <p>${days[today()] ? "You've played today. Beat a best score?" : "Pick a board to play."}</p></div>
         <div class="streak" title="Days in a row">${icon("fire")} ${n}</div></div>${parrot(118, days[today()] ? "happy" : "")}</div>
       ${W3FAIL ? "" : `<button class="isl-enter geo" data-act="island"><img src="art/parrot.png" alt=""><span><b>Walk Geography Island</b><small>Every game has its own building</small></span><i>3D</i></button>`}
-      ${wallet()}
+      ${wallet()}${memo("todayCard")}
       ${presCard()}${capCards()}${flagCard()}${lookCard()}
       ${!window.__cloudOn && window.POCO_CLOUD && window.POCO_CLOUD.on ? `<div class="card small center" style="margin-top:16px">${art("cloud", "mid")}<br>Save your progress so it follows you to any phone. <button class="link" data-act="acct">Sign in or create an account</button></div>` : ""}
       ${switchLine()}`, "home");
@@ -2052,6 +2055,7 @@
       if (fin) return; fin = true;
       stopRec(); ["#sayName", "#sayMsg"].forEach((x) => { const el = $(x); if (el) el.hidden = true; });
       if (!q.retry) { r.done++; if (ok) r.correct++; else r.missed.push(p); presRecord(p, ok, !!q.practice); }
+      if (!q.retry) memo("seen", "pres", p.id, { ok, easy: /^mc/.test(mode) }); // MEMORY HOOK
       if (!ok && !q.retry) r.queue.splice(Math.min(3, r.queue.length), 0, { p, retry: true });
       setAct(Object.assign({}, ACT, { cont: () => { if (Date.now() - fbAt > 250) presRun(r); } }));
       fb(ok, ok ? (note || pick(PRAISE)) : "Not quite:", detail);
@@ -2180,6 +2184,7 @@
         if (clean) firstTry++; else missed.push(hit);
         const st = PS().items[hit.id];
         presRecord(hit, clean, !(st && st.due <= today()) && clean);
+        memo("seen", "pres", hit.id, { ok: clean, easy: true }); // MEMORY HOOK
         document.querySelectorAll(".pb-cell.hint").forEach((c) => c.classList.remove("hint"));
         btn.classList.add(clean ? "ok" : "help");
         btn.classList.add("face"); // the number is replaced by his face, name and term
@@ -2207,6 +2212,7 @@
       const ps = PS(); ps.best = ps.best || {};
       const prev = ps.best[key], better = !prev || pct > prev.pct || (pct === prev.pct && secs < prev.secs);
       if (better) ps.best[key] = { pct, secs, at: today() };
+      memo("done", "pres", key, { pct, secs, prev, better }); // MEMORY HOOK
       geoRound(); const reward = geoReward(prev, pct, false);
       const face = pct >= 90 ? "star" : pct >= 60 ? "good" : "try";
       setAct({ again: () => presBoard(a, b, hard), home: () => home() });
@@ -2256,6 +2262,7 @@
       if (hard) setTimeout(() => { c.classList.remove("face", "ok", "help"); c.innerHTML = `<b>${p.n}</b><small></small>`; }, 900);
       const st = PS().items[p.id];
       presRecord(p, ok, !(st && st.due <= today()) && ok);
+      memo("seen", "pres", p.id, { ok }); // MEMORY HOOK
       i++; tries = 0; inp.value = "";
       if (i >= pool.length) { if (!hard) return done(); lock = true; return setTimeout(done, 900); }
       ask();
@@ -2297,6 +2304,7 @@
       const ps = PS(); ps.best = ps.best || {};
       const bk = (random ? "rand" : "type") + (hard ? ":hard" : ""), prev = ps.best[bk], better = !prev || pct > prev.pct || (pct === prev.pct && secs < prev.secs);
       if (better) ps.best[bk] = { pct, secs, at: today() };
+      memo("done", "pres", bk, { pct, secs, prev, better }); // MEMORY HOOK
       geoRound(); const reward = geoReward(prev, pct, false);
       setAct({ again: () => presTypeAll(hard, random), home: () => home() });
       show(`<div class="fin center">${finArt(pct >= 90 ? "star" : pct >= 60 ? "good" : "try")}
@@ -2319,7 +2327,7 @@
       <div class="pb-ranges">${PB_RANGES.map(([a, b]) => `<button class="btn alt small" data-act="pbr" data-a="${a}" data-b="${b}">${a}–${b}${bestOf(a, b)}</button>`).join("")}</div>
       <button class="btn alt li" data-act="ptall"><span>${SR ? "Type or say" : "Type"} them all in order</span>${bt("type")}</button>
       <button class="btn alt li" data-act="ptrand"><span>Random number, ${SR ? "type or say" : "type"} the name</span>${bt("rand")}</button>
-      <p class="center small" style="margin:10px 0 0"><button class="link small" data-act="pres">Typing practice instead</button></p></div>`;
+      <p class="center small" style="margin:10px 0 0"><button class="link small" data-act="pres">Typing practice instead</button></p>${memo("chips", "pres")}</div>`; // MEMORY HOOK
   }
 
   /* ---------- FLAGS: one flag at a time, type or say the country ---------- */
@@ -2371,6 +2379,7 @@
     const secs = Math.round((Date.now() - o.t0) / 1000), pct = Math.round((o.clean / o.set.length) * 100), fs = FS(), bk = o.g.key + ":" + o.mode, prev = fs.bests[bk], missed = o.missed;
     const better = o.all && (!prev || pct > prev.pct || (pct === prev.pct && secs < prev.secs));
     if (better) fs.bests[bk] = { pct, secs, at: today() };
+    memo("done", "flags", bk, { pct, secs, prev, better, all: o.all }); // MEMORY HOOK
     geoRound(); const reward = geoReward(prev, pct, !o.all);
     setAct({ again: o.again, missed: () => flagStart(o.g.key, missed), home: () => home() });
     show(`<div class="fin center">${finArt(pct >= 90 ? "star" : pct >= 60 ? "good" : "try")}
@@ -2412,6 +2421,7 @@
       done[f.code] = true; n++; recent.push(f.name); if (recent.length > 2) recent.shift();
       if (ok) clean++; else missed.push(f);
       c.classList.remove("no"); c.classList.add(ok ? "ok" : "help"); cap.textContent = f.name;
+      memo("seen", "flags", f.code, { ok, easy: !say_ }); // MEMORY HOOK
       if (hard) setTimeout(() => { c.classList.remove("ok", "help"); cap.textContent = ""; }, ok ? 900 : 1800);
       else setTimeout(() => c.classList.add("done"), ok ? 500 : 1200); // easy: a quick flash of colour, then it grays out
       if (queue.length) return ask(true);
@@ -2489,6 +2499,7 @@
       const q = queue.shift();
       pause = true; recent.push(q.f.name); if (recent.length > 2) recent.shift();
       if (ok) { done++; if (!q.bad) clean++; } else { if (!q.bad) missed.push(q.f); queue.splice(Math.min(4, queue.length), 0, { f: q.f, bad: true, tries: 0 }); }
+      memo("seen", "flags", q.f.code, { ok: ok && !q.bad }); // MEMORY HOOK
       $("#fgName").textContent = q.f.name; $("#fgName").className = "fg-name " + (ok ? "ok" : "no");
       inp.value = "";
       timer = setTimeout(() => { if (!inp.isConnected) return; if (!queue.length) return finish(); msg("&nbsp;"); ask(); }, ok ? 900 : 2200);
@@ -2546,7 +2557,7 @@
       <h3>All flags on a board</h3>
       <div class="seg" role="group" aria-label="Difficulty"><button class="${hard ? "" : "on"}" data-act="fmode" data-h="0" aria-pressed="${!hard}"><b>Easy</b><small>they gray out</small></button><button class="${hard ? "on" : ""}" data-act="fmode" data-h="1" aria-pressed="${hard}"><b>Hard</b><small>they disappear</small></button></div>
       <button class="btn alt li" data-act="fplay" data-m="tap"><span>Tap the right flag</span>${best("tap" + sfx)}</button>
-      <button class="btn alt li" data-act="fplay" data-m="type"><span>${SR ? "Type or say" : "Type"} each flag</span>${best("type" + sfx)}</button></div>`;
+      <button class="btn alt li" data-act="fplay" data-m="type"><span>${SR ? "Type or say" : "Type"} each flag</span>${best("type" + sfx)}</button>${memo("chips", "flags")}</div>`; // MEMORY HOOK
   }
 
   // Look-alike flags card on the Geography home, and a page to study the families side by side
@@ -2561,7 +2572,7 @@
       <div class="seg" role="group" aria-label="Difficulty" style="margin-top:12px"><button class="${hard ? "" : "on"}" data-act="fmode" data-h="0" aria-pressed="${!hard}"><b>Easy</b><small>they gray out</small></button><button class="${hard ? "on" : ""}" data-act="fmode" data-h="1" aria-pressed="${hard}"><b>Hard</b><small>they disappear</small></button></div>
       <button class="btn alt li" data-act="lplay" data-m="tap"><span>Tap the right flag</span>${best("tap" + sfx)}</button>
       <button class="btn alt li" data-act="lplay" data-m="type"><span>${SR ? "Type or say" : "Type"} each flag</span>${best("type" + sfx)}</button>
-      <button class="btn ghost small" data-act="lplay" data-m="see">See them side by side</button></div>`;
+      <button class="btn ghost small" data-act="lplay" data-m="see">See them side by side</button>${memo("chips", "looks")}</div>`; // MEMORY HOOK
   }
   function lookSee(g) {
     setAct({ quit: () => home(), go: () => flagBoard(g.key, false) });
@@ -2599,7 +2610,7 @@
       <div class="pb-ranges">${capAll(R).map((g) => { const on = sel.gs.includes(g); return `<button class="btn ${on ? "pick" : "alt"} small" data-act="cgroup" data-r="${R.k}" data-g="${g}" aria-pressed="${on}" title="${esc(R.list[g * z - z].st)} to ${esc(R.list[Math.min(g * z, N) - 1].st)}">${on ? "✓ " : ""}${g}</button>`; }).join("")}</div>
       <button class="btn cta" data-act="cplay" data-r="${R.k}"><span>Type the capital, one at a time</span>${bt(sel.key)}</button>
       ${R.map() ? `<button class="btn alt li" data-act="cmap" data-r="${R.k}"><span>Map: tap the capital</span>${bt(sel.all ? "map" : "map:" + sel.key)}</button>` : ""}
-      <button class="btn ghost small" data-act="csee" data-r="${R.k}">See them all</button></div>`;
+      <button class="btn ghost small" data-act="csee" data-r="${R.k}">See them all</button>${memo("chips", "caps" + R.k)}</div>`; // MEMORY HOOK
   }
   function capSee(R) {
     setAct({ quit: () => home() });
@@ -2627,6 +2638,7 @@
     const next = (ok) => {
       const q = queue.shift(), c = q.c; pause = true;
       if (ok) { n++; if (!q.bad) clean++; } else { if (!q.bad) missed.push(c); queue.splice(Math.min(3, queue.length), 0, { c, tries: 0, bad: true }); }
+      memo("seen", "caps" + R.k, c.st, { ok: ok && !q.bad }); // MEMORY HOOK
       $("#caAns").innerHTML = `<b class="${ok ? "ok" : "no"}">${esc(c.cap)}</b>`;
       setTimeout(() => { if (!inp.isConnected || over) return; if (!queue.length) { over = true; return end(); } msg("&nbsp;"); ask(); inp.focus(); }, ok ? 1100 : 2400);
     };
@@ -2644,6 +2656,7 @@
       const secs = Math.round((Date.now() - t0) / 1000), pct = Math.round((clean / total) * 100), bk = sel.key + (hard ? ":hard" : ""), prev = cs.bests[bk];
       const better = !only && (!prev || pct > prev.pct || (pct === prev.pct && secs < prev.secs));
       if (better) cs.bests[bk] = { pct, secs, at: today() };
+      memo("done", "caps" + R.k, bk, { pct, secs, prev, better, all: !only }); // MEMORY HOOK
       geoRound(); const reward = geoReward(prev, pct, only);
       setAct({ again: () => capPlay(R), missed: () => capPlay(R, missed), home: () => home() });
       show(`<div class="fin center">${finArt(pct >= 90 ? "star" : pct >= 60 ? "good" : "try")}<div class="score pop">${pct}%</div>
@@ -2764,6 +2777,7 @@
         return;
       }
       queue.shift(); n++; const ok = !q.tries; if (ok) { clean++; run++; bestRun = Math.max(bestRun, run); } else missed.push(q.c);
+      memo("seen", "caps" + R.k, q.c.st, { ok, easy: true }); // MEMORY HOOK
       const d = dot(q.c.st); d.classList.remove("hint", "hov"); d.classList.add(ok ? "ok" : "help", "pop"); shape(q.c.st).classList.add(ok ? "ok" : "help");
       ring(q.c, ok ? "good" : "meh"); if (ok) { plus(q.c, run >= 3 ? `+1 ×${run}` : "+1"); chime(run); } else beep(true);
       showRun();
@@ -2777,6 +2791,7 @@
       const better = !prev || pct > prev.pct || (pct === prev.pct && secs < prev.secs);
       if (better) cs.bests[bk] = { pct, secs, at: today() };
       geoRound(); const reward = geoReward(prev, pct, false);
+      memo("done", "caps" + R.k, bk, { pct, secs, prev, better }); // MEMORY HOOK
       setAct({ again: () => capMap(R), home: () => home() });
       show(`<div class="fin center">${finArt(pct >= 90 ? "star" : pct >= 60 ? "good" : "try")}<div class="score pop">${pct}%</div>
         <p class="muted">${clean} of ${total} on the first try · ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}${bestRun >= 3 ? ` · longest streak ${bestRun}` : ""}${better && prev ? " · new best!" : prev ? ` · best ${prev.pct}%` : ""}</p></div>
@@ -2895,6 +2910,7 @@
       }
       queue.shift(); n++; done[w.en] = true;
       const ok = !q.tries; if (ok) clean++; else missed.push(w);
+      memo("seen", B, w.en, { ok, easy: true }); // MEMORY HOOK
       b.classList.remove("hint", "no"); b.classList.add("face", ok ? "ok" : "help"); b.innerHTML = wbFace(w);
       if (w.pic) sayWord(w.en); else say(w.en);
       if (hard) setTimeout(() => { b.classList.remove("face", "ok", "help"); b.innerHTML = `<b>${esc(w.en)}</b>`; }, 1100);
@@ -2913,6 +2929,7 @@
       const fresh = !only && !Object.keys(ws.bests).some((k) => !isEs() || !/^\d+:/.test(k)); // this board was never finished before
       const better = !only && (!prev || pct > prev.pct || (pct === prev.pct && secs < prev.secs));
       if (better) ws.bests[bk] = { pct, secs, at: today() };
+      memo("done", B, bk, { pct, secs, prev, better, all: !only }); // MEMORY HOOK
       const reward = only ? "" : lessonReward("boards", clean / total, "", fresh);
       save();
       setAct({ again: o.again, missed: o.retry, home: () => home() });
@@ -2959,6 +2976,7 @@
     const next = (ok) => {
       const q = queue.shift(), w = q.w; pause = true;
       if (ok) { n++; if (!q.bad) clean++; } else { if (!q.bad) missed.push(w); queue.splice(Math.min(3, queue.length), 0, { w, tries: 0, bad: true }); }
+      memo("seen", B, w.en, { ok: ok && !q.bad }); // MEMORY HOOK
       const art = isEs() && w.pos === "noun" ? wbArt(w) : "";
       $("#woAns").innerHTML = `${w.pic ? `<img src="${w.pic}" alt="">` : ""}<b class="${ok ? "ok" : "no"}">${art ? `<small>${art}</small> ` : ""}${esc(w.en)}</b>`; $("#woEx").innerHTML = hard || isEs() ? "" : wbFill(w, true);
       if (w.pic) sayWord(w.en); else say(art && art !== "el/la" ? art + " " + w.en : w.en);
@@ -2993,7 +3011,7 @@
       <div class="seg" role="group" aria-label="Difficulty"><button class="${hard ? "" : "on"}" data-act="wbmode" data-h="0" aria-pressed="${!hard}"><b>Easy</b><small>they stay</small></button><button class="${hard ? "on" : ""}" data-act="wbmode" data-h="1" aria-pressed="${hard}"><b>Hard</b><small>no sentence, they disappear</small></button></div>
       <button class="btn cta" data-act="wbplay"><span>Play the board</span>${best ? `<small>best ${best.pct}%</small>` : ""}</button>
       <button class="btn alt li" data-act="wbone"><span>One word at a time · Una por una</span>${WS(B).bests[wbKey(B, hard, "one")] ? `<small>best ${WS(B).bests[wbKey(B, hard, "one")].pct}%</small>` : ""}</button>
-      <button class="btn alt li" data-act="wblook"><span>See the ${B.list.length} words first</span></button></div>`;
+      <button class="btn alt li" data-act="wblook"><span>See the ${B.list.length} words first</span></button>${memo("chips", B)}</div>`; // MEMORY HOOK
   }
 
   /* ---------- stats ---------- */
@@ -3016,7 +3034,7 @@
     const weak = PRES.filter((p) => st[p.id] && st[p.id].wrong > 0).sort((a, b) => st[b.id].wrong - st[a.id].wrong).slice(0, 6);
     const none = `<p class="small muted" style="margin:6px 0 0">Not played yet.</p>`;
     setAct({});
-    show(`${band("Progress", "")}${streakRow(days)}
+    show(`${band("Progress", "")}${memo("statsCard")}${streakRow(days)}
       <div class="card"><div class="hart">${art("calendar")}<b>Last 14 days</b></div><div class="dots" style="margin-top:8px">${dots}</div></div>
       ${Object.values(CAPREG).map((R) => { const b = CS(R).bests, ks = Object.keys(b).sort((x, y) => (x.endsWith(":hard") - y.endsWith(":hard")) || (x.startsWith("map") - y.startsWith("map")) || x.localeCompare(y)); return `<div class="card"><h3>${R.title}, best scores</h3>${ks.length ? list(ks.map((k) => [capName(R, k.replace(/:hard$/, "")) + (k.endsWith(":hard") ? ", hard" : ""), `${b[k].pct}%`])) : none}</div>`; }).join("")}
       <div class="card"><h3>US Presidents, best scores</h3>${pr.length ? list(pr) : none}${known ? `<p class="small muted" style="margin:10px 0 0">Typing practice: ${known} of ${PRES.length} started, ${strong} strong</p>` : ""}</div>
@@ -3045,7 +3063,7 @@
     const weakHtml = weak.slice(0, 6).map(({ k, it, s }) =>
       `<li>${META[k].icon} ${k === "vocab" ? `<b>${esc(tw(it))}</b> — ${esc(nw(it))}` : k === "grammar" ? esc(it.full) : k === "reading" ? esc(it.title) : esc(it.text)} <span class="muted small">(${s.wrong} miss${s.wrong === 1 ? "" : "es"})</span></li>`).join("");
     setAct({});
-    show(`${band("Progress", "Tu progreso")}
+    show(`${band("Progress", "Tu progreso")}${memo("statsCard")}
       ${streakRow(P().days)}
       <div class="card"><div class="hart">${art("calendar")}<b>Last 14 days</b></div><div class="dots" style="margin-top:8px">${days.join("")}</div><div class="small muted" style="margin-top:6px">${isEs() ? "Dark = all 4 mini-sessions done · light = some" : "Bright pink = all 4 mini-sessions done · light pink = some"}</div></div>
       ${rows}
@@ -3138,6 +3156,7 @@
           <b>iPhone:</b> Settings → Accessibility → Spoken Content → Voices → English → download <i>Ava (Premium)</i> or <i>Zoe (Premium)</i>, then reopen this page.<br>
           <b>Android:</b> Settings → search “Text-to-speech” → Google engine → Install voice data → English (US), pick a high-quality voice.<br>
           <b>Computer:</b> Microsoft Edge has very natural “Online (Natural)” voices.</p>`}` : `<p class="small muted">This browser can't read text aloud. Try Chrome, Safari or Edge.</p>`}</div>
+      ${memo("settingsCard")}
       <div class="card"><h3 class="hart">${art("bell")}Daily reminders</h3>
         <div id="pushbox"></div>
         <p class="small muted">Short sessions spread through the day work best. Choose how often. You can also add the times to your phone's calendar, each with an alarm.</p>
@@ -3154,7 +3173,7 @@
         <textarea id="bk" placeholder="Paste a backup here to restore"></textarea>
         <div class="row" style="margin-top:8px"><button class="btn alt small" data-act="copy">Copy backup</button><button class="btn alt small" data-act="load">Load</button></div></div>
       <button class="btn ghost" data-act="reset">Erase everything</button>
-      <p class="small muted center">Version 67</p>`, "settings");
+      <p class="small muted center">Version 68</p>`, "settings");
     $("#sname").addEventListener("change", ACT.name);
     if ($("#ses")) $("#ses").addEventListener("change", (e) => ACT.es(e.target));
     $("#ssd").addEventListener("change", (e) => ACT.sound(e.target));
@@ -3283,5 +3302,12 @@
   }
   // The island pages use bilingual labels on the English side.
   window.POCO_APP = { get S() { return S; }, save, show, setAct, toast, home, island, esc, bi: islandText, carrot, ECO, today, isGeo: () => isGeo() || isEs(), side: () => SIDE, me, onSave: window.POCO_APP ? window.POCO_APP.onSave : [] };
+  // MEMORY HOOK: what memory.js (review checks, medals, achievements) reads and opens
+  Object.assign(window.POCO_APP, {
+    get view() { return view; }, act: (k, f) => { BASE[k] = f; ACT[k] = f; },
+    lib: { PRES, PB_RANGES, PS, presPic, presTyped, ordinal, presBoard, FLAG_SETS, FLAGS, LOOKS, FS, flagPic, flagTyped, flagParts: (k) => flagParts(k).map((g) => g.key), flagStart,
+      CAPREG, CS, capSize, capPlay, get boards() { return BOARDS; }, P, wbPlay, checkTyped, deaccent, checkEs, esAnswers, accentMsg,
+      lessonDue: () => SKILLS.map((k) => [k, Math.min(dueItems(k).length, DUE_CAP[k])]), say, sayWord, beep, stopRec, geoRound, go }
+  });
   window.__poco = { side(v) { setSide(v); home(); }, get BOARDS() { return BOARDS; }, get wb() { return wbNow(); }, presHeard, presTyped, PRES, flagHeard, flagTyped, FLAGS, FLAG_SETS, CAPS, EUCAPS, get S() { return S; }, get R() { return R; }, get C() { return C; }, checkEs, esWordAnswers, enAnswers }; // handy for debugging
 })();
