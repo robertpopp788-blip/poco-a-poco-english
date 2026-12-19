@@ -1,7 +1,7 @@
 import { CanvasTexture, Group, Sprite, SpriteMaterial, SRGBColorSpace, Vector3 } from "three";
 
 const tint = { white: "#fffaf2", brown: "#b77246", gold: "#ffcb41" };
-const sizes = { chicken: 1.12, duck: 1, rabbit: .76, cow: 1.34, sheep: 1.08, goat: 1, pig: .97, bee: .78 };
+const sizes = { chicken: 1.28, duck: 1.15, rabbit: .85, cow: 1.45, sheep: 1.16, goat: 1.11, pig: 1.08, bee: .85 };
 
 // A little painted sign, or a thought bubble with a downturned mouth.
 function sign(days, urgent) {
@@ -25,7 +25,7 @@ function sign(days, urgent) {
   const map = new CanvasTexture(c);
   map.colorSpace = SRGBColorSpace;
   const badge = new Sprite(new SpriteMaterial({ map, depthWrite: false }));
-  badge.scale.set(sad ? .61 : 1.12, sad ? .61 : .67, 1);
+  badge.scale.set(sad ? .78 : 1.12, sad ? .78 : .67, 1);
   return badge;
 }
 
@@ -46,12 +46,12 @@ export function farmScene({ group, model, map, eco, visit, dye, pastel, ball, re
     const pos = h.node.position;
     h.target.copy(pos);
     for (let j = 0; j < 36; j++) {
-      const a = (Math.random()-.5)*(j < 16 ? 2.7 : 6.28) + h.root.rotation.y;
+      const a = (Math.random()-.5)*(j < 12 ? 1.76 : j < 23 ? 3.2 : 6.28) + h.root.rotation.y;
       const r = h.r + .45 + Math.random()*1.16;
       const x = h.root.position.x + r*Math.sin(a), z = h.root.position.z + r*Math.cos(a);
       if (!map.clear(x,z) || flock.some(o => o !== h && Math.hypot(x-o.target.x,z-o.target.z) < .9)) continue;
       h.target.set(x,0,z);
-      if (first) pos.copy(h.target);
+      if (first) { pos.copy(h.target); if (h.kind === "bee") pos.y = .79; }
       return;
     }
   }
@@ -81,6 +81,7 @@ export function farmScene({ group, model, map, eco, visit, dye, pastel, ball, re
       const h = { node, kind, root, id, head, r: def.r, target: new Vector3(), phase: i*3.9 + root.position.x, bounce: 0 };
       node.position.copy(root.position);
       node.rotation.y = Math.random() - .5;
+      node.rotation.x = -.12;
       if (a.hunger) attach(node, sign(null, a.hunger >= 2), kind === "chicken" ? 1.1 : 1.52);
       wander(h, true);
       group.add(node); flock.push(h);
@@ -102,10 +103,11 @@ export function farmScene({ group, model, map, eco, visit, dye, pastel, ball, re
       }
       pos.y = kind === "bee" ? .79+.13*Math.sin(phase*4) : walking ? wave*(kind === "rabbit" ? .24 : .042) : 0;
       if (h.bounce > 0) { h.bounce -= dt; pos.y += Math.abs(Math.sin(h.bounce*8))*.37; }
+      node.rotation.x = walking ? 0 : -.12;
       node.rotation.z = walking ? Math.sin(phase*7)*.07 : 0;
       node.scale.y = sizes[kind]*(sleep ? .78+.03*Math.sin(phase*3) : 1);
       if (head) head.rotation.x = kind === "bee" ? .45*Math.sin(phase*27) :
-        sleep ? .42 : walking ? 0 : Math.max(0,Math.sin(phase*(kind === "chicken" ? 8 : 3)))*.79;
+        sleep ? .42 : walking ? -.09 : -.15 + Math.max(0,Math.sin(phase*(kind === "chicken" ? 8 : 3))-.32)*1.12;
     }
   }
   function pick(ray, rebuild) {
@@ -114,7 +116,7 @@ export function farmScene({ group, model, map, eco, visit, dye, pastel, ball, re
     const entry = hit && pens.find(e => e.root.getObjectById(hit.object.id));
     if (!entry) return false;
     window.POCO_SHOP.pen(entry.def.id, (id, fed) => {
-      rebuild();
+      if (!fed) rebuild();
       if (fed) for (const h of flock) if (h.id === id) h.bounce = 1.57;
       window.POCO_SHOP.warning(document.querySelector("#isl"));
     });

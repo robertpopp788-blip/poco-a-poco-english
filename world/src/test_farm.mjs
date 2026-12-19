@@ -26,7 +26,7 @@ try {
   const errors = [];
   page.on("pageerror", e => { console.error(e); errors.push(String(e)); });
   page.on("console", m => { if (m.type() === "error" && !m.text().includes("Failed to load resource")) console.error(m.text()); });
-  page.setDefaultTimeout(75000);
+  page.setDefaultTimeout(14000);
   const wait = (fn, ...args) => page.waitForFunction(fn, {}, ...args);
   const click = sel => page.$eval(sel, b => { if(b.disabled) throw Error(b.textContent); b.click(); });
   const ready = () => wait(() => window.renderer?.domElement.isConnected && window.scene && !__isl.sailing && document.querySelector(".isl-cv"));
@@ -40,7 +40,6 @@ try {
     await page.evaluate(() => {
       const e = POCO_APP.ECO();
       e.carrots = 3000;
-      Object.assign(e.inv, { bench:4, rod:1, coop:1, swing:1 });
       e.wear.pet = { head:"ptophat", face:"pglasses", back:"pbag", scarf:"scarf_sky" };
       e.wear.player = { head:"sunhat", face:"glasses", back:"backpack", dress:"dye_mint" };
       POCO_APP.save();
@@ -81,7 +80,88 @@ try {
   await click('[data-act=island]');
   await ready();
   assert.ok(await page.evaluate(() => !!node("item_rabbit")));
-  await shot("first");
+  const tapPen = async () => {
+    const [x, y] = await page.evaluate(() => {
+      const p = node("item_hutch").position.clone().setY(.6).project(camera);
+      return [(1+p.x)*innerWidth/2,(1-p.y)*innerHeight/2];
+    });
+    await page.mouse.click(x,y);
+    await page.waitForSelector(".farm-dialog", { timeout: 4000 });
+  };
+  await tapPen();
+  await click('[data-care=feeder]');
+  await click('[data-care=fill]');
+  assert.equal((await state()).stock,3);
+  await page.setViewport({width:390,height:740});
+  await shot("pen");
+  await click('.farm-dialog form button');
+  const advance = async n => {
+    await page.evaluate(n => {
+      const key = "pocoapoco.v1", s = JSON.parse(localStorage.getItem(key));
+      const d = Date.parse(s.eco.farm.date) - n*86400000;
+      s.eco.farm.date = new Date(d).toISOString().slice(0,10);
+      localStorage.setItem(key, JSON.stringify(s));
+    },n);
+    await page.reload({waitUntil:"domcontentloaded"});
+    await page.waitForSelector(".eco-wallet");
+  };
+  await advance(4);
+  assert.equal((await state()).animals[0].hunger,1);
+  assert.equal((await state()).ready,3);
+  await click('[data-act=myIsland]');
+  await ready();
+  await tapPen();
+  await click('[data-care=collect]');
+  assert.equal(await page.evaluate(() => POCO_APP.ECO().inv.fluff),3);
+  assert.equal((await state()).ready,0);
+  await click('.farm-dialog form button');
+  await advance(1);
+  assert.equal((await state()).animals[0].hunger,2);
+  assert.ok(await page.$(".farm-alert"));
+  await click('[data-act=myIsland]');
+  await ready();
+  assert.ok(await page.$(".isle-tools .farm-alert"));
+  await shot("hungry");
+  await advance(1);
+  assert.equal((await state()).animals.length,0);
+  assert.ok(await page.evaluate(() => POCO_APP.ECO().diary.some(note => note.en.includes("In memory"))));
+  assert.ok(await page.$(".farm-dialog"),"missing memorial");
+  await shot("memorial");
+  await click(".farm-dialog form button");
+  await wait(() => !POCO_APP.ECO().farm.losses.length);
+  await click('[data-act=myIsland]');
+  await ready();
+  assert.ok(await page.evaluate(() => !node("item_rabbit")));
+  await page.setViewport({width:1400,height:910});
+  await page.evaluate(() => {
+    const e = POCO_APP.ECO(), F = POCO_FARM;
+    e.land.size = 4;
+    e.placed = [];
+    const buy = (id, pen) => F.buy(e, ISLAND_CATALOG.items.find(it => it.id === id), pen);
+    for (const [id,x,z,n] of [
+      ["barn",-5.5,-2,1], ["coop",5.5,-2,3], ["hutch",-2.5,0,2], ["duckhouse",3.5,.5,2],
+      ["sheeppen",-4,3.5,2], ["goatpen",6.5,2,2], ["pigsty",-.5,4,2], ["hive",4.5,4.5,3]
+    ]) {
+      buy(id);
+      e.placed.push({uid:id,id,x,z});
+      for (let i=0;i<n;i++) buy(F.species[id].id);
+      if (id === "coop") {
+        e.coop.eggs.forEach(egg => egg.laid="2000-01-01");
+        F.hatch(e);
+      }
+      buy("feeder",id);
+      buy("feed");
+      F.fill(e,id);
+    }
+    POCO_APP.save();
+    POCO_APP.island({home:true});
+  });
+  await ready();
+  await wait(() => !!node("item_cow"));
+  assert.deepEqual(await page.evaluate(() => Object.values(POCO_FARM.species).filter(it => !node("item_"+it.animal)).map(it=>it.animal)),[]);
+  await shot("farm");
+  await page.evaluate(() => POCO_SHOP.farm());
+  await shot("farm-page");
   console.log("Farm purchase, feeding and live island OK");
   assert.deepEqual(errors, []);
 } finally {

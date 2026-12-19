@@ -190,13 +190,22 @@
 
   // The same care card works on the Farm page and over a live island.
   const F = window.POCO_FARM;
+  function trophies(cup) {
+    const f = app.S?.eco?.farm;
+    if (!f || !Object.keys(f.pens).length) return "";
+    const { total } = F.status(f);
+    return `<section class="card"><h3>${bi("Farm achievements", "Logros de la granja")}</h3>
+      <div class="mem-ach">${[1,10,50,100].map(n => `<div class="${total >= n ? "on" : "off"}">
+        ${cup(total >= n, 44)}<b>${n === 1 ? bi("First harvest", "Primera cosecha") : bi(`Collect ${n} products`, `Recoge ${n} productos`)}</b>
+        <small>${Math.min(total,n)} / ${n}</small></div>`).join("")}</div></section>`;
+  }
   function basket(e) {
     const { total, today } = F.status(e.farm);
     return `<section class="card farm-basket"><h2>${bi("Farm basket", "Canasta de la granja")}</h2>
       <div class="farm-goods">${F.products.map(it => `<div>${thumb(it.id)}${name(it)} <b>×${e.inv[it.id] || 0}</b></div>`).join("")}</div>
       <p>${bi("Send these as gifts in Friends.", "Envía regalos desde Amigos.")}</p>
       <b>${bi("Today’s mission · Collect a product", "Misión de hoy · Recoge un producto")} · ${Math.min(1,today)}/1</b>
-      <div>${bi("Basket achievement", "Logro de la canasta")} · ${total} / ${[1,10,50,100].find(n => n > total) || 100}</div></section>`;
+      <div>${bi("Basket achievement", "Logro de la canasta")} · ${[1,10,50,100].filter(n => total >= n).length} / 4 · ${bi(`${total} collected`, `${total} en total`)}</div></section>`;
   }
   function hearts(a) {
     const label = [bi("Fed", "Sin hambre"), bi("Hungry", "Con hambre"), bi("Very hungry", "Con mucha hambre")][a.hunger];
@@ -205,7 +214,9 @@
   function care(e, id) {
     const p = e.farm.pens[id], animal = F.species[id], n = p.animals.length;
     const eggs = id === "coop" ? e.coop.eggs.length : 0;
-    const buy = it => `<button data-care="${it.id}" ${it.price > e.carrots ? "disabled" : ""}>${thumb(it.id)}${name(it)} ${carrot}${it.price}</button>`;
+    const portions = Math.min(F.need(p), e.farm.feed);
+    const cost = n => `<span class="farm-cost">${carrot}${n}</span>`;
+    const buy = it => `<button data-care="${it.id}" ${it.price > e.carrots ? "disabled" : ""}>${thumb(it.id)}${name(it)} ${cost(it.price)}</button>`;
     return `<article class="card farm-pen" data-pen="${id}">
       <header>${thumb(id)}<div><h2>${name(item(id))}</h2><b>${bi("Feed days left", "Días de alimento")} · ${F.days(p)}/${p.limit}</b>
       <div>${bi("Portions in feeder", "Raciones en el comedero")} · ${p.stock}/${F.capacity(p)}</div></div></header>
@@ -214,10 +225,10 @@
       ${eggs ? `<p>${bi("Eggs hatch after a lesson on a later day.", "Los huevos nacen al terminar una lección otro día.")} ×${eggs}</p>` : ""}
       ${p.animals.some(a => a.hunger === 2) ? `<p class="farm-danger">${bi("Feed today to keep them alive.", "Dales de comer hoy para que sobrevivan.")}</p>` : ""}
       <div class="farm-actions">
-        ${n ? `<button data-care="fill" ${F.need(p) && e.farm.feed ? "" : "disabled"}>${bi("Feed", "Alimentar")} · ${Math.min(F.need(p),e.farm.feed)}</button>` : ""}
+        ${n ? `<button data-care="fill" ${F.need(p) && e.farm.feed ? "" : "disabled"}>${!F.need(p) ? bi("Full", "Lleno") : portions ? bi("Feed", "Alimentar") + " · " + portions : bi("Bag empty", "Saco vacío")}</button>` : ""}
         <button data-care="collect" ${p.ready ? "" : "disabled"}>${thumb(animal.product)}${bi("Collect", "Recoger")} ×${p.ready}</button>
       </div>
-      <p>${bi("Feed in bag", "Alimento en el saco")} · <b>${e.farm.feed}</b> &nbsp; ${carrot} ${e.carrots}</p>
+      <p><span>${bi("Feed in bag", "Alimento en el saco")} · <b>${e.farm.feed}</b></span>${cost(e.carrots)}</p>
       <div class="farm-supplies">${buy(item("feed"))}
         ${n + eggs < animal.max ? buy(animal) : ""}
         ${items.filter(it => it.days > p.limit).map(buy).join("")}</div>
@@ -253,8 +264,8 @@
     open("farm", `<p class="card">${guide()}</p><div class="farm-list">${ids.map(id => care(e,id)).join("") ||
       empty("Buy an animal home in the Farm shop first.", "Compra una casita en la tienda de la granja.")}</div>${basket(e)}`);
     const list = document.querySelector(".farm-list");
-    bindCare(list, () => {
-      for (const pen of [...list.children]) if (pen.dataset.pen) pen.outerHTML = care(e, pen.dataset.pen);
+    bindCare(list, id => {
+      for (const pen of [...list.children]) if (pen.dataset.pen && pen.dataset.pen !== id) pen.outerHTML = care(e, pen.dataset.pen);
       document.querySelector(".farm-basket").outerHTML = basket(e);
     });
   }
@@ -273,18 +284,24 @@
   }
   function pen(id, refresh) {
     const d = dialog(care(ECO(), id));
-    bindCare(d, refresh);
+    let fed = false;
+    bindCare(d, (id, n) => { fed ||= n > 0; refresh(id, false); });
+    d.addEventListener("close", () => { if (fed) refresh(id, true); });
   }
   function memorial() {
     const f = app.S?.eco?.farm;
     if (!f?.losses.length || document.querySelector(".farm-dialog")) return;
     const names = esc(f.losses.join(", "));
+    const loss = f.losses.length === 1
+      ? bi("We lost a little friend on the farm.", "Perdimos a un amiguito en la granja.")
+      : bi("We lost some little friends on the farm.", "Perdimos a unos amiguitos en la granja.");
     const d = dialog(`<h2>${bi("A little goodbye", "Una pequeña despedida")}</h2><b>${names}</b>
-      <p>${bi("We lost a little friend on the farm. It’s okay to feel sad. We saved a memory in your diary.",
-        "Perdimos una amistad en la granja. Está bien sentir tristeza. Guardamos un recuerdo en tu diario.")}</p>`);
+      <p>${loss}</p><p>${bi("It’s okay to feel sad. We saved a memory in your diary.",
+        "Está bien sentir tristeza. Guardamos un recuerdo en tu diario.")}</p>`);
     d.onclose = () => { if (app.S?.eco?.farm === f) { f.losses = []; app.save(); } };
   }
   function warning(el) {
+    if (!el) return;
     const bar = el.querySelector(".isle-tools") || el;
     bar.querySelector(".farm-alert")?.remove();
     const message = app.farmWarning();
@@ -296,5 +313,5 @@
     bar.append(button);
   }
 
-  window.POCO_SHOP = { page, wardrobe, bag, diary, album, fish, farm, pen, memorial, warning };
+  window.POCO_SHOP = { page, wardrobe, bag, diary, album, fish, farm, pen, memorial, warning, trophies };
 })();
