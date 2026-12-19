@@ -358,6 +358,9 @@ export async function start(el, api) {
     if (sailing || transitioning || fish?.active) return;
     pointerRay(x, y);
     if (ui?.editing) return ui.pick(ray);
+    // Harvest replaces the farm meshes synchronously. A second tap can arrive
+    // before the next render has updated the new meshes' world transforms.
+    if (furniture?.plots) world.updateMatrixWorld();
     if (guide && guide.root.visible && ray.intersectObject(guide.root, true).length) {
       if (near) dismissCard();
       clearTimeout(greeting);
