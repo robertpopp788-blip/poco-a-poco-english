@@ -1087,7 +1087,7 @@ def build():
     scarf("#d63a6e")
     model.finish()
     glb = OUT / "items.glb"
-    bpy.ops.export_scene.gltf(filepath=str(glb), export_format="GLB", export_apply=True, export_yup=True,
+    bpy.ops.export_scene.gltf(filepath=str(glb), export_format="GLB", export_apply=True, export_yup=True, export_texcoords=False,
                               export_draco_mesh_compression_enable=True, export_draco_mesh_compression_level=6,
                               export_materials="EXPORT", export_cameras=False, export_lights=False)
 

@@ -36,11 +36,29 @@ async function photo(req) {
   return Response.error();
 }
 
-// Network first (so updates show up), fall back to cache when offline.
+// The app checks sw.js for updates on launch and resume. Serve one complete
+// release from its versioned cache, adding optional 3D files on first use.
+const shell = new Set(FILES.map(f => new URL(f, self.location).href));
+async function asset(event) {
+  const req = event.request;
+  const cache = await caches.open(VERSION).catch(() => null);
+  const hit = cache && await cache.match(req);
+  if (hit) return hit;
+  const res = await fetch(req, { cache: "no-cache" });
+  if (cache && res.status === 200) {
+    // Stream to the loader while saving a copy. A full cache needn't block play.
+    event.waitUntil(cache.put(req, res.clone()).catch(() => {}));
+  }
+  return res;
+}
+
 self.addEventListener("fetch", (e) => {
   if (e.request.method !== "GET") return;
   const url = new URL(e.request.url);
   if (url.origin === location.origin && /\/(pics|flags|art|voice)\//.test(url.pathname)) { e.respondWith(photo(e.request)); return; }
+  if (url.origin === location.origin && (shell.has(url.href) || /\/world\/(?:[\w-]+\.glb|world3d\.js|draco\/[\w-]+\.(?:wasm|js))$/.test(url.pathname))) {
+    e.respondWith(asset(e)); return;
+  }
   e.respondWith(
     fetch(e.request, { cache: "no-cache" }) // always ask the server, never a stale browser copy
       .then((res) => {

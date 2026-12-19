@@ -547,11 +547,16 @@
     gloss: (b) => { toast(`<b>${esc(b.dataset.w)}</b> = ${esc(b.dataset.es)}`); say(b.dataset.w); }
   };
   function setAct(o) { ACT = Object.assign({}, BASE, o || {}); }
+  let pageFade;
   function show(html, v) {
     view = v || view;
     appEl.innerHTML = html;
     document.documentElement.style.scrollPaddingTop = "";
-    appEl.style.animation = "none"; void appEl.offsetWidth; appEl.style.animation = "";
+    // Restart the entrance without forcing layout of the page we just built.
+    pageFade?.cancel();
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      pageFade = appEl.animate?.([{ opacity: 0, transform: "translateY(6px)" }, { opacity: 1, transform: "none" }], { duration: 180, easing: "ease" });
+    }
     window.scrollTo(0, 0);
     const tabs = $("#tabs");
     tabs.hidden = !(view === "home" || view === "stats" || view === "settings");
@@ -1070,7 +1075,7 @@
       cgroup: (b) => { const R = CAPREG[b.dataset.r], cs = CS(R), g = +b.dataset.g, gs = capSel(R).gs; cs.groups = gs.includes(g) ? (gs.length > 1 ? gs.filter((x) => x !== g) : gs) : gs.concat(g); if (cs.groups.length === R.groups) delete cs.groups; save(); capRedraw(R); },
       cmode: (b) => { const R = CAPREG[b.dataset.r]; CS(R).hard = b.dataset.h === "1"; save(); capRedraw(R); },
       csee: (b) => capSee(CAPREG[b.dataset.r]),
-      cmap: (b) => capMap(CAPREG[b.dataset.r]),
+      cmap: (b) => openMap(CAPREG[b.dataset.r], b),
       ptall: () => presTypeAll(!!PS().hard),
       ptrand: () => presTypeAll(!!PS().hard, true),
       pbmode: (b) => { PS().hard = b.dataset.h === "1"; save(); const c = $("#presCard"); if (c) c.outerHTML = presCard(); }
@@ -1758,9 +1763,17 @@
   function paraPack(side) {
     if (PARA_PACK[side]) return PARA_PACK[side];
     const es = side === "es", c = es ? window.ES_CONTENT : window.CONTENT;
-    const vocabIn = es
-      ? (text) => c.vocab.filter((v) => { const w = bareEs(v.es.split("/")[0]); return w.length > 1 && esWordRe(escRe(w), "i").test(text); })
-      : (text) => c.vocab.filter((v) => new RegExp("\\b" + escRe(v.en) + "(s|es|ed|d|ing)?\\b", "i").test(text));
+    // Reject absent words with a literal search. Only compile boundary patterns
+    // for candidates, keeping vocabulary order and the original inflection rules.
+    const words = c.vocab.map(v => (es ? bareEs(v.es.split("/")[0]) : v.en).toLowerCase());
+    function vocabIn(text) {
+      const lower = text.toLowerCase();
+      return c.vocab.filter((v, i) => {
+        const w = words[i];
+        if ((es && w.length < 2) || !lower.includes(w)) return false;
+        return es ? esWordRe(escRe(w), "i").test(text) : new RegExp("\\b" + escRe(w) + "(s|es|ed|d|ing)?\\b", "i").test(text);
+      });
+    }
     const list = es ? (window.ES_PARAS || []).filter((p) => p && Array.isArray(p.s)).map((p) => Object.assign({}, p, { s: p.s.map((x) => {
       const alts = String(x[1] || "").split(" | ").map((a) => a.trim()).filter(Boolean), y = [alts[0] || "", x[0]];
       y.alts = alts; return y;
@@ -2158,7 +2171,7 @@
       <div class="pb-grid">${pool.map((p) => `<button class="pb-cell" data-act="cell" data-n="${p.n}"><b>${p.n}</b><small></small></button>`).join("")}</div></div>`, "block");
     const cell = (n) => document.querySelector(`.pb-cell[data-n="${n}"]`);
     const fit = () => { const h = $("#pbHead"), sp = $("#pbSpace"); if (h && sp) { sp.style.height = h.offsetHeight + "px"; document.documentElement.style.scrollPaddingTop = h.offsetHeight + 10 + "px"; } };
-    appEl.style.animation = "none"; fit(); setTimeout(fit, 50);
+    pageFade?.cancel(); fit(); setTimeout(fit, 50);
     if (window.ResizeObserver) new ResizeObserver(fit).observe($("#pbHead"));
     const msg = (t) => { const m = $("#pbMsg"); if (m) m.innerHTML = t; };
     const refresh = () => { $("#pbAsk").innerHTML = head(); $("#pbBar").style.width = Math.round((i / pool.length) * 100) + "%"; };
@@ -2245,7 +2258,7 @@
     const inp = $("#ptIn"), cell = (n) => document.querySelector(`.pb-cell[data-n="${n}"]`);
     const msg = (t) => { $("#pbMsg").innerHTML = t; };
     const fit = () => { const h = $("#pbHead"), sp = $("#pbSpace"); if (h && sp) { sp.style.height = h.offsetHeight + "px"; document.documentElement.style.scrollPaddingTop = h.offsetHeight + 10 + "px"; } };
-    appEl.style.animation = "none"; fit(); setTimeout(fit, 50);
+    pageFade?.cancel(); fit(); setTimeout(fit, 50);
     if (window.ResizeObserver) new ResizeObserver(fit).observe($("#pbHead"));
     const twiceNote = (p) => (PRES.some((x) => x !== p && x.name === p.name) ? " (a name can come twice)" : "");
     const ask = () => {
@@ -2410,7 +2423,7 @@
       <div class="fb-grid">${cells.map((f) => `<button class="fb-cell" data-act="cell" data-c="${f.code}"><span class="im"><img src="${flagPic(f)}" alt="Flag"></span><span class="cap"></span></button>`).join("")}</div></div>`, "block");
     const inp = $("#fbIn"), cell = (f) => document.querySelector(`.fb-cell[data-c="${f.code}"]`), msg = (t) => { const m = $("#fbMsg"); if (m) m.innerHTML = t; };
     const fit = () => { const h = $("#pbHead"), sp = $("#pbSpace"); if (h && sp) { sp.style.height = h.offsetHeight + "px"; document.documentElement.style.scrollPaddingTop = h.offsetHeight + 10 + "px"; } };
-    appEl.style.animation = "none"; fit(); setTimeout(fit, 50);
+    pageFade?.cancel(); fit(); setTimeout(fit, 50);
     if (window.ResizeObserver) new ResizeObserver(fit).observe($("#pbHead"));
     const tl = (k) => `${k} ${k === 1 ? "try" : "tries"} left`;
     const ask = (scroll) => {
@@ -2614,7 +2627,7 @@
       <p class="small muted" style="margin:0">${R.groups} groups of ${z}, A to Z. Tap them on or off to mix: <b>${sel.list.length} ${R.unit}</b></p>
       <div class="pb-ranges">${capAll(R).map((g) => { const on = sel.gs.includes(g); return `<button class="btn ${on ? "pick" : "alt"} small" data-act="cgroup" data-r="${R.k}" data-g="${g}" aria-pressed="${on}" title="${esc(R.list[g * z - z].st)} to ${esc(R.list[Math.min(g * z, N) - 1].st)}">${on ? "✓ " : ""}${g}</button>`; }).join("")}</div>
       <button class="btn cta" data-act="cplay" data-r="${R.k}"><span>Type the capital, one at a time</span>${bt(sel.key)}</button>
-      ${R.map() ? `<button class="btn alt li" data-act="cmap" data-r="${R.k}"><span>Map: tap the capital</span>${bt(sel.all ? "map" : "map:" + sel.key)}</button>` : ""}
+      <button class="btn alt li" data-act="cmap" data-r="${R.k}"><span>Map: tap the capital</span>${bt(sel.all ? "map" : "map:" + sel.key)}</button>
       <button class="btn ghost small" data-act="csee" data-r="${R.k}">See them all</button>${memo("chips", "caps" + R.k)}</div>`; // MEMORY HOOK
   }
   function capSee(R) {
@@ -2693,6 +2706,21 @@
     box.innerHTML = Array.from({ length: n || 60 }, (_, i) => `<i style="left:${Math.random() * 100}%;background:${cols[i % 6]};animation-delay:${Math.random() * 0.3}s;animation-duration:${1.2 + Math.random() * 1.2}s;--dx:${Math.round(Math.random() * 160 - 80)}px;--rot:${Math.round(Math.random() * 720)}deg"></i>`).join("");
     document.body.appendChild(box); setTimeout(() => box.remove(), 3000);
   }
+  // Both maps are installed for offline use. Parse the paths only on demand.
+  function openMap(R, button) {
+    if (R.map()) return capMap(R);
+    const script = document.createElement("script");
+    script.src = R.k === "us" ? "usmap.js" : "euromap.js";
+    button.disabled = true;
+    script.onload = script.onerror = () => {
+      script.remove();
+      if (!button.isConnected) return;
+      button.disabled = false;
+      if (R.map()) capMap(R);
+      else toast("The map couldn't load. Try again.");
+    };
+    document.head.append(script);
+  }
   function capMap(R) {
     stopRec();
     const MAP = R.map(), M = MAP.c, cs = CS(R), hard = !!cs.hard, sel = capSel(R), list = sel.list.filter((c) => M[c.st]), queue = shuffle(list.slice()).map((c) => ({ c, tries: 0 })), total = queue.length, missed = [], t0 = Date.now();
@@ -2711,7 +2739,7 @@
     const svg = $("#cmMap"), wrap = $("#cmWrap"), fx = $("#cmFx"), msg = (t) => { const m = $("#cmMsg"); if (m) m.innerHTML = t; };
     const dot = (st) => svg.querySelector(`.cm-dot[data-st="${st}"]`), shape = (st) => svg.querySelector(`.cm-st[data-st="${st}"]`);
     const fit = () => { const h = $("#pbHead"), sp = $("#pbSpace"); if (h && sp) sp.style.height = h.offsetHeight + "px"; };
-    appEl.style.animation = "none"; setTimeout(fit, 50);
+    pageFade?.cancel(); setTimeout(fit, 50);
     if (window.ResizeObserver) new ResizeObserver(fit).observe($("#pbHead"));
     setTimeout(() => { const t = $("#cmTip"); if (t) t.classList.add("gone"); }, 3500);
     // zoom and pan by moving the viewBox
@@ -2894,7 +2922,7 @@
       <div class="wb-grid">${cells.map((w) => `<button class="wb-cell" data-act="cell" data-w="${esc(w.en)}"><b>${esc(w.en)}</b></button>`).join("")}</div></div>`, "block");
     const cell = (w) => document.querySelector(`.wb-cell[data-w="${w.en}"]`), msg = (t) => { const m = $("#wbMsg"); if (m) m.innerHTML = t; };
     const fit = () => { const h = $("#pbHead"), sp = $("#pbSpace"); if (h && sp) { sp.style.height = h.offsetHeight + "px"; document.documentElement.style.scrollPaddingTop = h.offsetHeight + 10 + "px"; } };
-    appEl.style.animation = "none"; setTimeout(fit, 50);
+    pageFade?.cancel(); setTimeout(fit, 50);
     if (window.ResizeObserver) new ResizeObserver(fit).observe($("#pbHead"));
     const glow = () => { const q = queue[0]; if (q.tries < 3) return; const c = cell(q.w); c.classList.add("hint"); msg(`It's <b>${esc(q.w.en)}</b>, tap it`); c.scrollIntoView({ block: "center", behavior: "smooth" }); };
     const ask = () => {

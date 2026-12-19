@@ -1123,7 +1123,7 @@ if HOME:
 
 # ---------- export ----------
 def export_model(glb, extras=False):
-    bpy.ops.export_scene.gltf(filepath=glb, export_format="GLB", export_apply=True, export_yup=True,
+    bpy.ops.export_scene.gltf(filepath=glb, export_format="GLB", export_apply=True, export_yup=True, export_texcoords=False, export_vertex_color="ACTIVE",
                           export_draco_mesh_compression_enable=(os.environ.get("NODRACO") != "1"), export_draco_mesh_compression_level=6,
                           export_materials="EXPORT", export_cameras=False, export_lights=False, export_extras=extras)
 
@@ -1151,6 +1151,25 @@ def patch_nodes(glb, characters=False):
         f.write(header[:8] + struct.pack("<II4s", 20 + len(data) + len(binary), len(data), kind))
         f.write(data + binary)
 
+# Bake the paint into the island meshes. glTF splits every material slot
+# into a separate draw. Keep each building's bounds, pivot and picking intact.
+# Keep glowing windows in their own material and leave character rigs alone.
+for obj in scene.objects:
+    if obj.type != "MESH" or len(obj.data.materials) < 2: continue
+    mesh = obj.data
+    shaders = [m.node_tree.nodes.get("Principled BSDF") for m in mesh.materials]
+    palette = [tuple(b.inputs["Base Color"].default_value) for b in shaders]
+    glow = {i for i, b in enumerate(shaders) if b.inputs["Emission Strength"].default_value > 0}
+    paint = len(mesh.materials)
+    mesh.materials.append(M("#ffffff"))
+    colors = mesh.color_attributes.new(name="Color", type="FLOAT_COLOR", domain="CORNER")
+    for face in mesh.polygons:
+        if face.material_index in glow:
+            color = (1, 1, 1, 1)
+        else:
+            color = palette[face.material_index]
+            face.material_index = paint
+        for i in face.loop_indices: colors.data[i].color = color
 export_model(glb, HOME)
 if HOME: patch_nodes(glb)
 def three(p): return [round(p[0], 2), round(-p[1], 2)]

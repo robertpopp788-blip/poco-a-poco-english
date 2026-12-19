@@ -5,6 +5,7 @@
 import { CircleGeometry, DirectionalLight, Fog, Group, HemisphereLight, Mesh, MeshBasicMaterial, MeshLambertMaterial, NoToneMapping, PCFSoftShadowMap, PerspectiveCamera, Raycaster, RingGeometry, SRGBColorSpace, Scene, Vector2, Vector3, WebGLRenderer } from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { DRACOLoader } from "three/examples/jsm/loaders/DRACOLoader.js";
+import { quality } from "./quality.js";
 import { house, cottageDoor, roomDoor, roomAngle } from "./house.js";
 import { terrain } from "./terrain.js";
 import { furnish } from "./furnish.js";
@@ -60,10 +61,18 @@ const BASE = new URL(".", import.meta.url).href; // the world/ folder
 const CACHE = {}; // models stay loaded between visits
 const LAST = {}; // where you stood when you went into a building, per island
 
+// One decoder pool across the islands, characters and furnishings. Cache the
+// pending load too, but allow retries after an interrupted download.
+let decoder;
 function load(file) {
-  if (CACHE[file]) return Promise.resolve(CACHE[file]);
-  const loader = new GLTFLoader().setDRACOLoader(new DRACOLoader().setDecoderPath(BASE + "draco/"));
-  return loader.loadAsync(BASE + file).then((g) => (CACHE[file] = g));
+  if (CACHE[file]) return CACHE[file];
+  const draco = decoder ||= new DRACOLoader().setDecoderPath(BASE + "draco/");
+  const loader = new GLTFLoader().setDRACOLoader(draco);
+  return CACHE[file] = loader.loadAsync(BASE + file).then(({ scene }) => ({ scene })).catch(error => {
+    delete CACHE[file];
+    if (decoder === draco) decoder = null;
+    throw error;
+  });
 }
 
 export function supported() {
@@ -107,7 +116,7 @@ export async function start(el, api) {
 
   // ---------- renderer, scene, camera ----------
   const renderer = new WebGLRenderer({ antialias: true, alpha: true });
-  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+  const updateQuality = quality(renderer);
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = PCFSoftShadowMap;
   renderer.outputColorSpace = SRGBColorSpace;
@@ -140,10 +149,12 @@ export async function start(el, api) {
   pet.name = "pet";
   world.add(player, pet);
   const node = (n) => world.getObjectByName(n);
+  const paints = new Map();
   function shade(o) {
     if (!o.isMesh) return;
     const m = o.material, emit = m.emissive && (m.emissive.r + m.emissive.g + m.emissive.b) > 0;
-    o.material = new MeshLambertMaterial({ name: m.name, color: m.color, emissive: emit ? m.emissive.clone().multiplyScalar(0.35) : 0x000000 });
+    if (!paints.has(m)) paints.set(m, new MeshLambertMaterial({ name: m.name, color: m.color, vertexColors: m.vertexColors, emissive: emit ? m.emissive.clone().multiplyScalar(0.35) : 0x000000 }));
+    o.material = paints.get(m);
     o.castShadow = !/^(island|paths|flowers|tufts|cloud|far)/.test(o.name);
     o.receiveShadow = !/^(cloud|marker)/.test(o.name);
   }
@@ -412,7 +423,8 @@ export async function start(el, api) {
         if (!el.isConnected) return;
         if (model) {
           const root = model.scene.clone();
-          root.traverse(shade);
+          // Wall and floor finishes are editable independently of other surfaces.
+          root.traverse(o => { shade(o); if (o.isMesh) o.material = o.material.clone(); });
           const interior = house(root, catalog, eco);
           const walls = interior.layout.colliders.map(([x,z,r]) => ({ x, z, r: r+.3 }));
           inside = space(root, terrain(interior.layout, walls), walls, interior);
@@ -504,19 +516,28 @@ export async function start(el, api) {
     const distance = home ? Math.max(1.15, Math.min(2.3, h / w * 1.17)) * (1 + .045 * (tier.radius - 7)) : spanish ? Math.min(2.25, Math.max(1.3, h / w)) : w < h ? 1.55 : 1;
     camOff.set(0, 12.5, 14.5).multiplyScalar(distance);
   }
-  resize(); addEventListener("resize", resize);
+  resize();
+  const sizes = new ResizeObserver(resize);
+  sizes.observe(el);
   const P2 = new Vector3();
+  function position(label, x, y) {
+    if (label._x === x && label._y === y) return;
+    label._x = x; label._y = y;
+    label.style.transform = `translate(${x}px, ${y}px) translate(-50%, -100%)`;
+  }
   function placeSign(k) { // above the building (or the boat), kept inside the screen
     if (k === "cottage") P2.set(0, 2.55, -2.1);
     else if (k === "boat") { P2.copy(BOAT0); P2.y += 3.5; } else { P2.copy(bld[k].pos); P2.y += PLACES[k].tall + 0.3; }
     P2.project(cam);
-    const W = el.clientWidth, H = el.clientHeight, cw = card.offsetWidth, ch = card.offsetHeight;
+    const W = sw, H = sh, cw = card.offsetWidth, ch = card.offsetHeight;
     const x = Math.min(W - cw / 2 - 8, Math.max(cw / 2 + 8, ((P2.x + 1) / 2) * W)), y = Math.min(H - 12, Math.max(ch + (k === "boat" && H > 520 ? 106 : 64), ((1 - P2.y) / 2) * H));
-    card.style.transform = `translate(${x}px, ${y}px) translate(-50%, -100%)`;
+    position(card, x, y);
   }
   function project(v, dy, elx) {
     P2.copy(v); P2.y += dy; P2.project(cam);
-    const vis = P2.z < 1 && Math.abs(P2.x) < 1.2 && Math.abs(P2.y) < 1.2;
+    const vis = elx.dataset.k === "boat" || (P2.z < 1 && Math.abs(P2.x) < 1.2 && Math.abs(P2.y) < 1.2);
+    if (elx.style.visibility !== (vis ? "" : "hidden")) elx.style.visibility = vis ? "" : "hidden";
+    if (!vis) return;
     let x = ((P2.x + 1) / 2) * sw, y = ((1 - P2.y) / 2) * sh;
     if (elx.parentNode === labels) y = Math.max(P2.x > .63 ? 129 : 84, y);
     if (elx.dataset.k === "boat") {
@@ -530,14 +551,12 @@ export async function start(el, api) {
       x = Math.min(sw - edge, Math.max(edge, x));
       y = Math.max(x > sw - edge - 50 ? 145 : 104, y);
     }
-    elx.style.transform = `translate(${x}px, ${y}px) translate(-50%, -100%)`;
-    elx.style.visibility = vis || elx.dataset.k === "boat" ? "" : "hidden";
+    position(elx, x, y);
   }
   const back = new Vector3(), side = new Vector3(), want = new Vector3();
   function frame(now) {
     if (!alive) return;
     if (!cv.isConnected) return stop();
-    resize(); // the page slides in when it opens, so the size can change after the start
     const seconds = Math.min(0.5, (now - last) / 1000);
     const dt = Math.min(eco ? 0.06 : 0.05, seconds); last = now; t += dt;
     let moving = false, bl = 0, step = 4.6 * dt;
@@ -649,6 +668,7 @@ export async function start(el, api) {
       cam.position.copy(camT).addScaledVector(camOff, zoom);
     }
     if (!room) cam.lookAt(camT.x, camT.y + 0.6, camT.z);
+    updateQuality(now, seconds, busy || moving || bl > .25 || companion?.active);
     renderer.render(scene, cam);
 
     if (fish?.active) fish.tick(now, project);
@@ -667,7 +687,7 @@ export async function start(el, api) {
   }
   function stop() {
     alive = false;
-    removeEventListener("resize", resize); removeEventListener("keydown", kd); removeEventListener("keyup", ku);
+    sizes.disconnect(); removeEventListener("keydown", kd); removeEventListener("keyup", ku);
     clearTimeout(greeting); clearTimeout(bubT);
     if (fish?.active) fish.stop();
     scene.remove(world); // keep the loaded model for next time
