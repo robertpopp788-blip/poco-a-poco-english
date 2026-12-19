@@ -108,7 +108,7 @@ try {
       await photo(p + (wear ? "-hat" : ""), "player_" + p, 0.79, 3.05);
     }
     await page.evaluate(() => run("es", "girl"));
-    await page.click('[data-k="translate"]');
+    await page.$eval('[data-k="translate"]', b => b.click());
     await page.waitForFunction(() => !__isl.t && !islCard.hidden && islCard.dataset.c === "translate");
     await page.screenshot({ path: out + "/translate.png" });
     await page.evaluate(() => run("en", "boy", true, true));
@@ -159,7 +159,9 @@ async function checkWorlds(page) {
       await page.evaluate((world, player, i) => run(world, player, !!i, world === "en"), world, player, i);
       await wait(() => !__isl.sailing);
       if (i) {
-        assert.deepEqual(await page.evaluate(() => __isl.p), [2, 15.5]);
+        const file = { en: "src/layout", geo: "src/layout_geo", es: "layout_es" }[world];
+        const [x,z] = JSON.parse(await readFile("world/" + file + ".json")).dock[1];
+        assert.deepEqual(await page.evaluate(() => __isl.p), [x, +(z-.7).toFixed(2)]);
         assert.ok(await page.evaluate(() => islCard.hidden));
       }
       if (!next) break;

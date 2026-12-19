@@ -1,3 +1,4 @@
+import { villageRoutes } from "./routes.js";
 import { Vector3 } from "three";
 
 function segmentDistance(x, z, [[ax, az], [bx, bz]]) {
@@ -10,7 +11,7 @@ export function terrain(layout, obstacles, tier) {
   // The lawn and its walkable polygon come from the same Blender vertices.
   // Check the whole footprint against every edge when placing an item.
   const dock = layout.approach ? [layout.approach, layout.dock[1]] : layout.dock;
-  const bounds = tier?.bounds;
+  const bounds = tier?.bounds || layout.bounds;
   const edges = bounds?.map((a, i) => [a, bounds[(i + 1) % bounds.length]]);
   function land(x, z, r) {
     if (layout.rect) {
@@ -91,5 +92,6 @@ export function terrain(layout, obstacles, tier) {
     }
     return path;
   }
-  return { allowed, shore, clear, route, rect: layout.rect, radius: tier?.radius ?? layout.radius };
+  const travel = layout.coast ? villageRoutes(layout, obstacles, shore, clear) : route;
+  return { allowed, shore, clear, route: travel, rect: layout.rect, radius: tier?.radius ?? layout.radius };
 }
