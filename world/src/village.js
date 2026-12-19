@@ -49,7 +49,7 @@ export function villageMap(el, layout, places, player, api, travel, nextPlace) {
   const bar = el.querySelector(".isle-tools");
   function moveCompass(header) {
     if (header) header.append(open);
-    else bar.querySelector('[data-eco="missions"]').before(open);
+    else bar.querySelector('[data-eco="home"]').after(open);
   }
   moveCompass();
 

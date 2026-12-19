@@ -78,7 +78,8 @@
   background: var(--tint); color: var(--accent); overflow-wrap: anywhere;
 }
 .isle-tools > button, .isle-tools .mp-open {
-  flex: 1 1 0; position: relative; flex-direction: column; gap: 3px; padding: 5px 2px;
+  flex: 1 1 auto; position: relative; flex-direction: column; gap: 3px; padding: 5px 2px;
+  white-space: nowrap; overflow-wrap: normal;
   font-size: .82rem; line-height: 1.1; color: var(--ink); background: none; box-shadow: none;
 }
 .isle-tools button small { display: block; font-weight: 500; font-size: .73rem; opacity: .84; }
@@ -90,6 +91,8 @@
   content: ""; position: absolute; top: 1px; left: calc(50% + 4px); width: 10px; height: 10px;
   border-radius: 50%; background: #e42262; border: 2px solid var(--paper);
 }
+.isle-more [data-eco=missions] { position: relative; }
+.isle-tools:has(.isle-more .dot) [data-eco=more] > svg { color: #d70d54; }
 .isle-wallet {
   flex: none; display: grid; justify-items: center; align-content: center; padding: 5px 8px;
   min-width: 54px; max-width: 23%; background: #fff0cb; color: #603e2b; border-radius: 16px;
@@ -194,6 +197,11 @@
   .isle-tools { gap: 1px; }
   .isle-tools button small { font-size: .67rem; }
   .isle-wallet { padding-inline: 5px; font-size: .79rem; min-width: 46px; }
+}
+@media (max-width: 369px) {
+  .isle-tools:has(.ch-open) .isle-wallet { display: none; }
+  .isle-tools > button:not([data-eco=heart]) { font-size: .7rem; }
+  .isle-tools > button:not([data-eco=heart]) small { font-size: .63rem; }
 }
 @media (max-height: 480px) and (min-width: 570px) {
   .isl { --bottom: calc(6px + env(safe-area-inset-bottom)); --top: calc(6px + env(safe-area-inset-top)); }

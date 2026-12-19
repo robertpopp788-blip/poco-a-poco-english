@@ -44,8 +44,10 @@ try {
     const issues = await page.evaluate(() => {
       const failures = [], targets = [];
       for (const b of document.querySelectorAll("#isl button, .shop button, .shop summary, .farm-dialog button")) {
+        if (document.querySelector("dialog[open]") && !b.closest("dialog[open]")) continue;
         const r = b.getBoundingClientRect(), id = b.dataset.eco || b.dataset.w || b.className;
         if (!r.width || getComputedStyle(b).visibility === "hidden") continue;
+        if (b.matches(".isle-tools > button, .mp-open") && b.scrollWidth > b.clientWidth + 1) failures.push([id, "label overflow"]);
         if (r.height < 43.99 || r.width < 43.99) failures.push([id, "target size", r.width, r.height]);
         if (b.closest(".isle-stock,.shop-cats,.shop,.farm-dialog")) continue;
         if (r.left < -1 || r.top < -1 || r.bottom > innerHeight + 1 || r.right > innerWidth + 1) failures.push([id, "clipped"]);
@@ -87,7 +89,15 @@ try {
   });
   await wait(() => !!window.camera && islBub.classList.contains("on"));
   await shots("learn");
-  await click('.isl-lab[data-k="translate"]');
+  if (tag !== "before" && await page.$("[data-map-open]")) {
+    await page.click("[data-eco=more]");
+    await page.click(".village-run");
+    assert.ok(await page.$('.village-run[aria-pressed="true"]'));
+    await page.click("[data-eco=more]");
+    await page.click("[data-map-open]");
+    await shots("map");
+    await page.click("dialog[open] nav [data-trip=translate]");
+  } else await click('.isl-lab[data-k="translate"]');
   await wait(() => !__isl.t && !islCard.hidden && islCard.dataset.c === "translate");
   await shots("lesson");
   if (tag !== "before") {
@@ -98,7 +108,12 @@ try {
   await click('.isl-lab[data-k="boat"]');
   await wait(() => !__isl.t && !islCard.hidden && islCard.dataset.c === "boat");
   await shots("boat");
-  await page.evaluate(() => POCO_APP.island({home:true}));
+  await page.evaluate(() => __poco.side("es"));
+  if (await page.$('[data-act=start][data-l="1"]')) await click('[data-act=start][data-l="1"]');
+  await page.evaluate(() => POCO_APP.island());
+  await wait(() => document.querySelector(".isl-es .isle-tools") && islBub.classList.contains("on"));
+  await shots("spanish");
+  await page.evaluate(() => { __poco.S.settings.island = false; __poco.side("en"); POCO_APP.island({home:true}); });
   await page.waitForSelector("[data-eco=decorate]");
   await shots("home");
   if (tag !== "before") {

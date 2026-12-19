@@ -83,14 +83,14 @@ export function islandBar({ el, api, eco, visit, decorate, home }) {
   }
   el.addEventListener("pointerdown", e => {
     reveal();
-    if (popup && !bar.contains(e.target)) close();
+    if (popup && !bar.contains(e.target) && !popup.contains(e.target)) close();
   }, true);
   bar.addEventListener("focusin", reveal);
   bar.addEventListener("keydown", e => {
     if (e.key === "Escape" && popup) { close(true); e.stopPropagation(); }
   });
-  bar.addEventListener("focusout", e => {
-    if (e.relatedTarget && !bar.contains(e.relatedTarget)) close();
+  el.addEventListener("focusout", e => {
+    if (popup && e.relatedTarget && !bar.contains(e.relatedTarget) && !popup.contains(e.relatedTarget)) close();
   });
   function refresh() {
     if (!el.isConnected) return removeEventListener("poco:saved", refresh);
@@ -104,7 +104,7 @@ export function islandBar({ el, api, eco, visit, decorate, home }) {
   if (!visit) { refresh(); addEventListener("poco:saved", refresh); }
   bar.addEventListener("click", async e => {
     const b = e.target.closest("button");
-    if (!b?.dataset.eco || b.disabled) return;
+    if (!b?.dataset.eco || b.disabled || b.dataset.eco === "chat") return;
     if (b === more) return toggle(sheet, b);
     close();
     switch (b.dataset.eco) {

@@ -25,6 +25,7 @@
 
 /* Chat uses the island bar's popup and shares its dismissal and keyboard handling. */
 .isle-tools .mp-dock { display: contents; }
+.isl:has(.mp-dock:not([hidden])) .isl-help { display: none; }
 .isle-tools .mp-open svg { width: 22px; height: 22px; }
 .isle-tools .mp-panel { width: min(460px, 100vw - 2 * var(--side)); padding: 10px; }
 .isle-changing .mp-layer { display: none; }
@@ -47,13 +48,13 @@
   color: #185d49; background: #dcf5e8; font-size: .83rem;
 }
 .isle-tools span.mp-chip {
-  position: absolute; top: 0; left: calc(50% + 10px); padding: 1px 4px;
+  position: absolute; top: -2px; right: 0; padding: 1px 4px;
   border-radius: 12px; min-width: 20px; font-size: .73rem;
 }
 .isle-tools span.mp-chip svg, .isle-tools span.mp-chip i { display: none; }
 .isle-tools button.mp-chip { flex-direction: row; flex-basis: auto; padding-inline: 12px; }
 @media (max-height: 480px) {
-  .isle-tools span.mp-chip { left: 3%; }
+  .isle-tools span.mp-chip { left: 3%; right: auto; }
 }
 .mp-dot, .fr-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #19b36b; box-shadow: 0 0 0 3px #19b36b33; flex: none; }
 

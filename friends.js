@@ -11,7 +11,8 @@
     copy: '<rect x="8" y="8" width="12" height="13" rx="3"/><path d="M15 5a2 2 0 0 0-2-2H6a3 3 0 0 0-3 3v7a2 2 0 0 0 2 2"/>',
     heart: '<path fill="currentColor" d="M12 21C8 18 2 14 2 8a5.5 5.5 0 0 1 10-3 5.5 5.5 0 0 1 10 3c0 6-6 10-10 13Z"/>',
     gift: '<path d="M4 11v10h16V11M2 7h20v4H2zM12 7v14M12 7C2 8 5 0 9 3q2 1 3 4c10 1 7-7 3-4q-2 1-3 4Z"/>',
-    boat: '<path d="M2 16h20l-4 5H6zM11 3v10H4zM14 5v8h6z"/>'
+    boat: '<path d="M2 16h20l-4 5H6zM11 3v10H4zM14 5v8h6z"/>',
+    chat: '<path d="M4 5h16v11H9l-5 4z"/>'
   };
   const icon = (id) => `<svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none" stroke-linejoin="round" stroke-linecap="round">${art[id]}</svg>`;
 
@@ -123,6 +124,7 @@
     const name = esc(f.name || bi("Friend", "Amistad"));
     return `<article class="fr-friend" data-index="${index}">
       <div class="fr-line"><h3><span aria-hidden="true">${icon("boat")}</span>${name}</h3>
+        ${window.POCO_CHAT ? `<button class="btn small alt fr-chat" data-act="chat">${icon("chat")}<span>${bi("Messages", "Mensajes")}</span><b class="ch-count" data-chat-count="${esc(f.user_id)}" hidden></b></button>` : ""}
         <button class="btn small" data-act="visit">${bi("Visit", "Visitar")}</button></div>
       <div class="fr-actions">
         <button class="btn alt" data-act="heart" ${f.sent_today ? "disabled" : ""}>${icon("heart")}<span>${f.sent_today ? sent() : bi("Send a heart", "Mandar un corazón")}</span></button>
@@ -206,6 +208,7 @@
     if (!active()) return;
     window.MISSIONS?.friends(friends.length); // MISSION HOOK: "visit a friend" or "add a friend"
     root.innerHTML = render(code, friends, gifts);
+    window.POCO_CHAT?.badges(root); // unread messages per friend (chat.js)
     if (RT && RT.on) {
       RT.start();
       const live = root.querySelector(".fr-online"), off = RT.listen((e) => {
@@ -264,6 +267,7 @@
           app.toast(copied ? bi("Code copied", "Código copiado") : bi("Hold the code to copy it", "Mantén presionado el código para copiarlo"));
         }
       },
+      chat: (b) => { const f = friends[row(b).dataset.index]; window.POCO_CHAT?.page(f.user_id, f.name); },
       visit: run(async (b) => {
         if (active()) await visitFriend(friendId(b));
       }),
