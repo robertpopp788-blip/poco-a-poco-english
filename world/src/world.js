@@ -40,7 +40,7 @@ const WORLDS = {
     places: {
       pres: { name: "Presidents' Hall", tile: ["US Presidents"], tall: 4.4, say: ["Who was number 16?"], what: ["Name the presidents in order, on the board."] },
       capus: { name: "The Capitol", tile: ["US Capitals"], tall: 4.4, say: ["What's the capital of Texas?"], what: ["Type the capital of each state, or tap it on the map."] },
-      capeu: { name: "The Castle", tile: ["Europe Capitals"], tall: 4.9, say: ["Paris, Rome, Madrid and more!"], what: ["Type the capital of each country, or tap it on the map."] },
+      capeu: { name: "World Capitals", game: "world", tile: ["World Capitals", "Europe, Africa"], tall: 5, say: ["From Paris to Nairobi, how many capitals do you know?"], what: ["Pick a continent and name each country's capital."] },
       flags: { name: "Flag Tower", tile: ["Flags"], tall: 5.8, say: ["So many flags!"], what: ["Name the flags of the world, region by region."] },
       looks: { name: "Twin Flags", tile: ["Look-alike flags"], tall: 3.4, say: ["Can you spot the difference?"], what: ["Tell apart the flags that look almost the same."] }
     },
@@ -308,9 +308,10 @@ export async function start(el, api) {
         ${destinations.map(([to, w]) => `<button class="btn cta" data-w="sail" data-to="${to}">${w.boat[0]}${bilingual ? `<small>${w.boat[1]}</small>` : ""}</button>`).join("")}
         ${!visit && eco?.inv?.rod ? `<button class="isl-btn" data-w="fish">${two("Fish", "Pescar")}</button>` : ""}`;
     } else {
-      const i = INFO[k] || {}, P = PLACES[k], T = P.tile;
+      const P = PLACES[k], T = P.tile, i = INFO[P.game || k] || {};
       const pic = i.pics && i.pics.length ? `<span class="isl-fan">${i.pics.slice(0, 3).map((s) => `<img src="${s}" alt="">`).join("")}</span>` : english ? `<img class="isl-tic" src="art/cozy/${k === "boards" ? "vocab" : P.bld || k}.png" alt="">` : "";
-      const title = spanish ? P.name : i.title || T[0], sub = spanish ? P.es : !bilingual ? "" : i.title ? i.sub : T[1] || i.sub;
+      const title = spanish ? P.name : i.title || T[0];
+      const sub = spanish ? P.es : P.game ? T[1] : !bilingual ? "" : i.title ? i.sub : T[1] || i.sub;
       const place = spanish ? T[0] : P.name;
       card.innerHTML = `<div class="isl-stop">${pic}<div>${title !== place ? `<small class="isl-kicker">${esc(place)}</small>` : ""}<b>${esc(title)}</b><span>${esc(sub || "")}</span></div></div>
         <p class="isl-what">${spanish && i.title ? `<b>${esc(i.title)}</b> ` : ""}${P.what[0]}${bilingual && P.what[1] ? `<small>${P.what[1]}</small>` : ""}</p>
@@ -420,7 +421,8 @@ export async function start(el, api) {
     if (k === "boat") return card.querySelector('[data-w="sail"]')?.focus();
     if (k === "cottage" && near === k) return changeRoom(true);
     if (home) return;
-    LAST[api.world] = bld[k].door.clone(); api.open(k);
+    // The globe keeps its original castle door in the layout.
+    LAST[api.world] = bld[k].door.clone(); api.open(PLACES[k].game || k);
   }
   const kd = (e) => {
     if (!el.isConnected || tools.open || ui?.editing || fish?.active || document.querySelector("dialog[open], .msn-wrap")) return;
