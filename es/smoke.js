@@ -378,7 +378,7 @@ const state = (page) => page.evaluate(() => JSON.parse(JSON.stringify(window.__p
   const io = await page.evaluate(() => ({ world: window.__islandOpts.world, player: window.__islandOpts.player, eco: window.__islandOpts.eco }));
   const places = await page.evaluate(() => window.__islandOpts.info().map((x) => x.k).join());
   ok(places === "grammar,translate,speaking,boards", `the island has no Word House door, and Translate in reading's place (${places})`);
-  ok(io.world === "es" && io.player === "girl" && io.eco === null, `island() gets world "es", player "girl", no economy UI (${JSON.stringify(io)})`);
+  ok(io.world === "es" && io.player === "girl", `island() gets world "es", player "girl" (eco passed only so your own companion follows you)`);
   await page.evaluate(() => window.__islandOpts.sail("geo"));
   await sleep(200);
   ok(await page.evaluate(() => localStorage.getItem("pocoapoco.side")) === "geo" && (await page.evaluate(() => window.__islandOpts.world)) === "geo", "sail(\"geo\") goes to Geography Island");
