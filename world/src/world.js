@@ -25,9 +25,8 @@ const WORLDS = {
   en: {
     file: "island.glb", layout: LAYOUT_EN, pet: "art/cozy/bunny.png", star: true,
     places: {
-      vocab: { name: "Word House", es: "la Casa de palabras", tile: ["Vocabulary", "Vocabulario"], tall: 4.6, say: ["New words live here!", "¡Aquí viven las palabras nuevas!"], what: ["Learn new words with pictures and sound, then review old ones.", "Aprende palabras nuevas con dibujos y sonido, y repasa las de antes."] },
       grammar: { name: "Grammar Workshop", es: "el Taller de gramática", tile: ["Grammar", "Gramática"], tall: 4.4, say: ["Let's build some sentences.", "Armemos unas oraciones."], what: ["Build sentences and pick the right word.", "Arma oraciones y elige la palabra correcta."] },
-      reading: { name: "Book Tower", es: "la Torre de libros", tile: ["Reading", "Lectura"], tall: 7.0, say: ["Story time!", "¡Hora del cuento!"], what: ["Read one short story.", "Lee un cuento corto."] },
+      translate: { bld: "reading", name: "Translate", es: "Traducir", at: "Translate", toEs: "a Traducir", tile: ["Translate", "Traducir"], tall: 7.0, say: ["Let's translate!", "¡A traducir!"], what: ["Read a short paragraph in English, then write it in Spanish.", "Lee un párrafo corto en inglés y escríbelo en español."] },
       speaking: { name: "Chat Café", es: "el Café de charla", tile: ["Speaking", "Pronunciación"], tall: 4.2, say: ["Say it out loud!", "¡Dilo en voz alta!"], what: ["Listen, then say the phrase out loud.", "Escucha y luego di la frase en voz alta."] },
       boards: { name: "Word Market", es: "el Mercado de palabras", tile: ["Word boards", "Tableros de palabras"], tall: 3.6, say: ["Match the words and pictures.", "Une las palabras con los dibujos."], what: ["Match each word to its picture.", "Une cada palabra con su dibujo."] }
     },
@@ -47,9 +46,8 @@ const WORLDS = {
   es: {
     file: "es.glb", layout: LAYOUT_ES, star: true,
     places: {
-      vocab: { name: "Word House", es: "La Casa de Palabras", tile: ["Vocabulary"], tall: 4.55, say: ["¡Hola! Let's learn some new words."], what: ["Learn Mexican Spanish words with pictures and audio, then review them."] },
       grammar: { name: "Workshop", es: "El Taller", tile: ["Grammar"], tall: 4.3, say: ["Let's put a sentence together."], what: ["Build Spanish sentences and choose the right word."] },
-      reading: { name: "Library", es: "La Biblioteca", tile: ["Reading"], tall: 4.5, say: ["¿Listo? It's story time!"], what: ["Read a short story in Spanish and answer questions about it."] },
+      translate: { bld: "reading", name: "Translate", es: "Traducir", at: "Translate", tile: ["Translate"], tall: 4.5, say: ["¿Listo? Let's translate!"], what: ["Read a short paragraph in Spanish, then write it in English."] },
       speaking: { name: "Café", es: "La Cafetería", tile: ["Speaking"], tall: 3.9, say: ["¡Un café, por favor!"], what: ["Listen to Mexican Spanish, then say the phrase out loud."] },
       boards: { name: "Market", es: "El Mercado", tile: ["Word boards"], tall: 3.5, say: ["How many words do you know?"], what: ["Match Spanish words to pictures on a word board."] }
     },
@@ -173,7 +171,7 @@ export async function start(el, api) {
   clouds.forEach((c) => (c.userData.x0 = c.userData.x0 ?? c.position.x));
   const bld = {};
   Object.keys(PLACES).forEach((k) => {
-    const b = node("bld_" + k), L = LAYOUT.buildings[k];
+    const B = PLACES[k].bld || k, b = node("bld_" + B), L = LAYOUT.buildings[B]; // Translate uses the old reading building
     b.traverse((o) => (o.userData.place = k));
     bld[k] = { mesh: b, pos: new Vector3(L.pos[0], 0, L.pos[1]), door: new Vector3(L.door[0], 0, L.door[1]), r: k === "boards" || k === "looks" ? 2.0 : L.r };
   });
@@ -196,7 +194,7 @@ export async function start(el, api) {
   // ---------- state ----------
   const info = () => home ? {} : Object.fromEntries(api.info().map(x => [x.k, x]));
   let INFO = info();
-  const skills = ["vocab", "grammar", "reading", "speaking"];
+  const skills = ["grammar", "translate", "speaking"]; // today's lessons. The Word House building is scenery now.
   const nextPlace = () => {
     if (Wd.star) for (const k of skills) if (INFO[k] && !INFO[k].done) return k;
     return null;
@@ -223,7 +221,7 @@ export async function start(el, api) {
     else if (home) prog.textContent = two("My island", "Mi isla");
     else if (Wd.star) {
       const n = skills.filter((k) => INFO[k] && INFO[k].done).length;
-      prog.innerHTML = `<b>${n}</b> ${two("of 4 today", "de 4 hoy")}<span class="bar"><i style="width:${n * 25}%"></i></span>`;
+      prog.innerHTML = `<b>${n}</b> ${two(`of ${skills.length} today`, `de ${skills.length} hoy`)}<span class="bar"><i style="width:${Math.round(n / skills.length * 100)}%"></i></span>`;
     } else prog.innerHTML = `<b>Geography Island</b>`;
   }
   drawLabels();
@@ -236,7 +234,8 @@ export async function start(el, api) {
     bubT = setTimeout(() => bub.classList.remove("on"), ms || 5200);
   }
   const nm = api.name ? ", " + esc(api.name) : "";
-  const toEs = (k) => PLACES[k].es.replace(/^el /, "al ").replace(/^la /, "a la ");
+  const at = (k) => PLACES[k].at || "the " + PLACES[k].name; // "the Chat Café", but just "Translate"
+  const toEs = (k) => PLACES[k].toEs || PLACES[k].es.replace(/^el /, "al ").replace(/^la /, "a la ");
   function greet() {
     if (visit || room || transitioning || ui?.editing || fish?.active || sailing) return;
     if (life) return life.greet(say);
@@ -245,13 +244,13 @@ export async function start(el, api) {
     const k = nextPlace();
     if (spanish) {
       if (api.arrive) return say("¡Hola! I'm Ajo. Welcome to Spanish Island.");
-      if (!k) return say("¡Muy bien! You finished all four today. The Market is still open!");
-      return say(`¡Hola${nm}! I'm Ajo. Follow the star to the ${PLACES[k].name}.`);
+      if (!k) return say("¡Muy bien! You finished all three today. The Market is still open!");
+      return say(`¡Hola${nm}! I'm Ajo. Follow the star to ${at(k)}.`);
     }
     if (api.arrive) say("Land ho! Welcome to English Island.", "¡Tierra a la vista! ¡Llegamos a la isla de Inglés!");
-    else if (!k) say(`You did all 4 today${nm}! Bravo!`, "¡Hiciste las 4 hoy! El Mercado de palabras sigue abierto.");
-    else if (!lastSpot) say(`Hi${nm}! Let's go to the ${PLACES[k].name}. Follow the star!`, `¡Hola! Vamos ${toEs(k)}. ¡Sigue la estrella!`, 7000);
-    else say(`Welcome back! Next: the ${PLACES[k].name}.`, `¡Hola otra vez! Ahora vamos ${toEs(k)}.`);
+    else if (!k) say(`You did all 3 today${nm}! Bravo!`, "¡Hiciste las 3 hoy! El Mercado de palabras sigue abierto.");
+    else if (!lastSpot) say(`Hi${nm}! Let's go to ${at(k)}. Follow the star!`, `¡Hola! Vamos ${toEs(k)}. ¡Sigue la estrella!`, 7000);
+    else say(`Welcome back! Next: ${at(k)}.`, `¡Hola otra vez! Ahora vamos ${toEs(k)}.`);
   }
   const greeting = !sailing && setTimeout(greet, 500);
 
@@ -269,7 +268,7 @@ export async function start(el, api) {
         ${!visit && eco?.inv?.rod ? `<button class="isl-btn" data-w="fish">${two("Fish", "Pescar")}</button>` : ""}`;
     } else {
       const i = INFO[k] || {}, P = PLACES[k], T = P.tile;
-      const pic = i.pics && i.pics.length ? `<span class="isl-fan">${i.pics.slice(0, 3).map((s) => `<img src="${s}" alt="">`).join("")}</span>` : english ? `<img class="isl-tic" src="art/cozy/${k === "boards" ? "vocab" : k}.png" alt="">` : "";
+      const pic = i.pics && i.pics.length ? `<span class="isl-fan">${i.pics.slice(0, 3).map((s) => `<img src="${s}" alt="">`).join("")}</span>` : english ? `<img class="isl-tic" src="art/cozy/${k === "boards" ? "vocab" : P.bld || k}.png" alt="">` : "";
       const title = spanish ? P.name : i.title || T[0], sub = spanish ? P.es : !bilingual ? "" : i.title ? i.sub : T[1] || i.sub;
       card.innerHTML = `<div class="isl-stop">${pic}<div><b>${esc(title)}</b><span>${esc(sub || "")}</span></div></div>
         <p class="isl-what">${spanish && i.title ? `<b>${esc(i.title)}</b> ` : ""}${P.what[0]}${bilingual && P.what[1] ? `<small>${P.what[1]}</small>` : ""}</p>
