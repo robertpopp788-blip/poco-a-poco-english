@@ -16,6 +16,9 @@ and one wallet across the three sides. The personal island also has decorating a
   practice round, practising the missed ones, a mix of groups or regions (a mix repeats material). The thing is
   side + board/game/lesson skill (`S.eco.day.paid["geo:flags:eu:one"]`), and `day` resets each date. The second
   replay of the same thing that day pays 0. A first finish doesn't use it up: playing it again later that day pays 1.
+- A Trouble board (app.js TROUBLE BOARDS, `S.trouble`) is practice: 1 carrot a day per board, whichever way it is
+  played (thing `trouble:caps:us`), never first-finish pay or a best score. A board with items counts its 1 in the
+  "up for grabs" line.
 - No daily cap: replays are 1 a day each and new work runs out with the content.
 - End screens say what was paid: "+N carrots for a first finish", "+N carrots for new material",
   "+1 carrot for practising (once a day)" or "Already got today's carrot for this" (bilingual like the rest).
