@@ -1026,7 +1026,7 @@
     const el = $("#isl"), fail = (e) => { console.error("island", e && (e.stack || e.message || e)); W3FAIL = true; S.settings[islandKey()] = false; save(); toast(bi("The 3D island didn't load here", "La isla 3D no cargó")); home(); };
     import("./world/world3d.js").then((m) => {
       if (!m.supported()) return fail();
-      return m.start(el, {
+      return Promise.resolve(m.start(el, {
         world: personal ? "home" : SIDE, player: me(), arrive, place: opts.place,
         pet: isGeo() ? "parrot" : isEs() ? "ajo" : "bunny", lang: SIDE === "en" ? "bi" : "en",
         eco: personal ? ECO() : null, visit: opts.visit || null,
@@ -1044,7 +1044,7 @@
           S.settings[islandKey()] = true; save(); home();
         },
         fail
-      }).then(() => { if (!opts.visit && el.isConnected) window.POCO_SHOP?.warning(el); });
+      })).then(() => { if (!opts.visit && el.isConnected) window.POCO_SHOP?.warning(el); });
     }).catch(fail);
   }
   // One Geography game's card on its own page, opened from its building on Geography Island
