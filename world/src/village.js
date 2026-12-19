@@ -104,4 +104,3 @@ export function villageMap(el, layout, places, player, api, travel, nextPlace) {
   };
   return { dialog, moveCompass, get open() { return dialog.open; }, get run() { return run.getAttribute("aria-pressed") === "true"; } };
 }
-

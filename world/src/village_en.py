@@ -406,4 +406,3 @@ def build(ctx):
     for i,(x,y) in enumerate([(2.6,.68),(-1.9,4.55),(-11,8),(11,-11),(-1,-26),(4,-27),(5,14)]):
         gull(ctx,x,y,i)
     return {"streets": [[[round(x,2),round(-y,2)] for x,y in line] for line in streets]}
-

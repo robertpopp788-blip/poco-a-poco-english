@@ -110,11 +110,13 @@
   }
   const rpc = (name, args) => islandRequest("rpc/" + name, { method: "POST", body: JSON.stringify(args) });
   const isl = {
-    publish(eco, name) {
+    publish(eco, name, look) {
       // Explicit allowlist. The wallet, diary, inventory and progress stay private.
-      // The public table permits five top-level fields. Keep the cottage with its land.
-      const { placed, wear, coop, total, indoor, wall, floor } = eco;
+      // The public table permits five top-level fields. Keep the cottage with its land,
+      // and who greets visitors (character p, companion pk; app.js look()) with the clothes.
+      const { placed, coop, total, indoor, wall, floor } = eco;
       const land = { ...eco.land, house: { indoor, wall, floor } };
+      const wear = look ? { player: look.wear.player, pet: look.wear.pet, p: look.p, pk: look.pk } : eco.wear;
       return rpc("publish_island", { eco: { placed, wear, coop, land, total }, name: name || "" });
     },
     async mine() { return (await rpc("get_island", { code: null }))[0] || null; },

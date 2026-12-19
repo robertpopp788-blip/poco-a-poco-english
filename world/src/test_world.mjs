@@ -188,7 +188,7 @@ async function checkWorlds(page) {
       assert.ok(state.pet);
       assert.equal(state.species, "pet_dragon");
       assert.equal(state.other, false);
-      assert.equal(state.worn, false);
+      assert.equal(state.worn, world === "en", "the learning island shows the supplied outfit");
       assert.equal(state.economy, true);
       const start = await page.evaluate(() => __isl.p);
       await page.keyboard.down("ArrowUp");

@@ -95,4 +95,3 @@ export function villageRoutes(layout, obstacles, shore, clear) {
     return path;
   };
 }
-
