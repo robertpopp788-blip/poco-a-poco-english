@@ -75,7 +75,8 @@ try {
     const tap = async (x,z) => {
       const [px,py] = await page.evaluate((x,z) => {
         const q = camera.position.clone().set(x,0,z).project(camera);
-        return [(1+q.x)*innerWidth/2,(1-q.y)*innerHeight/2];
+        const rect = renderer.domElement.getBoundingClientRect();
+        return [rect.left+(1+q.x)*rect.width/2,rect.top+(1-q.y)*rect.height/2];
       },x,z);
       await page.mouse.click(px,py);
     };
@@ -120,7 +121,7 @@ try {
           assert.deepEqual(await page.evaluate(() => [1,2,3,4].map(n=>node("land_"+n).visible)),[1,2,3,4].map(n=>n<=size));
           await click("[data-eco=decorate]");
           await click("[data-eco=bench]");
-          await wait(() => camera.position.y>24 && renderer.domElement.width === innerWidth && !app.getAnimations().length);
+          await wait(() => camera.position.y>24 && renderer.domElement.width === renderer.domElement.clientWidth && !app.getAnimations().length);
           const points = [4,7.5,10,12.5,15.5];
           for (const [x,z] of [[0,-3.5],[points[size],-1.5],[0,0]]) {
             await tap(x,z);
@@ -146,7 +147,7 @@ try {
         await click("[data-page=bag]");
         await click("[data-act=place][data-id=coop]");
         await ready();
-        await wait(() => camera.position.y>24 && renderer.domElement.width === innerWidth && !app.getAnimations().length);
+        await wait(() => camera.position.y>24 && renderer.domElement.width === renderer.domElement.clientWidth && !app.getAnimations().length);
         await tap(-3,1);
         await click("[data-eco=place]");
         await click("[data-eco=done]");
@@ -157,6 +158,7 @@ try {
       }
       await board();
       await shot("boat-"+side);
+      assert.ok(await page.$("[data-w=charter]"));
       if (side === "en") {
         await click("[data-w=fish]");
         await wait(() => !document.querySelector(".isle-bite").hidden);
@@ -186,11 +188,11 @@ try {
     });
     await ready();
     assert.ok(await page.evaluate(() => node("land_3").visible && !node("land_4").visible && !!node("item_swing")));
-    assert.ok(!await page.$("[data-eco=decorate], [data-eco=shop], .isle-wallet"));
+    assert.ok(!await page.$("[data-eco=decorate], [data-eco=shop], .isle-wallet, [data-k=charter]"));
     await click("[data-eco=heart]");
     await board();
     assert.deepEqual(await page.$$eval("[data-to]",list=>list.map(b=>b.dataset.to)),["home"]);
-    assert.ok(!await page.$("[data-w=fish]"));
+    assert.ok(!await page.$("[data-w=fish], [data-w=charter]"));
     await shot("visit");
     await sail("home");
     assert.ok(await page.evaluate(() => JSON.stringify(guest)===beforeVisit && !node("land_2").visible && !node("item_swing")));
@@ -259,7 +261,7 @@ try {
           await click(".shop-back");
           await ready();
         }
-        await wait(() => renderer.domElement.width === innerWidth && !app.getAnimations().length);
+        await wait(() => renderer.domElement.width === renderer.domElement.clientWidth && !app.getAnimations().length);
         await render("land" + size, "land");
       }
       // A furnished example also exercises the larger lawn and animated props.

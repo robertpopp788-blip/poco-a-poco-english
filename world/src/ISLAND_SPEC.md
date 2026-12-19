@@ -41,7 +41,9 @@ S.eco = {
   wall: null, floor: null,                      // owned finish IDs, null for the original colour
   wear: { player: { head: null, face: null, back: null, dress: null }, pet: { head: null, face: null, back: null, scarf: null } },
   coop: { eggs: [{ laid: "YYYY-MM-DD", color: "white" }], chickens: [{ color: "brown", born: "YYYY-MM-DD" }] },
-  fish: { goby: 3 },                            // caught fish, by species (a collection, no money)
+  fish: { goby: 3 },                            // pier and offshore counts by species, including releases
+  offshore: { date: "YYYY-MM-DD", trips: 1,     // charged at departure, up to two trips per local day
+    stars: 3, released: 1, records: { blue_marlin: { kg: 168, date: "YYYY-MM-DD", night: false } } },
   diary: [{ date: "YYYY-MM-DD", id: "swing", en: "...", es: "..." }], // first time the companion uses each item
   pets: { starter: "bunny", active: "kitten", owned: [{id: "bunny", through: "2026-09-24"}, {id: "kitten", through: "2026-09-25"}], stones: 0 },
   farm: { date: "YYYY-MM-DD", pens: {}, next: 0, feed: 0, collected: {}, losses: [] },
@@ -107,7 +109,13 @@ S.eco = {
   Older decorations that no longer fit remain in inventory.
 - Chickens: `item_chicken` (with `chicken_anim` head bob), plus three colour variants made by the world
   recolouring the body material.
-- Fish for the collection: none in 3D, they're just names and pictures in a list page.
+- The pier and the fisher's daily work use POCO_SHOP.fish. Only La Reina uses ISLAND_CATALOG.offshore.
+  A working fisher captains the boat. Each departure spends 25 carrots and counts toward the daily limit,
+  including trips where the line breaks. Offshore catches never award carrots or trigger mission payouts.
+  The trip takes the day/night state at departure from api.timeOfDay(). Swordfish only bite at night.
+- Album shows personal records and the heaviest trophy. Releasing a marlin or sailfish earns three stars,
+  other releases earn one. Three stars unlock the gold pennant. Keeping a fish adds one to three portions
+  to inv.sea_meal. Feed these from Album to the active companion, up to seven days ahead.
 
 - `build_house.py` builds the cutaway room and its matching `layout_house.json`. The personal
   island loads `house.glb` on first entry. The player and companion rigs move between the two scenes.
