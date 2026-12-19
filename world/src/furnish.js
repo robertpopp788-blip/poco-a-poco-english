@@ -2,6 +2,7 @@ import { Group, InstancedMesh, Mesh, MeshLambertMaterial, SphereGeometry } from 
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 
 import { farmScene } from "./farm.js";
+import { fields } from "./fields.js";
 
 const colors = { cozy: 0xffb8a7, home: 0xffb8a7, garden: 0x93ddbc, fun: 0xb8b1f7, farm: 0xffcf83, wear: 0xffdb8c, pet: 0xf799b9 };
 
@@ -106,7 +107,7 @@ export function wardrobe({ models, extras, catalog, petKind }) {
   return { dress, itemModel, model, dye, pastel, ball };
 }
 
-export function furnish({ scene, models, extras, player, pet, petKind, visit, own, eco, map, obstacles, catalog, reduce }) {
+export function furnish({ scene, models, extras, player, pet, petKind, visit, own, eco, map, obstacles, catalog, reduce, load, api }) {
   const { dress, itemModel, model, dye, pastel, ball } = wardrobe({ models, extras, catalog, petKind });
   const group = new Group(), entries = [];
   scene.add(group);
@@ -123,6 +124,7 @@ export function furnish({ scene, models, extras, player, pet, petKind, visit, ow
   }
 
   const farm = farmScene({ group, model, map, eco, visit, dye, pastel, ball, reduce });
+  const plots = fields({ scene, eco, visit, map, obstacles, load, reduce, entries, api });
   // Batch repeated static meshes during play. Restore individual meshes for picking.
   const batches = new Group(), singles = [];
   scene.add(batches);
@@ -150,6 +152,7 @@ export function furnish({ scene, models, extras, player, pet, petKind, visit, ow
     singles.forEach(o => o.visible = on);
     batches.visible = !on;
     farm.edit(on);
+    plots.edit(on);
   }
   const base = obstacles.length;
   function rebuild(edit = false) {
@@ -177,6 +180,7 @@ export function furnish({ scene, models, extras, player, pet, petKind, visit, ow
       const layer = def.hang ? "wall" : def.rug ? "rug" : undefined;
       obstacles.push({ x: item.x, z: item.z, r: layer ? 0 : def.r + 0.29, footprint: def.r, layer, item });
     }
+    plots.layout();
     entries.forEach(farm.add);
     batch(); editing(edit);
   }
@@ -199,6 +203,7 @@ export function furnish({ scene, models, extras, player, pet, petKind, visit, ow
       for (const m of e.lights) m.emissiveIntensity = 0.4 + Math.sin(phase * (e.def.anim === "glow" ? 2 : 14)) * 0.25;
     }
     farm.tick(t, dt);
+    plots.tick(t, dt);
   }
-  return { pickPen: ray => farm.pick(ray, rebuild), entries, itemModel, editing, rebuild, tick, dress };
+  return { pickPen: ray => farm.pick(ray, rebuild), plots, entries, itemModel, editing, rebuild, tick, dress };
 }

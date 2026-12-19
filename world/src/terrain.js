@@ -39,7 +39,8 @@ export function terrain(layout, obstacles, tier) {
     } else if (!tier || !land(x, z, r) || segmentDistance(x, z, dock) < r + 1.2) return false;
     for (const [px, pz, pr] of layout.trail || []) if (Math.hypot(x - px, z - pz) < r + pr) return false;
     for (const o of obstacles) {
-      if (o.item && o.item === original) continue;
+      // The automatic field and kitchen layout moves around saved items.
+      if (o.field || (o.item && o.item === original)) continue;
       if (o.layer !== (def.hang ? "wall" : def.rug ? "rug" : undefined)) continue;
       if (Math.hypot(x - o.x, z - o.z) < r + (o.footprint ?? o.r)) return false;
     }
