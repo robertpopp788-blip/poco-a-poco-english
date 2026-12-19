@@ -5,6 +5,12 @@
   background: var(--card); box-shadow: var(--puff); border-radius: 24px; line-height: 1.2;
 }
 .eco-wallet b { font-size: .96rem; flex: 1; }
+.eco-wallet .eco-grabs { display: block; margin-top: 2px; font-size: .8rem; font-weight: 700; color: var(--muted); }
+/* reward tags on board and game buttons: +40 for a first finish, +1 today for practice, a check once it's claimed */
+.rwr { display: inline-flex; align-items: center; gap: 8px; flex: none; }
+small.rw { display: inline-block; padding: 2px 8px; border-radius: 99px; font-size: .78rem !important; font-weight: 800; line-height: 1.3; background: #ffe7a3; color: #5a3a00 !important; white-space: nowrap; vertical-align: middle; }
+small.rw.new { background: #ffc300; color: #2a0a2e !important; }
+small.rw.got { background: var(--good-bg); color: var(--good) !important; }
 .eco-wallet button, .shop-action {
   background: #e4007c; color: white; border: 0; border-radius: 22px; padding: 10px 12px;
   box-shadow: 0 3px 0 #a72961; line-height: 1.2; font-size: .94rem; font-weight: 600;
