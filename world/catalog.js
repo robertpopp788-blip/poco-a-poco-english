@@ -234,6 +234,29 @@ globalThis.ISLAND_CATALOG = {
     { id: "cilantro", en: "Cilantro", es: "Cilantro", cat: "produce", farm: "greenhouse", noPlace: true },
     { id: "cacao_pod", en: "Cacao pod", es: "Mazorca de cacao", cat: "produce", farm: "cacao", noPlace: true },
     { id: "coffee_cherry", en: "Coffee cherries", es: "Cerezas de café", cat: "produce", farm: "cacao", noPlace: true },
-    { id: "vanilla", en: "Vanilla", es: "Vainilla", cat: "produce", farm: "cacao", noPlace: true }
+    { id: "vanilla", en: "Vanilla", es: "Vainilla", cat: "produce", farm: "cacao", noPlace: true },
+    /* The kitchen (kitchen.js): twenty dishes cooked from produce and the farm basket. recipe: ingredient ids (ECO().inv)
+       and how many. feeds: days of meals for the companion (0: a gift only). farmFeed: portions for the farm animals.
+       Dishes are never sold and never make carrots; they save carrots, and friends can be given them. */
+    { id: "dish_salsa", en: "Salsa", es: "Salsa roja", cat: "dish", max: 20, noPlace: true, recipe: { tomato: 2, chile: 1, cilantro: 1 }, feeds: 1 },
+    { id: "dish_guacamole", en: "Green guacamole", es: "Guacamole verde", cat: "dish", max: 20, noPlace: true, recipe: { tomatillo: 2, chile: 1, cilantro: 1 }, feeds: 1 },
+    { id: "dish_tamales", en: "Tamales", es: "Tamales", cat: "dish", max: 20, noPlace: true, recipe: { corn: 2, beans: 1, chile: 1 }, feeds: 2 },
+    { id: "dish_pozole", en: "Pozole", es: "Pozole", cat: "dish", max: 20, noPlace: true, recipe: { corn: 2, chile: 1, lettuce: 1 }, feeds: 2 },
+    { id: "dish_hot_chocolate", en: "Hot chocolate", es: "Chocolate caliente", cat: "dish", max: 20, noPlace: true, recipe: { cacao_pod: 2, milk: 1 }, feeds: 1 },
+    { id: "dish_cafe_de_olla", en: "Clay pot coffee", es: "Café de olla", cat: "dish", max: 20, noPlace: true, recipe: { coffee_cherry: 2, agave_heart: 1 }, feeds: 1 },
+    { id: "dish_fruit_cup", en: "Fruit cup", es: "Vasito de fruta", cat: "dish", max: 20, noPlace: true, recipe: { apple: 1, mango: 1, prickly_pear: 1 }, feeds: 1, farmFeed: 3 },
+    { id: "dish_pumpkin_pie", en: "Pumpkin pie", es: "Pay de calabaza", cat: "dish", max: 20, noPlace: true, recipe: { pumpkin: 2, freshegg: 1, milk: 1 }, feeds: 3 },
+    { id: "dish_mushroom_soup", en: "Mushroom soup", es: "Sopa de hongos", cat: "dish", max: 20, noPlace: true, recipe: { mushroom_button: 2, mushroom_oyster: 1 }, feeds: 2 },
+    { id: "dish_berry_jam", en: "Berry jam", es: "Mermelada de moras", cat: "dish", max: 20, noPlace: true, recipe: { strawberry: 3, blueberry: 2 }, feeds: 1 },
+    { id: "dish_bouquet", en: "Flower bouquet", es: "Ramo de flores", cat: "dish", max: 20, noPlace: true, recipe: { sunflower_cut: 1, tulip: 1, marigold: 1 }, feeds: 0 },
+    { id: "dish_elote", en: "Corn on the cob", es: "Elote", cat: "dish", max: 20, noPlace: true, recipe: { corn: 2, chile: 1 }, feeds: 1, farmFeed: 3 },
+    { id: "dish_nopal_salad", en: "Nopal salad", es: "Ensalada de nopales", cat: "dish", max: 20, noPlace: true, recipe: { nopal: 2, tomato: 1, cilantro: 1 }, feeds: 1, farmFeed: 3 },
+    { id: "dish_chiles_rellenos", en: "Stuffed chiles", es: "Chiles rellenos", cat: "dish", max: 20, noPlace: true, recipe: { chile: 2, freshegg: 1, mushroom_oyster: 1 }, feeds: 2 },
+    { id: "dish_flan", en: "Flan", es: "Flan", cat: "dish", max: 20, noPlace: true, recipe: { freshegg: 2, milk: 1, vanilla: 1 }, feeds: 2 },
+    { id: "dish_honey_bread", en: "Honey bread", es: "Pan de miel", cat: "dish", max: 20, noPlace: true, recipe: { honey: 2, freshegg: 1, corn: 1 }, feeds: 2 },
+    { id: "dish_mango_smoothie", en: "Mango smoothie", es: "Licuado de mango", cat: "dish", max: 20, noPlace: true, recipe: { mango: 2, milk: 1 }, feeds: 1 },
+    { id: "dish_corn_tortillas", en: "Corn tortillas", es: "Tortillas de maíz", cat: "dish", max: 20, noPlace: true, recipe: { corn: 3 }, feeds: 1, farmFeed: 5 },
+    { id: "dish_berry_pie", en: "Berry pie", es: "Pay de moras", cat: "dish", max: 20, noPlace: true, recipe: { strawberry: 2, blueberry: 2, freshegg: 1 }, feeds: 2 },
+    { id: "dish_herb_tea", en: "Marigold tea", es: "Té de cempasúchil", cat: "dish", max: 20, noPlace: true, recipe: { marigold: 2, honey: 1 }, feeds: 1 }
   ]
 };

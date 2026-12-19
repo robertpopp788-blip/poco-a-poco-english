@@ -118,6 +118,14 @@ export function bunny({ player, pet, book, arm, earL, earR, bBody, api, visit, e
     return true;
   }
   function tick(dt, seconds, moving) {
+    if (api.bedtime?.main) {
+      if (active || returning) stop();
+      bBody.position.y = 0;
+      earL.rotation.x = earR.rotation.x = -.54;
+      arm.rotation.z = -.34;
+      idle = 0;
+      return api.bedtime.rest(pet,0);
+    }
     if (moving && active) stop(true);
     if (returning?.length) {
       followPath(returning, dt);

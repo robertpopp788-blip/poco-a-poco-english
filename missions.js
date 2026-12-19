@@ -51,7 +51,9 @@
     harvest: { t: "d", goal: 1, pay: () => 10, ev: () => "harvest" }, // crops-state.js notes "harvest" for each plot picked
     harvest5: { t: "w", goal: 5, pay: () => 50, ev: () => "harvest" },
     taxes: { t: "d", goal: 1, pay: () => 10, ev: () => "tax" }, // jobs.js notes "tax" when you pay the collector yourself
-    outing: { t: "d", goal: 1, pay: () => 10, ev: () => "outing" } // jobs.js notes "outing" for a night at the tavern // jobs.js notes "tax" when you pay the collector yourself
+    outing: { t: "d", goal: 1, pay: () => 10, ev: () => "outing" }, // jobs.js notes "outing" for a night at the tavern
+    cook: { t: "d", goal: 1, pay: () => 10, ev: () => "cook" }, // kitchen.js notes "cook" for each dish cooked
+    cook3: { t: "w", goal: 3, pay: () => 50, ev: () => "cook" }
   };
 
   // Today's three: two for learning and one on the island when one fits, else three for learning.
@@ -69,6 +71,7 @@
     if (c.crops) isle.push("harvest");
     if (c.taxDue) isle.push("taxes");
     if (c.tavern) isle.push("outing");
+    if (c.cook) isle.push("cook");
     if (c.spare) isle.push("place");
     if (c.usable) isle.push("use");
     if (c.friends > 0) isle.push("visit");
@@ -85,6 +88,7 @@
     more.push("lots");
     if (c.rod) more.splice(rng() < 0.4 ? 1 : more.length, 0, "fish5");
     if (c.crops && !more.slice(0, 2).includes("fish5")) more.splice(rng() < 0.4 ? 1 : more.length, 0, "harvest5");
+    if (c.recipes && !more.slice(0, 2).some((id) => id === "fish5" || id === "harvest5")) more.splice(rng() < 0.4 ? 1 : more.length, 0, "cook3");
     if (more.length < 2) more.push("learn2");
     return out.concat(more.slice(0, 2));
   }
@@ -197,6 +201,8 @@
       rod: !!(e.inv || {}).rod,
       get tavern() { const j = e.jobs; return !!(j && j.tavern && (j.workers || []).length); }, // a tavern and a crew to treat
       get taxDue() { const t = root.POCO_JOBS && root.POCO_JOBS.tax(); return !!(t && t.bills.length && !t.late && !t.accountant); }, // a bill to pay on time
+      get cook() { return !!root.POCO_KITCHEN?.canCook?.(e); }, // a known recipe has its ingredients now
+      get recipes() { return !!(e.kitchen && e.kitchen.known && e.kitchen.known.length); },
       get crops() { return Object.values((e.crops || {}).farms || {}).some((f) => f.plots.some((p) => p && !p.dead)); }, // something growing on a farm
       get spare() { return cat.some((d) => d.r && !d.noPlace && (e.inv[d.id] || 0) > used(d.id)); },
       get usable() { return (e.placed || []).concat(e.indoor || []).some((p) => { const d = cat.find((x) => x.id === p.id); return d && d.use; }); },
@@ -233,6 +239,8 @@
     harvest5: "M12 21V10M12 10C12 6 9 4 5 4c0 4 3 6 7 6zM12 13c0-4 3-6 7-6 0 4-3 6-7 6zM6 21h12",
     taxes: "M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6M9 16h3",
     outing: "M6 4h9v15a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2zM15 8h2a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2h-2M6 8h9",
+    cook: "M4 11h16v3a6 6 0 0 1-6 6h-4a6 6 0 0 1-6-6zM2 11h2M20 11h2M9 7q-1-2 0-4M12 7q-1-2 0-4M15 7q-1-2 0-4",
+    cook3: "M4 11h16v3a6 6 0 0 1-6 6h-4a6 6 0 0 1-6-6zM2 11h2M20 11h2M9 7q-1-2 0-4M12 7q-1-2 0-4M15 7q-1-2 0-4",
     close: "M6 6l12 12M18 6 6 18",
     tick: "M5 12.5l4.5 4.5L19 7"
   };
@@ -242,7 +250,8 @@
   const TINT = { checks: ["#c9f0df", "#1d6b55"], lessons: ["#ffe3ef", "#9a2558"], learn: ["#fff0bf", "#8a5a00"], ace: ["#ffe0d2", "#a13d18"], best: ["#e5deff", "#513a83"],
     fish: ["#d6ecff", "#1d4f7a"], place: ["#c9f0df", "#265c50"], use: ["#ffe3ef", "#a92356"], visit: ["#e5deff", "#513a83"], friend: ["#e5deff", "#513a83"],
     keep5: ["#c9f0df", "#1d6b55"], days5: ["#c9f0df", "#1d6b55"], learn2: ["#fff0bf", "#8a5a00"], medal: ["#ffe9b8", "#8a5a00"], lots: ["#ffe3ef", "#9a2558"], fish5: ["#d6ecff", "#1d4f7a"],
-    harvest: ["#e2f3d6", "#33603a"], harvest5: ["#e2f3d6", "#33603a"], taxes: ["#ffe9b8", "#7a4f00"], outing: ["#ffe0d2", "#a13d18"] };
+    harvest: ["#e2f3d6", "#33603a"], harvest5: ["#e2f3d6", "#33603a"], taxes: ["#ffe9b8", "#7a4f00"], outing: ["#ffe0d2", "#a13d18"],
+    harvest: ["#e2f3d6", "#33603a"], harvest5: ["#e2f3d6", "#33603a"], cook: ["#ffe9d6", "#9a4a12"], cook3: ["#ffe9d6", "#9a4a12"] };
 
   function title(m, html) {
     const geo = side() === "geo", board = geo ? "set" : "board", T = html ? TT : T1;
@@ -267,6 +276,8 @@
       case "harvest5": return T(`Harvest ${m.goal} times`, `Cosecha ${m.goal} veces`);
       case "taxes": return T("Pay your taxes on time", "Paga tus impuestos a tiempo");
       case "outing": return T("Treat your crew", "Invita a tu equipo");
+      case "cook": return T("Cook a dish in your kitchen", "Cocina un platillo en tu cocina");
+      case "cook3": return T(`Cook ${m.goal} dishes`, `Cocina ${m.goal} platillos`);
     }
     return m.id;
   }
@@ -282,6 +293,7 @@
       case "taxes": return T("The collector waits in Taxes", "El cobrador espera en Impuestos");
       case "outing": return T("Take them to the tavern after 5 pm", "Llévalos a la taberna después de las 5 pm");
       case "harvest": case "harvest5": return T("Water your plants and pick them when ready", "Riega tus plantas y cosecha cuando estén listas");
+      case "cook": case "cook3": return T("The kitchen is in your house", "La cocina está en tu casa");
     }
     return "";
   }

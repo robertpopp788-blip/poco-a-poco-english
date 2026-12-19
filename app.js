@@ -38,6 +38,7 @@
     friends: '<circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c.800-3.500 3.400-5 6.500-5s5.700 1.500 6.500 5M16 4.500a3.500 3.500 0 0 1 0 7M18.500 15c1.800.700 2.700 2.300 3 5"/>',
     bell: '<path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21h4"/>',
     cloud: '<path d="M7 18a5 5 0 0 1-.500-9.980A6 6 0 0 1 18 9a4.500 4.500 0 0 1-.500 9z"/>',
+    pot: '<path d="M4 11h16v3a6 6 0 0 1-6 6h-4a6 6 0 0 1-6-6zM2 11h2M20 11h2M9 7q-1-2 0-4M12 7q-1-2 0-4M15 7q-1-2 0-4"/>',
     sprout: '<path d="M12 21v-9M12 12c0-4-3-6-7-6 0 4 3 6 7 6zM12 10c0-3.500 2.500-5.500 7-5.500 0 3.500-2.500 5.500-7 5.500z"/>',
     barn: '<path d="M3 21V10l9-6 9 6v11z"/><path d="M9 21v-6h6v6M9 15l6 6M15 15l-6 6"/>',
     paw: '<circle cx="6" cy="11" r="2"/><circle cx="10" cy="6.500" r="2"/><circle cx="14" cy="6.500" r="2"/><circle cx="18" cy="11" r="2"/><path d="M8 18c0-3 2-5 4-5s4 2 4 5c0 2-2 2.500-4 2.500S8 20 8 18z"/>',
@@ -852,6 +853,8 @@
   }
   BASE.jobs = () => window.POCO_SHOP.jobs();
   BASE.taxes = () => window.POCO_SHOP.taxes();
+  // kitchen.js (cooking in the house) may be absent too: then the island phone has no Kitchen app.
+  const KITCHEN = () => window.POCO_KITCHEN || { page: () => window.POCO_SHOP?.page(), canCook: () => false, missing: true };
   function cropsWarning() {
     const c = CROPS().status();
     if (c.wilting) return islandText("Your plants are wilting! Water them today.", "¡Tus plantas se marchitan! Riégalas hoy.");
@@ -1076,6 +1079,7 @@
         pets: BASE.pets, petWarning: petWarning(), today, // PETS
         eco: ECO(), visit: opts.visit || null,
         save, toast, shop: () => window.POCO_SHOP ? POCO_SHOP.page() : null, friends: () => window.POCO_FRIENDS ? POCO_FRIENDS.page() : null,
+        kitchen: KITCHEN().missing ? null : () => KITCHEN().page(),
         name: S.settings.name || "",
         // MISSION HOOK: the island bar's live carrot count, its Missions button and badge, the quick-checks pill, progress from the island
         carrots: () => ECO().carrots, missions: (host, back) => mis("open", host, back), settings, dot: () => !!mis("dot"), hud: (el) => mis("hud", el), note: (k) => mis("note", k),
@@ -3166,7 +3170,7 @@
         <p class="small"><b>iPhone:</b> open in Safari → Share → <i>Add to Home Screen</i>.<br><b>Android:</b> Chrome menu ⋮ → <i>Install app</i>.</p></div>
       </section>
       <section class="set-sec" id="set-island" data-sec="island"><h2 class="set-h">${icon("island")}My island${isGeo() ? "" : ` <small class="es">· Mi isla</small>`}</h2>
-        <div class="set-grid">${[["myIsland", "island", "My island", "Mi isla", ""], ["shopgo", "sprout", "Fields", "Campos", "fields"], ["shopgo", "barn", "Farm", "Granja", "farm"], ["pets", "paw", "Companions", "Compañeros", "pets"], ["shopgo", "bag", "Shop", "Tienda", "page"], ["friends", "friends", "Friends and chat", "Amistades y chat", ""]]
+        <div class="set-grid">${[["myIsland", "island", "My island", "Mi isla", ""], ["shopgo", "sprout", "Fields", "Campos", "fields"], ["shopgo", "barn", "Farm", "Granja", "farm"], ["shopgo", "pot", "Kitchen", "Cocina", "kitchen"], ["pets", "paw", "Companions", "Compañeros", "pets"], ["shopgo", "bag", "Shop", "Tienda", "page"], ["friends", "friends", "Friends and chat", "Amistades y chat", ""]]
           .filter(([a, , , , p]) => (a === "friends" ? window.POCO_FRIENDS : a === "myIsland" ? !W3FAIL : window.POCO_SHOP && (!p || window.POCO_SHOP[p])))
           .map(([a, ic, en, es, p]) => `<button class="btn alt set-row" data-act="${a}"${p ? ` data-p="${p}"` : ""}>${icon(ic)}<span>${bi(en, es)}</span></button>`).join("")}</div>
       </section>
@@ -3182,7 +3186,7 @@
         <p class="small muted" style="margin:8px 0 0">${bi("Each side keeps its own progress.", "Cada lado guarda su propio progreso.")}</p></div>
       </section>
       <button class="btn ghost set-erase" data-act="reset">Erase everything</button>
-      <p class="small muted center">Version 77</p>`, "settings");
+      <p class="small muted center">Version 79</p>`, "settings");
     $("#sname").addEventListener("change", ACT.name);
     if ($("#ses")) $("#ses").addEventListener("change", (e) => ACT.es(e.target));
     $("#ssd").addEventListener("change", (e) => ACT.sound(e.target));

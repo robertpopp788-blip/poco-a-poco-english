@@ -15,14 +15,14 @@ export function scenery(world, sun, reduce) {
       x: center.x, z: center.z, radius: box.getSize(size).length() / 2,
       range: detail ? 12 : idle ? 17 : 32 });
   }
-  return (p, zoom, t, sailing) => {
+  return (p, zoom, t, sailing, night) => {
     // Track the player in discrete steps so stationary shadows stay stable.
     const x = Math.round(p.x / 4) * 4, z = Math.round(p.z / 4) * 4;
     sun.target.position.set(x, 0, z);
-    sun.position.set(x - 9, 20, z + 12);
     for (const b of batches) {
       const d = Math.hypot(b.x - p.x, b.z - p.z) - b.radius;
       b.node.visible = d < b.range * Math.max(1, zoom) || (sailing && b.node.name === "boat");
+      if (night && b.node.name.startsWith("idle_gull")) b.node.visible = false;
       if (!b.node.visible) continue;
       for (const m of b.meshes) m.castShadow = d < 16;
       if (b.idle && !reduce) {
