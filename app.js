@@ -58,6 +58,9 @@
   /* ---------- MEMORY HOOKS: memory.js (quick checks, medals, achievements) listens through POCO_APP.mem. Each hook is one
      call marked "MEMORY HOOK"; without memory.js they do nothing. ---------- */
   const memo = (f, ...a) => { try { const m = window.POCO_APP && window.POCO_APP.mem; return (m && m[f] && m[f](...a)) || ""; } catch (e) { console.error("memory", e); return ""; } };
+  /* ---------- MISSION HOOKS: missions.js (daily and weekly missions) listens through window.MISSIONS. Each hook is one call
+     marked "MISSION HOOK"; without missions.js they do nothing. Board end screens reach it through memory.js's "done". ---------- */
+  const mis = (f, ...a) => { try { const m = window.MISSIONS; return (m && m[f] && m[f](...a)) || ""; } catch (e) { console.error("missions", e); return ""; } };
 
   // Reminders go out every N hours, only during awake hours (9:00-21:00 unless changed).
   const hoursEvery = (n, from, to) => { const a = []; for (let h = from || 9; h <= (to || 21); h += n) a.push(pad(h) + ":00"); return a; };
@@ -547,11 +550,16 @@
     gloss: (b) => { toast(`<b>${esc(b.dataset.w)}</b> = ${esc(b.dataset.es)}`); say(b.dataset.w); }
   };
   function setAct(o) { ACT = Object.assign({}, BASE, o || {}); }
+  let pageFade;
   function show(html, v) {
     view = v || view;
     appEl.innerHTML = html;
     document.documentElement.style.scrollPaddingTop = "";
-    appEl.style.animation = "none"; void appEl.offsetWidth; appEl.style.animation = "";
+    // Restart the entrance without forcing layout of the page we just built.
+    pageFade?.cancel();
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      pageFade = appEl.animate?.([{ opacity: 0, transform: "translateY(6px)" }, { opacity: 1, transform: "none" }], { duration: 180, easing: "ease" });
+    }
     window.scrollTo(0, 0);
     const tabs = $("#tabs");
     tabs.hidden = !(view === "home" || view === "stats" || view === "settings");
@@ -861,14 +869,32 @@
     if (!list.length) return "–";
     return C.levels[list[Math.min(sk.ptr, list.length - 1)].lvl].split(" · ")[0];
   }
+  // farm-state.js may be absent (old tests load only app.js): fall back to a no-op farm.
+  const FARM = () => window.POCO_FARM || { status: () => ({}), sync: () => false, hatch: () => false };
+  function farmWarning() {
+    const f = ECO().farm;
+    if (!FARM().status(f).urgent) return "";
+    return f.pens.coop?.animals.some(a => a.hunger >= 2)
+      ? islandText("Your chickens are hungry!", "¡Tus gallinas tienen hambre!")
+      : islandText("Your animals are hungry!", "¡Tus animales tienen hambre!");
+  }
+  BASE.farm = () => window.POCO_SHOP.farm();
+  // PETS: settle local calendar days before drawing either home screen.
+  let petSavePending = false, cloudChecked = false;
+  const petWarning = () => window.POCO_PETS?.warning(ECO(), today(), islandText) || "";
   function wallet() {
-    const grabs = upForGrabs(); // first finishes still open on this side, plus today's practice carrots
+    const grabs = upForGrabs(), warning = petWarning(), farmAlert = farmWarning(); // grabs: first finishes still open on this side, plus today's practice carrots
     return `<div class="eco-wallet">${carrot}<b>${ECO().carrots} ${islandText("carrots", "zanahorias")}<small class="eco-grabs" title="${islandText("New boards and games pay the most. Anything you finished before pays 1 a day.", "Lo nuevo paga más. Lo que ya terminaste paga 1 al día.")}">${islandText(`${grabs} more up for grabs`, `${grabs} más por ganar`)}</small></b>
       ${W3FAIL ? "" : `<button data-act="myIsland">${islandText("My island", "Mi isla")}</button>`}
-      <button data-act="shop">${islandText("Shop", "Tienda")}</button></div>`;
+      <button data-act="shop">${islandText("Shop", "Tienda")}</button></div>
+      ${farmAlert ? `<button class="farm-alert" data-act="farm">${farmAlert}</button>` : ""}
+      ${warning ? `<button class="pet-warning" data-act="pets">${esc(warning)}</button>` :
+        window.POCO_PETS && ECO().pets.owned.some(p => window.POCO_PETS.mood(p, today()).missed)
+          ? `<button class="pet-warning" data-act="pets">${islandText("Feed my companions", "Alimentar a mis compañeros")}</button>` : ""}`;
   }
   function home(first) {
     stopRec();
+    if (S?.eco) ECO();
     if (!SIDE) return pickSide();
     if (isGeo()) return S.settings.islandGeo && !W3FAIL ? island() : geoHome();
     if (isEs() ? !S || !S.es : S.noLevel) return onboarding();
@@ -917,7 +943,7 @@
         <div class="streak" title="Days in a row">${icon("fire")} ${st}</div></div>${parrot(118, remaining.length ? "" : "happy")}</div>
       ${W3FAIL ? "" : E ? `<button class="isl-enter esn" data-act="island">${icon("island", 44)}<span><b>Walk the island</b><small>Explore with Ajo, your axolotl · Pasea por la isla</small></span><i>3D</i></button>`
         : `<button class="isl-enter" data-act="island"><img src="art/cozy/bunny.png" alt=""><span><b>Walk the island</b><small>Pasea por la isla con tu conejita</small></span><i>3D</i></button>`}
-      ${wallet()}${memo("todayCard")}
+      ${wallet()}${memo("todayCard")}${mis("card") /* MISSION HOOK */}
       ${first ? `<div class="tipbox"><b>Welcome!</b>Each day: 4 mini-sessions of about 2 minutes. They get a little bigger when you do well, and old material keeps coming back so it sticks.<br><span class="es">Cada día: 4 mini-sesiones de unos 2 minutos. Crecen poco a poco cuando te va bien, y lo viejo regresa para que no se olvide.</span></div>` : ""}
       ${cta}
       <div class="tiles">${tiles}</div>
@@ -937,6 +963,7 @@
       .concat([(() => { const B = wbNow(); return { k: "boards", done: false, title: B ? B.name : "", sub: B ? B.about : "", pics: B && B.fan ? B.fan.map((x) => `art/${B.key}/${x}.jpg`) : [], status: B ? islandText(`${B.list.length} words`, "palabras") : "" }; })()]);
   }
   // One personal island per account, shared by all three sides.
+  let farmChanged = false;
   function ECO() {
     const e = S.eco = S.eco || {};
     e.carrots = e.carrots || 0; e.total = e.total || 0; e.inv = e.inv || {}; e.placed = e.placed || []; e.diary = e.diary || []; e.fish = e.fish || {};
@@ -954,6 +981,10 @@
     }
     if (!e.day || e.day.date !== today()) e.day = { date: today(), earned: 0, runs: {}, paid: {} };
     e.day.paid = e.day.paid || {}; e.day.runs = e.day.runs || {};
+    if (FARM().sync(e, today())) farmChanged = true;
+    if (window.POCO_PETS?.sync(e, today(), SIDE)) { // PETS: don't advance savedAt before cloud comparison.
+      if (cloudChecked) save(); else petSavePending = true;
+    }
     return e;
   }
   /* ---------- CARROTS ----------
@@ -969,7 +1000,7 @@
   const paidToday = (thing) => !!ECO().day.paid[paidKey(thing)];
   // how: "first" (first finish ever), "new" (a lesson round with nNew new items) or "again" (done before: 1 a day)
   function payCarrots(thing, how, acc, nNew) {
-    const e = ECO(), { day, coop } = e, key = paidKey(thing);
+    const e = ECO(), { day } = e, key = paidKey(thing);
     let amount = 0, line;
     if (how === "first") { amount = firstPay(acc); line = bi(`+${amount} carrots for a first finish`, `+${amount} zanahorias por terminarlo por primera vez`); }
     else if (how === "new") { amount = lessonPay(acc, nNew || 0); line = bi(`+${amount} carrots for new material`, `+${amount} zanahorias por material nuevo`); }
@@ -979,15 +1010,7 @@
     day.runs[key] = (day.runs[key] || 0) + 1;
     day.earned += amount; e.carrots += amount; e.total += amount;
 
-    const before = coop.chickens.length;
-    coop.eggs = coop.eggs.filter((egg) => {
-      if (egg.laid >= day.date || coop.chickens.length >= 6) return true;
-      const color = Math.random() < .1 ? "gold" : pick(["white", "brown"]);
-      coop.chickens.push({ color, born: day.date });
-      return false;
-    });
-    const hatched = coop.chickens.length > before;
-    if (hatched) e.inv.egg = coop.eggs.length;
+    const hatched = FARM().hatch(e);
     return `<div class="eco-reward">${carrot}<div><b>${line}</b>
       <div>${bi(`Total ${e.carrots}`, `En total ${e.carrots}`)}</div></div></div>
       ${hatched ? `<p class="eco-hatch">${bi("Your egg hatched!", "¡Tu huevo nació!")}</p>` : ""}`;
@@ -1008,7 +1031,7 @@
       const cb = (S[R.store] || {}).bests || {}, z = capSize(R), N = R.list.length;
       capAll(R).map((g) => `${g * z - z + 1}-${Math.min(g * z, N)}`).concat(R.groups > 1 ? [`1-${N}`] : []).forEach((r) => hs.forEach((h) => {
         out.set(`caps${R.k}:${r}${h}`, !!cb[r + h]);
-        if (R.map()) { const mk = (r === `1-${N}` ? "map" : "map:" + r) + h; out.set(`caps${R.k}:${mk}`, !!cb[mk]); }
+        if (R.map) { const mk = (r === `1-${N}` ? "map" : "map:" + r) + h; out.set(`caps${R.k}:${mk}`, !!cb[mk]); }
       }));
     });
     return out;
@@ -1047,12 +1070,15 @@
     const el = $("#isl"), fail = (e) => { console.error("island", e && (e.stack || e.message || e)); W3FAIL = true; S.settings[islandKey()] = false; save(); toast(bi("The 3D island didn't load here", "La isla 3D no cargó")); home(); };
     import("./world/world3d.js").then((m) => {
       if (!m.supported()) return fail();
-      return m.start(el, {
+      return Promise.resolve(m.start(el, {
         world: personal ? "home" : SIDE, player: me(), arrive, place: opts.place,
         pet: isGeo() ? "parrot" : isEs() ? "ajo" : "bunny", lang: SIDE === "en" ? "bi" : "en",
+        pets: BASE.pets, petWarning: petWarning(), today, // PETS
         eco: personal ? ECO() : null, visit: opts.visit || null,
         save, toast, shop: () => window.POCO_SHOP ? POCO_SHOP.page() : null, friends: () => window.POCO_FRIENDS ? POCO_FRIENDS.page() : null,
         name: S.settings.name || "",
+        // MISSION HOOK: the island bar's live carrot count, its Missions button and badge, the quick-checks pill, progress from the island
+        carrots: () => ECO().carrots, missions: () => mis("open"), dot: () => !!mis("dot"), hud: (el) => mis("hud", el), note: (k) => mis("note", k),
         info: isGeo() ? geoIslandInfo : islandInfo,
         open: (k) => isGeo() ? geoGame(k) : k === "boards" ? wbPlay(wbNow()) : startBlock(k, [], (P().days[today()] || {})[k] ? "extra" : "normal"),
         exit: () => { S.settings[islandKey()] = false; save(); home(); },
@@ -1063,7 +1089,7 @@
           S.settings[islandKey()] = true; save(); home();
         },
         fail
-      });
+      })).then(() => { if (!opts.visit && el.isConnected) window.POCO_SHOP?.warning(el); });
     }).catch(fail);
   }
   // One Geography game's card on its own page, opened from its building on Geography Island
@@ -1074,6 +1100,7 @@
     show(`<div class="topbar"><button class="btn ghost small" data-act="isl">‹ Back to the island</button></div>${card ? card() : ""}`, "home");
   }
   const switchLine = () => Object.keys(SIDES).filter((k) => k !== SIDE).map((k) => `<button class="btn ghost small swap" data-act="swap" data-v="${k}">Switch to ${esc(SIDES[k])}</button>`).join("");
+  BASE.pets = () => window.POCO_SHOP.pets(); // PETS
   BASE.myIsland = () => island({ home: true });
   BASE.swap = (b) => { setSide(b.dataset.v); home(); };
   /* ---------- geography & history home: presidents and flags ---------- */
@@ -1085,7 +1112,7 @@
         <p>${days[today()] ? "You've played today. Beat a best score?" : "Pick a board to play."}</p></div>
         <div class="streak" title="Days in a row">${icon("fire")} ${n}</div></div>${parrot(118, days[today()] ? "happy" : "")}</div>
       ${W3FAIL ? "" : `<button class="isl-enter geo" data-act="island"><img src="art/parrot.png" alt=""><span><b>Walk Geography Island</b><small>Every game has its own building</small></span><i>3D</i></button>`}
-      ${wallet()}${memo("todayCard")}
+      ${wallet()}${memo("todayCard")}${mis("card") /* MISSION HOOK */}
       ${presCard()}${capCards()}${flagCard()}${lookCard()}
       ${!window.__cloudOn && window.POCO_CLOUD && window.POCO_CLOUD.on ? `<div class="card small center" style="margin-top:16px">${art("cloud", "mid")}<br>Save your progress so it follows you to any phone. <button class="link" data-act="acct">Sign in or create an account</button></div>` : ""}
       ${switchLine()}`, "home");
@@ -1105,7 +1132,7 @@
       cgroup: (b) => { const R = CAPREG[b.dataset.r], cs = CS(R), g = +b.dataset.g, gs = capSel(R).gs; cs.groups = gs.includes(g) ? (gs.length > 1 ? gs.filter((x) => x !== g) : gs) : gs.concat(g); if (cs.groups.length === R.groups) delete cs.groups; save(); capRedraw(R); },
       cmode: (b) => { const R = CAPREG[b.dataset.r]; CS(R).hard = b.dataset.h === "1"; save(); capRedraw(R); },
       csee: (b) => capSee(CAPREG[b.dataset.r]),
-      cmap: (b) => capMap(CAPREG[b.dataset.r]),
+      cmap: (b) => openMap(CAPREG[b.dataset.r], b),
       ptall: () => presTypeAll(!!PS().hard),
       ptrand: () => presTypeAll(!!PS().hard, true),
       pbmode: (b) => { PS().hard = b.dataset.h === "1"; save(); const c = $("#presCard"); if (c) c.outerHTML = presCard(); }
@@ -1663,6 +1690,7 @@
     const r = R, skill = r.skill, m = META[skill];
     const acc = r.total ? r.correct / r.total : 1;
     const reward = lessonReward(skill, acc, r.mode, r.newCount);
+    mis("note", "lesson"); // MISSION HOOK
     let trend = null;
     if (r.mode === "normal") {
       P().days[today()] = P().days[today()] || {};
@@ -1793,9 +1821,17 @@
   function paraPack(side) {
     if (PARA_PACK[side]) return PARA_PACK[side];
     const es = side === "es", c = es ? window.ES_CONTENT : window.CONTENT;
-    const vocabIn = es
-      ? (text) => c.vocab.filter((v) => { const w = bareEs(v.es.split("/")[0]); return w.length > 1 && esWordRe(escRe(w), "i").test(text); })
-      : (text) => c.vocab.filter((v) => new RegExp("\\b" + escRe(v.en) + "(s|es|ed|d|ing)?\\b", "i").test(text));
+    // Reject absent words with a literal search. Only compile boundary patterns
+    // for candidates, keeping vocabulary order and the original inflection rules.
+    const words = c.vocab.map(v => (es ? bareEs(v.es.split("/")[0]) : v.en).toLowerCase());
+    function vocabIn(text) {
+      const lower = text.toLowerCase();
+      return c.vocab.filter((v, i) => {
+        const w = words[i];
+        if ((es && w.length < 2) || !lower.includes(w)) return false;
+        return es ? esWordRe(escRe(w), "i").test(text) : new RegExp("\\b" + escRe(w) + "(s|es|ed|d|ing)?\\b", "i").test(text);
+      });
+    }
     const list = es ? (window.ES_PARAS || []).filter((p) => p && Array.isArray(p.s)).map((p) => Object.assign({}, p, { s: p.s.map((x) => {
       const alts = String(x[1] || "").split(" | ").map((a) => a.trim()).filter(Boolean), y = [alts[0] || "", x[0]];
       y.alts = alts; return y;
@@ -2194,7 +2230,7 @@
       <div class="pb-grid">${pool.map((p) => `<button class="pb-cell" data-act="cell" data-n="${p.n}"><b>${p.n}</b><small></small></button>`).join("")}</div></div>`, "block");
     const cell = (n) => document.querySelector(`.pb-cell[data-n="${n}"]`);
     const fit = () => { const h = $("#pbHead"), sp = $("#pbSpace"); if (h && sp) { sp.style.height = h.offsetHeight + "px"; document.documentElement.style.scrollPaddingTop = h.offsetHeight + 10 + "px"; } };
-    appEl.style.animation = "none"; fit(); setTimeout(fit, 50);
+    pageFade?.cancel(); fit(); setTimeout(fit, 50);
     if (window.ResizeObserver) new ResizeObserver(fit).observe($("#pbHead"));
     const msg = (t) => { const m = $("#pbMsg"); if (m) m.innerHTML = t; };
     const refresh = () => { $("#pbAsk").innerHTML = head(); $("#pbBar").style.width = Math.round((i / pool.length) * 100) + "%"; };
@@ -2281,7 +2317,7 @@
     const inp = $("#ptIn"), cell = (n) => document.querySelector(`.pb-cell[data-n="${n}"]`);
     const msg = (t) => { $("#pbMsg").innerHTML = t; };
     const fit = () => { const h = $("#pbHead"), sp = $("#pbSpace"); if (h && sp) { sp.style.height = h.offsetHeight + "px"; document.documentElement.style.scrollPaddingTop = h.offsetHeight + 10 + "px"; } };
-    appEl.style.animation = "none"; fit(); setTimeout(fit, 50);
+    pageFade?.cancel(); fit(); setTimeout(fit, 50);
     if (window.ResizeObserver) new ResizeObserver(fit).observe($("#pbHead"));
     const twiceNote = (p) => (PRES.some((x) => x !== p && x.name === p.name) ? " (a name can come twice)" : "");
     const ask = () => {
@@ -2446,7 +2482,7 @@
       <div class="fb-grid">${cells.map((f) => `<button class="fb-cell" data-act="cell" data-c="${f.code}"><span class="im"><img src="${flagPic(f)}" alt="Flag"></span><span class="cap"></span></button>`).join("")}</div></div>`, "block");
     const inp = $("#fbIn"), cell = (f) => document.querySelector(`.fb-cell[data-c="${f.code}"]`), msg = (t) => { const m = $("#fbMsg"); if (m) m.innerHTML = t; };
     const fit = () => { const h = $("#pbHead"), sp = $("#pbSpace"); if (h && sp) { sp.style.height = h.offsetHeight + "px"; document.documentElement.style.scrollPaddingTop = h.offsetHeight + 10 + "px"; } };
-    appEl.style.animation = "none"; fit(); setTimeout(fit, 50);
+    pageFade?.cancel(); fit(); setTimeout(fit, 50);
     if (window.ResizeObserver) new ResizeObserver(fit).observe($("#pbHead"));
     const tl = (k) => `${k} ${k === 1 ? "try" : "tries"} left`;
     const ask = (scroll) => {
@@ -2656,7 +2692,7 @@
       <p class="small muted" style="margin:0">${R.groups} groups of ${z}, A to Z. Tap them on or off to mix: <b>${sel.list.length} ${R.unit}</b></p>
       <div class="pb-ranges">${capAll(R).map((g) => { const on = sel.gs.includes(g); return `<button class="btn ${on ? "pick" : "alt"} small" data-act="cgroup" data-r="${R.k}" data-g="${g}" aria-pressed="${on}" title="${esc(R.list[g * z - z].st)} to ${esc(R.list[Math.min(g * z, N) - 1].st)}">${on ? "✓ " : ""}${g}${open(g) ? ` <small class="rw new">+${FIRST_MAX}</small>` : ""}</button>`; }).join("")}</div>
       <button class="btn cta" data-act="cplay" data-r="${R.k}"><span>Type the capital, one at a time</span>${bt(sel.key)}</button>
-      ${R.map() ? `<button class="btn alt li" data-act="cmap" data-r="${R.k}"><span>Map: tap the capital</span>${bt(sel.all ? "map" : "map:" + sel.key)}</button>` : ""}
+      <button class="btn alt li" data-act="cmap" data-r="${R.k}"><span>Map: tap the capital</span>${bt(sel.all ? "map" : "map:" + sel.key)}</button>
       <button class="btn ghost small" data-act="csee" data-r="${R.k}">See them all</button>${memo("chips", "caps" + R.k)}</div>`; // MEMORY HOOK
   }
   function capSee(R) {
@@ -2735,6 +2771,21 @@
     box.innerHTML = Array.from({ length: n || 60 }, (_, i) => `<i style="left:${Math.random() * 100}%;background:${cols[i % 6]};animation-delay:${Math.random() * 0.3}s;animation-duration:${1.2 + Math.random() * 1.2}s;--dx:${Math.round(Math.random() * 160 - 80)}px;--rot:${Math.round(Math.random() * 720)}deg"></i>`).join("");
     document.body.appendChild(box); setTimeout(() => box.remove(), 3000);
   }
+  // Both maps are installed for offline use. Parse the paths only on demand.
+  function openMap(R, button) {
+    if (R.map()) return capMap(R);
+    const script = document.createElement("script");
+    script.src = R.k === "us" ? "usmap.js" : "euromap.js";
+    button.disabled = true;
+    script.onload = script.onerror = () => {
+      script.remove();
+      if (!button.isConnected) return;
+      button.disabled = false;
+      if (R.map()) capMap(R);
+      else toast("The map couldn't load. Try again.");
+    };
+    document.head.append(script);
+  }
   function capMap(R) {
     stopRec();
     const MAP = R.map(), M = MAP.c, cs = CS(R), hard = !!cs.hard, sel = capSel(R), list = sel.list.filter((c) => M[c.st]), queue = shuffle(list.slice()).map((c) => ({ c, tries: 0 })), total = queue.length, missed = [], t0 = Date.now();
@@ -2753,7 +2804,7 @@
     const svg = $("#cmMap"), wrap = $("#cmWrap"), fx = $("#cmFx"), msg = (t) => { const m = $("#cmMsg"); if (m) m.innerHTML = t; };
     const dot = (st) => svg.querySelector(`.cm-dot[data-st="${st}"]`), shape = (st) => svg.querySelector(`.cm-st[data-st="${st}"]`);
     const fit = () => { const h = $("#pbHead"), sp = $("#pbSpace"); if (h && sp) sp.style.height = h.offsetHeight + "px"; };
-    appEl.style.animation = "none"; setTimeout(fit, 50);
+    pageFade?.cancel(); setTimeout(fit, 50);
     if (window.ResizeObserver) new ResizeObserver(fit).observe($("#pbHead"));
     setTimeout(() => { const t = $("#cmTip"); if (t) t.classList.add("gone"); }, 3500);
     // zoom and pan by moving the viewBox
@@ -2936,7 +2987,7 @@
       <div class="wb-grid">${cells.map((w) => `<button class="wb-cell" data-act="cell" data-w="${esc(w.en)}"><b>${esc(w.en)}</b></button>`).join("")}</div></div>`, "block");
     const cell = (w) => document.querySelector(`.wb-cell[data-w="${w.en}"]`), msg = (t) => { const m = $("#wbMsg"); if (m) m.innerHTML = t; };
     const fit = () => { const h = $("#pbHead"), sp = $("#pbSpace"); if (h && sp) { sp.style.height = h.offsetHeight + "px"; document.documentElement.style.scrollPaddingTop = h.offsetHeight + 10 + "px"; } };
-    appEl.style.animation = "none"; setTimeout(fit, 50);
+    pageFade?.cancel(); setTimeout(fit, 50);
     if (window.ResizeObserver) new ResizeObserver(fit).observe($("#pbHead"));
     const glow = () => { const q = queue[0]; if (q.tries < 3) return; const c = cell(q.w); c.classList.add("hint"); msg(`It's <b>${esc(q.w.en)}</b>, tap it`); c.scrollIntoView({ block: "center", behavior: "smooth" }); };
     const ask = () => {
@@ -3221,7 +3272,7 @@
         <textarea id="bk" placeholder="Paste a backup here to restore"></textarea>
         <div class="row" style="margin-top:8px"><button class="btn alt small" data-act="copy">Copy backup</button><button class="btn alt small" data-act="load">Load</button></div></div>
       <button class="btn ghost" data-act="reset">Erase everything</button>
-      <p class="small muted center">Version 68</p>`, "settings");
+      <p class="small muted center">Version 69</p>`, "settings");
     $("#sname").addEventListener("change", ACT.name);
     if ($("#ses")) $("#ses").addEventListener("change", (e) => ACT.es(e.target));
     $("#ssd").addEventListener("change", (e) => ACT.sound(e.target));
@@ -3324,7 +3375,15 @@
   }
   if (window.POCO_CLOUD && window.POCO_CLOUD.recovering && window.POCO_CLOUD.recovering()) newPasswordView();
   cloudInit().then(async () => {
+    cloudChecked = true;
     fixTimes();
+    // Resolve a newer cloud save before stamping a local day's meals.
+    if (S?.eco) {
+      ECO();
+      if (farmChanged || petSavePending) save();
+      if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => window.POCO_SHOP?.memorial(), { once: true });
+      else window.POCO_SHOP?.memorial();
+    }
     const PCr = window.POCO_CLOUD;
     if (S && PCr && PCr.on && PCr.user()) {
       if (PCr.admin) PCr.admin.is().then((v) => { window.__admin = v; if (v && view === "settings") settings(); });
@@ -3349,7 +3408,7 @@
     });
   }
   // The island pages use bilingual labels on the English side.
-  window.POCO_APP = { get S() { return S; }, save, show, setAct, toast, home, island, esc, bi: islandText, carrot, ECO, today, isGeo: () => isGeo() || isEs(), side: () => SIDE, me, onSave: window.POCO_APP ? window.POCO_APP.onSave : [] };
+  window.POCO_APP = { get S() { return S; }, save, show, setAct, toast, home, island, esc, bi: islandText, carrot, ECO, today, farmWarning, farmStatus: () => FARM().status(ECO().farm), isGeo: () => isGeo() || isEs(), side: () => SIDE, me, onSave: window.POCO_APP ? window.POCO_APP.onSave : [] };
   // MEMORY HOOK: what memory.js (review checks, medals, achievements) reads and opens
   Object.assign(window.POCO_APP, {
     get view() { return view; }, act: (k, f) => { BASE[k] = f; ACT[k] = f; },

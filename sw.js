@@ -1,8 +1,13 @@
 /* Offline cache. Bump VERSION whenever you change any file. */
-const VERSION = "pocoapoco-v68";
-const FILES = ["./", "./index.html", "./styles.css", "./world/shop.css", "./words.js", "./words2.js", "./words3.js", "./data.js", "./paras.js", "./presidents.js", "./flags.js", "./usmap.js", "./euromap.js", "./boards.js", "./boards2.js", "./c1.js", "./config.js", "./cloud.js", "./fixes.js", "./world/catalog.js", "./app.js", "./memory.js", "./shop.js", "./manifest.json", "./art/parrot.png", "./art/parrot-happy.png", "./art/logo.png", "./icon-192.png", "./icon-512.png"];
+const VERSION = "pocoapoco-v69";
+const FILES = ["./", "./index.html", "./styles.css", "./world/shop.css", "./words.js", "./words2.js", "./words3.js", "./data.js", "./paras.js", "./presidents.js", "./flags.js", "./usmap.js", "./euromap.js", "./boards.js", "./boards2.js", "./c1.js", "./config.js", "./cloud.js", "./fixes.js", "./world/catalog.js", "./app.js", "./memory.js", "./missions.js", "./shop.js", "./manifest.json", "./art/parrot.png", "./art/parrot-happy.png", "./art/logo.png", "./icon-192.png", "./icon-512.png"];
 
+FILES.push("./world/src/hunger.js", "./world/pets.js", "./world/companions.glb");
+for (const id of "bunny parrot ajo kitten puppy fox panda penguin hamster frog duckling redpanda koala dragon unicorn cloudsheep starjelly mushroom bowl bigbowl memorial".split(" ")) {
+  FILES.push("./art/items/" + id + ".png");
+}
 FILES.push("./friends.js", "./world/friends.css", "./world/island.css", "./art/cozy/island.jpg", "./art/cozy/bunny-happy.png");
+FILES.push("./farm-state.js", ..."coop chicken egg duck rabbit sheep goat pig cow bee duckhouse hutch sheeppen goatpen pigsty barn hive feed feeder silo freshegg wool fluff milk truffle honey".split(" ").map(id => "./art/items/" + id + ".png"));
 // The Spanish side (es/content.js builds ES_CONTENT from the others)
 FILES.push("./es/vocab.js", "./es/boards.js", "./es/boards_lo.js", "./es/boards_hi.js", "./es/grammar.js", "./es/speaking.js", "./es/reading.js", "./es/paras.js", "./es/content.js");
 
@@ -36,11 +41,29 @@ async function photo(req) {
   return Response.error();
 }
 
-// Network first (so updates show up), fall back to cache when offline.
+// The app checks sw.js for updates on launch and resume. Serve one complete
+// release from its versioned cache, adding optional 3D files on first use.
+const shell = new Set(FILES.map(f => new URL(f, self.location).href));
+async function asset(event) {
+  const req = event.request;
+  const cache = await caches.open(VERSION).catch(() => null);
+  const hit = cache && await cache.match(req);
+  if (hit) return hit;
+  const res = await fetch(req, { cache: "no-cache" });
+  if (cache && res.status === 200) {
+    // Stream to the loader while saving a copy. A full cache needn't block play.
+    event.waitUntil(cache.put(req, res.clone()).catch(() => {}));
+  }
+  return res;
+}
+
 self.addEventListener("fetch", (e) => {
   if (e.request.method !== "GET") return;
   const url = new URL(e.request.url);
   if (url.origin === location.origin && /\/(pics|flags|art|voice)\//.test(url.pathname)) { e.respondWith(photo(e.request)); return; }
+  if (url.origin === location.origin && (shell.has(url.href) || /\/world\/(?:[\w-]+\.glb|world3d\.js|draco\/[\w-]+\.(?:wasm|js))$/.test(url.pathname))) {
+    e.respondWith(asset(e)); return;
+  }
   e.respondWith(
     fetch(e.request, { cache: "no-cache" }) // always ask the server, never a stale browser copy
       .then((res) => {

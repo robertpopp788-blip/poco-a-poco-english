@@ -126,7 +126,7 @@ for s in SIDES:
 book.finish()
 
 glb = OUT / "house.glb"
-bpy.ops.export_scene.gltf(filepath=str(glb), export_format="GLB", export_apply=True, export_yup=True,
+bpy.ops.export_scene.gltf(filepath=str(glb), export_format="GLB", export_apply=True, export_yup=True, export_texcoords=False,
                           export_draco_mesh_compression_enable=True, export_draco_mesh_compression_level=6)
 layout = dict(rect=[-X, -Y, X, Y], door=[-X+1.35, DOOR], colliders=[[-X, DOOR, .73]],
               window=[WINDOW, -Y, 2.08], wallpaper=paper)

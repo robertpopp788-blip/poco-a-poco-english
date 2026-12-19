@@ -37,6 +37,7 @@ console.log("Geography");
   ok(!errs.length, "the app loads" + (errs.length ? ": " + errs.join(" | ") : ""));
   const things = K.geoThings();
   ok(things.size > 100 && [...things.values()].every((d) => !d), `${things.size} games, groups and modes to finish, none done yet`);
+  ok(!w.US_MAP && things.has("capsus:map") && things.has("capseu:map:1-23:hard"), "capitals map games count before the map file is loaded (maps load lazily)");
   const grabs0 = K.upForGrabs();
   ok(grabs0 === things.size * K.FIRST_MAX, `up for grabs at the start: ${grabs0} (${things.size} x ${K.FIRST_MAX})`);
 

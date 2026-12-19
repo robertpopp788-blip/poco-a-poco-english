@@ -24,11 +24,13 @@ export function bunny({ player, pet, book, arm, earL, earR, bBody, api, visit, e
     book.position.set(0, .34, .39);
     book.rotation.x = -.57;
   }
+  let sack;
   let idle = 0, active = null, path, elapsed, lastUsed, returning;
   function stop(follow = false) {
     idle = 0;
     if (!follow) returning = null;
     if (book) book.visible = false;
+    if (sack) sack.visible = false;
     if (!active) return;
     if (active.def.use === "swing" && active.anim) active.anim.rotation.x = active.rx;
     pet.rotation.x = pet.rotation.z = pet.position.y = bBody.position.y = arm.rotation.z = 0;
@@ -45,11 +47,12 @@ export function bunny({ player, pet, book, arm, earL, earR, bBody, api, visit, e
   function write(id, use) {
     if (visit) return;
     const diary = eco.diary ||= [];
-    if (diary.some(e => e.id === id)) return;
+    const author = eco.pets?.active;
+    if (diary.some(e => e.id === id && (!e.pet || e.pet === author))) return;
     const indoor = map.rect && ({ sleep: "quilt", sit: "cushion" })[use];
     const [en, es] = notes[indoor || use], now = new Date();
     const date = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
-    diary.push({ date, id, en, es });
+    diary.push({ date, id, en, es, pet: author });
     api.save(); api.toast(api.two("New diary page", "Nueva página del diario"));
   }
   function pose(s) {
@@ -131,6 +134,17 @@ export function bunny({ player, pet, book, arm, earL, earR, bBody, api, visit, e
       const pool = choices.length ? choices : usable;
       active = pool[Math.floor(Math.random() * pool.length)];
       if (!active) return false;
+      // Carry some of the owner's stocked rations out to the animals.
+      // Daily meal accounting stays in farm-state, even when the app is closed.
+      if (!visit && eco.farm?.pens[active.def.id]?.stock) {
+        if (!sack) {
+          sack = furniture.itemModel({ id: "feed", cat: "farm", r: .3 });
+          sack.position.set(0, .12, .47);
+          sack.scale.setScalar(.84);
+          bBody.add(sack);
+        }
+        sack.visible = true;
+      }
       lastUsed = active; elapsed = 0;
       pose(0); arm.rotation.z = pet.rotation.x = pet.rotation.z = 0; pet.scale.copy(scale);
       path = map.route(pet.position, position.clone().setY(0));
@@ -139,8 +153,9 @@ export function bunny({ player, pet, book, arm, earL, earR, bBody, api, visit, e
       bBody.position.y = 0;
     }
     if (path.length) return followPath(path, dt);
-    if (!elapsed) write(active.def.id, active.def.use);
+    if (!elapsed) { write(active.def.id, active.def.use); if (!visit) api.note?.("use"); } // missions: the companion used something
     elapsed += seconds;
+    if (sack && elapsed > 1.5) sack.visible = false;
     bBody.position.y = 0;
     turn(pet, pose(elapsed), dt * 10);
     pet.position.copy(position);

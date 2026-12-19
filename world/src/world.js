@@ -5,10 +5,12 @@
 import { CircleGeometry, DirectionalLight, Fog, Group, HemisphereLight, Mesh, MeshBasicMaterial, MeshLambertMaterial, NoToneMapping, PCFSoftShadowMap, PerspectiveCamera, Raycaster, RingGeometry, SRGBColorSpace, Scene, Vector2, Vector3, WebGLRenderer } from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { DRACOLoader } from "three/examples/jsm/loaders/DRACOLoader.js";
+import { quality } from "./quality.js";
 import { house, cottageDoor, roomDoor, roomAngle } from "./house.js";
 import { terrain } from "./terrain.js";
 import { furnish } from "./furnish.js";
-import { islandUI } from "./islandUI.js";
+import { islandUI, islandBar } from "./islandUI.js";
+import { companions, rig } from "./companions.js"; // PETS
 import { bunny } from "./bunny.js";
 import { fishing } from "./fishing.js";
 import LAYOUT_EN from "./layout.json";
@@ -60,10 +62,18 @@ const BASE = new URL(".", import.meta.url).href; // the world/ folder
 const CACHE = {}; // models stay loaded between visits
 const LAST = {}; // where you stood when you went into a building, per island
 
+// One decoder pool across the islands, characters and furnishings. Cache the
+// pending load too, but allow retries after an interrupted download.
+let decoder;
 function load(file) {
-  if (CACHE[file]) return Promise.resolve(CACHE[file]);
-  const loader = new GLTFLoader().setDRACOLoader(new DRACOLoader().setDecoderPath(BASE + "draco/"));
-  return loader.loadAsync(BASE + file).then((g) => (CACHE[file] = g));
+  if (CACHE[file]) return CACHE[file];
+  const draco = decoder ||= new DRACOLoader().setDecoderPath(BASE + "draco/");
+  const loader = new GLTFLoader().setDRACOLoader(draco);
+  return CACHE[file] = loader.loadAsync(BASE + file).then(({ scene }) => ({ scene })).catch(error => {
+    delete CACHE[file];
+    if (decoder === draco) decoder = null;
+    throw error;
+  });
 }
 
 export function supported() {
@@ -84,19 +94,21 @@ export async function start(el, api) {
   const eco = home ? visit?.eco || api.eco : null;
   const size = eco?.land?.size ?? (eco?.land?.islet ? 4 : 1);
   const tier = home && (LAYOUT.tiers[size - 1] || LAYOUT.tiers[0]);
-  const petKind = home ? api.pet || "bunny" : spanish ? "ajo" : english ? "bunny" : "parrot";
-  api = { ...api, two };
+  const owned = visit ? null : eco?.pets; // PETS: guides stay on the learning islands.
+  const petKind = home ? owned?.active || api.pet || "bunny" : spanish ? "ajo" : english ? "bunny" : "parrot";
+  api = { ...api, two, bilingual };
   const arrive = api.arrive || !!visit;
-  let gltf, characters, items;
+  const needsPets = owned?.owned.some(p => !["bunny", "parrot", "ajo"].includes(p.id)) || eco?.inv?.memorial || eco?.placed?.some(p => p.id === "memorial");
+  let gltf, characters, items, extras, life;
   try {
-    [gltf, characters, items] = await Promise.all([load(Wd.file), load("characters.glb"), eco && load("items.glb").catch(() => null)]);
+    [gltf, characters, items, extras] = await Promise.all([load(Wd.file), load("characters.glb"), eco && load("items.glb").catch(() => null), needsPets && load("companions.glb")]);
   } catch (e) { api.fail(e); return; }
   if (!el.isConnected) return;
   el.classList.toggle("isl-geo", api.world === "geo");
   el.classList.toggle("isle", !!eco);
   el.innerHTML = `<div class="isl-ui">
       <button class="isl-btn" data-w="exit" title="Back to the list">‹ ${two("List", "Lista")}</button>
-      <div class="isl-prog" id="islProg"></div>
+      <div class="isl-mid"><div class="isl-prog" id="islProg"></div><div class="isl-hud" id="islHud"></div></div>
       <div class="isl-zoom"><button class="isl-btn" data-w="zin" aria-label="Zoom in">+</button><button class="isl-btn" data-w="zout" aria-label="Zoom out">−</button></div>
     </div>
     <div class="isl-bubble" id="islBub"></div>
@@ -107,7 +119,7 @@ export async function start(el, api) {
 
   // ---------- renderer, scene, camera ----------
   const renderer = new WebGLRenderer({ antialias: true, alpha: true });
-  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+  const updateQuality = quality(renderer);
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = PCFSoftShadowMap;
   renderer.outputColorSpace = SRGBColorSpace;
@@ -134,16 +146,16 @@ export async function start(el, api) {
   // Clone the hierarchy, sharing geometry but keeping clothing and poses local to this visit.
   const world = gltf.scene.clone();
   const player = characters.scene.getObjectByName("player_" + who).clone();
-  const pet = characters.scene.getObjectByName("pet_" + petKind).clone();
-  // GLTFLoader disambiguates duplicate pivot names across the three rigs.
-  for (const part of pet.children) part.name = part.userData.name;
+  const pet = rig(petKind, characters, extras);
   pet.name = "pet";
   world.add(player, pet);
   const node = (n) => world.getObjectByName(n);
+  const paints = new Map();
   function shade(o) {
     if (!o.isMesh) return;
     const m = o.material, emit = m.emissive && (m.emissive.r + m.emissive.g + m.emissive.b) > 0;
-    o.material = new MeshLambertMaterial({ name: m.name, color: m.color, emissive: emit ? m.emissive.clone().multiplyScalar(0.35) : 0x000000 });
+    if (!paints.has(m)) paints.set(m, new MeshLambertMaterial({ name: m.name, color: m.color, vertexColors: m.vertexColors, emissive: emit ? m.emissive.clone().multiplyScalar(0.35) : 0x000000 }));
+    o.material = paints.get(m);
     o.castShadow = !/^(island|paths|flowers|tufts|cloud|far)/.test(o.name);
     o.receiveShadow = !/^(cloud|marker)/.test(o.name);
   }
@@ -201,7 +213,7 @@ export async function start(el, api) {
 
   // ---------- labels over the buildings ----------
   const $q = (s) => el.querySelector(s);
-  const labels = $q("#islLabels"), prog = $q("#islProg"), bub = $q("#islBub"), card = $q("#islCard"), help = $q("#islHelp"), fade = $q("#islFade");
+  const labels = $q("#islLabels"), prog = $q("#islProg"), hud = $q("#islHud"), bub = $q("#islBub"), card = $q("#islCard"), help = $q("#islHelp"), fade = $q("#islFade");
   function drawLabels() {
     INFO = info();
     labels.innerHTML = Object.keys(PLACES).map((k) => `<button class="isl-lab ${INFO[k] && INFO[k].done ? "done" : ""}" data-w="go" data-k="${k}">${INFO[k] && INFO[k].done ? '<i class="ck">✓</i>' : ""}${PLACES[k].name}${spanish ? `<small lang="es">${PLACES[k].es}</small>` : ""}</button>`).join("")
@@ -227,6 +239,7 @@ export async function start(el, api) {
   const toEs = (k) => PLACES[k].es.replace(/^el /, "al ").replace(/^la /, "a la ");
   function greet() {
     if (visit || room || transitioning || ui?.editing || fish?.active || sailing) return;
+    if (life) return life.greet(say);
     if (home) return say(`Welcome home${nm}!`, "¡Ya estamos en casa!", 3200);
     if (!Wd.star) return say(api.arrive ? "Land ho! Welcome to Geography Island." : `Hi${nm}! Pick a game. Beat a best score?`, "", 6000);
     const k = nextPlace();
@@ -291,6 +304,7 @@ export async function start(el, api) {
     if (sailing || transitioning || fish?.active) return;
     pointerRay(x, y);
     if (ui?.editing) return ui.pick(ray);
+    if (!room && furniture?.pickPen(ray)) return; // Farm care
     if (room) {
       const hit = ray.intersectObjects([room.exit, room.boards], true)[0];
       if (hit && room.exit.getObjectById(hit.object.id)) walkTo("outside");
@@ -375,7 +389,7 @@ export async function start(el, api) {
   if (eco) {
     const catalog = new Map((window.ISLAND_CATALOG?.items || []).map(d => [d.id, d]));
     function space(root, map, obst, room = null) {
-      const furniture = furnish({ scene: root, models: items?.scene, player, pet, petKind, visit, own: api.eco, eco, map, obstacles: obst, catalog, reduce });
+      const furniture = furnish({ scene: root, models: items?.scene, extras: extras?.scene, player, pet, petKind, visit, own: api.eco, eco, map, obstacles: obst, catalog, reduce });
       const companion = bunny({ player, pet, book: room?.book, arm, earL, earR, bBody, api, visit, eco, furniture, map, reduce, turn });
       return { room, map, obst, furniture, companion };
     }
@@ -387,6 +401,7 @@ export async function start(el, api) {
       api.save();
       api.toast(two("Some items went back into My things", "Algunos objetos volvieron a Mis cosas"));
     }
+    if (owned) life = companions({ eco, api, bBody, earL, earR, arm, map, furniture, world, characters, extras, shade, reduce }); // PETS
     function pause() {
       keys = {}; via = target = goal = null;
       companion.stop(); hideCard(); help.classList.add("gone"); bub.classList.remove("on");
@@ -412,7 +427,8 @@ export async function start(el, api) {
         if (!el.isConnected) return;
         if (model) {
           const root = model.scene.clone();
-          root.traverse(shade);
+          // Wall and floor finishes are editable independently of other surfaces.
+          root.traverse(o => { shade(o); if (o.isMesh) o.material = o.material.clone(); });
           const interior = house(root, catalog, eco);
           const walls = interior.layout.colliders.map(([x,z,r]) => ({ x, z, r: r+.3 }));
           inside = space(root, terrain(interior.layout, walls), walls, interior);
@@ -460,6 +476,18 @@ export async function start(el, api) {
       else ui.open(api.place);
     }
   }
+  // ---------- MISSIONS: the same bottom bar on the learning islands, and the quick-checks pill under the title ----------
+  // "My island" fades to white and sails home; the personal island then greets you arriving by boat.
+  function goHome() {
+    if (sailing || transitioning || fish?.active) return;
+    transitioning = true; keys = {}; target = goal = via = null;
+    hideCard(); help.classList.add("gone"); companion?.stop();
+    const ms = reduce ? 0 : 420;
+    fade.style.transition = `opacity ${ms}ms`; fade.style.opacity = 1;
+    setTimeout(() => { if (el.isConnected) api.sail("home"); }, ms + 20);
+  }
+  const tools = ui ? ui.tools : islandBar({ el, api, home: goHome });
+  if (!visit) api.hud?.(hud);
 
   // ---------- the boat trip ----------
   const SEAT_P = new Vector3(-0.45, -0.13, 1.25), SEAT_B = new Vector3(0.5, -0.13, 1.5);
@@ -504,46 +532,54 @@ export async function start(el, api) {
     const distance = home ? Math.max(1.15, Math.min(2.3, h / w * 1.17)) * (1 + .045 * (tier.radius - 7)) : spanish ? Math.min(2.25, Math.max(1.3, h / w)) : w < h ? 1.55 : 1;
     camOff.set(0, 12.5, 14.5).multiplyScalar(distance);
   }
-  resize(); addEventListener("resize", resize);
+  resize();
+  const sizes = new ResizeObserver(resize);
+  sizes.observe(el);
   const P2 = new Vector3();
+  function position(label, x, y) {
+    if (label._x === x && label._y === y) return;
+    label._x = x; label._y = y;
+    label.style.transform = `translate(${x}px, ${y}px) translate(-50%, -100%)`;
+  }
   function placeSign(k) { // above the building (or the boat), kept inside the screen
     if (k === "cottage") P2.set(0, 2.55, -2.1);
     else if (k === "boat") { P2.copy(BOAT0); P2.y += 3.5; } else { P2.copy(bld[k].pos); P2.y += PLACES[k].tall + 0.3; }
     P2.project(cam);
-    const W = el.clientWidth, H = el.clientHeight, cw = card.offsetWidth, ch = card.offsetHeight;
-    const x = Math.min(W - cw / 2 - 8, Math.max(cw / 2 + 8, ((P2.x + 1) / 2) * W)), y = Math.min(H - 12, Math.max(ch + (k === "boat" && H > 520 ? 106 : 64), ((1 - P2.y) / 2) * H));
-    card.style.transform = `translate(${x}px, ${y}px) translate(-50%, -100%)`;
+    const W = sw, H = sh, cw = card.offsetWidth, ch = card.offsetHeight;
+    const x = Math.min(W - cw / 2 - 8, Math.max(cw / 2 + 8, ((P2.x + 1) / 2) * W)), y = Math.min(H - (tools.height ? tools.height + 24 : 12), Math.max(ch + (k === "boat" && H > 520 ? 106 : 64), ((1 - P2.y) / 2) * H));
+    position(card, x, y);
   }
   function project(v, dy, elx) {
     P2.copy(v); P2.y += dy; P2.project(cam);
-    const vis = P2.z < 1 && Math.abs(P2.x) < 1.2 && Math.abs(P2.y) < 1.2;
+    const vis = elx.dataset.k === "boat" || (P2.z < 1 && Math.abs(P2.x) < 1.2 && Math.abs(P2.y) < 1.2);
+    if (elx.style.visibility !== (vis ? "" : "hidden")) elx.style.visibility = vis ? "" : "hidden";
+    if (!vis) return;
     let x = ((P2.x + 1) / 2) * sw, y = ((1 - P2.y) / 2) * sh;
-    if (elx.parentNode === labels) y = Math.max(P2.x > .63 ? 129 : 84, y);
+    const top = hud.offsetHeight ? hud.offsetHeight + 6 : 0; // the quick-checks pill under the title
+    if (elx.parentNode === labels) y = Math.max((P2.x > .63 ? 129 : 84) + top, y);
     if (elx.dataset.k === "boat") {
       const edge = elx.offsetWidth / 2 + 8;
       if (P2.z > 1) { x = sw - edge; y = sh; }
       x = Math.max(edge, Math.min(sw - edge, x));
-      y = Math.max(134, Math.min(sh - (home ? 144 : 76), y));
+      y = Math.max(134 + top, Math.min(sh - 144, y));
     }
     if (spanish && elx.parentNode === labels) {
       const edge = elx.offsetWidth / 2 + 5;
       x = Math.min(sw - edge, Math.max(edge, x));
-      y = Math.max(x > sw - edge - 50 ? 145 : 104, y);
+      y = Math.max((x > sw - edge - 50 ? 145 : 104) + top, y);
     }
-    elx.style.transform = `translate(${x}px, ${y}px) translate(-50%, -100%)`;
-    elx.style.visibility = vis || elx.dataset.k === "boat" ? "" : "hidden";
+    position(elx, x, y);
   }
   const back = new Vector3(), side = new Vector3(), want = new Vector3();
   function frame(now) {
     if (!alive) return;
     if (!cv.isConnected) return stop();
-    resize(); // the page slides in when it opens, so the size can change after the start
     const seconds = Math.min(0.5, (now - last) / 1000);
     const dt = Math.min(eco ? 0.06 : 0.05, seconds); last = now; t += dt;
     let moving = false, bl = 0, step = 4.6 * dt;
 
     const busy = transitioning || sailing || ui?.editing || fish?.active;
-    if (eco) el.classList.toggle("isle-sailing", !!sailing);
+    el.classList.toggle("isle-sailing", !!sailing);
     if (sailing) { sailStep(dt); pBody.position.y *= 0.8; bBody.position.y *= 0.8; }
     else if (!busy) {
       // walking: keys (camera-relative) or toward the tapped spot
@@ -595,7 +631,8 @@ export async function start(el, api) {
       }
 
       // the companion follows a little behind and to the side, hopping
-      if (!companion?.tick(dt, seconds, moving)) {
+      const petStep = dt * (life?.speed ?? 1); // PETS
+      if (!companion?.tick(petStep, seconds, moving)) {
         back.set(Math.sin(player.rotation.y), 0, Math.cos(player.rotation.y));
         side.set(back.z, 0, -back.x);
         want.copy(player.position).addScaledVector(back, -1.25).addScaledVector(side, 0.75);
@@ -604,7 +641,7 @@ export async function start(el, api) {
         legal(want);
         const bd = tmp.subVectors(want, pet.position).setY(0); bl = bd.length();
         if (bl > 0.25) {
-          pet.position.addScaledVector(bd.normalize(), Math.min(bl * 3.2, 6.5) * dt);
+          pet.position.addScaledVector(bd.normalize(), Math.min(bl * 3.2, 6.5) * petStep);
           turn(pet, Math.atan2(bd.x, bd.z), dt * 10);
           bBody.position.y = reduce ? 0 : Math.abs(Math.sin(t * 11)) * 0.28;
           earL.rotation.x = earR.rotation.x = -0.35 + Math.abs(Math.sin(t * 11)) * 0.3;
@@ -621,6 +658,8 @@ export async function start(el, api) {
       }
     }
     if (!companion?.active) arm.rotation.z = bub.classList.contains("on") && !reduce ? Math.sin(t * 9) * 0.35 : arm.rotation.z * 0.9; // waves while talking
+
+    life?.tick(t, busy || companion.active, bIdle > 0, ui.editing); // PETS
 
     // star over the suggested building
     const nk = nextPlace() || (INFO.boards ? "boards" : null);
@@ -649,6 +688,7 @@ export async function start(el, api) {
       cam.position.copy(camT).addScaledVector(camOff, zoom);
     }
     if (!room) cam.lookAt(camT.x, camT.y + 0.6, camT.z);
+    updateQuality(now, seconds, busy || moving || bl > .25 || companion?.active);
     renderer.render(scene, cam);
 
     if (fish?.active) fish.tick(now, project);
@@ -667,7 +707,7 @@ export async function start(el, api) {
   }
   function stop() {
     alive = false;
-    removeEventListener("resize", resize); removeEventListener("keydown", kd); removeEventListener("keyup", ku);
+    sizes.disconnect(); removeEventListener("keydown", kd); removeEventListener("keyup", ku);
     clearTimeout(greeting); clearTimeout(bubT);
     if (fish?.active) fish.stop();
     scene.remove(world); // keep the loaded model for next time

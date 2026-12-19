@@ -1,12 +1,13 @@
-import { Group, InstancedMesh, Mesh, MeshLambertMaterial, SphereGeometry, Vector3 } from "three";
+import { Group, InstancedMesh, Mesh, MeshLambertMaterial, SphereGeometry } from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 
-const colors = { cozy: 0xffb8a7, home: 0xffb8a7, garden: 0x93ddbc, fun: 0xb8b1f7, farm: 0xffcf83, wear: 0xffdb8c, pet: 0xf799b9 };
-const plumage = { white: "#fffaf2", brown: "#b77246", gold: "#ffcb41" };
+import { farmScene } from "./farm.js";
 
-export function furnish({ scene, models, player, pet, petKind, visit, own, eco, map, obstacles, catalog, reduce }) {
+const colors = { cozy: 0xffb8a7, home: 0xffb8a7, garden: 0x93ddbc, fun: 0xb8b1f7, farm: 0xffcf83, wear: 0xffdb8c, pet: 0xf799b9 };
+
+export function furnish({ scene, models, extras, player, pet, petKind, visit, own, eco, map, obstacles, catalog, reduce }) {
   const ball = new SphereGeometry(1, 16, 10), box = new RoundedBoxGeometry(2, 1, 1.3, 2, 0.24);
-  const group = new Group(), entries = [], flock = [], materials = new Map();
+  const group = new Group(), entries = [], materials = new Map();
   scene.add(group);
   function pastel(shape, color, x, y, z, w, h, d) {
     if (!materials.has(color)) materials.set(color, new MeshLambertMaterial({ color }));
@@ -15,7 +16,7 @@ export function furnish({ scene, models, player, pet, petKind, visit, own, eco, 
     return mesh;
   }
   function model(name) {
-    const root = models?.getObjectByName(name)?.clone();
+    const root = (models?.getObjectByName(name) || extras?.getObjectByName(name))?.clone();
     if (root) {
       root.traverse(o => {
         if (!o.isMesh) return;
@@ -47,7 +48,15 @@ export function furnish({ scene, models, player, pet, petKind, visit, own, eco, 
   }
   // Wear models have their origin at the bunny's feet. Fit to each rig's
   // eye spacing, brow height, shoulder line and tail before the root scales it.
+  const tall = height => ({ ptophat: [1, 1, 1, height, 0], pbow: [1, 1, 1, height, .04] });
   const fit = {
+    mushroom: tall(.31), cloudsheep: tall(.09), starjelly: tall(.088),
+    dragon: tall(.055), unicorn: { ...tall(.045), ptophat: [1, 1, 1, .012, .025, .178] },
+    frog: { pglasses: [1.6, 1.08, .86, .246, .018] },
+    panda: { pglasses: [1, 1, 1.12, 0, 0] },
+    puppy: { pglasses: [1, 1, 1.12, 0, 0] },
+    redpanda: { pglasses: [1, 1, 1.12, 0, 0] },
+    penguin: { pglasses: [1, 1, 1.12, 0, 0] },
     parrot: {
       pglasses: [.82, 1, .84, .14, 0], ptophat: [.85, 1, .85, -.025, 0],
       pbow: [.85, 1, 1, -.09, .045], pbag: [1, 1, 1, .085, -.02], scarf: [.94, 1, .94, .095, 0]
@@ -62,9 +71,9 @@ export function furnish({ scene, models, player, pet, petKind, visit, own, eco, 
     function attach(accessory, id) {
       const transform = who === "pet" && fit[petKind]?.[id];
       if (transform) {
-        const [sx, sy, sz, y, z] = transform;
+        const [sx, sy, sz, y, z, x = 0] = transform;
         accessory.scale.set(sx, sy, sz);
-        accessory.position.set(0, y, z);
+        accessory.position.set(x, y, z);
       }
       body.add(accessory);
     }
@@ -105,37 +114,7 @@ export function furnish({ scene, models, player, pet, petKind, visit, own, eco, 
     dress(pet, "pet", eco.wear?.pet);
   }
 
-  function farm(root) {
-    (eco.coop?.eggs || []).slice(0, 6).forEach(({ color }, i) => {
-      root.add(pastel(ball, plumage[color] || plumage.white, 0.12 + (i % 3) * 0.24, 0.17, 0.68 + 0.22 * Math.floor(i / 3), 0.11, 0.16, 0.11));
-    });
-    (eco.coop?.chickens || []).slice(0, 6).forEach(({ color }, i) => {
-      const chicken = model("item_chicken") || new Group(), tint = plumage[color] || plumage.white;
-      if (chicken.children.length || chicken.isMesh) {
-        dye(chicken, m => m.name === "m#fff4df" || m.color.getHexString() === "fff4df", tint);
-      } else {
-        const head = pastel(ball, tint, 0, 0.45, 0.17, 0.15, 0.16, 0.15);
-        head.name = "chicken_anim";
-        chicken.add(pastel(ball, tint, 0, 0.26, 0, 0.25, 0.23, 0.28), head,
-          pastel(ball, 0xff8341, 0, 0.43, 0.31, 0.065, 0.04, 0.07));
-      }
-      const head = chicken.getObjectByName("chicken_anim");
-      const hen = { chicken, head, y: head?.position.y, rx: head?.rotation.x, root, next: 0, target: new Vector3() };
-      wander(hen, i);
-      chicken.position.copy(hen.target);
-      group.add(chicken); flock.push(hen);
-    });
-  }
-  function wander(h, t) {
-    const { x, z } = h.root.position;
-    h.target.copy(h.chicken.position);
-    h.next = t + 2 + Math.random() * 3;
-    for (let i = 0; i < 32; i++) {
-      const a = Math.random() * Math.PI * 2, r = 1.65 + Math.random() * 1.45;
-      const tx = x + r * Math.sin(a), tz = z + r * Math.cos(a);
-      if (map.clear(tx, tz)) { h.target.set(tx, 0, tz); break; }
-    }
-  }
+  const farm = farmScene({ group, model, map, eco, visit, dye, pastel, ball, reduce });
   // Batch repeated static meshes during play. Restore individual meshes for picking.
   const batches = new Group(), singles = [];
   scene.add(batches);
@@ -143,7 +122,7 @@ export function furnish({ scene, models, player, pet, petKind, visit, own, eco, 
     const parts = new Map();
     group.updateMatrixWorld();
     for (const { root, def } of entries) {
-      if (def.anim !== "none" || def.id === "swing" || def.id === "coop") continue;
+      if (def.anim !== "none" || def.id === "swing" || def.cat === "farm") continue;
       root.traverse(o => {
         if (!o.isMesh) return;
         const key = o.geometry.uuid + o.material.uuid;
@@ -162,13 +141,14 @@ export function furnish({ scene, models, player, pet, petKind, visit, own, eco, 
   function editing(on) {
     singles.forEach(o => o.visible = on);
     batches.visible = !on;
-    flock.forEach(h => h.chicken.visible = !on);
+    farm.edit(on);
   }
   const base = obstacles.length;
   function rebuild(edit = false) {
     for (const m of batches.children) m.dispose();
     batches.clear(); group.clear();
-    entries.length = flock.length = singles.length = 0;
+    farm.reset();
+    entries.length = singles.length = 0;
     obstacles.length = base;
     const placed = map.rect ? eco.indoor ?? window.ISLAND_CATALOG.starter : eco.placed;
     for (const item of Array.isArray(placed) ? placed : []) {
@@ -189,8 +169,7 @@ export function furnish({ scene, models, player, pet, petKind, visit, own, eco, 
       const layer = def.hang ? "wall" : def.rug ? "rug" : undefined;
       obstacles.push({ x: item.x, z: item.z, r: layer ? 0 : def.r + 0.29, footprint: def.r, layer, item });
     }
-    const coop = entries.find(e => e.def.id === "coop");
-    if (coop) farm(coop.root);
+    entries.forEach(farm.add);
     batch(); editing(edit);
   }
   rebuild();
@@ -211,21 +190,7 @@ export function furnish({ scene, models, player, pet, petKind, visit, own, eco, 
       }
       for (const m of e.lights) m.emissiveIntensity = 0.4 + Math.sin(phase * (e.def.anim === "glow" ? 2 : 14)) * 0.25;
     }
-    for (const h of flock) {
-      const { chicken, head, target } = h, p = chicken.position;
-      if (t >= h.next) wander(h, t);
-      const d = p.distanceTo(target);
-      if (d > 0.025) {
-        chicken.rotation.y = Math.atan2(target.x - p.x, target.z - p.z);
-        const k = Math.min(1, dt * 0.65 / d);
-        if (map.clear(p.x + (target.x - p.x) * k, p.z + (target.z - p.z) * k)) p.lerp(target, k);
-        else h.next = t;
-      }
-      if (head) {
-        const peck = d < 0.1 ? Math.max(0, Math.sin(t * 8 + p.x)) : 0;
-        head.rotation.x = h.rx + peck * 0.7; head.position.y = h.y - peck * 0.09;
-      }
-    }
+    farm.tick(t, dt);
   }
-  return { entries, itemModel, editing, rebuild, tick };
+  return { pickPen: ray => farm.pick(ray, rebuild), entries, itemModel, editing, rebuild, tick };
 }

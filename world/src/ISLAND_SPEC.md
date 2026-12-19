@@ -3,7 +3,7 @@
 Poco a Poco is a static vanilla-JS PWA. Run `bash world/src/build.sh` to rebuild the Blender
 models and bundle three.js, or add `js` to rebuild just the bundle. English, Geography and Spanish
 islands each have five games and the Ecocat. Every account has one personal island, one inventory
-and one wallet across the three sides. Only the personal island has economy controls.
+and one wallet across the three sides. The personal island also has decorating and companion controls.
 
 ## 1. Carrots (the only currency)
 - Every side pays its own learner into the one wallet: lessons, word boards (English and Spanish) and every
@@ -22,7 +22,7 @@ and one wallet across the three sides. Only the personal island has economy cont
 - The wallet shows "N more up for grabs": 40 for every first finish still open on that side, plus 1 for each
   finished board/game whose carrot isn't claimed today (lesson rounds aren't counted: new lessons never run out soon).
   Board and game buttons show the same: "+40", "+1 today", or "✓ today" once claimed.
-- Nothing is ever lost or taken away. No timers that punish missed days.
+- Owned companions eat carrots and farm animals eat portions of feed daily. The learning guides are always free and safe.
 
 ## 2. State (`S.eco`, saved with everything else in `S`)
 ```js
@@ -37,10 +37,24 @@ S.eco = {
   coop: { eggs: [{ laid: "YYYY-MM-DD", color: "white" }], chickens: [{ color: "brown", born: "YYYY-MM-DD" }] },
   fish: { goby: 3 },                            // caught fish, by species (a collection, no money)
   diary: [{ date: "YYYY-MM-DD", id: "swing", en: "...", es: "..." }], // first time the companion uses each item
+  pets: { starter: "bunny", active: "kitten", owned: [{id: "bunny", through: "2026-09-24"}, {id: "kitten", through: "2026-09-25"}], stones: 0 },
+  farm: { date: "YYYY-MM-DD", pens: {}, next: 0, feed: 0, collected: {}, losses: [] },
   land: { size: 1 },
   code: null                                    // this island's friend code once published
 };
 ```
+- `world/src/hunger.js` runs as a plain script before the app. For any animal, call
+  `POCO_HUNGER.status(through, today)` with two local YYYY-MM-DD keys. The last paid day
+  is inclusive. `reserve` counts future meals, `missed` counts unfed days, `warning`
+  is true on day two and `dead` from day three. `POCO_HUNGER.add(key, days)` shifts
+  calendar dates without daylight-saving drift. The helper never spends carrots.
+- `world/pets.js` settles the private roster on load and before transactions. Adoption
+  includes today's meal. Bowl upgrades apply to all pets, with food bought separately.
+  After a loss, `stones` counts memorials awaiting placement on the next home visit.
+  Once placed, they can be stored and moved like other outdoor items.
+- `build_companions.py` builds the extra rigs and inventory art after the base characters.
+  Run `node --test world/src/pets_test.js` and `node world/src/test_pets.mjs` from the
+  repository root. The Chrome test writes the lineup and gameplay views in `.private/pets/`.
 - Eggs hatch into a chicken on the first day after they were laid on which she finishes a lesson
   (rare colour "gold" 1 in 10, otherwise white or brown). There are at most 6 chickens, and they wander near the coop.
 - The catalog is `window.ISLAND_CATALOG` (world/catalog.js). `max` is the owning limit. `noPlace` items are
@@ -60,6 +74,12 @@ S.eco = {
   the parrot and Ajo respectively. `api.visit` holds a friend's read-only `{ name, eco, heart }`.
   Ecocat departures call `api.sail(to)` with `home`, `en`, `geo` or `es`.
 - The world calls `api.save()` after moving or placing things, writing into `api.eco`.
+- Every island has the bottom bar (`islandBar` in islandUI.js): carrots, Shop, Decorate and Pets (on the personal island) or
+  "My island" (on a learning island, a quick fade then `api.sail("home")`), Friends and Missions. A friend's island shows
+  only the heart. missions.js supplies `api.carrots()`, `api.missions()` (the panel), `api.dot()` (a reward is ready),
+  `api.hud(el)` (the quick-checks pill under the title) and `api.note(kind)`: the world reports `place`, `fish` and `use`
+  (the companion used something). The bar redraws on the window event `poco:saved`, fired after every `save()`.
+  Farm and companion warnings stack above the bar. Each opens the corresponding care page.
 
 ## 4. 3D models (world/items.glb, built by world/src/build_items.py)
 - One top-level node per placeable item: `item_<id>`. Origin at ground centre, front facing -Y in Blender

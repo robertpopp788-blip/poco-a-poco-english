@@ -3,7 +3,7 @@
    Fields: id, en, es, cat, price, r = footprint radius (island units), use = what the companion does with it,
    anim = its own idle animation, max = how many she can own. The 3D model for item X is the node "item_X"
    in world/items.glb; wear items are "wear_X". See world/src/ISLAND_SPEC.md. */
-window.ISLAND_CATALOG = {
+globalThis.ISLAND_CATALOG = {
   starter: [
     { uid: "quilt", id: "bed", x: -3.25, z: -2.75, rot: 0 },
     { uid: "light", id: "floorlamp", x: -4.25, z: -.75, rot: 0 },
@@ -11,6 +11,7 @@ window.ISLAND_CATALOG = {
     { uid: "mat", id: "rug", x: 0, z: .25, rot: 0 }
   ],
   cats: [
+    { id: "companions", en: "Companions", es: "Compañeros" },
     { id: "cozy", en: "Cozy things", es: "Cosas acogedoras" },
     { id: "home", en: "Furniture", es: "Muebles" },
     { id: "fun", en: "Fun", es: "Diversión" },
@@ -21,6 +22,27 @@ window.ISLAND_CATALOG = {
     { id: "land", en: "Bigger island", es: "Isla más grande" }
   ],
   items: [
+    // A bowl upgrade applies to every companion. Meals are stocked individually.
+    { id: "bowl", en: "3-day food bowl", es: "Tazón de 3 días", cat: "companions", price: 30, capacity: 3, noPlace: true },
+    { id: "bigbowl", en: "7-day food bowl", es: "Tazón de 7 días", cat: "companions", price: 90, capacity: 7, noPlace: true },
+    ...[
+      ["kitten", "Kitten", "Gatito", 150, 3],
+      ["puppy", "Puppy", "Perrito", 180, 3],
+      ["fox", "Fox", "Zorrito", 320, 4],
+      ["panda", "Panda", "Panda", 500, 5],
+      ["penguin", "Penguin", "Pingüino", 380, 4],
+      ["hamster", "Hamster", "Hámster", 160, 3],
+      ["frog", "Frog", "Ranita", 220, 3],
+      ["duckling", "Duckling", "Patito", 200, 3],
+      ["redpanda", "Red panda", "Panda rojo", 600, 5],
+      ["koala", "Koala", "Koala", 420, 4],
+      ["dragon", "Pocket dragon", "Dragoncito", 1500, 7],
+      ["unicorn", "Unicorn foal", "Potrillo unicornio", 1350, 7],
+      ["cloudsheep", "Cloud sheep", "Ovejita de nube", 1100, 6],
+      ["starjelly", "Star jellyfish", "Medusa estelar", 1250, 6],
+      ["mushroom", "Mushroom sprite", "Duende de las setas", 1000, 6]
+    ].map(([id, en, es, price, meal]) => ({ id, en, es, price, meal, cat: "companions", noPlace: true })),
+    { id: "memorial", en: "Memory stone", es: "Piedra del recuerdo", cat: "keepsakes", r: .37, anim: "none" },
     // cozy things
     { id: "bench", en: "Bench", es: "Banca", cat: "cozy", price: 40, r: 0.9, use: "sit", anim: "none", max: 4 },
     { id: "picnic", en: "Picnic blanket", es: "Mantel de picnic", cat: "cozy", price: 60, r: 0.9, use: "sit", anim: "none", max: 3 },
@@ -75,9 +97,33 @@ window.ISLAND_CATALOG = {
     { id: "cherry", en: "Blossom tree", es: "Cerezo", cat: "garden", price: 120, r: 0.8, use: "look", anim: "sway", max: 6 },
     { id: "pond", en: "Little pond", es: "Estanque", cat: "garden", price: 250, r: 1.4, use: "splash", anim: "none", max: 1 },
     { id: "windmill", en: "Windmill", es: "Molino", cat: "garden", price: 350, r: 1.0, use: "look", anim: "spin", max: 1 },
-    // farm
+    // Farm supplies. Feeders attach to one pen from its care card.
+    { id: "feed", en: "Feed bag · 12 portions", es: "Saco · 12 raciones", cat: "farm", price: 6, portions: 12, noPlace: true },
+    { id: "feeder", en: "3-day feeder", es: "Comedero de 3 días", cat: "farm", price: 30, days: 3, noPlace: true },
+    { id: "silo", en: "7-day feeder", es: "Comedero de 7 días", cat: "farm", price: 70, days: 7, noPlace: true },
     { id: "coop", en: "Chicken coop", es: "Gallinero", cat: "farm", price: 300, r: 1.3, use: "look", anim: "none", max: 1 },
-    { id: "egg", en: "Egg to hatch", es: "Huevo para empollar", cat: "farm", price: 40, r: 0, use: "none", anim: "none", max: 6, noPlace: true, needs: "coop" },
+    { id: "egg", en: "Egg to hatch", es: "Huevo para empollar", cat: "farm", price: 40, r: 0, use: "none", anim: "none", max: 6, noPlace: true, needs: "coop", animal: "chicken", product: "freshegg" },
+    { id: "duckhouse", en: "Duck pond house", es: "Casita con estanque", cat: "farm", price: 150, r: 1.25, use: "look", anim: "none", max: 1 },
+    { id: "duck", en: "Duckling", es: "Patito", cat: "farm", price: 35, max: 4, noPlace: true, needs: "duckhouse", animal: "duck", product: "freshegg" },
+    { id: "hutch", en: "Rabbit hutch", es: "Conejera", cat: "farm", price: 90, r: 1, use: "look", anim: "none", max: 1 },
+    { id: "rabbit", en: "Baby rabbit", es: "Conejito", cat: "farm", price: 25, max: 4, noPlace: true, needs: "hutch", animal: "rabbit", product: "fluff" },
+    { id: "sheeppen", en: "Sheep pen", es: "Corral de ovejas", cat: "farm", price: 180, r: 1.2, use: "look", anim: "none", max: 1 },
+    { id: "sheep", en: "Lamb", es: "Corderito", cat: "farm", price: 55, max: 3, noPlace: true, needs: "sheeppen", animal: "sheep", product: "wool" },
+    { id: "goatpen", en: "Goat pen", es: "Corral de cabras", cat: "farm", price: 165, r: 1.2, use: "look", anim: "none", max: 1 },
+    { id: "goat", en: "Baby goat", es: "Cabrito", cat: "farm", price: 50, max: 3, noPlace: true, needs: "goatpen", animal: "goat", product: "milk" },
+    { id: "pigsty", en: "Pigsty", es: "Pocilga", cat: "farm", price: 135, r: 1.2, use: "look", anim: "none", max: 1 },
+    { id: "pig", en: "Piglet", es: "Cerdito", cat: "farm", price: 45, max: 3, noPlace: true, needs: "pigsty", animal: "pig", product: "truffle" },
+    { id: "barn", en: "Little barn", es: "Establo", cat: "farm", price: 260, r: 1.25, use: "look", anim: "none", max: 1 },
+    { id: "cow", en: "Calf", es: "Ternerita", cat: "farm", price: 85, max: 1, noPlace: true, needs: "barn", animal: "cow", product: "milk" },
+    { id: "hive", en: "Beehive", es: "Colmena", cat: "farm", price: 100, r: .91, use: "look", anim: "none", max: 1 },
+    { id: "bee", en: "Little bee", es: "Abejita", cat: "farm", price: 20, max: 5, noPlace: true, needs: "hive", animal: "bee", product: "honey" },
+    // Basket items can be gifted, never bought, hatched or sold.
+    { id: "freshegg", en: "Fresh egg", es: "Huevo fresco", cat: "basket", noPlace: true },
+    { id: "fluff", en: "Rabbit fluff", es: "Pelusa de conejo", cat: "basket", noPlace: true },
+    { id: "wool", en: "Wool", es: "Lana", cat: "basket", noPlace: true },
+    { id: "milk", en: "Milk", es: "Leche", cat: "basket", noPlace: true },
+    { id: "truffle", en: "Truffle", es: "Trufa", cat: "basket", noPlace: true },
+    { id: "honey", en: "Honey", es: "Miel", cat: "basket", noPlace: true },
     // clothes for her character
     { id: "sunhat", en: "Sun hat", es: "Sombrero de sol", cat: "wear", price: 60, slot: "head", who: "player" },
     { id: "crown", en: "Flower crown", es: "Corona de flores", cat: "wear", price: 50, slot: "head", who: "player" },
