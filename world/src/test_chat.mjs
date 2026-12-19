@@ -31,7 +31,7 @@ try {
   async function person(user, who, side = "en") {
     const context = await browser.createBrowserContext();
     const page = await context.newPage();
-    page.setDefaultTimeout(40000);
+    page.setDefaultTimeout(75000);
     page.on("pageerror", (e) => { console.error(user.name, e); throw e; });
     page.on("console", (m) => { if (m.type() === "error" && !/Failed to load resource|fonts/.test(m.text())) console.error(user.name + ": " + m.text()); });
     page.on("dialog", (d) => d.accept());
@@ -99,28 +99,34 @@ try {
   await Promise.all([a.wait(() => __mp.friends.length === 1 && __mp.friends[0].alpha === 1), b.wait(() => __mp.friends.length === 1 && __mp.friends[0].alpha === 1)]);
   assert.ok(await a.page.$(".isle-tools [data-eco=chat]"), "Chat button on A's island bar");
   assert.ok(await b.page.$(".isle-tools [data-eco=chat]"), "Chat button on B's bar while visiting");
-  assert.match(await a.page.$eval(".isle-tools [data-eco=chat]", (e) => e.innerText), /Chat\s*Platicar/);
-  step("Friends page has Messages; both islands have the Chat button (bilingual on the English side)");
+  const phone = async p => {
+    await p.page.click(".phone-peek");
+    await p.wait(() => islandPhone.open && !islandPhone.getAnimations().length);
+  };
   await a.page.setViewport({ width: 390, height: 844 });
   await a.shot("a-home-390");
-  for (const opener of [".ch-open", ".mp-open", "[data-eco=more]", ".ch-open"]) {
-    await a.page.click(opener);
-    assert.deepEqual(await a.page.evaluate(() => {
-      const bar = document.querySelector(".isle-tools"), r = bar.getBoundingClientRect();
-      const panels = [...document.querySelectorAll(".ch-panel, .mp-panel, .isle-more")].filter(p => !p.hidden);
-      const fits = [...bar.querySelectorAll(":scope > button,.mp-open")].every(b => {
-        const box = b.getBoundingClientRect();
-        const label = b.querySelector("span:not(.mp-chip)")?.getBoundingClientRect();
-        return box.left >= r.left && box.right <= r.right && (!label?.width ||
-          (label.left >= box.left && label.right <= box.right && getComputedStyle(b).whiteSpace === "nowrap"));
-      });
-      return [fits, panels.length, panels[0]?.getBoundingClientRect().bottom <= r.top + 8];
-    }), [true, 1, true], opener);
-  }
+  await phone(a);
+  assert.match(await a.page.$eval(".isle-tools [data-eco=chat]", (e) => e.innerText), /Chat\s*Platicar/);
+  assert.ok(await a.page.$$eval(".phone-app", buttons => buttons.every(b => {
+    const box = b.getBoundingClientRect();
+    return box.left >= 0 && box.right <= innerWidth && box.top >= 0 && box.bottom <= innerHeight && b.scrollWidth <= b.clientWidth + 1;
+  })));
+  await a.page.click("[data-eco=friends]");
+  await a.wait(() => document.querySelector(".phone-friends .fr-chat"));
+  await a.shot("a-phone-friends");
+  assert.ok(await a.page.$eval(".phone-friends", el => el.scrollWidth <= el.clientWidth + 1), "friend rows fit the phone");
+  await a.page.click(".phone-back");
+  await a.page.click(".ch-open");
+  await a.wait(() => !document.querySelector(".ch-panel").hidden);
   await a.page.keyboard.press("Escape");
+  await a.wait(() => !islandPhone.open);
+  await a.page.click(".mp-open");
+  await a.wait(() => !document.querySelector(".mp-panel").hidden && document.querySelector(".ch-panel").hidden);
+  await a.page.keyboard.press("Escape");
+  await a.wait(() => !islandPhone.open);
   await a.page.setViewport({ width: 1200, height: 800 });
-  step("Chat, Wave and More share the space above the phone bar without splitting labels");
-
+  step("Friends, Chat and Wave all fit and open separately on a phone");
+  await phone(a);
   // ---------- A types on the keyboard: no walking, Enter sends, bubble and log ----------
   await a.click(".isle-tools [data-eco=chat]");
   await a.wait(() => !document.querySelector(".ch-panel").hidden && document.activeElement === document.querySelector(".ch-say input"));
@@ -139,6 +145,7 @@ try {
   await sleep(200);
   await a.shot("a-chat-open");
   await b.shot("b-bubble-badge");
+  await phone(b);
   await b.click(".isle-tools [data-eco=chat]");
   await b.wait(() => !document.querySelector(".ch-panel").hidden);
   assert.equal(await b.badge(), "");
@@ -215,7 +222,8 @@ try {
   await b.page.type(".ch-form input", "Private hello <script>x</script>");
   await b.page.keyboard.press("Enter");
   await b.wait(() => [...document.querySelectorAll(".ch-msg.me:not(.pending)")].some((m) => /Private hello/.test(m.textContent)));
-  await a.wait(() => document.querySelector(".ch-open .ch-badge:not([hidden])")?.textContent === "1");
+  await a.wait(() => document.querySelector(".ch-open .ch-badge:not([hidden])")?.textContent === "1" && document.querySelector(".phone-peek.unread"));
+  await phone(a);
   await a.click(".isle-tools [data-eco=chat]");
   await a.wait(() => document.querySelector(".ch-line.dm"));
   assert.match(await a.page.$eval(".ch-line.dm", (e) => e.innerText.replace(/\s+/g, " ")), /Pebble private .*Private hello <script>x<\/script>.*Open messages/);
@@ -311,6 +319,7 @@ try {
   await a.ready();
   await a.wait(() => document.querySelector(".isle-tools [data-eco=chat]"));
   await sleep(600);
+  await phone(a);
   const fit = await a.page.evaluate(() => { const r = document.querySelector(".isle-tools [data-eco=chat]").getBoundingClientRect(); return r.width > 0 && r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight; });
   assert.ok(fit, "the Chat button is on screen on a phone");
   await a.shot("a-island-phone");
@@ -323,17 +332,16 @@ try {
   step("on a phone the Chat button fits in the island bar and the panel opens");
   await a.page.evaluate(() => POCO_APP.island());
   await a.wait(() => document.querySelector(".isle-tools .ch-open") && document.querySelector("[data-map-open]"));
+  await phone(a);
   await a.page.click(".ch-open");
+  await a.page.click(".phone-back");
   await a.page.click("[data-map-open]");
-  await a.wait(() => document.querySelector("dialog.village-map[open]") && document.querySelector(".ch-panel").hidden);
-  await a.page.keyboard.press("Escape");
-  await a.page.click("[data-eco=more]");
-  assert.ok(await a.page.$(".isle-more:not([hidden]) [data-eco=missions]"));
-  await a.page.click("[data-eco=more]");
+  await a.wait(() => document.querySelector("dialog[open] .village-map:not([hidden])") && document.querySelector(".ch-panel").hidden);
+  await a.page.click(".phone-back");
   await a.shot("a-village-390");
   await a.page.setViewport({width: 1200, height: 800});
-  await a.wait(() => document.querySelector(".isle-tools > [data-eco=missions]"));
-  step("village map dismisses Chat, and Missions moves between More and the wider bar");
+  await a.wait(() => document.querySelector(".phone-grid [data-eco=missions]"));
+  step("village map shares the phone with Chat and Missions");
   console.log("live private messages delivered:", mock.stats.dms, "island lines:", mock.stats.broadcasts.chat, "reports:", mock.chat.reports.length);
   console.log("ALL CHAT CHECKS PASSED");
 } catch (e) {

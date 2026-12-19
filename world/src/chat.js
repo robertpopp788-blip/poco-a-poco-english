@@ -1,9 +1,8 @@
-// Island chat: one Chat button on the island bar and a small panel with the log and a text box.
+// Island chat: open the log and composer inside the island phone.
 // What you write goes out on your own channel (multiplayer.js sends it) and shows in a bubble over
 // your head for friends in the same place. Private messages that arrive (chat.js) show in the log too,
 // and open the Messages view when tapped. The log and unread counts live in window.POCO_CHAT, so they
 // survive sailing between islands. Every piece of text is set with textContent, never as HTML.
-const ICON = '<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9.5h8M8 12.5h5"/></svg>';
 const SEND = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M3 11.5 21 3l-6.5 18-3-7.5zM11.5 13.5 21 3"/></svg>';
 const FLAG = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M5 21V4m0 0h12l-2.5 4.5L17 13H5"/></svg>';
 const CLOSE = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
@@ -12,12 +11,10 @@ export function islandChat({ el, api, tools, say, place }) {
   const { two } = api;
   const rules = window.POCO_CHAT_RULES, store = window.POCO_CHAT;
   if (!rules || !store) return null;
-  const tool = (en, es) => api.bilingual ? `${en}<small>${es}</small>` : en;
-
-  const button = document.createElement("button");
-  button.type = "button"; button.dataset.eco = "chat"; button.className = "ch-open";
+  const button = tools.app("chat");
+  button.classList.add("ch-open");
   button.setAttribute("aria-expanded", "false");
-  button.innerHTML = `${ICON}<span>${tool("Chat", "Platicar")}</span><b class="ch-badge" hidden></b>`;
+  button.querySelector(".phone-tile").insertAdjacentHTML("beforeend", '<b class="ch-badge" hidden></b>');
   const panel = document.createElement("section");
   panel.className = "ch-panel"; panel.hidden = true;
   panel.id = "islMessages";
@@ -31,29 +28,14 @@ export function islandChat({ el, api, tools, say, place }) {
         aria-label="${two("Say something", "Di algo")}" placeholder="${two("Say something…", "Di algo…")}">
       <button type="submit" aria-label="${two("Send", "Enviar")}">${SEND}</button>
     </form>`;
-  el.append(panel);
+  tools.dialog.querySelector(".phone-display").append(panel);
   const log = panel.querySelector(".ch-log"), form = panel.querySelector("form"), input = form.querySelector("input");
   const badge = button.querySelector(".ch-badge"), who = panel.querySelector(".ch-who");
-  const { bar } = tools;
-  const more = bar.querySelector('[data-eco="more"]'), missions = bar.querySelector('[data-eco="missions"]');
-  if (more) more.before(button);
-  else bar.append(button);
-  // Make room for chat and quick replies on small screens. Move the actual
-  // Missions button, so the reward indicator and click handler stay live.
-  const compact = matchMedia(bar.querySelector(".isl-compass") ? "(max-width: 540px)" : "(max-width: 379px)");
-  function fit() {
-    if (!missions) return;
-    if (compact.matches) bar.querySelector(".isle-more").prepend(missions);
-    else bar.querySelector(".mp-dock").before(missions);
-  }
-  fit();
-  compact.addEventListener("change", fit);
-
   // Typing must not walk the character (world.js listens for WASD and the arrows on window).
-  for (const t of ["keydown", "keyup"]) panel.addEventListener(t, (e) => { e.stopPropagation(); if (t === "keydown" && e.key === "Escape") show(false); });
+  panel.addEventListener("keydown", e => e.stopPropagation());
   function show(on) {
     if (on === !panel.hidden) return;
-    if (on) tools.toggle(panel, button);
+    if (on) tools.panel(panel, button, two("Chat", "Platicar"));
     else tools.close(true);
     if (on) {
       store.seen(); draw();
@@ -129,6 +111,7 @@ export function islandChat({ el, api, tools, say, place }) {
   function count() {
     if (!panel.hidden) store.seen();
     const n = store.log.filter((e) => e.fresh && !e.dm && !store.blocked(e.from)).length + store.unread();
+    tools.unread(n);
     badge.hidden = !n; badge.textContent = n > 99 ? "99+" : String(n);
     button.setAttribute("aria-label", n ? two(`Chat, ${n} new`, `Platicar, ${n} nuevos`) : two("Chat", "Platicar"));
   }
@@ -141,14 +124,13 @@ export function islandChat({ el, api, tools, say, place }) {
   function lift() {
     if (!vv || panel.hidden) return;
     const kb = Math.max(0, innerHeight - vv.height - vv.offsetTop);
-    panel.style.setProperty("--kb", kb > 60 ? kb + "px" : "0px");
+    tools.dialog.style.setProperty("--kb", kb > 60 ? kb + "px" : "0px");
     if (kb > 60) log.scrollTop = log.scrollHeight;
   }
   vv?.addEventListener("resize", lift); vv?.addEventListener("scroll", lift);
 
   function stop() {
     off(); vv?.removeEventListener("resize", lift); vv?.removeEventListener("scroll", lift);
-    compact.removeEventListener("change", fit);
     if (!panel.hidden) tools.close();
     button.remove(); panel.remove();
   }

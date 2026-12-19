@@ -66,11 +66,15 @@ async function openIsland(page, side, home) {
   await page.waitForFunction(() => !document.querySelector("#isl.isle-sailing"), { timeout: 30000 });
   await sleep(1200);
 }
+async function phone(page) {
+  await page.click(".phone-peek");
+  await page.waitForFunction(() => islandPhone.open && !islandPhone.getAnimations().length);
+}
 const bar = (page) => page.evaluate(() => {
-  const b = document.querySelector("#isl .isle-tools");
+  const b = document.querySelector("#isl .isle-tools"), shell = b.querySelector("dialog[open]") || b;
   return { ids: [...b.querySelectorAll("[data-eco]")].map((x) => x.dataset.eco), wallet: !!b.querySelector(".isle-wallet"), count: +(b.querySelector(".isle-wallet b") || {}).textContent,
-    text: b.innerText.replace(/\s+/g, " ").trim(), bi: !!b.querySelector("button small"), shown: getComputedStyle(b).display !== "none" && b.getBoundingClientRect().height > 30,
-    inside: b.getBoundingClientRect().right <= innerWidth + 1 && b.getBoundingClientRect().left >= -1, dot: !!b.querySelector('[data-eco="missions"].dot') };
+    text: b.innerText.replace(/\s+/g, " ").trim(), bi: !!b.querySelector("button small"), shown: getComputedStyle(shell).display !== "none" && shell.getBoundingClientRect().height > 30,
+    inside: shell.getBoundingClientRect().right <= innerWidth + 1 && shell.getBoundingClientRect().left >= -1, dot: !!b.querySelector('[data-eco="missions"].dot') && b.querySelector(".phone-peek").classList.contains("reward") };
 });
 
 (async () => {
@@ -111,6 +115,7 @@ const bar = (page) => page.evaluate(() => {
   for (const side of ["en", "geo", "es"]) {
     for (const home of [false, true]) {
       await openIsland(page, side, home);
+      await phone(page);
       const b = await bar(page), name = `${side} ${home ? "personal" : "learning"} island`;
       const want = ["shop", home ? "decorate" : "home", "friends", "missions"];
       ok(b.shown && b.wallet && want.every((id) => b.ids.includes(id)), `${name}: carrots, ${want.join(", ")} (${b.text})`);
@@ -124,6 +129,7 @@ const bar = (page) => page.evaluate(() => {
 
   console.log('"My island" from a learning island');
   await openIsland(page, "en", false);
+  await phone(page);
   await page.click('#isl [data-eco="home"]');
   await page.waitForSelector('#isl .isle-tools [data-eco="decorate"]', { timeout: 90000 });
   ok(true, "the personal island opened (its bar has Decorate)");
@@ -134,6 +140,7 @@ const bar = (page) => page.evaluate(() => {
 
   console.log("Place the bench: a mission finishes, the badge shows, Claim pays");
   ok(!(await bar(page)).dot, "no badge before");
+  await phone(page);
   await page.click('#isl [data-eco="decorate"]');
   await page.waitForSelector('.isle-drawer [data-eco="bench"]');
   await page.click('.isle-drawer [data-eco="bench"]');
@@ -158,6 +165,7 @@ const bar = (page) => page.evaluate(() => {
   const b1 = await bar(page);
   ok(b1.dot, "the badge dot shows on Missions");
   await shot(page, "x03-badge");
+  await phone(page);
   await page.click('#isl [data-eco="missions"]');
   await page.waitForSelector(".msn-sheet .msn-claim");
   const p1 = await text(page, ".msn-sheet");

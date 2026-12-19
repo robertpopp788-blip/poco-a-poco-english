@@ -478,7 +478,8 @@
   }
   let toastT = 0;
   function toast(html) {
-    const t = $("#toast"); t.innerHTML = html; t.classList.add("show");
+    $(".phone-toast.show, #toast.show")?.classList.remove("show");
+    const t = $(".isle-phone[open] .phone-toast") || $("#toast"); t.innerHTML = html; t.classList.add("show");
     clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("show"), 2600);
   }
   document.addEventListener("click", (e) => {
@@ -982,7 +983,7 @@
         save, toast, shop: () => window.POCO_SHOP ? POCO_SHOP.page() : null, friends: () => window.POCO_FRIENDS ? POCO_FRIENDS.page() : null,
         name: S.settings.name || "",
         // MISSION HOOK: the island bar's live carrot count, its Missions button and badge, the quick-checks pill, progress from the island
-        carrots: () => ECO().carrots, missions: () => mis("open"), dot: () => !!mis("dot"), hud: (el) => mis("hud", el), note: (k) => mis("note", k),
+        carrots: () => ECO().carrots, missions: (host, back) => mis("open", host, back), settings, dot: () => !!mis("dot"), hud: (el) => mis("hud", el), note: (k) => mis("note", k),
         info: isGeo() ? geoIslandInfo : islandInfo,
         open: (k) => isGeo() ? geoGame(k) : k === "boards" ? wbPlay(wbNow()) : startBlock(k, [], (P().days[today()] || {})[k] ? "extra" : "normal"),
         exit: () => { S.settings[islandKey()] = false; save(); home(); },

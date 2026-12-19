@@ -3,7 +3,6 @@
 
 /* ---------- on the island ---------- */
 .mp-bub.txt { font-weight: 600; max-width: min(220px, 60vw); overflow-wrap: anywhere; white-space: normal; text-align: left; }
-.isle-tools .ch-open > svg { color: #7a4a06; }
 .ch-badge {
   position: absolute; top: -6px; right: -4px; min-width: 21px; height: 21px; padding: 0 6px; border-radius: 11px;
   background: #e4007c; color: white; font-size: .75rem; font-weight: 700; line-height: 21px; text-align: center;
@@ -12,19 +11,14 @@
 .ch-badge[hidden], .ch-panel[hidden], .ch-count[hidden] { display: none !important; }
 
 .ch-panel {
-  --gap: max(calc(var(--bottom) + 92px), calc(var(--kb, 0px) + 8px));
-  position: absolute; z-index: 4; left: 50%; transform: translateX(-50%); bottom: var(--gap);
-  width: min(420px, 100% - 2 * var(--side)); max-height: min(420px, 100dvh - var(--gap) - var(--top) - 54px);
-  display: flex; flex-direction: column; background: var(--paper); color: var(--ink); border: 2px solid white;
-  border-radius: var(--r-l,26px); box-shadow: var(--lift); overflow: hidden; text-align: left;
+  min-height: 0; flex: 1; display: flex; flex-direction: column; background: var(--paper); color: var(--ink);
+  overflow: hidden; text-align: left;
 }
-.isle-edit .ch-panel, .isle-sailing .ch-panel, .isle-fishing .ch-panel, .isle-changing .ch-panel, .isle-sign .ch-panel { display: none; }
 .ch-panel header { display: flex; align-items: center; gap: 8px; padding: 8px 8px 6px 14px; border-bottom: 2px dashed #f0dcd2; }
-.ch-panel header b { font-size: 1rem; }
+.ch-panel header b { display: none; }
 .ch-who { font-size: .8rem; color: #8a6a74; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ch-x { border: 0; background: #ffe3ef; color: #902653; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; cursor: pointer; flex: none; }
 .ch-log { list-style: none; margin: 0; padding: 8px 10px; overflow-y: auto; flex: 1; min-height: 0; display: grid; grid-auto-rows: max-content; gap: 6px; align-content: start; overscroll-behavior: contain; }
-body:has(.ch-panel:not([hidden])) #toast { top: calc(10px + env(safe-area-inset-top)); bottom: auto; width: max-content; }
 .ch-line { position: relative; background: #eaf6ff; border-radius: 14px; padding: 6px 48px 7px 10px; min-height: 50px; overflow-wrap: anywhere; }
 .ch-line.me { background: #ffe3ef; padding-right: 10px; }
 .ch-line.dm { background: #efe8ff; padding-right: 10px; }
@@ -48,17 +42,8 @@ body:has(.ch-panel:not([hidden])) #toast { top: calc(10px + env(safe-area-inset-
 .ch-say input:focus { outline: 3px solid #ffc6dd; border-color: #e4007c; }
 .ch-say button { flex: none; width: 46px; border: 0; border-radius: 16px; background: #e4007c; color: white; display: grid; place-items: center; cursor: pointer; }
 .ch-say button:active, .ch-x:active, .ch-ask button:active { transform: translateY(1px); }
-@media (max-width: 540px) {
-  .isle-tools .ch-badge { top: -5px; right: -2px; }
-  .isle-tools .ch-open, .isle-tools .mp-open { flex: 0 0 44px; }
-  .isle-tools .ch-open > span, .isle-tools .mp-open > span { display: none; }
-}
-@media (max-height: 480px) and (min-width: 570px) {
-  .ch-panel { --gap: max(calc(var(--bottom) + 68px), calc(var(--kb, 0px) + 6px)); }
+@media (max-height: 480px) {
   .ch-panel header, .ch-say { padding-block: 3px; }
-}
-@media (prefers-reduced-motion: no-preference) {
-  .ch-panel:not([hidden]) { animation: isleRise .24s ease-out; }
 }
 
 /* ---------- the Friends page and the Messages page ---------- */
