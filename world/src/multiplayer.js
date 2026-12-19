@@ -4,6 +4,7 @@
 // broadcasts on a private channel only their friends can read.
 import { Group, Vector3 } from "three";
 import { rig } from "./companions.js";
+import { islandChat } from "./chat.js";
 
 const svg = (body, size = 24) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true">${body}</svg>`;
 const face = (eyes, mouth) => `<circle cx="12" cy="12" r="9.5" fill="#ffd65e" stroke="#c98a12" stroke-width="1.4"/>${eyes}${mouth}`;
@@ -76,6 +77,11 @@ export function multiplayer(ctx) {
   }
   placeChip();
   chip.addEventListener("click", () => api.friends?.());
+  // Free-text chat (world/src/chat.js): what you say shows over your head for friends here, and in the log.
+  const rules = window.POCO_CHAT_RULES, muted = (id) => !!window.POCO_CHAT?.blocked(id);
+  let talk = null;
+  try { talk = islandChat({ el, api, RT, place: world, say: (text) => { RT.send("chat", { t: text, key }); bubble(mine, "txt", text); } }); }
+  catch (e) { console.error("chat", e); }
   opener.addEventListener("click", () => {
     panel.hidden = !panel.hidden;
     opener.setAttribute("aria-expanded", String(!panel.hidden));
@@ -88,6 +94,13 @@ export function multiplayer(ctx) {
     panel.hidden = true; opener.setAttribute("aria-expanded", "false");
   });
   function bubble(node, kind, k) {
+    if (kind === "txt") {
+      node.textContent = k; // plain text, never HTML
+      node.className = "mp-bub on txt";
+      clearTimeout(node.t);
+      node.t = setTimeout(() => node.classList.remove("on"), Math.min(9000, 3500 + k.length * 60));
+      return;
+    }
     if (kind === "emo") {
       if (!EMOTES[k]) return;
       node.innerHTML = svg(EMOTES[k][0], 34);
@@ -187,7 +200,12 @@ export function multiplayer(ctx) {
       if (a.buf.length > 24) a.buf.shift();
     } else if (ev === "emo" || ev === "say") {
       const a = avatars.get(from);
-      if (a && !a.gone && data.key === key) bubble(a.bub, ev, ev === "emo" ? String(data.k) : Number(data.k));
+      if (a && !a.gone && data.key === key && !muted(from)) bubble(a.bub, ev, ev === "emo" ? String(data.k) : Number(data.k));
+    } else if (ev === "chat") {
+      const a = avatars.get(from), c = rules?.clean(data.t);
+      if (!a || a.gone || data.key !== key || !c?.ok || muted(from)) return;
+      bubble(a.bub, "txt", c.text);
+      talk?.heard(from, a.tag.textContent, c.text);
     } else if (ev === "decor" && visit && from === owner && ctx.redecorate) {
       const d = decorFrom(data);
       if (JSON.stringify(d) !== JSON.stringify(decorFrom(visit.eco))) ctx.redecorate(d);
@@ -220,6 +238,7 @@ export function multiplayer(ctx) {
     for (const id of now) { const p = last.get(id); if (!avatars.has(id) && p && p.k === key) receive({ from: id, ev: "mv", data: p }); }
     if (fresh) { sentAt = -1e9; sendDecor(true); }
     drawChip();
+    talk?.here(seen.size); talk?.placeButton();
   }
   function drawChip() {
     const n = RT.online().length;
@@ -378,7 +397,7 @@ export function multiplayer(ctx) {
     off(); unfollow();
     if (hooks) { const i = hooks.indexOf(onSave); if (i >= 0) hooks.splice(i, 1); }
     [...avatars.values()].forEach(drop);
-    layer.remove(); dock.remove(); chip.remove();
+    layer.remove(); dock.remove(); chip.remove(); talk?.stop();
     if (RT.where() === ours) RT.here(null);
   }
   const api2 = { tick, draw, pick, unfollow, stop, follow };

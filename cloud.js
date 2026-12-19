@@ -142,6 +142,35 @@
     }
   };
 
+  /* ---------- messages between friends (setup_chat.sql) ---------- */
+  async function chatCall(path, options = {}) {
+    if (!ON || !sess) throw new Error("Sign in required");
+    const text = await (await rest("/rest/v1/" + path, options)).text();
+    return text ? JSON.parse(text) : null;
+  }
+  const uuid = (id) => { if (!/^[0-9a-f-]{36}$/i.test(String(id))) throw new Error("Bad id"); return id; };
+  const chat = {
+    async send(to, body) { return (await chatCall("rpc/send_message", { method: "POST", body: JSON.stringify({ to: uuid(to), body }) }))[0]; },
+    // Newest first, up to 60, both directions with one friend. RLS keeps everyone else's out.
+    history(friend, before) {
+      const me = sess.id, f = uuid(friend);
+      return chatCall(`messages?select=id,sender,receiver,body,created,read,reported&or=(and(sender.eq.${me},receiver.eq.${f}),and(sender.eq.${f},receiver.eq.${me}))` +
+        (before ? "&id=lt." + Number(before) : "") + "&order=id.desc&limit=60");
+    },
+    read(friend) { return chatCall("rpc/chat_read", { method: "POST", body: JSON.stringify({ friend: uuid(friend) }) }); },
+    unread() { return chatCall("rpc/chat_unread", { method: "POST", body: "{}" }); },
+    report(id) { return chatCall("rpc/chat_report", { method: "POST", body: JSON.stringify({ message: Number(id) }) }); },
+    // Something said live on an island (not stored anywhere else): keep a copy for a person to look at.
+    reportLive(friend, body, place) {
+      return chatCall("chat_reports", { method: "POST", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ reported: uuid(friend), body: String(body).slice(0, 280), place: String(place || "").slice(0, 80) }) });
+    },
+    async blocks() { return ((await chatCall("chat_blocks?select=blocked_id")) || []).map((r) => r.blocked_id); },
+    block(friend, on) {
+      return on ? chatCall("chat_blocks?on_conflict=user_id,blocked_id", { method: "POST", headers: { Prefer: "resolution=ignore-duplicates,return=minimal" }, body: JSON.stringify({ user_id: sess.id, blocked_id: uuid(friend) }) })
+        : chatCall("chat_blocks?user_id=eq." + sess.id + "&blocked_id=eq." + uuid(friend), { method: "DELETE" });
+    }
+  };
+
   // Overseer (setup_admin.sql): read-only view of every account. The server returns nothing to anyone else.
   const admin = {
     async is() { if (!sess) return false; try { return (await rpc("is_admin", {})) === true; } catch (e) { return false; } },
@@ -151,6 +180,7 @@
   window.POCO_CLOUD = {
     admin,
     isl,
+    chat,
     push,
     token,
     protests,
