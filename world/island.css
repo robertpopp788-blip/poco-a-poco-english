@@ -26,7 +26,7 @@
 .isl-es .isl-lab small { display: block; font-size: .76rem; font-weight: 400; color: #1b4f9c; }
 .isl-es .isl-sign[data-c="vocab"] { --c: #bedcff; }
 .isl-es .isl-sign[data-c="grammar"] { --c: #ffda63; }
-.isl-es .isl-sign[data-c="reading"] { --c: #ffc1a2; }
+.isl-es .isl-sign[data-c="translate"] { --c: #ffc1a2; }
 .isl-es .isl-sign[data-c="speaking"] { --c: #99e7cd; }
 .isl-es .isl-sign[data-c="boards"] { --c: #ffbed8; }
 .isl-es .isl-sign [data-w="open"] { background: #1b4f9c; color: white; }
@@ -35,6 +35,8 @@
   background: #ffc300; border: 8px solid #1b4f9c; box-shadow: inset 0 0 0 6px #fffaf3;
 }
 @media (max-width: 540px) {
+  .isl-es .isl-sign .isl-place { right: 52px; }
+  .isl-es .isl-sign .isl-stop { padding-right: 48px; }
   .isl-es .isl-lab { font-size: .78rem; padding: 4px 7px; }
   .isl-es .isl-lab small { font-size: .68rem; }
 }
