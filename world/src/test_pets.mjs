@@ -178,7 +178,7 @@ try {
   assert.equal(await page.$eval(".pet-warning",b=>b.textContent),warning);
   assert.ok(await page.$(".farm-alert"));
   await shot("warning");
-  await click(".isl-enter");
+  await click("[data-nav=island]");
   await page.waitForSelector(".guide-warning");
   assert.equal(await page.evaluate(()=>node("pet").userData.name),"pet_kitten");
   assert.ok(await page.evaluate(()=>!!node("guide").getObjectByName("pet_bunny")));

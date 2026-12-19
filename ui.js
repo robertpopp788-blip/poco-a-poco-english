@@ -10,7 +10,9 @@
   let app = { side: () => "", view: () => "", acts: () => ({}), back: () => {}, icon: () => "" };
   let shut = {}; try { shut = JSON.parse(ls("pocoapoco.shut") || "{}") || {}; } catch (e) { /* start fresh */ }
   const scrolls = {}; // Learn's scroll position, by side
-  let inVT = false, skipPop = false, backAt = 0;
+  let inVT = false, skipPop = false, backAt = 0, pushed = false; // pushed: we added an entry in this page load
+  // A reload keeps the entry's state: make it plain again, so we never step back into the page before the app.
+  try { if (history.state && history.state.poco) history.replaceState(null, ""); } catch (e) { /* no history here */ }
 
   // The main tab home() opens: "today" or "learn".
   const tab = (v) => { if (v) ls("pocoapoco.tab", v); return ls("pocoapoco.tab") === "learn" ? "learn" : "today"; };
@@ -51,9 +53,11 @@
       if (k) band.insertAdjacentHTML("afterbegin", `<button class="ph-back" data-act="${k}" aria-label="Back">${app.icon("back", 26)}</button>`);
     }
     try {
-      const pushed = history.state && history.state.poco;
-      if (!NO_BACK.includes(v) && !pushed) history.pushState({ poco: 1 }, "");
-      else if (NO_BACK.includes(v) && pushed) { skipPop = true; history.back(); }
+      const inner = history.state && history.state.poco;
+      if (!NO_BACK.includes(v) && !inner) { history.pushState({ poco: 1 }, ""); pushed = true; }
+      else if (NO_BACK.includes(v) && inner) {
+        if (pushed) { skipPop = true; pushed = false; history.back(); } else history.replaceState(null, "");
+      }
     } catch (e) { /* no history here */ }
   }
 
@@ -69,7 +73,7 @@
     if (history.state && history.state.poco) return;
     back();
     // Still on an inner page (she said no to leaving a lesson): put the step back.
-    try { if (!NO_BACK.includes(app.view()) && !(history.state && history.state.poco)) history.pushState({ poco: 1 }, ""); } catch (e) { /* ignore */ }
+    try { if (!NO_BACK.includes(app.view()) && !(history.state && history.state.poco)) { history.pushState({ poco: 1 }, ""); pushed = true; } } catch (e) { /* ignore */ }
   });
   // On window, so it runs after the page's own keys (a word board's typed letters take Escape first).
   addEventListener("keydown", (e) => {
