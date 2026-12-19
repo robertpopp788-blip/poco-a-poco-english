@@ -241,9 +241,12 @@ try {
   assert.equal(await a.page.evaluate(() => __mp.key), "en");
   await Promise.all([a.wait(() => __mp.friends.length === 1 && __mp.friends[0].alpha === 1), b.wait(() => __mp.friends.length === 1 && __mp.friends[0].alpha === 1)]);
   await checkCompanions();
-  await a.tap(-0.5, 0, 10.5);
+  // Project a point on the beach relative to the current village's pier.
+  const [, landing] = await a.page.evaluate(() => __isl.p);
+  await a.tap(-0.5, 0, landing - 5);
   await a.wait(() => !__isl.t);
   const endEn = await a.page.evaluate(() => __isl.p);
+  assert.ok(landing - endEn[1] > 3, "A walked off the dock onto the beach");
   await b.wait((p) => { const f = __mp.friends[0]; return f && Math.hypot(f.x - p[0], f.z - p[1]) < 0.05; }, endEn);
   assert.equal(await b.page.$eval(".isle-tools .mp-chip b", (e) => e.textContent), "1");
   await new Promise((r) => setTimeout(r, 400));
@@ -254,7 +257,7 @@ try {
   // ---------- Realtime unreachable: everything still works alone, then it comes back ----------
   mock.realtime(false);
   await a.wait(() => !POCO_RT.connected() && __mp.friends.length === 0);
-  await a.tap(1, 0, 8);
+  await a.tap(1, 0, endEn[1] - 2.5);
   await a.wait(() => !__isl.t);
   await a.page.evaluate(() => POCO_APP.sail("home"));
   await a.ready();

@@ -132,7 +132,10 @@ async function checkWorlds(page) {
   const wait = (predicate, ...args) => page.waitForFunction(predicate, {}, ...args);
   const click = sel => page.$eval(sel, b => b.click());
   const walk = async k => {
-    await click('[data-w="go"][data-k="' + k + '"]');
+    if (await page.$("[data-map-open]")) {
+      await page.click("[data-map-open]");
+      await page.click('dialog[open] nav [data-trip="' + k + '"]');
+    } else await click('[data-w="go"][data-k="' + k + '"]');
     await wait(key => !__isl.t && !islCard.hidden && islCard.dataset.c === key, k);
   };
   for (const world of ["en","geo","es"]) {
@@ -191,7 +194,7 @@ async function checkWorlds(page) {
       await page.keyboard.down("ArrowUp");
       await wait(z => __isl.p[1] < z - 0.4, start[1]);
       await page.keyboard.up("ArrowUp");
-      const keys = world === "es" ? ["grammar","translate","speaking","boards"] : world === "geo" ? ["pres", "capeu"] : ["translate"];
+      const keys = world === "geo" ? ["pres","capus","capeu","flags","looks"] : ["grammar","translate","speaking","boards"];
       for (const k of keys) {
         await walk(k);
         if (world === "es") {
