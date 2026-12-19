@@ -724,13 +724,14 @@
     app.setAct({ back: () => L.go("stats"), home: () => app.home(), all: () => trophy(true) });
     app.show(`<div class="band"><h1>${T("Trophy room", "Trofeos")}</h1><div class="es">${side() === "en" ? "Lo que ya es tuyo" : ""}</div></div>
       <button class="btn ghost small mem-back" data-act="back">‹ ${T("Progress", "Progreso")}</button>
+      ${root.MISSIONS ? root.MISSIONS.tabs("trophy") : "" /* missions.js: Trophies | Missions */}
       <div class="card row spread center mem-keepcard"><div class="grow"><div class="score">${keep}</div><div class="small muted">${T("days kept", "días al día")}</div></div>
         <div class="grow"><div class="score">${sm.bestKeep || keep}</div><div class="small muted">${T("best", "mejor")}</div></div>
         <div class="grow"><div class="score">${have.length}</div><div class="small muted">${T(`of ${all.length} trophies`, `de ${all.length} trofeos`)}</div></div></div>
       <div class="card"><h3>${T("Medals", "Medallas")}</h3><div class="mem-medals">${counts.map((n, i) => `<div>${medal(i + 1, 40)}<b>${n}</b><small>${T(LEVEL[i + 1], LEVEL_ES[i + 1])}</small></div>`).join("")}</div>
         <p class="small muted" style="margin:10px 0 0">${T("Learned: 90% on the first try. Solid: a check passed a week later. Locked in: a month later. Permanent: three months later.", "Aprendido: 90% al primer intento. Firme: un repaso aprobado una semana después. Asegurado: un mes después. Permanente: tres meses después.")}</p></div>
       <div class="card"><h3>${T("Daily review time", "Tiempo de repaso al día")}</h3><p class="small muted" style="margin:0 0 8px">${T(`Quick checks fit in this. What doesn't fit moves to tomorrow, weakest first. You answer in about ${sm.spi} seconds, so 5 minutes is about ${Math.round(300 / sm.spi)} questions.`, `Los repasos caben en este tiempo. Lo que no quepa pasa a mañana. Respondes en unos ${sm.spi} segundos.`)}</p>${budgetSeg()}</div>
-      ${groups}${shelf}
+      ${window.POCO_SHOP?.trophies?.(cup) || ""}${groups}${shelf}
       <button class="btn ghost" style="margin-top:12px" data-act="home">${T("Back home", "Volver al inicio")}</button>`, "stats");
   }
   function statsCard() {

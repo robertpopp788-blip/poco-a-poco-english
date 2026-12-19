@@ -148,7 +148,7 @@ try {
     "ui",
     await page.evaluate(async () => {
       const timings = {};
-      for (const key of ["POCO_SHOP", "POCO_FRIENDS", "POCO_MISSIONS"]) {
+      for (const key of ["POCO_SHOP", "POCO_FRIENDS", "MISSIONS"]) {
         if (!window[key]?.page) continue;
         const times = [];
         for (let i = 0; i < 5; i++) {

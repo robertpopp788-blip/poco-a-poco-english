@@ -587,6 +587,223 @@ def chicken(m):
         sphere((0, -.133+i*.071, .671), (.045, .052, .067 if i else .094), BERRY, 10, 6)
 
 
+# ---------- farm ----------
+def face(y, z, spacing=.127):
+    for s in SIDES:
+        x = s*spacing
+        sphere((x, y, z), (.038, .032, .048), INK)
+        sphere((x+.008, y-.026, z+.018), .013, WHITE, 8, 5)
+        sphere((1.28*x, y+.024, z-.061), (.046, .018, .023), CORAL)
+
+
+def critter(m, kind, coat, ears):
+    piggy, wool, bunny = kind == "pig", kind == "sheep", kind == "rabbit"
+    calf, kid = kind == "cow", kind == "goat"
+    sphere((0, .055, .391), (.34, .445, .313), coat)
+    for s in SIDES:
+        for t in SIDES:
+            x, y = .183*s, .065+.232*t
+            sphere((x, y, .168), (.096, .104, .162), coat)
+            sphere((x, y-.031, .064), (.091, .136 if bunny else .097, .064),
+                   WHITE if bunny else COCOA if not piggy else HOTPINK)
+        if calf:
+            sphere((s*.277, .132, .482), (.081, .204, .155), INK, rot=(0, -.39*s, 0))
+        if wool:
+            for j in range(5):
+                a = j*1.15
+                sphere((.22*s, .067+.292*cos(a), .405+.173*sin(a)), .165, WHITE)
+    if piggy:
+        torus((0, .504, .477), .06, .024, HOTPINK, FACE)
+    else:
+        sphere((0, .47, .466), .132 if bunny else .09, WHITE if not calf else INK)
+    if wool or calf or kid:
+        torus((0, -.251, .556), .235, .048, BERRY)
+        sphere((0, -.49, .425), .086, GOLD)
+    m.moving((0, -.261, .56))
+    sphere((0, -.307, .652), (.345, .289, .289), PEACH if wool else coat)
+    for s in SIDES:
+        if bunny:
+            sphere((s*.151, -.24, 1.066), (.101, .087, .275), coat, rot=(-.18, s*.19, 0))
+            sphere((s*.151, -.306, 1.07), (.058, .03, .203), PINK, rot=(-.18, s*.19, 0))
+        else:
+            sphere((s*.314, -.282, .831 if piggy else .777), (.093, .065, .164), ears,
+                   rot=(0, s*(.52 if piggy else 1.33), 0))
+        if calf or kid:
+            rod((s*.19, -.264, .823), (s*.244, -.19, 1 if calf else 1.135), .072, HONEY, .019)
+        if wool or kid:
+            sphere((s*.136, -.401, .863), .124 if wool else .089, WHITE)
+    if wool or kid:
+        sphere((0, -.418, .899), .137, WHITE)
+    if calf:
+        sphere((-.128, -.523, .728), (.144, .078, .151), INK)
+    if kid:
+        rod((0, -.526, .531), (0, -.503, .341), .083, WHITE, .012)
+    face(-.573, .69, .144)
+    if piggy or calf:
+        sphere((0, -.595, .58), (.179, .094, .113), "#ff93aa" if piggy else PINK2)
+        for s in SIDES:
+            sphere((s*.064, -.683, .59), (.023, .012, .034), BERRY)
+    else:
+        for s in SIDES:
+            sphere((s*.052, -.565, .582), (.074, .062, .061), CREAM)
+        sphere((0, -.627, .618), (.04, .021, .026), HOTPINK if bunny else COCOA)
+
+
+def cow(m): critter(m, "cow", WHITE, INK)
+def pig(m): critter(m, "pig", "#ffb7bc", "#ff869f")
+def goat(m): critter(m, "goat", HONEY, COCOA)
+def rabbit(m): critter(m, "rabbit", "#efe1cf", PINK)
+def sheep(m): critter(m, "sheep", WHITE, HONEY)
+
+
+def duck(m):
+    sphere((0, .01, .253), (.277, .336, .222), GLOW)
+    sphere((0, .279, .335), (.15, .171, .116), GLOW, rot=(.4, 0, 0))
+    for s in SIDES:
+        sphere((s*.243, .043, .267), (.08, .195, .12), YELLOW)
+        sphere((s*.111, -.053, .048), (.092, .137, .047), ORANGE)
+    m.moving((0, -.103, .417))
+    sphere((0, -.163, .541), (.262, .239, .238), GLOW)
+    face(-.373, .554, .119)
+    sphere((0, -.413, .486), (.122, .113, .048), ORANGE)
+    for s in SIDES:
+        sphere((.038*s, -.136, .764), (.041, .05, .079), GLOW, rot=(-.4, s*.44, 0))
+
+
+def bee(m):
+    sphere((0, .047, .254), (.23, .321, .223), GOLD)
+    for y in (.025, .211):
+        cyl((0, y, .254), .232 if y < .1 else .201, .087, INK, rot=FACE, bevel=.018)
+    sphere((0, -.189, .274), (.237, .214, .211), GOLD)
+    face(-.374, .272, .109)
+    for s in SIDES:
+        rod((s*.09, -.2, .423), (s*.155, -.19, .565), .014, INK)
+        sphere((s*.155, -.19, .565), .041, INK)
+    m.moving((0, .07, .399))
+    for s in SIDES:
+        sphere((s*.182, .07, .514), (.209, .101, .061), "#d4faff", rot=(0, -s*.64, 0))
+
+
+def shed(col, trim, w, h, back, barn=False):
+    box((0, back, h/2), (2*w, .91, h), col, bevel=.055)
+    y = back-.46
+    for s in SIDES:
+        panel([(-w, back+s*.45, h-.04), (w, back+s*.45, h-.04), (0, back+s*.45, h+w*.58)], col)
+        box((s*w*.54, back, h+w*.26), (w*1.37, 1.14, .14), trim, rot=(0, s*.52, 0), bevel=.055)
+        box((s*(w-.05), y, h/2), (.107, .083, h), CREAM)
+        box((s*w, back, h*.52), (.055, .52, .38), SEA)
+        for d in (0, .5):
+            box((s*w, back, h*.52), (.08, .51, .04), CREAM, rot=(pi*d, 0, 0))
+    if barn:
+        box((0, y, .485), (1.05, .12, .97), "#b54454")
+        for s in SIDES:
+            box((s*.52, y-.078, .511), (.09, .081, 1.02), WHITE)
+            box((0, y-.082, .48), (1.33, .05, .077), WHITE, rot=(0, s*.72, 0))
+        box((0, y-.082, 1), (1.19, .097, .117), WHITE)
+        cyl((0, y, 1.365), .17, .084, SEA, rot=FACE)
+        torus((0, y-.045, 1.365), .18, .04, WHITE, FACE)
+    else:
+        box((0, y, h*.26), (.47, .081, h*.52), COCOA)
+        cyl((0, y, h*.49), .235, .081, COCOA, rot=FACE)
+        flower(0, y-.07, h+.09, .141)
+
+
+def paddock(col, trim, mud=False):
+    shed(col, trim, .61, .84, .39)
+    cyl((0, -.24, .046), .881, .09, "#c18368" if mud else SAGE, bevel=.035)
+    for s in SIDES:
+        for i in range(3):
+            y = .013-.396*i
+            box((s*.742, y, .291), (.109, .119, .582), HONEY)
+            sphere((s*.742, y, .582), .085, trim)
+        for z in (.215, .429):
+            box((s*.746, -.39, z), (.08, .93, .102), CREAM)
+        flower(s*.727, -.873, .28, .147, PINK if not mud else GOLD)
+
+
+def sheeppen(m): paddock(LAV, LAV2)
+def goatpen(m): paddock(YELLOW, SEA)
+def pigsty(m): paddock(PEACH, CORAL, True)
+def barn(m): shed("#e86161", "#704561", .878, 1.259, .237, True)
+
+
+def hutch(m):
+    shed(MINT, LEAF, .709, .887, .224)
+    for s in SIDES:
+        x = s*.453
+        box((x, -.318, .367), (.269, .119, .521), WOOD)
+        for i in range(3):
+            box((x+(i-1)*.084, -.389, .367), (.034, .04, .491), CREAM)
+        sphere((x, -.527, .149), (.11, .11, .158), ORANGE)
+        for i in SIDES:
+            sphere((x+i*.044, -.527, .335), (.055, .047, .11), SAGE, rot=(0, i*.48, 0))
+
+
+def duckhouse(m):
+    cyl((0, 0, .057), 1.204, .114, SEA, v=24, bevel=.052)
+    cyl((0, 0, .11), 1.124, .052, WATER, v=24)
+    shed(WHITE, BLUE, .548, .811, .441)
+    for x, y in ((-.623, -.542), (.671, -.314), (.275, -.811)):
+        cyl((x, y, .147), .211, .043, SAGE)
+        flower(x, y, .231, .124, PINK)
+
+
+def hive(m):
+    for s in SIDES:
+        box((s*.32, .15, .295), (.14, .683, .59), WOOD)
+    box((0, .15, .442), (1.177, 1.114, .114), BROWN)
+    for i in range(5):
+        cyl((0, .15, .581+i*.174), .589-.018*i*i, .234, GOLD if i%2 else GLOW, bevel=.083)
+    sphere((0, .15, 1.35), .146, GOLD)
+    cyl((0, -.414, .722), .133, .14, COCOA, rot=FACE)
+    flower(.231, -.32, .987, .137)
+    for s in SIDES:
+        flower(s*.485, -.435, .226, .181, PINK)
+        rod((s*.485, -.435, 0), (s*.485, -.435, .226), .031, LEAF)
+
+
+def trough(big):
+    w, col = (1.02, SEA) if big else (.747, WOOD)
+    box((0, 0, .105), (w, .371, .183), BROWN)
+    for s in SIDES:
+        box((0, s*.188, .184), (w, .056, .23), col)
+        box((s*w*.48, 0, .184), (.062, .442, .293), HONEY)
+    for i in range(7):
+        sphere(((i-3)*w*.117, 0, .23), (.09, .145, .069+(i%2)*.031), GOLD)
+    flower(0, -.224, .164, .085)
+
+
+def feeder(m): trough(False)
+def silo(m): trough(True)
+
+
+def feed(m):
+    sphere((0, 0, .273), (.286, .236, .283), ROPE)
+    cyl((0, 0, .536), .116, .177, HONEY, r2=.204, bevel=.027)
+    torus((0, 0, .486), .146, .033, BERRY)
+    flower(0, -.235, .262, .124)
+
+
+def produce(name):
+    if name == "freshegg":
+        egg()
+    elif name in ("wool", "fluff"):
+        for i in range(7):
+            a = i*tau/7
+            sphere((.148*cos(a), 0, .148*sin(a)), .135, WHITE if name == "wool" else PEACH)
+        sphere((0, -.062, 0), .186, CREAM)
+        ribbon(0, -.25, .012, .112, LAV if name == "wool" else PINK, BERRY)
+    elif name == "truffle":
+        for i in range(9):
+            sphere((.139*sin(i*2), .144*cos(i*2), .062*sin(i*5)), .151, COCOA if i%2 else BROWN, 8, 6)
+        sphere((.064, 0, .259), (.163, .065, .065), LEAF, rot=(0, -.56, 0))
+    else:
+        honey = name == "honey"
+        cyl((0, 0, .232), .222, .464, GOLD if honey else WHITE, bevel=.069)
+        cyl((0, 0, .474), .21 if honey else .133, .115, BERRY if honey else SEA, bevel=.018)
+        flower(0, -.226, .243, .121, WHITE if honey else WATER)
+
+
 # ---------- wardrobe (character-local coordinates, before pet scaling) ----------
 def sunhat(m):
     cyl((0, .028, 1.376), .548, .071, "#ffd890", 32, bevel=.031)
@@ -1058,8 +1275,6 @@ def thumbnails(models):
         obj.hide_render = True
     studio()
     for name, obj in models.items():
-        if name == "chicken":
-            continue
         angle, elevation = {
             "rug": (.4, .96), "pondrug": (.4, .96), "picnic": (.43, .73), "hammock": (.33, .54), "banner": (.29, .24),
             "slide": (1.03, .36), "telescope": (.34, .26), "easel": (.35, .23),
@@ -1074,7 +1289,8 @@ def build():
              kite, swing, trampoline, slide, easel, telescope, piano, hottub,
              sunflower, flowerbed, carrots, cherry, pond, windmill, coop, chicken, bed, skybed, sofa,
              armchair, table, floorlamp, bookshelf, plantpot, desk, rug, pondrug, picture, portrait_flower,
-             clock, fridge, stove, aquarium, beanbag, dresser, toybox]
+             clock, fridge, stove, aquarium, beanbag, dresser, toybox,
+             duck, rabbit, sheep, goat, pig, cow, bee, duckhouse, hutch, sheeppen, goatpen, pigsty, barn, hive, feed, feeder, silo]
     wear = [sunhat, crown, beanie, bow, glasses, backpack, pbow, ptophat, pglasses, pbag]
     for func in items + wear:
         name = func.__name__
@@ -1106,8 +1322,12 @@ def build():
         model = Model(name)
         swatch(name, col)
         models[name] = model.finish()
+    for name in ("freshegg", "wool", "fluff", "truffle", "honey", "milk"):
+        model = Model(name)
+        produce(name)
+        models[name] = model.finish()
     thumbnails(models)
-    print("BUILT", glb, glb.stat().st_size, "bytes,", len(models)-1, "thumbnails")
+    print("BUILT", glb, glb.stat().st_size, "bytes,", len(models), "thumbnails")
 
 
 if __name__ == "__main__":
