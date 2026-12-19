@@ -668,7 +668,7 @@
       }
       if (r !== "no") { msg(esc(r)); inp.select(); return; } // "Which Congo?": not a miss
       tries++;
-      inp.classList.remove("shake"); void inp.offsetWidth; inp.classList.add("shake");
+      if (L.inputMiss) L.inputMiss(inp); else { inp.classList.remove("shake"); void inp.offsetWidth; inp.classList.add("shake"); }
       if (tries >= 3) { msg(T("Here it is. It will come back soon.", "Aquí está. Volverá pronto.")); return resolve(false); }
       msg(`${T("Not quite", "Casi")}. ${T(`Starts with “${esc(it.hint.slice(0, tries))}”`, `Empieza con “${esc(it.hint.slice(0, tries))}”`)}`);
       inp.select();
