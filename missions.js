@@ -508,5 +508,5 @@
   app.act("msnPage", () => page());
   const API = { open, close, card, tabs, page, hud, note: noteHook, dot, friends, status: () => lists(), core: CORE };
   root.MISSIONS = API;
-  if (app.S && app.view === "home" && !document.getElementById("msnCard") && document.getElementById("memToday")) L.go("home"); // app.js drew its first screen before this file loaded
+  if (app.S && app.view === "home" && !document.getElementById("msnCard")) L.go("home"); // app.js drew its first screen before this file loaded
 })(typeof window !== "undefined" ? window : null);

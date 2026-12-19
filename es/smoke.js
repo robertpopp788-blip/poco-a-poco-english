@@ -229,6 +229,7 @@ const state = (page) => page.evaluate(() => JSON.parse(JSON.stringify(window.__p
   await goHome(page);
 
   console.log("Word board");
+  await page.evaluate(() => document.querySelector('[data-nav="learn"]').click()); // the boards are on the Learn tab
   await page.evaluate(() => document.querySelector('[data-act="wbplay"]').click());
   await page.waitForSelector(".wb-grid");
   await shot(page, "05-es-board");
@@ -373,7 +374,7 @@ const state = (page) => page.evaluate(() => JSON.parse(JSON.stringify(window.__p
   await page.evaluate(() => document.querySelector('[data-act="me"][data-v="girl"]').click());
   ok(await page.evaluate(() => localStorage.getItem("pocoapoco.me")) === "girl", "the character can be changed");
   await goHome(page);
-  await page.evaluate(() => document.querySelector('[data-act="island"]').click());
+  await page.evaluate(() => document.querySelector('[data-nav="island"]').click()); // the Island tab
   await page.waitForSelector("#fakeIsland", { timeout: 8000 }).catch(async () => console.log("    island did not open:", await page.evaluate(() => document.querySelector("#app").innerText.slice(0, 200) + " | toast: " + document.querySelector("#toast").innerText), errors));
   const io = await page.evaluate(() => ({ world: window.__islandOpts.world, player: window.__islandOpts.player, eco: window.__islandOpts.eco }));
   const places = await page.evaluate(() => window.__islandOpts.info().map((x) => x.k).join());
@@ -398,8 +399,10 @@ const state = (page) => page.evaluate(() => JSON.parse(JSON.stringify(window.__p
   if (await page.$("#nm")) await page.evaluate(() => document.querySelector('[data-act="start"][data-l="1"]').click());
   await page.waitForSelector(".tiles");
   ok(await page.evaluate(() => document.body.classList.contains("cozy") && !document.body.classList.contains("esp")), "the English side is back in the Cozy look");
+  await page.evaluate(() => document.querySelector('[data-nav="home"]').click()); // the Today tab
   ok(await page.$(".eco-wallet"), "the carrot wallet is on the English home");
   await shot(page, "12-en-home");
+  await page.evaluate(() => document.querySelector('[data-nav="learn"]').click()); // the lessons and boards are on Learn
   voiceReqs.length = 0;
   // Spanish practice can exhaust the shared cap. Test English payouts on a fresh day.
   await page.evaluate(() => { window.POCO_APP.ECO().day.date = "2000-01-01"; });

@@ -1,0 +1,111 @@
+/* Poco a Poco: the app shell. Tabs, Today, Learn's sections, page headers with a back arrow, Me's sections, page changes.
+   Shared sizes live here; each side's colors and shapes (Cozy, Fiesta, Talavera) come from styles.css. */
+:root { --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-5: 24px; --r-s: 14px; --r-m: 20px; --r-l: 26px; --tap: 44px; --tabs-h: 66px; }
+html { scrollbar-gutter: stable; }
+body, body.cozy { padding-bottom: calc(var(--tabs-h) + 30px + env(safe-area-inset-bottom)); }
+.btn.small, .link.small, .swap { min-height: var(--tap); }
+
+/* ---------- tab bar: Today, Learn, Island, Trophies, Me ---------- */
+#tabs { gap: 2px; padding-inline: 6px; view-transition-name: tabs; }
+#tabs button { min-height: 52px; min-width: var(--tap); padding: 5px 2px; font-size: .74rem; gap: 2px; justify-content: center; }
+#tabs button[hidden] { display: none; }
+#tabs button .ic { transition: transform .15s ease; }
+#tabs button.on .ic { transform: translateY(-1px) scale(1.06); }
+body.cozy #tabs, body.esp #tabs { max-width: 560px; }
+
+/* ---------- page header: the band, with a back arrow on inner pages ---------- */
+.band .ph-back { display: grid; place-items: center; width: var(--tap); height: var(--tap); margin: 0 0 var(--sp-2) -6px; padding: 0; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .22); color: inherit; }
+body.cozy .band .ph-back { background: rgba(255, 255, 255, .6); }
+.band + .mem-back { display: none; } /* the old text link: the arrow in the band does it now */
+
+/* ---------- Today ---------- */
+.today-go { display: flex; align-items: center; gap: var(--sp-3); width: 100%; min-height: 100px; margin: 0 0 var(--sp-3); padding: var(--sp-4); border: 0; border-radius: var(--r-l); background: var(--btn); color: var(--btn-ink); text-align: left; box-shadow: 0 6px 0 rgba(0, 0, 0, .14); transition: transform .08s, box-shadow .08s; }
+.today-go:active { transform: translateY(3px); box-shadow: 0 3px 0 rgba(0, 0, 0, .14); }
+.tg-ic { display: grid; place-items: center; width: 56px; height: 56px; flex: none; border-radius: 18px; background: rgba(255, 255, 255, .16); }
+.tg-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.tg-t small:first-child { font-size: .74rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; opacity: .8; }
+.tg-t b { font-size: 1.4rem; line-height: 1.1; overflow-wrap: anywhere; }
+.tg-t small:last-child { font-size: .88rem; font-weight: 600; opacity: .88; }
+.today-go .ring { flex: none; --ring: var(--btn-sub); --ring-bg: rgba(255, 255, 255, .22); }
+body.cozy .today-go { border: 3px solid rgba(255, 255, 255, .75); box-shadow: 0 5px 0 var(--btn-edge, rgba(0, 0, 0, .15)); }
+
+.tiles.today-steps { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; grid-template-columns: none; gap: var(--sp-2); margin: 0 0 var(--sp-4); }
+.today-steps > :last-child:nth-child(odd) { grid-column: auto; }
+.today-steps .tile { min-height: 64px; padding: 8px 6px; align-items: center; justify-content: center; gap: 3px; text-align: center; border-radius: var(--r-s); }
+.today-steps .tile:not([data-c]) { background: var(--soft); color: var(--primary); }
+.today-steps .tile .nm { margin: 0; padding: 0; font-size: .86rem; line-height: 1.15; }
+.today-steps .tile::after { display: none; }
+.today-steps .tile.done .ts-ic { color: var(--good); }
+body.cozy .today-steps .tile, body.esp .today-steps .tile { border-radius: var(--r-s); border-width: 2px; }
+
+/* ---------- progress rings ---------- */
+.ring { display: block; }
+.ring-bg { fill: none; stroke: var(--ring-bg, var(--line)); stroke-width: 4; }
+.ring-tx { fill: currentColor; font-weight: 800; font-size: 9.5px; text-anchor: middle; dominant-baseline: central; }
+.ring-fg { fill: none; stroke: var(--ring, var(--primary)); stroke-width: 4; stroke-linecap: round; transition: stroke-dasharray .4s ease; }
+
+/* ---------- Learn: sections that fold away ---------- */
+.lr-list { display: grid; gap: var(--sp-3); }
+.lr-sec { background: var(--card); border: 2px solid var(--line); border-radius: var(--r-m); overflow: clip; }
+body.cozy .lr-sec { border: 3px solid var(--card); border-radius: var(--r-l); box-shadow: var(--puff); }
+body.esp .lr-sec { box-shadow: var(--puff); }
+.lr-head { display: flex; align-items: center; gap: var(--sp-3); width: 100%; min-height: 72px; padding: var(--sp-3) var(--sp-4); border: 0; background: none; text-align: left; }
+.lr-ic { display: grid; place-items: center; width: var(--tap); height: var(--tap); flex: none; border-radius: var(--r-s); background: var(--soft); color: var(--primary); }
+.lr-t { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.lr-t b { font-size: 1.08rem; line-height: 1.2; }
+.lr-t small { font-size: .84rem; line-height: 1.3; } .lr-st { color: var(--muted); font-weight: 600; }
+.lr-badge { display: grid; place-items: center; min-width: 30px; height: 30px; padding: 0 8px; border-radius: 99px; background: var(--accent); color: var(--dark); font-style: normal; font-weight: 800; }
+.lr-chev { display: grid; color: var(--muted); transition: transform .2s ease; }
+.lr-sec.shut .lr-chev { transform: rotate(-90deg); }
+.lr-body { display: grid; grid-template-rows: 1fr; transition: grid-template-rows .25s ease, visibility .25s; }
+.lr-sec.shut .lr-body { grid-template-rows: 0fr; visibility: hidden; }
+.lr-in { min-height: 0; overflow: hidden; padding: 0 var(--sp-3) var(--sp-3); }
+.lr-sec.shut .lr-in { padding-bottom: 0; }
+.lr-in > .card:first-child { margin-top: 0; }
+.lr-in .btn.alt { margin-top: var(--sp-2); }
+.lr-note { margin: var(--sp-2) 0; }
+.lr-level { margin: var(--sp-4) 0 0; }
+.lr-foot { display: grid; justify-items: center; margin-top: var(--sp-2); }
+
+.tiles.lr-tiles { grid-template-columns: repeat(3, 1fr); gap: var(--sp-2); margin: 0 0 var(--sp-2); }
+.lr-tiles > :last-child:nth-child(odd) { grid-column: auto; }
+.lr-tiles .tile { position: relative; min-height: 136px; padding: 10px; }
+.lr-tiles .tile::after { display: none; }
+.lr-tiles .tile .ring { position: absolute; top: 8px; right: 8px; --ring: currentColor; --ring-bg: rgba(255, 255, 255, .4); }
+.lr-tiles .tile.done .ring { --ring-bg: var(--line); }
+.lr-tiles .tile .nm { font-size: 1rem; padding-top: 6px; overflow-wrap: anywhere; }
+.lr-tiles .tile .tes, .lr-tiles .tile .st { font-size: .76rem; line-height: 1.25; }
+.lr-tiles .tile .st .ic { vertical-align: -.25em; }
+.lr-tiles .tic { width: 42px; height: 42px; }
+body.cozy .lr-tiles .tic { width: 44px; height: 44px; margin: 0; }
+body.esp .lr-tiles .tic { width: 40px; height: 40px; }
+
+/* ---------- Me: settings in sections ---------- */
+.set-jump { position: sticky; top: 0; z-index: 3; display: flex; gap: var(--sp-2); margin: calc(-1 * var(--sp-3)) calc(-1 * var(--sp-4)) 0; padding: var(--sp-2) var(--sp-4); overflow-x: auto; scrollbar-width: none; background: var(--bg); }
+.set-jump .chip { flex: none; min-height: var(--tap); padding: 0 var(--sp-4); border: 2px solid var(--line); background: var(--card); color: var(--ink); font-size: .9rem; }
+.set-sec { margin-top: var(--sp-5); scroll-margin-top: 70px; }
+.set-h { display: flex; align-items: center; gap: var(--sp-2); margin: 0 0 var(--sp-2); font-size: 1.2rem; color: var(--primary); }
+.set-h small { font-size: .8rem; font-weight: 600; }
+.set-sec > .card + .card, .set-sec > .card + .btn, .set-sec > .btn + .card { margin-top: var(--sp-3); }
+.set-row { display: flex; align-items: center; justify-content: center; gap: var(--sp-2); margin-top: var(--sp-3); }
+.set-erase { margin-top: var(--sp-5); }
+
+/* ---------- wide screens: Learn and Me use the room ---------- */
+@media (min-width: 900px) {
+  body[data-view="learn"] #app { max-width: 1000px; }
+  body[data-view="learn"] .lr-list { display: block; columns: 2; column-gap: var(--sp-4); } /* sections stack in two columns, no gaps */
+  body[data-view="learn"] .lr-sec { break-inside: avoid; margin-bottom: var(--sp-4); }
+  body[data-view="settings"] #app { max-width: 760px; }
+  #tabs button { font-size: .8rem; }
+}
+
+/* ---------- page changes (View Transitions; browsers without them just swap) ---------- */
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: .18s; }
+html[data-vt="back"]::view-transition-old(root) { animation: .2s ease both ui-out-right; }
+html[data-vt="back"]::view-transition-new(root) { animation: .22s ease both ui-in-left; }
+@keyframes ui-out-right { to { opacity: 0; transform: translateX(28px); } }
+@keyframes ui-in-left { from { opacity: 0; transform: translateX(-28px); } }
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+  .lr-body, .lr-chev, .ring-fg, #tabs button .ic { transition: none; }
+}

@@ -786,8 +786,8 @@
   act("memTrophy", () => trophy());
   act("memLearn", (b) => { const d = catalog().byKey[b.dataset.k]; if (d) d.open(); });
   act("memBudget", (b) => { SM().budget = +b.dataset.m; app.save(); if (app.view === "settings") L.go("settings"); else trophy(); });
-  const API = { seen: seenHook, done: doneHook, todayCard, chips, statsCard, settingsCard, trophy, checks: () => ACTS(), core: CORE, catalog, plan: today, medal };
+  const API = { seen: seenHook, done: doneHook, todayCard, chips, statsCard, settingsCard, trophy, checks: () => ACTS(), core: CORE, catalog, plan: () => { if (S() && side()) { runReset(); boot(); } return today(); }, medal }; // plan: the Today tab's Continue reads it before any card is drawn
   function ACTS() { const p = today(); if (p.fit.length) startChecks(p.fit); }
   app.mem = API; root.MEM = API;
-  if (app.S && (app.view === "home" || app.view === "stats")) L.go(app.view); // app.js drew its first screen before this file loaded
+  if (app.S && (app.view === "home" || app.view === "learn" || app.view === "stats")) L.go(app.view); // app.js drew its first screen before this file loaded
 })(typeof window !== "undefined" ? window : null);

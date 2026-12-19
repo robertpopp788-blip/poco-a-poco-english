@@ -21,6 +21,24 @@
     boxon: '<rect x="4" y="4" width="16" height="16" rx="4" fill="currentColor"/><path d="M8 12.300l2.800 2.800L16.200 9" stroke="#fff"/>',
     fire: '<path d="M12 3c1 4 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 2 1 2 1-2 0-5 2-8z" fill="currentColor"/>',
     island: '<path d="M3 20c2-1.500 4-1.500 6 0s4 1.500 6 0 4-1.500 6 0"/><path d="M12 17c0-4 0-7 1-10"/><path d="M13 7c-2-2-5-2-7 0 2 0 4 0 5 1M13 7c1-2 4-3 6-2-2 1-3 1-4 2M13 7c3 0 5 2 5 4-2-1-3-2-5-3"/>'
+    , back: '<path d="M15 5l-7 7 7 7"/>',
+    down: '<path d="M6 9l6 6 6-6"/>',
+    today: '<circle cx="12" cy="12" r="4"/><path d="M12 2.500v2M12 19.500v2M5.300 5.300l1.400 1.400M17.300 17.300l1.400 1.400M2.500 12h2M19.500 12h2M5.300 18.700l1.400-1.400M17.300 6.700l1.400-1.400"/>',
+    learn: '<path d="M4 19V6a2 2 0 0 1 2-2h13v13H6a2 2 0 0 0-2 2zm0 0a2 2 0 0 0 2 2h13"/><path d="M9 8.500h6"/>',
+    trophy: '<path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5c0 2 1 4 3 4M16 6h3c0 2-1 4-3 4M12 13v5M8 20.500h8"/>',
+    me: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>',
+    bolt: '<path d="M13 2.500L4.500 14H11l-1 7.500L19.500 10H13z"/>',
+    boards: '<rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/>',
+    landmark: '<path d="M3 9.500l9-6 9 6M5 10v8M9.500 10v8M14.500 10v8M19 10v8M3 21h18"/>',
+    pin: '<path d="M12 21s-7-6.500-7-12a7 7 0 0 1 14 0c0 5.500-7 12-7 12z"/><circle cx="12" cy="9" r="2.500"/>',
+    flag: '<path d="M5 21V4"/><path d="M5 4c4-2 7 2 14 0v9c-7 2-10-2-14 0"/>',
+    twins: '<rect x="2.500" y="6" width="8.500" height="12" rx="2"/><rect x="13" y="6" width="8.500" height="12" rx="2"/>',
+    check: '<path d="M5 12.500l4.500 4.500L19 7.500"/>',
+    swap: '<path d="M7 7h13l-3.500-3.500M17 17H4l3.500 3.500"/>',
+    friends: '<circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c.800-3.500 3.400-5 6.500-5s5.700 1.500 6.500 5M16 4.500a3.500 3.500 0 0 1 0 7M18.500 15c1.800.700 2.700 2.300 3 5"/>',
+    bell: '<path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21h4"/>',
+    cloud: '<path d="M7 18a5 5 0 0 1-.500-9.980A6 6 0 0 1 18 9a4.500 4.500 0 0 1-.500 9z"/>',
+    sliders: '<path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>'
   };
   const icon = (k, size) => `<svg class="ic" width="${size || "1.15em"}" height="${size || "1.15em"}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.300" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[k]}</svg>`;
   const carrot = `<svg class="eco-carrot" viewBox="0 0 36 36" aria-hidden="true">
@@ -448,13 +466,16 @@
   };
   function setAct(o) { ACT = Object.assign({}, BASE, o || {}); }
   let pageFade;
+  const TABV = ["home", "learn", "stats", "settings"]; // pages with the tab bar; home is the Today tab
+  const atHome = () => view === "home" || view === "learn";
   function show(html, v) {
+    UI.leave(view);
     view = v || view;
     appEl.innerHTML = html;
     document.documentElement.style.scrollPaddingTop = "";
     // Restart the entrance without forcing layout of the page we just built.
     pageFade?.cancel();
-    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    if (!UI.inVT && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
       // A transformed ancestor temporarily sizes the fixed island to the page
       // column, moving projected tap targets between the first two frames.
       const start = view === "island" ? { opacity: 0 } : { opacity: 0, transform: "translateY(6px)" };
@@ -462,14 +483,17 @@
     }
     window.scrollTo(0, 0);
     const tabs = $("#tabs");
-    tabs.hidden = !(view === "home" || view === "stats" || view === "settings");
+    tabs.hidden = !TABV.includes(view);
+    tabs.querySelector('[data-nav="island"]').hidden = W3FAIL;
+    document.body.dataset.view = view;
     document.body.classList.toggle("full", !!$(".fullc"));
     document.body.classList.toggle("geo", isGeo());
     document.body.classList.toggle("cozy", !isGeo() && !isEs()); // English side: soft pastel island look
     document.body.classList.toggle("esp", isEs()); // Spanish side: talavera tiles and marigold
     const top = $(".homehead, .band, .fin, .pb-head, .topbar"), tc = document.querySelector('meta[name="theme-color"]'); // the phone's status bar matches the screen
     if (top && tc) tc.content = getComputedStyle(top).backgroundColor || tc.content;
-    tabs.querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.nav === view));
+    tabs.querySelectorAll("button").forEach((b) => { b.classList.toggle("on", b.dataset.nav === view); b.setAttribute("aria-current", b.dataset.nav === view ? "page" : "false"); });
+    UI.shown(view);
   }
   let toastT = 0;
   function toast(html) {
@@ -478,7 +502,7 @@
   }
   document.addEventListener("click", (e) => {
     const nav = e.target.closest("[data-nav]");
-    if (nav) { go(nav.dataset.nav); return; }
+    if (nav) { UI.swap(() => tabGo(nav.dataset.nav)); return; }
     const b = e.target.closest("[data-act]");
     if (b && ACT[b.dataset.act]) ACT[b.dataset.act](b, e);
   });
@@ -488,8 +512,28 @@
     if (t && t.id === "ans" && ACT.check) { e.preventDefault(); ACT.check(); }
     else if ($("#cont") && !(t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA"))) { e.preventDefault(); ACT.cont(); }
   });
-  function go(v) { stopRec(); if (v === "stats") stats(); else if (v === "settings") settings(); else home(); }
-  document.addEventListener("visibilitychange", () => { if (!document.hidden && view === "home" && S) home(); });
+  function go(v) { stopRec(); if (v === "stats") stats(); else if (v === "settings") settings(); else if (v === "island" && SIDE) island(); else home(); }
+  // A tab tapped: Today and Learn are remembered (home() opens the last one) and leave the 3D island; Island opens it.
+  function tabGo(v) {
+    if (v === "home" || v === "learn") { UI.tab(v === "learn" ? "learn" : "today"); if (S && SIDE && S.settings[islandKey()]) { S.settings[islandKey()] = false; save(); } }
+    go(v);
+  }
+  // One step back (the page's arrow, Escape, the browser's back, a swipe): the page's own back, else the Today tab.
+  function goBack() {
+    if (!S || !SIDE) return;
+    if (view === "island") { S.settings[islandKey()] = false; save(); return UI.swap(home, "back"); }
+    const k = ["back", "isl", "quit", "home"].find((x) => ACT[x] && $(`#app [data-act="${x}"]`)) || (view === "shop" && ACT.island ? "island" : "");
+    if (k === "quit") return ACT.quit();
+    if (k) return UI.swap(() => ACT[k]({ dataset: {} }), "back");
+    if (view !== "home") UI.swap(() => tabGo("home"), "back");
+  }
+  // ui.js may be absent (old tests load only app.js): fall back to plain pages on the Today tab.
+  const UI = window.POCO_UI || { init() {}, tab: () => "today", ring: () => "", section: (k, o, body) => `<section class="lr-sec" data-sec="${k}"><h2>${o.title}</h2>${body}</section>`, leave() {}, restore() {}, shown() {}, swap: (f) => f(), inVT: false };
+  UI.init({ side: () => SIDE || "", view: () => view, acts: () => ACT, back: goBack, icon });
+  // The tab bar: Today, Learn, Island, Trophies, Me.
+  $("#tabs").innerHTML = [["home", "today", "Today"], ["learn", "learn", "Learn"], ["island", "island", "Island"], ["stats", "trophy", "Trophies"], ["settings", "me", "Me"]]
+    .map(([v, ic, l]) => `<button data-nav="${v}">${icon(ic, 26)}<span>${l}</span></button>`).join("");
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && atHome() && S) home(); });
 
   /* ---------- account (sign in / create account) ---------- */
   function accountView(b) {
@@ -565,7 +609,7 @@
       in: [bi("Welcome back", "Hola de nuevo"), bi("Sign in with the email and password you used before.", "Entra con el correo y la contraseña que usaste antes."), bi("Sign in", "Entrar"), "current-password"],
       forgot: [bi("Forgot your password?", "¿Olvidaste tu contraseña?"), bi("Type your email and we'll send you a link to choose a new one.", "Escribe tu correo y te mandamos un enlace para elegir otra."), bi("Send me the link", "Mándame el enlace"), ""]
     }[mode];
-    show(`<div class="ac">
+    show(`${band("Account", "Cuenta")}<div class="ac">
       <div class="ac-tabs">${mode === "forgot" ? "" : `<button class="${mode === "up" ? "on" : ""}" data-act="toUp">${bi("New here", "Soy nuevo")}</button><button class="${mode === "in" ? "on" : ""}" data-act="toIn">${bi("I have an account", "Ya tengo cuenta")}</button>`}</div>
       <div class="card ac-card"><h2>${T[0]}</h2><p class="small muted">${T[1]}</p>
         <form id="acf" onsubmit="return false">
@@ -805,24 +849,9 @@
     const h = new Date().getHours();
     const greet = h < 12 ? ["Good morning", "Buenos días"] : h < 19 ? ["Good afternoon", "Buenas tardes"] : ["Good evening", "Buenas noches"];
     const st = streak();
-    const tiles = SKILLS.map((k) => {
-      const m = META[k], isDone = !!done[k], nDue = dueItems(k).length;
-      const status = isDone ? "✓ Done · tap for more" : k === "translate" ? (E ? "One paragraph" : "One paragraph · Un párrafo") : nDue ? `${nDue} to review` : `${P().skills[k].load} new`;
-      return `<button class="tile ${isDone ? "done" : ""}" data-c="${k}" data-act="tile" data-k="${k}">${E ? `<span class="tic">${icon(k, 30)}</span>` : `<img class="tic" src="art/cozy/${cozyArt(k)}.png" alt="">`}<span class="nm">${m.name}</span><span class="tes">${m.es}</span><span class="st">${status}</span></button>`;
-    }).join("");
-    let cta;
-    if (remaining.length) {
-      const k = remaining[0];
-      cta = `<button class="btn cta" data-act="tile" data-k="${k}"><span>Start ${META[k].name}</span><small>2 min</small></button>` +
-        (remaining.length > 1 ? `<button class="btn alt" style="margin-top:10px" data-act="all">Do all ${remaining.length} now (~${remaining.length * 2} min)</button>` : "");
-    } else {
-      cta = `<div class="card center pop">${parrot(96, "happy")}<h2>All done for today!</h2>
-        <p class="muted">Come back later — short sessions spread across the day work better than one long one.</p>
-        <p class="es">¡Todo listo por hoy! Vuelve más tarde: sesiones cortas durante el día funcionan mejor.</p></div>
-        <div class="card" style="margin-top:12px"><h3>Want more? · ¿Quieres más?</h3>
-          <p class="small muted">Do another round — as many as you like. · Haz otra ronda, las que quieras.</p>
-          <div class="morebtns">${SKILLS.map((k) => `<button class="btn alt small" data-act="extra" data-k="${k}">${META[k].icon} ${META[k].name}</button>`).join("")}</div></div>`;
-    }
+    const status = (k) => done[k] ? "Done · tap for more" : k === "translate" ? (E ? "One paragraph" : "One paragraph · Un párrafo") : dueItems(k).length ? `${dueItems(k).length} to review` : `${P().skills[k].load} new`;
+    const learned = (k) => C[k].length ? C[k].filter((it) => S.items[it.id]).length / C[k].length : 0;
+    const tic = (k) => E ? `<span class="tic">${icon(k, 30)}</span>` : `<img class="tic" src="art/cozy/${cozyArt(k)}.png" alt="">`;
     setAct({
       shop: () => window.POCO_SHOP.page(),
       wbplay: () => wbPlay(wbNow()),
@@ -835,22 +864,53 @@
       all: () => { const r = remaining.slice(); startBlock(r[0], r.slice(1)); },
       island: () => island()
     });
+    if (UI.tab() === "learn") {
+      // Learn: every game, in sections that fold away. Lessons as compact tiles with how much of each course is learned.
+      const tiles = SKILLS.map((k) => `<button class="tile lr-tile ${done[k] ? "done" : ""}" data-c="${k}" data-act="tile" data-k="${k}">${tic(k)}${UI.ring(learned(k), 34)}<span class="nm">${META[k].name}</span>${E ? "" : `<span class="tes">${META[k].es}</span>`}<span class="st">${done[k] ? icon("check") + " Done today" : status(k)}</span></button>`).join("");
+      const more = remaining.length > 1 ? `<button class="btn alt" data-act="all">Do all ${remaining.length} now (~${remaining.length * 2} min)</button>`
+        : remaining.length ? "" : `<p class="small muted lr-note">All done today. Another round? ${E ? "" : "· ¿Otra ronda?"}</p><div class="morebtns">${SKILLS.map((k) => `<button class="btn alt small" data-act="extra" data-k="${k}">${META[k].icon} ${META[k].name}</button>`).join("")}</div>`;
+      const B = wbNow(), all = [].concat(...Object.values(BOARDS).map((A) => A.all || [A])), nb = all.filter(wbDone).length;
+      const p = memo("plan"), nFit = p && p.fit ? p.fit.length : 0;
+      show(`${band("Learn", E ? "Lessons, boards and checks" : "Aprender")}<div class="lr-list">
+        ${UI.section("lessons", { ic: icon("learn"), title: E ? "Today's lessons" : "Today's lessons · Lecciones", status: `${nDone} of ${SKILLS.length} done today`, pct: nDone / SKILLS.length }, `<div class="tiles lr-tiles">${tiles}</div>${more}`)}
+        ${B ? UI.section("boards", { ic: icon("boards"), title: E ? "Word boards" : "Word boards · Tableros", status: `${nb} of ${all.length} finished · now: ${esc(B.name)}`, pct: all.length ? nb / all.length : 0 }, wbCard(B)) : ""}
+        ${UI.section("checks", { ic: icon("bolt"), title: E ? "Quick checks" : "Quick checks · Repasos", status: nFit ? `${nFit} due now` : "Nothing due right now", badge: nFit || "" }, memo("todayCard") || `<p class="small muted">Finish a lesson or a board to start your quick checks.</p>`)}
+      </div>
+      <p class="small muted center lr-level">Level · Nivel: <b>${lvlName("grammar")}</b> grammar · <b>${lvlName("translate")}</b> translation</p>
+      <div class="lr-foot">${cloudLine()}${switchLine()}</div>`, "learn");
+      return UI.restore();
+    }
+    // Today: one big button for the next best thing, today's lessons, carrots and missions.
+    const step = nextStep(remaining);
     show(`
       <div class="homehead"><div class="papel"></div><div class="hi"><div><h1>¡Hola${S.settings.name ? ", " + esc(S.settings.name) : ""}!</h1>
         <p>${greet[E ? 1 : 0]}. ${remaining.length ? `${remaining.length} mini lesson${remaining.length === 1 ? "" : "s"} left today` : "You did it all today!"}</p></div>
         <div class="streak" title="Days in a row">${icon("fire")} ${st}</div></div>${parrot(118, remaining.length ? "" : "happy")}</div>
-      ${W3FAIL ? "" : E ? `<button class="isl-enter esn" data-act="island">${icon("island", 44)}<span><b>Walk the island</b><small>Meet Ajo by the plaza · Pasea por la isla</small></span><i>3D</i></button>`
-        : `<button class="isl-enter" data-act="island"><img src="art/cozy/bunny.png" alt=""><span><b>Walk the island</b><small>Saluda a la conejita junto a la plaza</small></span><i>3D</i></button>`}
-      ${wallet()}${memo("todayCard")}${mis("card") /* MISSION HOOK */}
+      ${todayGo(step, nDone / SKILLS.length, `${nDone}/${SKILLS.length}`)}
+      <div class="tiles today-steps">${SKILLS.map((k) => `<button class="tile ${done[k] ? "done" : ""}" data-c="${k}" data-act="tile" data-k="${k}"><span class="ts-ic">${icon(done[k] ? "check" : k, 20)}</span><span class="nm">${META[k].name}</span></button>`).join("")}</div>
       ${first ? `<div class="tipbox"><b>Welcome!</b>Each day: 3 mini-sessions of about 2 minutes. They get a little bigger when you do well, and old material keeps coming back so it sticks.<br><span class="es">Cada día: 3 mini-sesiones de unos 2 minutos. Crecen poco a poco cuando te va bien, y lo viejo regresa para que no se olvide.</span></div>` : ""}
-      ${cta}
-      <div class="tiles">${tiles}</div>
-      ${wbCard(wbNow())}
-      ${reviewNote()}
-      ${window.__cloudOn ? `<p class="small muted center" style="margin-top:12px">Progress is saved to your account</p>`
-        : window.POCO_CLOUD && window.POCO_CLOUD.on ? `<div class="card small center" style="margin-top:12px">${art("cloud", "mid")}<br>Save your progress so it follows you to any phone. <button class="link" data-act="acct">Sign in or create an account</button></div>` : ""}
-      <p class="small muted center" style="margin-top:16px">Level · Nivel: <b>${lvlName("grammar")}</b> grammar · <b>${lvlName("translate")}</b> translation</p>
-      ${noRemindersHint()}${switchLine()}`, "home");
+      ${reviewNote()}${wallet()}${mis("card") /* MISSION HOOK */}
+      ${noRemindersHint()}`, "home");
+  }
+  // Under Learn: progress is saved to the account, or an invitation to make one.
+  const cloudLine = () => window.__cloudOn ? `<p class="small muted center">Progress is saved to your account</p>`
+    : window.POCO_CLOUD && window.POCO_CLOUD.on ? `<p class="small muted center">Save your progress so it follows you to any phone. <button class="link" data-act="acct">Sign in or create an account</button></p>` : "";
+  // The Today tab's big button. step = { a (its data-act), ic, t (title), s (small line) }, ring = today's progress.
+  const todayGo = (step, ring, label) => `<button class="today-go" ${step.a}><span class="tg-ic">${icon(step.ic, 30)}</span><span class="tg-t"><small>${bi("Continue", "Seguir")}</small><b>${step.t}</b><small>${step.s}</small></span>${UI.ring(ring, 52, label)}</button>`;
+  // Due quick checks come first: they fade if left.
+  function checksStep() {
+    const p = memo("plan"), n = p && p.fit ? p.fit.length : 0;
+    return n ? { a: `data-act="memChecks"`, ic: "bolt", t: `${n} quick check${n === 1 ? "" : "s"}`, s: `About ${Math.max(1, Math.round((p.fitSecs || 60) / 60))} min, before they fade` } : null;
+  }
+  // Language sides: quick checks, then today's next lesson, then a new word board, then another round of the most due lesson.
+  function nextStep(remaining) {
+    const c = checksStep(); if (c) return c;
+    const n = SKILLS.length - remaining.length;
+    if (remaining.length) { const k = remaining[0]; return { a: `data-act="tile" data-k="${k}"`, ic: k, t: META[k].name, s: `Lesson ${n + 1} of ${SKILLS.length} today · about 2 min` }; }
+    const B = wbNow();
+    if (B && !wbDone(B)) return { a: `data-act="wbplay"`, ic: "boards", t: esc(B.name), s: `A new word board · +${FIRST_MAX} carrots` };
+    const k = SKILLS.slice().sort((x, y) => dueItems(y).length - dueItems(x).length)[0];
+    return { a: `data-act="extra" data-k="${k}"`, ic: k, t: `Another round of ${META[k].name}`, s: "All done today. Extra practice keeps it fresh." };
   }
   /* ---------- 3D island home (world/): walk to a building to start its lesson, the bunny follows ---------- */
   let W3FAIL = false;
@@ -996,30 +1056,57 @@
   function geoGame(k) {
     stopRec();
     const card = { pres: presCard, capus: () => capCard(CAPREG.us), capeu: () => capCard(CAPREG.eu), flags: flagCard, looks: lookCard }[k];
+    const g = GEO_GAMES.find((x) => x[0] === k);
     setAct(Object.assign(geoActs(), { isl: () => home() }));
-    show(`<div class="topbar"><button class="btn ghost small" data-act="isl">‹ Back to the island</button></div>${card ? card() : ""}`, "home");
+    show(`${band(g ? g[1] : "Geography", "")}${card ? card() : ""}`, "game");
   }
   const switchLine = () => Object.keys(SIDES).filter((k) => k !== SIDE).map((k) => `<button class="btn ghost small swap" data-act="swap" data-v="${k}">Switch to ${esc(SIDES[k])}</button>`).join("");
   BASE.pets = () => window.POCO_SHOP.pets(); // PETS
   BASE.myIsland = () => island({ home: true });
   BASE.swap = (b) => { setSide(b.dataset.v); home(); };
   /* ---------- geography & history home: presidents and flags ---------- */
+  // Geography games, and how many of each one's first finishes are done: { pres: [done, all], capus, capeu, flags, looks }
+  function geoCounts() {
+    const n = { pres: [0, 0], capus: [0, 0], capeu: [0, 0], flags: [0, 0], looks: [0, 0] };
+    geoThings().forEach((done, k) => {
+      const [g, x] = k.split(":"), key = g === "pres" ? "pres" : g === "capsus" ? "capus" : g === "capseu" ? "capeu" : LOOKS[x] ? "looks" : "flags";
+      n[key][1]++; if (done) n[key][0]++;
+    });
+    return n;
+  }
+  const GEO_GAMES = [["pres", "US Presidents", "landmark", "Presidents"], ["capus", "US Capitals", "pin", "US states"], ["capeu", "Europe Capitals", "pin", "Europe"], ["flags", "Flags", "flag", "Flags"], ["looks", "Look-alike flags", "twins", "Look-alikes"]];
+  /* ---------- geography & history home: Today (the next game) and Learn (every game) ---------- */
   function geoHome() {
-    const days = geoDays(), n = streak(days);
+    const days = geoDays(), n = streak(days), G = geoCounts(), sum = (ks) => ks.reduce((a, k) => [a[0] + G[k][0], a[1] + G[k][1]], [0, 0]);
+    const pct = (x) => (x[1] ? x[0] / x[1] : 0), line = (x) => `${x[0]} of ${x[1]} finished`;
     setAct(geoActs());
+    if (UI.tab() === "learn") {
+      const p = memo("plan"), nFit = p && p.fit ? p.fit.length : 0, caps = sum(["capus", "capeu"]);
+      show(`${band("Learn", "Every game, in one place")}<div class="lr-list">
+        ${UI.section("pres", { ic: icon("landmark"), title: "US Presidents", status: line(G.pres), pct: pct(G.pres) }, presCard())}
+        ${UI.section("caps", { ic: icon("pin"), title: "Capitals", status: `US states and Europe · ${line(caps)}`, pct: pct(caps), shut: true }, capCards())}
+        ${UI.section("flags", { ic: icon("flag"), title: "Flags", status: line(G.flags), pct: pct(G.flags), shut: true }, flagCard())}
+        ${UI.section("looks", { ic: icon("twins"), title: "Look-alike flags", status: line(G.looks), pct: pct(G.looks), shut: true }, lookCard())}
+        ${UI.section("checks", { ic: icon("bolt"), title: "Quick checks", status: nFit ? `${nFit} due now` : "Nothing due right now", badge: nFit || "" }, memo("todayCard") || `<p class="small muted">Finish a game to start your quick checks.</p>`)}
+      </div><div class="lr-foot">${cloudLine()}${switchLine()}</div>`, "learn");
+      return UI.restore();
+    }
+    // Today: quick checks first, then the first game with new finishes left, else beat a best score.
+    const g = GEO_GAMES.find(([k]) => G[k][0] < G[k][1]), all = sum(GEO_GAMES.map((x) => x[0]));
+    const step = checksStep() || (g ? { a: `data-act="ggame" data-k="${g[0]}"`, ic: g[2], t: g[1], s: `${G[g[0]][1] - G[g[0]][0]} games still to finish · +${FIRST_MAX} carrots each` }
+      : { a: `data-act="ggame" data-k="pres"`, ic: "landmark", t: "Beat a best score", s: "Every game is finished. Play any again." });
     show(`
       <div class="homehead"><div class="papel"></div><div class="hi"><div><h1>Hi${S.settings.name ? ", " + esc(S.settings.name) : ""}!</h1>
         <p>${days[today()] ? "You've played today. Beat a best score?" : "Pick a board to play."}</p></div>
         <div class="streak" title="Days in a row">${icon("fire")} ${n}</div></div>${parrot(118, days[today()] ? "happy" : "")}</div>
-      ${W3FAIL ? "" : `<button class="isl-enter geo" data-act="island"><img src="art/parrot.png" alt=""><span><b>Walk Geography Island</b><small>Every game has its own building</small></span><i>3D</i></button>`}
-      ${wallet()}${memo("todayCard")}${mis("card") /* MISSION HOOK */}
-      ${presCard()}${capCards()}${flagCard()}${lookCard()}
-      ${!window.__cloudOn && window.POCO_CLOUD && window.POCO_CLOUD.on ? `<div class="card small center" style="margin-top:16px">${art("cloud", "mid")}<br>Save your progress so it follows you to any phone. <button class="link" data-act="acct">Sign in or create an account</button></div>` : ""}
-      ${switchLine()}`, "home");
+      ${todayGo(step, pct(all), `${Math.round(pct(all) * 100)}%`)}
+      <div class="tiles today-steps">${GEO_GAMES.slice(0, 4).map(([k, , ic, nm]) => `<button class="tile" data-act="ggame" data-k="${k}"><span class="ts-ic">${icon(G[k][1] && G[k][0] === G[k][1] ? "check" : ic, 20)}</span><span class="nm">${nm}</span></button>`).join("")}</div>
+      ${wallet()}${mis("card") /* MISSION HOOK */}`, "home");
   }
   function geoActs() {
     return {
       island: () => island(), shop: () => window.POCO_SHOP.page(),
+      ggame: (b) => geoGame(b.dataset.k),
       pres: () => presStart(),
       pball: () => presBoard(1, PRES.length, !!PS().hard),
       pbr: (b) => presBoard(+b.dataset.a, +b.dataset.b, !!PS().hard),
@@ -2883,20 +2970,28 @@
           S = o; save(); toast("Progress loaded"); settings();
         } catch (e) { toast("That doesn't look like a backup."); }
       },
+      friends: () => window.POCO_FRIENDS.page(),
       reset: () => { if (confirm(`Erase ALL progress, ${Object.values(SIDES).join(", ")}, and start over?`)) { try { localStorage.removeItem(KEY); } catch (e) { /* ignore */ } S = null; setSide(null); onboarding(); } }
     });
     const times = `<label class="f" for="severy" style="margin-top:4px">${bi("Remind me", "Recordarme")}</label><select id="severy">${[2, 3, 4].map((n) => `<option value="${n}" ${st.every === n ? "selected" : ""}>${bi(`Every ${n} hours`, `Cada ${n} horas`)}</option>`).join("")}</select>
       <div class="row">${[["from", bi("Awake from", "Desde"), [5, 6, 7, 8, 9, 10, 11, 12], 9], ["to", bi("Until", "Hasta"), [18, 19, 20, 21, 22, 23], 21]].map(([k, label, hs, d]) => `<div class="grow"><label class="f" for="s${k}">${label}</label><select id="s${k}" data-k="${k}">${hs.map((h) => `<option value="${h}" ${(st[k] || d) === h ? "selected" : ""}>${pad(h)}:00</option>`).join("")}</select></div>`).join("")}</div>
       <p class="small muted">Reminders at ${st.times.join(", ")}. Nothing while you sleep.</p>`;
-    show(`${band("Settings", "Ajustes")}
-      <div class="card"><h3>${bi("This phone opens to", "Este teléfono abre en")}</h3>
-        <div class="seg" role="group" aria-label="Side" style="margin:8px 0 0;grid-template-columns:repeat(${Object.keys(SIDES).length}, 1fr)">${Object.keys(SIDES).map((k) => `<button class="${k === SIDE ? "on" : ""}" data-act="side" data-v="${k}" aria-pressed="${k === SIDE}"><b>${esc(SIDES[k])}</b></button>`).join("")}</div>
-        <p class="small muted" style="margin:8px 0 0">${bi("Each side keeps its own progress.", "Cada lado guarda su propio progreso.")}</p></div>
-      <div class="card"><label class="f" for="sname" style="margin-top:0">Name</label><input id="sname" type="text" value="${esc(st.name)}" placeholder="Your name">
-        ${isGeo() || isEs() ? "" : `<div class="switch" style="margin-top:8px"><span>Spanish help <span class="es">· Ayuda en español</span></span><input type="checkbox" id="ses" ${st.es ? "checked" : ""}></div>`}
-        <div class="switch"><span>Sounds <span class="es">· Sonidos</span></span><input type="checkbox" id="ssd" ${st.sound ? "checked" : ""}></div></div>
+    show(`${band("Me", bi("Settings, account and friends", "Ajustes, cuenta y amistades"))}
+      <nav class="set-jump" aria-label="Sections">${[["you", "You"], ["learning", "Learning"], ["voice", "Sound and voice"], ["reminders", "Reminders"], ["account", "Account and friends"], ["sides", "Other sides"]].map(([k, t]) => `<button class="chip" data-ui="jump" data-to="set-${k}">${t}</button>`).join("")}</nav>
+      <section class="set-sec" id="set-you" data-sec="you"><h2 class="set-h">${icon("me")}You${isGeo() ? "" : ` <small class="es">· Tú</small>`}</h2>
+      <div class="card"><label class="f" for="sname" style="margin-top:0">Name</label><input id="sname" type="text" value="${esc(st.name)}" placeholder="Your name"></div>
       <div class="card"><h3>${bi("Your character", "Tu personaje")}</h3><p class="small muted" style="margin:0 0 8px">${bi("Who walks around the islands.", "Quién pasea por las islas.")}</p>
         <div class="seg" role="group" aria-label="Character">${[["girl", bi("Girl", "Niña")], ["boy", bi("Boy", "Niño")]].map(([k, l]) => `<button class="${me() === k ? "on" : ""}" data-act="me" data-v="${k}" aria-pressed="${me() === k}"><b>${l}</b></button>`).join("")}</div></div>
+      </section>
+      <section class="set-sec" id="set-learning" data-sec="learning"><h2 class="set-h">${icon("sliders")}Learning${isGeo() ? "" : ` <small class="es">· Aprendizaje</small>`}</h2>
+      ${isGeo() || isEs() ? "" : `<div class="card"><div class="switch"><span>Spanish help <span class="es">· Ayuda en español</span></span><input type="checkbox" id="ses" ${st.es ? "checked" : ""}></div></div>`}
+      ${isGeo() ? "" : `<div class="card"><h3>Level · Nivel</h3><p class="small muted">Jump new material to a different level (your old progress stays).</p>
+        <select id="lvl">${(isEs() ? [1, 2, 3, 4] : [1, 2, 3]).map((l) => `<option value="${l}" ${P().level === l ? "selected" : ""}>${C.levels[l]}</option>`).join("")}</select>
+        <div class="row" style="margin-top:8px"><button class="btn alt small" data-act="level">Apply</button><button class="btn alt small" data-act="retest">Retake level check</button></div></div>`}
+      ${memo("settingsCard")}
+      </section>
+      <section class="set-sec" id="set-voice" data-sec="voice"><h2 class="set-h">${icon("sound")}Sound and voice${isGeo() ? "" : ` <small class="es">· Sonido y voz</small>`}</h2>
+      <div class="card"><div class="switch"><span>Sounds <span class="es">· Sonidos</span></span><input type="checkbox" id="ssd" ${st.sound ? "checked" : ""}></div></div>
       <div class="card"><h3 class="hart">${art("voice")}${bi("Voice", "Voz")}</h3>
         ${TTS_OK ? `<label class="f" for="svoice" style="margin-top:4px">Who reads to you</label><select id="svoice"></select>
         <label class="f" for="srate">${bi("Speed", "Velocidad")}</label>
@@ -2911,7 +3006,8 @@
           <b>iPhone:</b> Settings → Accessibility → Spoken Content → Voices → English → download <i>Ava (Premium)</i> or <i>Zoe (Premium)</i>, then reopen this page.<br>
           <b>Android:</b> Settings → search “Text-to-speech” → Google engine → Install voice data → English (US), pick a high-quality voice.<br>
           <b>Computer:</b> Microsoft Edge has very natural “Online (Natural)” voices.</p>`}` : `<p class="small muted">This browser can't read text aloud. Try Chrome, Safari or Edge.</p>`}</div>
-      ${memo("settingsCard")}
+      </section>
+      <section class="set-sec" id="set-reminders" data-sec="reminders"><h2 class="set-h">${icon("bell")}Reminders${isGeo() ? "" : ` <small class="es">· Recordatorios</small>`}</h2>
       <div class="card"><h3 class="hart">${art("bell")}Daily reminders</h3>
         <div id="pushbox"></div>
         <p class="small muted">Short sessions spread through the day work best. Choose how often. You can also add the times to your phone's calendar, each with an alarm.</p>
@@ -2920,14 +3016,20 @@
         <p class="small muted" style="margin-top:8px">${/^https?:/.test(location.href) ? "" : "(Tip: once the site is online, the reminders will also include the link.) "}On iPhone: open the downloaded file → Add All. On Android: open it with Google Calendar.</p></div>
       <div class="card"><h3 class="hart">${art("phone")}Put it on your home screen</h3>
         <p class="small"><b>iPhone:</b> open in Safari → Share → <i>Add to Home Screen</i>.<br><b>Android:</b> Chrome menu ⋮ → <i>Install app</i>.</p></div>
-      ${isGeo() ? "" : `<div class="card"><h3>Level · Nivel</h3><p class="small muted">Jump new material to a different level (your old progress stays).</p>
-        <select id="lvl">${(isEs() ? [1, 2, 3, 4] : [1, 2, 3]).map((l) => `<option value="${l}" ${P().level === l ? "selected" : ""}>${C.levels[l]}</option>`).join("")}</select>
-        <div class="row" style="margin-top:8px"><button class="btn alt small" data-act="level">Apply</button><button class="btn alt small" data-act="retest">Retake level check</button></div></div>`}
+      </section>
+      <section class="set-sec" id="set-account" data-sec="account"><h2 class="set-h">${icon("cloud")}Account and friends${isGeo() ? "" : ` <small class="es">· Cuenta y amistades</small>`}</h2>
       ${window.POCO_CLOUD && window.POCO_CLOUD.on ? `<div class="card"><h3 class="hart">${art("cloud")}${bi("Account", "Cuenta")}</h3>${window.POCO_CLOUD.user() ? `<p class="small">Signed in as <b>${esc(window.POCO_CLOUD.user().email || "")}</b></p>` : `<p class="small muted">Sign in to keep your progress on every phone.</p>`}<button class="btn alt small" data-act="acct">${window.POCO_CLOUD.user() ? "Manage account" : "Sign in / Create account"}</button>${window.__admin ? `<button class="btn small" style="margin-top:8px" data-act="overseer">Overseer: see every account</button>` : ""}</div>` : ""}
+      ${window.POCO_FRIENDS ? `<button class="btn alt set-row" data-act="friends">${icon("friends")}<span>${bi("Friends", "Amistades")}</span></button>` : ""}
       <div class="card"><h3>Backup</h3><p class="small muted">Progress lives on this device. Copy a backup if you change phones.</p>
         <textarea id="bk" placeholder="Paste a backup here to restore"></textarea>
         <div class="row" style="margin-top:8px"><button class="btn alt small" data-act="copy">Copy backup</button><button class="btn alt small" data-act="load">Load</button></div></div>
-      <button class="btn ghost" data-act="reset">Erase everything</button>
+      </section>
+      <section class="set-sec" id="set-sides" data-sec="sides"><h2 class="set-h">${icon("swap")}Other sides${isGeo() ? "" : ` <small class="es">· Otros lados</small>`}</h2>
+      <div class="card"><h3>${bi("This phone opens to", "Este teléfono abre en")}</h3>
+        <div class="seg" role="group" aria-label="Side" style="margin:8px 0 0;grid-template-columns:repeat(${Object.keys(SIDES).length}, 1fr)">${Object.keys(SIDES).map((k) => `<button class="${k === SIDE ? "on" : ""}" data-act="side" data-v="${k}" aria-pressed="${k === SIDE}"><b>${esc(SIDES[k])}</b></button>`).join("")}</div>
+        <p class="small muted" style="margin:8px 0 0">${bi("Each side keeps its own progress.", "Cada lado guarda su propio progreso.")}</p></div>
+      </section>
+      <button class="btn ghost set-erase" data-act="reset">Erase everything</button>
       <p class="small muted center">Version 73</p>`, "settings");
     $("#sname").addEventListener("change", ACT.name);
     if ($("#ses")) $("#ses").addEventListener("change", (e) => ACT.es(e.target));
@@ -3025,7 +3127,7 @@
       }
       CLOUD = ref; window.__cloudOn = true;
       if (S) save();
-      if (view === "home") home();
+      if (atHome()) home();
     } catch (e) { /* no cloud: local storage only */ }
   }
   if (window.POCO_CLOUD && window.POCO_CLOUD.recovering && window.POCO_CLOUD.recovering()) newPasswordView();
@@ -3043,7 +3145,7 @@
     if (S && PCr && PCr.on && PCr.user()) {
       if (PCr.admin) PCr.admin.is().then((v) => { window.__admin = v; if (v && view === "settings") settings(); });
       PCr.protests.flush();
-      try { REVIEWS = await PCr.protests.reviewedSince(S.revSeen || 0); if (REVIEWS.length && view === "home") home(); } catch (e) { /* offline */ }
+      try { REVIEWS = await PCr.protests.reviewedSince(S.revSeen || 0); if (REVIEWS.length && atHome()) home(); } catch (e) { /* offline */ }
     }
     const PC = window.POCO_CLOUD;
     if (S && PC && PC.on) PC.push.update(S.settings.times).catch(() => {}); // keep the server's times current

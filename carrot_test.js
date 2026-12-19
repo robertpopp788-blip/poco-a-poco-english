@@ -21,6 +21,7 @@ function load(side, state) {
   const w = dom.window;
   w.HTMLElement.prototype.scrollIntoView = () => {}; w.scrollTo = () => {}; w.confirm = () => true;
   w.localStorage.setItem("pocoapoco.side", side);
+  w.localStorage.setItem("pocoapoco.tab", "learn"); // the games and their cards are on the Learn tab
   w.localStorage.setItem("pocoapoco.v1", JSON.stringify(state || seed()));
   const errs = [];
   w.addEventListener("error", (e) => errs.push(e.message));
@@ -78,7 +79,9 @@ console.log("Geography");
   ok(total === 240 && w.POCO_APP.ECO().day.earned - day0 === 240 && w.POCO_APP.ECO().day.earned > 150, `six more first finishes the same day all pay (${total}): no 150 cap`);
   // the wallet line and the tags on the cards
   w.POCO_APP.home();
+  w.localStorage.setItem("pocoapoco.tab", "today"); w.POCO_APP.home(); // the wallet is on the Today tab
   const wal = w.document.querySelector(".eco-grabs");
+  w.localStorage.setItem("pocoapoco.tab", "learn"); w.POCO_APP.home(); // the cards are on Learn
   ok(wal && new RegExp(`^${K.upForGrabs()} more up for grabs$`).test(wal.textContent), `geography wallet: "${wal && wal.textContent}"`);
   ok(w.document.querySelector('#flagCard [data-act="fplay"][data-m="one"] small.rw'), "the flags play button carries a reward tag");
   ok(w.document.querySelector('#presCard small.rw.new'), "unfinished presidents boards show +40");
@@ -104,7 +107,9 @@ console.log("English");
   const rev = pay(w, () => K.lessonReward("grammar", 1, "practice", 0)), rev2 = pay(w, () => K.lessonReward("grammar", 1, "normal", 0));
   ok(rev.n === 1 && rev2.n === 0, "a review round pays 1, another review round of that skill the same day 0");
   w.POCO_APP.home();
+  w.localStorage.setItem("pocoapoco.tab", "today"); w.POCO_APP.home(); // the wallet is on the Today tab
   const wal = w.document.querySelector(".eco-grabs");
+  w.localStorage.setItem("pocoapoco.tab", "learn"); w.POCO_APP.home(); // the cards are on Learn
   ok(wal && / more up for grabs · .* más por ganar/.test(wal.textContent), `english wallet is bilingual: "${wal && wal.textContent}"`);
   ok(w.document.querySelector("#wbCard small.rw"), "the board card shows its reward");
 }

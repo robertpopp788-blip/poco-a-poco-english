@@ -20,14 +20,11 @@
   <link rel="stylesheet" href="world/shop.css">
   <link rel="stylesheet" href="world/friends.css">
   <link rel="stylesheet" href="world/multiplayer.css">
+  <link rel="stylesheet" href="ui.css">
 </head>
 <body>
   <div id="app" aria-live="polite"></div>
-  <nav id="tabs" hidden>
-    <button data-nav="home"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.300" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg>Home</button>
-    <button data-nav="stats"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.300" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20v-7M12 20V5M19 20v-11"/></svg>Progress</button>
-    <button data-nav="settings"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.300" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="3"/><circle cx="8" cy="17" r="3"/></svg>Settings</button>
-  </nav>
+  <nav id="tabs" aria-label="Main" hidden></nav><!-- app.js draws the five tabs -->
   <div id="toast" role="status"></div>
   <noscript>This app needs JavaScript. / Esta app necesita JavaScript.</noscript>
   <script src="words.js"></script>
@@ -58,6 +55,7 @@
   <script src="world/pets.js"></script>
   <script src="farm-state.js"></script>
   <script src="translate.js"></script>
+  <script src="ui.js"></script>
   <script src="app.js"></script>
   <script src="memory.js"></script>
   <script src="missions.js"></script>
