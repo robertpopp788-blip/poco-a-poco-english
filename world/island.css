@@ -427,3 +427,40 @@
   .phone-app i { transition: translate .16s ease, scale .16s ease; }
   @keyframes phoneRise { from { translate: 0 58%; opacity: .4; } }
 }
+
+/* A conversation keeps the person in view above their work card. */
+.talking-to-crew :is(.isle-tools,.isl-help,.mp-layer,.isl-ui,#islLabels) { visibility: hidden; }
+.work-card {
+  position: fixed; inset: auto 0 var(--bottom); margin: auto; box-sizing: border-box;
+  width: min(476px, 100vw - 2 * var(--side)); padding: 14px; border: 0; border-radius: 25px;
+  background: var(--paper); color: var(--ink); box-shadow: var(--lift); font: inherit;
+  max-height: 56dvh; overflow: auto; overscroll-behavior: contain;
+}
+.work-card::backdrop { background: #162d3621; }
+.work-card header { display: flex; align-items: center; gap: 10px; line-height: 1.22; }
+.work-card header img { background: var(--tint); border-radius: 15px; padding: 4px; flex: none; }
+.work-card p b { display: block; font-size: .74rem; color: var(--accent); margin-bottom: 3px; }
+.work-card .work-stats { font-size: .82rem; margin-top: 3px; }
+.work-card p { margin: 10px 0 0; line-height: 1.28; font-size: .87rem; }
+.work-options { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 11px; }
+.work-card button {
+  font: inherit; font-size: .84rem; font-weight: 700; line-height: 1.14; padding: 6px;
+  border: none; border-radius: 15px; background: var(--tint); color: var(--accent);
+}
+.work-card [data-work=close] { margin-left: auto; font-size: 1.4rem; border-radius: 50%; }
+.work-card :is([data-work=talk],[data-work=start],[data-work=meal]) { color: white; background: var(--accent); }
+.work-card :is([data-work=fire],[data-work=confirm]) { color: #922940; background: #ffe5de; }
+.work-voice {
+  position: fixed; top: 0; left: 0; width: max-content; max-width: min(260px,74vw);
+  border-radius: 19px; padding: 10px 14px; background: var(--paper); color: var(--ink);
+  box-shadow: var(--lift); font-size: .92rem; line-height: 1.25; font-weight: 700; pointer-events: none;
+}
+.work-voice::after { content: ""; position: absolute; left: calc(50% - 7px); top: 100%; border: 8px solid transparent; border-top-color: var(--paper); }
+.work-voice small { display: block; font-size: .82rem; font-weight: 500; margin-top: 3px; }
+@media (orientation: landscape) and (max-height: 500px) {
+  .work-card { max-height: 44dvh; width: min(690px,100vw - 2 * var(--side)); padding: 8px 12px; }
+  .work-options { grid-template-columns: repeat(4,1fr); margin-top: 6px; }
+  .work-card p { font-size: .79rem; margin-top: 4px; }
+  .work-card p b { display: inline; margin-right: 5px; }
+  .work-voice { padding: 6px 10px; max-width: 360px; }
+}

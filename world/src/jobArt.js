@@ -107,9 +107,6 @@ export function equipment(root, job) {
       tub(wood,0,.397,.53,.021,1.88,.046,0,.928);
       tub(gold,0,.079,.103,.047,.17,.05,0,.928);
       oval(teal,.044,.037,.081,.071);
-      tub(navy,0,-.323,1.28,.008,2.58);
-      oval(coral,0,-1.555,1.28,.078,.122,.078);
-      tub(paper,0,-1.563,1.28,.08,.055);
     } else if (job === "accountant") {
       // Brass pen
       tub(navy,0,.12,0,.027,.32,.029,-.42);
@@ -124,10 +121,12 @@ export function equipment(root, job) {
       oval(biscuit,.377,.363,.034,.085,.116,.051,-.31);
     }
   });
-  if (job === "gardener") paint(tool,"water_drops",({oval}) => {
-    for (const x of [.496,.548,.623]) oval(0x65d9ff,x,.45-x,.006,.028,.046,.031,-.71);
-  });
-  if (job === "accountant") paint(root,"ledger",({box,oval}) => {
+  return tool;
+}
+
+// Furniture stays put while the companion takes its tools along.
+export function workstation(root, job) {
+  if (job === "accountant") return paint(root,"ledger",({box,oval}) => {
     for (const x of [-.37,.37]) box(wood,x,.145,.527,.091,.29,.305);
     box(biscuit,0,.321,.531,1,.089,.494);
     box(teal,0,.397,.54,.64,.081,.388);
@@ -137,5 +136,111 @@ export function equipment(root, job) {
     }
     oval(coral,-.41,.415,.561,.058);
   });
-  return tool;
+  return paint(root,job+"_station",({tub,loop,oval,box})=>{
+    if (job === "well") {
+      tub(0x88a8b9,0,.23,.73,.38,.44,.43);
+      tub(0x4ccffa,0,.45,.73,.364,.025);
+      loop(cream,0,.45,.73,.39,.053,Math.PI/2);
+      for (const x of [-.34,.34]) box(wood,x,.72,.73,.062,.6,.062);
+      box(coral,0,1.03,.73,.94,.1,.66);
+      box(gold,0,1.1,.73,.65,.06,.51);
+    } else if (job === "board") {
+      box(wood,0,.55,.66,.106,1.1,.11);
+      box(biscuit,0,.99,.66,.86,.62,.125);
+      for (const side of [-1,1]) {
+        box(teal,0,.99,.66+side*.072,.788,.54,.03);
+        box(paper,0,.99,.66+side*.106,.43,.466,.043);
+        for (let i=0;i<3;i++) box(navy,0,1.084-.082*i,.66+side*.136,.25,.022,.018);
+        oval(coral,.102,.852,.66+side*.134,.071,.071,.021);
+      }
+    } else if (job === "crate") {
+      box(wood,0,.17,.69,.75,.31,.5);
+      for (const y of [.11,.272]) box(biscuit,0,y,.69,.81,.126,.543);
+      for (const x of [-.22,0,.22]) oval(x ? coral : gold,x,.36,.7,.126);
+    } else {
+      const hot = job === "stove";
+      box(hot ? navy : teal,0,.23,.64,.848,.441,.49);
+      box(hot ? 0x446175 : biscuit,0,.47,.64,.908,.062,.54);
+      for (const x of [-.226,.226]) oval(gold,x,.32,.38,.046);
+      if (hot) {
+        tub(coral,0,.51,.64,.199,.04);
+        loop(gold,0,.551,.64,.155,.029,Math.PI/2);
+        box(coral,0,.16,.39,.442,.111,.026);
+      } else {
+        box(cream,0,.519,.64,.56,.032,.375);
+        for (const x of [-.12,0,.12]) oval(x ? coral : 0x8bc544,x,.58,.66,.069);
+      }
+    }
+  });
+}
+
+export function workProps(root,job) {
+  const parts = {};
+  function make(name,draw) {
+    const mesh = parts[name] = paint(root,job+"_"+name,draw);
+    mesh.visible = mesh.castShadow = false;
+    return mesh;
+  }
+  if (job === "gardener" || job === "farmhand" || job === "fisher") {
+    const feed = job === "farmhand";
+    make("spray",({oval})=>{
+      for (let i=0;i<8;i++) {
+        const p=i/8;
+        oval(feed ? gold : 0x60dafa,Math.sin(i*4)*.052,.16+1.12*p-1.42*p*p,.81*p,.036,feed ? .036 : .056,.036);
+      }
+    });
+  }
+  if (job === "farmhand" || job === "harvester") {
+    if (job === "farmhand") make("basket",({tub,loop,oval})=>{
+      loop(wood,0,.084,0,.223,.025);
+      tub(biscuit,0,0,0,.236,.189,.167);
+      tub(wood,0,.089,0,.24,.026);
+      for (const x of [-.084,.084]) oval(paper,x,.123,0,.071,.105,.071);
+    });
+    make("produce",({oval})=>{
+      const egg = job==="farmhand";
+      oval(egg ? paper : coral,0,0,0,.108,egg ? .15 : .112,.108);
+      if (!egg) oval(0x71be31,.038,.107,0,.035,.071,.028,-.83);
+    });
+  }
+  if (job === "fisher") {
+    make("line",({tub})=>tub(navy,0,-.5,0,.009,1));
+    make("float",({oval,tub})=>{
+      oval(coral,0,0,0,.078,.122,.078); tub(paper,0,0,0,.08,.055);
+    });
+    make("fish",({oval,box})=>{
+      oval(0x4ebfd9,0,0,0,.11,.132,.247);
+      box(teal,0,0,-.252,.059,.182,.182,0,.785);
+      for (const x of [-.078,.078]) oval(ink,x,.027,.119,.022);
+      oval(cream,0,-.07,.048,.088,.066,.155);
+    });
+  }
+  if (job === "cook") {
+    make("pan",({tub,box})=>{
+      tub(navy,0,0,0,.238,.077,.202);
+      box(wood,0,-.01,-.307,.062,.053,.324);
+    });
+    make("pancake",({tub,oval})=>{
+      tub(gold,0,0,0,.181,.044); oval(cream,0,.024,0,.056,.016,.056);
+    });
+    make("steam",({oval})=>{
+      for (let i=0;i<4;i++) oval(paper,Math.sin(i*5)*.128,i*.118,0,.046+i*.009);
+    });
+  }
+  if (job === "accountant") make("stamp",({box,oval})=>{
+    box(coral,0,0,0,.193,.062,.152);
+    oval(wood,0,.102,0,.074,.1,.074);
+  });
+  if (job === "manager") {
+    make("clipboard",({box})=>{
+      box(wood,0,0,0,.407,.48,.04); box(paper,0,0,.03,.353,.429,.028);
+      box(gold,0,.203,.064,.192,.067,.064);
+      for (const y of [-.124,-.072]) box(navy,0,y,.051,.21,.018,.013);
+    });
+    make("tick",({box})=>{
+      box(teal,-.046,.013,0,.048,.112,.028,.78);
+      box(teal,.039,.047,0,.048,.21,.028,-.72);
+    });
+  }
+  return parts;
 }

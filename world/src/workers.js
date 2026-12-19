@@ -1,6 +1,8 @@
 import { Group, Vector3 } from "three";
 import { tile } from "./phoneArt.js";
-import { collector, equipment } from "./jobArt.js";
+import { collector, equipment, workProps } from "./jobArt.js";
+import { rounds, journey, headTo, turn, stride, pose } from "./jobRounds.js";
+import { jobCard } from "./jobCard.js";
 
 const point = (x,z) => new Vector3(x,0,z);
 const defaults = {
@@ -9,19 +11,20 @@ const defaults = {
 };
 
 // Only the local lawn gets a crew. The jobs engine owns the roster, wages and calendar.
-export function workers({world, api, eco, map, obstacles, dock, pet, makePet, reduce, el, esc}) {
+export function workers({world, api, eco, map, obstacles, dock, pet, makePet, reduce, el, esc, player, bBody}) {
   const jobs = window.POCO_JOBS;
   if (!jobs) return;
   const group = new Group(), people = [], reserved = [], working = new Set();
   group.name = "crew";
   world.add(group);
-  let manager, visitor, changed = true;
+  const card = jobCard({el,eco,api,esc,jobs});
+  let manager, visitor, changed = true, chatIn=7, hadSpeaker=false;
   const off = jobs.onChange(({type}) => {
     if (type === "seen") return;
     changed = true;
     window.POCO_SHOP?.warning?.(el);
   });
-  const offFields = window.POCO_CROPS?.onChange(({type}) => { if (type === "unlock") changed = true; });
+  const offFields = window.POCO_CROPS?.onChange(({type}) => { if (["unlock","plot","harvest","day"].includes(type)) changed = true; });
   const tag = document.createElement("button");
   tag.type = "button";
   tag.hidden = true;
@@ -78,29 +81,13 @@ export function workers({world, api, eco, map, obstacles, dock, pet, makePet, re
     return spot(...defaults[job]);
   }
 
-  function walk(root, from, to, facing) {
-    const path = reduce || from.distanceToSquared(to) < .01 ? [] : map.route(from,to);
-    root.position.copy(path.length ? from : to);
-    root.rotation.y = facing;
-    return {root, path, facing};
-  }
-  const dir = new Vector3();
-  function step({root,path,facing},dt,speed) {
-    const next = path.at(-1);
-    let angle = facing;
-    if (next) {
-      dir.subVectors(next,root.position);
-      const d = dir.length();
-      angle = Math.atan2(dir.x,dir.z);
-      if (d <= speed*dt) { root.position.copy(next); path.pop(); }
-      else root.position.addScaledVector(dir,speed*dt/d);
-    }
-    const delta = angle - root.rotation.y;
-    root.rotation.y += Math.atan2(Math.sin(delta),Math.cos(delta))*Math.min(1,dt*11);
-    return !!next;
+  function removeStations() {
+    for (let i=obstacles.length-1;i>=0;i--) if (obstacles[i].crew) obstacles.splice(i,1);
   }
 
   function clear() {
+    removeStations();
+    card.reset();
     // Shared GLB meshes live in the model cache. Release only our own tools and visitor.
     group.traverse(o => {
       if (o.userData.jobArt) {
@@ -118,108 +105,199 @@ export function workers({world, api, eco, map, obstacles, dock, pet, makePet, re
     clear();
     visitor = null;
     const team = jobs.team();
-    manager = team.workers.length && team.manager === eco.pets.active ? spot(1.58,-.15) : null;
+    const anchor = team.workers.length && team.manager===eco.pets.active ? spot(1.58,-.15) : null;
+    manager = null;
+    if (anchor) {
+      const kit = new Group();
+      group.add(kit);
+      kit.visible = false;
+      manager = {root:pet,kit,anchor,parts:workProps(kit,"manager"),path:[],gait:0,wait:1.5,index:0,visits:0};
+    }
     const destination = jobs.collector() && (open(-1.36,.68) ? reserve(-1.36,.68) : spot(5.96,2.42));
     if (destination) {
       const clerk = collector();
-      visitor = {...clerk, destination, ...walk(clerk.root, previous || dock, destination, destination.x > 0 ? -.28 : .22)};
+      visitor = {...clerk,job:"collector",turns:0,counts:{},destination,gait:0,facing:destination.x>0 ? -.28 : .22};
       group.add(clerk.root);
     }
+    const plan = rounds({group,map,obstacles,eco,spot,visitor:destination,api});
+    const active = new Set(jobs.working().map(w=>w.pet));
     const starts = [];
-    for (const worker of jobs.working()) {
+    for (const worker of team.workers) {
       const {pet:id,job} = worker;
-      if (id === eco.pets.active || working.has(id)) continue;
-      const end = workSite(worker);
+      if (id===eco.pets.active || working.has(id) || !window.POCO_PETS.find(eco,id)) continue;
+      const off = !active.has(id);
+      const end = off ? spot(-2.6,1.07) : workSite({...worker,spot:jobs.jobs.find(j=>j.id===job).spot});
       if (!end) continue;
       const root = new Group(), model = makePet(id);
-      root.name = "worker_"+job;
+      root.name = (off ? "off_" : "worker_")+job;
       root.scale.setScalar(.88);
       root.add(model);
       group.add(root);
-      const tool = equipment(root,job);
-      tool.visible = false;
-      // Leave from the cottage side of each station, never a pile of pets at the door.
+      const tool = !off && equipment(root,job), parts = off ? {} : workProps(root,job);
+      const stops = off ? [{action:"rest",at:end,seconds:2,yaw:0}] : plan(job,end);
       const old = positions.get(job);
-      const start = old && map.clear(old.x,old.z) ? old : [.49,.28,.68,.85].map(k => end.clone().multiplyScalar(k))
-        .find(p => map.clear(p.x,p.z) && Math.hypot(p.x-.65,p.z-1.2) > 1 &&
-          starts.every(q => p.distanceToSquared(q) > 1.15)) || end;
+      const start = old && map.clear(old.x,old.z) ? old : [.49,.28,.68,.85].map(k=>end.clone().multiplyScalar(k))
+        .find(p=>map.clear(p.x,p.z) && Math.hypot(p.x-.65,p.z-1.2)>1 && starts.every(q=>p.distanceToSquared(q)>1.15)) || end;
       starts.push(start);
-      const facing = job === "fisher" ? -Math.PI/2 : end.x > 0 ? -.39 : .39;
-      people.push({...walk(root,start,end,facing), job, model, tool, arm:model.getObjectByName("pet_arm"), desk:root.getObjectByName("ledger")});
+      root.position.copy(reduce || off ? stops[0].at : start);
+      root.userData.laps=0;
+      const w={...worker,root,model,tool,parts,off,stops,gait:0,turns:0,counts:{},effects:Object.values(parts),
+        arm:model.getObjectByName("pet_arm")};
+      people.push(w);
       working.add(id);
+    }
+    // Include every stationary prop in the collision map before planning the first trips.
+    for (const w of people) {
+      headTo(w,map,0);
+      w.root.rotation.y=w.facing;
+      pose(w,w.root.userData.action,0);
+    }
+    if (visitor) {
+      const from=previous || dock;
+      visitor.path=reduce ? [] : journey(map,from,destination);
+      visitor.root.position.copy(visitor.path.length ? from : destination);
+      visitor.root.rotation.y=visitor.facing;
     }
   }
 
-  function tick(t,dt,editing) {
+  function patrol(t,dt,home) {
+    const m=manager;
+    if (!m) return false;
+    m.kit.visible=false;
+    if (!home || player.position.lengthSq()>49 || !people.length) {
+      m.target=null; m.wait=0; m.path.length=0;
+      return false;
+    }
+    if (reduce) { pet.position.copy(m.anchor); return true; }
+    if (m.wait>0) {
+      m.wait-=dt;
+      bBody.position.y=.025*Math.abs(Math.sin(t*4));
+      if (m.target) {
+        const pos=m.target.root.position;
+        turn(pet,Math.atan2(pos.x-pet.position.x,pos.z-pet.position.z),dt);
+        m.kit.visible=true;
+        m.kit.position.copy(pet.position);
+        m.kit.rotation.copy(pet.rotation);
+        m.parts.clipboard.visible=true;
+        m.parts.clipboard.position.set(.205,.48,.419);
+        m.parts.tick.visible=m.wait<1.21;
+        m.parts.tick.position.set(.205,.512,.499);
+        m.parts.tick.scale.setScalar(Math.min(1,(1.22-m.wait)*6));
+      }
+      return true;
+    }
+    if (!m.path.length && (!m.target || m.checked)) {
+      m.target=people[m.index++%people.length]; m.checked=false; m.repath=0;
+    }
+    const pos=m.target.root.position;
+    const distance=pet.position.distanceTo(pos);
+    if (distance<1.53) {
+      m.wait=1.82; m.checked=true; m.path.length=0;
+      pet.userData.checks=++m.visits;
+      return true;
+    }
+    m.repath-=dt;
+    if (m.repath<=0 && (!m.path.length || m.path[0].distanceToSquared(pos)>2.25)) {
+      m.path=journey(map,pet.position,pos.clone());
+      m.repath=1.3;
+    }
+    if (!m.path.length && m.repath>0 && distance>2.5) {
+      // A crowded plot can be unreachable. Try the next colleague.
+      m.target=null;
+    }
+    if (stride(m,dt,3.4)) bBody.position.y=.178*Math.abs(Math.sin(m.gait));
+    return true;
+  }
+
+  function tick(t,dt,editing,indoors) {
+    if (editing && group.visible) removeStations();
     const update = !editing && (changed || !group.visible);
     if (update) layout();
     group.visible = !editing;
-    if (editing) return update;
-    if (reduce) t = 0;
+    if (editing || indoors) return update;
+    if (reduce) t=0;
     if (visitor) {
-      const walking = step(visitor,dt,3.3);
-      visitor.body.position.y = walking ? .116*Math.abs(Math.sin(t*10)) : .015*Math.sin(t*3);
-      visitor.body.rotation.z = (walking ? .071 : .023)*Math.sin(t*(walking ? 10 : 2));
+      const talking=card.active===visitor;
+      const walking=!talking && stride(visitor,dt,3.3);
+      if (talking) turn(visitor.root,0,dt);
+      visitor.body.position.y = walking ? .116*Math.abs(Math.sin(visitor.gait)) : .015*Math.sin(t*3);
+      visitor.body.rotation.z = (walking ? .071 : .023)*Math.sin(walking ? visitor.gait : t*2);
       visitor.bill.rotation.z = -.21+.24*Math.sin(t*4);
       visitor.bill.position.y = .63+.071*Math.sin(t*4);
     }
+    // A tall noticeboard or well roof can sit directly between a speaker
+    // and the conversation camera. Keep the worker's face clear until close.
+    const speaker=card.active?.root.position;
+    if (speaker || hadSpeaker) for (const o of obstacles) if (o.crew) {
+      o.prop.visible=!speaker || o.z<=speaker.z || o.z-speaker.z>2 || Math.abs(o.x-speaker.x)>.85;
+    }
+    hadSpeaker=!!speaker;
+    chatIn-=dt;
     for (let i=0; i<people.length; i++) {
-      const w = people[i];
-      const {job,tool,model,arm} = w;
-      const walking = step(w,dt,2.55+i*.13);
-      const a = t*3+i*1.8, wave = Math.sin(a), lift = .5+.5*wave;
-      model.position.y = walking ? .16*Math.abs(Math.sin(t*10)) : .028*lift;
-      model.rotation.z = walking ? .09*Math.sin(t*10) : .048*wave;
-      arm.rotation.z = -.43 + .21*wave;
-      tool.visible = !walking;
-      if (w.desk) w.desk.visible = !walking;
-      if (walking) continue;
-      if (job === "gardener" || job === "farmhand") {
-        tool.position.set(.28,.414+.109*lift,.395);
-        tool.rotation.z = job === "gardener" ? -.78*lift : wave*.39;
-        if (job === "gardener") {
-          const drops = tool.children[0];
-          drops.visible = lift > .64;
-          drops.position.y = .14 - (a*1.3%1)*.08;
+      const w=people[i], other=card.pair?.includes(w) && card.pair[card.pair[0]===w ? 1 : 0];
+      if (speaker && w!==card.active && w.root.position.distanceToSquared(speaker)<1.6) continue;
+      if (w===card.active || other) {
+        const pos=other && other.root.position;
+        turn(w.root,pos ? Math.atan2(pos.x-w.root.position.x,pos.z-w.root.position.z) : 0,dt);
+        pose(w,"talk",t);
+        continue;
+      }
+      if (reduce || w.root.position.distanceToSquared(player.position)>18*18) continue;
+      if (stride(w,dt,2.14+i*.087)) {
+        pose(w,"walk",t);
+      } else {
+        w.root.userData.action=w.stop.action;
+        w.elapsed+=dt;
+        pose(w,w.stop.action,t);
+        if (!w.off && w.elapsed>=w.stop.seconds) {
+          const next=(w.index+1)%w.stops.length;
+          if (!next) w.root.userData.laps++;
+          headTo(w,map,next);
         }
-      } else if (job === "harvester") {
-        tool.position.set(0,.285+.132*lift,.407);
-        tool.rotation.z = wave*.16;
-      } else if (job === "fisher") {
-        tool.position.set(.23,.499,.274);
-        tool.rotation.x = -.085*lift;
-      } else if (job === "cook") {
-        tool.position.set(0,.36+model.position.y,.26);
-        tool.rotation.z = model.rotation.z;
-      } else if (job === "accountant") {
-        tool.position.set(.088+.093*wave,.536+.014*Math.sin(a*6),.53+.085*Math.sin(a*2));
-        model.rotation.x = .115+.06*lift;
+      }
+      if (chatIn<=0 && !card.active && !card.pair && w.root.position.distanceToSquared(player.position)<64) {
+        for (let j=0;j<i;j++) {
+          const d=w.root.position.distanceToSquared(people[j].root.position);
+          if (d>.85 && d<5.76 && !w.off && !people[j].off) {
+            card.banter(w,people[j]);
+            chatIn=22;
+            break;
+          }
+        }
       }
     }
     return update;
   }
+
   function report(say) {
     if (!jobs.badge()) return false;
-    const lines = jobs.report(1)[0]?.lines;
-    const line = lines?.find(l => l.status === "worked") || lines?.[0];
+    const lines=jobs.report(1)[0]?.lines;
+    const line=["accountant","harvester","gardener","farmhand","fisher","cook"]
+      .map(job=>lines?.find(l=>l.job===job && l.status==="worked")).find(Boolean) || lines?.[0];
     if (!line) return false;
     say(esc(line.en)+" Tap me for the report.",esc(line.es)+" Tócame para ver el informe.",6500);
     return true;
   }
   function pick(ray) {
-    if (visitor && ray.intersectObject(visitor.root,true).length) { jobs.taxPage(); return true; }
-    if (((manager || jobs.badge()) && ray.intersectObject(pet,true).length) || people.some(w => ray.intersectObject(w.root,true).length)) {
-      jobs.page(); return true;
+    let best, distance=Infinity;
+    for (const w of visitor ? [...people,visitor] : people) {
+      const hit=ray.intersectObject(w.model || w.root,true)[0];
+      if (hit && hit.distance<distance) {best=w; distance=hit.distance;}
     }
-    return false;
+    const hit=ray.intersectObject(pet,true)[0];
+    if (hit && hit.distance<distance && (manager || jobs.badge())) { jobs.page(); return true; }
+    if (!best) return false;
+    card.open(best);
+    return true;
   }
-  function draw(project,hide) {
+  function draw(project,hide,dt) {
     tag.hidden = !!hide || !visitor || !!visitor.path.length;
     if (!tag.hidden) project(visitor.root.position,2.08,tag);
+    card.draw(project,hide,dt);
   }
   function stop() {
-    off(); offFields?.(); tag.remove(); clear();
+    off(); offFields?.(); tag.remove(); clear(); card.stop();
   }
   layout();
-  return {get manager() { return manager; }, working, free, tick, report, pick, draw, stop};
+  return {card,patrol,working,free,tick,report,pick,draw,stop};
 }

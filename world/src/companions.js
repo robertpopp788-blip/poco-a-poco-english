@@ -148,7 +148,7 @@ function heart(body) {
   return mesh;
 }
 
-export function companions({ pet, obstacles, dock, el, esc, eco, api, bBody, earL, earR, arm, map, furniture, world, characters, extras, shade, reduce }) {
+export function companions({ player, pet, obstacles, dock, el, esc, eco, api, bBody, earL, earR, arm, map, furniture, world, characters, extras, shade, reduce }) {
   const care = window.POCO_PETS, { active, owned } = eco.pets;
   memorials(eco, map, furniture, api);
   const hungry = p => care.mood(p, api.today()).missed > 0;
@@ -164,7 +164,7 @@ export function companions({ pet, obstacles, dock, el, esc, eco, api, bBody, ear
     model.traverse(shade);
     return model;
   };
-  const crew = workers({ world, api, eco, map, pet, makePet, reduce, obstacles, dock, el, esc });
+  const crew = workers({ player, bBody, world, api, eco, map, pet, makePet, reduce, obstacles, dock, el, esc });
   let walkers = [];
   function settle() {
     resting.clear();
@@ -187,8 +187,8 @@ export function companions({ pet, obstacles, dock, el, esc, eco, api, bBody, ear
   const flying = ["duckling","penguin","dragon","starjelly","parrot"].includes(active);
   const spring = ["frog","bunny","hamster","puppy"].includes(active);
   const pace = flying ? 5 : spring ? 3.8 : 2.6;
-  function tick(t, busy, idle, editing, dt) {
-    if (crew?.tick(t,dt,editing) || (!editing && !resting.visible)) settle();
+  function tick(t, busy, idle, editing, dt, indoors) {
+    if (crew?.tick(t,dt,editing,indoors) || (!editing && !resting.visible)) settle();
     resting.visible = !editing;
     walkers.forEach(({model, sad, center}, i) => {
       if (!model.visible) return;

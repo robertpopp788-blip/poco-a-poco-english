@@ -366,7 +366,16 @@ export async function start(el, api) {
       clearTimeout(greeting);
       return greet(false);
     }
-    if (!room && life?.crew?.pick(ray)) return;
+    if (!room && life?.crew?.pick(ray)) {
+      clearTimeout(greeting);
+      if (life.crew.card.active) {
+        if (near) dismissCard();
+        target=goal=via=null;
+        keys={};
+        bub.classList.remove("on");
+      }
+      return;
+    }
     if (!room && furniture?.pickPen(ray)) return; // Farm care
     if (mp?.pick(ray)) return;
     mp?.unfollow();
@@ -511,7 +520,7 @@ export async function start(el, api) {
       api.save();
       api.toast(two("Some items went back into My things", "Algunos objetos volvieron a Mis cosas"));
     }
-    if (owned) life = companions({ pet, obstacles: obst, dock: DOCKEND, el, esc, eco, api, bBody, earL, earR, arm, map, furniture, world, characters, extras, shade, reduce }); // PETS
+    if (owned) life = companions({ player, pet, obstacles: obst, dock: DOCKEND, el, esc, eco, api, bBody, earL, earR, arm, map, furniture, world, characters, extras, shade, reduce }); // PETS
     function pause() {
       keys = {}; via = target = goal = null;
       companion.stop(); hideCard(); help.classList.add("gone"); bub.classList.remove("on");
@@ -680,9 +689,10 @@ export async function start(el, api) {
   }
   // Frame the player in the free space above a sheet. A view offset keeps the
   // perspective, pick rays, labels and shadows in sync without moving the player.
-  let lift = 0;
+  let lift = 0, talkingZoom = 0;
   function frameSheet(dt) {
-    const to = near ? Math.max(0, (sh - card.offsetTop - 70) * .5) : 0;
+    const work = life?.crew?.card;
+    const to = work?.active ? work.dialog.offsetHeight*.45 : near ? Math.max(0, (sh - card.offsetTop - 70) * .5) : 0;
     if (lift === to && (!lift || (outdoorCam.view.fullWidth === sw && outdoorCam.view.fullHeight === sh))) return;
     lift = reduce || Math.abs(to - lift) < .5 ? to : lift + (to - lift) * (1 - Math.exp(-10 * dt));
     if (lift) outdoorCam.setViewOffset(sw, sh, 0, lift, sw, sh);
@@ -730,6 +740,11 @@ export async function start(el, api) {
       bub.style.setProperty("--tail", (x - center) + "px");
       x = center;
     }
+    if (elx.classList.contains("work-voice")) {
+      const margin=elx.offsetWidth/2+8;
+      x=Math.max(margin,Math.min(sw-margin,x));
+      y=Math.max(elx.offsetHeight+8,Math.min(sh-85,y));
+    }
     if (elx.parentNode === labels || elx.classList.contains("mp-tag")) return placeLabel(elx, x, y, top);
     position(elx, x, y);
   }
@@ -741,7 +756,9 @@ export async function start(el, api) {
     const dt = Math.min(village && !sailing ? .09 : eco ? 0.06 : 0.05, seconds); last = now; t += dt;
     let moving = false, bl = 0, step = 4.6 * dt;
 
-    const busy = transitioning || sailing || ui?.editing || fish?.active || tools.open;
+    const speaker = life?.crew?.card.active;
+    const busy = transitioning || sailing || ui?.editing || fish?.active || tools.open || !!speaker;
+    let managing = false;
     el.classList.toggle("isle-sailing", !!sailing);
     if (sailing) { sailStep(dt); pBody.position.y *= 0.8; bBody.position.y *= 0.8; }
     else if (!busy) {
@@ -804,13 +821,11 @@ export async function start(el, api) {
 
       // the companion follows a little behind and to the side, hopping
       const petStep = dt * (life?.speed ?? 1); // PETS
-      const desk = !room && life?.crew?.manager;
-      const managing = desk && player.position.distanceToSquared(desk) < 14 && player.position.distanceToSquared(desk) > .85;
-      if (!companion?.tick(petStep, seconds, moving || managing)) {
+      managing = life?.crew?.patrol(t,dt,!room && !companion.active && !bub.classList.contains("on"));
+      if (!managing && !companion?.tick(petStep, seconds, moving)) {
         back.set(Math.sin(player.rotation.y), 0, Math.cos(player.rotation.y));
         side.set(back.z, 0, -back.x);
         want.copy(player.position).addScaledVector(back, -1.25).addScaledVector(side, 0.75);
-        if (managing) want.copy(desk);
         if (room && doorHold && !moving) want.set(player.position.x+1.1, 0, player.position.z-.66);
         if (onDock(player.position)) want.set(D0[0] + 0.38, 0, player.position.z - 1.42);
         legal(want);
@@ -836,7 +851,7 @@ export async function start(el, api) {
     if (guide) guide.tick(t, bub.classList.contains("on"));
     else if (!companion?.active) arm.rotation.z = bub.classList.contains("on") && !reduce ? Math.sin(t * 9) * 0.35 : arm.rotation.z * 0.9; // waves while talking
 
-    life?.tick(t, busy || companion.active, bIdle > 0, ui.editing, dt); // PETS
+    life?.tick(t, busy || managing || companion.active, bIdle > 0, ui.editing, dt, !!room); // PETS
 
     // star over the suggested building
     const nk = nextPlace() || (INFO.boards ? "boards" : null);
@@ -860,10 +875,12 @@ export async function start(el, api) {
       camT.copy(ui.focus);
       cam.position.set(camT.x, 25 * zoom, camT.z + 7 * zoom);
     } else {
-      want.copy(player.position);
-      if (companion?.active && !reduce) want.lerp(pet.position, 0.75).setY(0);
-      camT.lerp(want, village ? 1 - Math.exp(-6*dt) : Math.min(1, dt * 3));
-      cam.position.copy(camT).addScaledVector(camOff, zoom);
+      want.copy(speaker ? speaker.root.position : player.position);
+      talkingZoom += ((speaker ? 1 : 0)-talkingZoom)*(reduce ? 1 : 1-Math.exp(-6*dt));
+      if (!speaker && companion?.active && !reduce) want.lerp(pet.position, 0.75).setY(0);
+      camT.lerp(want, speaker ? (reduce ? 1 : 1-Math.exp(-8*dt)) : village ? 1 - Math.exp(-6*dt) : Math.min(1, dt * 3));
+      const focusZoom = talkingZoom>.001 ? zoom+(10/camOff.length()-zoom)*talkingZoom : zoom;
+      cam.position.copy(camT).addScaledVector(camOff, focusZoom);
     }
     if (!room) cam.lookAt(camT.x, camT.y + 0.6, camT.z);
     if (village) {
@@ -879,7 +896,7 @@ export async function start(el, api) {
     if (!busy && !near) measureHud();
     mp?.draw();
 
-    life?.crew?.draw(project, busy || room || near || bub.classList.contains("on"));
+    life?.crew?.draw(project, busy || room || near || bub.classList.contains("on"),dt);
     if (fish?.active) fish.tick(now, project);
     labels.style.display = busy || room ? "none" : "";
     if (!busy && !room && !near) {

@@ -21,7 +21,7 @@ let browser,page;
 try {
   browser = await puppeteer.launch({
     executablePath: process.env.CHROME || "C:/Program Files/Google/Chrome/Application/chrome.exe",
-    args:["--enable-unsafe-swiftshader","--use-angle=swiftshader","--ignore-gpu-blocklist"]
+    args:process.env.NATIVE ? [] : ["--enable-unsafe-swiftshader","--use-angle=swiftshader","--ignore-gpu-blocklist"]
   });
   page = await browser.newPage();
   const errors = [];
@@ -63,11 +63,11 @@ try {
     if (d !== "2026-12-21") throw Error(d);
     e.carrots = 14000;
     e.land.size = 3;
-    e.inv.coop = e.inv.rod = 1;
+    e.inv.bowl = e.inv.coop = e.inv.rod = 1;
     e.placed.push({id:"coop",uid:"coop1",x:-4.42,z:3.35,rot:0});
     POCO_FARM.sync(e,d);
     e.farm.feed = 8;
-    e.farm.pens.coop.animals.push({color:"white",hunger:0,born:d});
+    e.farm.pens.coop.animals.push({name:"Pinto",color:"white",hunger:0,born:d});
     // The cook and crops can be on separate branches from the world.
     window.POCO_KITCHEN ||= {jobCook:()=>({en:"soup",es:"sopa"})};
     if (window.POCO_CROPS) {
@@ -105,7 +105,19 @@ try {
     await page.mouse.click(...p);
   };
   await tap("tax_collector",1.28);
-  await tap("pet",.88);
+  await page.waitForSelector(".work-card[open]");
+  await new Promise(r=>setTimeout(r,1150));
+  await shot("otter-talk");
+  await click("[data-work=bill]");
+  await new Promise(r=>setTimeout(r,1450));
+  await wait(()=>{
+    const p=node("pet").position.clone().setY(.95).project(camera);
+    if (Math.abs(p.x)>.84 || Math.abs(p.y)>.78 || Object.keys(staff).some(k=>node("worker_"+k)?.position.distanceTo(node("pet").position)<1.3)) return false;
+    for (const type of ["pointerdown","pointerup"]) renderer.domElement.dispatchEvent(new PointerEvent(type,{
+      pointerId:35,clientX:(1+p.x)*innerWidth/2,clientY:(1-p.y)*innerHeight/2
+    }));
+    return true;
+  });
   assert.deepEqual(await page.evaluate(()=>pages),["taxes","jobs"]);
   await page.setViewport({width:390,height:844});
   await wait(()=>innerWidth===390 && Math.abs(camera.aspect-390/844)<.01);
@@ -130,33 +142,70 @@ try {
   assert.deepEqual(await page.evaluate(()=>pages.slice(2)),["jobs","taxes"]);
   await page.setViewport({width:1050,height:790});
   assert.ok(await page.evaluate(()=>POCO_JOBS.hire(staff.accountant,"accountant")));
-  await wait(()=>node("ledger") && Object.keys(staff).every(k=>node(k+"_tool").visible));
+  await wait(()=>node("ledger") && Object.keys(staff).every(k=>node(k+"_tool")));
   assert.ok(await page.evaluate(()=>!node("resting").children.length && !POCO_JOBS.taxBadge() && !document.querySelector("[data-eco=taxes].dot")));
   await wait(()=>!document.querySelector(".tax-tag").hidden);
   console.log(await page.evaluate(()=>({draws:renderer.info.render.calls,triangles:renderer.info.render.triangles,
     sites: Object.keys(staff).map(k=>[k,...node("worker_"+k).position.toArray()])})));
-  const pen = await page.evaluate(()=>node("accountant_tool").position.x);
-  await wait(x=>node("accountant_tool").position.x!==x,pen);
   await shot("team");
-  // Separate camera for detail shots without changing the game camera or its controls.
-  for (const id of ["tax_collector","worker_fisher","worker_accountant","worker_cook","worker_gardener","worker_harvester","worker_farmhand"]) {
-    const png = await page.evaluate(id=>{
-      const cam = camera.clone(), v = node(id).position.clone();
-      v.y = id==="tax_collector" ? .96 : .63;
-      cam.position.copy(v);
-      cam.position.x += id==="worker_fisher" ? -2.11 : -.61;
-      cam.position.y += 1.35; cam.position.z += id==="tax_collector" ? 4.66 : 3.45;
-      cam.lookAt(v); cam.updateProjectionMatrix();
-      renderer.render(scene,cam);
-      return renderer.domElement.toDataURL();
-    },id);
-    await writeFile(out+"/"+id+".png",Buffer.from(png.split(",")[1],"base64"));
+  await wait(()=>document.querySelector(".work-voice[data-chat=first]:not([hidden])"));
+  await shot("banter");
+  await wait(()=>document.querySelector(".work-voice[data-chat=reply]"));
+  await wait(()=>node("pet").userData.checks>0);
+  const workers = await page.evaluate(()=>Object.keys(staff));
+  await page.setViewport({width:390,height:844});
+  await wait(()=>Math.abs(camera.aspect-390/844)<.01);
+  async function talkTo(job) {
+    // Project and tap in the same frame, even on a slow software renderer.
+    await wait(job=>{
+      const w=node("worker_"+job),v=w.position.clone().setY(.76).project(camera);
+      if (Math.abs(v.x)>.92 || Math.abs(v.y)>.91) return false;
+      if (node("pet").position.distanceTo(w.position)<1.1 || Object.keys(staff).some(k=>k!==job && node("worker_"+k)?.position.distanceTo(w.position)<1)) return false;
+      const cv=renderer.domElement;
+      for (const type of ["pointerdown","pointerup"]) cv.dispatchEvent(new PointerEvent(type,{
+        pointerId:33,clientX:(1+v.x)*innerWidth/2,clientY:(1-v.y)*innerHeight/2
+      }));
+      return true;
+    },job);
+    await page.waitForSelector(".work-card[open]");
+    const title=await page.$eval("#crew-title",b=>b.textContent);
+    assert.ok(title.toLowerCase().includes(job),job+" got "+title);
   }
-  await page.evaluate(()=>{ POCO_JOBS.seen(); POCO_JOBS.fire(staff.cook); });
+  for (const job of workers) {
+    await talkTo(job);
+    const line=await page.$eval(".work-voice",b=>b.textContent);
+    assert.ok(line && await page.$(".work-voice small"));
+    const start=await page.evaluate(job=>node("worker_"+job).position.toArray(),job);
+    await click("[data-work=talk]");
+    assert.notEqual(await page.$eval(".work-voice",b=>b.textContent),line);
+    await new Promise(r=>setTimeout(r,1250));
+    assert.deepEqual(await page.evaluate(job=>node("worker_"+job).position.toArray(),job),start);
+    await shot("talk-"+job);
+    await click("[data-work=close]");
+    await new Promise(r=>setTimeout(r,1550));
+    console.log(job,"talk OK");
+  }
+  await page.setViewport({width:1050,height:790});
+  await wait(()=>Object.keys(staff).every(k=>node("worker_"+k).userData.laps>0));
+  console.log("All six rounds completed, including patrol and banter");
+  await page.evaluate(()=>POCO_JOBS.seen());
+  await talkTo("cook");
+  await click("[data-work=feed]");
+  await click("[data-work=meal]");
+  assert.equal(await page.evaluate(()=>POCO_PETS.find(POCO_APP.ECO(),staff.cook).through),"2026-12-22");
+  await click("[data-work=fire]");
+  await click("[data-work=confirm]");
   await wait(()=>!node("worker_cook") && !document.querySelector("[data-eco=pets].dot"));
+  await talkTo("accountant");
+  await click("[data-work=change]");
+  await click("[data-work=assign][data-role=cook]");
+  await click("[data-work=start]");
+  await wait(()=>node("worker_cook") && !node("worker_accountant"));
+  assert.ok(await page.evaluate(()=>POCO_JOBS.team().workers.some(w=>w.job==="cook" && w.pet===staff.accountant)));
+  console.log("Feed, fire and reassignment OK");
   if (await page.evaluate(()=>typeof realPages.jobs==="function" && typeof realPages.taxes==="function")) {
     await page.evaluate(()=>{ window.POCO_SHOP = realPages; });
-    await tap("tax_collector",1.28);
+    await click(".tax-tag");
     await page.waitForSelector(".tax-page");
     await shot("taxes");
     await click('[data-page=jobs]');
@@ -172,7 +221,14 @@ try {
     POCO_APP.island({home:true});
   });
   await wait(()=>scene!==oldScene && !!node("crew"));
-  assert.deepEqual(await page.evaluate(()=>[!!node("tax_collector"),node("crew").children.length,POCO_JOBS.working().length]),[false,0,0]);
+  assert.deepEqual(await page.evaluate(()=>[!!node("tax_collector"),node("crew").children.filter(o=>o.name.startsWith("worker_")).length,POCO_JOBS.working().length]),[false,0,0]);
+  await wait(()=>node("off_farmhand"));
+  await tap("off_farmhand",.79);
+  await page.waitForSelector(".work-card[open]");
+  assert.match(await page.$eval(".work-stats",b=>b.textContent),/Hungry/);
+  await click("[data-work=feed]");
+  await click("[data-work=meal]");
+  assert.equal(await page.evaluate(()=>POCO_PETS.mood(POCO_PETS.find(POCO_APP.ECO(),staff.farmhand),POCO_APP.today()).missed),0);
   assert.deepEqual(errors,[]);
   console.log("Monday visit, manager, phone badges, jobs board, six workers, dismissal and Tuesday hunger OK");
 } catch (err) {
