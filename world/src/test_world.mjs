@@ -55,7 +55,7 @@ try {
       const el = document.createElement("div");
       el.className = "isl";
       document.body.replaceChildren(el);
-      const keys = world === "geo" ? ["pres","capus","capeu","flags","looks"] : ["grammar","translate","speaking","boards"];
+      const keys = world === "geo" ? ["pres","capus","world","flags","looks"] : ["grammar","translate","speaking","boards"];
       const outfit = { head: "sunhat", face: "glasses", back: "backpack", dress: "dye_mint" };
       window.game = await start(el, {
         world, player, arrive, lang: world === "en" ? "bi" : "en",
@@ -108,7 +108,7 @@ try {
       await photo(p + (wear ? "-hat" : ""), "player_" + p, 0.79, 3.05);
     }
     await page.evaluate(() => run("es", "girl"));
-    await page.click('[data-k="translate"]');
+    await page.$eval('[data-k="translate"]', b => b.click());
     await page.waitForFunction(() => !__isl.t && !islCard.hidden && islCard.dataset.c === "translate");
     await page.screenshot({ path: out + "/translate.png" });
     await page.evaluate(() => run("en", "boy", true, true));
@@ -132,7 +132,16 @@ async function checkWorlds(page) {
   const wait = (predicate, ...args) => page.waitForFunction(predicate, {}, ...args);
   const click = sel => page.$eval(sel, b => b.click());
   const walk = async k => {
-    await click('[data-w="go"][data-k="' + k + '"]');
+    if (await page.$("[data-map-open]")) {
+      if (await page.$("#islCard:not([hidden]) .isl-compass")) await page.click(".isl-compass");
+      else {
+        await page.click(".phone-peek");
+        await wait(() => islandPhone.open && !islandPhone.getAnimations().length);
+        await page.click("[data-map-open]");
+      }
+      await wait(() => islandPhone.open && !islandPhone.getAnimations().length);
+      await page.click('dialog[open] nav [data-trip="' + k + '"]');
+    } else await click('[data-w="go"][data-k="' + k + '"]');
     await wait(key => !__isl.t && !islCard.hidden && islCard.dataset.c === key, k);
   };
   for (const world of ["en","geo","es"]) {
@@ -159,7 +168,9 @@ async function checkWorlds(page) {
       await page.evaluate((world, player, i) => run(world, player, !!i, world === "en"), world, player, i);
       await wait(() => !__isl.sailing);
       if (i) {
-        assert.deepEqual(await page.evaluate(() => __isl.p), [2, 15.5]);
+        const file = { en: "src/layout", geo: "src/layout_geo", es: "layout_es" }[world];
+        const [x,z] = JSON.parse(await readFile("world/" + file + ".json")).dock[1];
+        assert.deepEqual(await page.evaluate(() => __isl.p), [x, +(z-.7).toFixed(2)]);
         assert.ok(await page.evaluate(() => islCard.hidden));
       }
       if (!next) break;
@@ -177,19 +188,19 @@ async function checkWorlds(page) {
           other: !!node(player === "girl" ? "player_boy" : "player_girl"),
           worn: outfit.every(n => body.getObjectByName(n)) && colors.includes("8fd6bf"),
           // Learning islands share the bottom bar, with "My island" in place of Decorate.
-          economy: !!document.querySelector('.isle-tools .isle-wallet + [data-eco="shop"] + [data-eco="home"]') && !document.querySelector('[data-eco="decorate"]')
+          economy: !!document.querySelector('.isle-tools:has(.isle-wallet):has([data-eco="shop"]) [data-eco="home"]') && !document.querySelector('[data-eco="decorate"]')
         };
       }, player);
       assert.ok(state.pet);
       assert.equal(state.species, "pet_dragon");
       assert.equal(state.other, false);
-      assert.equal(state.worn, false);
+      assert.equal(state.worn, world === "en", "the learning island shows the supplied outfit");
       assert.equal(state.economy, true);
       const start = await page.evaluate(() => __isl.p);
       await page.keyboard.down("ArrowUp");
       await wait(z => __isl.p[1] < z - 0.4, start[1]);
       await page.keyboard.up("ArrowUp");
-      const keys = world === "es" ? ["grammar","translate","speaking","boards"] : world === "geo" ? ["pres"] : ["translate"];
+      const keys = world === "geo" ? ["pres","capus","capeu","flags","looks"] : ["grammar","translate","speaking","boards"];
       for (const k of keys) {
         await walk(k);
         if (world === "es") {
@@ -199,8 +210,14 @@ async function checkWorlds(page) {
           ], k);
           assert.equal(label, title);
         }
+        if (k === "capeu") {
+          assert.equal(await page.$eval('.isl-lab[data-k="capeu"]', b => b.textContent), "World Capitals");
+          assert.equal(await page.$eval(".isl-stop b", b => b.textContent), "World Capitals");
+          assert.equal(await page.$eval(".isl-stop span", b => b.textContent), "Europe, Africa");
+          assert.equal(await page.$eval(".isl-cs", b => b.textContent), "Ready");
+        }
         await click('[data-w="open"]');
-        assert.equal(await page.evaluate(() => opened), k);
+        assert.equal(await page.evaluate(() => opened), k === "capeu" ? "world" : k);
       }
       // Returning to a saved lesson can start us at that same door. The dock is
       // always far enough from the last building to measure the pet following.

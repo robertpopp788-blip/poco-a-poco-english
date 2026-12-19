@@ -40,6 +40,18 @@ try {
         localStorage.setItem("pocoapoco.session", JSON.stringify({ access: user.token, refresh: user.refresh, exp: Date.now() + 3600e3, id: user.id, email: user.id + "@example.test" }));
       }
       navigator.serviceWorker.register = () => Promise.reject(new Error("Test"));
+      // What a character looks like, as names, colors and vertex counts of every mesh under it.
+      window.__sig = (root) => {
+        const out = [];
+        root.traverse((o) => {
+          if (!o.isMesh) return;
+          const names = [];
+          for (let p = o; p && p !== root; p = p.parent) if (p.name) names.unshift(p.name);
+          if (!names.length || /heart/.test(names[0])) return; // effects and things in hand, not the look
+          out.push(names.join("/") + "|" + (o.material.color ? o.material.color.getHexString() : "") + "|" + (o.geometry.attributes.position?.count || 0));
+        });
+        return out.sort();
+      };
       window.__THREE_DEVTOOLS__ = new EventTarget();
       __THREE_DEVTOOLS__.addEventListener("observe", ({ detail }) => {
         if (!detail.isWebGLRenderer) return;
@@ -79,9 +91,36 @@ try {
     POCO_PETS.adopt(eco, "dragon", POCO_APP.today());
     POCO_PETS.select(eco, "dragon");
     eco.wear.pet.head = "pbow";
+    Object.assign(eco.wear.player, { head: "beanie", back: "backpack", dress: "dye_sky" });
     POCO_APP.save();
   });
-  async function checkCompanions() {
+  // A looks different in every way: the girl, a bought fox, her own clothes and the fox's.
+  await a.page.evaluate(() => {
+    const eco = POCO_APP.ECO();
+    eco.carrots = 1500;
+    POCO_PETS.adopt(eco, "fox", POCO_APP.today());
+    POCO_PETS.select(eco, "fox");
+    Object.assign(eco.wear.player, { head: "sunhat", face: "glasses", dress: "dye_mint" });
+    Object.assign(eco.wear.pet, { head: "ptophat", scarf: "scarf_sun" });
+    POCO_APP.save();
+  });
+  // The snapshot a visitor sees when A is not there live carries the same look.
+  for (let i = 0; i < 100 && A.eco.wear?.pk !== "fox"; i++) await new Promise((r) => setTimeout(r, 200));
+  assert.deepEqual([A.eco.wear.p, A.eco.wear.pk, A.eco.wear.player.head, A.eco.wear.pet.scarf], ["girl", "fox", "sunhat", "scarf_sun"]);
+  const sigs = (p, names) => p.page.evaluate((names) => names.map((n) => { const o = scene.getObjectByName(n); return o ? __sig(o) : null; }), names);
+  // Each person as they see themselves must be exactly what the other sees.
+  async function sameLooks(where, host) {
+    const aMe = await sigs(a, ["player_girl", "pet"]), bMe = await sigs(b, ["player_boy", "pet"]);
+    const aSeesB = await sigs(a, ["friend_" + B.id, "friend_pet_" + B.id]), bSeesA = await sigs(b, ["friend_" + A.id, "friend_pet_" + A.id]);
+    assert.ok(aMe[0].some((m) => m.includes("wear_sunhat")) && aMe[0].some((m) => m.includes("|8fd6bf|")), where + ": A wears her hat and mint dress " + JSON.stringify(aMe[0]));
+    assert.ok(aMe[1].some((m) => m.includes("wear_ptophat")), where + ": A's fox wears its hat");
+    assert.ok(bMe[0].some((m) => m.includes("wear_backpack")) && bMe[1].some((m) => m.includes("wear_pbow")), where + ": B wears his backpack, the dragon its bow");
+    assert.deepEqual(bSeesA, aMe, where + ": B sees A (character, clothes, companion) exactly as A sees herself");
+    assert.deepEqual(aSeesB, bMe, where + ": A sees B exactly as B sees himself");
+    if (host) assert.deepEqual(await sigs(b, ["visit_host_player", "visit_host_pet"]), aMe, where + ": the still host on A's island is A, as A looks");
+  }
+  async function checkCompanions(where) {
+    await sameLooks(where, where === "A's island");
     for (const [view, name] of [[a, "friend_pet_" + B.id], [b, "pet"]]) {
       assert.deepEqual(await view.page.evaluate(name => {
         const pet = scene.getObjectByName(name);
@@ -102,10 +141,11 @@ try {
   await Promise.all([a.wait(() => __mp.friends.length === 1 && __mp.friends[0].alpha === 1), b.wait(() => __mp.friends.length === 1 && __mp.friends[0].alpha === 1)]);
   assert.equal((await a.friends())[0].name, "Pebble");
   assert.equal((await b.friends())[0].name, "Sunny");
-  await checkCompanions();
+  await checkCompanions("A's island");
   assert.equal(await b.page.evaluate(() => scene.getObjectByName("visit_host").visible), false, "the still host hides while the owner is here live");
   assert.equal(await a.page.$eval(".isle-tools .mp-chip b", (e) => e.textContent), "1");
   step("A and B see each other on A's island, with name tags; the online chip says 1");
+  step("looks match: each sees the other's character, clothes, dyes, bought companion and its accessories as the other sees them; the still host is A, as A looks");
 
   // ---------- C (a friend of A, not of B), as a raw protocol client ----------
   const c = new WebSocket(`ws://127.0.0.1:${mock.port}/realtime/v1/websocket?apikey=anon-test-key&vsn=1.0.0`);
@@ -135,13 +175,28 @@ try {
 
   // ---------- movement ----------
   const start = (await a.page.evaluate(() => __isl.p));
+  // Sample the visitor's actual rendered frames. Polling Chrome over the
+  // debugging socket every 120 ms misses frames on a busy machine.
+  await b.page.evaluate(() => {
+    const seen = new Set();
+    let id;
+    function sample() {
+      const friend = __mp.friends[0];
+      if (friend) seen.add([friend.x, friend.z].join(","));
+      id = requestAnimationFrame(sample);
+    }
+    sample();
+    window.finishWalkSample = () => {
+      cancelAnimationFrame(id);
+      delete window.finishWalkSample;
+      return seen.size;
+    };
+  });
   await a.tap(3.4, 0, 3.2);
-  const seen = [];
-  for (let i = 0; i < 14; i++) { const f = (await b.friends())[0]; seen.push([f.x, f.z]); await new Promise((r) => setTimeout(r, 120)); }
   await a.wait(() => !__isl.t);
   const end = await a.page.evaluate(() => __isl.p);
   await b.wait((p) => { const f = __mp.friends[0]; return f && Math.hypot(f.x - p[0], f.z - p[1]) < 0.05; }, end);
-  const distinct = new Set(seen.map(String)).size;
+  const distinct = await b.page.evaluate(() => window.finishWalkSample());
   assert.ok(Math.hypot(end[0] - start[0], end[1] - start[1]) > 1.5, "A walked");
   assert.ok(distinct >= 6, "B saw A glide through " + distinct + " positions, not jump");
   step(`movement syncs: A walked ${start} -> ${end}; B saw ${distinct} in-between positions and landed on the same spot`);
@@ -240,10 +295,13 @@ try {
   await Promise.all([a.ready(), b.ready()]);
   assert.equal(await a.page.evaluate(() => __mp.key), "en");
   await Promise.all([a.wait(() => __mp.friends.length === 1 && __mp.friends[0].alpha === 1), b.wait(() => __mp.friends.length === 1 && __mp.friends[0].alpha === 1)]);
-  await checkCompanions();
-  await a.tap(-0.5, 0, 10.5);
+  await checkCompanions("English Island");
+  // Project a point on the beach relative to the current village's pier.
+  const [, landing] = await a.page.evaluate(() => __isl.p);
+  await a.tap(-0.5, 0, landing - 5);
   await a.wait(() => !__isl.t);
   const endEn = await a.page.evaluate(() => __isl.p);
+  assert.ok(landing - endEn[1] > 3, "A walked off the dock onto the beach");
   await b.wait((p) => { const f = __mp.friends[0]; return f && Math.hypot(f.x - p[0], f.z - p[1]) < 0.05; }, endEn);
   assert.equal(await b.page.$eval(".isle-tools .mp-chip b", (e) => e.textContent), "1");
   await new Promise((r) => setTimeout(r, 400));
@@ -254,7 +312,7 @@ try {
   // ---------- Realtime unreachable: everything still works alone, then it comes back ----------
   mock.realtime(false);
   await a.wait(() => !POCO_RT.connected() && __mp.friends.length === 0);
-  await a.tap(1, 0, 8);
+  await a.tap(1, 0, endEn[1] - 2.5);
   await a.wait(() => !__isl.t);
   await a.page.evaluate(() => POCO_APP.sail("home"));
   await a.ready();

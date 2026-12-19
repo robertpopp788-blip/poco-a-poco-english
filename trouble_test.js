@@ -23,6 +23,7 @@ function load(side, state) {
   const w = dom.window;
   w.HTMLElement.prototype.scrollIntoView = () => {}; w.scrollTo = () => {}; w.confirm = () => true;
   w.localStorage.setItem("pocoapoco.side", side);
+  w.localStorage.setItem("pocoapoco.tab", "learn"); // the games and their cards are on the Learn tab
   w.localStorage.setItem("pocoapoco.v1", JSON.stringify(state || seed()));
   const errs = [];
   w.addEventListener("error", (e) => errs.push(e.message));
@@ -72,8 +73,10 @@ const click = (w, el) => el.dispatchEvent(new w.MouseEvent("click", { bubbles: t
   w.POCO_APP.home();
   ok(d.querySelector('#capCard-eu [data-act="ctrouble"]') && /1 country/.test(d.querySelector('#capCard-eu [data-act="ctrouble"]').textContent), "Europe's card shows its Trouble board: 1 country");
   ok(!d.querySelector('#capCard-us [data-act="ctrouble"]'), "the US card hides it while empty");
+  w.localStorage.setItem("pocoapoco.tab", "today"); w.POCO_APP.home(); // the wallet is on the Today tab
   const wal = d.querySelector(".eco-grabs");
   ok(wal && /up for grabs/.test(wal.textContent), "the wallet still shows what's up for grabs");
+  w.localStorage.setItem("pocoapoco.tab", "learn"); w.POCO_APP.home(); // back to the cards on Learn
 
   console.log("Picking on the See them all list");
   click(w, d.querySelector('#capCard-us [data-act="csee"]'));
@@ -121,6 +124,24 @@ const click = (w, el) => el.dispatchEvent(new w.MouseEvent("click", { bubbles: t
   ok(d.querySelector(`.tr-row.on[data-id="${missed[0]}"]`) && d.querySelectorAll(".tr-row.on").length === 1, `the missed one (${missed[0]}) is ticked, the others aren't`);
   click(w, d.querySelector(".tr-send"));
   ok(T.has(US, missed[0]) && d.querySelector('#trEndBtn [data-act="board"]'), "sent; a Trouble board button appears on the end screen");
+
+  console.log("Africa");
+  const AF = "caps:af", L = w.POCO_APP.lib;
+  ok(T.CATS[AF] && T.CATS[AF].items().length === 54, "Africa has its own board, over its 54 countries");
+  ok(T.add(AF, ["Chad", "Comoros", "Chad"]) === 2 && T.ids(US).indexOf("Chad") < 0, "adding Chad and Comoros fills only the Africa board");
+  ok(T.isMem("ca:Chad") && !T.isMem("ce:Chad") && !T.isMem("ca:Kenya"), "memory.js sees ca:Chad as a trouble item");
+  w.POCO_APP.home();
+  ok(/2 countries/.test((d.querySelector('#capCard-af [data-act="ctrouble"]') || {}).textContent || ""), "the Africa card shows its Trouble board: 2 countries");
+  const beforeAf = w.POCO_APP.ECO().carrots;
+  L.capPlay(L.CAPREG.af, null, true);
+  ok(/Trouble board/.test(d.querySelector(".topbar .chip").textContent), "an Africa trouble round");
+  const answerAf = async () => { const st = d.querySelector("#caSt").textContent, c = P.AFCAPS.find((x) => x.st === st), inp = d.querySelector("#caIn");
+    inp.value = c.cap; inp.dispatchEvent(new w.KeyboardEvent("keydown", { key: "Enter", bubbles: true })); await wait(1200); };
+  await answerAf(); await answerAf();
+  ok(d.querySelector(".fin") && w.POCO_APP.ECO().carrots === beforeAf + 1 && T.run(AF, "Chad") === 1 && T.run(AF, "Comoros") === 1, "both right: 1 carrot, one dot each");
+  ok(!((w.POCO_APP.S.capsAf || {}).bests || {})["1-54"], "a trouble round saves no best score");
+  T.remove(AF, ["Chad", "Comoros"]);
+  ok(!T.ids(AF).length, "and the Africa board can be emptied");
 
   console.log(`\n${passes} passed, ${fails} failed`);
   process.exit(fails ? 1 : 0);

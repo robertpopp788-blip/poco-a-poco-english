@@ -21,6 +21,29 @@
     boxon: '<rect x="4" y="4" width="16" height="16" rx="4" fill="currentColor"/><path d="M8 12.300l2.800 2.800L16.200 9" stroke="#fff"/>',
     fire: '<path d="M12 3c1 4 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 2 1 2 1-2 0-5 2-8z" fill="currentColor"/>',
     island: '<path d="M3 20c2-1.500 4-1.500 6 0s4 1.500 6 0 4-1.500 6 0"/><path d="M12 17c0-4 0-7 1-10"/><path d="M13 7c-2-2-5-2-7 0 2 0 4 0 5 1M13 7c1-2 4-3 6-2-2 1-3 1-4 2M13 7c3 0 5 2 5 4-2-1-3-2-5-3"/>'
+    , back: '<path d="M15 5l-7 7 7 7"/>',
+    down: '<path d="M6 9l6 6 6-6"/>',
+    today: '<circle cx="12" cy="12" r="4"/><path d="M12 2.500v2M12 19.500v2M5.300 5.300l1.400 1.400M17.300 17.300l1.400 1.400M2.500 12h2M19.500 12h2M5.300 18.700l1.400-1.400M17.300 6.700l1.400-1.400"/>',
+    learn: '<path d="M4 19V6a2 2 0 0 1 2-2h13v13H6a2 2 0 0 0-2 2zm0 0a2 2 0 0 0 2 2h13"/><path d="M9 8.500h6"/>',
+    trophy: '<path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5c0 2 1 4 3 4M16 6h3c0 2-1 4-3 4M12 13v5M8 20.500h8"/>',
+    me: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>',
+    bolt: '<path d="M13 2.500L4.500 14H11l-1 7.500L19.500 10H13z"/>',
+    boards: '<rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/>',
+    landmark: '<path d="M3 9.500l9-6 9 6M5 10v8M9.500 10v8M14.500 10v8M19 10v8M3 21h18"/>',
+    pin: '<path d="M12 21s-7-6.500-7-12a7 7 0 0 1 14 0c0 5.500-7 12-7 12z"/><circle cx="12" cy="9" r="2.500"/>',
+    flag: '<path d="M5 21V4"/><path d="M5 4c4-2 7 2 14 0v9c-7 2-10-2-14 0"/>',
+    twins: '<rect x="2.500" y="6" width="8.500" height="12" rx="2"/><rect x="13" y="6" width="8.500" height="12" rx="2"/>',
+    check: '<path d="M5 12.500l4.500 4.500L19 7.500"/>',
+    swap: '<path d="M7 7h13l-3.500-3.500M17 17H4l3.500 3.500"/>',
+    friends: '<circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c.800-3.500 3.400-5 6.500-5s5.700 1.500 6.500 5M16 4.500a3.500 3.500 0 0 1 0 7M18.500 15c1.800.700 2.700 2.300 3 5"/>',
+    bell: '<path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21h4"/>',
+    cloud: '<path d="M7 18a5 5 0 0 1-.500-9.980A6 6 0 0 1 18 9a4.500 4.500 0 0 1-.500 9z"/>',
+    pot: '<path d="M4 11h16v3a6 6 0 0 1-6 6h-4a6 6 0 0 1-6-6zM2 11h2M20 11h2M9 7q-1-2 0-4M12 7q-1-2 0-4M15 7q-1-2 0-4"/>',
+    sprout: '<path d="M12 21v-9M12 12c0-4-3-6-7-6 0 4 3 6 7 6zM12 10c0-3.500 2.500-5.500 7-5.500 0 3.500-2.500 5.500-7 5.500z"/>',
+    barn: '<path d="M3 21V10l9-6 9 6v11z"/><path d="M9 21v-6h6v6M9 15l6 6M15 15l-6 6"/>',
+    paw: '<circle cx="6" cy="11" r="2"/><circle cx="10" cy="6.500" r="2"/><circle cx="14" cy="6.500" r="2"/><circle cx="18" cy="11" r="2"/><path d="M8 18c0-3 2-5 4-5s4 2 4 5c0 2-2 2.500-4 2.500S8 20 8 18z"/>',
+    bag: '<path d="M5 8h14l-1 13H6z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>',
+    sliders: '<path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>'
   };
   const icon = (k, size) => `<svg class="ic" width="${size || "1.15em"}" height="${size || "1.15em"}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.300" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[k]}</svg>`;
   const carrot = `<svg class="eco-carrot" viewBox="0 0 36 36" aria-hidden="true">
@@ -97,6 +120,11 @@
   // The island character belongs to the person (this phone), not the side. The first side ever picked sets it: English gives the girl.
   const ME_KEY = "pocoapoco.me";
   const me = () => { try { return localStorage.getItem(ME_KEY) === "boy" ? "boy" : "girl"; } catch (e) { return "girl"; } };
+  // How I look, everywhere: my island, the snapshot friends visit (cloud.js), and live presence (realtime.js, world/src/look.js).
+  function look() {
+    const e = S?.eco || {}, w = e.wear || {};
+    return { p: me(), pk: e.pets?.active || e.pets?.starter || "bunny", wear: { player: { ...(w.player || {}) }, pet: { ...(w.pet || {}) } } };
+  }
   const setMe = (v) => { try { localStorage.setItem(ME_KEY, v); } catch (e) { /* ignore */ } };
   function meDefault(v) { try { if (v && !localStorage.getItem(ME_KEY)) setMe(v === "en" ? "girl" : "boy"); } catch (e) { /* ignore */ } }
   meDefault(SIDE);
@@ -157,11 +185,11 @@
   }
   // True when nothing has been practiced yet on either side.
   const isBlank = (x) => !Object.keys(x.items || {}).length && !Object.keys(x.days || {}).length && !Object.keys(x.sorted || {}).length && !Object.keys(x.para || {}).length
-    && !Object.keys((x.pres || {}).items || {}).length && !Object.keys((x.pres || {}).best || {}).length && !(x.flags || {}).best && !Object.keys((x.flags || {}).bests || {}).length && !Object.keys((x.caps || {}).bests || {}).length && !Object.keys((x.capsEu || {}).bests || {}).length && !["a1", "a2", "b1", "b2", "c1", "c2"].some((k) => Object.keys((x[k] || {}).bests || {}).length) && (!x.es || isBlank(x.es));
+    && !Object.keys((x.pres || {}).items || {}).length && !Object.keys((x.pres || {}).best || {}).length && !(x.flags || {}).best && !Object.keys((x.flags || {}).bests || {}).length && !Object.keys((x.caps || {}).bests || {}).length && !Object.keys((x.capsEu || {}).bests || {}).length && !Object.keys((x.capsAf || {}).bests || {}).length && !["a1", "a2", "b1", "b2", "c1", "c2"].some((k) => Object.keys((x[k] || {}).bests || {}).length) && (!x.es || isBlank(x.es));
   // Days with a finished presidents or flags round. Older rounds are recovered from the dates saved with them.
   function geoDays() {
     const d = Object.assign({}, (S.geo || {}).days), add = (k) => { if (k) d[k] = d[k] || 1; }, ps = S.pres || {}, fs = S.flags || {};
-    Object.values(ps.items || {}).forEach((x) => add(x.last)); Object.values(ps.best || {}).concat(Object.values(fs.bests || {}), Object.values((S.caps || {}).bests || {}), Object.values((S.capsEu || {}).bests || {})).forEach((x) => add(x.at));
+    Object.values(ps.items || {}).forEach((x) => add(x.last)); Object.values(ps.best || {}).concat(Object.values(fs.bests || {}), Object.values((S.caps || {}).bests || {}), Object.values((S.capsEu || {}).bests || {}), Object.values((S.capsAf || {}).bests || {})).forEach((x) => add(x.at));
     return d;
   }
   function geoRound() { const g = S.geo = S.geo || {}; g.days = g.days || {}; g.days[today()] = (g.days[today()] || 0) + 1; save(); }
@@ -448,13 +476,16 @@
   };
   function setAct(o) { ACT = Object.assign({}, BASE, o || {}); }
   let pageFade;
+  const TABV = ["home", "learn", "stats", "settings"]; // pages with the tab bar; home is the Today tab
+  const atHome = () => view === "home" || view === "learn";
   function show(html, v) {
+    UI.leave(view);
     view = v || view;
     appEl.innerHTML = html;
     document.documentElement.style.scrollPaddingTop = "";
     // Restart the entrance without forcing layout of the page we just built.
     pageFade?.cancel();
-    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    if (!UI.inVT && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
       // A transformed ancestor temporarily sizes the fixed island to the page
       // column, moving projected tap targets between the first two frames.
       const start = view === "island" ? { opacity: 0 } : { opacity: 0, transform: "translateY(6px)" };
@@ -462,34 +493,65 @@
     }
     window.scrollTo(0, 0);
     const tabs = $("#tabs");
-    tabs.hidden = !(view === "home" || view === "stats" || view === "settings");
+    tabs.hidden = !TABV.includes(view);
+    tabs.querySelector('[data-nav="island"]').hidden = W3FAIL;
+    document.body.dataset.view = view;
     document.body.classList.toggle("full", !!$(".fullc"));
     document.body.classList.toggle("geo", isGeo());
     document.body.classList.toggle("cozy", !isGeo() && !isEs()); // English side: soft pastel island look
     document.body.classList.toggle("esp", isEs()); // Spanish side: talavera tiles and marigold
     const top = $(".homehead, .band, .fin, .pb-head, .topbar"), tc = document.querySelector('meta[name="theme-color"]'); // the phone's status bar matches the screen
     if (top && tc) tc.content = getComputedStyle(top).backgroundColor || tc.content;
-    tabs.querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.nav === view));
+    tabs.querySelectorAll("button").forEach((b) => { b.classList.toggle("on", b.dataset.nav === view); b.setAttribute("aria-current", b.dataset.nav === view ? "page" : "false"); });
+    UI.shown(view);
   }
   let toastT = 0;
   function toast(html) {
-    const t = $("#toast"); t.innerHTML = html; t.classList.add("show");
+    $(".phone-toast.show, #toast.show")?.classList.remove("show");
+    const t = $(".isle-phone[open] .phone-toast") || $("#toast"); t.innerHTML = html; t.classList.add("show");
     clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("show"), 2600);
   }
   document.addEventListener("click", (e) => {
     const nav = e.target.closest("[data-nav]");
-    if (nav) { go(nav.dataset.nav); return; }
+    if (nav) { UI.swap(() => tabGo(nav.dataset.nav)); return; }
     const b = e.target.closest("[data-act]");
     if (b && ACT[b.dataset.act]) ACT[b.dataset.act](b, e);
   });
+  /* Keyboard: Enter checks a typed answer and, once it's checked, goes on (the input keeps the focus, so a phone keeps
+     its keyboard up). Space goes on too when nothing is being typed. 1-4 pick a multiple-choice option. */
+  const goOn = () => { const c = $("#cont"); if (!c) return; if (c.dataset.act === "cont") ACT.cont(); else c.click(); }; // Translate's "I got it" is #cont too
   document.addEventListener("keydown", (e) => {
-    if (e.key !== "Enter") return;
-    const t = e.target;
-    if (t && t.id === "ans" && ACT.check) { e.preventDefault(); ACT.check(); }
-    else if ($("#cont") && !(t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA"))) { e.preventDefault(); ACT.cont(); }
+    const t = e.target, typing = !!(t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT"));
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.key === "Enter") {
+      if (t && t.id === "ans" && ACT.check) { e.preventDefault(); ACT.check(); }
+      else if ($("#cont") && !typing) { e.preventDefault(); goOn(); }
+    } else if (e.key === " " && $("#cont") && !typing && !(t && t.tagName === "BUTTON")) { e.preventDefault(); goOn(); }
+    else if (/^[1-9]$/.test(e.key) && !typing && ACT.pick && !$("#cont")) { const o = appEl.querySelectorAll(".opts .opt")[+e.key - 1]; if (o) { e.preventDefault(); ACT.pick(o); } }
   });
-  function go(v) { stopRec(); if (v === "stats") stats(); else if (v === "settings") settings(); else home(); }
-  document.addEventListener("visibilitychange", () => { if (!document.hidden && view === "home" && S) home(); });
+  function go(v) { stopRec(); if (v === "stats") stats(); else if (v === "settings") settings(); else if (v === "island" && SIDE) island(); else home(); }
+  // A tab tapped: Today and Learn are remembered (home() opens the last one) and leave the 3D island; Island opens it.
+  function tabGo(v) {
+    if (v === "home" || v === "learn") { UI.tab(v === "learn" ? "learn" : "today"); if (S && SIDE && S.settings[islandKey()]) { S.settings[islandKey()] = false; save(); } }
+    go(v);
+  }
+  // One step back (the page's arrow, Escape, the browser's back, a swipe): the page's own back, else the Today tab.
+  function goBack() {
+    if (!S || !SIDE) return;
+    if (view === "island") { S.settings[islandKey()] = false; save(); return UI.swap(home, "back"); }
+    const k = ["back", "isl", "quit", "home"].find((x) => ACT[x] && $(`#app [data-act="${x}"]`)) || (view === "shop" && ACT.island ? "island" : "");
+    if (k === "quit") return ACT.quit();
+    if (k) return UI.swap(() => ACT[k]({ dataset: {} }), "back");
+    // A tab page: back to the island if it was open (the phone's Settings app), else to Today.
+    if (view !== "home") UI.swap(() => (S.settings[islandKey()] && !W3FAIL ? home() : tabGo("home")), "back");
+  }
+  // ui.js may be absent (old tests load only app.js): fall back to plain pages on the Today tab.
+  const UI = window.POCO_UI || { init() {}, tab: () => "today", ring: () => "", section: (k, o, body) => `<section class="lr-sec" data-sec="${k}"><h2>${o.title}</h2>${body}</section>`, leave() {}, restore() {}, shown() {}, swap: (f) => f(), inVT: false };
+  UI.init({ side: () => SIDE || "", view: () => view, acts: () => ACT, back: goBack, icon });
+  // The tab bar: Today, Learn, Island, Trophies, Me.
+  $("#tabs").innerHTML = [["home", "today", "Today"], ["learn", "learn", "Learn"], ["island", "island", "Island"], ["stats", "trophy", "Trophies"], ["settings", "me", "Me"]]
+    .map(([v, ic, l]) => `<button data-nav="${v}">${icon(ic, 26)}<span>${l}</span></button>`).join("");
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && atHome() && S) home(); });
 
   /* ---------- account (sign in / create account) ---------- */
   function accountView(b) {
@@ -565,7 +627,7 @@
       in: [bi("Welcome back", "Hola de nuevo"), bi("Sign in with the email and password you used before.", "Entra con el correo y la contraseña que usaste antes."), bi("Sign in", "Entrar"), "current-password"],
       forgot: [bi("Forgot your password?", "¿Olvidaste tu contraseña?"), bi("Type your email and we'll send you a link to choose a new one.", "Escribe tu correo y te mandamos un enlace para elegir otra."), bi("Send me the link", "Mándame el enlace"), ""]
     }[mode];
-    show(`<div class="ac">
+    show(`${band("Account", "Cuenta")}<div class="ac">
       <div class="ac-tabs">${mode === "forgot" ? "" : `<button class="${mode === "up" ? "on" : ""}" data-act="toUp">${bi("New here", "Soy nuevo")}</button><button class="${mode === "in" ? "on" : ""}" data-act="toIn">${bi("I have an account", "Ya tengo cuenta")}</button>`}</div>
       <div class="card ac-card"><h2>${T[0]}</h2><p class="small muted">${T[1]}</p>
         <form id="acf" onsubmit="return false">
@@ -620,7 +682,7 @@
     };
     const cards = rows.map((r) => {
       let x = null; try { x = JSON.parse(r.progress || "null"); } catch (e) { /* ignore */ }
-      const eco = x && x.eco, geoN = x ? Object.keys((x.flags || {}).bests || {}).length + Object.keys((x.caps || {}).bests || {}).length + Object.keys((x.capsEu || {}).bests || {}).length + Object.keys((x.pres || {}).best || {}).length : 0;
+      const eco = x && x.eco, geoN = x ? Object.keys((x.flags || {}).bests || {}).length + Object.keys((x.caps || {}).bests || {}).length + Object.keys((x.capsEu || {}).bests || {}).length + Object.keys((x.capsAf || {}).bests || {}).length + Object.keys((x.pres || {}).best || {}).length : 0;
       const name = x && x.settings && x.settings.name;
       return `<div class="card ov-card"><div class="ov-top"><div><h3>${esc(name || r.email || "?")}</h3><div class="small muted">${esc(r.email || "")}</div></div>
         <div class="small muted ov-when">Active ${ago(r.updated || r.last_sign_in)}<br>Joined ${r.created ? new Date(r.created).toLocaleDateString() : "?"}</div></div>
@@ -781,7 +843,7 @@
   BASE.farm = () => window.POCO_SHOP.farm();
   // crops-state.js (the ten farms) may be absent too: same no-op fallback.
   const CROPS = () => window.POCO_CROPS || { status: () => ({}), sync: () => false };
-  // kitchen.js (cooking in the house) may be absent too: then the house has no Kitchen button.
+  // kitchen.js (cooking in the house) may be absent too: then the island phone has no Kitchen app.
   const KITCHEN = () => window.POCO_KITCHEN || { page: () => window.POCO_SHOP?.page(), canCook: () => false, missing: true };
   function cropsWarning() {
     const c = CROPS().status();
@@ -818,24 +880,9 @@
     const h = new Date().getHours();
     const greet = h < 12 ? ["Good morning", "Buenos días"] : h < 19 ? ["Good afternoon", "Buenas tardes"] : ["Good evening", "Buenas noches"];
     const st = streak();
-    const tiles = SKILLS.map((k) => {
-      const m = META[k], isDone = !!done[k], nDue = dueItems(k).length;
-      const status = isDone ? "✓ Done · tap for more" : k === "translate" ? (E ? "One paragraph" : "One paragraph · Un párrafo") : nDue ? `${nDue} to review` : `${P().skills[k].load} new`;
-      return `<button class="tile ${isDone ? "done" : ""}" data-c="${k}" data-act="tile" data-k="${k}">${E ? `<span class="tic">${icon(k, 30)}</span>` : `<img class="tic" src="art/cozy/${cozyArt(k)}.png" alt="">`}<span class="nm">${m.name}</span><span class="tes">${m.es}</span><span class="st">${status}</span></button>`;
-    }).join("");
-    let cta;
-    if (remaining.length) {
-      const k = remaining[0];
-      cta = `<button class="btn cta" data-act="tile" data-k="${k}"><span>Start ${META[k].name}</span><small>2 min</small></button>` +
-        (remaining.length > 1 ? `<button class="btn alt" style="margin-top:10px" data-act="all">Do all ${remaining.length} now (~${remaining.length * 2} min)</button>` : "");
-    } else {
-      cta = `<div class="card center pop">${parrot(96, "happy")}<h2>All done for today!</h2>
-        <p class="muted">Come back later — short sessions spread across the day work better than one long one.</p>
-        <p class="es">¡Todo listo por hoy! Vuelve más tarde: sesiones cortas durante el día funcionan mejor.</p></div>
-        <div class="card" style="margin-top:12px"><h3>Want more? · ¿Quieres más?</h3>
-          <p class="small muted">Do another round — as many as you like. · Haz otra ronda, las que quieras.</p>
-          <div class="morebtns">${SKILLS.map((k) => `<button class="btn alt small" data-act="extra" data-k="${k}">${META[k].icon} ${META[k].name}</button>`).join("")}</div></div>`;
-    }
+    const status = (k) => done[k] ? "Done · tap for more" : k === "translate" ? (E ? "One paragraph" : "One paragraph · Un párrafo") : dueItems(k).length ? `${dueItems(k).length} to review` : `${P().skills[k].load} new`;
+    const learned = (k) => C[k].length ? C[k].filter((it) => S.items[it.id]).length / C[k].length : 0;
+    const tic = (k) => E ? `<span class="tic">${icon(k, 30)}</span>` : `<img class="tic" src="art/cozy/${cozyArt(k)}.png" alt="">`;
     setAct({
       shop: () => window.POCO_SHOP.page(),
       wbplay: () => wbPlay(wbNow()),
@@ -848,22 +895,53 @@
       all: () => { const r = remaining.slice(); startBlock(r[0], r.slice(1)); },
       island: () => island()
     });
+    if (UI.tab() === "learn") {
+      // Learn: every game, in sections that fold away. Lessons as compact tiles with how much of each course is learned.
+      const tiles = SKILLS.map((k) => `<button class="tile lr-tile ${done[k] ? "done" : ""}" data-c="${k}" data-act="tile" data-k="${k}">${tic(k)}${UI.ring(learned(k), 34)}<span class="nm">${META[k].name}</span>${E ? "" : `<span class="tes">${META[k].es}</span>`}<span class="st">${done[k] ? icon("check") + " Done today" : status(k)}</span></button>`).join("");
+      const more = remaining.length > 1 ? `<button class="btn alt" data-act="all">Do all ${remaining.length} now (~${remaining.length * 2} min)</button>`
+        : remaining.length ? "" : `<p class="small muted lr-note">All done today. Another round? ${E ? "" : "· ¿Otra ronda?"}</p><div class="morebtns">${SKILLS.map((k) => `<button class="btn alt small" data-act="extra" data-k="${k}">${META[k].icon} ${META[k].name}</button>`).join("")}</div>`;
+      const B = wbNow(), all = [].concat(...Object.values(BOARDS).map((A) => A.all || [A])), nb = all.filter(wbDone).length;
+      const p = memo("plan"), nFit = p && p.fit ? p.fit.length : 0;
+      show(`${band("Learn", E ? "Lessons, boards and checks" : "Aprender")}<div class="lr-list">
+        ${UI.section("lessons", { ic: icon("learn"), title: E ? "Today's lessons" : "Today's lessons · Lecciones", status: `${nDone} of ${SKILLS.length} done today`, pct: nDone / SKILLS.length }, `<div class="tiles lr-tiles">${tiles}</div>${more}`)}
+        ${B ? UI.section("boards", { ic: icon("boards"), title: E ? "Word boards" : "Word boards · Tableros", status: `${nb} of ${all.length} finished · now: ${esc(B.name)}`, pct: all.length ? nb / all.length : 0 }, wbCard(B)) : ""}
+        ${UI.section("checks", { ic: icon("bolt"), title: E ? "Quick checks" : "Quick checks · Repasos", status: nFit ? `${nFit} due now` : "Nothing due right now", badge: nFit || "" }, memo("todayCard") || `<p class="small muted">Finish a lesson or a board to start your quick checks.</p>`)}
+      </div>
+      <p class="small muted center lr-level">Level · Nivel: <b>${lvlName("grammar")}</b> grammar · <b>${lvlName("translate")}</b> translation</p>
+      <div class="lr-foot">${cloudLine()}${switchLine()}</div>`, "learn");
+      return UI.restore();
+    }
+    // Today: one big button for the next best thing, today's lessons, carrots and missions.
+    const step = nextStep(remaining);
     show(`
       <div class="homehead"><div class="papel"></div><div class="hi"><div><h1>¡Hola${S.settings.name ? ", " + esc(S.settings.name) : ""}!</h1>
         <p>${greet[E ? 1 : 0]}. ${remaining.length ? `${remaining.length} mini lesson${remaining.length === 1 ? "" : "s"} left today` : "You did it all today!"}</p></div>
         <div class="streak" title="Days in a row">${icon("fire")} ${st}</div></div>${parrot(118, remaining.length ? "" : "happy")}</div>
-      ${W3FAIL ? "" : E ? `<button class="isl-enter esn" data-act="island">${icon("island", 44)}<span><b>Walk the island</b><small>Meet Ajo by the plaza · Pasea por la isla</small></span><i>3D</i></button>`
-        : `<button class="isl-enter" data-act="island"><img src="art/cozy/bunny.png" alt=""><span><b>Walk the island</b><small>Saluda a la conejita junto a la plaza</small></span><i>3D</i></button>`}
-      ${wallet()}${memo("todayCard")}${mis("card") /* MISSION HOOK */}
+      ${todayGo(step, nDone / SKILLS.length, `${nDone}/${SKILLS.length}`)}
+      <div class="tiles today-steps">${SKILLS.map((k) => `<button class="tile ${done[k] ? "done" : ""}" data-c="${k}" data-act="tile" data-k="${k}"><span class="ts-ic">${icon(done[k] ? "check" : k, 20)}</span><span class="nm">${META[k].name}</span></button>`).join("")}</div>
       ${first ? `<div class="tipbox"><b>Welcome!</b>Each day: 3 mini-sessions of about 2 minutes. They get a little bigger when you do well, and old material keeps coming back so it sticks.<br><span class="es">Cada día: 3 mini-sesiones de unos 2 minutos. Crecen poco a poco cuando te va bien, y lo viejo regresa para que no se olvide.</span></div>` : ""}
-      ${cta}
-      <div class="tiles">${tiles}</div>
-      ${wbCard(wbNow())}
-      ${reviewNote()}
-      ${window.__cloudOn ? `<p class="small muted center" style="margin-top:12px">Progress is saved to your account</p>`
-        : window.POCO_CLOUD && window.POCO_CLOUD.on ? `<div class="card small center" style="margin-top:12px">${art("cloud", "mid")}<br>Save your progress so it follows you to any phone. <button class="link" data-act="acct">Sign in or create an account</button></div>` : ""}
-      <p class="small muted center" style="margin-top:16px">Level · Nivel: <b>${lvlName("grammar")}</b> grammar · <b>${lvlName("translate")}</b> translation</p>
-      ${noRemindersHint()}${switchLine()}`, "home");
+      ${reviewNote()}${wallet()}${mis("card") /* MISSION HOOK */}
+      ${noRemindersHint()}`, "home");
+  }
+  // Under Learn: progress is saved to the account, or an invitation to make one.
+  const cloudLine = () => window.__cloudOn ? `<p class="small muted center">Progress is saved to your account</p>`
+    : window.POCO_CLOUD && window.POCO_CLOUD.on ? `<p class="small muted center">Save your progress so it follows you to any phone. <button class="link" data-act="acct">Sign in or create an account</button></p>` : "";
+  // The Today tab's big button. step = { a (its data-act), ic, t (title), s (small line) }, ring = today's progress.
+  const todayGo = (step, ring, label) => `<button class="today-go" ${step.a}><span class="tg-ic">${icon(step.ic, 30)}</span><span class="tg-t"><small>${bi("Continue", "Seguir")}</small><b>${step.t}</b><small>${step.s}</small></span>${UI.ring(ring, 52, label)}</button>`;
+  // Due quick checks come first: they fade if left.
+  function checksStep() {
+    const p = memo("plan"), n = p && p.fit ? p.fit.length : 0;
+    return n ? { a: `data-act="memChecks"`, ic: "bolt", t: `${n} quick check${n === 1 ? "" : "s"}`, s: `About ${Math.max(1, Math.round((p.fitSecs || 60) / 60))} min, before they fade` } : null;
+  }
+  // Language sides: quick checks, then today's next lesson, then a new word board, then another round of the most due lesson.
+  function nextStep(remaining) {
+    const c = checksStep(); if (c) return c;
+    const n = SKILLS.length - remaining.length;
+    if (remaining.length) { const k = remaining[0]; return { a: `data-act="tile" data-k="${k}"`, ic: k, t: META[k].name, s: `Lesson ${n + 1} of ${SKILLS.length} today · about 2 min` }; }
+    const B = wbNow();
+    if (B && !wbDone(B)) return { a: `data-act="wbplay"`, ic: "boards", t: esc(B.name), s: `A new word board · +${FIRST_MAX} carrots` };
+    const k = SKILLS.slice().sort((x, y) => dueItems(y).length - dueItems(x).length)[0];
+    return { a: `data-act="extra" data-k="${k}"`, ic: k, t: `Another round of ${META[k].name}`, s: "All done today. Extra practice keeps it fresh." };
   }
   /* ---------- 3D island home (world/): walk to a building to start its lesson, the bunny follows ---------- */
   let W3FAIL = false;
@@ -967,7 +1045,8 @@
   const islandKey = () => (isGeo() ? "islandGeo" : isEs() ? "islandEs" : "island");
   function geoIslandInfo() {
     const fg = flagGroup(FS().group), lk = lookNow();
-    return [{ k: "pres", status: `${PRES.length} presidents` }, { k: "capus", status: "50 states" }, { k: "capeu", status: `${EUCAPS.length} countries` },
+    return [{ k: "pres", status: `${PRES.length} presidents` }, { k: "capus", status: "50 states" }, { k: "capeu", status: `${EUCAPS.length} countries` }, { k: "capaf", status: `${AFCAPS.length} countries` },
+      { k: "world", status: `${EUCAPS.length + AFCAPS.length} countries` },
       { k: "flags", status: `${fg.name}, ${fg.list.length} flags` }, { k: "looks", status: lk ? `${lk.name}, ${lk.list.length} flags` : "" }];
   }
   let W3ARRIVE = false; // true right after sailing over on the Ecocat
@@ -983,7 +1062,7 @@
     import("./world/world3d.js").then((m) => {
       if (!m.supported()) return fail();
       return Promise.resolve(m.start(el, {
-        world: personal ? "home" : SIDE, player: me(), arrive, place: opts.place,
+        world: personal ? "home" : SIDE, player: me(), look: look(), arrive, place: opts.place,
         lang: SIDE === "en" ? "bi" : "en",
         pets: BASE.pets, petWarning: petWarning(), today, // PETS
         eco: ECO(), visit: opts.visit || null,
@@ -991,7 +1070,7 @@
         kitchen: KITCHEN().missing ? null : () => KITCHEN().page(),
         name: S.settings.name || "",
         // MISSION HOOK: the island bar's live carrot count, its Missions button and badge, the quick-checks pill, progress from the island
-        carrots: () => ECO().carrots, missions: () => mis("open"), dot: () => !!mis("dot"), hud: (el) => mis("hud", el), note: (k) => mis("note", k),
+        carrots: () => ECO().carrots, missions: (host, back) => mis("open", host, back), settings, dot: () => !!mis("dot"), hud: (el) => mis("hud", el), note: (k) => mis("note", k),
         info: isGeo() ? geoIslandInfo : islandInfo,
         open: (k) => isGeo() ? geoGame(k) : k === "boards" ? wbPlay(wbNow()) : startBlock(k, [], (P().days[today()] || {})[k] ? "extra" : "normal"),
         exit: () => { S.settings[islandKey()] = false; save(); home(); },
@@ -1007,34 +1086,63 @@
     setSide(SIDES[to] ? to : isGeo() ? "en" : "geo");
     S.settings[islandKey()] = true; save(); home();
   }
-  // One Geography game's card on its own page, opened from its building on Geography Island
+  // One Geography game's card on its own page, opened from its building on Geography Island.
+  // geoGame("world"): the World Capitals page (every region with world: true, so Europe and Africa).
   function geoGame(k) {
     stopRec();
-    const card = { pres: presCard, capus: () => capCard(CAPREG.us), capeu: () => capCard(CAPREG.eu), flags: flagCard, looks: lookCard }[k];
+    const card = { pres: presCard, capus: () => capCard(CAPREG.us), capeu: () => capCard(CAPREG.eu), capaf: () => capCard(CAPREG.af), world: worldCaps, flags: flagCard, looks: lookCard }[k];
+    const g = GEO_GAMES.find((x) => x[0] === k);
     setAct(Object.assign(geoActs(), { isl: () => home() }));
-    show(`<div class="topbar"><button class="btn ghost small" data-act="isl">‹ Back to the island</button></div>${card ? card() : ""}`, "home");
+    show(`${band(g ? g[1] : k === "world" ? "World Capitals" : "Geography", "")}${card ? card() : ""}`, "game");
   }
   const switchLine = () => Object.keys(SIDES).filter((k) => k !== SIDE).map((k) => `<button class="btn ghost small swap" data-act="swap" data-v="${k}">Switch to ${esc(SIDES[k])}</button>`).join("");
   BASE.pets = () => window.POCO_SHOP.pets(); // PETS
   BASE.myIsland = () => island({ home: true });
   BASE.swap = (b) => { setSide(b.dataset.v); home(); };
   /* ---------- geography & history home: presidents and flags ---------- */
+  // Geography games, and how many of each one's first finishes are done: { pres: [done, all], capus, capeu, flags, looks }
+  function geoCounts() {
+    const n = { pres: [0, 0], capus: [0, 0], capeu: [0, 0], capaf: [0, 0], flags: [0, 0], looks: [0, 0] };
+    geoThings().forEach((done, k) => {
+      const [g, x] = k.split(":"), key = g === "pres" ? "pres" : g.startsWith("caps") ? "cap" + g.slice(4) : LOOKS[x] ? "looks" : "flags";
+      if (!n[key]) return;
+      n[key][1]++; if (done) n[key][0]++;
+    });
+    return n;
+  }
+  const GEO_GAMES = [["pres", "US Presidents", "landmark", "Presidents"], ["capus", "US Capitals", "pin", "US states"], ["capeu", "Europe Capitals", "pin", "Europe"], ["capaf", "Africa Capitals", "pin", "Africa"], ["flags", "Flags", "flag", "Flags"], ["looks", "Look-alike flags", "twins", "Look-alikes"]];
+  /* ---------- geography & history home: Today (the next game) and Learn (every game) ---------- */
   function geoHome() {
-    const days = geoDays(), n = streak(days);
+    const days = geoDays(), n = streak(days), G = geoCounts(), sum = (ks) => ks.reduce((a, k) => [a[0] + G[k][0], a[1] + G[k][1]], [0, 0]);
+    const pct = (x) => (x[1] ? x[0] / x[1] : 0), line = (x) => `${x[0]} of ${x[1]} finished`;
     setAct(geoActs());
+    if (UI.tab() === "learn") {
+      const p = memo("plan"), nFit = p && p.fit ? p.fit.length : 0, caps = sum(["capus", "capeu", "capaf"]);
+      show(`${band("Learn", "Every game, in one place")}<div class="lr-list">
+        ${UI.section("pres", { ic: icon("landmark"), title: "US Presidents", status: line(G.pres), pct: pct(G.pres) }, presCard())}
+        ${UI.section("caps", { ic: icon("pin"), title: "Capitals", status: `US states, Europe and Africa · ${line(caps)}`, pct: pct(caps), shut: true }, capCards())}
+        ${UI.section("flags", { ic: icon("flag"), title: "Flags", status: line(G.flags), pct: pct(G.flags), shut: true }, flagCard())}
+        ${UI.section("looks", { ic: icon("twins"), title: "Look-alike flags", status: line(G.looks), pct: pct(G.looks), shut: true }, lookCard())}
+        ${UI.section("checks", { ic: icon("bolt"), title: "Quick checks", status: nFit ? `${nFit} due now` : "Nothing due right now", badge: nFit || "" }, memo("todayCard") || `<p class="small muted">Finish a game to start your quick checks.</p>`)}
+      </div><div class="lr-foot">${cloudLine()}${switchLine()}</div>`, "learn");
+      return UI.restore();
+    }
+    // Today: quick checks first, then the first game with new finishes left, else beat a best score.
+    const g = GEO_GAMES.find(([k]) => G[k][0] < G[k][1]), all = sum(GEO_GAMES.map((x) => x[0]));
+    const step = checksStep() || (g ? { a: `data-act="ggame" data-k="${g[0]}"`, ic: g[2], t: g[1], s: `${G[g[0]][1] - G[g[0]][0]} games still to finish · +${FIRST_MAX} carrots each` }
+      : { a: `data-act="ggame" data-k="pres"`, ic: "landmark", t: "Beat a best score", s: "Every game is finished. Play any again." });
     show(`
       <div class="homehead"><div class="papel"></div><div class="hi"><div><h1>Hi${S.settings.name ? ", " + esc(S.settings.name) : ""}!</h1>
         <p>${days[today()] ? "You've played today. Beat a best score?" : "Pick a board to play."}</p></div>
         <div class="streak" title="Days in a row">${icon("fire")} ${n}</div></div>${parrot(118, days[today()] ? "happy" : "")}</div>
-      ${W3FAIL ? "" : `<button class="isl-enter geo" data-act="island"><img src="art/parrot.png" alt=""><span><b>Walk Geography Island</b><small>Every game has its own building</small></span><i>3D</i></button>`}
-      ${wallet()}${memo("todayCard")}${mis("card") /* MISSION HOOK */}
-      ${presCard()}${capCards()}${flagCard()}${lookCard()}
-      ${!window.__cloudOn && window.POCO_CLOUD && window.POCO_CLOUD.on ? `<div class="card small center" style="margin-top:16px">${art("cloud", "mid")}<br>Save your progress so it follows you to any phone. <button class="link" data-act="acct">Sign in or create an account</button></div>` : ""}
-      ${switchLine()}`, "home");
+      ${todayGo(step, pct(all), `${Math.round(pct(all) * 100)}%`)}
+      <div class="tiles today-steps">${GEO_GAMES.filter((x) => ["pres", "capus", "flags", "looks"].includes(x[0])).map(([k, , ic, nm]) => `<button class="tile" data-act="ggame" data-k="${k}"><span class="ts-ic">${icon(G[k][1] && G[k][0] === G[k][1] ? "check" : ic, 20)}</span><span class="nm">${nm}</span></button>`).join("")}</div>
+      ${wallet()}${mis("card") /* MISSION HOOK */}`, "home");
   }
   function geoActs() {
     return {
       island: () => island(), shop: () => window.POCO_SHOP.page(),
+      ggame: (b) => geoGame(b.dataset.k),
       pres: () => presStart(),
       pball: () => presBoard(1, PRES.length, !!PS().hard),
       pbr: (b) => presBoard(+b.dataset.a, +b.dataset.b, !!PS().hard),
@@ -1089,6 +1197,7 @@
       total: new Set(queue.map((q) => q.it.id)).size,
       done: 0, correct: 0, missed: [], newCount: queue.filter((q) => q.isNew).length
     };
+    RUN = runner();
     nextEx();
   }
   function nextEx() {
@@ -1108,19 +1217,27 @@
   }
   function shell(inner) {
     const pct = R.skill === "translate" ? 0 : Math.round((R.done / R.total) * 100);
-    return `<div style="--c:var(--${R.skill})"><div class="topbar"><button class="x" data-act="quit" aria-label="Close">✕</button>
-      <div class="bar"><i style="width:${pct}%"></i></div><span class="chip">${META[R.skill].icon} ${R.mode === "extra" ? "Extra" : R.mode === "practice" ? "Review" : META[R.skill].name}</span></div>
+    return `<div class="gx-play" style="--c:var(--${R.skill})"><div class="topbar"><button class="x" data-act="quit" aria-label="Close">✕</button>
+      <div class="bar"><i style="width:${pct}%"></i></div>${RUN ? RUN.html() : ""}<span class="chip">${META[R.skill].icon} ${R.mode === "extra" ? "Extra" : R.mode === "practice" ? "Review" : META[R.skill].name}</span></div>
       ${inner}<div id="fb"></div></div>`;
   }
   function fb(ok, title, detail, btnText) {
     fbAt = Date.now();
     const el = $("#fb");
-    el.innerHTML = `<div class="fb ${ok ? "ok" : "no"}"><div class="t">${title}</div>${detail ? `<div class="d">${detail}</div>` : ""}<button class="btn" id="cont" data-act="cont">${btnText || "Continue"}</button></div>`;
-    $("#cont").focus({ preventScroll: true });
+    el.innerHTML = `<div class="fb ${ok ? "ok" : "no"}"><div class="t">${title}</div>${detail ? `<div class="d">${detail}</div>` : ""}<button class="btn" id="cont" data-act="cont">${btnText || "Continue"}<kbd class="gx-key">Enter</kbd></button></div>`;
+    if (!(document.activeElement && document.activeElement.id === "ans")) $("#cont").focus({ preventScroll: true }); // a typed answer keeps its keyboard
     el.scrollIntoView({ block: "nearest", behavior: "smooth" });
-    beep(ok);
+    if (ok) yay(el.firstChild, RUN ? RUN.hit() : 1); else { nope(el.firstChild); if (RUN) RUN.miss(); }
   }
   const sayBtn = (t, slow, label) => `<button class="icon-btn" data-act="say" data-t="${esc(t)}" ${slow ? 'data-slow="1"' : ""} aria-label="${label || (slow ? "Listen slowly" : "Listen")}">${slow ? "<b>½×</b>" : icon("sound")}</button>`;
+  /* Answer boxes that stay on screen between questions: a miss shakes the box red, and it goes back to plain as soon as
+     the learner types again (same question) or the next question shows (inputClear in each game's ask). */
+  function inputClear(inp) { if (inp) { inp.classList.remove("shake", "wrong", "right"); inp.removeAttribute("aria-invalid"); } }
+  function inputMiss(inp) {
+    if (!inp) return;
+    inp.classList.remove("shake"); void inp.offsetWidth; inp.classList.add("shake"); inp.setAttribute("aria-invalid", "true");
+    if (!inp.__clr) { inp.__clr = () => inputClear(inp); inp.addEventListener("input", inp.__clr); }
+  }
   const typedUI = (ph) => `<input class="input" id="ans" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="${ph || "Type here…"}"><button class="btn" id="check" data-act="check" style="margin-top:12px">Check</button>`;
   function mcUI(options) {
     return `<div class="opts">${options.map((o, i) => `<button class="opt" data-act="pick" data-i="${i}">${esc(o)}</button>`).join("")}</div>`;
@@ -1136,6 +1253,7 @@
         else if (j === i) o.classList.add("wrong");
         else o.classList.add("dim");
       });
+      kick(b, ok ? "gx-ok" : "gx-no");
       onPick(ok);
     };
   }
@@ -1143,10 +1261,10 @@
   function wireType(judge, onDone) {
     let locked = false;
     ACT.check = () => {
-      if (locked) return;
+      if (locked) { goOn(); return; } // Enter again: go on
       const inp = $("#ans"), r = judge(inp.value);
       if (r === "empty") { inp.focus(); return; }
-      locked = true; inp.readOnly = true; inp.blur();
+      locked = true; inp.readOnly = true; // no blur: on a phone the keyboard stays up and nothing jumps
       inp.classList.add(r === "no" ? "wrong" : "right");
       $("#check").hidden = true;
       onDone(r !== "no", r);
@@ -1341,7 +1459,7 @@
           <div class="tr-mark"><button class="btn" id="cont" data-act="got">${two("I got it", "Lo entendí")}</button><button class="btn alt" data-act="notyet">${two("Not quite", "Todavía no")}</button></div></div>`;
         $("#cont").focus({ preventScroll: true });
         $("#fb").scrollIntoView({ block: "nearest", behavior: "smooth" });
-        beep(r.verdict !== "no");
+        if (r.verdict !== "no") yay($("#fb").firstChild, 1); else nope($("#fb").firstChild);
         // Her mark decides. The key-word score only sets how many carrots: at least 80% for "got it", at most 50% for "not quite".
         const end = (got) => {
           if (Date.now() - fbAt < 250) return;
@@ -1494,8 +1612,8 @@
     } else if (skill === "translate" && !r.practice) {
       trendHtml = `<div class="trend" style="margin-top:14px"><span>${r.correct ? "This paragraph will come back in a few days to keep it fresh." : "This paragraph comes back tomorrow."}</span></div>`;
     }
-    const missed = r.missed.length ? `<div class="card" style="margin-top:14px"><h3>To remember · Para recordar</h3><ul class="list">${r.missed.map((it) =>
-      `<li>${skill === "grammar" ? esc(it.full) : skill === "translate" ? `Translate “${esc(it.title)}” again` : esc(it.text)}</li>`).join("")}</ul></div>` : "";
+    const missed = r.missed.length ? missCard("To remember · Para recordar", `<ul class="list">${r.missed.map((it) =>
+      `<li>${skill === "grammar" ? esc(it.full) : skill === "translate" ? `Translate “${esc(it.title)}” again` : esc(it.text)}</li>`).join("")}</ul>`) : "";
     const nextK = r.chain[0];
     const undone = SKILLS.filter((k) => !(P().days[today()] && P().days[today()][k]));
     const freshLeft = C[skill].slice(sk.ptr).some((it) => !S.items[it.id]);
@@ -1507,18 +1625,15 @@
       more: () => startBlock(skill, [], "practice")
     });
     const modeLbl = r.mode === "extra" ? "Extra round · " : r.mode === "practice" ? "Review round · " : "";
-    const keepGoing = `<button class="btn alt" data-act="extra">Keep going: another round of ${m.name.toLowerCase()} · Otra ronda</button>`;
-    show(`<div class="fin center">${finArt(face)}
-      <div class="score pop">${r.acc != null ? Math.round(acc * 100) + "%" : `${r.correct}/${r.total}`}</div><p class="muted">${modeLbl}${msg}</p></div>
-      ${reward}${trendHtml}${missed}
-      ${allDone && r.mode === "normal" ? `<div class="card center pop" style="margin-top:14px">${art("pinata", "big")}<h2>Today's goal complete!</h2><p>${streak()} day${streak() === 1 ? "" : "s"} in a row. ¡Muy bien!</p></div>` : ""}
-      <div class="stack" style="margin-top:16px">
-        ${nextK ? `<button class="btn" data-act="next">Next: ${META[nextK].icon} ${META[nextK].name} →</button>`
-          : undone.length ? `<button class="btn" data-act="todo">Next: ${META[undone[0]].icon} ${META[undone[0]].name} →</button>` : ""}
-        ${keepGoing}
-        <button class="btn ghost" data-act="home">${nextK || undone.length ? "That's enough for now" : "Back home"}</button>
-      </div>`, "summary");
-    R = null;
+    const nx = nextK ? ["next", nextK] : undone.length ? ["todo", undone[0]] : null;
+    const goal = allDone && r.mode === "normal" ? `<div class="gx-goal pop">${art("pinata", "big")}<div><h2>Today's goal complete!</h2><p>${streak()} day${streak() === 1 ? "" : "s"} in a row. ¡Muy bien!</p></div></div>` : "";
+    const best = RUN && RUN.best >= 3 ? ` · ${RUN.best} in a row` : "";
+    show(endCard({ face, score: r.acc != null ? Math.round(acc * 100) + "%" : `${r.correct}/${r.total}`, title: `${modeLbl}${m.name}`, line: msg + best,
+      reward, missed, extra: goal + trendHtml,
+      again: ["extra", `Another round · Otra ronda`], next: nx ? [nx[0], `Next: ${META[nx[1]].icon} ${META[nx[1]].name} →`] : null,
+      home: nx ? "That's enough for now" : "Back home" }), "summary");
+    endFx(Math.round(acc * 100), false);
+    R = null; RUN = null;
   }
 
   /* ---------- US PRESIDENTS: a separate little spaced-repetition deck ---------- */
@@ -1664,12 +1779,13 @@
     const fresh = due.length > PRES_CAP + 2 ? [] : presFresh().slice(0, PRES_NEW);
     queue = queue.concat(fresh.map((p) => ({ p, isNew: true })));
     if (!queue.length) { home(); return; }
+    RUN = runner();
     presRun({ queue, total: new Set(queue.map((q) => q.p.id)).size, done: 0, correct: 0, missed: [] });
   }
   function presShell(r, inner) {
     const pct = Math.round((r.done / r.total) * 100);
-    return `<div style="--c:var(--pres)"><div class="topbar"><button class="x" data-act="quit" aria-label="Close">✕</button>
-      <div class="bar"><i style="width:${pct}%"></i></div><span class="chip">Presidents</span></div>${inner}<div id="fb"></div></div>`;
+    return `<div class="gx-play" style="--c:var(--pres)"><div class="topbar"><button class="x" data-act="quit" aria-label="Close">✕</button>
+      <div class="bar"><i style="width:${pct}%"></i></div>${RUN ? RUN.html() : ""}<span class="chip">Presidents</span></div>${inner}<div id="fb"></div></div>`;
   }
   function presRun(r) {
     if (!r.queue.length) return presFinish(r);
@@ -1729,10 +1845,11 @@
     save();
     const face = acc >= 0.85 ? "star" : acc >= 0.6 ? "good" : "try";
     setAct({ again: presStart, home: () => home() });
-    show(`<div class="fin center">${finArt(face)}
-      <div class="score pop">${r.correct}/${r.total}</div><p class="muted">${known} of ${PRES.length} presidents started${left ? "" : " — all of them!"}.</p></div>${reward}
-      ${r.missed.length ? `<div class="card" style="margin-top:14px"><h3>To remember</h3><ul class="list">${r.missed.map((p) => `<li>${ordinal(p.n)}: <b>${esc(p.name)}</b> (${esc(p.yrs)})</li>`).join("")}</ul></div>` : ""}
-      <div class="stack" style="margin-top:16px"><button class="btn" data-act="again">Another round</button><button class="btn ghost" data-act="home">Back home</button></div>`, "summary");
+    const run = RUN && RUN.best >= 3 ? ` · ${RUN.best} in a row` : ""; RUN = null;
+    show(endCard({ face, score: `${r.correct}/${r.total}`, title: "Presidents · typing", line: `${known} of ${PRES.length} presidents started${left ? "" : " — all of them!"}${run}`, reward,
+      missed: r.missed.length ? missCard("To remember", `<ul class="list">${r.missed.map((p) => `<li class="hart"><img class="pres-thumb" src="${presPic(p)}" alt=""><span>${ordinal(p.n)}: <b>${esc(p.name)}</b> (${esc(p.yrs)})</span></li>`).join("")}</ul>`) : "",
+      again: ["again", "Another round"] }), "summary");
+    endFx(Math.round(acc * 100), false);
   }
   /* Board: every slot 1..47 is on screen; a name appears and you tap its number (like a map quiz). */
   const PB_RANGES = [[1, 12], [13, 24], [25, 36], [37, PRES.length]];
@@ -1762,7 +1879,7 @@
     const order = shuffle(pool.slice()), filled = {}, missed = [];
     preloadPics(order);
     let i = 0, tries = 0, firstTry = 0, wrongTaps = 0, lock = false, last = null;
-    const triesBy = {}; // wrong taps are remembered if you skip a president and he comes back later
+    const triesBy = {}, run = runner(); // wrong taps are remembered if you skip a president and he comes back later
     const t0 = Date.now();
     const quit = () => { if (confirm("Leave the board? Your progress on it won't be saved.")) home(); };
     const cur = () => order[i];
@@ -1771,7 +1888,7 @@
       const again = twice && pool.some((x) => x.name === p.name && filled[x.n]);
       return `${esc(p.name)}${twice ? `<div class="small muted">${again ? "(his other term)" : "(he served twice: either term)"}</div>` : ""}`;
     };
-    const head = () => `<div class="row spread small"><span class="ex-label" style="margin:0">Where is · ¿Dónde está?</span><span class="muted" style="white-space:nowrap">${i}/${pool.length} · ${firstTry} right</span></div>
+    const head = () => `<div class="row spread small"><span class="ex-label" style="margin:0">Where is · ¿Dónde está?</span><span class="gx-meta">${run.html()}<span class="muted gx-count" style="white-space:nowrap">${gxCount(i, pool.length, firstTry)}</span></span></div>
       <div class="pb-whorow"><div class="who" id="pbWho">${askText()}</div>${pool.length - i > 1 ? `<button class="pb-skip" data-act="skip" aria-label="Skip">Skip ➜</button>` : ""}</div>
       <div class="small muted" id="pbMsg">&nbsp;</div>`;
     // The header (close, progress, the name to find, skip) is pinned to the top of the screen while the board scrolls under it.
@@ -1816,6 +1933,7 @@
         document.querySelectorAll(".pb-cell.hint").forEach((c) => c.classList.remove("hint"));
         btn.classList.add(clean ? "ok" : "help");
         btn.classList.add("face"); // the number is replaced by his face, name and term
+        yay(btn, clean ? run.hit() : 1);
         btn.innerHTML = `<img src="${presPic(hit)}" alt=""><span class="cap"><small>${esc(hit.name)}</small><small class="yrs">${esc(hit.yrs)}</small></span>`;
         last = hit;
         i++; tries = i < pool.length ? triesBy[cur().id] || 0 : 0;
@@ -1827,7 +1945,7 @@
         if (hard) msg("Right!");
         return;
       }
-      tries++; wrongTaps++;
+      tries++; wrongTaps++; nope(btn); run.miss();
       btn.classList.remove("no"); void btn.offsetWidth; btn.classList.add("no");
       setTimeout(() => btn.classList.remove("no"), 600);
       triesBy[p.id] = tries;
@@ -1843,11 +1961,13 @@
       memo("done", "pres", key, { pct, secs, prev, better }); // MEMORY HOOK
       geoRound(); const reward = geoReward("pres:" + key, prev, pct, false);
       const face = pct >= 90 ? "star" : pct >= 60 ? "good" : "try";
-      setAct({ again: () => presBoard(a, b, hard), home: () => home() });
-      show(`<div class="fin center">${finArt(face)}
-        <div class="score pop">${pct}%</div>${hard ? `<div class="chip">Hard mode</div>` : ""}<p class="muted">${firstTry} of ${pool.length} on the first try · ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}${better && prev ? " · new best!" : prev ? ` · best ${prev.pct}%` : ""}</p></div>
-        ${reward}${missed.length ? `<div class="card" style="margin-top:14px"><h3>To remember</h3><ul class="list">${missed.sort((x, y) => x.n - y.n).map((p) => `<li><img class="pres-thumb" src="${presPic(p)}" alt="">${p.n}: <b>${esc(p.name)}</b> (${esc(p.yrs)})</li>`).join("")}</ul></div>` : ""}
-        <div class="stack" style="margin-top:16px"><button class="btn" data-act="again">Again</button><button class="btn ghost" data-act="home">Back home</button></div>`, "summary");
+      const ri = PB_RANGES.findIndex(([x, y]) => x === a && y === b), nr = ri >= 0 ? PB_RANGES[ri + 1] : null;
+      setAct({ again: () => presBoard(a, b, hard), nextr: () => presBoard(nr[0], nr[1], hard), home: () => home() });
+      show(endCard({ face, score: `${pct}%`, title: `${hard ? "Hard · " : ""}Presidents ${a}–${b}`, prev, better, reward,
+        line: `${firstTry} of ${pool.length} on the first try · ${mmss(secs)}${run.best >= 3 ? ` · ${run.best} in a row` : ""}`,
+        missed: missed.length ? missCard("To remember", `<ul class="list">${missed.sort((x, y) => x.n - y.n).map((p) => `<li class="hart"><img class="pres-thumb" src="${presPic(p)}" alt=""><span>${p.n}: <b>${esc(p.name)}</b> (${esc(p.yrs)})</span></li>`).join("")}</ul>`) : "",
+        again: ["again", "Again"], next: nr ? ["nextr", `Next: ${nr[0]}–${nr[1]} →`] : null }), "summary");
+      endFx(pct, better && prev);
     };
     setAct({ quit, cell: tap, skip });
   }
@@ -1856,12 +1976,13 @@
     stopRec();
     const pool = random ? shuffle(PRES.slice()) : PRES.slice(), cellsHtml = PRES.map((p) => `<div class="pb-cell" data-n="${p.n}"><b>${p.n}</b><small></small></div>`).join("");
     let i = 0, tries = 0, clean = 0, lock = false, scrollT = 0;
+    const run = runner();
     preloadPics(pool);
     const missed = [], t0 = Date.now();
     const quit = () => { if (confirm("Leave? Your progress on this list won't be saved.")) home(); };
     show(`<div style="--c:var(--pres)"><div class="pb-head" id="pbHead"><div class="pb-headin"><div class="topbar"><button class="x" data-act="quit" aria-label="Close">✕</button>
       <div class="bar"><i id="pbBar" style="width:0%"></i></div><span class="chip">${hard ? "Hard" : random ? "Random" : "In order"}</span></div>
-      <div class="row spread small"><span class="ex-label" style="margin:0" id="ptLabel"></span><span class="muted" style="white-space:nowrap" id="ptCount"></span></div>
+      <div class="row spread small"><span class="ex-label" style="margin:0" id="ptLabel"></span><span class="gx-meta">${run.html()}<span class="muted gx-count" style="white-space:nowrap" id="ptCount"></span></span></div>
       <div class="pb-whorow"><input class="input" id="ptIn" enterkeyhint="go" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false" placeholder="Type his name…" style="flex:1;min-width:0">${SR ? `<button class="pb-mic" id="ptMic" data-act="voice" aria-label="Say the name" aria-pressed="false">${icon("speaking", 28)}</button>` : ""}<button class="pb-skip" data-act="reveal">Show me</button></div>
       <div class="small muted" id="pbMsg">Last name is fine. Type it and press Enter${SR ? ", or tap the mic and say it" : ""}.</div></div></div><div id="pbSpace"></div>
       <div class="pb-grid">${cellsHtml}</div></div>`, "block");
@@ -1872,9 +1993,9 @@
     if (window.ResizeObserver) new ResizeObserver(fit).observe($("#pbHead"));
     const twiceNote = (p) => (PRES.some((x) => x !== p && x.name === p.name) ? " (a name can come twice)" : "");
     const ask = () => {
-      const p = pool[i];
+      const p = pool[i]; inputClear(inp);
       $("#ptLabel").textContent = `Who was ${ordinal(p.n)}? · ¿Quién fue el ${p.n}º?`;
-      $("#ptCount").innerHTML = `${i}/${pool.length} · ${clean} right`;
+      $("#ptCount").innerHTML = gxCount(i, pool.length, clean);
       $("#pbBar").style.width = Math.round((i / pool.length) * 100) + "%";
       document.querySelectorAll(".pb-cell.hint").forEach((c) => c.classList.remove("hint"));
       const c = cell(p.n); c.classList.add("hint");
@@ -1887,6 +2008,7 @@
       c.classList.remove("hint"); c.classList.add("face", ok ? "ok" : "help");
       c.innerHTML = `<img src="${presPic(p)}" alt=""><span class="cap"><small>${esc(p.name)}</small><small class="yrs">${esc(p.yrs)}</small></span>`;
       if (ok) clean++; else missed.push(p);
+      yay(c, ok ? run.hit() : 1); kick(inp, "gx-okin");
       if (hard) setTimeout(() => { c.classList.remove("face", "ok", "help"); c.innerHTML = `<b>${p.n}</b><small></small>`; }, 900);
       const st = PS().items[p.id];
       presRecord(p, ok, !(st && st.due <= today()) && ok);
@@ -1904,8 +2026,8 @@
     };
     const miss = (said) => {
       const p = pool[i];
-      tries++;
-      inp.classList.remove("shake"); void inp.offsetWidth; inp.classList.add("shake");
+      tries++; nope(inp); run.miss();
+      inputMiss(inp);
       if (tries >= 3) { msg(`It was <b>${esc(p.name)}</b>${twiceNote(p)}`); place(p, false); }
       else msg(`${said ? `${esc(said)}? ` : ""}Not quite. ${3 - tries} ${3 - tries === 1 ? "try" : "tries"} left, or tap Show me`);
     };
@@ -1934,11 +2056,12 @@
       if (better) ps.best[bk] = { pct, secs, at: today() };
       memo("done", "pres", bk, { pct, secs, prev, better }); // MEMORY HOOK
       geoRound(); const reward = geoReward("pres:" + bk, prev, pct, false);
-      setAct({ again: () => presTypeAll(hard, random), home: () => home() });
-      show(`<div class="fin center">${finArt(pct >= 90 ? "star" : pct >= 60 ? "good" : "try")}
-        <div class="score pop">${pct}%</div><div class="chip">${hard ? "Hard · " : ""}All ${pool.length} ${random ? "in random order" : "in order"}</div><p class="muted">${clean} of ${pool.length} without help · ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}${better && prev ? " · new best!" : prev ? ` · best ${prev.pct}%` : ""}</p></div>
-        ${reward}${missed.length ? `<div class="card" style="margin-top:14px"><h3>To remember</h3><ul class="list">${missed.sort((x, y) => x.n - y.n).map((p) => `<li><img class="pres-thumb" src="${presPic(p)}" alt="">${p.n}: <b>${esc(p.name)}</b> (${esc(p.yrs)})</li>`).join("")}</ul></div>` : ""}
-        <div class="stack" style="margin-top:16px"><button class="btn" data-act="again">Again</button><button class="btn ghost" data-act="home">Back home</button></div>`, "summary");
+      setAct({ again: () => presTypeAll(hard, random), nextm: () => presTypeAll(hard, true), home: () => home() });
+      show(endCard({ face: pct >= 90 ? "star" : pct >= 60 ? "good" : "try", score: `${pct}%`, title: `${hard ? "Hard · " : ""}All ${pool.length} ${random ? "in random order" : "in order"}`, prev, better, reward,
+        line: `${clean} of ${pool.length} without help · ${mmss(secs)}${run.best >= 3 ? ` · ${run.best} in a row` : ""}`,
+        missed: missed.length ? missCard("To remember", `<ul class="list">${missed.sort((x, y) => x.n - y.n).map((p) => `<li class="hart"><img class="pres-thumb" src="${presPic(p)}" alt=""><span>${p.n}: <b>${esc(p.name)}</b> (${esc(p.yrs)})</span></li>`).join("")}</ul>`) : "",
+        again: ["again", "Again"], next: random ? null : ["nextm", "Next: random order →"] }), "summary");
+      endFx(pct, better && prev);
     };
     setAct({ quit, reveal, voice: toggleVoice });
     ask();
@@ -2009,11 +2132,14 @@
     if (better) fs.bests[bk] = { pct, secs, at: today() };
     memo("done", "flags", bk, { pct, secs, prev, better, all: o.all }); // MEMORY HOOK
     geoRound(); const reward = geoReward("flags:" + bk, prev, pct, !o.all);
-    setAct({ again: o.again, missed: () => flagStart(o.g.key, missed), home: () => home() });
-    show(`<div class="fin center">${finArt(pct >= 90 ? "star" : pct >= 60 ? "good" : "try")}
-      <div class="score pop">${pct}%</div><div class="chip">${o.title}</div><p class="muted">${o.clean} of ${o.set.length} flags on the first try · ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}${better && prev ? " · new best!" : o.all && prev ? ` · best ${prev.pct}%` : ""}</p></div>
-      ${reward}${missed.length ? `<div class="card" style="margin-top:14px"><h3>To remember</h3><div class="fg-list">${missed.map((f) => `<div><img src="${flagPic(f)}" alt=""><b>${esc(f.name)}</b></div>`).join("")}</div></div>` : ""}
-      <div class="stack" style="margin-top:16px">${missed.length ? `<button class="btn" data-act="missed">Practice the ${missed.length} I missed</button>` : ""}<button class="btn ${missed.length ? "alt" : ""}" data-act="again">All ${o.g.list.length} again</button><button class="btn ghost" data-act="home">Back home</button></div>`, "summary");
+    const fi = FLAG_SETS.findIndex((x) => x.key === o.g.key), nx = o.all && fi >= 0 ? FLAG_SETS[fi + 1] : null, m = o.mode.split(":")[0];
+    setAct({ again: o.again, missed: () => flagStart(o.g.key, missed), home: () => home(),
+      nextr: () => { FS().group = nx.key; save(); if (m === "one") flagStart(nx.key); else flagBoard(nx.key, m === "type"); } });
+    show(endCard({ face: pct >= 90 ? "star" : pct >= 60 ? "good" : "try", score: `${pct}%`, title: o.title, prev: o.all ? prev : null, better, reward,
+      line: `${o.clean} of ${o.set.length} flags on the first try · ${mmss(secs)}${o.run && o.run.best >= 3 ? ` · ${o.run.best} in a row` : ""}`,
+      missed: missed.length ? missCard("To remember", `<div class="fg-list">${missed.map((f) => `<div><img src="${flagPic(f)}" alt=""><b>${esc(f.name)}</b></div>`).join("")}</div>`, "missed", missed.length) : "",
+      again: ["again", `All ${o.g.list.length} again`], next: nx ? ["nextr", `Next: ${esc(nx.name)} →`] : null }), "summary");
+    endFx(pct, better && prev);
   }
   /* Flag board: every flag of the region is on screen, in a new random order each time.
      say = false: a country's name pops up, you tap its flag. say = true: one flag is outlined, you type or say it.
@@ -2021,12 +2147,12 @@
   function flagBoard(key, say_) {
     stopRec();
     const g = flagGroup(key), set = g.list, hard = !!FS().hard, cells = g.fams ? [].concat(...shuffle(g.fams).map(shuffle)) : shuffle(set.slice()); // look-alikes stay side by side
-    const queue = (say_ ? cells : shuffle(set.slice())).map((f) => ({ f, tries: 0 })), done = {}, missed = [], recent = [], t0 = Date.now();
+    const queue = (say_ ? cells : shuffle(set.slice())).map((f) => ({ f, tries: 0 })), done = {}, missed = [], recent = [], t0 = Date.now(), run = runner();
     let clean = 0, n = 0, over = false;
     const cur = () => queue[0], title = `${hard ? "Hard · " : ""}${g.name}`;
     show(`<div style="--c:var(--flags)"><div class="pb-head" id="pbHead"><div class="pb-headin"><div class="topbar"><button class="x" data-act="quit" aria-label="Close">✕</button>
       <div class="bar"><i id="fbBar" style="width:0%"></i></div><span class="chip">${title}</span></div>
-      <div class="row spread small"><span class="ex-label" style="margin:0">${say_ ? "Which country?" : "Where is"}</span><span class="muted" style="white-space:nowrap" id="fbCount"></span></div>
+      <div class="row spread small"><span class="ex-label" style="margin:0">${say_ ? "Which country?" : "Where is"}</span><span class="gx-meta">${run.html()}<span class="muted gx-count" style="white-space:nowrap" id="fbCount"></span></span></div>
       ${say_ ? `<div class="pb-whorow"><input class="input" id="fbIn" enterkeyhint="go" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false" placeholder="Type the country…" style="flex:1;min-width:0">${SR ? `<button class="pb-mic" id="fbMic" data-act="voice" aria-label="Say the country" aria-pressed="false">${icon("speaking", 28)}</button>` : ""}<button class="pb-skip" data-act="reveal">Show me</button></div>`
         : `<div class="pb-whorow"><div class="who" id="fbWho"></div><button class="pb-skip" id="fbSkip" data-act="skip">Skip ➜</button></div>`}
       <div class="small muted" id="fbMsg">${say_ ? `Type it and press Enter${SR ? ", or tap the mic and say it" : ""}.` : "Tap its flag."}</div></div></div><div id="pbSpace"></div>
@@ -2038,9 +2164,9 @@
     const tl = (k) => `${k} ${k === 1 ? "try" : "tries"} left`;
     const ask = (scroll) => {
       const q = cur();
-      $("#fbCount").textContent = `${n}/${set.length} · ${clean} right`; $("#fbBar").style.width = Math.round((n / set.length) * 100) + "%";
+      $("#fbCount").innerHTML = gxCount(n, set.length, clean); $("#fbBar").style.width = Math.round((n / set.length) * 100) + "%";
       document.querySelectorAll(".fb-cell.hint, .fb-cell.now").forEach((c) => c.classList.remove("hint", "now"));
-      if (say_) { inp.value = ""; cell(q.f).classList.add("now"); if (scroll) cell(q.f).scrollIntoView({ block: "nearest", behavior: "smooth" }); }
+      if (say_) { inp.value = ""; inputClear(inp); cell(q.f).classList.add("now"); if (scroll) cell(q.f).scrollIntoView({ block: "nearest", behavior: "smooth" }); }
       else { $("#fbWho").textContent = q.f.name; $("#fbSkip").hidden = queue.length < 2; if (q.tries >= 3) glow(); }
     };
     const glow = () => { const c = cell(cur().f); c.classList.add("hint"); msg("It's the glowing one. Tap it."); c.scrollIntoView({ block: "center", behavior: "smooth" }); };
@@ -2049,12 +2175,13 @@
       done[f.code] = true; n++; recent.push(f.name); if (recent.length > 2) recent.shift();
       if (ok) clean++; else missed.push(f);
       c.classList.remove("no"); c.classList.add(ok ? "ok" : "help"); cap.textContent = f.name;
+      yay(c, ok ? run.hit() : 1); if (inp) kick(inp, "gx-okin");
       memo("seen", "flags", f.code, { ok, easy: !say_ }); // MEMORY HOOK
       if (hard) setTimeout(() => { c.classList.remove("ok", "help"); cap.textContent = ""; }, ok ? 900 : 1800);
       else setTimeout(() => c.classList.add("done"), ok ? 500 : 1200); // easy: a quick flash of colour, then it grays out
       if (queue.length) return ask(true);
       over = true; if (voice) voice.off(); if (inp) inp.blur();
-      setTimeout(() => { if (c.isConnected) flagEnd({ g, mode: (say_ ? "type" : "tap") + (hard ? ":hard" : ""), title: `${say_ ? "Type" : "Tap"} · ${title}`, set, all: true, clean, missed, t0, again: () => flagBoard(key, say_) }); }, 900);
+      setTimeout(() => { if (c.isConnected) flagEnd({ g, run, mode: (say_ ? "type" : "tap") + (hard ? ":hard" : ""), title: `${say_ ? "Type" : "Tap"} · ${title}`, set, all: true, clean, missed, t0, again: () => flagBoard(key, say_) }); }, 900);
     };
     const tap = (b) => {
       if (over) return;
@@ -2063,15 +2190,15 @@
       if (f === q.f) { msg("Right!"); return place(!q.tries); }
       if (done[f.code] && !hard) { msg(`That's ${esc(f.name)}, already done`); return; }
       if (flagTwin(f.name, q.f.name)) return msg(TWIN_MSG);
-      q.tries++;
+      q.tries++; nope(b); run.miss();
       b.classList.remove("no"); void b.offsetWidth; b.classList.add("no"); setTimeout(() => b.classList.remove("no"), 600);
       if (q.tries >= 3) glow(); else msg(`That's ${esc(f.name)}. ${tl(3 - q.tries)}`);
     };
     const reveal = () => { if (over) return; msg(`It was <b>${esc(cur().f.name)}</b>`); place(false); };
     const skip = () => { if (over || queue.length < 2) return; queue.push(queue.shift()); msg("&nbsp;"); ask(); };
     const miss = (said) => {
-      const q = cur(); q.tries++;
-      inp.classList.remove("shake"); void inp.offsetWidth; inp.classList.add("shake");
+      const q = cur(); q.tries++; nope(inp); run.miss();
+      inputMiss(inp);
       if (q.tries >= 3) return reveal();
       msg(`${said ? `${esc(said)}? ` : ""}Not quite. ${tl(3 - q.tries)}`);
     };
@@ -2104,11 +2231,11 @@
     stopRec();
     const g = flagGroup(key), all = !only, set = only || g.list, queue = shuffle(set.slice()).map((f) => ({ f }));
     set.forEach((f) => { new Image().src = flagPic(f); });
-    const missed = [], recent = [], t0 = Date.now();
-    let clean = 0, done = 0, pause = false, over = false, timer = 0;
+    const missed = [], recent = [], t0 = Date.now(), run = runner();
+    let clean = 0, done = 0, pause = false, over = false, timer = 0, goNow = null;
     const cur = () => queue[0];
-    show(`<div class="fullc" style="--c:var(--flags)"><div class="topbar"><button class="x" data-act="quit" aria-label="Close">✕</button>
-      <div class="bar"><i id="fgBar" style="width:0%"></i></div><span class="chip" id="fgCount"></span></div>
+    show(`<div class="fullc gx-play" style="--c:var(--flags)"><div class="topbar"><button class="x" data-act="quit" aria-label="Close">✕</button>
+      <div class="bar"><i id="fgBar" style="width:0%"></i></div>${run.html()}<span class="chip gx-count" id="fgCount"></span></div>
       <div class="prompt center">Which country is this?</div>
       <div class="fg-flag"><img id="fgImg" alt="Flag"></div>
       <div class="fg-name" id="fgName">&nbsp;</div>
@@ -2118,9 +2245,9 @@
       <div class="row" style="justify-content:center;gap:10px;margin-top:14px"><button class="pb-skip" data-act="reveal">Show me</button><button class="pb-skip" id="fgSkip" data-act="skip">Skip ➜</button></div></div>`, "block");
     const inp = $("#fgIn"), msg = (t) => { const m = $("#fgMsg"); if (m) m.innerHTML = t; };
     const ask = () => {
-      pause = false; inp.value = "";
+      pause = false; inp.value = ""; inputClear(inp);
       $("#fgImg").src = flagPic(cur().f); $("#fgName").innerHTML = "&nbsp;"; $("#fgName").className = "fg-name";
-      $("#fgCount").textContent = `${done}/${set.length} · ${clean} right`; $("#fgBar").style.width = Math.round((done / set.length) * 100) + "%";
+      $("#fgCount").innerHTML = gxCount(done, set.length, clean); $("#fgBar").style.width = Math.round((done / set.length) * 100) + "%";
       $("#fgSkip").hidden = queue.length < 2;
     };
     const next = (ok) => { // show the name for a moment; a missed flag comes back a few flags later until it's right
@@ -2129,18 +2256,21 @@
       if (ok) { done++; if (!q.bad) clean++; } else { if (!q.bad) missed.push(q.f); queue.splice(Math.min(4, queue.length), 0, { f: q.f, bad: true, tries: 0 }); }
       memo("seen", "flags", q.f.code, { ok: ok && !q.bad }); // MEMORY HOOK
       $("#fgName").textContent = q.f.name; $("#fgName").className = "fg-name " + (ok ? "ok" : "no");
+      if (ok) yay($("#fgName"), q.bad ? 1 : run.hit()); else run.miss();
       inp.value = "";
-      timer = setTimeout(() => { if (!inp.isConnected) return; if (!queue.length) return finish(); msg("&nbsp;"); ask(); }, ok ? 900 : 2200);
+      goNow = () => { clearTimeout(timer); goNow = null; if (!inp.isConnected) return; if (!queue.length) return finish(); msg("&nbsp;"); ask(); }; // Enter on an empty box: go on now
+      timer = setTimeout(goNow, ok ? 900 : 2200);
     };
     const right = (note) => { msg(note || "Right!"); next(true); };
     const miss = (said) => {
-      const q = cur(); q.tries = (q.tries || 0) + 1;
-      inp.classList.remove("shake"); void inp.offsetWidth; inp.classList.add("shake");
+      const q = cur(); q.tries = (q.tries || 0) + 1; nope(inp); run.miss();
+      inputMiss(inp);
       if (q.tries >= 3) { msg("It'll come back in a moment."); next(false); return; }
       if (!q.bad) { q.bad = true; missed.push(q.f); }
       msg(`${said ? `${esc(said)}? ` : ""}Not quite. ${3 - q.tries} ${3 - q.tries === 1 ? "try" : "tries"} left`);
     };
     const check = () => { // typed answers only count on Enter
+      if (pause && goNow && !inp.value.trim()) return goNow();
       if (pause || over) { inp.value = ""; return; }
       const r = flagTyped(inp.value, cur().f);
       if (r === "empty") return;
@@ -2167,7 +2297,7 @@
     });
     const finish = () => {
       over = true; inp.blur(); if (voice) voice.off();
-      flagEnd({ g, mode: "one", title: `${g.name}`, set, all, clean, missed, t0, again: () => flagStart(key) });
+      flagEnd({ g, run, mode: "one", title: `${g.name}`, set, all, clean, missed, t0, again: () => flagStart(key) });
     };
     const quit = () => { if (confirm("Leave? Your progress on this round won't be saved.")) { over = true; clearTimeout(timer); home(); } };
     setAct({ quit, reveal, skip, enter: () => { check(); if (!pause && !over) inp.focus(); }, voice: () => { const on = !voice.on(); FS().voice = on; save(); if (on) voice.start(); else voice.off(); } });
@@ -2218,10 +2348,15 @@
     .split(";").map((r) => { const [st, c] = r.split(":"), alts = c.split("|"); return { st, cap: alts[0], alts }; });
   const EUCAPS = "Albania:Tirana|Tirane;Andorra:Andorra la Vella|Andorra;Austria:Vienna;Belarus:Minsk;Belgium:Brussels;Bosnia and Herzegovina:Sarajevo;Bulgaria:Sofia;Croatia:Zagreb;Cyprus:Nicosia;Czechia:Prague;Denmark:Copenhagen;Estonia:Tallinn;Finland:Helsinki;France:Paris;Germany:Berlin;Greece:Athens;Hungary:Budapest;Iceland:Reykjavik;Ireland:Dublin;Italy:Rome;Kosovo:Pristina|Prishtina;Latvia:Riga;Liechtenstein:Vaduz;Lithuania:Vilnius;Luxembourg:Luxembourg|Luxembourg City;Malta:Valletta;Moldova:Chisinau;Monaco:Monaco|Monaco City;Montenegro:Podgorica;Netherlands:Amsterdam;North Macedonia:Skopje;Norway:Oslo;Poland:Warsaw;Portugal:Lisbon;Romania:Bucharest;Russia:Moscow;San Marino:San Marino|City of San Marino;Serbia:Belgrade;Slovakia:Bratislava;Slovenia:Ljubljana;Spain:Madrid;Sweden:Stockholm;Switzerland:Bern|Berne;Ukraine:Kyiv|Kiev;United Kingdom:London"
     .split(";").map((r) => { const [st, c] = r.split(":"), alts = c.split("|"); return { st, cap: alts[0], alts }; });
-  // One set of capitals games for each place. US keeps its saved scores in S.caps, Europe in S.capsEu.
+  // Africa: the 54 countries, A to Z. Typing ignores accents, apostrophes and hyphens (Lome, Ndjamena, Porto Novo all count).
+  const AFCAPS = "Algeria:Algiers;Angola:Luanda;Benin:Porto-Novo;Botswana:Gaborone;Burkina Faso:Ouagadougou;Burundi:Gitega;Cabo Verde:Praia;Cameroon:Yaoundé;Central African Republic:Bangui;Chad:N'Djamena|N Djamena;Comoros:Moroni;Côte d'Ivoire:Yamoussoukro;Djibouti:Djibouti|Djibouti City;DR Congo:Kinshasa;Egypt:Cairo;Equatorial Guinea:Ciudad de la Paz|Oyala;Eritrea:Asmara;Eswatini:Mbabane;Ethiopia:Addis Ababa|Addis Abeba;Gabon:Libreville;Gambia:Banjul;Ghana:Accra;Guinea:Conakry;Guinea-Bissau:Bissau;Kenya:Nairobi;Lesotho:Maseru;Liberia:Monrovia;Libya:Tripoli;Madagascar:Antananarivo;Malawi:Lilongwe;Mali:Bamako;Mauritania:Nouakchott;Mauritius:Port Louis;Morocco:Rabat;Mozambique:Maputo;Namibia:Windhoek;Niger:Niamey;Nigeria:Abuja;Republic of the Congo:Brazzaville;Rwanda:Kigali;São Tomé and Príncipe:São Tomé;Senegal:Dakar;Seychelles:Victoria;Sierra Leone:Freetown;Somalia:Mogadishu;South Africa:Pretoria|Tshwane;South Sudan:Juba;Sudan:Khartoum;Tanzania:Dodoma;Togo:Lomé;Tunisia:Tunis;Uganda:Kampala;Zambia:Lusaka;Zimbabwe:Harare"
+    .split(";").map((r) => { const [st, c] = r.split(":"), alts = c.split("|"); return { st, cap: alts[0], alts }; });
+  // One set of capitals games for each place. US keeps its saved scores in S.caps, Europe in S.capsEu, Africa in S.capsAf.
+  // mem: the memory.js item id prefix; file: the map, loaded on first use; world: shown under "World Capitals".
   const CAPREG = {
-    us: { k: "us", title: "US Capitals", list: CAPS, unit: "states", one: "state", store: "caps", groups: 5, map: () => window.US_MAP && { w: 975, h: 610, c: window.US_MAP }, see: "US state capitals" },
-    eu: { k: "eu", title: "Europe Capitals", list: EUCAPS, unit: "countries", one: "country", store: "capsEu", groups: 2, map: () => window.EU_MAP, see: "Capitals of Europe" }
+    us: { k: "us", title: "US Capitals", where: "US", list: CAPS, unit: "states", one: "state", store: "caps", groups: 5, map: () => window.US_MAP && { w: 975, h: 610, c: window.US_MAP }, see: "US state capitals", mem: "cu:", file: "usmap.js" },
+    eu: { k: "eu", title: "Europe Capitals", where: "Europe", list: EUCAPS, unit: "countries", one: "country", store: "capsEu", groups: 2, map: () => window.EU_MAP, see: "Capitals of Europe", mem: "ce:", file: "euromap.js", world: true },
+    af: { k: "af", title: "Africa Capitals", where: "Africa", list: AFCAPS, unit: "countries", one: "country", store: "capsAf", groups: 3, map: () => window.AF_MAP, see: "Capitals of Africa", mem: "ca:", file: "africamap.js", world: true }
   };
   const CS = (R) => { R = R || CAPREG.us; const x = S[R.store] = S[R.store] || {}; x.bests = x.bests || {};
     if (R.k === "eu" && !x.g2) { Object.keys(x.bests).forEach((k) => { if (!/^(map:?)?(1-45)?(:hard)?$/.test(k)) delete x.bests[k]; }); delete x.groups; x.g2 = 1; } // Europe went from 5 groups to 2 (v58)
@@ -2233,7 +2368,8 @@
     return { gs, all, key: all ? `1-${N}` : gs.map((g) => `${g * z - z + 1}-${Math.min(g * z, N)}`).join("+"), name: all ? `All ${N}` : `Group${gs.length > 1 ? "s" : ""} ${gs.join(" + ")}`, list: [].concat(...gs.map((g) => R.list.slice(g * z - z, g * z))) }; };
   const capName = (R, k) => { const z = capSize(R), m = k.startsWith("map"), r = k.replace(/^map:?/, ""); const nm = !r || r === `1-${R.list.length}` ? `All ${R.list.length}` : `Group${r.includes("+") ? "s" : ""} ${r.split("+").map((x) => Math.ceil(+x.split("-")[1] / z)).join(" + ")}`; return m ? "Map, " + nm : nm; };
   const capRedraw = (R) => { const c = $("#capCard-" + R.k); if (c) c.outerHTML = capCard(R); };
-  const capCards = () => Object.values(CAPREG).map(capCard).join("");
+  const worldCaps = () => `<h2 class="sect-h" id="worldCaps">World Capitals</h2>${Object.values(CAPREG).filter((R) => R.world).map(capCard).join("")}`;
+  const capCards = () => Object.values(CAPREG).filter((R) => !R.world).map(capCard).join("") + worldCaps();
   function capCard(R) {
     const cs = CS(R), hard = !!cs.hard, sfx = hard ? ":hard" : "", gt = geoThings(), N = R.list.length, z = capSize(R), all = cs.bests[`1-${N}` + sfx], sel = capSel(R);
     const bt = (k) => { const x = cs.bests[k + sfx], t = `caps${R.k}:${k}${sfx}`; return rwSide(x ? `<small>best ${x.pct}%</small>` : "", rwTag(t, !!x, gt.has(t))); };
@@ -2327,16 +2463,16 @@
     const rows = list.filter((c) => trHas(key, c.id)), ready = trReady(key);
     const pk = trPicker(key, rows, { pre: (r) => ready.includes(r.id), dots: true, board: true, off: "Graduate", id: "end" });
     setAct(Object.assign({ again: () => (trIds(key).length ? again() : cat.back()), board: () => trPage(key), home: () => cat.back() }, pk.acts));
-    show(`<div class="fin center">${finArt(pct >= 90 ? "star" : pct >= 60 ? "good" : "try")}<div class="score pop">${pct}%</div>
-      <p class="muted">Trouble board · ${clean} of ${total} on the first try · ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}</p></div>
-      ${reward}
-      ${ready.length ? `<p class="tr-ready">${icon("boxon")} ${trSay(ready.length, cat)} right ${GRAD} times in a row. Graduate ${ready.length === 1 ? "it" : "them"} off the board? Untick any you want to keep.</p>` : ""}
-      ${rows.length ? `<div class="card"><h3>Your Trouble board</h3>${pk.html}</div>` : `<p class="center muted">Your Trouble board is empty. Nice work.</p>`}
-      <div class="stack" style="margin-top:16px">${rows.length ? `<button class="btn" data-act="again">Play the Trouble board again</button><button class="btn alt" data-act="board">See the Trouble board</button>` : ""}<button class="btn ghost" data-act="home">Back home</button></div>`, "summary");
+    show(endCard({ face: pct >= 90 ? "star" : pct >= 60 ? "good" : "try", score: `${pct}%`, title: `${esc(cat.title)} · Trouble board`,
+      line: `${clean} of ${total} on the first try · ${mmss(secs)}`, reward,
+      missed: (ready.length ? `<p class="tr-ready">${icon("boxon")} ${trSay(ready.length, cat)} right ${GRAD} times in a row. Graduate ${ready.length === 1 ? "it" : "them"} off the board? Untick any you want to keep.</p>` : "")
+        + (rows.length ? missCard("Your Trouble board", pk.html) : `<p class="center muted">Your Trouble board is empty. Nice work.</p>`),
+      again: rows.length ? ["again", "Play it again"] : null, next: rows.length ? ["board", "See the Trouble board →"] : null }), "summary");
+    endFx(pct, false);
   }
   // Capitals plug in here: one board for the US, one for Europe.
   Object.values(CAPREG).forEach((R) => {
-    TROUBLE_CATS["caps:" + R.k] = { side: "geo", title: R.title, unit: R.unit, one: R.one, color: "#5b21b6", mem: (id) => (R.k === "us" ? "cu:" : "ce:") + id,
+    TROUBLE_CATS["caps:" + R.k] = { side: "geo", title: R.title, unit: R.unit, one: R.one, color: "#5b21b6", mem: (id) => R.mem + id,
       items: () => R.list.map((c) => ({ id: c.st, q: c.st, a: c.cap })),
       mode: () => (CS(R).hard ? "Hard: no hints." : "Easy: hints after a miss."),
       plays: [["trtype", "Type the capital", () => capPlay(R, null, true)], ["trmap", "On the map", (b) => openMap(R, b, true)]],
@@ -2355,21 +2491,21 @@
     stopRec();
     const key = "caps:" + R.k;
     if (tb) { only = R.list.filter((c) => trHas(key, c.st)); if (!only.length) return home(); }
-    const cs = CS(R), hard = !!cs.hard, sel = capSel(R), list = only || sel.list, queue = shuffle(list.slice()).map((c) => ({ c, tries: 0 })), total = queue.length, missed = [], t0 = Date.now();
-    let clean = 0, n = 0, pause = false, over = false;
-    show(`<div style="--c:#5b21b6"><div class="topbar"><button class="x" data-act="quit" aria-label="Close">✕</button>
+    const cs = CS(R), hard = !!cs.hard, sel = capSel(R), list = only || sel.list, queue = shuffle(list.slice()).map((c) => ({ c, tries: 0 })), total = queue.length, missed = [], t0 = Date.now(), run = runner();
+    let clean = 0, n = 0, pause = false, over = false, timer = 0, goNow = null;
+    show(`<div class="gx-play" style="--c:#5b21b6"><div class="topbar"><button class="x" data-act="quit" aria-label="Close">✕</button>
       <div class="bar"><i id="caBar" style="width:0%"></i></div><span class="chip">${hard ? "Hard · " : ""}${tb ? "Trouble board" : only ? "Practice" : sel.name}</span></div>
-      <div class="row spread small"><span class="ex-label" style="margin:0">What's the capital of</span><span class="muted" id="caCount"></span></div>
+      <div class="row spread small"><span class="ex-label" style="margin:0">What's the capital of</span><span class="gx-meta">${run.html()}<span class="muted gx-count" id="caCount"></span></span></div>
       <div class="tr-prow"><div class="prompt" id="caSt" style="margin-bottom:6px"></div><span id="caFlag"></span></div>
-      <div class="wo-ans" id="caAns"></div>
-      <div class="row" style="margin-top:6px"><input class="input" id="caIn" enterkeyhint="go" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false" placeholder="Type the capital…" style="margin:0;flex:1;min-width:0"><button class="btn small" data-act="enter" style="margin:0">Enter</button></div>
-      <div class="small" id="caMsg" style="min-height:1.5em;margin-top:8px">Type it and press Enter.</div>
-      <div class="row" style="justify-content:center;gap:10px;margin-top:10px"><button class="btn alt small" data-act="reveal">Show me</button><button class="btn alt small" id="caSkip" data-act="skip">Skip ➜</button></div></div>`, "block");
+      <div class="row gx-field" style="margin-top:6px"><input class="input" id="caIn" enterkeyhint="go" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false" placeholder="Type the capital…" style="margin:0;flex:1;min-width:0"><button class="btn small" data-act="enter" style="margin:0">Enter</button></div>
+      <div class="wo-ans gx-reveal" id="caAns"></div>
+      <div class="small gx-msg" id="caMsg" style="min-height:1.5em;margin-top:8px">Type it and press Enter.</div>
+      <div class="row gx-aux" style="justify-content:center;gap:10px;margin-top:10px"><button class="btn alt small" data-act="reveal">Show me</button><button class="btn alt small" id="caSkip" data-act="skip">Skip ➜</button></div></div>`, "block");
     const inp = $("#caIn"), msg = (t) => { const m = $("#caMsg"); if (m) m.innerHTML = t; };
     const ask = () => {
-      pause = false; inp.value = "";
+      pause = false; inp.value = ""; inputClear(inp);
       $("#caSt").textContent = queue[0].c.st; $("#caAns").innerHTML = ""; $("#caFlag").innerHTML = trFlag(key, queue[0].c.st);
-      $("#caCount").textContent = `${n}/${total} · ${clean} right`; $("#caBar").style.width = Math.round((n / total) * 100) + "%"; $("#caSkip").hidden = queue.length < 2;
+      $("#caCount").innerHTML = gxCount(n, total, clean); $("#caBar").style.width = Math.round((n / total) * 100) + "%"; $("#caSkip").hidden = queue.length < 2;
     };
     const next = (ok) => {
       const q = queue.shift(), c = q.c; pause = true;
@@ -2377,15 +2513,20 @@
       memo("seen", "caps" + R.k, c.st, { ok: ok && !q.bad }); // MEMORY HOOK
       if (tb && !q.counted) { q.counted = true; trSeen(key, c.st, ok && !q.bad); }
       $("#caAns").innerHTML = `<b class="${ok ? "ok" : "no"}">${esc(c.cap)}</b>`;
-      setTimeout(() => { if (!inp.isConnected || over) return; if (!queue.length) { over = true; return end(); } msg("&nbsp;"); ask(); inp.focus(); }, ok ? 1100 : 2400);
+      if (ok) yay($("#caAns").firstChild, q.bad ? 1 : run.hit()); else run.miss();
+      inp.value = "";
+      goNow = () => { clearTimeout(timer); goNow = null; if (!inp.isConnected || over) return; if (!queue.length) { over = true; return end(); } msg("&nbsp;"); ask(); inp.focus(); }; // Enter on an empty box: go on now
+      timer = setTimeout(goNow, ok ? 1100 : 2400);
     };
     const check = () => {
+      if (pause && goNow && !inp.value.trim()) return goNow();
       if (pause || over) { inp.value = ""; return; }
       const q = queue[0], r = checkTyped(deaccent(inp.value), q.c.alts.map(deaccent));
       if (r === "empty") return;
       if (r === "ok" || r === "close") { msg(r === "ok" ? "Right!" : `Close enough! It's spelled <b>${esc(q.c.cap)}</b>.`); return next(true); }
       q.tries++; if (!q.bad) { q.bad = true; missed.push(q.c); }
-      inp.classList.remove("shake"); void inp.offsetWidth; inp.classList.add("shake");
+      nope(inp); run.miss();
+      inputMiss(inp);
       if (q.tries >= 3) { msg("It'll come back in a moment."); return next(false); }
       msg(`Not quite. ${3 - q.tries} ${3 - q.tries === 1 ? "try" : "tries"} left${hard ? "" : `. Starts with “${esc(q.c.cap.slice(0, q.tries))}”`}`); inp.select();
     };
@@ -2397,11 +2538,12 @@
       memo("done", "caps" + R.k, bk, { pct, secs, prev, better, all: !only }); // MEMORY HOOK
       geoRound(); const reward = geoReward("caps" + R.k + ":" + bk, prev, pct, only);
       const pk = capPicker(R, list, missed);
-      setAct(Object.assign({ again: () => capPlay(R), missed: () => capPlay(R, missed), board: () => trPage(key), home: () => home() }, pk.acts));
-      show(`<div class="fin center">${finArt(pct >= 90 ? "star" : pct >= 60 ? "good" : "try")}<div class="score pop">${pct}%</div>
-        <p class="muted">${clean} of ${total} on the first try · ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}${better && prev ? " · new best!" : !only && prev ? ` · best ${prev.pct}%` : ""}</p></div>
-        ${reward}${capPick(R, list, missed, pk)}
-        <div class="stack" style="margin-top:16px">${missed.length ? `<button class="btn" data-act="missed">Practice the ${missed.length} I missed</button>` : ""}<button class="btn ${missed.length ? "alt" : ""}" data-act="again">All ${sel.list.length} again</button><span id="trEndBtn">${trButton(key, "board", R.k)}</span><button class="btn ghost" data-act="home">Back home</button></div>`, "summary");
+      setAct(Object.assign({ again: () => capPlay(R), missed: () => capPlay(R, missed), board: () => trPage(key), home: () => home(), nextmap: (b) => openMap(R, b) }, pk.acts));
+      show(endCard({ face: pct >= 90 ? "star" : pct >= 60 ? "good" : "try", score: `${pct}%`, title: `${hard ? "Hard · " : ""}${only ? "Practice" : sel.name}`, prev: only ? null : prev, better, reward,
+        line: `${clean} of ${total} on the first try · ${mmss(secs)}${run.best >= 3 ? ` · ${run.best} in a row` : ""}`,
+        missed: capPick(R, list, missed, pk), again: ["again", `All ${sel.list.length} again`], next: ["nextmap", "Next: on the map →"],
+        more: `<span id="trEndBtn">${trButton(key, "board", R.k)}</span>` }), "summary");
+      endFx(pct, better && prev);
     };
     inp.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); e.stopPropagation(); check(); } });
     setAct({ enter: () => { check(); inp.focus(); }, reveal: () => { if (pause || over) return; msg("It'll come back in a moment."); next(false); },
@@ -2417,7 +2559,7 @@
     return trPicker(key, missed.map(row), { more: list.filter((c) => !missed.includes(c)).map(row), pre: (r) => r.missed && !trHas(key, r.id), id: "end",
       after: () => { const b = $("#trEndBtn"); if (b) b.innerHTML = trButton(key, "board", R.k); } });
   }
-  const capPick = (R, list, missed, pk) => `<div class="card"><h3>${missed.length ? "To remember" : "This round"}</h3><p class="small muted tr-how">${missed.length ? "The ones you missed are ticked. Send them to your Trouble board to practise them on their own." : "Tap any you want on your Trouble board."}</p>${pk.html}</div>`;
+  const capPick = (R, list, missed, pk) => missCard(missed.length ? "To remember" : "This round", `<p class="small muted tr-how">${missed.length ? "The ones you missed are ticked. Send them to your Trouble board to practise them on their own." : "Tap any you want on your Trouble board."}</p>${pk.html}`, "missed", missed.length);
   /* Map version: a capital's name comes up, tap its dot on the map (the closest dot to the tap counts). Easy also names the state.
      Zoom: trackpad pinch or Ctrl/⌘ + scroll, two-finger pinch on a phone, the + and − buttons. When zoomed, scroll or drag to move.
      Hovering a dot lights it up. Right answers pop, ring out and count a streak; 3 misses and the right dot blinks. */
@@ -2435,11 +2577,65 @@
     box.innerHTML = Array.from({ length: n || 60 }, (_, i) => `<i style="left:${Math.random() * 100}%;background:${cols[i % 6]};animation-delay:${Math.random() * 0.3}s;animation-duration:${1.2 + Math.random() * 1.2}s;--dx:${Math.round(Math.random() * 160 - 80)}px;--rot:${Math.round(Math.random() * 720)}deg"></i>`).join("");
     document.body.appendChild(box); setTimeout(() => box.remove(), 3000);
   }
+  /* ---------- PLAY FEEDBACK, shared by every game (looks in ui-games.css) ----------
+     A right answer pops and rings a note that rises with the streak; a wrong one flashes and shakes. Both buzz the phone
+     a little (settings: Buzz). A streak chip counts right-first-try answers in a row: it shows from 2, glows from 5,
+     and every 10 throws a little confetti. All of it is sugar: the games work the same without it. */
+  const calm = () => !!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
+  // The pop, the shake and the green ring run as animations on the side, so no class is left on the element (tests read classes).
+  const FX = {
+    "gx-ok": [[{ transform: "scale(1)" }, { transform: "scale(1.08)", offset: 0.35 }, { transform: "scale(1)" }], { duration: 420, easing: "cubic-bezier(.2,1.5,.4,1)" }],
+    "gx-no": [[{ transform: "none" }, { transform: "translateX(-6px)" }, { transform: "translateX(6px)" }, { transform: "translateX(-4px)" }, { transform: "translateX(3px)" }, { transform: "none" }], { duration: 340 }],
+    "gx-okin": [[{ boxShadow: "0 0 0 0 rgba(31,183,104,.6)", borderColor: "#1fb768" }, { boxShadow: "0 0 0 14px rgba(31,183,104,0)" }], { duration: 600 }]
+  };
+  function kick(el, cls) {
+    if (!el || !el.classList) return;
+    if (FX[cls]) { if (!calm() && el.animate) try { el.animate(FX[cls][0], FX[cls][1]); } catch (e) { /* ignore */ } return; }
+    el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls);
+  }
+  function buzz(p) { try { if (S && S.settings.buzz !== false && navigator.vibrate) navigator.vibrate(p); } catch (e) { /* ignore */ } }
+  function yay(el, run) { kick(el, "gx-ok"); buzz(14); chime(Math.max(0, (run || 1) - 1)); }
+  function nope(el) { kick(el, "gx-no"); buzz([30, 50, 30]); beep(false); }
+  function runner(id) {
+    let n = 0, best = 0, fresh = false; // fresh: a hit not yet shown with its bump (the header may be redrawn first)
+    id = id || "gxRun";
+    const inner = () => (n >= 2 ? `${icon("fire", 18)}<b>${n}</b><span> in a row</span>` : "");
+    const paint = (bump) => { const e = document.getElementById(id); if (!e) return; e.innerHTML = inner(); e.classList.toggle("hot", n >= 5); if (bump && n >= 2) { kick(e, "bump"); fresh = false; } };
+    return {
+      html: () => { const b = fresh && n >= 2; fresh = false; return `<span class="gx-run${n >= 5 ? " hot" : ""}${b ? " bump" : ""}" id="${id}" aria-live="polite">${inner()}</span>`; },
+      hit() { n++; best = Math.max(best, n); fresh = true; paint(true); if (n % 10 === 0 && !calm()) confetti(40); return n; },
+      miss() { n = 0; paint(); },
+      get n() { return n; }, get best() { return best; }
+    };
+  }
+  let RUN = null; // the streak of the lesson or presidents round on screen (fb() counts it)
+  // "4/24" for the eye; the full "4/24 · 3 right" stays in the text for screen readers
+  const gxCount = (n, total, clean) => `<b>${n}</b>/${total}<span class="gx-sr"> · ${clean} right</span>`;
+  const mmss = (secs) => `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}`;
+  /* One summary card for the end of every game: score and what was played up top, then time and best, carrots, what to
+     remember, and two buttons: Again and Next. o = { face, score, title, line, prev, better, reward, missed, extra,
+     again: [act, label], next: [act, label], more (html under the buttons), home (label, or false for none) } */
+  function endCard(o) {
+    const best = o.better && o.prev ? `<span class="gx-best new">New best!</span>` : o.prev ? `<span class="gx-best">Best ${o.prev.pct}%</span>` : "";
+    const btn = (b, cls) => (b ? `<button class="btn ${cls}" data-act="${b[0]}">${b[1]}</button>` : "");
+    return `<div class="fin center gx-end">
+      <div class="gx-hero">${finArt(o.face)}<div class="score pop">${o.score}</div>${o.title ? `<div class="gx-title">${o.title}</div>` : ""}
+        <p class="muted gx-line">${o.line || ""}</p>${best}</div>
+      <div class="gx-body">${o.reward || ""}${o.missed || ""}${o.extra || ""}
+        <div class="gx-btns${o.again && o.next ? "" : " one"}">${btn(o.again, o.next ? "alt" : "gx-main")}${btn(o.next, "gx-main")}</div>${o.more || ""}</div></div>
+      ${o.home === false ? "" : `<p class="center gx-home"><button class="btn ghost" data-act="home">${o.home || "Back home"}</button></p>`}`;
+  }
+  // After an end card is on screen: Enter or Space presses the main button; a great round gets confetti and a buzz.
+  function endFx(pct, better) {
+    const b = appEl.querySelector(".gx-btns .gx-main"); if (b) b.focus({ preventScroll: true });
+    if (pct >= 90 || better) { buzz([20, 40, 20]); if (!calm()) confetti(pct === 100 ? 110 : 60); }
+  }
+  const missCard = (title, body, act, n) => `<div class="gx-missed"><div class="gx-mhead"><h3>${title}</h3>${act && n ? `<button class="btn alt small" data-act="${act}">Practice ${n === 1 ? "it" : `these ${n}`}</button>` : ""}</div>${body}</div>`;
   // Both maps are installed for offline use. Parse the paths only on demand.
   function openMap(R, button, tb) {
     if (R.map()) return capMap(R, tb);
     const script = document.createElement("script");
-    script.src = R.k === "us" ? "usmap.js" : "euromap.js";
+    script.src = R.file;
     button.disabled = true;
     script.onload = script.onerror = () => {
       script.remove();
@@ -2461,7 +2657,7 @@
       <div class="row spread small"><span class="ex-label" style="margin:0">Tap the capital</span><span class="muted" style="white-space:nowrap" id="cmCount"></span></div>
       <div class="pb-whorow"><div class="who" id="cmWho"></div><span class="cm-run" id="cmRun"></span><span id="cmFlag"></span><button class="pb-skip" id="cmSkip" data-act="skip">Skip ➜</button></div>
       <div class="small muted" id="cmMsg">&nbsp;</div></div></div><div id="pbSpace"></div>
-      <div class="cm-wrap" id="cmWrap" style="--ar:${(MAP.w / MAP.h).toFixed(3)}"><svg class="cm-map cm-${R.k}" id="cmMap" viewBox="0 0 ${MAP.w} ${MAP.h}" role="img" aria-label="Map">${MAP.bg ? `<rect class="cm-sea" x="-2000" y="-2000" width="${MAP.w + 4000}" height="${MAP.h + 4000}"/><path class="cm-bg" d="${MAP.bg}"/>` : ""}
+      <div class="cm-wrap cm-wrap-${R.k}" id="cmWrap" style="--ar:${(MAP.w / MAP.h).toFixed(3)}"><svg class="cm-map cm-${R.k}" id="cmMap" viewBox="0 0 ${MAP.w} ${MAP.h}" role="img" aria-label="Map">${MAP.bg ? `<rect class="cm-sea" x="-2000" y="-2000" width="${MAP.w + 4000}" height="${MAP.h + 4000}"/><path class="cm-bg" d="${MAP.bg}"/>` : ""}
         ${R.list.filter((c) => M[c.st]).map((c) => `<path class="cm-st${list.includes(c) ? "" : " off"}" data-st="${esc(c.st)}" d="${M[c.st].d}"/>`).join("")}
         <g id="cmFx"></g>
         ${list.map((c) => `<circle class="cm-dot" data-st="${esc(c.st)}" cx="${M[c.st].x}" cy="${M[c.st].y}" r="7"/>`).join("")}</svg>
@@ -2553,18 +2749,18 @@
     });
     const end = () => {
       const secs = Math.round((Date.now() - t0) / 1000), pct = Math.round((clean / total) * 100), bk = (sel.all ? "map" : "map:" + sel.key) + (hard ? ":hard" : ""), prev = cs.bests[bk];
-      if (tb) { if (pct >= 90) confetti(70); return trEnd(key, list.map((c) => ({ id: c.st, q: c.st, a: c.cap })), clean, total, secs, () => capMap(R, true)); }
+      if (tb) return trEnd(key, list.map((c) => ({ id: c.st, q: c.st, a: c.cap })), clean, total, secs, () => capMap(R, true));
       const better = !prev || pct > prev.pct || (pct === prev.pct && secs < prev.secs);
       if (better) cs.bests[bk] = { pct, secs, at: today() };
       geoRound(); const reward = geoReward("caps" + R.k + ":" + bk, prev, pct, false);
       memo("done", "caps" + R.k, bk, { pct, secs, prev, better }); // MEMORY HOOK
       const pk = capPicker(R, list, missed);
-      setAct(Object.assign({ again: () => capMap(R), board: () => trPage(key), home: () => home() }, pk.acts));
-      show(`<div class="fin center">${finArt(pct >= 90 ? "star" : pct >= 60 ? "good" : "try")}<div class="score pop">${pct}%</div>
-        <p class="muted">${clean} of ${total} on the first try · ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}${bestRun >= 3 ? ` · longest streak ${bestRun}` : ""}${better && prev ? " · new best!" : prev ? ` · best ${prev.pct}%` : ""}</p></div>
-        ${reward}${capPick(R, list, missed, pk)}
-        <div class="stack" style="margin-top:16px"><button class="btn" data-act="again">Play the map again</button><span id="trEndBtn">${trButton(key, "board", R.k)}</span><button class="btn ghost" data-act="home">Back home</button></div>`, "summary");
-      if (pct >= 90 || (better && prev)) confetti(pct === 100 ? 120 : 70);
+      setAct(Object.assign({ again: () => capMap(R), missed: () => capPlay(R, missed), board: () => trPage(key), home: () => home(), nexttype: () => capPlay(R) }, pk.acts));
+      show(endCard({ face: pct >= 90 ? "star" : pct >= 60 ? "good" : "try", score: `${pct}%`, title: `${hard ? "Hard · " : ""}Map${sel.all ? "" : " · " + sel.name}`, prev, better, reward,
+        line: `${clean} of ${total} on the first try · ${mmss(secs)}${bestRun >= 3 ? ` · longest streak ${bestRun}` : ""}`,
+        missed: capPick(R, list, missed, pk), again: ["again", "Play the map again"], next: ["nexttype", "Next: type them →"],
+        more: `<span id="trEndBtn">${trButton(key, "board", R.k)}</span>` }), "summary");
+      endFx(pct, better && prev);
     };
     setAct({ skip: () => { if (over || queue.length < 2) return; queue.push(queue.shift()); run = 0; showRun(); msg("&nbsp;"); ask(); },
       trflag: () => { if (over || !queue.length) return; const st = queue[0].c.st; if (trHas(key, st)) trRemove(key, [st]); else trAdd(key, [st]); $("#cmFlag").innerHTML = trFlag(key, st); },
@@ -2649,9 +2845,10 @@
     const hard = !!WL(B).hard, cells = shuffle(B.list.slice()), queue = shuffle((only || B.list).slice()).map((w) => ({ w, tries: 0 })), total = queue.length, done = {}, missed = [], t0 = Date.now();
     if (!B.plain) B.list.forEach((w) => { new Image().src = w.pic; if (mp3()) clip(w.en).catch(() => {}); });
     let clean = 0, n = 0, over = false;
-    show(`<div style="--c:var(--pink)"><div class="pb-head" id="pbHead"><div class="pb-headin"><div class="topbar"><button class="x" data-act="quit" aria-label="Close">✕</button>
+    const run = runner();
+    show(`<div class="gx-play" style="--c:var(--pink)"><div class="pb-head" id="pbHead"><div class="pb-headin"><div class="topbar"><button class="x" data-act="quit" aria-label="Close">✕</button>
       <div class="bar"><i id="wbBar" style="width:0%"></i></div><span class="chip">${hard ? "Hard · " : ""}${B.name}</span></div>
-      <div class="row spread small"><span class="ex-label" style="margin:0">Which word is · ¿Cuál es?</span><span class="muted" style="white-space:nowrap" id="wbCount"></span></div>
+      <div class="row spread small"><span class="ex-label" style="margin:0">Which word is · ¿Cuál es?</span><span class="gx-meta">${run.html()}<span class="muted gx-count" style="white-space:nowrap" id="wbCount"></span></span></div>
       <div class="pb-whorow"><div class="who" id="wbWho"></div><button class="pb-skip" id="wbSkip" data-act="skip">Skip ➜</button></div>
       <div id="wbEx"></div><div class="small muted" id="wbMsg">&nbsp;</div></div></div><div id="pbSpace"></div>
       <div class="wb-grid">${cells.map((w) => `<button class="wb-cell" data-act="cell" data-w="${esc(w.en)}"><b>${esc(w.en)}</b></button>`).join("")}</div></div>`, "block");
@@ -2663,7 +2860,7 @@
     const ask = () => {
       document.querySelectorAll(".wb-cell.hint").forEach((c) => c.classList.remove("hint"));
       $("#wbWho").textContent = queue[0].w.es; $("#wbEx").innerHTML = hard ? "" : wbFill(queue[0].w); // Hard: no sentence to help
-      $("#wbCount").textContent = `${n}/${total} · ${clean} right`; $("#wbBar").style.width = Math.round((n / total) * 100) + "%"; $("#wbSkip").hidden = queue.length < 2;
+      $("#wbCount").innerHTML = gxCount(n, total, clean); $("#wbBar").style.width = Math.round((n / total) * 100) + "%"; $("#wbSkip").hidden = queue.length < 2;
       fit(); glow();
     };
     const tap = (b) => {
@@ -2671,7 +2868,7 @@
       const w = B.list.find((x) => x.en === b.dataset.w), q = queue[0];
       if (w !== q.w) {
         if (done[w.en] && !hard) return wbPopup(w);
-        q.tries++;
+        q.tries++; nope(b); run.miss();
         b.classList.remove("no"); void b.offsetWidth; b.classList.add("no"); setTimeout(() => b.classList.remove("no"), 600);
         if (q.tries >= 3) glow(); else msg(`“${esc(w.en)}” is ${esc(w.es)}. ${3 - q.tries} ${3 - q.tries === 1 ? "try" : "tries"} left`);
         return;
@@ -2680,13 +2877,14 @@
       const ok = !q.tries; if (ok) clean++; else missed.push(w);
       memo("seen", B, w.en, { ok, easy: true }); // MEMORY HOOK
       b.classList.remove("hint", "no"); b.classList.add("face", ok ? "ok" : "help"); b.innerHTML = wbFace(w);
+      if (ok) yay(b, run.hit()); else kick(b, "gx-ok");
       if (w.pic) sayWord(w.en); else say(w.en);
       if (hard) setTimeout(() => { b.classList.remove("face", "ok", "help"); b.innerHTML = `<b>${esc(w.en)}</b>`; }, 1100);
       if (queue.length) { msg("Right!"); return ask(); }
       over = true;
       setTimeout(() => { if (b.isConnected) end(); }, 1100);
     };
-    const end = () => wbEnd({ B, hard, only, clean, total, missed, t0, mode: "tap", again: () => wbPlay(B), retry: () => wbPlay(B, missed) });
+    const end = () => wbEnd({ B, hard, only, clean, total, missed, t0, run, mode: "tap", again: () => wbPlay(B), retry: () => wbPlay(B, missed) });
     setAct({ cell: tap, skip: () => { if (over || queue.length < 2) return; queue.push(queue.shift()); msg("&nbsp;"); ask(); }, quit: () => { if (confirm("Leave the board? Your progress on it won't be saved.")) { over = true; home(); } } });
     ask();
   }
@@ -2700,13 +2898,26 @@
       memo("done", B, bk, { pct, secs, prev, better, all: !only }); // MEMORY HOOK
       const reward = payCarrots(wbThing(B), fresh ? "first" : "again", clean / total); // practising the missed ones counts as practice
       save();
-      setAct({ again: o.again, missed: o.retry, home: () => home() });
-      show(`<div class="fin center">${finArt(pct >= 90 ? "star" : pct >= 60 ? "good" : "try")}<div class="score pop">${pct}%</div>
-        <p class="muted">${clean} of ${total} words on the first try · ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}${better && prev ? " · new best!" : !only && prev ? ` · best ${prev.pct}%` : ""}</p></div>
-        ${reward}
-        ${missed.length ? `<div class="card"><h3>To remember · Para recordar</h3><ul class="list">${missed.map((w) => `<li class="hart">${w.pic ? `<img class="art" src="${w.pic}" alt="">` : ""}<span><b>${esc(w.en)}</b>, ${esc(w.es)}<br><span class="small muted">${wbFill(w, true)}</span></span></li>`).join("")}</ul></div>` : ""}
-        <div class="stack" style="margin-top:16px">${missed.length ? `<button class="btn" data-act="missed">Practice the ${missed.length} I missed</button>` : ""}<button class="btn ${missed.length ? "alt" : ""}" data-act="again">All ${B.list.length} again</button><button class="btn ghost" data-act="home">Back home</button></div>`, "summary");
+      const nb = only ? null : wbAfter(B), play = o.mode === "one" ? wbOne : wbPlay;
+      setAct({ again: o.again, missed: o.retry, home: () => home(), nextb: () => { wbGoTo(nb); play(nb); } });
+      show(endCard({ face: pct >= 90 ? "star" : pct >= 60 ? "good" : "try", score: `${pct}%`, title: `${hard ? "Hard · " : ""}${only ? "Practice · " : ""}${B.name}`,
+        line: `${clean} of ${total} words on the first try · ${mmss(secs)}${o.run && o.run.best >= 3 ? ` · ${o.run.best} in a row` : ""}`, prev: only ? null : prev, better, reward,
+        missed: missed.length ? missCard("To remember · Para recordar", `<ul class="list">${missed.map((w) => `<li class="hart">${w.pic ? `<img class="art" src="${w.pic}" alt="">` : ""}<span><b>${esc(w.en)}</b>, ${esc(w.es)}<br><span class="small muted">${wbFill(w, true)}</span></span></li>`).join("")}</ul>`, "missed", missed.length) : "",
+        again: ["again", `All ${B.list.length} again`], next: nb ? ["nextb", `Next: ${esc(nb.name)} →`] : null }), "summary");
+      endFx(pct, better && prev);
     }
+  }
+  // The board after this one: the next in its level, then the first of the next level.
+  function wbAfter(B) {
+    const all = (BOARDS[B.key] && BOARDS[B.key].all) || [BOARDS[B.key]], i = all.indexOf(B);
+    if (i >= 0 && all[i + 1]) return all[i + 1];
+    const keys = Object.keys(BOARDS), k = keys[keys.indexOf(B.key) + 1];
+    return k ? BOARDS[k] : null;
+  }
+  function wbGoTo(B) { // make B the board on the home card
+    const A = BOARDS[B.key]; P().wbLevel = B.key;
+    if (A && A.all) (P().wbNum = P().wbNum || {})[B.key] = A.all.indexOf(B) + 1;
+    save();
   }
   /* One word at a time: the Spanish word (and in Easy its sentence) comes up, she types the English word.
      When it's right the picture shows and the word is said. 3 tries, then the answer shows and the word comes back a few words later.
@@ -2725,21 +2936,22 @@
     stopRec();
     const hard = !!WL(B).hard, queue = shuffle((only || B.list).slice()).map((w) => ({ w, tries: 0 })), total = queue.length, missed = [], t0 = Date.now();
     if (!B.plain) B.list.forEach((w) => { new Image().src = w.pic; if (mp3()) clip(w.en).catch(() => {}); });
-    let clean = 0, n = 0, pause = false, over = false;
-    show(`<div style="--c:var(--pink)"><div class="topbar"><button class="x" data-act="quit" aria-label="Close">✕</button>
+    let clean = 0, n = 0, pause = false, over = false, timer = 0, goNow = null;
+    const run = runner();
+    show(`<div class="gx-play" style="--c:var(--pink)"><div class="topbar"><button class="x" data-act="quit" aria-label="Close">✕</button>
       <div class="bar"><i id="woBar" style="width:0%"></i></div><span class="chip">${hard ? "Hard · " : ""}${B.name}</span></div>
-      <div class="row spread small"><span class="ex-label" style="margin:0">${isEs() ? "In Spanish? · ¿En español?" : "In English? · ¿En inglés?"}</span><span class="muted" id="woCount"></span></div>
+      <div class="row spread small"><span class="ex-label" style="margin:0">${isEs() ? "In Spanish? · ¿En español?" : "In English? · ¿En inglés?"}</span><span class="gx-meta">${run.html()}<span class="muted gx-count" id="woCount"></span></span></div>
       <div class="prompt" id="woEs" style="margin-bottom:6px"></div><div id="woPos" class="wo-pos"></div><div id="woEx" class="wo-ex"></div>
-      <div class="wo-ans" id="woAns"></div>
-      <div class="row" style="margin-top:6px"><input class="input" id="woIn" enterkeyhint="go" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="${isEs() ? "Escríbelo en español…" : "Type it in English…"}" style="margin:0;flex:1;min-width:0"><button class="btn small" data-act="enter" style="margin:0">Enter</button></div>
-      <div class="small" id="woMsg" style="min-height:1.5em;margin-top:8px">Type it and press Enter. <span class="es">Escríbelo y presiona Enter.</span></div>
-      <div class="row" style="justify-content:center;gap:10px;margin-top:10px"><button class="btn alt small" data-act="reveal">Show me · Muéstrame</button><button class="btn alt small" id="woSkip" data-act="skip">Skip ➜</button></div></div>`, "block");
+      <div class="row gx-field" style="margin-top:6px"><input class="input" id="woIn" enterkeyhint="go" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="${isEs() ? "Escríbelo en español…" : "Type it in English…"}" style="margin:0;flex:1;min-width:0"><button class="btn small" data-act="enter" style="margin:0">Enter</button></div>
+      <div class="wo-ans gx-reveal" id="woAns"></div>
+      <div class="small gx-msg" id="woMsg" style="min-height:1.5em;margin-top:8px">Type it and press Enter. <span class="es">Escríbelo y presiona Enter.</span></div>
+      <div class="row gx-aux" style="justify-content:center;gap:10px;margin-top:10px"><button class="btn alt small" data-act="reveal">Show me · Muéstrame</button><button class="btn alt small" id="woSkip" data-act="skip">Skip ➜</button></div></div>`, "block");
     const inp = $("#woIn"), msg = (t) => { const m = $("#woMsg"); if (m) m.innerHTML = t; };
     const ask = () => {
-      pause = false; inp.value = ""; const w = queue[0].w;
+      pause = false; inp.value = ""; inputClear(inp); const w = queue[0].w;
       $("#woEs").textContent = w.es; $("#woEx").innerHTML = hard || isEs() ? "" : wbFill(w); $("#woAns").innerHTML = "";
       $("#woPos").innerHTML = isEs() && w.pos ? `<span class="chip">${wbPosLabel(w)}</span>` : "";
-      $("#woCount").textContent = `${n}/${total} · ${clean} right`; $("#woBar").style.width = Math.round((n / total) * 100) + "%"; $("#woSkip").hidden = queue.length < 2;
+      $("#woCount").innerHTML = gxCount(n, total, clean); $("#woBar").style.width = Math.round((n / total) * 100) + "%"; $("#woSkip").hidden = queue.length < 2;
     };
     const next = (ok) => {
       const q = queue.shift(), w = q.w; pause = true;
@@ -2748,9 +2960,13 @@
       const art = isEs() && w.pos === "noun" ? wbArt(w) : "";
       $("#woAns").innerHTML = `${w.pic ? `<img src="${w.pic}" alt="">` : ""}<b class="${ok ? "ok" : "no"}">${art ? `<small>${art}</small> ` : ""}${esc(w.en)}</b>`; $("#woEx").innerHTML = hard || isEs() ? "" : wbFill(w, true);
       if (w.pic) sayWord(w.en); else say(art && art !== "el/la" ? art + " " + w.en : w.en);
-      setTimeout(() => { if (!inp.isConnected || over) return; if (!queue.length) { over = true; return wbEnd({ B, hard, only, clean, total, missed, t0, mode: "one", again: () => wbOne(B), retry: () => wbOne(B, missed) }); } msg("&nbsp;"); ask(); inp.focus(); }, ok ? 1400 : 2600);
+      if (ok) yay($("#woAns b"), q.bad ? 1 : run.hit()); else run.miss();
+      inp.value = "";
+      goNow = () => { clearTimeout(timer); goNow = null; if (!inp.isConnected || over) return; if (!queue.length) { over = true; return wbEnd({ B, hard, only, clean, total, missed, t0, run, mode: "one", again: () => wbOne(B), retry: () => wbOne(B, missed) }); } msg("&nbsp;"); ask(); inp.focus(); }; // Enter on an empty box: go on now
+      timer = setTimeout(goNow, ok ? 1400 : 2600);
     };
     const check = () => {
+      if (pause && goNow && !inp.value.trim()) return goNow();
       if (pause || over) { inp.value = ""; return; }
       const q = queue[0], E = isEs(), ans = E ? esAnswers(q.w.en, q.w.pos === "adj") : null, typed = E && !ART.test(q.w.en) ? bareEs(inp.value) : inp.value; // a saying can start with an article
       const r = E ? checkEs(typed, ans) : checkTyped(inp.value, [q.w.en], true);
@@ -2759,7 +2975,8 @@
       if (r === "accent") { msg(accentMsg(typed, ans) + note); return next(true); }
       if (r === "ok" || r === "close") { msg((r === "ok" ? "Right! · ¡Bien!" : "Close enough! Check the spelling. · ¡Casi! Revisa la ortografía.") + note); return next(true); }
       q.tries++; if (!q.bad) { q.bad = true; missed.push(q.w); }
-      inp.classList.remove("shake"); void inp.offsetWidth; inp.classList.add("shake");
+      nope(inp); run.miss();
+      inputMiss(inp);
       if (q.tries >= 3) { msg("It'll come back in a moment. · Volverá en un momento."); return next(false); }
       msg(`Not quite. ${3 - q.tries} ${3 - q.tries === 1 ? "try" : "tries"} left · Casi. ${q.tries === 1 ? `Starts with “${esc(q.w.en[0])}”` : `Starts with “${esc(q.w.en.slice(0, 2))}”`}`); inp.select();
     };
@@ -2860,6 +3077,7 @@
       name: () => { st.name = $("#sname").value.trim(); save(); },
       es: (b) => { st.es = b.checked; save(); },
       sound: (b) => { st.sound = b.checked; save(); },
+      buzz: (b) => { st.buzz = b.checked; save(); if (b.checked) buzz(20); },
       every: (b) => { st[b.dataset.k || "every"] = +b.value; st.times = hoursEvery(st.every, st.from, st.to); save(); if (window.POCO_CLOUD) window.POCO_CLOUD.push.update(st.times).catch(() => toast("Couldn't update notification times.")); },
       ics: async () => {
         const ics = makeICS(st.times), fname = "poco-a-poco-reminders.ics";
@@ -2890,20 +3108,30 @@
           S = o; save(); toast("Progress loaded"); settings();
         } catch (e) { toast("That doesn't look like a backup."); }
       },
+      friends: () => window.POCO_FRIENDS.page(),
+      shopgo: (b) => window.POCO_SHOP[b.dataset.p](),
       reset: () => { if (confirm(`Erase ALL progress, ${Object.values(SIDES).join(", ")}, and start over?`)) { try { localStorage.removeItem(KEY); } catch (e) { /* ignore */ } S = null; setSide(null); onboarding(); } }
     });
     const times = `<label class="f" for="severy" style="margin-top:4px">${bi("Remind me", "Recordarme")}</label><select id="severy">${[2, 3, 4].map((n) => `<option value="${n}" ${st.every === n ? "selected" : ""}>${bi(`Every ${n} hours`, `Cada ${n} horas`)}</option>`).join("")}</select>
       <div class="row">${[["from", bi("Awake from", "Desde"), [5, 6, 7, 8, 9, 10, 11, 12], 9], ["to", bi("Until", "Hasta"), [18, 19, 20, 21, 22, 23], 21]].map(([k, label, hs, d]) => `<div class="grow"><label class="f" for="s${k}">${label}</label><select id="s${k}" data-k="${k}">${hs.map((h) => `<option value="${h}" ${(st[k] || d) === h ? "selected" : ""}>${pad(h)}:00</option>`).join("")}</select></div>`).join("")}</div>
       <p class="small muted">Reminders at ${st.times.join(", ")}. Nothing while you sleep.</p>`;
-    show(`${band("Settings", "Ajustes")}
-      <div class="card"><h3>${bi("This phone opens to", "Este teléfono abre en")}</h3>
-        <div class="seg" role="group" aria-label="Side" style="margin:8px 0 0;grid-template-columns:repeat(${Object.keys(SIDES).length}, 1fr)">${Object.keys(SIDES).map((k) => `<button class="${k === SIDE ? "on" : ""}" data-act="side" data-v="${k}" aria-pressed="${k === SIDE}"><b>${esc(SIDES[k])}</b></button>`).join("")}</div>
-        <p class="small muted" style="margin:8px 0 0">${bi("Each side keeps its own progress.", "Cada lado guarda su propio progreso.")}</p></div>
-      <div class="card"><label class="f" for="sname" style="margin-top:0">Name</label><input id="sname" type="text" value="${esc(st.name)}" placeholder="Your name">
-        ${isGeo() || isEs() ? "" : `<div class="switch" style="margin-top:8px"><span>Spanish help <span class="es">· Ayuda en español</span></span><input type="checkbox" id="ses" ${st.es ? "checked" : ""}></div>`}
-        <div class="switch"><span>Sounds <span class="es">· Sonidos</span></span><input type="checkbox" id="ssd" ${st.sound ? "checked" : ""}></div></div>
+    show(`${band("Me", bi("Settings, account and friends", "Ajustes, cuenta y amistades"))}
+      <nav class="set-jump" aria-label="Sections">${[["you", "You"], ["learning", "Learning"], ["voice", "Sound and voice"], ["reminders", "Reminders"], ["island", "My island"], ["account", "Account"], ["sides", "Other sides"]].map(([k, t]) => `<button class="chip" data-ui="jump" data-to="set-${k}">${t}</button>`).join("")}</nav>
+      <section class="set-sec" id="set-you" data-sec="you"><h2 class="set-h">${icon("me")}You${isGeo() ? "" : ` <small class="es">· Tú</small>`}</h2>
+      <div class="card"><label class="f" for="sname" style="margin-top:0">Name</label><input id="sname" type="text" value="${esc(st.name)}" placeholder="Your name"></div>
       <div class="card"><h3>${bi("Your character", "Tu personaje")}</h3><p class="small muted" style="margin:0 0 8px">${bi("Who walks around the islands.", "Quién pasea por las islas.")}</p>
         <div class="seg" role="group" aria-label="Character">${[["girl", bi("Girl", "Niña")], ["boy", bi("Boy", "Niño")]].map(([k, l]) => `<button class="${me() === k ? "on" : ""}" data-act="me" data-v="${k}" aria-pressed="${me() === k}"><b>${l}</b></button>`).join("")}</div></div>
+      </section>
+      <section class="set-sec" id="set-learning" data-sec="learning"><h2 class="set-h">${icon("sliders")}Learning${isGeo() ? "" : ` <small class="es">· Aprendizaje</small>`}</h2>
+      ${isGeo() || isEs() ? "" : `<div class="card"><div class="switch"><span>Spanish help <span class="es">· Ayuda en español</span></span><input type="checkbox" id="ses" ${st.es ? "checked" : ""}></div></div>`}
+      ${isGeo() ? "" : `<div class="card"><h3>Level · Nivel</h3><p class="small muted">Jump new material to a different level (your old progress stays).</p>
+        <select id="lvl">${(isEs() ? [1, 2, 3, 4] : [1, 2, 3]).map((l) => `<option value="${l}" ${P().level === l ? "selected" : ""}>${C.levels[l]}</option>`).join("")}</select>
+        <div class="row" style="margin-top:8px"><button class="btn alt small" data-act="level">Apply</button><button class="btn alt small" data-act="retest">Retake level check</button></div></div>`}
+      ${memo("settingsCard")}
+      </section>
+      <section class="set-sec" id="set-voice" data-sec="voice"><h2 class="set-h">${icon("sound")}Sound and voice${isGeo() ? "" : ` <small class="es">· Sonido y voz</small>`}</h2>
+      <div class="card"><div class="switch"><span>Sounds <span class="es">· Sonidos</span></span><input type="checkbox" id="ssd" ${st.sound ? "checked" : ""}></div>
+        ${navigator.vibrate ? `<div class="switch"><span>Buzz on answers <span class="es">· Vibrar</span></span><input type="checkbox" id="sbz" ${st.buzz !== false ? "checked" : ""}></div>` : ""}</div>
       <div class="card"><h3 class="hart">${art("voice")}${bi("Voice", "Voz")}</h3>
         ${TTS_OK ? `<label class="f" for="svoice" style="margin-top:4px">Who reads to you</label><select id="svoice"></select>
         <label class="f" for="srate">${bi("Speed", "Velocidad")}</label>
@@ -2918,7 +3146,8 @@
           <b>iPhone:</b> Settings → Accessibility → Spoken Content → Voices → English → download <i>Ava (Premium)</i> or <i>Zoe (Premium)</i>, then reopen this page.<br>
           <b>Android:</b> Settings → search “Text-to-speech” → Google engine → Install voice data → English (US), pick a high-quality voice.<br>
           <b>Computer:</b> Microsoft Edge has very natural “Online (Natural)” voices.</p>`}` : `<p class="small muted">This browser can't read text aloud. Try Chrome, Safari or Edge.</p>`}</div>
-      ${memo("settingsCard")}
+      </section>
+      <section class="set-sec" id="set-reminders" data-sec="reminders"><h2 class="set-h">${icon("bell")}Reminders${isGeo() ? "" : ` <small class="es">· Recordatorios</small>`}</h2>
       <div class="card"><h3 class="hart">${art("bell")}Daily reminders</h3>
         <div id="pushbox"></div>
         <p class="small muted">Short sessions spread through the day work best. Choose how often. You can also add the times to your phone's calendar, each with an alarm.</p>
@@ -2927,18 +3156,29 @@
         <p class="small muted" style="margin-top:8px">${/^https?:/.test(location.href) ? "" : "(Tip: once the site is online, the reminders will also include the link.) "}On iPhone: open the downloaded file → Add All. On Android: open it with Google Calendar.</p></div>
       <div class="card"><h3 class="hart">${art("phone")}Put it on your home screen</h3>
         <p class="small"><b>iPhone:</b> open in Safari → Share → <i>Add to Home Screen</i>.<br><b>Android:</b> Chrome menu ⋮ → <i>Install app</i>.</p></div>
-      ${isGeo() ? "" : `<div class="card"><h3>Level · Nivel</h3><p class="small muted">Jump new material to a different level (your old progress stays).</p>
-        <select id="lvl">${(isEs() ? [1, 2, 3, 4] : [1, 2, 3]).map((l) => `<option value="${l}" ${P().level === l ? "selected" : ""}>${C.levels[l]}</option>`).join("")}</select>
-        <div class="row" style="margin-top:8px"><button class="btn alt small" data-act="level">Apply</button><button class="btn alt small" data-act="retest">Retake level check</button></div></div>`}
+      </section>
+      <section class="set-sec" id="set-island" data-sec="island"><h2 class="set-h">${icon("island")}My island${isGeo() ? "" : ` <small class="es">· Mi isla</small>`}</h2>
+        <div class="set-grid">${[["myIsland", "island", "My island", "Mi isla", ""], ["shopgo", "sprout", "Fields", "Campos", "fields"], ["shopgo", "barn", "Farm", "Granja", "farm"], ["shopgo", "pot", "Kitchen", "Cocina", "kitchen"], ["pets", "paw", "Companions", "Compañeros", "pets"], ["shopgo", "bag", "Shop", "Tienda", "page"], ["friends", "friends", "Friends and chat", "Amistades y chat", ""]]
+          .filter(([a, , , , p]) => (a === "friends" ? window.POCO_FRIENDS : a === "myIsland" ? !W3FAIL : window.POCO_SHOP && (!p || window.POCO_SHOP[p])))
+          .map(([a, ic, en, es, p]) => `<button class="btn alt set-row" data-act="${a}"${p ? ` data-p="${p}"` : ""}>${icon(ic)}<span>${bi(en, es)}</span></button>`).join("")}</div>
+      </section>
+      <section class="set-sec" id="set-account" data-sec="account"><h2 class="set-h">${icon("cloud")}Account${isGeo() ? "" : ` <small class="es">· Cuenta</small>`}</h2>
       ${window.POCO_CLOUD && window.POCO_CLOUD.on ? `<div class="card"><h3 class="hart">${art("cloud")}${bi("Account", "Cuenta")}</h3>${window.POCO_CLOUD.user() ? `<p class="small">Signed in as <b>${esc(window.POCO_CLOUD.user().email || "")}</b></p>` : `<p class="small muted">Sign in to keep your progress on every phone.</p>`}<button class="btn alt small" data-act="acct">${window.POCO_CLOUD.user() ? "Manage account" : "Sign in / Create account"}</button>${window.__admin ? `<button class="btn small" style="margin-top:8px" data-act="overseer">Overseer: see every account</button>` : ""}</div>` : ""}
       <div class="card"><h3>Backup</h3><p class="small muted">Progress lives on this device. Copy a backup if you change phones.</p>
         <textarea id="bk" placeholder="Paste a backup here to restore"></textarea>
         <div class="row" style="margin-top:8px"><button class="btn alt small" data-act="copy">Copy backup</button><button class="btn alt small" data-act="load">Load</button></div></div>
-      <button class="btn ghost" data-act="reset">Erase everything</button>
-      <p class="small muted center">Version 72</p>`, "settings");
+      </section>
+      <section class="set-sec" id="set-sides" data-sec="sides"><h2 class="set-h">${icon("swap")}Other sides${isGeo() ? "" : ` <small class="es">· Otros lados</small>`}</h2>
+      <div class="card"><h3>${bi("This phone opens to", "Este teléfono abre en")}</h3>
+        <div class="seg" role="group" aria-label="Side" style="margin:8px 0 0;grid-template-columns:repeat(${Object.keys(SIDES).length}, 1fr)">${Object.keys(SIDES).map((k) => `<button class="${k === SIDE ? "on" : ""}" data-act="side" data-v="${k}" aria-pressed="${k === SIDE}"><b>${esc(SIDES[k])}</b></button>`).join("")}</div>
+        <p class="small muted" style="margin:8px 0 0">${bi("Each side keeps its own progress.", "Cada lado guarda su propio progreso.")}</p></div>
+      </section>
+      <button class="btn ghost set-erase" data-act="reset">Erase everything</button>
+      <p class="small muted center">Version 77</p>`, "settings");
     $("#sname").addEventListener("change", ACT.name);
     if ($("#ses")) $("#ses").addEventListener("change", (e) => ACT.es(e.target));
     $("#ssd").addEventListener("change", (e) => ACT.sound(e.target));
+    $("#sbz")?.addEventListener("change", (e) => ACT.buzz(e.target));
     ["#severy", "#sfrom", "#sto"].forEach((id) => $(id).addEventListener("change", (e) => { ACT.every(e.target); settings(); }));
     pushBox();
     if (TTS_OK) {
@@ -3032,7 +3272,7 @@
       }
       CLOUD = ref; window.__cloudOn = true;
       if (S) save();
-      if (view === "home") home();
+      if (atHome()) home();
     } catch (e) { /* no cloud: local storage only */ }
   }
   if (window.POCO_CLOUD && window.POCO_CLOUD.recovering && window.POCO_CLOUD.recovering()) newPasswordView();
@@ -3050,7 +3290,7 @@
     if (S && PCr && PCr.on && PCr.user()) {
       if (PCr.admin) PCr.admin.is().then((v) => { window.__admin = v; if (v && view === "settings") settings(); });
       PCr.protests.flush();
-      try { REVIEWS = await PCr.protests.reviewedSince(S.revSeen || 0); if (REVIEWS.length && view === "home") home(); } catch (e) { /* offline */ }
+      try { REVIEWS = await PCr.protests.reviewedSince(S.revSeen || 0); if (REVIEWS.length && atHome()) home(); } catch (e) { /* offline */ }
     }
     const PC = window.POCO_CLOUD;
     if (S && PC && PC.on) PC.push.update(S.settings.times).catch(() => {}); // keep the server's times current
@@ -3070,14 +3310,14 @@
     });
   }
   // The island pages use bilingual labels on the English side.
-  window.POCO_APP = { get S() { return S; }, save, show, setAct, toast, home, island, sail: sailTo, esc, bi: islandText, carrot, ECO, today, farmWarning, cropsWarning, farmStatus: () => FARM().status(ECO().farm), isGeo: () => isGeo() || isEs(), side: () => SIDE, me, onSave: window.POCO_APP ? window.POCO_APP.onSave : [] };
+  window.POCO_APP = { get S() { return S; }, save, show, setAct, toast, home, island, sail: sailTo, esc, bi: islandText, carrot, ECO, today, farmWarning, cropsWarning, farmStatus: () => FARM().status(ECO().farm), isGeo: () => isGeo() || isEs(), side: () => SIDE, me, look, onSave: window.POCO_APP ? window.POCO_APP.onSave : [] };
   // MEMORY HOOK: what memory.js (review checks, medals, achievements) reads and opens
   Object.assign(window.POCO_APP, {
     get view() { return view; }, act: (k, f) => { BASE[k] = f; ACT[k] = f; },
-    lib: { PRES, PB_RANGES, PS, presPic, presTyped, ordinal, presBoard, FLAG_SETS, FLAGS, LOOKS, FS, flagPic, flagTyped, flagParts: (k) => flagParts(k).map((g) => g.key), flagStart,
-      CAPREG, CS, capSize, capPlay, isTrouble: trIsMem, get boards() { return BOARDS; }, P, wbPlay, checkTyped, deaccent, checkEs, esAnswers, accentMsg,
+    lib: { inputMiss, inputClear, PRES, PB_RANGES, PS, presPic, presTyped, ordinal, presBoard, FLAG_SETS, FLAGS, LOOKS, FS, flagPic, flagTyped, flagParts: (k) => flagParts(k).map((g) => g.key), flagStart,
+      CAPREG, CS, capSize, capPlay, isTrouble: trIsMem, get boards() { return BOARDS; }, P, wbPlay, wbOne, checkTyped, deaccent, checkEs, esAnswers, accentMsg,
       lessonDue: () => SKILLS.map((k) => [k, Math.min(dueItems(k).length, DUE_CAP[k])]), say, sayWord, beep, stopRec, geoRound, go }
   });
-  window.__poco = { side(v) { setSide(v); home(); }, get BOARDS() { return BOARDS; }, get wb() { return wbNow(); }, presHeard, presTyped, PRES, flagHeard, flagTyped, FLAGS, FLAG_SETS, CAPS, EUCAPS, get S() { return S; }, get R() { return R; }, get C() { return C; }, checkEs, carrots: { payCarrots, lessonReward, geoReward, geoThings, upForGrabs, wbThing, wbDone, rwTag, FIRST_MAX },
+  window.__poco = { side(v) { setSide(v); home(); }, get BOARDS() { return BOARDS; }, get wb() { return wbNow(); }, presHeard, presTyped, PRES, flagHeard, flagTyped, FLAGS, FLAG_SETS, CAPS, EUCAPS, AFCAPS, CAPREG, geoGame, get S() { return S; }, get R() { return R; }, get C() { return C; }, checkEs, carrots: { payCarrots, lessonReward, geoReward, geoThings, upForGrabs, wbThing, wbDone, rwTag, FIRST_MAX },
     trouble: { GRAD, CATS: TROUBLE_CATS, ids: trIds, has: trHas, run: trRun, ready: trReady, add: trAdd, remove: trRemove, seen: trSeen, isMem: trIsMem, page: trPage } }; // handy for debugging
 })();

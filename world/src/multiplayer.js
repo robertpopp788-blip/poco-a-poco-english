@@ -2,8 +2,9 @@
 // Rooms: a home island is "home|<owner>|0" outside and "home|<owner>|1" in the house; a learning
 // island is "en", "geo" or "es". You only ever see your own friends, because each person
 // broadcasts on a private channel only their friends can read.
-import { Group, Vector3 } from "three";
-import { rig } from "./companions.js";
+import { Vector3 } from "three";
+import { readLook, avatar } from "./look.js";
+import { islandChat } from "./chat.js";
 import { publicFields } from "./fields.js";
 
 const svg = (body, size = 24) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true">${body}</svg>`;
@@ -46,7 +47,9 @@ export function multiplayer(ctx) {
   const myKey = () => world === "home" ? `home|${owner}|${ctx.room() ? 1 : 0}` : world;
   const keyOf = (loc) => !loc?.w ? "" : loc.w === "home" ? `home|${loc.o}|${loc.in ? 1 : 0}` : loc.w;
   const own = api.eco;
-  const look = () => ({ p: ctx.who, pk: ctx.petKind, wear: home ? own?.wear : { pet: own?.wear?.pet } });
+  // The same look you see on your own screen, everywhere (app.js look(), look.js).
+  // Clothes can change while here; the character and companion are the ones this island drew.
+  const look = () => ({ ...readLook(window.POCO_APP?.look?.() || ctx.look, ctx.look), p: ctx.look.p, pk: ctx.look.pk });
   let key = myKey(), lookJSON = JSON.stringify(look()), ours;
   // Say where you are. The next island may start before this one has stopped, so remember
   // which location is ours and only clear that one.
@@ -61,35 +64,42 @@ export function multiplayer(ctx) {
   layer.append(mine);
   const dock = document.createElement("div");
   dock.className = "mp-dock"; dock.hidden = true;
-  dock.innerHTML = `<div class="mp-panel" hidden role="menu">
+  dock.innerHTML = `<div class="mp-panel" id="islChat" hidden role="group">
       <div class="mp-emos">${Object.entries(EMOTES).map(([k, [art, en, es]]) => `<button type="button" data-mp-emo="${k}" aria-label="${esc(two(en, es))}" title="${esc(two(en, es))}">${svg(art, 30)}</button>`).join("")}</div>
       <div class="mp-says">${PHRASES.map(([en, es], i) => `<button type="button" data-mp-say="${i}">${esc(two(en, es))}</button>`).join("")}</div>
     </div>
-    <button type="button" class="mp-open" aria-expanded="false" aria-label="${esc(two("Wave and chat", "Saludar y platicar"))}">${SMILE}</button>`;
+    <button type="button" class="mp-open" aria-controls="islChat" aria-expanded="false" aria-label="${esc(two("Wave and quick replies", "Saludos y respuestas"))}">${SMILE}<span>Wave${api.bilingual ? "<small>Saludar</small>" : ""}</span></button>`;
   const panel = dock.querySelector(".mp-panel"), opener = dock.querySelector(".mp-open");
+  const { tools } = ctx;
   const chip = document.createElement("button");
-  chip.type = "button"; chip.className = "mp-chip"; chip.hidden = true;
-  el.append(layer, dock);
-  function placeChip() {
-    if (chip.isConnected) return;
-    const bar = el.querySelector(".isle-tools");
-    if (bar) bar.prepend(chip);
-    else el.querySelector(".isl-zoom")?.before(chip);
-  }
-  placeChip();
-  chip.addEventListener("click", () => api.friends?.());
+  chip.type = "button";
+  chip.className = "mp-chip"; chip.hidden = true;
+  el.append(layer);
+  tools.bar.append(dock, chip);
+  chip.addEventListener("click", tools.friends);
   opener.addEventListener("click", () => {
-    panel.hidden = !panel.hidden;
-    opener.setAttribute("aria-expanded", String(!panel.hidden));
+    if (panel.hidden) tools.panel(panel, opener, two("Wave", "Saludar"));
+    else tools.close(true);
   });
-  dock.addEventListener("click", (e) => {
+  const rules = window.POCO_CHAT_RULES, muted = (id) => !!window.POCO_CHAT?.blocked(id);
+  let talk = null;
+  try { talk = islandChat({ el, api, tools, place: world, say: (text) => { RT.send("chat", { t: text, key }); bubble(mine, "txt", text); } }); }
+  catch (e) { console.error("chat", e); }
+  panel.addEventListener("click", (e) => {
     const b = e.target.closest("[data-mp-emo], [data-mp-say]");
     if (!b) return;
     if (b.dataset.mpEmo) { RT.send("emo", { k: b.dataset.mpEmo, key }); bubble(mine, "emo", b.dataset.mpEmo); }
     else { const i = +b.dataset.mpSay; RT.send("say", { k: i, key }); bubble(mine, "say", i); }
-    panel.hidden = true; opener.setAttribute("aria-expanded", "false");
+    tools.close(true);
   });
   function bubble(node, kind, k) {
+    if (kind === "txt") {
+      node.textContent = k; // plain text, never HTML
+      node.className = "mp-bub on txt";
+      clearTimeout(node.t);
+      node.t = setTimeout(() => node.classList.remove("on"), Math.min(9000, 3500 + k.length * 60));
+      return;
+    }
     if (kind === "emo") {
       if (!EMOTES[k]) return;
       node.innerHTML = svg(EMOTES[k][0], 34);
@@ -109,15 +119,7 @@ export function multiplayer(ctx) {
   let following = null, followT = 0;
   const last = new Map(); // id -> latest movement packet (so a friend can appear after a room change)
   function build(id, lk) {
-    const body = characters.scene.getObjectByName("player_" + lk.p).clone();
-    const buddy = rig(lk.pk, characters, ctx.extras);
-    buddy.name = "pet";
-    body.traverse(shade); buddy.traverse(shade);
-    const hop = new Group();
-    hop.add(...buddy.children.slice());
-    buddy.add(hop);
-    buddy.rotation.order = "YXZ";
-    if (ctx.dress && lk.wear) { ctx.dress(body, "player", lk.wear.player); ctx.dress(buddy, "pet", lk.wear.pet, lk.pk); }
+    const { body, buddy, hop } = avatar({ look: readLook(lk), characters, extras: ctx.extras, shade, dress: ctx.dress });
     const bodyPart = body.getObjectByName(body.name + "_body");
     const mats = [];
     for (const root of [body, buddy]) root.traverse((o) => {
@@ -189,7 +191,12 @@ export function multiplayer(ctx) {
       if (a.buf.length > 24) a.buf.shift();
     } else if (ev === "emo" || ev === "say") {
       const a = avatars.get(from);
-      if (a && !a.gone && data.key === key) bubble(a.bub, ev, ev === "emo" ? String(data.k) : Number(data.k));
+      if (a && !a.gone && data.key === key && !muted(from)) bubble(a.bub, ev, ev === "emo" ? String(data.k) : Number(data.k));
+    } else if (ev === "chat") {
+      const a = avatars.get(from), c = rules?.clean(data.t);
+      if (!a || a.gone || data.key !== key || !c?.ok || muted(from)) return;
+      bubble(a.bub, "txt", c.text);
+      talk?.heard(from, a.tag.textContent, c.text);
     } else if (ev === "decor" && visit && from === owner && ctx.redecorate) {
       const d = decorFrom(data);
       if (JSON.stringify(d) !== JSON.stringify(decorFrom(visit.eco))) ctx.redecorate(d);
@@ -223,6 +230,7 @@ export function multiplayer(ctx) {
     for (const id of now) { const p = last.get(id); if (!avatars.has(id) && p && p.k === key) receive({ from: id, ev: "mv", data: p }); }
     if (fresh) { sentAt = -1e9; sendDecor(true); }
     drawChip();
+    talk?.here(seen.size);
   }
   function drawChip() {
     const n = RT.online().length;
@@ -230,7 +238,7 @@ export function multiplayer(ctx) {
     chip.innerHTML = `<i class="mp-dot"></i>${PEOPLE}<b>${n}</b>`;
     chip.setAttribute("aria-label", two(`${n} ${n === 1 ? "friend" : "friends"} online`, `${n} en línea`));
     chip.title = chip.getAttribute("aria-label");
-    placeChip();
+
   }
   const off = RT.listen((e) => {
     if (e.type === "msg") receive(e);
@@ -314,7 +322,7 @@ export function multiplayer(ctx) {
     }
     const anyone = [...avatars.values()].some((a) => !a.gone);
     dock.hidden = !anyone;
-    if (!anyone) panel.hidden = true;
+    if (!anyone && !panel.hidden) tools.close();
     // On a visit the owner stands still by the cottage, unless they are really here.
     if (host) host.visible = !seen.has(owner);
   }
@@ -381,7 +389,7 @@ export function multiplayer(ctx) {
     off(); unfollow();
     if (hooks) { const i = hooks.indexOf(onSave); if (i >= 0) hooks.splice(i, 1); }
     [...avatars.values()].forEach(drop);
-    layer.remove(); dock.remove(); chip.remove();
+    layer.remove(); dock.remove(); chip.remove(); talk?.stop();
     if (RT.where() === ours) RT.here(null);
   }
   const api2 = { tick, draw, pick, unfollow, stop, follow };

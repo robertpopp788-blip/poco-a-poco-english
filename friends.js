@@ -11,7 +11,8 @@
     copy: '<rect x="8" y="8" width="12" height="13" rx="3"/><path d="M15 5a2 2 0 0 0-2-2H6a3 3 0 0 0-3 3v7a2 2 0 0 0 2 2"/>',
     heart: '<path fill="currentColor" d="M12 21C8 18 2 14 2 8a5.5 5.5 0 0 1 10-3 5.5 5.5 0 0 1 10 3c0 6-6 10-10 13Z"/>',
     gift: '<path d="M4 11v10h16V11M2 7h20v4H2zM12 7v14M12 7C2 8 5 0 9 3q2 1 3 4c10 1 7-7 3-4q-2 1-3 4Z"/>',
-    boat: '<path d="M2 16h20l-4 5H6zM11 3v10H4zM14 5v8h6z"/>'
+    boat: '<path d="M2 16h20l-4 5H6zM11 3v10H4zM14 5v8h6z"/>',
+    chat: '<path d="M4 5h16v11H9l-5 4z"/>'
   };
   const icon = (id) => `<svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none" stroke-linejoin="round" stroke-linecap="round">${art[id]}</svg>`;
 
@@ -19,14 +20,14 @@
   // restart the timer. Check the current account and side again before publishing.
   let timer, pending, published;
   function snapshot(id, eco) {
-    return JSON.stringify([id, app.S.settings.name, eco.placed, eco.indoor, eco.wall, eco.floor, eco.wear, eco.coop, eco.land, eco.total, window.POCO_CROPS?.publicView(eco)]); // crops: cloud.js publishes them as land.crops
+    return JSON.stringify([id, app.S.settings.name, eco.placed, eco.indoor, eco.wall, eco.floor, eco.wear, eco.coop, eco.land, eco.total, app.look?.(), window.POCO_CROPS?.publicView(eco)]); // crops: cloud.js publishes them as land.crops
   }
   async function publish(id, eco) {
     clearTimeout(timer);
     pending = null;
     const version = snapshot(id, eco);
     if (published === version && eco.code) return eco.code;
-    const code = await api.publish(eco, app.S.settings.name);
+    const code = await api.publish(eco, app.S.settings.name, app.look?.());
     if (account() === id && app.S.eco === eco) {
       published = version;
       if (code !== eco.code) { eco.code = code; app.save(); }
@@ -123,6 +124,7 @@
     const name = esc(f.name || bi("Friend", "Amistad"));
     return `<article class="fr-friend" data-index="${index}">
       <div class="fr-line"><h3><span aria-hidden="true">${icon("boat")}</span>${name}</h3>
+        ${window.POCO_CHAT ? `<button class="btn small alt fr-chat" data-act="chat">${icon("chat")}<span>${bi("Messages", "Mensajes")}</span><b class="ch-count" data-chat-count="${esc(f.user_id)}" hidden></b></button>` : ""}
         <button class="btn small" data-act="visit">${bi("Visit", "Visitar")}</button></div>
       <div class="fr-actions">
         <button class="btn alt" data-act="heart" ${f.sent_today ? "disabled" : ""}>${icon("heart")}<span>${f.sent_today ? sent() : bi("Send a heart", "Mandar un corazón")}</span></button>
@@ -177,18 +179,35 @@
     </div>`;
   }
 
-  async function page() {
+  function page() { return showFriends(); }
+  async function showFriends(host) {
     const id = account();
-    app.setAct({ back: () => app.island({ home: true }) }); // BASE.acct opens the existing sign-in page.
-    app.show(`<div class="fr-page">
+    // Embedded lists share all of the usual actions. Keep the island's global handlers intact.
+    const again = () => showFriends(host);
+    function actions(handlers) {
+      if (!host) return app.setAct(handlers);
+      host.onclick = e => {
+        const b = e.target.closest("[data-act]");
+        if (b && handlers[b.dataset.act]) {
+          e.stopPropagation();
+          handlers[b.dataset.act](b);
+        }
+      };
+    }
+    function show(html) {
+      if (host) host.innerHTML = html;
+      else app.show(html, "friends");
+    }
+    actions({ back: () => app.island({ home: true }) }); // BASE.acct opens the existing sign-in page.
+    show(`<div class="fr-page">
       <div class="topbar"><button data-act="back" aria-label="${bi("Back", "Volver")}">${icon("back")}</button>
         <h1>${bi("Friends", "Amistades")}</h1><img alt="" src="art/cozy/bunny-happy.png"></div>
       <div id="fr-body">${id ? `<p class="center">${bi("Loading…", "Cargando…")}</p>` :
         `<section class="card center"><p>${bi("You need an account to visit friends and exchange gifts.", "Necesitas una cuenta para visitar a tus amistades e intercambiar regalos.")}</p>
         ${cloud.on ? `<button class="btn" data-act="acct">${bi("Sign in", "Entrar")}</button>` : bi("Accounts are unavailable.", "Las cuentas no están disponibles.")}</section>`}</div>
-    </div>`, "friends");
+    </div>`);
     if (!id) return;
-    const root = document.querySelector("#fr-body"), eco = app.ECO();
+    const root = (host || document).querySelector("#fr-body"), eco = app.ECO();
     const active = () => root.isConnected && account() === id && app.S.eco === eco;
     let code, friends, gifts;
     try {
@@ -197,8 +216,8 @@
       [friends, gifts] = await Promise.all([api.friends(), api.inbox()]);
     } catch (e) {
       if (!root.isConnected) return;
-      if (!account()) return page();
-      app.setAct({ back: () => app.island({ home: true }), again: page });
+      if (!account()) return again();
+      actions({ back: () => app.island({ home: true }), again });
       root.innerHTML = `<div class="card center"><p>${bi("Couldn't load your friends.", "No se pudieron cargar tus amistades.")}</p>
         <button class="btn" data-act="again">${bi("Try again", "Intentar de nuevo")}</button></div>`;
       return;
@@ -206,6 +225,7 @@
     if (!active()) return;
     window.MISSIONS?.friends(friends.length); // MISSION HOOK: "visit a friend" or "add a friend"
     root.innerHTML = render(code, friends, gifts);
+    window.POCO_CHAT?.badges(root); // unread messages per friend (chat.js)
     if (RT && RT.on) {
       RT.start();
       const live = root.querySelector(".fr-online"), off = RT.listen((e) => {
@@ -229,7 +249,7 @@
         app.toast(bi("Friend added", "Amistad agregada"));
         if (RT) RT.refresh();
         window.MISSIONS?.note("friend"); // MISSION HOOK
-        page();
+        again();
       } catch (e) {
         if (!active()) return;
         if (e.status === 404) app.toast(bi("Code not found", "No se encontró el código"));
@@ -248,7 +268,7 @@
       catch (e) { if (active()) retry(); }
       finally { busy = false; b.disabled = false; }
     };
-    app.setAct({
+    actions({
       back: () => { if (!busy) app.island({ home: true }); },
       copy: async () => {
         try {
@@ -264,6 +284,7 @@
           app.toast(copied ? bi("Code copied", "Código copiado") : bi("Hold the code to copy it", "Mantén presionado el código para copiarlo"));
         }
       },
+      chat: (b) => { const f = friends[row(b).dataset.index]; window.POCO_CHAT?.page(f.user_id, f.name); },
       visit: run(async (b) => {
         if (active()) await visitFriend(friendId(b));
       }),
@@ -321,5 +342,5 @@
       })
     });
   }
-  window.POCO_FRIENDS = { page, heart };
+  window.POCO_FRIENDS = { page, heart, phone: showFriends };
 })();

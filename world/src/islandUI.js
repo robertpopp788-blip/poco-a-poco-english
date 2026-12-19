@@ -1,80 +1,10 @@
 import { Group, Mesh, MeshBasicMaterial, Plane, RingGeometry, Vector3 } from "three";
+import { islandBar } from "./phone.js";
 
-const carrot = '<svg viewBox="0 0 28 28" width="26" height="26" aria-hidden="true"><path d="M17 11Q12 0 17 1Q20 1 19 8Q23 0 26 3Q28 6 21 9Q30 8 26 13L17 12" fill="#429660"/><path d="M3 25Q1 23 10 10C15 3 25 12 19 17Q5 27 3 25" fill="#fa8234" stroke="#d45d21"/><path d="m10 12 3 2m0 5 2 1m-9-2 2 1" stroke="#ffcc81" stroke-width="2" stroke-linecap="round"/></svg>';
-const icons = {
-  pets: "M5 14Q12 4 19 14C24 22 15 20 12 19C9 20 0 22 5 14ZM5 8a2 2 0 1 1-4 0 2 2 0 1 1 4 0M11 4a2 2 0 1 1-4 0 2 2 0 1 1 4 0M17 4a2 2 0 1 1-4 0 2 2 0 1 1 4 0M23 8a2 2 0 1 1-4 0 2 2 0 1 1 4 0",
-  shop: "M4 10v10h16V10M2 10l3-6h14l3 6c-1 3-4 3-5 0-1 3-4 3-5 0-1 3-4 3-5 0-1 3-4 3-5 0M10 20v-5h4v5",
-  decorate: "M5 3h14v7H5zM19 6h3v7H12v3M10 16h4v6h-4z",
-  friends: "M12 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M1 20v-1a7 6 0 0 1 14 0v1M16 5a3.5 3.5 0 0 1 0 7m1 2q6 0 6 6",
-  kitchen: "M4 11h16v3a6 6 0 0 1-6 6h-4a6 6 0 0 1-6-6zM2 11h2M20 11h2M9 7q-1-2 0-4M12 7q-1-2 0-4M15 7q-1-2 0-4",
-  heart: "M12 21 3 12C-2 5 7 0 12 7 17 0 26 5 21 12Z",
-  home: "M3 11.5 12 4l9 7.5M5.5 10v10h13V10M10 20v-5.5h4V20",
-  missions: "M5 21V4M5 4h12l-2.5 4.5L17 13H5"
-};
-const button = (id, label) => `<button data-eco="${id}" type="button">${icons[id] ? `<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="${icons[id]}"/></svg>` : ""}<span>${label}</span></button>`;
+const button = (id, label) => `<button data-eco="${id}" type="button"><span>${label}</span></button>`;
 
 const plane = new Plane(new Vector3(0, 1, 0), 0);
 const snap = x => Math.round(x * 2) / 2;
-
-/* The bottom bar, on every island: carrots, Shop, Decorate (or "My island" away from home), Friends and Missions.
-   On a friend's island it holds only the heart. The carrot count and the Missions badge redraw after every save. */
-export function islandBar({ el, api, eco, visit, decorate, home }) {
-  const { two } = api;
-  const bar = document.createElement("div");
-  bar.className = "isle-tools";
-  el.append(bar); el.classList.add("isle-bar");
-  const tool = (id, en, es) => button(id, api.bilingual ? `${en}<small>${es}</small>` : en);
-  bar.innerHTML = visit ? button("heart", two("Leave a heart", "Dejar un corazón")) :
-    `<div class="isle-wallet" aria-label="${two("Carrots", "Zanahorias")}">${carrot}<b></b></div>` +
-    tool("shop", "Shop", "Tienda") + (decorate ? tool("decorate", "Decorate", "Decorar") : tool("home", "My island", "Mi isla")) +
-    (decorate && api.pets ? tool("pets", "Pets", "Mascotas") : "") +
-    tool("friends", "Friends", "Amigos") + tool("missions", "Missions", "Misiones") +
-    (decorate && api.kitchen ? tool("kitchen", "Kitchen", "Cocina") : ""); // shown only inside the house (island.css)
-  if (!visit) {
-    const alerts = document.createElement("div");
-    alerts.className = "isle-alerts";
-    if (api.petWarning) {
-      alerts.innerHTML = button("warning", api.petWarning);
-      if (!decorate) alerts.firstElementChild.classList.add("guide-warning");
-    }
-    bar.append(alerts);
-  }
-  function refresh() {
-    if (!el.isConnected) return removeEventListener("poco:saved", refresh);
-    const wallet = bar.querySelector(".isle-wallet b"), missions = bar.querySelector('[data-eco="missions"]');
-    if (wallet) wallet.textContent = Number(api.carrots?.() ?? eco?.carrots) || 0;
-    if (!missions) return;
-    const ready = !!api.dot?.();
-    missions.classList.toggle("dot", ready);
-    missions.title = ready ? two("A reward is ready", "Hay un premio listo") : "";
-  }
-  if (!visit) { refresh(); addEventListener("poco:saved", refresh); }
-  bar.addEventListener("click", async e => {
-    const b = e.target.closest("button");
-    if (!b || b.disabled) return;
-    switch (b.dataset.eco) {
-      case "pets": case "warning": api.pets(); break;
-      case "shop": api.shop(); break;
-      case "friends": api.friends(); break;
-      case "kitchen": api.kitchen?.(); break;
-      case "missions": api.missions?.(); break;
-      case "decorate": decorate?.(); break;
-      case "home": home?.(); break;
-      case "heart":
-        b.disabled = true;
-        try {
-          const result = visit.heart();
-          if (result?.then && !await result) { b.disabled = false; break; }
-          b.querySelector("span").textContent = two("Heart left", "Corazón enviado");
-        } catch {
-          b.disabled = false;
-          api.toast(two("Try again", "Inténtalo de nuevo"));
-        }
-        break;
-    }
-  });
-  return { bar, refresh, get height() { return bar.offsetHeight; } };
-}
 
 export function islandUI({ el, api, eco, visit, scene, furniture, catalog, map, pause, resume }) {
   const { two } = api;
@@ -98,7 +28,7 @@ export function islandUI({ el, api, eco, visit, scene, furniture, catalog, map, 
     const items = Array.from(catalog.values()).filter(d => (d.cat === "home") === !!room && (d.r || d.finish) && available(d) > 0);
     drawer.innerHTML = `<div class="isle-row"><strong>${two("Decorate", "Decorar")}</strong>${button("done", two("Done", "Listo"))}</div>
       <p>${two("Drag the map or tap an item", "Arrastra el mapa o toca un objeto")}</p>
-      <div class="isle-stock">${items.map(d => button(d.id, `${two(d.en, d.es)} <b>${d.finish ? (eco[d.finish] === d.id ? two("Remove", "Quitar") : "") : "×" + available(d)}</b>`)).join("") ||
+      <div class="isle-stock">${items.map(d => button(d.id, `<img width="40" height="40" src="art/items/${d.id}.png" alt="">${two(d.en, d.es)} <b>${d.finish ? (eco[d.finish] === d.id ? two("Remove", "Quitar") : "") : "×" + available(d)}</b>`)).join("") ||
         two("No spare items", "No hay objetos guardados")}</div>`;
   }
   function move(x, z) {

@@ -178,7 +178,7 @@ try {
   assert.equal(await page.$eval(".pet-warning",b=>b.textContent),warning);
   assert.ok(await page.$(".farm-alert"));
   await shot("warning");
-  await click(".isl-enter");
+  await click("[data-nav=island]");
   await page.waitForSelector(".guide-warning");
   assert.equal(await page.evaluate(()=>node("pet").userData.name),"pet_kitten");
   assert.ok(await page.evaluate(()=>!!node("guide").getObjectByName("pet_bunny")));
@@ -188,6 +188,9 @@ try {
   await island("kitten");
   assert.equal(await page.$eval("[data-eco=warning]",b=>b.textContent),warning);
   await page.waitForSelector(".isle-tools .farm-alert");
+  assert.ok(await page.$(".phone-peek.care"), "the closed phone signals that someone needs food");
+  assert.ok(await page.$("[data-eco=pets].dot"), "the Companions app flags hunger");
+  assert.ok(await page.$("[data-eco=farm].dot"), "the Farm app flags hungry animals");
   assert.ok(await page.evaluate(() => {
     const box = selector => document.querySelector(selector).getBoundingClientRect();
     return box("[data-eco=warning]").bottom <= box(".isle-tools .farm-alert").top &&
