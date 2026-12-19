@@ -170,6 +170,7 @@
       return;
     }
     if (!active()) return;
+    window.MISSIONS?.friends(friends.length); // MISSION HOOK: "visit a friend" or "add a friend"
     root.innerHTML = render(code, friends, gifts);
     let busy = false;
     const form = root.querySelector("form"), input = form.querySelector("input");
@@ -185,6 +186,7 @@
         if (!active()) return;
         if (friends.some((f) => f.user_id === friend.user_id)) return app.toast(bi("Already friends", "Ya son amigos"));
         app.toast(bi("Friend added", "Amistad agregada"));
+        window.MISSIONS?.note("friend"); // MISSION HOOK
         page();
       } catch (e) {
         if (!active()) return;
@@ -224,6 +226,7 @@
         const userId = friendId(b), island = await api.visit(userId);
         if (!active()) return;
         if (!island) return app.toast(bi("Island not found", "No se encontró la isla"));
+        window.MISSIONS?.note("visit"); // MISSION HOOK
         app.island({ home: true, visit: { name: island.name, eco: island.eco, heart: () => window.POCO_FRIENDS.heart(userId) } });
       }),
       heart: async (b) => {

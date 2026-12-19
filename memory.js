@@ -724,6 +724,7 @@
     app.setAct({ back: () => L.go("stats"), home: () => app.home(), all: () => trophy(true) });
     app.show(`<div class="band"><h1>${T("Trophy room", "Trofeos")}</h1><div class="es">${side() === "en" ? "Lo que ya es tuyo" : ""}</div></div>
       <button class="btn ghost small mem-back" data-act="back">‹ ${T("Progress", "Progreso")}</button>
+      ${root.MISSIONS ? root.MISSIONS.tabs("trophy") : "" /* missions.js: Trophies | Missions */}
       <div class="card row spread center mem-keepcard"><div class="grow"><div class="score">${keep}</div><div class="small muted">${T("days kept", "días al día")}</div></div>
         <div class="grow"><div class="score">${sm.bestKeep || keep}</div><div class="small muted">${T("best", "mejor")}</div></div>
         <div class="grow"><div class="score">${have.length}</div><div class="small muted">${T(`of ${all.length} trophies`, `de ${all.length} trofeos`)}</div></div></div>

@@ -163,7 +163,8 @@ try {
       await sail(side);
       assert.equal(await page.evaluate(() => POCO_APP.side()),side);
       assert.equal(await page.$$eval(".isl-lab",list=>list.length),6);
-      assert.ok(!await page.$(".isle-tools, .isle-cast"));
+      // The bottom bar stays on the learning islands: "My island" instead of Decorate, and no fishing panel.
+      assert.ok(await page.$('.isle-tools [data-eco="home"]') && !await page.$('[data-eco="decorate"], .isle-cast'));
       await shot("learn-"+side);
       await board();
       assert.ok(!await page.$("[data-w=fish]"));

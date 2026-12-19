@@ -58,6 +58,9 @@
   /* ---------- MEMORY HOOKS: memory.js (quick checks, medals, achievements) listens through POCO_APP.mem. Each hook is one
      call marked "MEMORY HOOK"; without memory.js they do nothing. ---------- */
   const memo = (f, ...a) => { try { const m = window.POCO_APP && window.POCO_APP.mem; return (m && m[f] && m[f](...a)) || ""; } catch (e) { console.error("memory", e); return ""; } };
+  /* ---------- MISSION HOOKS: missions.js (daily and weekly missions) listens through window.MISSIONS. Each hook is one call
+     marked "MISSION HOOK"; without missions.js they do nothing. Board end screens reach it through memory.js's "done". ---------- */
+  const mis = (f, ...a) => { try { const m = window.MISSIONS; return (m && m[f] && m[f](...a)) || ""; } catch (e) { console.error("missions", e); return ""; } };
 
   // Reminders go out every N hours, only during awake hours (9:00-21:00 unless changed).
   const hoursEvery = (n, from, to) => { const a = []; for (let h = from || 9; h <= (to || 21); h += n) a.push(pad(h) + ":00"); return a; };
@@ -928,7 +931,7 @@
         <div class="streak" title="Days in a row">${icon("fire")} ${st}</div></div>${parrot(118, remaining.length ? "" : "happy")}</div>
       ${W3FAIL ? "" : E ? `<button class="isl-enter esn" data-act="island">${icon("island", 44)}<span><b>Walk the island</b><small>Explore with Ajo, your axolotl · Pasea por la isla</small></span><i>3D</i></button>`
         : `<button class="isl-enter" data-act="island"><img src="art/cozy/bunny.png" alt=""><span><b>Walk the island</b><small>Pasea por la isla con tu conejita</small></span><i>3D</i></button>`}
-      ${wallet()}${memo("todayCard")}
+      ${wallet()}${memo("todayCard")}${mis("card") /* MISSION HOOK */}
       ${first ? `<div class="tipbox"><b>Welcome!</b>Each day: 4 mini-sessions of about 2 minutes. They get a little bigger when you do well, and old material keeps coming back so it sticks.<br><span class="es">Cada día: 4 mini-sesiones de unos 2 minutos. Crecen poco a poco cuando te va bien, y lo viejo regresa para que no se olvide.</span></div>` : ""}
       ${cta}
       <div class="tiles">${tiles}</div>
@@ -1024,6 +1027,8 @@
         eco: personal ? ECO() : null, visit: opts.visit || null,
         save, toast, shop: () => window.POCO_SHOP ? POCO_SHOP.page() : null, friends: () => window.POCO_FRIENDS ? POCO_FRIENDS.page() : null,
         name: S.settings.name || "",
+        // MISSION HOOK: the island bar's live carrot count, its Missions button and badge, the quick-checks pill, progress from the island
+        carrots: () => ECO().carrots, missions: () => mis("open"), dot: () => !!mis("dot"), hud: (el) => mis("hud", el), note: (k) => mis("note", k),
         info: isGeo() ? geoIslandInfo : islandInfo,
         open: (k) => isGeo() ? geoGame(k) : k === "boards" ? wbPlay(wbNow()) : startBlock(k, [], (P().days[today()] || {})[k] ? "extra" : "normal"),
         exit: () => { S.settings[islandKey()] = false; save(); home(); },
@@ -1056,7 +1061,7 @@
         <p>${days[today()] ? "You've played today. Beat a best score?" : "Pick a board to play."}</p></div>
         <div class="streak" title="Days in a row">${icon("fire")} ${n}</div></div>${parrot(118, days[today()] ? "happy" : "")}</div>
       ${W3FAIL ? "" : `<button class="isl-enter geo" data-act="island"><img src="art/parrot.png" alt=""><span><b>Walk Geography Island</b><small>Every game has its own building</small></span><i>3D</i></button>`}
-      ${wallet()}${memo("todayCard")}
+      ${wallet()}${memo("todayCard")}${mis("card") /* MISSION HOOK */}
       ${presCard()}${capCards()}${flagCard()}${lookCard()}
       ${!window.__cloudOn && window.POCO_CLOUD && window.POCO_CLOUD.on ? `<div class="card small center" style="margin-top:16px">${art("cloud", "mid")}<br>Save your progress so it follows you to any phone. <button class="link" data-act="acct">Sign in or create an account</button></div>` : ""}
       ${switchLine()}`, "home");
@@ -1634,6 +1639,7 @@
     const r = R, skill = r.skill, m = META[skill];
     const acc = r.total ? r.correct / r.total : 1;
     const reward = lessonReward(skill, acc, r.mode);
+    mis("note", "lesson"); // MISSION HOOK
     let trend = null;
     if (r.mode === "normal") {
       P().days[today()] = P().days[today()] || {};

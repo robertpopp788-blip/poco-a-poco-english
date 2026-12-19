@@ -152,7 +152,7 @@ export function bunny({ player, pet, book, arm, earL, earR, bBody, api, visit, e
       bBody.position.y = 0;
     }
     if (path.length) return followPath(path, dt);
-    if (!elapsed) write(active.def.id, active.def.use);
+    if (!elapsed) { write(active.def.id, active.def.use); if (!visit) api.note?.("use"); } // missions: the companion used something
     elapsed += seconds;
     if (sack && elapsed > 1.5) sack.visible = false;
     bBody.position.y = 0;
