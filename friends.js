@@ -78,8 +78,8 @@
   }
 
   function available(eco, item) {
-    if (item.id === "egg" || item.cat === "land") return false;
-    if (item.id === "coop" && (eco.coop.eggs.length || eco.coop.chickens.length)) return false;
+    if (item.cat === "land" || (item.cat === "farm" && item.id !== "coop")) return false;
+    if (item.id === "coop" && (eco.coop.eggs.length || eco.coop.chickens.length || eco.farm.pens.coop?.ready || eco.farm.pens.coop?.limit > 1)) return false;
     if (item.finish && eco[item.finish] === item.id) return false;
     const used = (item.cat === "home" ? eco.indoor : eco.placed).filter((p) => p.id === item.id).length;
     const worn = item.who && eco.wear[item.who]?.[item.slot];
@@ -253,7 +253,7 @@
         const gift = gifts[row(b).dataset.index], item = catalog.find((i) => i.id === gift.item);
         if (gift.kind === "item") {
           if (!item) return app.toast(bi("Update the app to open this gift", "Actualiza la app para abrir este regalo"));
-          if (eco.inv[item.id] >= (item.max || 1)) {
+          if (item.cat !== "basket" && eco.inv[item.id] >= (item.max || 1)) {
             return app.toast(bi("You have the maximum. Your gift will wait.", "Ya tienes el máximo. Tu regalo te espera."));
           }
         }
