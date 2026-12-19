@@ -2966,7 +2966,7 @@
     };
     const check = () => {
       if (pause || over) { inp.value = ""; return; }
-      const q = queue[0], E = isEs(), ans = E ? esAnswers(q.w.en, q.w.pos === "adj") : null, typed = E ? bareEs(inp.value) : inp.value;
+      const q = queue[0], E = isEs(), ans = E ? esAnswers(q.w.en, q.w.pos === "adj") : null, typed = E && !ART.test(q.w.en) ? bareEs(inp.value) : inp.value; // a saying can start with an article
       const r = E ? checkEs(typed, ans) : checkTyped(inp.value, [q.w.en], true);
       if (r === "empty") return;
       const note = E && r !== "no" ? wbArtNote(inp.value, q.w) : "";

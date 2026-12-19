@@ -150,7 +150,7 @@ LEVEL_FILES.forEach(([name, file, levels]) => {
         if (g !== undefined && !GENDERS.includes(g)) bad(w, `gender must be one of ${GENDERS.join(", ")}: "${g}"`);
         if ((sen.match(/___/g) || []).length !== 1) bad(w, "sentence must have exactly one ___");
         if (!/[.!?"]$/.test(sen)) bad(w, `sentence should end with punctuation: "${sen}"`);
-        if (/^(el|la|los|las|un|una) /i.test(es)) bad(w, "store the noun without its article");
+        if (pos === "noun" && /^(el|la|los|las|un|una) /i.test(es)) bad(w, "store the noun without its article"); // a saying may start with one
         if (/[()\/]/.test(es)) bad(w, `the Spanish word must fit the blank as written: "${es}"`);
         if (/^___/.test(sen)) bad(w, "the blank should not start the sentence (the word is stored in lower case)");
         checkSpanish(w, sen.replace("___", es));
