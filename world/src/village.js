@@ -3,7 +3,7 @@ import { Box3, Vector3 } from "three";
 // A single draw per painted neighbourhood. Once at load, calculate bounds
 // even for Blender batches whose object origin is the middle of the island.
 export function scenery(world, sun, reduce) {
-  const batches = [], center = new Vector3();
+  const batches = [], center = new Vector3(), size = new Vector3();
   for (const node of world.children) {
     const idle = node.name.startsWith("idle_"), detail = node.name.startsWith("detail_");
     if (!idle && !detail && !/^(chunk_|bld_|dock|boat|guide)/.test(node.name)) continue;
@@ -12,7 +12,7 @@ export function scenery(world, sun, reduce) {
     const meshes = [];
     node.traverse(o => { if (o.castShadow) meshes.push(o); });
     batches.push({ node, idle, y: node.position.y, yaw: node.rotation.y, meshes,
-      x: center.x, z: center.z, radius: box.getSize(center).length() / 2,
+      x: center.x, z: center.z, radius: box.getSize(size).length() / 2,
       range: detail ? 12 : idle ? 17 : 32 });
   }
   return (p, zoom, t, sailing) => {
@@ -65,6 +65,8 @@ export function villageMap(el, layout, places, player, two, travel, nextPlace) {
     .village-map nav button{background:#f6ebda;border-radius:14px;text-align:left;display:flex;gap:6px;align-items:center;padding:6px;min-height:44px;font-size:14px}
     .village-map i{width:25px;height:25px;flex:none}
     .village-map nav button[aria-current=true]{background:#ffe29c}
+    .village-plan button[aria-current=true]{outline:3px solid #ffbd3d}
+    .village-plan button[aria-current=true]::before{content:"";position:absolute;top:-19px;right:-9px;width:21px;height:21px;background:#ffe06b;clip-path:polygon(50% 0,62% 34%,100% 37%,70% 60%,80% 100%,50% 79%,20% 100%,30% 60%,0 37%,38% 34%)}
     .village-map p{font-size:13px;text-align:center;margin:10px 0}
     .village-map button:hover{filter:brightness(.94)}
   </style>
@@ -89,9 +91,10 @@ export function villageMap(el, layout, places, player, two, travel, nextPlace) {
   open.onclick = () => {
     dot.style.left = pct(player.position.x);
     dot.style.top = pct(player.position.z);
-    for (const b of dialog.querySelectorAll("nav button"))
+    for (const b of dialog.querySelectorAll("[data-trip]"))
       b.setAttribute("aria-current", String(b.dataset.trip === nextPlace()));
     dialog.showModal();
+    dialog.scrollTop = 0;
   };
   dialog.onclick = e => {
     const b = e.target.closest("button");

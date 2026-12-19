@@ -9,13 +9,39 @@ export function villageRoutes(layout, obstacles, shore, clear) {
   const index = (x, z) => (Math.round(z / step) + half) * side + Math.round(x / step) + half;
   const xAt = i => (i % side - half) * step, zAt = i => (Math.floor(i / side) - half) * step;
   const blocked = new Uint8Array(n), parent = new Int32Array(n), queue = new Int32Array(n);
-  // The water outside the island also acts as a sentinel round the grid.
-  for (let i = 0; i < n; ++i)
-    if (!shore(xAt(i), zAt(i))) blocked[i] = 1;
+  // Scan one row at a time. Polygon shores need one pass over the
+  // coastline per row, instead of one per cell on a large island.
+  blocked.fill(1);
+  const outline = layout.bounds;
+  for (let row = 1; row < side - 1; ++row) {
+    const z = (row - half) * step, spans = [];
+    if (outline) {
+      let a = outline.at(-1);
+      for (const b of outline) {
+        if ((a[1] > z) !== (b[1] > z))
+          spans.push(a[0] + (z-a[1]) * (b[0]-a[0]) / (b[1]-a[1]));
+        a = b;
+      }
+      spans.sort((a,b) => a-b);
+    } else if (Math.abs(z) <= layout.radius) {
+      const x = Math.sqrt(layout.radius ** 2 - z ** 2);
+      spans.push(-x, x);
+    }
+    const middle = row * side + half;
+    for (let j = 0; j < spans.length; j += 2) {
+      const left = Math.ceil(spans[j] / step), right = Math.floor(spans[j+1] / step);
+      blocked.fill(0, middle + left, middle + right + 1);
+    }
+    const [x0,z0] = layout.dock[0];
+    if (z >= z0 - 1) {
+      for (let i = index(x0-1,z); i <= index(x0+1,z); ++i) if (shore(xAt(i),z)) blocked[i] = 0;
+    }
+  }
   for (const { x, z, r } of obstacles) {
     const range = Math.ceil((r + .05) / step);
+    const center = index(x, z);
     for (let j = -range; j <= range; ++j) for (let k = -range; k <= range; ++k) {
-      const i = index(x, z) + j * side + k;
+      const i = center + j * side + k;
       if ((xAt(i) - x) ** 2 + (zAt(i) - z) ** 2 < (r + .05) ** 2) blocked[i] = 1;
     }
   }

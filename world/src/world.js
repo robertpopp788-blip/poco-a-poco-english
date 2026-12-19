@@ -155,7 +155,8 @@ export async function start(el, api) {
   scene.add(sky);
   const sun = new DirectionalLight(0xfff0de, 2.1);
   sun.position.set(-9, 20, 12); sun.castShadow = true;
-  sun.shadow.mapSize.set(2048, 2048);
+  const shadowSize = village && devicePixelRatio > 1 ? 1536 : 2048;
+  sun.shadow.mapSize.set(shadowSize, shadowSize);
   Object.assign(sun.shadow.camera, { left: -16, right: 16, top: 16, bottom: -16, near: 1, far: 60 });
   sun.shadow.bias = -0.0008; sun.shadow.normalBias = 0.03; sun.shadow.radius = 4;
   scene.add(sun, sun.target);
@@ -327,7 +328,7 @@ export async function start(el, api) {
     if (sailing || transitioning || fish?.active) return;
     pointerRay(x, y);
     if (ui?.editing) return ui.pick(ray);
-    if (guide && ray.intersectObject(guide.root, true).length) {
+    if (guide && guide.root.visible && ray.intersectObject(guide.root, true).length) {
       clearTimeout(greeting);
       return greet(false);
     }
@@ -340,7 +341,7 @@ export async function start(el, api) {
       else if (hit) navigate(hit.point.clone().setY(0), null);
       return;
     }
-    const places = home ? [node("cottage")] : Object.values(bld).map(b => b.mesh);
+    const places = home ? [node("cottage")] : Object.values(bld).map(b => b.mesh).filter(o => o.visible);
     const hit = ray.intersectObjects(places.concat([boat], groundMeshes), true)[0];
     if (!hit) return;
     const k = hit.object.userData.place;
@@ -348,7 +349,7 @@ export async function start(el, api) {
     navigate(hit.point.clone().setY(0), null, run);
   }
   function walkTo(k) {
-    if (sailing || fish?.active || ui?.editing) return;
+    if (sailing || transitioning || fish?.active || ui?.editing) return;
     mp?.unfollow();
     if (k === "boat") boatHold = false;
     navigate(doorOf(k).clone(), k);
@@ -551,6 +552,7 @@ export async function start(el, api) {
   }
   const tools = ui ? ui.tools : islandBar({ el, api, home: goHome });
   const atlas = village && villageMap(el, LAYOUT, PLACES, player, two, walkTo, nextPlace);
+  if (atlas) atlas.addEventListener("close", () => { keys = {}; });
   if (!visit) api.hud?.(hud);
 
   // Friends on the same island, live (realtime.js). Alone if Realtime is off or unreachable.
