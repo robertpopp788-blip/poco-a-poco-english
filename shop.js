@@ -10,7 +10,7 @@
   const empty = (en, es) => `<p class="card center">${bi(en, es)}</p>`;
   const pages = {
     page: ["Shop", "Tienda"], pets: ["My companions", "Mis compañeros"], wardrobe: ["Wardrobe", "Ropero"], bag: ["My things", "Mis cosas"],
-    farm: ["Farm", "Granja"], fields: ["Fields", "Campos"], diary: ["Diary", "Diario"], album: ["Album", "Álbum"]
+    farm: ["Farm", "Granja"], fields: ["Fields", "Campos"], kitchen: ["Kitchen", "Cocina"], diary: ["Diary", "Diario"], album: ["Album", "Álbum"]
   };
 
   function open(view, content, actions) {
@@ -182,6 +182,7 @@
         ${placeable ? `<div class="small">${bi(`Placed ${placed}`, `Colocados: ${placed}`)}</div>
           <button class="shop-action" data-act="place" data-id="${it.id}" ${placed >= n ? "disabled" : ""}>${indoor ? bi("Place in my house", "Poner en mi casa") : bi("Place on the island", "Poner en la isla")}</button>` : ""}
         ${it.slot ? `<button class="shop-action" data-act="section" data-page="wardrobe">${bi(...pages.wardrobe)}</button>` : ""}
+        ${it.cat === "dish" ? `<button class="shop-action" data-act="section" data-page="kitchen">${bi(...pages.kitchen)}</button>` : ""}
       </article>`;
     }).join("");
     open("bag", cards ? `<div class="shop-grid">${cards}</div>` : empty("Your bag is empty", "Tu bolsa está vacía"), {
@@ -234,7 +235,8 @@
         <time>${esc(bird.born)}</time></article>` : missing;
     }).join("");
     open("album", `${basket(e)}<h2>${bi("Fish", "Peces")} <small>${caught}/${fish.length}</small></h2><div class="shop-grid">${species}</div>
-      <h2>${bi("Chickens", "Gallinas")} <small>${flock.length}/6</small></h2><div class="shop-grid">${birds}</div>`);
+      <h2>${bi("Chickens", "Gallinas")} <small>${flock.length}/6</small></h2><div class="shop-grid">${birds}</div>
+      ${window.POCO_KITCHEN ? POCO_KITCHEN.album() : ""}`);
   }
 
   // The same care card works on the Farm page and over a live island.
@@ -463,5 +465,7 @@
     if (focus) root.querySelector(`[data-farm="${focus}"]`)?.scrollIntoView({ block: "start" });
   }
 
-  window.POCO_SHOP = { page, pets, wardrobe, bag, diary, album, fish, farm, fields, pen, memorial, warning, trophies };
+  // The kitchen page is kitchen.js; it shares this frame through open().
+  function kitchen() { return window.POCO_KITCHEN ? POCO_KITCHEN.page() : page(); }
+  window.POCO_SHOP = { page, pets, wardrobe, bag, diary, album, fish, farm, fields, kitchen, pen, memorial, warning, trophies, open };
 })();

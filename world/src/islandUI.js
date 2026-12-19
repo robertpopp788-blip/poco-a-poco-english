@@ -6,6 +6,7 @@ const icons = {
   shop: "M4 10v10h16V10M2 10l3-6h14l3 6c-1 3-4 3-5 0-1 3-4 3-5 0-1 3-4 3-5 0-1 3-4 3-5 0M10 20v-5h4v5",
   decorate: "M5 3h14v7H5zM19 6h3v7H12v3M10 16h4v6h-4z",
   friends: "M12 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M1 20v-1a7 6 0 0 1 14 0v1M16 5a3.5 3.5 0 0 1 0 7m1 2q6 0 6 6",
+  kitchen: "M4 11h16v3a6 6 0 0 1-6 6h-4a6 6 0 0 1-6-6zM2 11h2M20 11h2M9 7q-1-2 0-4M12 7q-1-2 0-4M15 7q-1-2 0-4",
   heart: "M12 21 3 12C-2 5 7 0 12 7 17 0 26 5 21 12Z",
   home: "M3 11.5 12 4l9 7.5M5.5 10v10h13V10M10 20v-5.5h4V20",
   missions: "M5 21V4M5 4h12l-2.5 4.5L17 13H5"
@@ -27,7 +28,8 @@ export function islandBar({ el, api, eco, visit, decorate, home }) {
     `<div class="isle-wallet" aria-label="${two("Carrots", "Zanahorias")}">${carrot}<b></b></div>` +
     tool("shop", "Shop", "Tienda") + (decorate ? tool("decorate", "Decorate", "Decorar") : tool("home", "My island", "Mi isla")) +
     (decorate && api.pets ? tool("pets", "Pets", "Mascotas") : "") +
-    tool("friends", "Friends", "Amigos") + tool("missions", "Missions", "Misiones");
+    tool("friends", "Friends", "Amigos") + tool("missions", "Missions", "Misiones") +
+    (decorate && api.kitchen ? tool("kitchen", "Kitchen", "Cocina") : ""); // shown only inside the house (island.css)
   if (!visit) {
     const alerts = document.createElement("div");
     alerts.className = "isle-alerts";
@@ -54,6 +56,7 @@ export function islandBar({ el, api, eco, visit, decorate, home }) {
       case "pets": case "warning": api.pets(); break;
       case "shop": api.shop(); break;
       case "friends": api.friends(); break;
+      case "kitchen": api.kitchen?.(); break;
       case "missions": api.missions?.(); break;
       case "decorate": decorate?.(); break;
       case "home": home?.(); break;

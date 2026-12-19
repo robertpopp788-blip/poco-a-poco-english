@@ -9,6 +9,7 @@ for (const id of "bunny parrot ajo kitten puppy fox panda penguin hamster frog d
 FILES.push("./friends.js", "./realtime.js", "./world/multiplayer.css", "./world/friends.css", "./world/island.css", "./art/cozy/island.jpg", "./art/cozy/bunny-happy.png");
 FILES.push("./farm-state.js", ..."coop chicken egg duck rabbit sheep goat pig cow bee duckhouse hutch sheeppen goatpen pigsty barn hive feed feeder silo freshegg wool fluff milk truffle honey".split(" ").map(id => "./art/items/" + id + ".png"));
 FILES.push("./crops-state.js"); // the ten farms (art for crops and produce comes with the farm design)
+FILES.push("./kitchen.js", ..."salsa guacamole tamales pozole hot_chocolate cafe_de_olla fruit_cup pumpkin_pie mushroom_soup berry_jam bouquet elote nopal_salad chiles_rellenos flan honey_bread mango_smoothie corn_tortillas berry_pie herb_tea".split(" ").map(id => "./art/items/dish_" + id + ".png")); // the kitchen
 FILES.push("./translate.js"); // the Translate lesson's checker
 // The Spanish side (es/content.js builds ES_CONTENT from the others)
 FILES.push("./es/vocab.js", "./es/boards.js", "./es/boards_lo.js", "./es/boards_hi.js", "./es/grammar.js", "./es/speaking.js", "./es/reading.js", "./es/paras.js", "./es/content.js");

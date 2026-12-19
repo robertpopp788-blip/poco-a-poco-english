@@ -781,6 +781,8 @@
   BASE.farm = () => window.POCO_SHOP.farm();
   // crops-state.js (the ten farms) may be absent too: same no-op fallback.
   const CROPS = () => window.POCO_CROPS || { status: () => ({}), sync: () => false };
+  // kitchen.js (cooking in the house) may be absent too: then the house has no Kitchen button.
+  const KITCHEN = () => window.POCO_KITCHEN || { page: () => window.POCO_SHOP?.page(), canCook: () => false, missing: true };
   function cropsWarning() {
     const c = CROPS().status();
     if (c.wilting) return islandText("Your plants are wilting! Water them today.", "¡Tus plantas se marchitan! Riégalas hoy.");
@@ -986,6 +988,7 @@
         pets: BASE.pets, petWarning: petWarning(), today, // PETS
         eco: ECO(), visit: opts.visit || null,
         save, toast, shop: () => window.POCO_SHOP ? POCO_SHOP.page() : null, friends: () => window.POCO_FRIENDS ? POCO_FRIENDS.page() : null,
+        kitchen: KITCHEN().missing ? null : () => KITCHEN().page(),
         name: S.settings.name || "",
         // MISSION HOOK: the island bar's live carrot count, its Missions button and badge, the quick-checks pill, progress from the island
         carrots: () => ECO().carrots, missions: () => mis("open"), dot: () => !!mis("dot"), hud: (el) => mis("hud", el), note: (k) => mis("note", k),

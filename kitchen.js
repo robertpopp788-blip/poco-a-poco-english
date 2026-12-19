@@ -112,7 +112,8 @@
     const d = ready[0];
     return d && cook(e, d.id, date) ? { id: d.id, en: d.en, es: d.es } : null;
   }
-  const canCook = (e) => { learn(e); return DISHES().some((d) => !why(e, d.id)); };
+  // Read-only: a recipe already known can be cooked now.
+  const canCook = (e) => { const known = (e.kitchen && e.kitchen.known) || []; return DISHES().some((d) => known.includes(d.id) && !missing(e, d).length && !full(e, d)); };
   function list(e, date) {
     const k = state(e);
     return DISHES().map((d) => ({ id: d.id, name: bare(d.id), en: d.en, es: d.es, recipe: d.recipe, feeds: d.feeds, farmFeed: d.farmFeed || 0,
@@ -134,10 +135,11 @@
   const item = (id) => ((root.ISLAND_CATALOG || {}).items || []).find((it) => it.id === id);
   const label = (it) => (it.en === it.es ? esc(it.en) : bi(esc(it.en), esc(it.es)));
   const thumb = (id, cls = "") => `<img class="shop-thumb ${cls}" src="art/items/${id}.png" alt="" onerror="this.style.visibility='hidden'">`;
+  // Where a missing ingredient comes from: a farm, or the animals. { en, es } or null.
   const farmOf = (id) => {
     const p = item(id);
-    if (p && p.farm) { const f = ((root.ISLAND_CATALOG || {}).farms || []).find((x) => x.key === p.farm); return f ? label(f) : ""; }
-    return p && p.cat === "basket" ? bi("Farm animals", "Animales de la granja") : "";
+    if (p && p.farm) return ((root.ISLAND_CATALOG || {}).farms || []).find((x) => x.key === p.farm) || null;
+    return p && p.cat === "basket" ? { key: "animals", en: "the farm animals", es: "los animales de la granja" } : null;
   };
   function save() { app().save(); }
   function note(kind) { try { root.MISSIONS?.note?.(kind); } catch (err) { /* missions optional */ } }
@@ -157,7 +159,7 @@
   }
   function shareNow(id) {
     const n = share(ECO(), id, today());
-    if (n) { save(); fire("eat", id); note("use"); }
+    if (n) { save(); fire("eat", id); }
     return n;
   }
   function feedNow(id) {
@@ -206,12 +208,13 @@
     const e = ECO(), k = state(e), all = DISHES();
     const tiles = all.map((d) => {
       const known = k.known.includes(d.id), n = k.cooked[d.id] || 0;
-      const from = [...new Set(Object.keys(d.recipe).filter((id) => !k.seen[id]).map(farmOf).filter(Boolean))];
+      const from = [...new Map(Object.keys(d.recipe).filter((id) => !k.seen[id]).map(farmOf).filter(Boolean).map((f) => [f.key, f])).values()];
       return `<article class="card shop-card kit-page${known ? "" : " kit-unknown"}">
         <div class="shop-picture">${thumb(d.id, known ? "" : "kit-shadow")}</div>
         <h3>${known ? label(d) : "?"}</h3>
         <div class="small">${known ? (n ? bi(`Cooked ${n}`, `Cocinado ${n}`) : bi("Not cooked yet", "Aún sin cocinar"))
-          : from.length ? bi("Needs something from: ", "Necesita algo de: ") + from.join(", ") : bi("Open the kitchen to learn it", "Abre la cocina para aprenderla")}</div>
+          : from.length ? bi(`Needs something from ${from.map((f) => esc(f.en)).join(", ")}`, `Necesita algo de: ${from.map((f) => esc(f.es)).join(", ")}`)
+            : bi("Open the kitchen to learn it", "Abre la cocina para aprenderla")}</div>
       </article>`;
     }).join("");
     return `<section class="kit-book"><h2>${bi("Cookbook", "Recetario")} <small>${k.known.length}/${all.length}</small></h2><div class="shop-grid">${tiles}</div></section>`;

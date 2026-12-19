@@ -224,3 +224,21 @@ small.rw.got { background: var(--good-bg); color: var(--good) !important; }
 .crop-seeds .farm-cost { margin-left: auto; }
 .crop-basket { margin-bottom: 28px; }
 .crop-choosing { grid-column: 1/-1; }
+
+/* ---------- the kitchen (kitchen.js) ---------- */
+.kit-recipes { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 14px; margin-bottom: 28px; }
+.kit-recipe { margin: 0; padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 10px; }
+.kit-recipe.kit-ready { box-shadow: 0 0 0 3px #f6b26b inset, 0 6px 18px #9a4a1222; }
+.kit-head { display: flex; align-items: center; gap: 12px; }
+.kit-head .shop-thumb { width: 76px; height: 76px; flex-shrink: 0; background: #fff1e2; border-radius: 18px; padding: 4px; }
+.kit-head h3 { margin: 0 0 4px; font-size: 1.08rem; line-height: 1.2; }
+.kit-needs { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.kit-needs li { display: flex; align-items: center; gap: 8px; padding: 4px 10px 4px 4px; border-radius: 12px; background: #eef8e8; color: #2f5a35; }
+.kit-needs li.short { background: #fdeceb; color: #8d2b29; }
+.kit-needs .shop-thumb { width: 30px; height: 30px; }
+.kit-needs span { flex: 1; }
+.kit-recipe .shop-action { margin-top: auto; }
+.kit-dish .shop-action.alt { background: #fff; color: #563846; box-shadow: 0 0 0 2px #e6d6dd inset; }
+.kit-book h2 small, .kit-body h2 small { font-weight: 600; opacity: .7; }
+.kit-unknown h3 { font-size: 1.6rem; color: #9a8a92; }
+.kit-shadow { filter: brightness(0) opacity(.18); }

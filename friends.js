@@ -295,6 +295,7 @@
         if (account() !== id || app.S.eco !== eco) return;
         if (--eco.inv[item.id] === 0) delete eco.inv[item.id];
         app.save();
+        if (item.cat === "dish") window.POCO_KITCHEN?.gave?.(item.id);
         root.querySelectorAll(".fr-picker").forEach((p) => { p.hidden = true; });
         root.querySelectorAll('[data-act="gift"]').forEach((g) => g.setAttribute("aria-expanded", "false"));
         app.toast(bi("Gift sent", "Regalo enviado"));
@@ -303,7 +304,7 @@
         const gift = gifts[row(b).dataset.index], item = catalog.find((i) => i.id === gift.item);
         if (gift.kind === "item") {
           if (!item) return app.toast(bi("Update the app to open this gift", "Actualiza la app para abrir este regalo"));
-          if (item.cat !== "basket" && item.cat !== "produce" && eco.inv[item.id] >= (item.max || 1)) {
+          if (item.cat !== "basket" && item.cat !== "produce" && item.cat !== "dish" && eco.inv[item.id] >= (item.max || 1)) {
             return app.toast(bi("You have the maximum. Your gift will wait.", "Ya tienes el máximo. Tu regalo te espera."));
           }
         }

@@ -147,7 +147,11 @@ begin
     'sunflower','flowerbed','carrots','cherry','pond','windmill','coop',
     'freshegg','milk','wool','fluff','truffle','honey',
     'sunhat','crown','beanie','bow','glasses','backpack','dye_mint','dye_lav','dye_sun','dye_sky',
-    'pbow','ptophat','pglasses','pbag','scarf_sky','scarf_sun','scarf_mint'
+    'pbow','ptophat','pglasses','pbag','scarf_sky','scarf_sun','scarf_mint',
+    'dish_salsa','dish_guacamole','dish_tamales','dish_pozole','dish_hot_chocolate','dish_cafe_de_olla',
+    'dish_fruit_cup','dish_pumpkin_pie','dish_mushroom_soup','dish_berry_jam','dish_bouquet','dish_elote',
+    'dish_nopal_salad','dish_chiles_rellenos','dish_flan','dish_honey_bread','dish_mango_smoothie',
+    'dish_corn_tortillas','dish_berry_pie','dish_herb_tea'
   )) then raise exception 'Invalid gift item'; end if;
   insert into public.gifts (from_id, to_id, kind, item, note)
     values (me, $1, $2, $3, coalesce($4,'')) on conflict do nothing;
