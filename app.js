@@ -558,7 +558,10 @@
     // Restart the entrance without forcing layout of the page we just built.
     pageFade?.cancel();
     if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      pageFade = appEl.animate?.([{ opacity: 0, transform: "translateY(6px)" }, { opacity: 1, transform: "none" }], { duration: 180, easing: "ease" });
+      // A transformed ancestor temporarily sizes the fixed island to the page
+      // column, moving projected tap targets between the first two frames.
+      const start = view === "island" ? { opacity: 0 } : { opacity: 0, transform: "translateY(6px)" };
+      pageFade = appEl.animate?.([start, { opacity: 1 }], { duration: 180, easing: "ease" });
     }
     window.scrollTo(0, 0);
     const tabs = $("#tabs");

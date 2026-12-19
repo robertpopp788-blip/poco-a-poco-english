@@ -5,6 +5,10 @@
 import bpy, bmesh, math, random, json, os
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+import sys
+sys.dont_write_bytecode = True
+sys.path.insert(0, HERE)
+from details import Paint, bake
 OUT = os.path.normpath(os.path.join(HERE, ".."))
 random.seed(7)
 SIDE = os.environ.get("ISLAND", "en")
@@ -45,11 +49,11 @@ MINT, MINT2, LAV, LAV2, BLUE, YELLOW, GLOW = "#a8e3cf", "#8fd6bf", "#c4b3f2", "#
 PEACH, WHITE, STONE, ROCK, GOLD, CORAL = "#ffd6b5", "#fffaf3", "#d9d0e4", "#c9b6e4", "#ffc94d", "#ff9e8a"
 
 # ---------- shape helpers ----------
-def _finish(o, mat, smooth=True, bevel=0.0, seg=3, angle=40):
+def _finish(o, mat, smooth=True, bevel=0.0, seg=2, angle=40):
     o.data.materials.append(M(mat) if isinstance(mat, str) else mat)
     if bevel:
         bpy.context.view_layer.objects.active = o
-        md = o.modifiers.new("b", "BEVEL"); md.width = bevel; md.segments = seg; md.limit_method = "ANGLE"
+        md = o.modifiers.new("b", "BEVEL"); md.width = bevel; md.segments = 1 if bevel<=.031 else seg; md.limit_method = "ANGLE"
         bpy.ops.object.modifier_apply(modifier=md.name)
     if smooth:
         for p in o.data.polygons: p.use_smooth = True
@@ -57,7 +61,10 @@ def _finish(o, mat, smooth=True, bevel=0.0, seg=3, angle=40):
         except Exception: pass
     return o
 
-def sphere(loc, sc, mat, seg=20, rings=12, rot=(0, 0, 0)):
+def sphere(loc, sc, mat, seg=16, rings=10, rot=(0, 0, 0)):
+    radius = max(sc) if isinstance(sc, (tuple,list)) else sc
+    if radius < .18: seg, rings = min(seg, 9), min(rings, 6)
+    elif radius < .3: seg, rings = min(seg, 12), min(rings, 8)
     bpy.ops.mesh.primitive_uv_sphere_add(segments=seg, ring_count=rings, radius=1, location=loc, rotation=rot)
     o = bpy.context.active_object; o.scale = sc if isinstance(sc, (tuple, list)) else (sc, sc, sc)
     return _finish(o, mat, angle=80)
@@ -69,13 +76,13 @@ def cyl(loc, r, h, mat, v=24, rot=(0, 0, 0), bevel=0.0, r2=None):
         bpy.ops.mesh.primitive_cone_add(vertices=v, radius1=r, radius2=r2, depth=h, location=loc, rotation=rot)
     return _finish(bpy.context.active_object, mat, bevel=bevel)
 
-def box(loc, size, mat, rot=(0, 0, 0), bevel=0.06, seg=3):
+def box(loc, size, mat, rot=(0, 0, 0), bevel=0.06, seg=2):
     bpy.ops.mesh.primitive_cube_add(size=1, location=loc, rotation=rot)
     o = bpy.context.active_object; o.scale = size
     bpy.ops.object.transform_apply(scale=True)
     return _finish(o, mat, bevel=bevel, seg=seg)
 
-def torus(loc, R, r, mat, rot=(0, 0, 0), ms=24, mn=10):
+def torus(loc, R, r, mat, rot=(0, 0, 0), ms=24, mn=6):
     bpy.ops.mesh.primitive_torus_add(major_radius=R, minor_radius=r, major_segments=ms, minor_segments=mn, location=loc, rotation=rot)
     return _finish(bpy.context.active_object, mat, angle=80)
 
@@ -165,6 +172,9 @@ def door_at(k, extra=1.0):
     return (p[0] + math.sin(a) * d, p[1] - math.cos(a) * d)
 
 def door(y, w=0.9, h=1.35, col=HOTPINK, frame=BROWN, z0=0.0):
+    trim = Paint()
+    trim.door(y, w, h, z0, frame)
+    trim.finish(M)
     box((0, y, z0 + h / 2), (w + 0.2, 0.12, h), frame, bevel=0.04)
     cyl((0, y, z0 + h), (w + 0.2) / 2, 0.12, frame, rot=(math.pi / 2, 0, 0), v=24)
     box((0, y - 0.04, z0 + h / 2 - 0.02), (w, 0.12, h - 0.04), col, bevel=0.03)
@@ -178,6 +188,9 @@ def round_window(x, y, z, r=0.36, rz=0.0):
     box((x, y - 0.02, z), (r * 2, 0.05, 0.05), BROWN, rot=(0, 0, rz), bevel=0.01)
 
 def flowerbox(x, y, z, w=0.8):
+    trim = Paint()
+    trim.garden(x,y-.14,z+.09)
+    trim.finish(M)
     box((x, y, z), (w, 0.26, 0.2), PINK, bevel=0.05)
     for i in range(4):
         sphere((x - w / 2 + 0.12 + i * (w - 0.24) / 3, y, z + 0.16), 0.09, [PINK2, LAV, WHITE, CORAL][i % 4])
@@ -204,6 +217,9 @@ def b_vocab():
     scallops(1.75, 3.0, 13, PINK, 0.36)
     sphere((0, 0, 3.95), (0.55, 0.55, 0.4), PINK2)
     box((1.0, 0.6, 3.6), (0.5, 0.5, 1.0), CREAM, bevel=0.06); box((1.0, 0.6, 4.15), (0.66, 0.66, 0.2), HOTPINK, bevel=0.06)
+    roof = Paint()
+    roof.pavilion(0,0,2.1,2.75,.5,1.8,[PINK,"#f989b0",PINK2],40,5)
+    roof.finish(M)
     door(-2.2)
     sphere((0, -2.32, 0.9), (0.13, 0.05, 0.11), PINK2)  # heart-ish
     for s in (-1, 1):
@@ -222,6 +238,9 @@ def b_grammar():
     for i in range(8):
         a = i * math.pi / 4
         box((math.cos(a) * 0.42, -1.5, 2.9 + math.sin(a) * 0.42), (0.14, 0.12, 0.14), GOLD, rot=(0, -a, 0), bevel=0.03)
+    trim = Paint()
+    trim.workshop()
+    trim.finish(M)
     door(-1.45, col="#7c6ae6")
     for s in (-1, 1):
         box((s * 1.1, -1.42, 1.4), (0.75, 0.1, 0.75), BROWN, bevel=0.04)
@@ -238,6 +257,9 @@ def b_reading():
     torus((0, 0, 4.25), 1.75, 0.16, BLUE, ms=36)
     cyl((0, 0, 5.4), 2.1, 2.4, BLUE, v=36, r2=0.08, bevel=0.06)
     sphere((0, 0, 6.65), 0.22, GOLD)
+    trim = Paint()
+    trim.pavilion(0,0,4.2,2.1,.08,2.4,[BLUE,"#6994de","#87adeb"],36,6)
+    trim.finish(M)
     door(-1.68, col="#5f86e8")
     round_window(0, -1.6, 2.7, 0.3)
     round_window(0, -1.5, 3.6, 0.24)
@@ -274,6 +296,14 @@ def b_speaking():
         cyl((x, -1.9, 0.82), 0.45, 0.08, WHITE, v=20, bevel=0.03)
         cyl((x, -1.9, 1.75), 0.03, 1.8, BROWN, v=6)
         cyl((x, -1.9, 2.45), 0.75, 0.4, PINK if s < 0 else MINT, v=12, r2=0.05)
+        # For two on the terrace, glazed cups on saucers.
+        for side in (-1,1):
+            u = x+.222*side
+            cyl((u,-1.9,.881),.133,.023,MINT,10)
+            cyl((u,-1.9,.953),.073,.13,CREAM,10,r2=.091)
+            cyl((u,-1.9,1.02),.072,.01,BROWN,10)
+            torus((u+.09,-1.9,.96),.04,.016,CREAM,(math.pi/2,0,0),8,4)
+        flowerbox(s*1.15,-1.54,.573)
     steps(-1.5)
     return g.done("bld_speaking", (*BLD["speaking"], 0), facing(BLD["speaking"]))
 
@@ -297,6 +327,12 @@ def b_boards():
         x = -1.0 + i * 0.66
         box((x, -0.25, 1.3), (0.56, 0.5, 0.26), "#c98a5c", bevel=0.03)
         for j in range(3): sphere((x - 0.15 + j * 0.15, -0.25, 1.48), 0.1, col)
+    for i in range(9):
+        box((.31*(i-4),-.61,.56),(.294,.046,.89),[WOOD,"#efb67d"][i%2],bevel=.015)
+    for x in (-1.31,1.31):
+        torus((x,-.72,1.97),.125,.037,BROWN,(math.pi/2,0,0),12,5)
+        cyl((x,-.72,1.72),.153,.32,GLOW,8,bevel=.03)
+        for z in (1.55,1.89): cyl((x,-.72,z),.17,.067,HOTPINK,8)
     return g.done("bld_boards", (*BLD["boards"], 0), facing(BLD["boards"]))
 
 # ---------- Geography island buildings (same five spots) ----------
@@ -320,6 +356,9 @@ def g_pres():  # Presidents' Hall: white, columns, cobalt roof, a flag
         box((s * 1.4, -1.12, 1.4), (0.6, 0.1, 0.8), CREAM, bevel=0.03); box((s * 1.4, -1.16, 1.4), (0.46, 0.1, 0.66), M(GLOW, 0.6), bevel=0.02)
     flag(0.0, 0.4, 2.6, ["#e0245e", WHITE, "#e0245e", WHITE], 1.6, 0.8)
     box((0.42, 0.37, 4.0), (0.32, 0.05, 0.2), COBALT, bevel=0.0)
+    for i in range(6):
+        for z in (.33,2.23): cyl((-1.5+i*.6,-1.4,z),.2,.105,GOLD,10)
+    box((0,-1.755,2.4),(3.5,.068,.084),COBALT,bevel=.02)
     return g.done("bld_pres", (*BLD["pres"], 0), facing(BLD["pres"]))
 
 def g_capus():  # the Capitol: cream with a big white dome
@@ -335,6 +374,9 @@ def g_capus():  # the Capitol: cream with a big white dome
     for s in (-1, 1):
         for xx in (1.3, 1.8):
             box((s * xx, -1.22, 1.0), (0.32, 0.1, 0.6), M(GLOW, 0.6), bevel=0.02)
+    trim = Paint()
+    trim.capitol()
+    trim.finish(M)
     return g.done("bld_capus", (*BLD["capus"], 0), facing(BLD["capus"]))
 
 def g_capeu():  # a little castle: lavender walls, two round towers with pink cones
@@ -344,6 +386,10 @@ def g_capeu():  # a little castle: lavender walls, two round towers with pink co
     for s in (-1, 1):
         cyl((s * 1.65, -0.6, 1.6), 0.75, 3.2, LAV2, v=24, bevel=0.06)
         cyl((s * 1.65, -0.6, 3.75), 0.95, 1.4, PINK, v=24, r2=0.05, bevel=0.04)
+        roof = Paint()
+        roof.pavilion(s*1.65,-.6,3.05,.95,.05,1.4,[PINK,PINK2,"#e75ba8"])
+        roof.finish(M)
+        for z in (.35,2.94): torus((s*1.65,-.6,z),.74,.064,GOLD,mn=5)
         flag(s * 1.65, -0.6, 4.35, [MARI], 0.6, 0.4)
         round_window(s * 1.65, -1.33, 2.2, 0.22)
     door(-1.12, col=BROWN, frame=STONE)
@@ -364,6 +410,11 @@ def g_flags():  # the Flag Tower: teal tower with papel picado bunting and flags
         box((math.cos(a) * 1.66, math.sin(a) * 1.66, 3.45), (0.32, 0.05, 0.36), pp[i % 6], rot=(0, 0, a + math.pi / 2), bevel=0.0)
     door(-1.6, col=MARI, frame=WHITE)
     round_window(0, -1.55, 2.6, 0.3)
+    roof = Paint()
+    roof.pavilion(0,0,4.35,1.5,.1,1.3,[PINK,"#e74890",PINK2],32)
+    roof.finish(M)
+    for z in (.21,3.84): torus((0,0,z),1.61,.063,GOLD,ms=32)
+    for s in [-1,1]: round_window(s*1.59,0,2.63,.29,s*math.pi/2)
     return g.done("bld_flags", (*BLD["flags"], 0), facing(BLD["flags"]))
 
 def g_looks():  # Look-alike flags: a kiosk with two nearly matching flags
@@ -377,6 +428,11 @@ def g_looks():  # Look-alike flags: a kiosk with two nearly matching flags
         box((x, -0.1, 2.75), (0.4, 1.6, 0.08), MARI if i % 2 == 0 else WHITE, rot=(0.25, 0, 0), bevel=0.02, seg=2)
     flag(-0.6, 0.3, 1.2, ["#e0245e", WHITE, "#e0245e"], 1.4, 0.7)
     flag(0.5, 0.3, 1.2, ["#c8102e", WHITE, "#c8102e"], 1.4, 0.7)
+    for i in range(7):
+        x = (i-3)*.4
+        sphere((x,-.87,2.534),(.204,.087,.117),MARI if not i%2 else WHITE)
+        box((x,-.638,.57),(.223,.037,.223),MARI if i%2 else PINK,(0,math.pi/4,0),.017)
+    for h in (.165,.969): box((0,-.638,h),(2.49,.078,.08),WHITE,bevel=.018)
     return g.done("bld_looks", (*BLD["looks"], 0), facing(BLD["looks"]))
 
 # ---------- Spanish island: the pueblo around the kiosco ----------
@@ -388,6 +444,9 @@ def tiles(y, z, color, count=9):
 
 def stucco(key, wall, trim, h):
     d = FRONT[key]
+    paint = Paint()
+    paint.talavera(d)
+    paint.finish(M)
     box((0, 0, h/2), (3.6, 2*d, h), wall, bevel=0.13)
     box((0, 0, 0.22), (3.68, 2*d+0.08, 0.44), trim)
     box((0, 0, h), (3.9, 2*d+0.3, 0.22), WHITE)
@@ -509,6 +568,9 @@ if not HOME:
     for a in range(5):
         t = a * 2 * math.pi / 5 + 0.3
         cyl((math.cos(t) * 1.6, math.sin(t) * 1.6, 0.07), 0.3, 0.06, STONE, v=14, bevel=0.02)
+    stone = Paint()
+    stone.trail(segs, SIDE)
+    stone.finish(M)
     paths = g.done("paths")
 
 def d_seg(p, a, b):
@@ -533,7 +595,29 @@ def tree(p, col, s=1.0):
     g = Group()
     cyl((0, 0, 0.9 * s), 0.22 * s, 1.8 * s, BROWN, v=10, r2=0.14 * s)
     blobs = [(0, 0, 2.3, 1.0), (0.6, 0.2, 2.0, 0.7), (-0.6, -0.1, 2.05, 0.72), (0.1, 0.55, 2.1, 0.7), (0.0, -0.55, 2.0, 0.7), (0.15, 0.1, 2.9, 0.72)]
-    for x, y, z, r in blobs: sphere((x * s, y * s, z * s), r * s, col, seg=16, rings=10)
+    for x, y, z, r in blobs: sphere((x * s, y * s, z * s), r * s, col, seg=13, rings=8)
+    paint = Paint()
+    for i in range(7):
+        a = math.tau*i/7
+        paint.meadow(.42*s*math.cos(a),.42*s*math.sin(a),.25*s, CREAM if i%2 else None)
+        paint.bar((.19*s*math.cos(a),.19*s*math.sin(a),.66*s),
+                  (.51*s*math.cos(a),.51*s*math.sin(a),1.62*s),.078*s,BROWN)
+    # Petals face out and slightly upward around the crown.
+    for j in range(8):
+        a = j*math.pi/4
+        x,y,z,r = blobs[1+j%4] if j<4 else blobs[5]
+        if j<4: a = math.atan2(y,x)
+        def spot(u, v, depth):
+            d = depth*r*.8-v*.6
+            return ((x+d*math.cos(a)-u*math.sin(a))*s,(y+d*math.sin(a)+u*math.cos(a))*s,
+                    (z+depth*r*.6+v*.8)*s)
+        for k in range(5):
+            t = math.tau*k/5
+            paint.face(CREAM,*(spot(.129*math.cos(t)+.092*math.cos(b),
+                                    .129*math.sin(t)+.092*math.sin(b),1.008)
+                                for b in [i*math.pi/3 for i in range(6)]))
+        paint.face(GOLD,*(spot(.084*math.cos(i*math.pi/4),.084*math.sin(i*math.pi/4),1.034) for i in range(8)))
+    paint.finish(M)
     for i in range(5):
         a = random.uniform(0, 6.28); zz = random.uniform(1.9, 2.8)
         sphere((math.cos(a) * 0.95 * s, math.sin(a) * 0.95 * s, zz * s), (0.16 * s, 0.16 * s, 0.07 * s), WHITE, seg=10, rings=6,
@@ -547,10 +631,17 @@ def palm(p, s=1.0):
     g = Group()
     for i in range(6):  # a gently bent trunk
         cyl((0.07 * i * i * s * 0.1, 0, (0.25 + i * 0.5) * s), (0.2 - i * 0.015) * s, 0.55 * s, "#c9935f", v=10, r2=(0.18 - i * 0.015) * s, bevel=0.02)
+    paint = Paint()
+    for j in range(8):
+        a = math.pi*j/4
+        paint.leaf(0,0,.01,a,s*.94,s*.147,(.321+.15*(j%2))*s,[MINT2,"#48aa64"][j%2])
+        if j%2:
+            paint.meadow(.48*s*math.cos(a),.48*s*math.sin(a),s*.2,[CORAL,GOLD,PINK,WHITE][j//2])
+    paint.finish(M)
     tx = 0.07 * 25 * s * 0.1
     for i in range(7):
         a = i * 2 * math.pi / 7
-        sphere((tx + math.cos(a) * 0.9 * s, math.sin(a) * 0.9 * s, 3.05 * s), (1.0 * s, 0.32 * s, 0.09 * s), "#3fae5a", seg=12, rings=6, rot=(0, 0.35, a))
+        sphere((tx + math.cos(a) * 0.9 * s, math.sin(a) * 0.9 * s, 3.05 * s), (1.0 * s, 0.32 * s, 0.09 * s), ["#35a867","#58bc60","#42af6e"][i%3], seg=12, rings=6, rot=(0, 0.35, a))
     for i in range(3): sphere((tx + 0.12 * math.cos(i * 2.1), 0.12 * math.sin(i * 2.1), 2.95 * s), 0.13 * s, "#8a5a2b")
     colliders.append((p[0], p[1], 0.45 * s))
     return g.done("tree", (p[0], p[1], 0), random.uniform(0, 6.28))
@@ -562,7 +653,12 @@ def cactus(p, s=1.0):
         cyl((sd * 0.45 * s, 0, 0.95 * s), 0.16 * s, 0.6 * s, "#4fb26a", v=10, bevel=0.06)
         cyl((sd * 0.3 * s, 0, 0.7 * s), 0.14 * s, 0.4 * s, "#4fb26a", v=10, rot=(0, math.pi / 2, 0))
         sphere((sd * 0.45 * s, 0, 1.25 * s), 0.16 * s, "#4fb26a")
-    sphere((0, 0, 1.8 * s), 0.12 * s, PINK)
+    for i in range(6):
+        a = i*math.pi/3
+        sphere((.144*s*math.cos(a),.144*s*math.sin(a),1.774*s),.102*s,PINK,8,5)
+        for j in range(3):
+            sphere((.274*s*math.cos(a),.274*s*math.sin(a),(.36+.446*j+.15*(i%2))*s),.038*s,YELLOW,6,4)
+    sphere((0, 0, 1.8 * s), 0.12 * s, GOLD)
     colliders.append((p[0], p[1], 0.45 * s))
     return g.done("tree", (p[0], p[1], 0), random.uniform(0, 6.28))
 def papel(a, b):
@@ -614,6 +710,20 @@ def plaza():
         cord([(r*math.sin(a), r*math.cos(a), z) for r,z in [(0.33, 3.04), (1.7, 2.28)]], 0.04, JADE)
     cyl((0, 0, 3.11), 0.34, 0.26, JADE, 8)
     sphere((0, 0, 3.33), 0.2, MARI)
+    # Glazed decorative diamonds on all eight facets.
+    paint = Paint()
+    for i in range(8):
+        a = (i+.5)*math.pi/4
+        def tile(u, t, lift=0):
+            d = (1.71-1.35*t)*math.cos(math.pi/8)+.016+lift
+            return (d*math.cos(a)-u*math.sin(a),d*math.sin(a)+u*math.cos(a),2.27+.74*t)
+        for w,c in [(.225,WHITE),(.124,MARI)]:
+            paint.face(c,*(tile(u,t,.012 if c==MARI else 0)
+                           for u,t in [(0,.42-w), (w,.42), (0,.42+w), (-w,.42)]))
+        for j in [-1,0,1]:
+            x,y,_ = tile(j*.36,.04)
+            sphere((x,y,2.22),.079,[MARI,JADE,FUCHSIA][j],8,5)
+    paint.finish(M)
     g.done("kiosco")
     colliders.append((0, 0, 1.49))
 
@@ -632,6 +742,11 @@ def plaza():
     torus((0, 0, 4.23), 0.43, 0.08, GOLD)
     sphere((0, 0, 4.12), 0.13, CLAY)
     sphere((0, 0, 5.55), (0.98, 0.98, 1.13), TALAVERA)
+    for i in range(12):
+        a = i*math.pi/6
+        cord([(math.cos(a)*.99*math.cos(j*.19), math.sin(a)*.99*math.cos(j*.19),
+               5.55+1.14*math.sin(j*.19)) for j in range(9)],.027,JADE if i%2 else WHITE)
+    tiles(-.966,1.71,TALAVERA,5)
     sphere((0, 0, 6.73), 0.21, MARI)
     g.done("campanario", (-4, 8.6, 0), 0.24)
     colliders.append((-4, 8.6, 1.18))
@@ -698,35 +813,54 @@ if not HOME:
         if any(math.hypot(p[0] - t[0], p[1] - t[1]) < 1.3 for t in TREES): continue
         s = random.uniform(0.35, 0.6); col = random.choice([GRASS2, MINT2, "#9ad48a"])
         for j in range(3):
-            sphere((p[0] + (j - 1) * s * 0.8, p[1] + random.uniform(-0.2, 0.2), s * 0.55), (s, s, s * 0.8), col, seg=12, rings=8)
+            sphere((p[0] + (j - 1) * s * 0.8, p[1] + random.uniform(-0.2, 0.2), s * 0.55), (s, s, s * 0.8), col, seg=10, rings=6)
         placed += 1
         if placed > 26: break
+    # Small wildflower banks grow around the plaza. Keep them below knee height.
+    bank = Paint()
+    for x,y in [(-2.37,2.21),(2.45,2.16),(-1.13,-3.81),(2.37,-3.77)]:
+        for j in range(6):
+            a = j*math.pi/3
+            bank.meadow(x+.387*math.cos(a),y+.316*math.sin(a),.244 if j%2 else .182,
+                        [PINK,GOLD,WHITE][j//2] if j%2 else None)
+        if EN:
+            for u,h in [(-.17,.287),(.132,.408)]:
+                cyl((x+u,y,h*.442),.065,h*.91,CREAM,8)
+                sphere((x+u,y,h),(.193,.193,.117),HOTPINK if u<0 else CORAL,10,6)
+                for k in range(4):
+                    sphere((x+u+.105*math.sin(k*1.57),y+.105*math.cos(k*1.57),h+.086),.03,WHITE,7,4)
+        elif GEO:
+            for u in [-.14,.16]:
+                sphere((x+u,y,.122),(.268,.228,.245),ROCK,9,6)
+    bank.finish(M)
     bushes = g.done("bushes")
 
     g = Group()
     FL = [MARI, WHITE, FUCHSIA, CLAY, MARI] if ES else [PINK2, WHITE, LAV, CORAL, "#ffb3d1"]
+    petals = Paint()
     nf = 0
     for i in range(3000):
         p = (random.uniform(-12, 12), random.uniform(-12, 12))
         if not free(p, -0.4): continue
         c = random.choice(FL); s = random.uniform(0.11, 0.16)
-        for k in range(5):
-            a = k * 2 * math.pi / 5
-            sphere((p[0] + math.cos(a) * s, p[1] + math.sin(a) * s, 0.12), (s * 0.8, s * 0.8, s * 0.4), c, seg=8, rings=5)
-        sphere((p[0], p[1], 0.15), s * 0.55, GOLD, seg=8, rings=5)
+        petals.meadow(*p, s*1.67, c)
+        if nf%3==0: petals.meadow(p[0]+.31,p[1]-.14,s*.98,WHITE)
         nf += 1
         if nf > 70: break
+    petals.finish(M)
     flowers = g.done("flowers")
 
     g = Group()
+    blades = Paint()
     ng = 0
     for i in range(3000):
         p = (random.uniform(-12, 12), random.uniform(-12, 12))
         if not free(p, -0.5): continue
-        for k in range(3):
-            box((p[0] + (k - 1) * 0.09, p[1], 0.12), (0.06, 0.06, 0.24 + 0.08 * (k == 1)), GRASS2, rot=(0, (k - 1) * 0.35, 0), bevel=0.02, seg=2)
+        blades.meadow(*p,.18+.05*math.sin(ng))
+        blades.meadow(p[0]-.31,p[1]-.22,.113)
         ng += 1
         if ng > 60: break
+    blades.finish(M)
     tufts = g.done("tufts")
 
     g = Group()
@@ -743,6 +877,19 @@ for y in (-11.2, -13.6, -16.0):
     for x in (1.05, 2.95):
         cyl((x, y, -0.3), 0.14, 1.6, BROWN, v=10)
         sphere((x, y, 0.5), 0.15, BROWN)
+paint = Paint()
+paint.wharf(-11,.026)
+# The buoy and carved direction board fit on the two mooring posts.
+for a in range(24):
+    u, v = math.tau*a/24, math.tau*(a+1)/24
+    paint.bar((2.95+.27*math.cos(u),-11.432,.395+.27*math.sin(u)),
+              (2.95+.27*math.cos(v),-11.432,.395+.27*math.sin(v)),.071,
+              "#ee504a" if a%6<3 else WHITE,6)
+box((1.05,-11.4,.46),(.857,.091,.344),BROWN,bevel=.041)
+box((1.05,-11.454,.46),(.759,.036,.264),[MINT2,COBALT,TALAVERA][1 if GEO else 2 if ES else 0],bevel=.022)
+box((1.05,-11.486,.46),(.43,.024,.047),WHITE,bevel=.009)
+for s in [-1,1]: box((1.21,-11.486,.46+.049*s),(.176,.024,.042),WHITE,(0,.622*s,0),.008)
+paint.finish(M)
 dock = g.done("dock")
 
 # ---------- far islands and clouds ----------
@@ -776,6 +923,11 @@ def bunny():
         sphere((s * 0.12, -0.2, 0.06), (0.04, 0.015, 0.03), BUN2)
     sphere((0, 0.25, 0.22), 0.09, WHITE)
     sphere((-0.26, -0.08, 0.36), (0.075, 0.075, 0.13), BUN, rot=(0, -0.35, 0))  # left arm down
+    for s in [-1,1]:
+        for i in range(3):
+            sphere((s*(.228+.02*i),-.304+.014*i,.766),.009,WHITE,7,4)
+    for i in range(4):
+        sphere((.098+i*.036,-.292,.237+i*.008),(.013,.017,.041),WHITE,7,4)
     # the big round head
     sphere((0, 0, 0.88), (0.42, 0.37, 0.36), BUN, seg=28, rings=16)
     for s in (-1, 1):
@@ -827,6 +979,10 @@ def parrot():
         sphere((sd * 0.1, -0.06, 0.03), (0.06, 0.1, 0.04), OR)
     sphere((0, -0.31, 0.88), (0.11, 0.14, 0.1), YE, rot=(0.5, 0, 0))
     sphere((0, -0.27, 0.8), (0.08, 0.07, 0.05), OR)
+    for s in [-1,1]:
+        sphere((s*.086,.306,.214),(.062,.245,.052),TE,rot=(.82,0,-s*.26))
+        for i in range(3):
+            sphere((s*(.19+i*.035),-.223+i*.04,.858),(.021,.014,.034),YE,8,5)
     sphere((0, 0.32, 0.2), (0.1, 0.28, 0.06), BL, rot=(0.9, 0, 0))
     body = g.done("pet_body")
     wings = []
@@ -860,6 +1016,11 @@ def axolotl():
         sphere((s*0.292, -0.333, 0.802), (0.079, 0.023, 0.046), "#fa648d", rot=(0, 0, s*0.55))
         sphere((s*0.051, -0.415, 0.915), 0.012, "#ae4966", 10, 6)
         sphere((s*0.072, -0.342, 1.112), (0.028, 0.021, 0.028), petal)
+    for i in range(5):
+        sphere((0,.34+i*.109,.437+.048*i),.041-.004*i,petal,9,6)
+    for s in (-1,1):
+        for i in range(3):
+            sphere((s*(.263+.026*i),-.369+.022*i,.805+.018*(i%2)),.011,petal,7,4)
     sphere((0, -0.295, 1.167), 0.043, petal)
     cord([(i*0.012, -0.411+0.000036*i*i, 0.786+0.00052*i*i) for i in range(-10, 11)], 0.015, ink)
     for s in (-1, 1): sphere((s*0.12, -0.407, 0.838), 0.015, ink, 10, 6)
@@ -921,6 +1082,23 @@ def boat():
     o.data.materials.append(M(WHITE)); o.rotation_euler = (0, 0, 0.0); o.location = (0.12, 0, 0)
     L = math.hypot(2.95, 6.5); a = math.atan2(2.95, 6.5)
     cyl((0.12, -0.45 - 2.95 / 2, 0.0 + 6.5 / 2), 0.05, L, NAVY, v=8, rot=(-a, 0, 0))   # blue edge
+    for s in (-1,1):
+        for y in (.35,.9,1.45):
+            box((s*1.241,y,.25),(.035,.063,.27),WHITE,bevel=.01)
+        torus((s*1.23,.8,.201),.266,.077,RED,(0,math.pi/2,0),24,6)
+        for j in range(4):
+            a = j*math.pi/2
+            sphere((s*1.23,.8+.266*math.cos(a),.201+.266*math.sin(a)),.086,WHITE)
+        for i in range(4):
+            box((s*(.19+i*.29),.95,1.765),(.125,1.93,.011),"#437dcc",bevel=0)
+    flags = Paint()
+    for i in range(6):
+        y = -.37+i*.386
+        z = 6.19-(y+.45)*3.05/2.45
+        points = [(0,y,z),(0,y+.313,z-.39),(0,y-.124,z-.493)]
+        for face in [points,points[::-1]]: flags.face([RED,GOLD,NAVY,WHITE,MINT,RED][i],*face)
+    flags.finish(M)
+    cord([(0,-.45,6.19),(0,2.,3.14),(0,1.95,1.7)],.019,NAVY)
     return g.done("boat", (*BOAT_AT, 0), 0)
 boat()
 
@@ -967,6 +1145,21 @@ def cottage():
         a = j*math.tau/7
         sphere((.23*math.cos(a), -1.36, 2.43+.23*math.sin(a)), (.14, .085, .14), WHITE, 12, 8)
     sphere((0, -1.42, 2.43), (.17, .11, .17), GOLD)
+    for s in (-1,1):
+        for j in range(6):
+            x = s*(.36+.228*j)
+            z = 3.25-.8*abs(x)
+            sphere((x,-1.754,z),(.169,.068,.094),["#439e78","#78c878"][j%2],9,6,(0,s*.3,0))
+            if j%2: sphere((x,-1.817,z+.04),.089,[GOLD,berry,WHITE][j%3])
+        round_window(1.69*s,.17,1.25,.37,s*math.pi/2)
+    for j in range(3):
+        box((.96+.146*(j%2),.417,3.21+.176*j),(.207,.026,.119),"#efb183",bevel=.012)
+    box((-1.97,-1.53,.47),(.108,.11,.91),WOOD)
+    box((-1.97,-1.55,.995),(.465,.493,.356),berry,bevel=.115)
+    box((-1.97,-1.804,.995),(.376,.027,.223),CREAM,bevel=.023)
+    box((-1.97,-1.823,1.038),(.24,.027,.041),trim,bevel=.01)
+    box((-1.71,-1.55,1.142),(.04,.052,.448),trim,bevel=.012)
+    box((-1.71,-1.648,1.333),(.056,.231,.146),GOLD,bevel=.02)
     return g.done("cottage", (0, 3.5, 0))
 
 def ribbon_mesh(name, rings, colors):
@@ -1002,6 +1195,9 @@ def build_home():
             sphere((x, y, .61), .15, CORAL, 12, 8)
         for y in (-5.7, -8.4):
             cord([(x, y-.34*j, .42-.22*math.sin(j*math.pi/8)) for j in range(9)], .035, CREAM)
+    paint = Paint()
+    paint.wharf(-5.6,.063)
+    paint.finish(M)
     g.done("boardwalk")
     trail = []
     g = Group()
@@ -1010,6 +1206,10 @@ def build_home():
         x, z = 2*t*t*(3-2*t)+.15*(-1)**i, -1.12+t*6.32
         sphere((x, -z, -.026), (.41, .287, .079), CREAM if i%3 else SAND, 10, 6, (0, 0, .27*(-1)**i))
         trail.append([round(x, 2), round(z, 2), .43])
+    paint = Paint()
+    path = [(x,-y) for x,y,_ in trail]
+    paint.trail(zip(path,path[1:]), "home")
+    paint.finish(M)
     g.done("paths")
     colliders.extend([(0, 3.5, 1.7), (-1.2, 3, .88), (1.2, 3, .88), (-2.26, 2.32, .64), (2.26, 2.32, .64)])
     orchards = [
@@ -1065,6 +1265,7 @@ def build_home():
                 bx,by = x+.39*s*math.cos(a), y+.39*s*math.sin(a)
                 sphere((bx,by,.16*s),(.39*s,.39*s,.35*s), ["#68bc78","#8cd766"][j%2], 10, 6)
                 sphere((bx,by,.5*s),.093*s, [WHITE,CORAL,GOLD,PINK][j], 8, 5)
+        petals = Paint()
         for j in range(13+level*4):
             a = (j+random.random()*.55)*math.tau/(13+level*4)
             x,y,_ = point(a, -random.uniform(.46, 1.5))
@@ -1074,16 +1275,13 @@ def build_home():
                 xx, yy = x+.32*k, y+.17*(k%2)
                 color = random.choice([WHITE, "#ff92ae", GOLD, LAV, WHITE])
                 if on_path(xx, yy): continue
-                for i in range(5):
-                    b = i*math.tau/5
-                    sphere((xx+.094*math.cos(b), yy+.094*math.sin(b), .083), (.083,.083,.047), color, 7, 4)
-                sphere((xx, yy, .114), .062, GOLD if color!=GOLD else CORAL, 8, 5)
+                petals.meadow(xx,yy,.183,color)
         for j in range(46):
             a = random.random()*math.tau
             x,y,_ = point(a, -random.uniform(.35, 2.3 if level>1 else 6.4))
             if on_path(x, y): continue
-            for side in (-1,1):
-                sphere((x+.056*side, y, .068), (.045, .032, .113), "#81cc72", 6, 4, (0, .52*side, 0))
+            petals.meadow(x,y,.14)
+        petals.finish(M)
         g.done("flowers_"+str(level)).parent = parent
         g = Group()
         for j in range(19):
@@ -1109,12 +1307,13 @@ def build_home():
         tiers.append({"radius": radius, "bounds": [[round(x,3),round(-y,3)] for x,y,_ in outer],
                       "colliders": [[round(x,2),round(-y,2),round(r,2)] for x,y,r in colliders]})
     g = Group()
-    for j in range(175):
+    ripples = Paint()
+    for j in range(105):
         x,y = random.uniform(-25,25),random.uniform(-25,25)
         if math.hypot(x,y)<8.6: continue
         for k in range(2):
-            sphere((x+k*.49,y+.21*k,-.887),(.49-.2*k,.071,.018),
-                   "#b8e6ff" if j%3 else "#d6f6ff", 10, 5)
+            ripples.oval(x+k*.49,y+.21*k,-.887,.49-.2*k,.059,"#b8e6ff" if j%3 else "#d6f6ff")
+    ripples.finish(M)
     g.done("ripples")
     return {"tiers": tiers, "trail": trail, "approach": [2, 5.6]}
 
@@ -1153,23 +1352,8 @@ def patch_nodes(glb, characters=False):
 
 # Bake the paint into the island meshes. glTF splits every material slot
 # into a separate draw. Keep each building's bounds, pivot and picking intact.
-# Keep glowing windows in their own material and leave character rigs alone.
-for obj in scene.objects:
-    if obj.type != "MESH" or len(obj.data.materials) < 2: continue
-    mesh = obj.data
-    shaders = [m.node_tree.nodes.get("Principled BSDF") for m in mesh.materials]
-    palette = [tuple(b.inputs["Base Color"].default_value) for b in shaders]
-    glow = {i for i, b in enumerate(shaders) if b.inputs["Emission Strength"].default_value > 0}
-    paint = len(mesh.materials)
-    mesh.materials.append(M("#ffffff"))
-    colors = mesh.color_attributes.new(name="Color", type="FLOAT_COLOR", domain="CORNER")
-    for face in mesh.polygons:
-        if face.material_index in glow:
-            color = (1, 1, 1, 1)
-        else:
-            color = palette[face.material_index]
-            face.material_index = paint
-        for i in face.loop_indices: colors.data[i].color = color
+# Keep glowing windows in their own material.
+for obj in scene.objects: bake(obj, M)
 export_model(glb, HOME)
 if HOME: patch_nodes(glb)
 def three(p): return [round(p[0], 2), round(-p[1], 2)]
@@ -1194,6 +1378,10 @@ def face():
         sphere((s * 0.11, -0.325, 1.055), (0.014, 0.008, 0.014), WHITE)
         sphere((s * 0.194, -0.246, 0.955), (0.052, 0.018, 0.03), "#f79893", rot=(0, 0, s*0.55))
 
+        for i in range(3):
+            sphere((s*(.16+.025*i),-.271+.015*i,.962+.012*(i%2)),.008,WHITE,7,4)
+        sphere((s*.116,-.297,1.14),(.054,.012,.013),HAIR,10,5,rot=(0,.12*s,0))
+
 def girl():
     g = Group()
     face()
@@ -1211,6 +1399,15 @@ def girl():
     cyl((0, 0, 0.5), 0.33, 0.55, DRESS, v=24, r2=0.17, bevel=0.04)
     sphere((0, 0, 0.77), (0.18, 0.16, 0.08), DRESS)
     torus((0, 0, 0.27), 0.31, 0.04, WHITE, ms=24, mn=6)
+    for i in range(14):
+        a = math.tau*i/14
+        sphere((.298*math.cos(a),.298*math.sin(a),.361),.021,WHITE,8,5)
+    for s in (-1,1):
+        for i in range(5):
+            a = math.tau*i/5
+            sphere((s*.356+.053*math.cos(a),-.078,1.2+.053*math.sin(a)),.031,WHITE,8,5)
+        sphere((s*.068,.238,.553),(.078,.039,.048),HOTPINK,rot=(0,-s*.4,0))
+        cyl((s*.1,0,.113),.071,.043,WHITE,v=10)
     return g.done("player_girl_body")
 
 def boy():
@@ -1233,6 +1430,10 @@ def boy():
         a = i*math.pi/4
         sphere((0.091*math.sin(a), -0.262+0.016*math.cos(a), 0.59+0.091*math.cos(a)),
                (0.012, 0.02, 0.022), MARI, 10, 6, (0, a, 0))
+    for s in (-1,1):
+        sphere((.105*s,-.169,.767),(.114,.044,.052),WHITE,rot=(0,-s*.43,0))
+        sphere((.11*s,-.131,.086),(.053,.018,.013),TEAL,8,5)
+    torus((0,0,.456),.288,.016,MARI,mn=5)
     return g.done("player_boy_body")
 
 if HOME:
@@ -1245,6 +1446,9 @@ if HOME:
         root = build()
         root.name = "pet_" + name
         root.location = (0, 0, 0)
+    # Each animated part keeps its own pivot. Only the dress, shirt and
+    # scarf need distinct colours after export for wardrobe recolouring.
+    for obj in bpy.context.scene.objects: bake(obj, M, {"m"+DRESS, "m"+TEAL, "m"+SCARF})
     glb = os.path.join(OUT, "characters.glb")
     export_model(glb)
     patch_nodes(glb, characters=True)

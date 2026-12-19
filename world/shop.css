@@ -71,6 +71,14 @@ small.rw.got { background: var(--good-bg); color: var(--good) !important; }
 .shop-card:nth-child(4n+2) .shop-picture { background: #d5f4e9; }
 .shop-card:nth-child(4n+3) .shop-picture { background: #ece3ff; }
 .shop-card:nth-child(4n+4) .shop-picture { background: #ffe0ed; }
+/* Stationery-style corners and a soft oval beneath the inventory portrait. */
+.shop-grid .shop-card .shop-picture {
+  background-image: radial-gradient(ellipse 38% 8% at 50% 86%, #70496021, transparent),
+    radial-gradient(circle at 12% 20%, #fff9 3px, transparent 4px),
+    radial-gradient(circle at 19% 12%, #fffb 2px, transparent 3px),
+    radial-gradient(circle at 90% 77%, #fff9 3px, transparent 4px);
+  outline: 1.5px dashed #ffffffbf; outline-offset: -5px;
+}
 .shop-picture b { position: absolute; top: 5px; right: 5px; background: var(--card); border-radius: 14px; padding: 3px 7px; font-size: .82rem; }
 .shop-thumb { display: block; width: 100%; height: 110px; object-fit: contain; }
 .shop-price { font-size: 1.12rem; }

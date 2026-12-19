@@ -169,6 +169,10 @@ try {
   await a.shot("a-home-phone");
   await a.click(".mp-open");
   await a.page.setViewport({ width: 1200, height: 800 });
+  // The ResizeObserver updates projection first, then the next frame moves
+  // the camera. Wait for both before converting the door to screen pixels.
+  await a.wait(() => camera.aspect === innerWidth / innerHeight);
+  await a.page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
 
   // ---------- the house is its own room ----------
   async function enterHouse(p) {
