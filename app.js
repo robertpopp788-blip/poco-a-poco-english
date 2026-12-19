@@ -16,6 +16,9 @@
     translate: '<path d="M3 5h9M7.500 3v2M5 5c.500 3 2.500 5.500 6 6.500M10 5c-.500 3-2.500 5.500-6.500 7"/><path d="M12 21l4.500-10 4.500 10M13.500 17.500h6"/>',
     speaking: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
     sound: '<path d="M4 10v4h4l5 4V6L8 10z"/><path d="M16.500 9a4 4 0 0 1 0 6M19 6.500a8 8 0 0 1 0 11"/>',
+    trouble: '<path d="M5 21V4"/><path d="M5 4h12l-2.500 4.500L17 13H5"/>',
+    box: '<rect x="4" y="4" width="16" height="16" rx="4"/>',
+    boxon: '<rect x="4" y="4" width="16" height="16" rx="4" fill="currentColor"/><path d="M8 12.300l2.800 2.800L16.200 9" stroke="#fff"/>',
     fire: '<path d="M12 3c1 4 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 2 1 2 1-2 0-5 2-8z" fill="currentColor"/>',
     island: '<path d="M3 20c2-1.500 4-1.500 6 0s4 1.500 6 0 4-1.500 6 0"/><path d="M12 17c0-4 0-7 1-10"/><path d="M13 7c-2-2-5-2-7 0 2 0 4 0 5 1M13 7c1-2 4-3 6-2-2 1-3 1-4 2M13 7c3 0 5 2 5 4-2-1-3-2-5-3"/>'
   };
@@ -938,6 +941,7 @@
     const add = (thing, done) => { n += !done ? FIRST_MAX : paidToday(thing) ? 0 : 1; };
     if (isGeo()) geoThings().forEach((done, k) => add(k, done));
     else Object.values(BOARDS).forEach((A) => (A.all || [A]).forEach((B) => add(wbThing(B), wbDone(B))));
+    Object.keys(TROUBLE_CATS).forEach((k) => { if (TROUBLE_CATS[k].side === SIDE && trIds(k).length) add("trouble:" + k, true); }); // a trouble board: practice, 1 a day
     return n;
   }
   // The reward tag on a board or game button: "+40" not finished yet, "+1 today", or a check once today's carrot is in.
@@ -1028,6 +1032,7 @@
       cgroup: (b) => { const R = CAPREG[b.dataset.r], cs = CS(R), g = +b.dataset.g, gs = capSel(R).gs; cs.groups = gs.includes(g) ? (gs.length > 1 ? gs.filter((x) => x !== g) : gs) : gs.concat(g); if (cs.groups.length === R.groups) delete cs.groups; save(); capRedraw(R); },
       cmode: (b) => { const R = CAPREG[b.dataset.r]; CS(R).hard = b.dataset.h === "1"; save(); capRedraw(R); },
       csee: (b) => capSee(CAPREG[b.dataset.r]),
+      ctrouble: (b) => trPage("caps:" + b.dataset.r),
       cmap: (b) => openMap(CAPREG[b.dataset.r], b),
       ptall: () => presTypeAll(!!PS().hard),
       ptrand: () => presTypeAll(!!PS().hard, true),
@@ -2224,21 +2229,123 @@
       <div class="pb-ranges">${capAll(R).map((g) => { const on = sel.gs.includes(g); return `<button class="btn ${on ? "pick" : "alt"} small" data-act="cgroup" data-r="${R.k}" data-g="${g}" aria-pressed="${on}" title="${esc(R.list[g * z - z].st)} to ${esc(R.list[Math.min(g * z, N) - 1].st)}">${on ? "✓ " : ""}${g}${open(g) ? ` <small class="rw new">+${FIRST_MAX}</small>` : ""}</button>`; }).join("")}</div>
       <button class="btn cta" data-act="cplay" data-r="${R.k}"><span>Type the capital, one at a time</span>${bt(sel.key)}</button>
       <button class="btn alt li" data-act="cmap" data-r="${R.k}"><span>Map: tap the capital</span>${bt(sel.all ? "map" : "map:" + sel.key)}</button>
-      <button class="btn ghost small" data-act="csee" data-r="${R.k}">See them all</button>${memo("chips", "caps" + R.k)}</div>`; // MEMORY HOOK
+      ${trButton("caps:" + R.k, "ctrouble", R.k)}
+      <button class="btn ghost small" data-act="csee" data-r="${R.k}">See them all, pick trouble ones</button>${memo("chips", "caps" + R.k)}</div>`; // MEMORY HOOK
   }
-  function capSee(R) {
-    setAct({ quit: () => home() });
-    show(`<div style="--c:#5b21b6"><div class="topbar"><button class="x" data-act="quit" aria-label="Close">✕</button><div class="grow"><b>${R.see}</b></div></div>
-      <div class="card"><ul class="list">${R.list.map((c) => `<li class="row spread"><span>${esc(c.st)}</span><b>${esc(c.cap)}</b></li>`).join("")}</ul></div></div>`, "caps");
+  /* ---------- TROUBLE BOARDS ----------
+     Items a learner keeps missing, picked by hand and practised on a board of their own. One board per category:
+       S.trouble[key] = { ids: ["Alabama", ...], run: { Alabama: 2 } }   (run: right on the first try, in a row, on the trouble board)
+     A category plugs in with TROUBLE_CATS[key] = { title, unit, mem(id), plays: [[act, label, run(button)]], back() }:
+     the item ids are the category's own (capitals: the state or country), mem(id) is the memory.js item id, so reviews
+     treat trouble items as weak. After GRAD right in a row an item is offered to graduate; it leaves only when the
+     learner taps to take it off. Trouble rounds are practice: 1 carrot a day per board, never a best score. */
+  const GRAD = 3;
+  const TROUBLE_CATS = {};
+  const trRec = (key) => { const t = S.trouble = S.trouble || {}, x = t[key] = t[key] || {}; x.ids = x.ids || []; x.run = x.run || {}; return x; };
+  const trIds = (key) => ((((S && S.trouble) || {})[key] || {}).ids || []).slice();
+  const trHas = (key, id) => trIds(key).includes(id);
+  const trRun = (key, id) => (((((S && S.trouble) || {})[key] || {}).run || {})[id]) || 0;
+  const trReady = (key) => trIds(key).filter((id) => trRun(key, id) >= GRAD);
+  // Add or take off several at once. Both save and return how many changed.
+  function trAdd(key, ids) { const x = trRec(key), add = ids.filter((id, i) => !x.ids.includes(id) && ids.indexOf(id) === i); add.forEach((id) => { x.ids.push(id); x.run[id] = 0; }); save(); return add.length; }
+  function trRemove(key, ids) { const x = trRec(key), had = x.ids.length; x.ids = x.ids.filter((id) => !ids.includes(id)); ids.forEach((id) => delete x.run[id]); if (!x.ids.length) delete S.trouble[key]; save(); return had - x.ids.length; }
+  // One first-try answer on the trouble board (only items on the board count). The caller saves. Returns the run.
+  function trSeen(key, id, ok) { if (!trHas(key, id)) return 0; const x = trRec(key); x.run[id] = ok ? (x.run[id] || 0) + 1 : 0; return x.run[id]; }
+  const trIsMem = (memId) => Object.keys(TROUBLE_CATS).some((k) => trIds(k).some((id) => TROUBLE_CATS[k].mem(id) === memId));
+  const trDots = (n) => `<span class="tr-dots" title="${Math.min(n, GRAD)} of ${GRAD} right in a row">${Array.from({ length: GRAD }, (_, i) => `<i class="${i < n ? "on" : ""}"></i>`).join("")}</span>`;
+  const trSay = (n, cat) => `${n} ${n === 1 ? cat.one : cat.unit}`;
+  /* A list to pick items from, with Send and Take off buttons. rows: [{ id, q, a, missed }], o.more: rows folded under
+     "The other N", o.pre(row): ticked at the start, o.dots: show trouble progress, o.off: label for taking off ("Graduate"),
+     o.board: the rows are the board itself (progress dots only, no Send button).
+     Returns { html, acts }: put html on the page and merge acts into setAct. It redraws itself in place. */
+  function trPicker(key, rows, o = {}) {
+    const cat = TROUBLE_CATS[key], all = rows.concat(o.more || []), byId = new Map(all.map((r) => [r.id, r])), sel = new Set(all.filter((r) => o.pre && o.pre(r)).map((r) => r.id));
+    const row = (r) => { const on = sel.has(r.id), t = trHas(key, r.id);
+      return `<button class="tr-row${on ? " on" : ""}${t ? " in" : ""}" data-act="trtog" data-id="${esc(r.id)}" aria-pressed="${on}">${icon(on ? "boxon" : "box", "1.35em")}<span class="tr-q">${esc(r.q)}${t && o.board ? trDots(trRun(key, r.id)) : t ? `<small class="tr-tag">${icon("trouble", "1em")} on the board${o.dots ? trDots(trRun(key, r.id)) : ""}</small>` : r.missed ? `<small class="tr-miss">missed</small>` : ""}</span><b class="tr-a">${esc(r.a)}</b></button>`; };
+    const bar = () => { const ids = [...sel], add = ids.filter((id) => !trHas(key, id)).length, off = ids.length - add, miss = all.filter((r) => r.missed && !sel.has(r.id)).length;
+      return `${miss ? `<button class="btn alt small" data-act="trmissed">Select all missed (${all.filter((r) => r.missed).length})</button>` : ""}
+        ${ids.length ? `<button class="btn ghost small" data-act="trnone">Clear</button>` : ""}
+        ${o.board ? "" : `<button class="btn small tr-send" data-act="trsend" ${add ? "" : "disabled"}>${icon("trouble")} ${add ? `Send ${add} to Trouble board` : "Send to Trouble board"}</button>`}
+        ${off ? `<button class="btn ${o.board ? "" : "alt "}small tr-off" data-act="troff">${o.off ? `${o.off} ${off}` : `Take ${off} off the board`}</button>` : ""}`; };
+    const paint = () => { const box = $(`#trPick-${o.id || "a"}`); if (!box) return;
+      box.querySelectorAll(".tr-row").forEach((b) => { const r = byId.get(b.dataset.id); if (o.board && !trHas(key, b.dataset.id)) b.remove(); else if (r) b.outerHTML = row(r); }); // graduated rows leave the board's list
+      if (o.board && !box.querySelector(".tr-row")) box.querySelector(".tr-list").innerHTML = `<p class="muted center">Your Trouble board is empty. Nice work.</p>`;
+      box.querySelector(".tr-bar").innerHTML = bar(); if (o.after) o.after(); };
+    const html = `<div class="tr-pick" id="trPick-${o.id || "a"}">
+      <div class="tr-list">${rows.map(row).join("")}</div>
+      ${o.more && o.more.length ? `<details class="tr-more"><summary>The other ${o.more.length}</summary><div class="tr-list">${o.more.map(row).join("")}</div></details>` : ""}
+      <div class="tr-bar">${bar()}</div></div>`;
+    const acts = {
+      trtog: (b) => { const id = b.dataset.id; if (sel.has(id)) sel.delete(id); else sel.add(id); paint(); },
+      trmissed: () => { all.forEach((r) => { if (r.missed) sel.add(r.id); }); paint(); },
+      trnone: () => { sel.clear(); paint(); },
+      trsend: () => { const n = trAdd(key, [...sel].filter((id) => !trHas(key, id))); sel.clear(); paint(); if (n) toast(`${trSay(n, cat)} on your Trouble board`); },
+      troff: () => { const n = trRemove(key, [...sel].filter((id) => trHas(key, id))); sel.clear(); if (o.board) document.querySelectorAll(".tr-ready").forEach((e) => e.remove()); paint(); if (n) toast(`${trSay(n, cat)} off your Trouble board`); }
+    };
+    return { html, acts };
   }
-  function capPlay(R, only) {
+  // The board's own page: its items with their progress, play buttons, and ticks to take items off.
+  function trPage(key) {
     stopRec();
+    const cat = TROUBLE_CATS[key], ids = trIds(key);
+    if (!ids.length) return cat.back();
+    const ready = trReady(key), items = cat.items(), rows = ids.map((id) => items.find((r) => r.id === id)).filter(Boolean);
+    const pk = trPicker(key, rows, { pre: (r) => ready.includes(r.id), dots: true, board: true, off: "Graduate", id: "page", after: () => { if (!trIds(key).length) cat.back(); } });
+    setAct(Object.assign({ quit: () => cat.back() }, pk.acts, Object.fromEntries(cat.plays.map(([a, , run]) => [a, run]))));
+    show(`<div class="tr-page" style="--c:${cat.color}"><div class="topbar"><button class="x" data-act="quit" aria-label="Close">✕</button><div class="grow"><b>${esc(cat.title)}: Trouble board</b></div><span class="chip">${trSay(ids.length, cat)}</span></div>
+      <div class="card tr-head"><p>The ones you keep missing, on their own. Get one right ${GRAD} times in a row and you can graduate it.${cat.mode ? ` <b>${cat.mode()}</b>` : ""}</p>
+        <div class="tr-plays">${cat.plays.map(([a, label]) => `<button class="btn cta" data-act="${a}"><span>${label}</span><small>${trSay(ids.length, cat)}</small></button>`).join("")}</div></div>
+      ${ready.length ? `<p class="tr-ready">${icon("boxon")} ${trSay(ready.length, cat)} ready to graduate. They're ticked: tap Graduate to take them off, or untick to keep them.</p>` : ""}
+      <div class="card"><h3>On the board</h3>${pk.html}</div></div>`, "caps");
+  }
+  // The card button (hidden when the board is empty).
+  function trButton(key, act, r) {
+    const cat = TROUBLE_CATS[key], n = trIds(key).length, ready = trReady(key).length;
+    return n ? `<button class="btn alt li tr-card" data-act="${act}" data-r="${r}"><span>${icon("trouble")} Trouble board</span>${rwSide(`<small>${trSay(n, cat)}${ready ? ` · ${ready} ready` : ""}</small>`, rwTag("trouble:" + key, true))}</button>` : "";
+  }
+  // The small toggle on the current item during a round.
+  const trFlag = (key, id) => { const on = trHas(key, id); return `<button class="tr-flag${on ? " on" : ""}" data-act="trflag" aria-pressed="${on}" title="${on ? "On your Trouble board: tap to take it off" : "Put this on your Trouble board"}">${icon("trouble")}<span>${on ? "On trouble board" : "Trouble"}</span></button>`; };
+  // End of a trouble round: carrots (practice), progress, and the offer to graduate.
+  function trEnd(key, list, clean, total, secs, again) {
+    const cat = TROUBLE_CATS[key], pct = Math.round((clean / Math.max(1, total)) * 100);
+    const reward = payCarrots("trouble:" + key, "again", clean / Math.max(1, total)); save();
+    const rows = list.filter((c) => trHas(key, c.id)), ready = trReady(key);
+    const pk = trPicker(key, rows, { pre: (r) => ready.includes(r.id), dots: true, board: true, off: "Graduate", id: "end" });
+    setAct(Object.assign({ again: () => (trIds(key).length ? again() : cat.back()), board: () => trPage(key), home: () => cat.back() }, pk.acts));
+    show(`<div class="fin center">${finArt(pct >= 90 ? "star" : pct >= 60 ? "good" : "try")}<div class="score pop">${pct}%</div>
+      <p class="muted">Trouble board · ${clean} of ${total} on the first try · ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}</p></div>
+      ${reward}
+      ${ready.length ? `<p class="tr-ready">${icon("boxon")} ${trSay(ready.length, cat)} right ${GRAD} times in a row. Graduate ${ready.length === 1 ? "it" : "them"} off the board? Untick any you want to keep.</p>` : ""}
+      ${rows.length ? `<div class="card"><h3>Your Trouble board</h3>${pk.html}</div>` : `<p class="center muted">Your Trouble board is empty. Nice work.</p>`}
+      <div class="stack" style="margin-top:16px">${rows.length ? `<button class="btn" data-act="again">Play the Trouble board again</button><button class="btn alt" data-act="board">See the Trouble board</button>` : ""}<button class="btn ghost" data-act="home">Back home</button></div>`, "summary");
+  }
+  // Capitals plug in here: one board for the US, one for Europe.
+  Object.values(CAPREG).forEach((R) => {
+    TROUBLE_CATS["caps:" + R.k] = { side: "geo", title: R.title, unit: R.unit, one: R.one, color: "#5b21b6", mem: (id) => (R.k === "us" ? "cu:" : "ce:") + id,
+      items: () => R.list.map((c) => ({ id: c.st, q: c.st, a: c.cap })),
+      mode: () => (CS(R).hard ? "Hard: no hints." : "Easy: hints after a miss."),
+      plays: [["trtype", "Type the capital", () => capPlay(R, null, true)], ["trmap", "On the map", (b) => openMap(R, b, true)]],
+      back: () => home() };
+  });
+
+  function capSee(R) {
+    const key = "caps:" + R.k, pk = trPicker(key, TROUBLE_CATS[key].items(), { dots: true, id: "see" });
+    setAct(Object.assign({ quit: () => home() }, pk.acts));
+    show(`<div style="--c:#5b21b6"><div class="topbar"><button class="x" data-act="quit" aria-label="Close">✕</button><div class="grow"><b>${R.see}</b></div></div>
+      <p class="small muted tr-how">Tap the ones you keep missing, then send them to your Trouble board.</p>
+      <div class="card">${pk.html}</div></div>`, "caps");
+  }
+  // only: practise just these (the missed ones); tb: play the Trouble board.
+  function capPlay(R, only, tb) {
+    stopRec();
+    const key = "caps:" + R.k;
+    if (tb) { only = R.list.filter((c) => trHas(key, c.st)); if (!only.length) return home(); }
     const cs = CS(R), hard = !!cs.hard, sel = capSel(R), list = only || sel.list, queue = shuffle(list.slice()).map((c) => ({ c, tries: 0 })), total = queue.length, missed = [], t0 = Date.now();
     let clean = 0, n = 0, pause = false, over = false;
     show(`<div style="--c:#5b21b6"><div class="topbar"><button class="x" data-act="quit" aria-label="Close">✕</button>
-      <div class="bar"><i id="caBar" style="width:0%"></i></div><span class="chip">${hard ? "Hard · " : ""}${only ? "Practice" : sel.name}</span></div>
+      <div class="bar"><i id="caBar" style="width:0%"></i></div><span class="chip">${hard ? "Hard · " : ""}${tb ? "Trouble board" : only ? "Practice" : sel.name}</span></div>
       <div class="row spread small"><span class="ex-label" style="margin:0">What's the capital of</span><span class="muted" id="caCount"></span></div>
-      <div class="prompt" id="caSt" style="margin-bottom:6px"></div>
+      <div class="tr-prow"><div class="prompt" id="caSt" style="margin-bottom:6px"></div><span id="caFlag"></span></div>
       <div class="wo-ans" id="caAns"></div>
       <div class="row" style="margin-top:6px"><input class="input" id="caIn" enterkeyhint="go" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false" placeholder="Type the capital…" style="margin:0;flex:1;min-width:0"><button class="btn small" data-act="enter" style="margin:0">Enter</button></div>
       <div class="small" id="caMsg" style="min-height:1.5em;margin-top:8px">Type it and press Enter.</div>
@@ -2246,13 +2353,14 @@
     const inp = $("#caIn"), msg = (t) => { const m = $("#caMsg"); if (m) m.innerHTML = t; };
     const ask = () => {
       pause = false; inp.value = "";
-      $("#caSt").textContent = queue[0].c.st; $("#caAns").innerHTML = "";
+      $("#caSt").textContent = queue[0].c.st; $("#caAns").innerHTML = ""; $("#caFlag").innerHTML = trFlag(key, queue[0].c.st);
       $("#caCount").textContent = `${n}/${total} · ${clean} right`; $("#caBar").style.width = Math.round((n / total) * 100) + "%"; $("#caSkip").hidden = queue.length < 2;
     };
     const next = (ok) => {
       const q = queue.shift(), c = q.c; pause = true;
       if (ok) { n++; if (!q.bad) clean++; } else { if (!q.bad) missed.push(c); queue.splice(Math.min(3, queue.length), 0, { c, tries: 0, bad: true }); }
       memo("seen", "caps" + R.k, c.st, { ok: ok && !q.bad }); // MEMORY HOOK
+      if (tb && !q.counted) { q.counted = true; trSeen(key, c.st, ok && !q.bad); }
       $("#caAns").innerHTML = `<b class="${ok ? "ok" : "no"}">${esc(c.cap)}</b>`;
       setTimeout(() => { if (!inp.isConnected || over) return; if (!queue.length) { over = true; return end(); } msg("&nbsp;"); ask(); inp.focus(); }, ok ? 1100 : 2400);
     };
@@ -2268,23 +2376,33 @@
     };
     const end = () => {
       const secs = Math.round((Date.now() - t0) / 1000), pct = Math.round((clean / total) * 100), bk = sel.key + (hard ? ":hard" : ""), prev = cs.bests[bk];
+      if (tb) return trEnd(key, list.map((c) => ({ id: c.st, q: c.st, a: c.cap })), clean, total, secs, () => capPlay(R, null, true));
       const better = !only && (!prev || pct > prev.pct || (pct === prev.pct && secs < prev.secs));
       if (better) cs.bests[bk] = { pct, secs, at: today() };
       memo("done", "caps" + R.k, bk, { pct, secs, prev, better, all: !only }); // MEMORY HOOK
       geoRound(); const reward = geoReward("caps" + R.k + ":" + bk, prev, pct, only);
-      setAct({ again: () => capPlay(R), missed: () => capPlay(R, missed), home: () => home() });
+      const pk = capPicker(R, list, missed);
+      setAct(Object.assign({ again: () => capPlay(R), missed: () => capPlay(R, missed), board: () => trPage(key), home: () => home() }, pk.acts));
       show(`<div class="fin center">${finArt(pct >= 90 ? "star" : pct >= 60 ? "good" : "try")}<div class="score pop">${pct}%</div>
         <p class="muted">${clean} of ${total} on the first try · ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}${better && prev ? " · new best!" : !only && prev ? ` · best ${prev.pct}%` : ""}</p></div>
-        ${reward}${missed.length ? `<div class="card"><h3>To remember</h3><ul class="list">${missed.map((c) => `<li class="row spread"><span>${esc(c.st)}</span><b>${esc(c.cap)}</b></li>`).join("")}</ul></div>` : ""}
-        <div class="stack" style="margin-top:16px">${missed.length ? `<button class="btn" data-act="missed">Practice the ${missed.length} I missed</button>` : ""}<button class="btn ${missed.length ? "alt" : ""}" data-act="again">All ${sel.list.length} again</button><button class="btn ghost" data-act="home">Back home</button></div>`, "summary");
+        ${reward}${capPick(R, list, missed, pk)}
+        <div class="stack" style="margin-top:16px">${missed.length ? `<button class="btn" data-act="missed">Practice the ${missed.length} I missed</button>` : ""}<button class="btn ${missed.length ? "alt" : ""}" data-act="again">All ${sel.list.length} again</button><span id="trEndBtn">${trButton(key, "board", R.k)}</span><button class="btn ghost" data-act="home">Back home</button></div>`, "summary");
     };
     inp.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); e.stopPropagation(); check(); } });
     setAct({ enter: () => { check(); inp.focus(); }, reveal: () => { if (pause || over) return; msg("It'll come back in a moment."); next(false); },
+      trflag: () => { if (over || !queue.length) return; const st = queue[0].c.st; if (trHas(key, st)) trRemove(key, [st]); else trAdd(key, [st]); $("#caFlag").innerHTML = trFlag(key, st); inp.focus(); },
       skip: () => { if (pause || over || queue.length < 2) return; queue.push(queue.shift()); msg("&nbsp;"); ask(); inp.focus(); },
       quit: () => { if (n === 0 || confirm("Leave? Your progress won't be saved.")) { over = true; home(); } } });
     ask(); setTimeout(() => inp.focus(), 100);
   }
 
+  // End of a capitals round: the missed ones ticked, the rest of the round folded away, ready to send to the Trouble board.
+  function capPicker(R, list, missed) {
+    const key = "caps:" + R.k, row = (c) => ({ id: c.st, q: c.st, a: c.cap, missed: missed.includes(c) });
+    return trPicker(key, missed.map(row), { more: list.filter((c) => !missed.includes(c)).map(row), pre: (r) => r.missed && !trHas(key, r.id), id: "end",
+      after: () => { const b = $("#trEndBtn"); if (b) b.innerHTML = trButton(key, "board", R.k); } });
+  }
+  const capPick = (R, list, missed, pk) => `<div class="card"><h3>${missed.length ? "To remember" : "This round"}</h3><p class="small muted tr-how">${missed.length ? "The ones you missed are ticked. Send them to your Trouble board to practise them on their own." : "Tap any you want on your Trouble board."}</p>${pk.html}</div>`;
   /* Map version: a capital's name comes up, tap its dot on the map (the closest dot to the tap counts). Easy also names the state.
      Zoom: trackpad pinch or Ctrl/⌘ + scroll, two-finger pinch on a phone, the + and − buttons. When zoomed, scroll or drag to move.
      Hovering a dot lights it up. Right answers pop, ring out and count a streak; 3 misses and the right dot blinks. */
@@ -2303,8 +2421,8 @@
     document.body.appendChild(box); setTimeout(() => box.remove(), 3000);
   }
   // Both maps are installed for offline use. Parse the paths only on demand.
-  function openMap(R, button) {
-    if (R.map()) return capMap(R);
+  function openMap(R, button, tb) {
+    if (R.map()) return capMap(R, tb);
     const script = document.createElement("script");
     script.src = R.k === "us" ? "usmap.js" : "euromap.js";
     button.disabled = true;
@@ -2312,19 +2430,21 @@
       script.remove();
       if (!button.isConnected) return;
       button.disabled = false;
-      if (R.map()) capMap(R);
+      if (R.map()) capMap(R, tb);
       else toast("The map couldn't load. Try again.");
     };
     document.head.append(script);
   }
-  function capMap(R) {
+  function capMap(R, tb) {
     stopRec();
-    const MAP = R.map(), M = MAP.c, cs = CS(R), hard = !!cs.hard, sel = capSel(R), list = sel.list.filter((c) => M[c.st]), queue = shuffle(list.slice()).map((c) => ({ c, tries: 0 })), total = queue.length, missed = [], t0 = Date.now();
+    const key = "caps:" + R.k;
+    if (tb && !R.list.some((c) => trHas(key, c.st))) return home();
+    const MAP = R.map(), M = MAP.c, cs = CS(R), hard = !!cs.hard, sel = capSel(R), list = (tb ? R.list.filter((c) => trHas(key, c.st)) : sel.list).filter((c) => M[c.st]), queue = shuffle(list.slice()).map((c) => ({ c, tries: 0 })), total = queue.length, missed = [], t0 = Date.now();
     let clean = 0, n = 0, over = false, run = 0, bestRun = 0;
     show(`<div style="--c:#5b21b6"><div class="pb-head" id="pbHead"><div class="pb-headin"><div class="topbar"><button class="x" data-act="quit" aria-label="Close">✕</button>
-      <div class="bar"><i id="cmBar" style="width:0%"></i></div><span class="chip">${hard ? "Hard · " : ""}Map${sel.all ? "" : " · " + sel.name}</span></div>
+      <div class="bar"><i id="cmBar" style="width:0%"></i></div><span class="chip">${hard ? "Hard · " : ""}Map${tb ? " · Trouble board" : sel.all ? "" : " · " + sel.name}</span></div>
       <div class="row spread small"><span class="ex-label" style="margin:0">Tap the capital</span><span class="muted" style="white-space:nowrap" id="cmCount"></span></div>
-      <div class="pb-whorow"><div class="who" id="cmWho"></div><span class="cm-run" id="cmRun"></span><button class="pb-skip" id="cmSkip" data-act="skip">Skip ➜</button></div>
+      <div class="pb-whorow"><div class="who" id="cmWho"></div><span class="cm-run" id="cmRun"></span><span id="cmFlag"></span><button class="pb-skip" id="cmSkip" data-act="skip">Skip ➜</button></div>
       <div class="small muted" id="cmMsg">&nbsp;</div></div></div><div id="pbSpace"></div>
       <div class="cm-wrap" id="cmWrap" style="--ar:${(MAP.w / MAP.h).toFixed(3)}"><svg class="cm-map cm-${R.k}" id="cmMap" viewBox="0 0 ${MAP.w} ${MAP.h}" role="img" aria-label="Map">${MAP.bg ? `<rect class="cm-sea" x="-2000" y="-2000" width="${MAP.w + 4000}" height="${MAP.h + 4000}"/><path class="cm-bg" d="${MAP.bg}"/>` : ""}
         ${R.list.filter((c) => M[c.st]).map((c) => `<path class="cm-st${list.includes(c) ? "" : " off"}" data-st="${esc(c.st)}" d="${M[c.st].d}"/>`).join("")}
@@ -2390,7 +2510,7 @@
     const ask = () => {
       svg.querySelectorAll(".hint").forEach((d) => d.classList.remove("hint"));
       const c = queue[0].c, who = $("#cmWho"); who.innerHTML = `${esc(c.cap)}${hard ? "" : `<span class="small" style="display:block;font-weight:600">${esc(c.st)}</span>`}`;
-      who.classList.remove("cm-in"); void who.offsetWidth; who.classList.add("cm-in");
+      who.classList.remove("cm-in"); void who.offsetWidth; who.classList.add("cm-in"); $("#cmFlag").innerHTML = trFlag(key, c.st);
       $("#cmCount").textContent = `${n}/${total} · ${clean} right`; $("#cmBar").style.width = Math.round((n / total) * 100) + "%"; $("#cmSkip").hidden = queue.length < 2;
       fit(); glow();
     };
@@ -2407,6 +2527,7 @@
       }
       queue.shift(); n++; const ok = !q.tries; if (ok) { clean++; run++; bestRun = Math.max(bestRun, run); } else missed.push(q.c);
       memo("seen", "caps" + R.k, q.c.st, { ok, easy: true }); // MEMORY HOOK
+      if (tb) trSeen(key, q.c.st, ok);
       const d = dot(q.c.st); d.classList.remove("hint", "hov"); d.classList.add(ok ? "ok" : "help", "pop"); shape(q.c.st).classList.add(ok ? "ok" : "help");
       ring(q.c, ok ? "good" : "meh"); if (ok) { plus(q.c, run >= 3 ? `+1 ×${run}` : "+1"); chime(run); } else beep(true);
       showRun();
@@ -2417,18 +2538,21 @@
     });
     const end = () => {
       const secs = Math.round((Date.now() - t0) / 1000), pct = Math.round((clean / total) * 100), bk = (sel.all ? "map" : "map:" + sel.key) + (hard ? ":hard" : ""), prev = cs.bests[bk];
+      if (tb) { if (pct >= 90) confetti(70); return trEnd(key, list.map((c) => ({ id: c.st, q: c.st, a: c.cap })), clean, total, secs, () => capMap(R, true)); }
       const better = !prev || pct > prev.pct || (pct === prev.pct && secs < prev.secs);
       if (better) cs.bests[bk] = { pct, secs, at: today() };
       geoRound(); const reward = geoReward("caps" + R.k + ":" + bk, prev, pct, false);
       memo("done", "caps" + R.k, bk, { pct, secs, prev, better }); // MEMORY HOOK
-      setAct({ again: () => capMap(R), home: () => home() });
+      const pk = capPicker(R, list, missed);
+      setAct(Object.assign({ again: () => capMap(R), board: () => trPage(key), home: () => home() }, pk.acts));
       show(`<div class="fin center">${finArt(pct >= 90 ? "star" : pct >= 60 ? "good" : "try")}<div class="score pop">${pct}%</div>
         <p class="muted">${clean} of ${total} on the first try · ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}${bestRun >= 3 ? ` · longest streak ${bestRun}` : ""}${better && prev ? " · new best!" : prev ? ` · best ${prev.pct}%` : ""}</p></div>
-        ${reward}${missed.length ? `<div class="card"><h3>To remember</h3><ul class="list">${missed.map((c) => `<li class="row spread"><span>${esc(c.st)}</span><b>${esc(c.cap)}</b></li>`).join("")}</ul></div>` : ""}
-        <div class="stack" style="margin-top:16px"><button class="btn" data-act="again">Play the map again</button><button class="btn ghost" data-act="home">Back home</button></div>`, "summary");
+        ${reward}${capPick(R, list, missed, pk)}
+        <div class="stack" style="margin-top:16px"><button class="btn" data-act="again">Play the map again</button><span id="trEndBtn">${trButton(key, "board", R.k)}</span><button class="btn ghost" data-act="home">Back home</button></div>`, "summary");
       if (pct >= 90 || (better && prev)) confetti(pct === 100 ? 120 : 70);
     };
     setAct({ skip: () => { if (over || queue.length < 2) return; queue.push(queue.shift()); run = 0; showRun(); msg("&nbsp;"); ask(); },
+      trflag: () => { if (over || !queue.length) return; const st = queue[0].c.st; if (trHas(key, st)) trRemove(key, [st]); else trAdd(key, [st]); $("#cmFlag").innerHTML = trFlag(key, st); },
       zin: () => zoomMid(1.6), zout: () => zoomMid(1 / 1.6), zreset: () => { vb.x = 0; vb.y = 0; vb.w = W; apply(); },
       quit: () => { if (n === 0 || confirm("Leave the map? Your progress on it won't be saved.")) { over = true; home(); } } });
     apply(); ask();
@@ -2936,8 +3060,9 @@
   Object.assign(window.POCO_APP, {
     get view() { return view; }, act: (k, f) => { BASE[k] = f; ACT[k] = f; },
     lib: { PRES, PB_RANGES, PS, presPic, presTyped, ordinal, presBoard, FLAG_SETS, FLAGS, LOOKS, FS, flagPic, flagTyped, flagParts: (k) => flagParts(k).map((g) => g.key), flagStart,
-      CAPREG, CS, capSize, capPlay, get boards() { return BOARDS; }, P, wbPlay, checkTyped, deaccent, checkEs, esAnswers, accentMsg,
+      CAPREG, CS, capSize, capPlay, isTrouble: trIsMem, get boards() { return BOARDS; }, P, wbPlay, checkTyped, deaccent, checkEs, esAnswers, accentMsg,
       lessonDue: () => SKILLS.map((k) => [k, Math.min(dueItems(k).length, DUE_CAP[k])]), say, sayWord, beep, stopRec, geoRound, go }
   });
-  window.__poco = { side(v) { setSide(v); home(); }, get BOARDS() { return BOARDS; }, get wb() { return wbNow(); }, presHeard, presTyped, PRES, flagHeard, flagTyped, FLAGS, FLAG_SETS, CAPS, EUCAPS, get S() { return S; }, get R() { return R; }, get C() { return C; }, checkEs, carrots: { payCarrots, lessonReward, geoReward, geoThings, upForGrabs, wbThing, wbDone, rwTag, FIRST_MAX } }; // handy for debugging
+  window.__poco = { side(v) { setSide(v); home(); }, get BOARDS() { return BOARDS; }, get wb() { return wbNow(); }, presHeard, presTyped, PRES, flagHeard, flagTyped, FLAGS, FLAG_SETS, CAPS, EUCAPS, get S() { return S; }, get R() { return R; }, get C() { return C; }, checkEs, carrots: { payCarrots, lessonReward, geoReward, geoThings, upForGrabs, wbThing, wbDone, rwTag, FIRST_MAX },
+    trouble: { GRAD, CATS: TROUBLE_CATS, ids: trIds, has: trHas, run: trRun, ready: trReady, add: trAdd, remove: trRemove, seen: trSeen, isMem: trIsMem, page: trPage } }; // handy for debugging
 })();

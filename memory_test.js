@@ -280,5 +280,20 @@ function simulate(o) {
   ok(h.recall >= 0.75, `and the learned sets stay remembered (${(h.recall * 100).toFixed(1)}%)`);
 }
 
+/* ---------- Trouble board items ---------- */
+section("Trouble board items count as weak");
+{
+  const m = M.newMem(), d = deckOf("geo:t", 10), hot = new Set(["geo:t#3", "geo:t#7"]);
+  d.items.forEach((id) => { for (let k = 0; k < 4; k++) M.seen(m, id, { ok: true, ms: 2500, day: day(k * 5) }); }); // all well learned
+  const plain = M.deckView(m, d, day(16));
+  ok(plain.weak.length === 0, `a well-learned deck has no weak items (${plain.weak.length})`);
+  const hd = Object.assign({}, d, { hot: (id) => hot.has(id) }), v = M.deckView(m, hd, day(16));
+  ok(v.weak.length === 2 && v.weak.every((x) => hot.has(x.id)), `its two Trouble board items read as weak (${v.weak.map((x) => x.id)})`);
+  const qs = M.buildCheck(m, hd, day(16), rng(4)).filter((q) => !q.canary).map((q) => q.id);
+  ok(qs.length === 2 && qs.every((id) => hot.has(id)), `a check asks them as weak questions (${qs})`);
+  const far = M.nextDate(m, d, day(16), { rng: rng(1) }), near3 = M.nextDate(m, hd, day(16), { rng: rng(1) });
+  ok(M.diff(day(16), near3) <= 4 && M.diff(day(16), far) > M.diff(day(16), near3), `with trouble items the next check comes sooner (${M.diff(day(16), near3)} days, not ${M.diff(day(16), far)})`);
+}
+
 console.log(`\n${passes} passed, ${fails} failed`);
 process.exit(fails ? 1 : 0);

@@ -29,6 +29,7 @@
   const diff = (a, b) => dnum(b) - dnum(a); // days from a to b
   const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
   const TARGET = 0.85; // an item under this recall is "weak" and gets asked in the next check
+  const HOT_R = 0.5, HOT_IV = 3; // a Trouble board item reads as this weak at most, and its deck's next check is at most 3 days away
   const DUE_K = Math.log(TARGET) / Math.log(0.9); // R hits TARGET after 1.54 x s days
   const CANARIES = 5, CHECK_CAP = 12, LEARN = 0.9, PASS = 0.8, CREDIT = 1.5;
   const MEDAL_DAYS = [0, 0, 7, 30, 90];
@@ -74,8 +75,9 @@
     it.t = o.day;
     return it;
   }
+  // deck.hot(id), if given, marks items the learner put on a Trouble board: they count as weak (recall at most HOT_R).
   function deckView(mem, deck, day) {
-    const rs = deck.items.map((id) => ({ id, r: recall(mem.items[id], day) }));
+    const rs = deck.items.map((id) => { const r = recall(mem.items[id], day); return { id, r: deck.hot && deck.hot(id) ? Math.min(r, HOT_R) : r }; });
     const weak = rs.filter((x) => x.r < TARGET).sort((a, b) => a.r - b.r), strong = rs.filter((x) => x.r >= TARGET);
     return { weak, strong, meanR: rs.length ? rs.reduce((a, x) => a + x.r, 0) / rs.length : 1 };
   }
@@ -105,6 +107,7 @@
     let iv = Math.max(1, Math.round(ds.length ? ds[Math.floor((ds.length - 1) * 0.25)] : 1));
     const d = mem.decks[deck.key] || {};
     if (d.wob) iv = Math.max(1, Math.min(Math.round(iv / 2), 4 - Math.min(2, d.wob)));
+    if (deck.hot && deck.items.some((id) => deck.hot(id))) iv = Math.min(iv, HOT_IV); // a deck with Trouble board items comes back sooner
     return level(day, Math.min(iv, 180), ctx);
   }
   function level(day, iv, ctx) {
@@ -132,7 +135,7 @@
     const canFail = results.some((r) => r.canary && !r.ok), right = results.filter((r) => r.ok).length;
     const acc = results.length ? right / results.length : 1;
     let out = { medalUp: 0, comeback: false };
-    const strongLeft = deck.items.filter((id) => !asked.has(id) && recall(mem.items[id], day) >= TARGET);
+    const strongLeft = deck.items.filter((id) => !asked.has(id) && recall(mem.items[id], day) >= TARGET && !(deck.hot && deck.hot(id)));
     if (canFail) rec.wob = Math.min(3, (rec.wob || 0) + 1);
     else if (acc >= PASS) out = passed(mem, deck, rec, day, strongLeft);
     else strongLeft.forEach((id) => { const it = mem.items[id]; if (it) it.s = round2(it.s * CREDIT); }); // canaries held: the strong ones still get credit
@@ -380,6 +383,7 @@
         });
       }));
     }
+    decks.forEach((d) => { d.hot = (id) => !!(L.isTrouble && L.isTrouble(id)); }); // Trouble board items (app.js TROUBLE_CATS)
     const byKey = {}; decks.forEach((d) => { byKey[d.key] = d; });
     CAT = { sd, boards, decks, items, byGame, byKey, fams: famsOf(decks, sd) };
     return CAT;
