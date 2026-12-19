@@ -5,7 +5,7 @@ from math import sin, cos, pi, tau
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from build_items import (Vector, M, bpy, scene, OUT, ICONS, Model, sphere as ball, cyl, torus, rod,
+from build_items import (Vector, M, bpy, scene, OUT, ICONS, Model, bake_models, sphere as ball, cyl, torus, rod,
                          flower, panel, portrait, studio, SIDES, WHITE, CREAM, GOLD, ORANGE)
 
 INK, BLUSH, MILK, COCOA = "#352137", "#ff8299", "#fff4d7", "#713c39"
@@ -204,11 +204,52 @@ def ear(k, s, fur, trim):
                  trim if k == "starjelly" or j == 2 else fur, rot=(0, -s*.78, 0))
 
 
+def accents(k, trim):
+    # Each design stays on the body, clear of the ear, arm and hat pivots.
+    for s in SIDES:
+        cheek = -.322 if k=="hamster" else -.31 if k in ("fox","redpanda","penguin","puppy","panda") else -.283
+        for j in (-1,1):
+            ball((s*.255+.017*j,cheek-.023,.913 if k=="frog" else .768),.008,WHITE,6,4)
+        if k in ("dragon","unicorn"):
+            star(s*.296,-.309,.818,.036,GOLD if k=="dragon" else WHITE)
+        elif k in ("fox","redpanda","kitten","hamster"):
+            for j in (-1,1):
+                rod((s*.107,-.352,.756),(s*.237,-.339,.754+j*.038),.005,COCOA,v=5)
+        elif k in ("penguin","duckling"):
+            # Short overlapping chest feathers, with a scalloped edge.
+            for j in range(3):
+                ball((s*(.039+j*.047),-.268+j*.012,.39-.018*j),(.033,.017,.062),
+                     WHITE if k=="penguin" else "#ffe590",9,6,(0,-s*.42,0))
+        elif k in ("puppy","panda","koala","cloudsheep"):
+            for j in (-1,0,1):
+                ball((s*.143+.05*j,-.237+.012*abs(j),.078),(.019,.017,.022),MILK,7,4)
+        elif k=="frog":
+            for j in range(3):
+                ball((s*(.108+.076*j),-.262+.041*j,1.134+.016*j),.033,trim,9,6)
+        elif k=="mushroom":
+            for j in range(4):
+                a = s*(.228+j*.426)
+                ball((.529*sin(a),.016-.447*cos(a),1.237),.039,MILK)
+        elif k=="starjelly":
+            for j in range(3):
+                star(s*(.078+j*.101),-.291+.021*j,.59-.019*j,.037,WHITE if j==1 else GOLD)
+    if k in ("puppy","panda","hamster","fox","kitten","redpanda"):
+        # A tiny enamel tag on a stitched collar.
+        color = {"fox":TEAL,"redpanda":TEAL,"kitten":LILAC,"hamster":MINT}.get(k,ROSE)
+        torus((0,0,.508),.238,.036,color,ms=20,mn=5)
+        ball((0,-.268,.467),(.064,.023,.073),GOLD)
+        star(0,-.295,.467,.046,WHITE)
+    if k in ("dragon","unicorn"):
+        for i in range(3):
+            star(0,-.283,.21+.087*i,.04,[GOLD,ROSE,MINT][i])
+
+
 def companion(k, fur, paw, trim):
     root = root_node("pet_"+k)
     root.scale = (1.23,)*3
     model = Model("pet_body")
     face(k, fur, trim)
+    accents(k, trim)
     if k == "starjelly":
         for i in range(-2, 3):
             sweep(lambda t: (i*.133+.039*sin(i+6*t), .02, .622-.53*t+.035*abs(i)),
@@ -273,8 +314,11 @@ def build():
         flower(s*.191, -.119, .141, .071, ROSE)
     models["memorial"] = model.finish()
     glb = OUT / "companions.glb"
+    originals = bake_models()
     bpy.ops.export_scene.gltf(filepath=str(glb), export_format="GLB", export_apply=True, export_extras=True,
+                              export_texcoords=False, export_vertex_color="ACTIVE",
                               export_draco_mesh_compression_enable=True, export_draco_mesh_compression_level=6)
+    for obj, mesh in originals.items(): obj.data = mesh
     for name, color in [("bowl", TEAL), ("bigbowl", LILAC)]:
         model = Model(name)
         bowl(color)

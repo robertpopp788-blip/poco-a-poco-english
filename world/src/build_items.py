@@ -1,9 +1,14 @@
 # Original low-poly shop items and their transparent inventory icons.
 # Run from the repo root: blender -b --factory-startup --python world/src/build_items.py
 import bpy
+import sys
 from math import cos, sin, pi, tau, atan2, hypot, radians
 from mathutils import Vector, Matrix
 from pathlib import Path
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from details import Paint, bake
 
 OUT = Path(__file__).resolve().parents[1]
 ICONS = OUT.parent / "art" / "items"
@@ -43,7 +48,7 @@ def _finish(o, mat, smooth=True, bevel=0.0, seg=2, angle=40):
     o.data.materials.append(M(mat) if isinstance(mat, str) else mat)
     if bevel:
         bpy.context.view_layer.objects.active = o
-        md = o.modifiers.new("b", "BEVEL"); md.width = bevel; md.segments = seg; md.limit_method = "ANGLE"
+        md = o.modifiers.new("b", "BEVEL"); md.width = bevel; md.segments = 1 if bevel < .027 else seg; md.limit_method = "ANGLE"
         bpy.ops.object.modifier_apply(modifier=md.name)
     if smooth:
         for p in o.data.polygons: p.use_smooth = True
@@ -51,6 +56,8 @@ def _finish(o, mat, smooth=True, bevel=0.0, seg=2, angle=40):
     return o
 
 def sphere(loc, sc, mat, seg=12, rings=8, rot=(0, 0, 0)):
+    radius = max(sc) if isinstance(sc, (tuple, list)) else sc
+    if radius < .088: seg, rings = min(seg, 8), min(rings, 5)
     bpy.ops.mesh.primitive_uv_sphere_add(segments=seg, ring_count=rings, radius=1, location=loc, rotation=rot)
     o = bpy.context.active_object; o.scale = sc if isinstance(sc, (tuple, list)) else (sc, sc, sc)
     return _finish(o, mat, angle=80)
@@ -579,6 +586,7 @@ def chicken(m):
     m.moving((0, -.105, .388))
     sphere((0, -.133, .504), (.181, .182, .18), feather)
     for s in SIDES:
+        sphere((s*.117,-.258,.469),(.036,.022,.021),BERRY,8,5)
         sphere((s*.091, -.286, .524), .029, INK)
         sphere((s*.091+.008, -.307, .536), .009, WHITE, 8, 5)
     rod((0, -.296, .485), (0, -.411, .46), .063, MARI, .01, 6)
@@ -594,6 +602,8 @@ def face(y, z, spacing=.127):
         sphere((x, y, z), (.038, .032, .048), INK)
         sphere((x+.008, y-.026, z+.018), .013, WHITE, 8, 5)
         sphere((1.28*x, y+.024, z-.061), (.046, .018, .023), CORAL)
+        for j in (-1,1):
+            sphere((1.28*x+j*.014,y+.005,z-.058),.006,WHITE,6,4)
 
 
 def critter(m, kind, coat, ears):
@@ -619,6 +629,16 @@ def critter(m, kind, coat, ears):
     if wool or calf or kid:
         torus((0, -.251, .556), .235, .048, BERRY)
         sphere((0, -.49, .425), .086, GOLD)
+        cyl((0,-.498,.382),.085,.023,HONEY,10)
+        sphere((0,-.565,.421),.021,COCOA)
+    if calf:
+        for s in SIDES:
+            sphere((s*.22,.32,.521),(.08,.117,.086),INK)
+    if wool:
+        for i in range(4): sphere((0,.35-i*.165,.629),.122,WHITE)
+    if piggy:
+        for i in range(3):
+            sphere((.27,.25-.105*i,.496+.067*(i%2)),.061,ears)
     m.moving((0, -.261, .56))
     sphere((0, -.307, .652), (.345, .289, .289), PEACH if wool else coat)
     for s in SIDES:
@@ -628,6 +648,12 @@ def critter(m, kind, coat, ears):
         else:
             sphere((s*.314, -.282, .831 if piggy else .777), (.093, .065, .164), ears,
                    rot=(0, s*(.52 if piggy else 1.33), 0))
+        if not bunny:
+            sphere((s*.347,-.332,.859 if piggy else .779),(.054,.026,.103),PINK2,
+                   rot=(0,s*(.52 if piggy else 1.33),0))
+        else:
+            for j in [-1,1]:
+                rod((s*.081,-.608,.578),(s*.244,-.587,.582+j*.047),.006,COCOA,v=5)
         if calf or kid:
             rod((s*.19, -.264, .823), (s*.244, -.19, 1 if calf else 1.135), .072, HONEY, .019)
         if wool or kid:
@@ -661,6 +687,8 @@ def duck(m):
     sphere((0, .279, .335), (.15, .171, .116), GLOW, rot=(.4, 0, 0))
     for s in SIDES:
         sphere((s*.243, .043, .267), (.08, .195, .12), YELLOW)
+        for j in (0,1):
+            sphere((s*.302,.038+.087*j,.263),(.029,.079,.046),CREAM,9,6)
         sphere((s*.111, -.053, .048), (.092, .137, .047), ORANGE)
     m.moving((0, -.103, .417))
     sphere((0, -.163, .541), (.262, .239, .238), GLOW)
@@ -681,13 +709,21 @@ def bee(m):
         sphere((s*.155, -.19, .565), .041, INK)
     m.moving((0, .07, .399))
     for s in SIDES:
+        sphere((s*.164,.196,.474),(.143,.078,.047),"#a8e5f3",rot=(0,-s*.49,0))
         sphere((s*.182, .07, .514), (.209, .101, .061), "#d4faff", rot=(0, -s*.64, 0))
 
 
 def shed(col, trim, w, h, back, barn=False):
     box((0, back, h/2), (2*w, .91, h), col, bevel=.055)
     y = back-.46
+    # Plank cladding, ridge cap and roof seams stay on the shed mesh.
+    box((0,back,h+w*.57),(.118,1.19,.13),CREAM,bevel=.037)
     for s in SIDES:
+        for j in range(4):
+            box((s*w*.54,back-.41+.272*j,h+w*.26+.083),(w*1.31,.025,.026),CREAM,
+                rot=(0,s*.52,0),bevel=.004)
+        for j in range(3):
+            box((s*w*(.48+j*.156),y,h*.467),(.019,.035,h*.91),trim,bevel=.003)
         panel([(-w, back+s*.45, h-.04), (w, back+s*.45, h-.04), (0, back+s*.45, h+w*.58)], col)
         box((s*w*.54, back, h+w*.26), (w*1.37, 1.14, .14), trim, rot=(0, s*.52, 0), bevel=.055)
         box((s*(w-.05), y, h/2), (.107, .083, h), CREAM)
@@ -972,6 +1008,16 @@ def quilt(col, border):
     box((0, .76, .74), (1.32, .64, .29), WHITE, bevel=.14, seg=4)
     box((0, -.39, .65), (1.79, 1.77, .37), col, bevel=.17, seg=4)
     box((0, .32, .795), (1.8, .32, .18), border, bevel=.08)
+    stitches = Paint()
+    for s in SIDES:
+        for i in range(11):
+            stitches.oval(s*.699,-.992+i*.103,.842,.013,.035,CREAM,6)
+        for i in range(10):
+            stitches.oval((i-4.5)*.14,-.421+s*.631,.842,.05,.013,CREAM,6)
+        for i in range(5):
+            x = s*(.082+i*.16)
+            stitches.oval(x,.324,.889,.039,.052,WHITE,4)
+    stitches.finish(M)
     for i in range(4):
         for j in range(3):
             x, y = (i-1.5)*.39, -.17-j*.39
@@ -1014,6 +1060,12 @@ def armchair(m):
 def table(m):
     feet(.39, .32, .64)
     box((0, 0, .68), (1.15, .98, .15), HONEY, bevel=.07)
+    # A folded linen napkin and a pair of tiny spoons.
+    box((-.27,0,.759),(.371,.657,.006),MINT,bevel=.002)
+    for s in SIDES:
+        box((-.27,.283*s,.765),(.355,.019,.005),CREAM,bevel=0)
+        rod((.081,s*.328,.768),(.309,s*.328,.768),.014,GOLD,v=6)
+        sphere((.328,s*.328,.769),(.063,.035,.012),GOLD,8,5)
     cyl((.16, 0, .78), .23, .045, CREAM)
     cyl((.16, 0, .89), .12, .19, ROSE, r2=.15)
     cyl((.16, 0, .986), .125, .009, COCOA)
@@ -1034,6 +1086,7 @@ def floorlamp(m):
     m.moving((0, 0, 1.83))
     cyl((0, 0, 1.88), .49, .62, YELLOW, r2=.285)
     for a in angles(14):
+        rod((.489*sin(a),.489*cos(a),1.58),(.28*sin(a),.28*cos(a),2.17),.014,PEACH,v=5)
         sphere((.43*sin(a), .43*cos(a), 1.58), (.106, .106, .08), PEACH)
     torus((0, 0, 2.19), .282, .029, CORAL)
 
@@ -1283,6 +1336,19 @@ def thumbnails(models):
         }.get(name, (.48, .35))
         portrait([obj, *obj.children], ICONS / (name + ".png"), angle, elevation)
 
+def bake_models():
+    # Keep the original Blender materials for rendering the inventory icons.
+    originals = {}
+    for obj in scene.objects:
+        if obj.type != "MESH" or len(obj.data.materials) < 2: continue
+        if obj.name.startswith("wear_") or obj.name in ("item_chicken", "chicken_anim",
+                "lantern_anim", "campfire_anim", "floorlamp_anim"): continue
+        originals[obj] = obj.data
+        obj.data = obj.data.copy()
+        bake(obj, M)
+    return originals
+
+
 def build():
     models = {}
     items = [bench, picnic, lantern, banner, umbrella, campfire, hammock, mailbox, fountain,
@@ -1303,10 +1369,12 @@ def build():
     scarf("#d63a6e")
     model.finish()
     glb = OUT / "items.glb"
-    bpy.ops.export_scene.gltf(filepath=str(glb), export_format="GLB", export_apply=True, export_yup=True, export_texcoords=False,
+    originals = bake_models()
+    bpy.ops.export_scene.gltf(filepath=str(glb), export_format="GLB", export_apply=True, export_yup=True, export_texcoords=False, export_vertex_color="ACTIVE",
                               export_draco_mesh_compression_enable=True, export_draco_mesh_compression_level=6,
                               export_materials="EXPORT", export_cameras=False, export_lights=False)
 
+    for obj, mesh in originals.items(): obj.data = mesh
     # Recolour icons and unlocks aren't spawned in the world.
     for name, draw in [("egg", egg), ("rod", fishing_rod), ("land2", lambda: land(2)),
                        ("land3", lambda: land(3)), ("land4", lambda: land(4))]:

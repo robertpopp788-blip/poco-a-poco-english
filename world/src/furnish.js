@@ -21,7 +21,7 @@ export function furnish({ scene, models, extras, player, pet, petKind, visit, ow
       root.traverse(o => {
         if (!o.isMesh) return;
         const m = o.material;
-        if (!materials.has(m)) materials.set(m, new MeshLambertMaterial({ name: m.name, color: m.color, emissive: m.emissive, side: m.side }));
+        if (!materials.has(m)) materials.set(m, new MeshLambertMaterial({ name: m.name, color: m.color, vertexColors: m.vertexColors, emissive: m.emissive, side: m.side }));
         o.material = materials.get(m);
         o.castShadow = o.receiveShadow = true;
       });

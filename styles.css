@@ -161,6 +161,24 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .grade { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .grade button { border: 0; background: var(--soft); border-radius: 18px; padding: 10px 4px; font-size: 1.4rem; display: flex; flex-direction: column; align-items: center; gap: 2px; } .grade button span { font-size: .85rem; font-weight: 700; }
 .grade .g0 { background: var(--bad-bg); } .grade .g1 { background: #fff1bf; color: var(--dark); } .grade .g2 { background: var(--good-bg); }
+/* Small corner ornaments leave the full label area and tap target clear. */
+.tiles .tile:not(.gw) { position: relative; }
+.tiles .tile:not(.gw)::after {
+  content: ""; pointer-events: none; position: absolute; top: 7px; right: 9px;
+  width: 52px; height: 48px; opacity: .24;
+  background: center / contain no-repeat var(--motif);
+  --motif: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 52 48'%3E%3Cpath fill='white' d='M25 14C12 1 6 20 20 21 5 28 21 42 25 28 31 42 45 27 31 22 46 18 34 3 25 14ZM7 3l2 5 5 2-5 2-2 5-2-5-5-2 5-2ZM43 29l2 6 6 2-6 2-2 6-2-6-6-2 6-2Z'/%3E%3C/svg%3E");
+}
+.isl-enter.geo { position: relative; }
+.isl-enter.geo::before {
+  content: ""; pointer-events: none; position: absolute; left: 2px; width: 72px; height: 72px;
+  opacity: .85; background: center / contain no-repeat var(--motif);
+  --motif: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 52 48'%3E%3Ccircle cx='27' cy='23' r='14' fill='none' stroke='white' stroke-width='2'/%3E%3Cpath fill='white' d='M27 0l4 19 19 4-19 4-4 19-4-19-19-4 19-4Z'/%3E%3C/svg%3E");
+}
+body.esp .tiles .tile:not(.gw)::after {
+  --motif: var(--tal);
+  width: 33px; height: 33px; border-radius: 50%; opacity: .38;
+}
 .tilebox { display: flex; flex-wrap: wrap; gap: 8px; min-height: 54px; padding: 10px 0; }
 .tilebox.built { border: 3px dashed var(--line); border-radius: 18px; padding: 10px; margin: 10px 0; align-items: center; }
 .tilebox.built.right { border: 3px solid var(--good); background: var(--good-bg); } .tilebox.built.wrong { border: 3px solid var(--bad); background: var(--bad-bg); }
@@ -400,6 +418,9 @@ body.esp .wo-ex:empty { display: none; } .wo-ans b small { font-size: .62em; fon
 .isl-sign[data-c="boat"] { --c: #cfe3ff; } .isl-lab.boat { background: #1f4fa8; color: #fff; }
 .isl-sign[data-c="pres"] { --c: #dbe4ff; } .isl-sign[data-c="capus"] { --c: #fff0c2; } .isl-sign[data-c="capeu"] { --c: #ece2ff; } .isl-sign[data-c="flags"] { --c: #c8f1ea; } .isl-sign[data-c="looks"] { --c: #ffe0ef; }
 .isl-geo .isl-sign .btn.cta { background: #5b21b6; } .isl-geo .isl-prog b { color: #5b21b6; }
+/* Carry the plaza motifs into the island cards without extra image requests. */
+.isl-enter:not(.esn) { outline: 2px dashed #ffffffb8; outline-offset: -6px; }
+.isl-enter:not(.esn) i { box-shadow: 0 3px 0 #83518024; }
 .isl-enter.geo { background: linear-gradient(135deg, #e6dcff, #fff0c2); }
 /* ---------- Spanish side: "Talavera" look. Cobalt tiles, terracotta, marigold and jade on warm cream ---------- */
 :root {

@@ -2,9 +2,10 @@
 // start(el, api): api.world "en"|"geo"|"es"|"home", api.player "girl"|"boy",
 // api.info() -> [{k, done, status, title, sub, pics}], api.open(k), api.exit(),
 // api.sail(to), api.arrive (true = arrive by boat), api.name, api.fail(e)
-import { CircleGeometry, DirectionalLight, Fog, Group, HemisphereLight, Mesh, MeshBasicMaterial, MeshLambertMaterial, NoToneMapping, PCFSoftShadowMap, PerspectiveCamera, Raycaster, RingGeometry, SRGBColorSpace, Scene, Vector2, Vector3, WebGLRenderer } from "three";
+import { DirectionalLight, Fog, Group, HemisphereLight, MeshLambertMaterial, NoToneMapping, PCFSoftShadowMap, PerspectiveCamera, Raycaster, SRGBColorSpace, Scene, Vector2, Vector3, WebGLRenderer } from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { DRACOLoader } from "three/examples/jsm/loaders/DRACOLoader.js";
+import { coast } from "./coast.js";
 import { quality } from "./quality.js";
 import { house, cottageDoor, roomDoor, roomAngle } from "./house.js";
 import { terrain } from "./terrain.js";
@@ -128,10 +129,12 @@ export async function start(el, api) {
   const cv = renderer.domElement; cv.className = "isl-cv";
   el.prepend(cv);
   const scene = new Scene();
-  scene.fog = new Fog(0xdcefff, 45, 110);
+  const { sea, clock, haze, bounce } = coast(home ? "home" : spanish ? "es" : english ? "en" : "geo", home ? tier.radius : 13);
+  scene.add(sea);
+  scene.fog = new Fog(haze, 36, 90);
   const outdoorCam = new PerspectiveCamera(36, 1, 0.5, 300);
   let cam = outdoorCam, room = null, transitioning = false;
-  const sky = new HemisphereLight(0xfff4fa, 0xb7e3a6, 1.9);
+  const sky = new HemisphereLight(0xfff5fc, bounce, 1.84);
   scene.add(sky);
   const sun = new DirectionalLight(0xfff0de, 2.1);
   sun.position.set(-9, 20, 12); sun.castShadow = true;
@@ -139,10 +142,6 @@ export async function start(el, api) {
   Object.assign(sun.shadow.camera, { left: -16, right: 16, top: 16, bottom: -16, near: 1, far: 60 });
   sun.shadow.bias = -0.0008; sun.shadow.normalBias = 0.03; sun.shadow.radius = 4;
   scene.add(sun, sun.target);
-  const sea = new Mesh(new CircleGeometry(220, 64), new MeshLambertMaterial({ color: 0x86cdef }));
-  sea.rotation.x = -Math.PI / 2; sea.position.y = -0.9; sea.receiveShadow = true; scene.add(sea);
-  const foam = !home && new Mesh(new RingGeometry(12.2, 13.6, 96), new MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.55 }));
-  if (foam) { foam.rotation.x = -Math.PI / 2; foam.position.y = -0.86; scene.add(foam); }
 
   // Clone the hierarchy, sharing geometry but keeping clothing and poses local to this visit.
   const world = gltf.scene.clone();
@@ -447,7 +446,7 @@ export async function start(el, api) {
         world.visible = sea.visible = !enter;
         inside.room.root.visible = enter;
         (enter ? room.root : world).add(player, pet);
-        sky.groundColor.set(enter ? 0xffcfba : 0xb7e3a6);
+        sky.groundColor.set(enter ? 0xffcfba : bounce);
         sun.position.set(enter ? 6 : -9, 20, 12);
         player.position.copy(enter ? roomDoor : cottageDoor);
         player.rotation.y = enter ? 1.15 : 0;
@@ -687,7 +686,7 @@ export async function start(el, api) {
       marker.rotation.y = t * 1.8;
     }
     clouds.forEach((c, i) => (c.position.x = c.userData.x0 + Math.sin(t * 0.05 + i * 2) * 4));
-    if (foam) foam.scale.setScalar(1 + Math.sin(t * 1.2) * 0.012);
+    if (!room && !reduce) clock.value = t;
     if (!sailing) { boat.position.y = Math.sin(t * 1.6) * 0.04; boat.rotation.z = Math.sin(t * 1.3) * 0.015; }
 
     // camera follows smoothly

@@ -2,7 +2,7 @@ import { createServer } from "node:http";
 import { readFile, writeFile, mkdir } from "node:fs/promises";
 import { gzipSync } from "node:zlib";
 import puppeteer from "puppeteer-core";
-// Run from the repo root. PERF_ROOT can point to an earlier build with shared artwork.
+// Run from the repo root. Use the reference build's artwork when available.
 const [tag = "trial", gpu = "swift"] = process.argv.slice(2);
 const dir = ".private/perf/" + tag;
 await mkdir(dir, { recursive: true });
@@ -24,9 +24,11 @@ const server = createServer(async (req, res) => {
     ext = file.split(".").pop();
   if (!Object.hasOwn(mime, ext) || !/^\/[\w./-]+$/.test(file)) return res.writeHead(404).end();
   try {
-    let data = await readFile(
-      (process.env.PERF_ROOT && !/\.(png|jpg)$/.test(file) ? process.env.PERF_ROOT : ".") + file,
-    );
+    let data = await readFile((process.env.PERF_ROOT || ".") + file).catch((error) => {
+      if (process.env.PERF_ROOT && error.code === "ENOENT" && /\.(png|jpg)$/.test(file))
+        return readFile("." + file);
+      throw error;
+    });
     if (["html", "css", "js", "json", "wasm"].includes(ext)) {
       data = gzipSync(data);
       res.setHeader("Content-Encoding", "gzip");
@@ -226,9 +228,10 @@ try {
     }, walk);
     await save(key, stats);
     if (!walk) {
-      await page.evaluate(() => (islBub.style.opacity = "0"));
+      // Hide the greeting immediately, including its fade, for repeatable screenshots.
+      await page.evaluate(() => (islBub.style.display = "none"));
       await page.screenshot({ path: dir + "/" + key + ".png" });
-      await page.evaluate(() => (islBub.style.opacity = ""));
+      await page.evaluate(() => (islBub.style.display = ""));
     }
   }
   await open("en", "en");

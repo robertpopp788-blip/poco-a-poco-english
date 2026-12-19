@@ -54,7 +54,7 @@ try {
       for (const name of ["pet_body","pet_earL","pet_earR","pet_arm"]) {
         if (!obj.children.some(c=>c.userData.pivot===name)) throw Error(def.id+" missing "+name);
       }
-      obj.traverse(o=>{ if(o.isMesh) o.material = new T.MeshLambertMaterial({color:o.material.color}); });
+      obj.traverse(o=>{ if(o.isMesh) o.material = new T.MeshLambertMaterial({color:o.material.color, vertexColors:o.material.vertexColors}); });
       stage.add(obj);
       obj.rotation.y = -.23;
       renderer.setClearColor([0xffe9d3,0xd6f5ec,0xe9e2ff,0xffe0e8][i%4]);
@@ -213,7 +213,10 @@ try {
   assert.ok(await page.evaluate(()=>!!node("item_memorial")));
   await shot("memorial");
   await click("[data-eco=decorate]");
-  await page.waitForFunction(()=>camera.position.y>24 && !app.getAnimations().length);
+  // Portrait play also puts the camera above 24. Project only once the
+  // overhead decorating view has rendered, or the tap uses the old angle.
+  await page.waitForFunction(()=>camera.position.y>24 && camera.position.z < camera.position.y*.5 &&
+    document.querySelector(".isle-edit") && !app.getAnimations().length);
   const [x,y] = await page.evaluate(()=>{
     const p = node("item_memorial").position.clone().project(camera);
     return [(1+p.x)*innerWidth/2,(1-p.y)*innerHeight/2];
