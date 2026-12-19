@@ -48,6 +48,7 @@ export function fishing({ el, scene, player, eco, api, reduce, pause, resume }) 
     const f = catchFish();
     const counts = eco.fish ||= {};
     counts[f.id] = (counts[f.id] || 0) + 1;
+    api.note?.("fish"); // missions: "catch a fish"
     api.save(); end(two(`Caught! ${f.en}`, `¡Atrapado! ${f.es}`));
   }
   const miss = () => end(two("It got away!", "¡Se escapó!"));

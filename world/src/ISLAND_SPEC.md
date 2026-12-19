@@ -52,6 +52,11 @@ S.eco = {
   the parrot and Ajo respectively. `api.visit` holds a friend's read-only `{ name, eco, heart }`.
   Ecocat departures call `api.sail(to)` with `home`, `en`, `geo` or `es`.
 - The world calls `api.save()` after moving or placing things, writing into `api.eco`.
+- Every island has the bottom bar (`islandBar` in islandUI.js): carrots, Shop, Decorate (on the personal island) or
+  "My island" (on a learning island, a quick fade then `api.sail("home")`), Friends and Missions. A friend's island shows
+  only the heart. missions.js supplies `api.carrots()`, `api.missions()` (the panel), `api.dot()` (a reward is ready),
+  `api.hud(el)` (the quick-checks pill under the title) and `api.note(kind)`: the world reports `place`, `fish` and `use`
+  (the companion used something). The bar redraws on the window event `poco:saved`, fired after every `save()`.
 
 ## 4. 3D models (world/items.glb, built by world/src/build_items.py)
 - One top-level node per placeable item: `item_<id>`. Origin at ground centre, front facing -Y in Blender
