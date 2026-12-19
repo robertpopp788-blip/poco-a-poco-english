@@ -814,7 +814,7 @@
       <button data-act="shop">${islandText("Shop", "Tienda")}</button></div>
       ${farmAlert ? `<button class="farm-alert" data-act="farm">${farmAlert}</button>` : ""}
       ${cropAlert ? `<button class="farm-alert" data-act="fields">${cropAlert}</button>` : ""}
-      ${taxAlert ? `<button class="farm-alert" data-act="taxes">${taxAlert}</button>` : ""}
+      ${taxAlert ? `<button class="tax-alert" data-act="taxes">${taxAlert}</button>` : ""}
       ${warning ? `<button class="pet-warning" data-act="pets">${esc(warning)}</button>` :
         window.POCO_PETS && ECO().pets.owned.some(p => window.POCO_PETS.mood(p, today()).missed)
           ? `<button class="pet-warning" data-act="pets">${islandText("Feed my companions", "Alimentar a mis compañeros")}</button>` : ""}`;

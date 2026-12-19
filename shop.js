@@ -374,11 +374,11 @@
   function warning(el) {
     if (!el) return;
     const bar = el.querySelector(".isle-alerts") || el.querySelector(".isle-tools") || el;
-    bar.querySelectorAll(".farm-alert").forEach(b => b.remove());
-    for (const [message, go] of [[app.farmWarning(), farm], [app.cropsWarning?.(), () => fields()], [app.taxWarning?.(), () => taxes()]]) {
+    bar.querySelectorAll(".farm-alert, .tax-alert").forEach(b => b.remove());
+    for (const [message, go, cls = "farm-alert"] of [[app.farmWarning(), farm], [app.cropsWarning?.(), () => fields()], [app.taxWarning?.(), () => taxes(), "tax-alert"]]) {
       if (!message) continue;
       const button = document.createElement("button");
-      button.className = "farm-alert";
+      button.className = cls;
       button.textContent = message;
       button.onclick = go;
       bar.append(button);
