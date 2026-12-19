@@ -879,11 +879,18 @@
       : islandText("Your animals are hungry!", "¡Tus animales tienen hambre!");
   }
   BASE.farm = () => window.POCO_SHOP.farm();
+  // PETS: settle local calendar days before drawing either home screen.
+  let petSavePending = false, cloudChecked = false;
+  const petWarning = () => window.POCO_PETS?.warning(ECO(), today(), islandText) || "";
   function wallet() {
-    const warning = farmWarning();
+    const warning = petWarning(), farmAlert = farmWarning();
     return `<div class="eco-wallet">${carrot}<b>${ECO().carrots} ${islandText("carrots", "zanahorias")}</b>
       ${W3FAIL ? "" : `<button data-act="myIsland">${islandText("My island", "Mi isla")}</button>`}
-      <button data-act="shop">${islandText("Shop", "Tienda")}</button></div>${warning ? `<button class="farm-alert" data-act="farm">${warning}</button>` : ""}`;
+      <button data-act="shop">${islandText("Shop", "Tienda")}</button></div>
+      ${farmAlert ? `<button class="farm-alert" data-act="farm">${farmAlert}</button>` : ""}
+      ${warning ? `<button class="pet-warning" data-act="pets">${esc(warning)}</button>` :
+        window.POCO_PETS && ECO().pets.owned.some(p => window.POCO_PETS.mood(p, today()).missed)
+          ? `<button class="pet-warning" data-act="pets">${islandText("Feed my companions", "Alimentar a mis compañeros")}</button>` : ""}`;
   }
   function home(first) {
     stopRec();
@@ -974,6 +981,9 @@
     }
     if (!e.day || e.day.date !== today()) e.day = { date: today(), earned: 0, runs: { vocab: 0, grammar: 0, reading: 0, speaking: 0, boards: 0 } };
     if (FARM().sync(e, today())) farmChanged = true;
+    if (window.POCO_PETS?.sync(e, today(), SIDE)) { // PETS: don't advance savedAt before cloud comparison.
+      if (cloudChecked) save(); else petSavePending = true;
+    }
     return e;
   }
   // Count completions even at the cap. The caller saves progress and the reward together.
@@ -1029,6 +1039,7 @@
       return Promise.resolve(m.start(el, {
         world: personal ? "home" : SIDE, player: me(), arrive, place: opts.place,
         pet: isGeo() ? "parrot" : isEs() ? "ajo" : "bunny", lang: SIDE === "en" ? "bi" : "en",
+        pets: BASE.pets, petWarning: petWarning(), today, // PETS
         eco: personal ? ECO() : null, visit: opts.visit || null,
         save, toast, shop: () => window.POCO_SHOP ? POCO_SHOP.page() : null, friends: () => window.POCO_FRIENDS ? POCO_FRIENDS.page() : null,
         name: S.settings.name || "",
@@ -1055,6 +1066,7 @@
     show(`<div class="topbar"><button class="btn ghost small" data-act="isl">‹ Back to the island</button></div>${card ? card() : ""}`, "home");
   }
   const switchLine = () => Object.keys(SIDES).filter((k) => k !== SIDE).map((k) => `<button class="btn ghost small swap" data-act="swap" data-v="${k}">Switch to ${esc(SIDES[k])}</button>`).join("");
+  BASE.pets = () => window.POCO_SHOP.pets(); // PETS
   BASE.myIsland = () => island({ home: true });
   BASE.swap = (b) => { setSide(b.dataset.v); home(); };
   /* ---------- geography & history home: presidents and flags ---------- */
@@ -3321,11 +3333,12 @@
   }
   if (window.POCO_CLOUD && window.POCO_CLOUD.recovering && window.POCO_CLOUD.recovering()) newPasswordView();
   cloudInit().then(async () => {
+    cloudChecked = true;
     fixTimes();
     // Resolve a newer cloud save before stamping a local day's meals.
     if (S?.eco) {
       ECO();
-      if (farmChanged) save();
+      if (farmChanged || petSavePending) save();
       if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => window.POCO_SHOP?.memorial(), { once: true });
       else window.POCO_SHOP?.memorial();
     }

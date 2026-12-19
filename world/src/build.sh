@@ -12,6 +12,7 @@ if [ "$1" != "js" ]; then
   ISLAND=home build_model world/src/build_island.py
   build_model world/src/build_house.py
   build_model world/src/build_items.py
+  build_model world/src/build_companions.py
 fi
 cd world/src
 [ -d node_modules/three ] || npm install --no-save --silent three@0.187.0 esbuild@0.25

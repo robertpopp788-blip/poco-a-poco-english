@@ -44,7 +44,7 @@
   border: 0; border-radius: 16px; padding: 8px 12px; font-size: .95rem; line-height: 1.18;
   min-height: 40px; font-weight: 600; box-shadow: 0 3px 0 rgba(90,58,64,.13);
 }
-.shop-nav button { flex: 1 1 17%; color: var(--dark); background: #ffd2e4; }
+.shop-nav button { flex: 1 1 15%; color: var(--dark); background: #ffd2e4; }
 .shop-nav button:nth-child(2) { background: #bdebdd; }
 .shop-nav button:nth-child(3) { background: #ffe6a6; }
 .shop-nav button:nth-child(4) { background: #ddceff; }
@@ -52,7 +52,7 @@
 .shop-cats button { flex: 1 0 auto; text-wrap: balance; background: var(--card); border-radius: 24px; font-size: .9rem; }
 .shop-cats button:nth-last-child(-n+2) { flex-basis: 45%; }
 @media (min-width: 880px) {
-  .shop-cats { display: grid; grid-template-columns: 1.4fr repeat(4, 1fr) 1.35fr 1.35fr; }
+  .shop-cats { display: grid; grid-template-columns: repeat(5, 1fr); }
 }
 .shop-cats [aria-pressed="true"] { color: #fff; background: var(--berry); }
 .shop button:enabled:active, .eco-wallet button:active { transform: translateY(2px); box-shadow: none; }
@@ -70,6 +70,17 @@
 .shop-price { font-size: 1.12rem; }
 .shop-action { width: 100%; min-height: 44px; text-wrap: balance; }
 .shop-action:disabled { color: var(--ink); background: var(--line); font-size: .88rem; box-shadow: none; cursor: default; }
+.shop-grid .pet-help { grid-column: 1/-1; text-align: left; padding: 14px 18px; line-height: 1.45; }
+.pet-help p { margin: 6px 0 0; }
+.pet-card h3 { margin: 0; }
+.pet-card .pet-select { margin-top: auto; background: #217769; box-shadow: 0 3px 0 #13544a; }
+.pet-card .pet-select:disabled { background: #c9f0df; box-shadow: none; }
+.pet-card .eco-carrot { width: 20px; height: 20px; }
+.pet-stock { display: flex; align-items: center; gap: 5px; font-size: .9rem; }
+.pet-stock b { white-space: nowrap; }
+.pet-stock .shop-thumb { width: 36px; height: 36px; }
+.pet-warning, .pet-low { color: #a12842; }
+.pet-warning { border: 0; border-radius: 18px; background: #ffdfdb; padding: 10px; font-weight: 700; width: 100%; margin-bottom: 14px; }
 .shop h2 { margin: 0 0 14px; }
 .shop h2 small { color: var(--muted); font-size: 1rem; }
 .shop-preview { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 12px; text-align: center; font-size: .88rem; }
@@ -157,4 +168,4 @@
 .farm-danger { font-weight: bold; color: #a3224c; }
 .farm-alert, .isle-tools .farm-alert { background: #ffe385; color: #7a3031; width: 100%; margin-bottom: 10px; }
 .isl .farm-alert { position: absolute; z-index: 4; left: 50%; translate: -50%; bottom: 8px; max-width: 94%; width: max-content; }
-.isle-tools .farm-alert { bottom: 100%; width: 100%; }
+.isle-tools .isle-alerts .farm-alert { position: static; translate: none; width: 100%; max-width: none; margin: 0; }

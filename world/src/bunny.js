@@ -47,11 +47,12 @@ export function bunny({ player, pet, book, arm, earL, earR, bBody, api, visit, e
   function write(id, use) {
     if (visit) return;
     const diary = eco.diary ||= [];
-    if (diary.some(e => e.id === id)) return;
+    const author = eco.pets?.active;
+    if (diary.some(e => e.id === id && (!e.pet || e.pet === author))) return;
     const indoor = map.rect && ({ sleep: "quilt", sit: "cushion" })[use];
     const [en, es] = notes[indoor || use], now = new Date();
     const date = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
-    diary.push({ date, id, en, es });
+    diary.push({ date, id, en, es, pet: author });
     api.save(); api.toast(api.two("New diary page", "Nueva página del diario"));
   }
   function pose(s) {
