@@ -1021,15 +1021,17 @@
         info: isGeo() ? geoIslandInfo : islandInfo,
         open: (k) => isGeo() ? geoGame(k) : k === "boards" ? wbPlay(wbNow()) : startBlock(k, [], (P().days[today()] || {})[k] ? "extra" : "normal"),
         exit: () => { S.settings[islandKey()] = false; save(); home(); },
-        sail: (to) => {
-          W3ARRIVE = true;
-          if (to === "home") return island({ home: true });
-          setSide(SIDES[to] ? to : isGeo() ? "en" : "geo");
-          S.settings[islandKey()] = true; save(); home();
-        },
+        sail: sailTo,
         fail
       });
     }).catch(fail);
+  }
+  // Arrive by Ecocat: from the dock, or to join a friend from the Friends page (friends.js).
+  function sailTo(to) {
+    W3ARRIVE = true;
+    if (to === "home") return island({ home: true });
+    setSide(SIDES[to] ? to : isGeo() ? "en" : "geo");
+    S.settings[islandKey()] = true; save(); home();
   }
   // One Geography game's card on its own page, opened from its building on Geography Island
   function geoGame(k) {
@@ -3306,7 +3308,7 @@
     });
   }
   // The island pages use bilingual labels on the English side.
-  window.POCO_APP = { get S() { return S; }, save, show, setAct, toast, home, island, esc, bi: islandText, carrot, ECO, today, isGeo: () => isGeo() || isEs(), side: () => SIDE, me, onSave: window.POCO_APP ? window.POCO_APP.onSave : [] };
+  window.POCO_APP = { get S() { return S; }, save, show, setAct, toast, home, island, sail: sailTo, esc, bi: islandText, carrot, ECO, today, isGeo: () => isGeo() || isEs(), side: () => SIDE, me, onSave: window.POCO_APP ? window.POCO_APP.onSave : [] };
   // MEMORY HOOK: what memory.js (review checks, medals, achievements) reads and opens
   Object.assign(window.POCO_APP, {
     get view() { return view; }, act: (k, f) => { BASE[k] = f; ACT[k] = f; },

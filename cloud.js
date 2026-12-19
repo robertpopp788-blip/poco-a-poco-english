@@ -152,6 +152,7 @@
     admin,
     isl,
     push,
+    token,
     protests,
     on: ON,
     user: () => (sess ? { id: sess.id, email: sess.email } : null),

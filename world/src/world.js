@@ -11,6 +11,7 @@ import { furnish } from "./furnish.js";
 import { islandUI } from "./islandUI.js";
 import { bunny } from "./bunny.js";
 import { fishing } from "./fishing.js";
+import { multiplayer } from "./multiplayer.js";
 import LAYOUT_EN from "./layout.json";
 import LAYOUT_GEO from "./layout_geo.json";
 import LAYOUT_ES from "../layout_es.json";
@@ -291,6 +292,8 @@ export async function start(el, api) {
     if (sailing || transitioning || fish?.active) return;
     pointerRay(x, y);
     if (ui?.editing) return ui.pick(ray);
+    if (mp?.pick(ray)) return;
+    mp?.unfollow();
     if (room) {
       const hit = ray.intersectObjects([room.exit, room.boards], true)[0];
       if (hit && room.exit.getObjectById(hit.object.id)) walkTo("outside");
@@ -370,7 +373,7 @@ export async function start(el, api) {
   function turn(obj, ang, k) { let d = ang - obj.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); obj.rotation.y += d * Math.min(1, k); }
 
   let map = terrain(LAYOUT, obst, tier);
-  let ui, furniture, companion, fish, changeRoom;
+  let ui, furniture, companion, fish, changeRoom, dressUp, redecorate, mp;
   let doorHold = false;
   if (eco) {
     const catalog = new Map((window.ISLAND_CATALOG?.items || []).map(d => [d.id, d]));
@@ -381,6 +384,7 @@ export async function start(el, api) {
     }
     const lawn = space(world, map, obst);
     ({ furniture, companion } = lawn);
+    dressUp = lawn.furniture.dress;
     if (!visit && furniture.entries.length !== (eco.placed || []).length) {
       // Old islands may have overlapped each other or extended past today's beach.
       eco.placed = furniture.entries.map(e => e.item);
@@ -455,11 +459,24 @@ export async function start(el, api) {
         transitioning = false;
       }
     };
+    // A friend redecorated while you visit: rebuild their things in place.
+    redecorate = (decor) => {
+      Object.assign(eco, decor);
+      for (const s of [lawn, inside]) if (s) { s.companion.stop(); s.furniture.rebuild(); }
+      inside?.room.paint();
+    };
     if (!visit && api.place && !sailing) {
       if (catalog.get(api.place)?.cat === "home") changeRoom(true, api.place);
       else ui.open(api.place);
     }
   }
+
+  // Friends on the same island, live (realtime.js). Alone if Realtime is off or unreachable.
+  try {
+    mp = multiplayer({ el, api, scene, world, characters, shade, player, pet, petKind, who, home, visit, reduce, turn, project, dress: dressUp, redecorate,
+      navigate: (to) => navigate(to, null), room: () => room, enterHouse: () => changeRoom?.(true),
+      busy: () => !!(transitioning || sailing || ui?.editing || fish?.active) });
+  } catch (e) { console.error("multiplayer", e); }
 
   // ---------- the boat trip ----------
   const SEAT_P = new Vector3(-0.45, -0.13, 1.25), SEAT_B = new Vector3(0.5, -0.13, 1.5);
@@ -549,7 +566,7 @@ export async function start(el, api) {
       // walking: keys (camera-relative) or toward the tapped spot
       const mx = (keys.arrowright || keys.d ? 1 : 0) - (keys.arrowleft || keys.a ? 1 : 0), mz = (keys.arrowdown || keys.s ? 1 : 0) - (keys.arrowup || keys.w ? 1 : 0);
       if (mx || mz) {
-        target = goal = via = null;
+        target = goal = via = null; mp?.unfollow();
         fwd.set(mx, 0, mz).normalize();
         if (room) fwd.applyAxisAngle(player.up, roomAngle);
         moving = true; help.classList.add("gone");
@@ -649,7 +666,9 @@ export async function start(el, api) {
       cam.position.copy(camT).addScaledVector(camOff, zoom);
     }
     if (!room) cam.lookAt(camT.x, camT.y + 0.6, camT.z);
+    mp?.tick(dt);
     renderer.render(scene, cam);
+    mp?.draw();
 
     if (fish?.active) fish.tick(now, project);
     labels.style.display = busy || room ? "none" : "";
@@ -670,6 +689,7 @@ export async function start(el, api) {
     removeEventListener("resize", resize); removeEventListener("keydown", kd); removeEventListener("keyup", ku);
     clearTimeout(greeting); clearTimeout(bubT);
     if (fish?.active) fish.stop();
+    mp?.stop();
     scene.remove(world); // keep the loaded model for next time
     renderer.dispose(); renderer.forceContextLoss();
   }
