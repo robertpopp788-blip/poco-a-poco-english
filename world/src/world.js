@@ -7,6 +7,9 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { DRACOLoader } from "three/examples/jsm/loaders/DRACOLoader.js";
 import { scenery, villageMap } from "./village.js";
 import { coast } from "./coast.js";
+import { islandClock } from "./timeOfDay.js";
+import { daylight } from "./daylight.js";
+import { bedtime, sleepEffects } from "./bedtime.js";
 import { quality } from "./quality.js";
 import { house, cottageDoor, roomDoor, roomAngle } from "./house.js";
 import { terrain } from "./terrain.js";
@@ -105,13 +108,14 @@ export async function start(el, api) {
   // Who greets you on a friend's island when they are not here live: their own character, clothes and companion.
   const hostLook = visit ? islandLook(visit.eco, { p: who }) : null;
   const guideKind = home ? null : spanish ? "ajo" : english ? "bunny" : "parrot";
-  api = { ...api, two, bilingual, reduce, photo() {
+  const localClock = islandClock();
+  api = { ...api, two, bilingual, reduce, timeOfDay:localClock.read, photo() {
     // Read in the render task so normal frames need no preserved drawing buffer.
     renderer.render(scene, cam);
     const photo = document.createElement("canvas");
     photo.width = cv.width; photo.height = cv.height;
     const context = photo.getContext("2d");
-    context.fillStyle = room ? "#ffefd9" : "#a6e6fa";
+    context.fillStyle = api.timeOfDay().darkness > .5 ? "#" + scene.fog.color.getHexString() : room ? "#ffefd9" : "#a6e6fa";
     context.fillRect(0, 0, cv.width, cv.height);
     context.drawImage(cv, 0, 0);
     return photo.toDataURL("image/png");
@@ -162,7 +166,11 @@ export async function start(el, api) {
   const cv = renderer.domElement; cv.className = "isl-cv";
   el.prepend(cv);
   const scene = new Scene();
-  const { sea, clock, haze, bounce } = coast(home ? "home" : spanish ? "es" : english ? "en" : "geo", home ? tier.radius : LAYOUT.coast || 13, LAYOUT.buildings?.grammar?.pos);
+  const style = home ? "home" : spanish ? "es" : english ? "en" : "geo";
+  const radius = home ? tier.radius : LAYOUT.coast || 13;
+  const { sea, clock, haze, bounce, dark } = coast(style, radius, LAYOUT.buildings?.grammar?.pos);
+  const dreams = sleepEffects(scene,reduce);
+  api.sleepEffect = dreams.sleepEffect;
   scene.add(sea);
   scene.fog = new Fog(haze, 36, 90);
   const outdoorCam = new PerspectiveCamera(36, 1, 0.5, 300);
@@ -197,6 +205,8 @@ export async function start(el, api) {
   }
   world.traverse(shade);
   scene.add(world);
+  const light = daylight({ style, layout:LAYOUT, radius, scene, world, sky, sun, haze, bounce, dark, tide:clock, el });
+  if (owned) api.bedtime = bedtime(api,pet,reduce);
   const sceneryStep = village && scenery(world, sun, reduce);
   const marker = node("marker"), boat = node("boat");
   const earL = pet.getObjectByName("pet_earL"), earR = pet.getObjectByName("pet_earR"), arm = pet.getObjectByName("pet_arm"), pBody = node(player.name + "_body");
@@ -738,6 +748,8 @@ export async function start(el, api) {
     if (!cv.isConnected) return stop();
     const seconds = Math.min(0.5, (now - last) / 1000);
     const dt = Math.min(village && !sailing ? .09 : eco ? 0.06 : 0.05, seconds); last = now; t += dt;
+    localClock.refresh(now);
+    api.bedtime?.refresh(t,dt,map,furniture,!transitioning && !sailing && !ui.editing && !fish?.active,life?.crew?.managesPet);
     let moving = false, bl = 0, step = 4.6 * dt;
 
     const busy = transitioning || sailing || ui?.editing || fish?.active || tools.open;
@@ -863,13 +875,15 @@ export async function start(el, api) {
     }
     if (!room) cam.lookAt(camT.x, camT.y + 0.6, camT.z);
     if (village) {
-      sceneryStep(camT, zoom, t, sailing);
+      sceneryStep(camT, zoom, t, sailing, api.timeOfDay().isNight);
       scene.fog.near = camOff.length() * zoom + 8;
       scene.fog.far = scene.fog.near + 43;
     }
+    light(api.timeOfDay(), room, sw, sh);
     frameSheet(dt);
     updateQuality(now, seconds, busy || moving || bl > .25 || companion?.active);
     mp?.tick(dt);
+    dreams.draw(cam);
     renderer.render(scene, cam);
     placed.length = 0;
     if (!busy && !near) measureHud();
@@ -903,5 +917,5 @@ export async function start(el, api) {
   }
   window.__isl = { get p() { return [player.position.x, player.position.z].map((v) => +v.toFixed(2)); }, get t() { return target && [target.x, target.z]; }, get via() { return via && [via.x, via.z]; }, get goal() { return goal; }, get sailing() { return !!sailing; } }; // for the tests
   requestAnimationFrame(frame);
-  return { refresh: drawLabels, stop };
+  return { refresh: drawLabels, stop, timeOfDay:localClock.read };
 }

@@ -183,6 +183,13 @@ export function companions({ eco, api, bBody, earL, earR, arm, map, furniture, w
     resting.visible = !editing;
     walkers.forEach(({model, sad, center}, i) => {
       if (!model.visible) return;
+      if (api.bedtime) {
+        if (!model.userData.settled) {
+          model.position.set(center[0],0,center[1]);
+          model.userData.settled = true;
+        }
+        if (api.bedtime.rest(model,i+1)) return;
+      }
       const phase = reduce ? 0 : t*(sad ? .35 : .68) + i*2;
       const step = reduce ? 0 : Math.abs(Math.sin(phase*10));
       model.position.set(center[0]+.34*Math.sin(phase), step*(sad ? .022 : .071), center[1]+.16*Math.cos(phase));
@@ -191,7 +198,7 @@ export function companions({ eco, api, bBody, earL, earR, arm, map, furniture, w
     });
     bBody.rotation.z = bBody.rotation.x = 0;
     if (love) love.visible = false;
-    if (busy) return;
+    if (busy || api.bedtime?.main) return;
     if (sad) {
       bBody.rotation.x = .17;
       bBody.position.y *= .25;

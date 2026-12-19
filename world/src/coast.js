@@ -109,15 +109,21 @@ export function coast(style, radius, workshop) {
   sprites.setAttribute("color", new Float32BufferAttribute(paint, 3));
   sprites.setAttribute("motion", new Float32BufferAttribute(motion, 2));
   const clock = { value: 0 };
+  const dark = { value: 0 };
   const ink = new MeshBasicMaterial({ vertexColors: true, side: DoubleSide });
   ink.onBeforeCompile = (shader) => {
     shader.uniforms.tide = clock;
+    shader.uniforms.dark = dark;
     shader.vertexShader = `attribute vec3 anchor;
       attribute vec2 motion;
       uniform float tide;
+      uniform float dark;
       ` + shader.vertexShader.replace("#include <begin_vertex>", `
         float p = motion.y;
         vec3 q = position;
+        if (motion.x<1.5) vColor.rgb *= mix(vec3(1.),vec3(.11,.18,.32),dark);
+        if (motion.x>1.5 && motion.x<3.5) q *= 1.-smoothstep(.17,.62,dark);
+        if (motion.x>3.5) vColor.rgb *= 1.-.75*dark;
         if (motion.x < .5) {
           q *= .64 + .35 * sin(tide * 1.6 + p);
           q.z += .25 * sin(tide + p);
@@ -142,5 +148,5 @@ export function coast(style, radius, workshop) {
   const life = new Mesh(sprites, ink);
   life.frustumCulled = false; // positions are relative to the shader's anchors
   sea.add(life);
-  return { sea, clock, haze, bounce };
+  return { sea, clock, haze, bounce, dark };
 }

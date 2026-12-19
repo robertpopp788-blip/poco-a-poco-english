@@ -44,7 +44,8 @@ const server = createServer(async (req, res) => {
   }
 });
 await new Promise((r) => server.listen(0, "127.0.0.1", r));
-const url = "http://127.0.0.1:" + server.address().port + "/";
+const url = "http://127.0.0.1:" + server.address().port + "/" +
+  (process.env.ISLAND_TIME ? "?time=" + encodeURIComponent(process.env.ISLAND_TIME) : "");
 const browser = await puppeteer.launch({
   executablePath: process.env.CHROME || "C:/Program Files/Google/Chrome/Application/chrome.exe",
   args: gpu === "swift" ? ["--enable-unsafe-swiftshader", "--use-angle=swiftshader", "--ignore-gpu-blocklist"] : [],
