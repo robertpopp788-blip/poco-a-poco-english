@@ -203,6 +203,9 @@ globalThis.ISLAND_CATALOG = {
     { id: "farm_milpa", en: "Milpa", es: "Milpa", cat: "fields", farm: "milpa", max: 1, noPlace: true },
     { id: "farm_greenhouse", en: "Greenhouse", es: "Invernadero", cat: "fields", farm: "greenhouse", max: 1, noPlace: true },
     { id: "farm_cacao", en: "Cacao grove", es: "Cacaotal", cat: "fields", farm: "cacao", max: 1, noPlace: true },
+    // the crew (jobs.js): ownership marks bought on the Jobs page; models bunkhouse_<level> and tavern
+    { id: "bunkhouse", en: "Crew bunkhouse", es: "Dormitorio del equipo", cat: "crew", max: 3, noPlace: true },
+    { id: "tavern", en: "Tavern", es: "Taberna", cat: "crew", max: 1, noPlace: true },
     { id: "tomato", en: "Tomato", es: "Jitomate", cat: "produce", farm: "garden", noPlace: true },
     { id: "lettuce", en: "Lettuce", es: "Lechuga", cat: "produce", farm: "garden", noPlace: true },
     { id: "pumpkin", en: "Pumpkin", es: "Calabaza", cat: "produce", farm: "garden", noPlace: true },

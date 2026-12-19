@@ -28,9 +28,10 @@
      POCO_JOBS.taxPage()        -> opens the tax bill and history (2D, shop.js)
      POCO_JOBS.housing()        -> { level 0-3, beds 0|2|4|6, used, board (carrots per bed a night), nextPrice | null,
                                      node: "bunkhouse_<level>" | null, tavern: bool, tavernPrice }
-     POCO_JOBS.beds()           -> [{ pet, role: "manager" | jobId, bed: 0-based index | null, outside: bool }] the crew
-                                   (manager first, then workers by hire date). bed i = node "bed_<i>" inside the bunkhouse;
-                                   outside: sleeps on the lawn by the bunkhouse (or the cottage when there is none).
+     POCO_JOBS.beds()           -> [{ pet, role: "manager" | jobId, bed: 0-based index | null, outside: bool, slept: bool }]
+                                   tonight's beds for the crew (manager first, then workers by hire date). bed i = node "bed_<i>"
+                                   inside the bunkhouse; outside: sleeps on the lawn by the bunkhouse (or the cottage when there
+                                   is none). slept: last night was in a bed (board paid), so today is a full-pace day.
                                    Workers work by day and sleep at night; jobs still run once per local day.
      POCO_JOBS.buyHousing()     -> true when the bunkhouse is built or upgraded (2 more beds a level)
      POCO_JOBS.morale(petId)    -> { value 0-100, mood: "miserable" | "low" | "ok" | "great", pace 0.25-1, off: date | null } | null
@@ -144,11 +145,8 @@
     return (m ? [{ pet: m, role: "manager" }] : []).concat(ws.map((w) => ({ pet: w.pet, role: w.job })));
   }
   function beds(e, date) {
-    const n = HOUSING[level(e)].beds, night = e.jobs && e.jobs.night;
-    return crew(e).map((c, i) => {
-      const bed = i < n ? i : null, paid = !night || night.date !== date || night.inBed.includes(c.pet) || (night.fresh || []).includes(c.pet);
-      return { ...c, bed: paid ? bed : null, outside: bed === null || !paid };
-    });
+    const n = HOUSING[level(e)].beds;
+    return crew(e).map((c, i) => { const bed = i < n ? i : null; return { ...c, bed, outside: bed === null, slept: asleepInBed(e, c.pet, date) }; });
   }
   // Each night (at the start of the local day): a bed and board for whoever fits and can be paid for.
   function board(e, d, lines) {

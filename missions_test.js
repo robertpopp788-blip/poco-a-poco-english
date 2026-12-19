@@ -216,5 +216,15 @@ section("Taxes");
   ok(m && m.pay === 10 && M.note(st, "en", "tax", D0).includes(m), "paying the bill finishes it");
 }
 
+section("Treat your crew");
+{
+  ok(!M.pickDaily(ctx({}), rng0).includes("outing"), "no tavern: no outing mission");
+  ok(M.pickDaily(ctx({ tavern: true }), rng0).includes("outing"), "a tavern and a crew: treat them");
+  const st = {};
+  M.ensure(st, ctx({ tavern: true }));
+  const m = st.en.d.list.find((x) => x.id === "outing");
+  ok(m && m.pay === 10 && M.note(st, "en", "outing", D0).includes(m), "a night out finishes it");
+}
+
 console.log(`\n${passes} passed, ${fails} failed`);
 process.exit(fails ? 1 : 0);

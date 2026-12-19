@@ -312,3 +312,26 @@ small.rw.got { background: var(--good-bg); color: var(--good) !important; }
 .tax-closed { width: 100%; margin-bottom: 12px; }
 .job-report details { margin-top: 8px; }
 .job-report summary { cursor: pointer; font-weight: 600; padding: 6px 0; }
+.job-morale { display: grid; gap: 4px; font-size: .82rem; color: #6a5552; }
+.job-morale i { display: block; height: 8px; border-radius: 6px; background: linear-gradient(90deg, var(--c, #3cc2a8) var(--v), #eee3d8 var(--v)); }
+.job-low i { --c: #e0a23a; } .job-miserable i { --c: #d0603a; } .job-great i { --c: #2f9e6d; }
+.job-care { display: grid; gap: 6px; grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr)); }
+.job-card .job-care button { background: #f3ecff; font-size: .84rem; }
+.job-card .job-care button[aria-pressed="true"] { background: #d5f4e9; }
+.job-house header, .job-tavern header { display: flex; align-items: center; gap: 10px; }
+.job-house header .shop-thumb, .job-tavern header .shop-thumb { width: 56px; height: 56px; flex: none; }
+.job-house h2, .job-tavern h2 { font-size: 1.12rem; margin: 0 0 3px; }
+.job-beds { list-style: none; margin: 10px 0; padding: 0; display: grid; gap: 4px; }
+.job-beds li { display: flex; align-items: center; gap: 8px; font-size: .9rem; }
+.job-beds li span { flex: 1; }
+.job-beds .shop-thumb { width: 32px; height: 32px; flex: none; }
+.job-outside { color: #a24b2a; }
+.job-house button, .job-tavern button {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; margin-top: 8px; border: 0; padding: 8px 12px;
+  min-height: 44px; border-radius: 14px; font-size: .9rem; font-weight: 600; color: #4a3652; background: #fff1c6;
+}
+.job-house button:disabled, .job-tavern button:disabled, .job-card button:disabled { background: #eee9e5; color: #726563; }
+.job-drinks { display: grid; gap: 0; }
+.job-outing { margin-top: 10px; padding: 10px 12px; border-radius: 16px; background: #ffe0d2; color: #5d2b1c; }
+.job-outing ul { margin: 6px 0 0; padding-left: 18px; font-size: .9rem; }
+.job-toast { font-weight: 700; margin: 6px 0 0; }

@@ -192,7 +192,7 @@
 
   function bag() {
     const e = ECO();
-    const cards = items.filter((it) => it.cat !== "basket" && it.cat !== "produce" && it.cat !== "fields" && e.inv[it.id]).map((it) => {
+    const cards = items.filter((it) => it.cat !== "basket" && it.cat !== "produce" && it.cat !== "fields" && it.cat !== "crew" && e.inv[it.id]).map((it) => {
       const n = e.inv[it.id], indoor = it.cat === "home";
       const placed = it.finish ? Number(e[it.finish] === it.id) : (indoor ? e.indoor : e.placed).filter(p => p.id === it.id).length;
       const placeable = !it.noPlace && !it.slot;
@@ -495,7 +495,41 @@
     animals: ["Needs an animal home", "Necesita una casita de animales"], fields: ["Needs a farm from Fields", "Necesita una granja de Campos"],
     kitchen: ["Opens with the kitchen", "Se abre con la cocina"]
   };
-  const DID = { worked: ["Worked", "Trabajó"], idle: ["Nothing to do", "Sin trabajo"], unfed: ["Too hungry", "Con hambre"], broke: ["Not paid", "Sin pago"], manager: ["Manager", "Manda"], waiting: ["Starts tomorrow", "Empieza mañana"] };
+  const DID = { worked: ["Worked", "Trabajó"], idle: ["Nothing to do", "Sin trabajo"], unfed: ["Too hungry", "Con hambre"], broke: ["Not paid", "Sin pago"], manager: ["Manager", "Manda"], waiting: ["Starts tomorrow", "Empieza mañana"],
+    off: ["Day off", "Día libre"], unhappy: ["Stayed home, unhappy", "No vino, triste"] };
+  const MOOD = { miserable: ["Miserable", "Muy triste"], low: ["Low spirits", "Desanimado"], ok: ["Doing fine", "Bien"], great: ["Great spirits", "Muy contento"] };
+  const OUT = { tavern: ["Buy the tavern first", "Primero compra la taberna"], crew: ["Hire a worker first", "Primero contrata a alguien"], early: ["Opens at 5 pm", "Abre a las 5 pm"],
+    done: ["The crew already went out tonight", "El equipo ya salió esta noche"], carrots: ["Not enough carrots for the round", "No alcanzan las zanahorias para la ronda"] };
+  const dishes = (e) => Object.keys(e.inv || {}).filter((id) => e.inv[id] > 0 && (/^dish_/.test(id) || ["dish", "dishes"].includes(item(id)?.cat)));
+  function moraleBar(m) {
+    return `<div class="job-morale job-${m.mood}"><span>${bi("Morale", "Ánimo")} · ${bi(...MOOD[m.mood])}</span>
+      <i style="--v:${m.value}%" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${m.value}" aria-label="${bi("Morale", "Ánimo")}"></i></div>`;
+  }
+  function crewCard(e) {
+    const h = JB().housing(), crew = JB().beds(), locked = JB().locked();
+    const who = crew.map((c) => `<li>${thumb(c.pet)}<span>${petLabel(c.pet)}</span><b class="${c.outside ? "job-outside" : ""}">${c.outside ? bi("Sleeps outside", "Duerme afuera") : bi(`Bed ${c.bed + 1}`, `Cama ${c.bed + 1}`)}</b></li>`).join("");
+    const buy = h.nextPrice ? `<button data-job="house" ${locked || e.carrots < h.nextPrice ? "disabled" : ""}>${locked ? bi("Shop closed: pay your taxes", "Tienda cerrada: paga tus impuestos")
+      : h.level ? bi(`Add 2 beds (${h.nextBeds} in all)`, `2 camas más (${h.nextBeds} en total)`) : bi("Build the bunkhouse (2 beds)", "Construir el dormitorio (2 camas)")} <span class="farm-cost">${carrot}${h.nextPrice}</span></button>` : "";
+    return `<section class="card job-house"><header>${thumb("bunkhouse")}<div><h2>${bi("Room and board", "Cuarto y comida")}</h2>
+      <small>${h.level ? bi(`Bunkhouse with ${h.beds} beds · ${h.board} carrot a bed each night`, `Dormitorio con ${h.beds} camas · ${h.board} zanahoria por cama cada noche`)
+        : bi("No bunkhouse yet: your crew sleeps outside and works at half pace.", "Aún no hay dormitorio: tu equipo duerme afuera y trabaja a medio ritmo.")}</small></div></header>
+      ${who ? `<ul class="job-beds">${who}</ul>` : ""}${buy}</section>`;
+  }
+  function tavernCard(e) {
+    const h = JB().housing(), last = JB().lastOuting(), heads = JB().beds().length, locked = JB().locked();
+    if (!h.tavern) return `<section class="card job-tavern"><header>${thumb("tavern")}<div><h2>${bi("The tavern", "La taberna")}</h2>
+      <small>${bi("After a long day, a good boss takes the crew out. Morale goes way up.", "Después de un día largo, un buen jefe invita al equipo. El ánimo sube mucho.")}</small></div></header>
+      <button data-job="tavern" ${locked || e.carrots < h.tavernPrice ? "disabled" : ""}>${locked ? bi("Shop closed: pay your taxes", "Tienda cerrada: paga tus impuestos") : bi("Buy the tavern", "Comprar la taberna")} <span class="farm-cost">${carrot}${h.tavernPrice}</span></button></section>`;
+    const why = JB().outingWhy();
+    const drinks = JB().drinks.map((d) => { const w = JB().outingWhy(d.id); return `<button data-job="out" data-id="${d.id}" ${w ? "disabled" : ""}>${bi(d.en, d.es)} <span class="farm-cost">${carrot}${d.price * heads}</span></button>`; }).join("");
+    return `<section class="card job-tavern"><header>${thumb("tavern")}<div><h2>${bi("The tavern", "La taberna")}</h2>
+      <small>${bi(`Take the crew out after 5 pm, once a day: a round for ${heads}, everyone’s morale +25.`, `Saca al equipo después de las 5 pm, una vez al día: una ronda para ${heads}, el ánimo de todos +25.`)}</small></div></header>
+      ${why && why !== "carrots" ? `<p class="job-why">${bi(...OUT[why])}</p>` : ""}<div class="job-drinks">${drinks}</div>${last ? outingCard(last) : ""}</section>`;
+  }
+  function outingCard(o) {
+    return `<div class="job-outing"><b>${bi("Tonight at the tavern", "Esta noche en la taberna")}</b><p class="job-toast">${bi(esc(o.toast.en), esc(o.toast.es))}</p>
+      <ul>${o.lines.map((l) => `<li>${bi(esc(l.en), esc(l.es))}</li>`).join("")}</ul></div>`;
+  }
   function reportCard() {
     const J = JB(), days = J.report(7), t = J.team();
     const day = (r) => `<li><time>${esc(r.date)}</time><ul>${r.lines.map((l) => `<li class="job-${l.status}">${bi(esc(l.en), esc(l.es))}</li>`).join("")}</ul></li>`;
@@ -509,11 +543,15 @@
     const w = t.workers.find((x) => x.job === j.id), reason = !w && JB().why(j.id);
     const hire = !w && !reason && t.free.length ? `<div class="job-hire">${t.free.map((id) => `<button data-job="hire" data-pet="${id}" data-id="${j.id}">
       ${thumb(id)}<span>${bi(`Hire ${petEn(id)}`, `Contratar a ${petEs(id)}`)}</span></button>`).join("")}</div>` : "";
+    const m = w && JB().morale(w.pet), dish = w && dishes(e)[0];
     return `<article class="card job-card${w ? " job-taken" : ""}" data-jobid="${j.id}">
       <header>${thumb(j.icon)}<div><h3>${bi(j.en, j.es)}</h3><span class="farm-cost">${carrot}${j.wage} ${bi("a day", "al día")}</span></div></header>
       <p>${bi(...j.what)}</p>
       ${w ? `<div class="job-worker">${thumb(w.pet)}<div><b>${petLabel(w.pet)}</b><small>${bi(...(DID[w.today] || DID.waiting))} · ${bi(`paid ${w.paid} so far`, `${w.paid} pagadas`)}</small></div>
-        <button data-job="fire" data-pet="${w.pet}">${bi("Let go", "Despedir")}</button></div>`
+        <button data-job="fire" data-pet="${w.pet}">${bi("Let go", "Despedir")}</button></div>
+        ${m ? moraleBar(m) : ""}
+        <div class="job-care"><button data-job="off" data-pet="${w.pet}" aria-pressed="${!!w.off}">${w.off ? bi("Day off tomorrow · cancel", "Día libre mañana · cancelar") : bi("Give a day off tomorrow", "Dar el día libre mañana")}</button>
+        ${dish ? `<button data-job="dish" data-pet="${w.pet}" data-id="${dish}">${thumb(dish)}${bi("Give a dish", "Regalar un platillo")}</button>` : ""}</div>`
         : reason ? `<p class="job-why">${bi(...(WHY[reason] || ["Not available", "No disponible"]))}</p>`
         : hire || `<p class="job-why">${bi("Adopt another companion to hire", "Adopta otro compañero para contratar")}</p>`}
     </article>`;
@@ -523,7 +561,8 @@
     const draw = () => { const e = ECO(), t = JB().team(); return `${reportCard()}<p class="card farm-guide">${bi(
       "Workers are paid every day from your carrots. If you can’t pay, or they’re hungry, they skip the day. Keep feeding them in My companions.",
       "A los trabajadores se les paga cada día con tus zanahorias. Si no alcanza, o tienen hambre, no trabajan. Sigue alimentándolos en Mis compañeros.")}</p>
-      <div class="job-list">${JB().jobs.map((j) => jobCard(j, t, e)).join("")}</div>`; };
+      <div class="job-list">${JB().jobs.map((j) => jobCard(j, t, e)).join("")}</div>
+      <div class="job-list">${crewCard(e)}${tavernCard(e)}</div>`; };
     open("jobs", `<div class="job-page">${draw()}</div>`);
     JB().seen();
     const root = document.querySelector(".job-page");
@@ -532,9 +571,16 @@
       if (!b || b.disabled) return;
       if (b.dataset.job === "hire" && JB().hire(b.dataset.pet, b.dataset.id)) app.toast(bi(`Hired: ${petEn(b.dataset.pet)}`, `Contrataste a: ${petEs(b.dataset.pet)}`));
       if (b.dataset.job === "fire" && JB().fire(b.dataset.pet)) app.toast(bi("Let go", "Despedido"));
+      if (b.dataset.job === "off") JB().dayOff(b.dataset.pet);
+      if (b.dataset.job === "dish" && JB().giveDish(b.dataset.pet, b.dataset.id)) app.toast(bi("A happy worker", "Un trabajador contento"));
+      if (b.dataset.job === "house" && JB().buyHousing()) app.toast(bi("More beds for the crew", "Más camas para el equipo"));
+      if (b.dataset.job === "tavern" && JB().buyTavern()) app.toast(bi("The tavern is yours", "La taberna es tuya"));
+      let card = null;
+      if (b.dataset.job === "out") card = JB().outing(b.dataset.id);
       root.innerHTML = draw();
       const balance = document.querySelector(".shop-balance b");
       if (balance) balance.textContent = ECO().carrots;
+      if (card) dialog(`<h2>${bi("A night out", "Una noche de fiesta")}</h2>${outingCard(card)}<p>${bi(`${card.heads} at the table · ${card.cost} carrots · everyone’s morale +25`, `${card.heads} en la mesa · ${card.cost} zanahorias · el ánimo de todos +25`)}</p>`);
     });
   }
   /* ---------- Taxes: the collector's bill and the history ---------- */

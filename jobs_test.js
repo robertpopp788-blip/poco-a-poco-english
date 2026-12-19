@@ -243,3 +243,165 @@ test("app layer: acts on the account, saves, notes the tax mission, badges", () 
   delete globalThis.POCO_APP; delete globalThis.MISSIONS;
   assert.deepEqual(J.team(), { manager: null, workers: [], free: [] });
 });
+
+test("room and board: the bunkhouse has 2, 4, 6 beds; the manager gets one first; 1 carrot a bed a night", () => {
+  const e = eco({ carrots: 1000, house: 0 });
+  assert.equal(k.housing(e, D(0)).beds, 0);
+  assert.equal(k.buyHousing(e, D(0)), true);
+  assert.deepEqual([e.carrots, e.jobs.house, e.inv.bunkhouse, k.housing(e, D(0)).node], [880, 1, 1, "bunkhouse_1"]);
+  C.unlock(e, "garden", D(0));
+  ["tomato", "tomato", "tomato", "pumpkin"].forEach((c, i) => C.plant(e, "garden:" + i, c, D(0)));
+  assert.equal(k.hire(e, "kitten", "gardener", D(0)), true);
+  assert.equal(k.hire(e, "fox", "fisher", D(0)), true);
+  const c = e.carrots;
+  go(e, 1);
+  assert.equal(e.carrots, c - 2 - 5 - 5, "two beds paid, two wages");
+  assert.deepEqual(k.beds(e, D(1)).map((b) => [b.pet, b.role, b.bed, b.outside, b.slept]),
+    [["bunny", "manager", 0, false, true], ["kitten", "gardener", 1, false, true], ["fox", "fisher", null, true, false]]);
+  const fox = lines(e, 1).find((l) => l.pet === "fox");
+  assert.match(fox.en, /Slept outside, so only at half pace\./);
+  assert.equal(k.morale(e, "fox", D(1)).value, 70 - 4 - 4 - 5, "two work days (hired on day 0) and a night outside");
+  assert.equal(k.morale(e, "kitten", D(1)).value, 70 - 4 - 4, "two work days in a bed (hired on day 0)");
+  // upgrades: 4 then 6 beds, no more after that
+  assert.equal(k.buyHousing(e, D(1)), true);
+  assert.equal(k.housing(e, D(1)).beds, 4);
+  assert.equal(k.buyHousing(e, D(1)), true);
+  assert.equal(k.buyHousing(e, D(1)), false, "level 3 is the biggest");
+  assert.ok(k.beds(e, D(1)).every((b) => !b.outside), "tonight everyone has a bed");
+  assert.equal(k.beds(e, D(1))[2].slept, false, "but the fox slept outside last night");
+  go(e, 2);
+  assert.ok(k.beds(e, D(2)).every((b) => !b.outside && b.slept));
+});
+
+test("no bed: sleeps outside, half pace, the manager grumbles; nobody dies from it", () => {
+  const e = eco({ carrots: 1000, house: 0 });
+  C.unlock(e, "garden", D(0));
+  ["tomato", "tomato", "tomato", "tomato"].forEach((c, i) => C.plant(e, "garden:" + i, c, D(0)));
+  k.hire(e, "kitten", "gardener", D(0));
+  assert.equal(C.view(e, D(0))[0].plots.filter((p) => p.watered).length, 4, "the first day is fresh: full pace");
+  const c = e.carrots;
+  go(e, 1);
+  assert.equal(e.carrots, c - 5, "no bunkhouse: no board");
+  assert.equal(C.view(e, D(1))[0].plots.filter((p) => p.watered).length, 2, "half pace: 2 of 4 plots");
+  assert.equal(lines(e, 1)[0].status, "outside");
+  assert.match(lines(e, 1)[0].en, /^bunny slept outside/i);
+  go(e, 30);
+  assert.ok(e.pets.owned.some((p) => p.id === "kitten") && e.jobs.workers.length === 1);
+});
+
+test("morale: work wears it down, hunger and missed wages hurt, days off and dishes help; low is slow, very low skips, high gives a bonus", () => {
+  const e = eco({ carrots: 1000, fedTo: 1 });
+  k.hire(e, "kitten", "fisher", D(0));
+  assert.equal(k.morale(e, "kitten", D(0)).value, 66);
+  go(e, 2); // day 1 worked, day 2 hungry
+  assert.equal(k.morale(e, "kitten", D(2)).value, 66 - 4 - 10);
+  e.pets.owned.forEach((p) => { p.through = D(90); });
+  e.carrots = 2; // the board takes both: no wage
+  go(e, 3);
+  assert.equal(k.morale(e, "kitten", D(3)).value, 52 - 12);
+  e.carrots = 1000;
+  assert.equal(k.dayOff(e, "kitten", D(3)), true);
+  assert.equal(k.team(e, D(3)).workers[0].off, D(4));
+  const c = e.carrots;
+  go(e, 4);
+  assert.equal(lines(e, 4).find((l) => l.pet === "kitten").status, "off");
+  assert.equal(e.carrots, c - 2, "a day off: board, but no wage");
+  assert.equal(k.morale(e, "kitten", D(4)).value, 40 + 15);
+  e.inv.dish_tamales = 2;
+  assert.equal(k.giveDish(e, "kitten", "tomato", D(4)), false, "only dishes");
+  assert.equal(k.giveDish(e, "kitten", "dish_tamales", D(4)), true);
+  assert.equal(k.giveDish(e, "kitten", "dish_tamales", D(4)), false, "once a day");
+  assert.deepEqual([k.morale(e, "kitten", D(4)).value, e.inv.dish_tamales], [67, 1]);
+  // low morale: half pace; miserable: some days they don't show up (no wage)
+  const w = e.jobs.workers[0];
+  w.morale = 35;
+  assert.equal(k.morale(e, "kitten", D(4)).pace, 0.5);
+  assert.equal(k.morale(e, "kitten", D(4)).mood, "low");
+  w.morale = 5;
+  let skipped = 0;
+  for (let n = 5; n < 25; n++) { w.morale = 5; go(e, n); if (lines(e, n).find((l) => l.pet === "kitten").status === "unhappy") skipped++; }
+  assert.ok(skipped >= 4 && skipped <= 16, `miserable: about half the days skipped (${skipped} of 20)`);
+  // great morale: one extra fish
+  const f = eco({ carrots: 1000 });
+  k.hire(f, "fox", "fisher", D(0));
+  const fish = (x) => Object.values(x.fish).reduce((a, b) => a + b, 0);
+  const g = eco({ carrots: 1000 });
+  k.hire(g, "fox", "fisher", D(0));
+  f.jobs.workers[0].morale = 60; g.jobs.workers[0].morale = 95;
+  const [f0, g0] = [fish(f), fish(g)];
+  go(f, 1); go(g, 1);
+  assert.equal(fish(g) - g0, fish(f) - f0 + 1, "the same day's catch, plus one");
+  assert.equal(k.morale(g, "fox", D(1)).mood, "great");
+});
+
+test("the tavern: bought once, outings after 17:00 once a day, a round per head, +25 morale, a card with the manager's toast", () => {
+  const e = eco({ carrots: 1000 });
+  assert.equal(k.outingWhy(e, D(0), 18), "tavern");
+  assert.equal(k.buyTavern(e, D(0)), true);
+  assert.equal(k.buyTavern(e, D(0)), false, "only once");
+  assert.equal(e.carrots, 800);
+  assert.equal(k.outingWhy(e, D(0), 18), "crew", "no workers yet");
+  k.hire(e, "kitten", "fisher", D(0));
+  k.hire(e, "fox", "accountant", D(0));
+  assert.equal(k.outingWhy(e, D(0), 16), "early");
+  assert.equal(k.outing(e, D(0), 16, "beer"), null);
+  const c = e.carrots;
+  const card = k.outing(e, D(0), 17, "beer");
+  assert.ok(card);
+  assert.deepEqual([card.heads, card.cost, card.drink], [3, 9, "beer"]);
+  assert.equal(e.carrots, c - 9);
+  assert.equal(card.toast.pet, "bunny");
+  assert.match(card.toast.en, /^bunny raised a glass: "/i);
+  assert.deepEqual(card.lines.map((l) => l.pet).sort(), ["fox", "kitten"]);
+  assert.equal(k.morale(e, "kitten", D(0)).value, 66 + 25);
+  assert.equal(k.outingWhy(e, D(0), 21), "done", "once a day");
+  assert.equal(k.outing(e, D(0), 21, "juice"), null);
+  go(e, 1);
+  e.carrots = 5;
+  assert.equal(k.outingWhy(e, D(1), 19, "juice"), "carrots", "3 heads x 2");
+  e.carrots = 100;
+  const juice = k.outing(e, D(1), 19, "agua");
+  assert.deepEqual([juice.drink, juice.cost], ["agua", 6]);
+  assert.equal(k.morale(e, "kitten", D(1)).value, 100, "never above 100");
+});
+
+test("taxes count the bunkhouse and the tavern as property; late taxes stop building and buying them", () => {
+  const e = eco({ carrots: 1000, house: 0 });
+  assert.equal(k.property(e), 0);
+  k.buyHousing(e, D(0));
+  k.buyHousing(e, D(0));
+  assert.equal(k.property(e), 1, "one bunkhouse, whatever its size");
+  k.buyTavern(e, D(0));
+  assert.equal(k.property(e), 2);
+  go(e, 7);
+  assert.equal(e.tax.bills[0].base, 4);
+  const f = eco({ carrots: 1000, house: 0 });
+  C.unlock(f, "garden", D(0));
+  go(f, 7); go(f, 11); // Monday's bill is late from Thursday
+  assert.equal(k.locked(f, D(11)), true);
+  assert.equal(k.buyHousing(f, D(11)), false);
+  assert.equal(k.buyTavern(f, D(11)), false);
+});
+
+test("app layer: crew API with the local clock", () => {
+  const e = eco({ carrots: 500 });
+  globalThis.POCO_APP = { S: { eco: e }, ECO: () => e, today: () => D(0), save: () => {} };
+  const notes = [];
+  globalThis.MISSIONS = { note: (x) => notes.push(x) };
+  J.hire("kitten", "fisher");
+  J.buyTavern();
+  assert.deepEqual(J.beds().map((b) => b.bed), [0, 1]);
+  assert.equal(J.housing().beds, 6);
+  assert.equal(J.morale("kitten").mood, "ok");
+  const RealDate = Date;
+  globalThis.Date = class extends RealDate { getHours() { return 18; } };
+  try {
+    assert.equal(J.canOuting(), true);
+    const card = J.outing("juice");
+    assert.equal(card.drink, "juice");
+    assert.deepEqual(notes, ["outing"]);
+    assert.equal(J.lastOuting().date, D(0));
+    assert.equal(J.canOuting(), false);
+  } finally { globalThis.Date = RealDate; }
+  delete globalThis.POCO_APP; delete globalThis.MISSIONS;
+});

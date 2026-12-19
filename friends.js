@@ -112,7 +112,7 @@
   }
 
   function available(eco, item) {
-    if (item.cat === "companions" || item.id === "memorial" || item.cat === "land" || item.cat === "fields" || (item.cat === "farm" && item.id !== "coop")) return false;
+    if (item.cat === "companions" || item.id === "memorial" || item.cat === "land" || item.cat === "fields" || item.cat === "crew" || (item.cat === "farm" && item.id !== "coop")) return false;
     if (item.id === "coop" && (eco.coop.eggs.length || eco.coop.chickens.length || eco.farm.pens.coop?.ready || eco.farm.pens.coop?.limit > 1)) return false;
     if (item.finish && eco[item.finish] === item.id) return false;
     const used = (item.cat === "home" ? eco.indoor : eco.placed).filter((p) => p.id === item.id).length;
