@@ -59,33 +59,31 @@ export function multiplayer(ctx) {
   layer.append(mine);
   const dock = document.createElement("div");
   dock.className = "mp-dock"; dock.hidden = true;
-  dock.innerHTML = `<div class="mp-panel" hidden role="menu">
+  dock.innerHTML = `<div class="mp-panel" id="islChat" hidden role="group">
       <div class="mp-emos">${Object.entries(EMOTES).map(([k, [art, en, es]]) => `<button type="button" data-mp-emo="${k}" aria-label="${esc(two(en, es))}" title="${esc(two(en, es))}">${svg(art, 30)}</button>`).join("")}</div>
       <div class="mp-says">${PHRASES.map(([en, es], i) => `<button type="button" data-mp-say="${i}">${esc(two(en, es))}</button>`).join("")}</div>
     </div>
-    <button type="button" class="mp-open" aria-expanded="false" aria-label="${esc(two("Wave and chat", "Saludar y platicar"))}">${SMILE}</button>`;
+    <button type="button" class="mp-open" aria-controls="islChat" aria-expanded="false" aria-label="${esc(two("Wave and chat", "Saludar y platicar"))}">${SMILE}<span>Chat${api.bilingual ? "<small>Charla</small>" : ""}</span></button>`;
   const panel = dock.querySelector(".mp-panel"), opener = dock.querySelector(".mp-open");
-  const chip = document.createElement("button");
-  chip.type = "button"; chip.className = "mp-chip"; chip.hidden = true;
-  el.append(layer, dock);
-  function placeChip() {
-    if (chip.isConnected) return;
-    const bar = el.querySelector(".isle-tools");
-    if (bar) bar.prepend(chip);
-    else el.querySelector(".isl-zoom")?.before(chip);
+  const { tools } = ctx;
+  const more = tools.bar.querySelector('[data-eco="more"]');
+  const chip = document.createElement(more ? "span" : "button");
+  chip.className = "mp-chip"; chip.hidden = true;
+  el.append(layer);
+  if (more) {
+    more.before(dock);
+    more.append(chip);
+  } else {
+    tools.bar.append(dock, chip);
+    chip.addEventListener("click", () => api.friends?.());
   }
-  placeChip();
-  chip.addEventListener("click", () => api.friends?.());
-  opener.addEventListener("click", () => {
-    panel.hidden = !panel.hidden;
-    opener.setAttribute("aria-expanded", String(!panel.hidden));
-  });
+  opener.addEventListener("click", () => tools.toggle(panel, opener));
   dock.addEventListener("click", (e) => {
     const b = e.target.closest("[data-mp-emo], [data-mp-say]");
     if (!b) return;
     if (b.dataset.mpEmo) { RT.send("emo", { k: b.dataset.mpEmo, key }); bubble(mine, "emo", b.dataset.mpEmo); }
     else { const i = +b.dataset.mpSay; RT.send("say", { k: i, key }); bubble(mine, "say", i); }
-    panel.hidden = true; opener.setAttribute("aria-expanded", "false");
+    tools.close(true);
   });
   function bubble(node, kind, k) {
     if (kind === "emo") {
@@ -227,7 +225,7 @@ export function multiplayer(ctx) {
     chip.innerHTML = `<i class="mp-dot"></i>${PEOPLE}<b>${n}</b>`;
     chip.setAttribute("aria-label", two(`${n} ${n === 1 ? "friend" : "friends"} online`, `${n} en línea`));
     chip.title = chip.getAttribute("aria-label");
-    placeChip();
+
   }
   const off = RT.listen((e) => {
     if (e.type === "msg") receive(e);
@@ -311,7 +309,7 @@ export function multiplayer(ctx) {
     }
     const anyone = [...avatars.values()].some((a) => !a.gone);
     dock.hidden = !anyone;
-    if (!anyone) panel.hidden = true;
+    if (!anyone && !panel.hidden) tools.close();
     // On a visit the owner stands still by the cottage, unless they are really here.
     if (host) host.visible = !seen.has(owner);
   }

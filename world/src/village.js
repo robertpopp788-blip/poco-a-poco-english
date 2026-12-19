@@ -34,15 +34,34 @@ export function scenery(world, sun, reduce) {
   };
 }
 
-export function villageMap(el, layout, places, player, two, travel, nextPlace) {
+export function villageMap(el, layout, places, player, api, travel, nextPlace) {
+  const { two, bilingual } = api;
   const open = document.createElement("button"), dialog = document.createElement("dialog");
   const title = two("Village map", "Mapa del pueblo");
-  open.className = "isl-btn";
+  open.className = "isl-compass";
+  open.type = "button";
+  open.setAttribute("aria-haspopup", "dialog");
   open.dataset.mapOpen = "";
   open.title = title;
   open.setAttribute("aria-label", title);
   open.innerHTML = '<svg viewBox="0 0 32 32" width="28" style="display:block;margin:auto" aria-hidden="true"><circle cx="16" cy="16" r="13" fill="#b4eeeb" stroke="#326278" stroke-width="2"/><path d="M23 5 12 13 20 19Z" fill="#e15457"/><path d="M9 27 12 13 20 19Z" fill="#326278"/><circle cx="16" cy="16" r="2" fill="white"/></svg>';
-  el.querySelector(".isl-zoom").append(open);
+  open.insertAdjacentHTML("beforeend", bilingual ? "<span>Map<small>Mapa</small></span>" : "<span>Map</span>");
+  const bar = el.querySelector(".isle-tools");
+  function moveCompass(header) {
+    if (header) header.append(open);
+    else bar.querySelector('[data-eco="missions"]').before(open);
+  }
+  moveCompass();
+
+  // Hold/double tap and Shift still work. This alternative also works one-handed.
+  const run = document.createElement("button");
+  run.type = "button";
+  run.className = "village-run";
+  run.setAttribute("aria-pressed", "false");
+  run.textContent = two("Always run", "Correr siempre");
+  run.onclick = () => run.setAttribute("aria-pressed", String(run.getAttribute("aria-pressed") !== "true"));
+  bar.querySelector(".isle-more").append(run);
+
   const radius = layout.coast + 6;
   const pct = v => (50 + v * 50 / radius).toFixed(2) + "%";
   const keys = [...Object.keys(places), "boat"];
@@ -51,26 +70,7 @@ export function villageMap(el, layout, places, player, two, travel, nextPlace) {
   const coast = layout.bounds ? `polygon points="${layout.bounds.join(" ")}"` : `circle r="${layout.radius}"`;
   dialog.className = "village-map";
   dialog.setAttribute("aria-label", title);
-  dialog.innerHTML = `<style>
-    .village-map{width:min(94vw,390px);max-height:92dvh;box-sizing:border-box;padding:16px;background:#fffaef;border:3px solid white;border-radius:26px;color:#573e42;box-shadow:0 10px 45px #17305448;margin:auto}
-    .village-map::backdrop{background:#14355366}
-    .village-map header{font-weight:800;display:flex;align-items:center;justify-content:space-between}
-    .village-map button{font:inherit;font-weight:700;border:none;color:inherit;cursor:pointer}
-    .village-map header button{border-radius:50%;width:34px;height:34px;font-size:22px;background:#f5e4cf}
-    .village-plan{position:relative;margin:10px auto;width:min(100%,43dvh);aspect-ratio:1;background:#96dfeb;border-radius:20px;overflow:hidden}
-    .village-plan button,.village-map i{display:grid;place-items:center;border:2px solid white;background:var(--ink);color:white;font-style:normal;border-radius:50%;box-shadow:0 2px 3px #36415142}
-    .village-plan button,.village-plan span{position:absolute;transform:translate(-50%,-50%);width:36px;height:36px}
-    .village-plan span{background:#134a65;border:3px solid white;box-shadow:0 0 0 5px #24739855;border-radius:50%;width:14px;height:14px;pointer-events:none}
-    .village-map nav{display:grid;grid-template-columns:1fr 1fr;gap:6px}
-    .village-map nav button{background:#f6ebda;border-radius:14px;text-align:left;display:flex;gap:6px;align-items:center;padding:6px;min-height:44px;font-size:14px}
-    .village-map i{width:25px;height:25px;flex:none}
-    .village-map nav button[aria-current=true]{background:#ffe29c}
-    .village-plan button[aria-current=true]{outline:3px solid #ffbd3d}
-    .village-plan button[aria-current=true]::before{content:"";position:absolute;top:-19px;right:-9px;width:21px;height:21px;background:#ffe06b;clip-path:polygon(50% 0,62% 34%,100% 37%,70% 60%,80% 100%,50% 79%,20% 100%,30% 60%,0 37%,38% 34%)}
-    .village-map p{font-size:13px;text-align:center;margin:10px 0}
-    .village-map button:hover{filter:brightness(.94)}
-  </style>
-  <header>${title}<button aria-label="Close">×</button></header>
+  dialog.innerHTML = `<header>${title}<button aria-label="${two("Close", "Cerrar")}">×</button></header>
   <div class="village-plan">
     <svg viewBox="${-radius} ${-radius} ${radius*2} ${radius*2}" aria-hidden="true">
       <${coast} fill="#9dd184" stroke="#ffdc99" stroke-width="2"/>
@@ -80,12 +80,12 @@ export function villageMap(el, layout, places, player, two, travel, nextPlace) {
     </svg>
     ${keys.map((k,i) => {
       const [x,z] = k === "boat" ? layout.dock[1] : layout.buildings[places[k].bld || k].pos;
-      return `<button data-trip="${k}" aria-label="${names[i]}" style="--ink:${colors[i]};left:${pct(x)};top:${pct(z)}">${i+1}</button>`;
+      return `<button data-trip="${k}" aria-label="${names[i]}" style="--stop:${colors[i]};--x:${pct(x)};--y:${pct(z)}">${i+1}</button>`;
     }).join("")}
     <span></span>
   </div>
   <p>${two("Tap a stop to run there", "Toca un lugar para ir corriendo")}</p>
-  <nav>${keys.map((k,i)=>`<button data-trip="${k}"><i style="--ink:${colors[i]}">${i+1}</i>${names[i]}</button>`).join("")}</nav>`;
+  <nav>${keys.map((k,i)=>`<button data-trip="${k}"><i style="--stop:${colors[i]}">${i+1}</i>${names[i]}</button>`).join("")}</nav>`;
   el.append(dialog);
   const dot = dialog.querySelector("span");
   open.onclick = () => {
@@ -102,6 +102,6 @@ export function villageMap(el, layout, places, player, two, travel, nextPlace) {
     dialog.close();
     if (b?.dataset.trip) travel(b.dataset.trip);
   };
-  return dialog;
+  return { dialog, moveCompass, get open() { return dialog.open; }, get run() { return run.getAttribute("aria-pressed") === "true"; } };
 }
 
