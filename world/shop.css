@@ -263,3 +263,53 @@ small.rw.got { background: var(--good-bg); color: var(--good) !important; }
   .farm-dialog { width: min(680px, 100vw - env(safe-area-inset-left) - env(safe-area-inset-right) - 20px); }
   .farm-dialog .farm-supplies { grid-template-columns: repeat(2, minmax(0,1fr)); }
 }
+
+/* Companion jobs and taxes (jobs.js): a report card, a board of six jobs, the tax bill and its history. */
+.job-report header, .job-card header, .job-worker, .tax-head { display: flex; align-items: center; gap: 10px; }
+.job-report header .shop-thumb, .tax-head > .shop-thumb { width: 64px; height: 64px; flex: none; }
+.job-report h2, .tax-head h2, .tax-history h2 { font-size: 1.15rem; margin: 0 0 4px; }
+.job-report header div { display: grid; gap: 2px; }
+.job-days { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 8px; }
+.job-days > li { background: #fbf6ee; border-radius: 14px; padding: 8px 10px; }
+.job-days time { font-weight: 700; font-size: .85rem; color: #6a5552; }
+.job-days ul { margin: 4px 0 0; padding-left: 18px; font-size: .9rem; }
+.job-days .job-unfed, .job-days .job-broke { color: #a24b2a; }
+.job-list { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); align-items: start; margin-bottom: 28px; }
+.job-card { display: grid; gap: 8px; }
+.job-card header { background: #ede3ff; border-radius: 18px; padding: 8px; }
+.job-taken header { background: #e2f3d6; }
+.job-card header .shop-thumb { width: 48px; height: 48px; flex: none; }
+.job-card h3 { margin: 0; font-size: 1.05rem; }
+.job-card header div { display: grid; gap: 2px; flex: 1; }
+.job-card header .farm-cost { margin-left: 0; font-size: .85rem; }
+.job-card p { margin: 0; font-size: .9rem; }
+.job-why { color: #6a5552; font-style: italic; }
+.job-worker { background: #fbf6ee; border-radius: 14px; padding: 6px 8px; }
+.job-worker div { display: grid; flex: 1; min-width: 0; }
+.job-worker small { font-size: .8rem; color: #6a5552; }
+.job-worker .shop-thumb, .job-hire .shop-thumb { width: 40px; height: 40px; flex: none; }
+.job-hire { display: grid; gap: 6px; }
+.job-card button, .tax-page button {
+  display: flex; align-items: center; justify-content: center; gap: 6px; border: 0; padding: 8px 10px; min-height: 44px;
+  border-radius: 14px; font-size: .9rem; font-weight: 600; color: #4a3652; background: #ede3ff; line-height: 1.15;
+}
+.job-hire button { justify-content: flex-start; background: #fff1c6; width: 100%; text-align: left; }
+.job-worker button { background: #f6e6d8; flex: none; }
+.tax-page { display: grid; gap: 14px; margin-bottom: 28px; }
+.tax-head { align-items: flex-start; }
+.tax-head p { margin: 4px 0; font-size: .92rem; }
+.tax-bills { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); }
+.tax-bill { display: grid; gap: 4px; margin: 0; }
+.tax-bill h3 { margin: 0 0 4px; font-size: 1.02rem; }
+.tax-bill div { display: flex; justify-content: space-between; gap: 8px; font-size: .92rem; border-bottom: 1px dashed #e2d3c4; padding: 3px 0; }
+.tax-bill div:last-of-type { border: 0; font-size: 1.05rem; }
+.tax-bill div b { display: inline-flex; align-items: center; }
+.tax-bill .eco-carrot { width: 22px; height: 22px; }
+.tax-late { border: 2px solid #d99b6c; background: #fff4ea; }
+.tax-page .tax-pay { background: #c42969; color: white; font-size: 1.05rem; }
+.tax-page .tax-pay:disabled { background: #eee9e5; color: #726563; }
+.tax-history table { width: 100%; border-collapse: collapse; font-size: .88rem; }
+.tax-history th, .tax-history td { text-align: left; padding: 5px 4px; border-bottom: 1px solid #efe4d8; }
+.tax-closed { width: 100%; margin-bottom: 12px; }
+.job-report details { margin-top: 8px; }
+.job-report summary { cursor: pointer; font-weight: 600; padding: 6px 0; }

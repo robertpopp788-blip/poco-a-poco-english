@@ -10,7 +10,7 @@
   const empty = (en, es) => `<p class="card center">${bi(en, es)}</p>`;
   const pages = {
     page: ["Shop", "Tienda"], pets: ["My companions", "Mis compañeros"], wardrobe: ["Wardrobe", "Ropero"], bag: ["My things", "Mis cosas"],
-    farm: ["Farm", "Granja"], fields: ["Fields", "Campos"], diary: ["Diary", "Diario"], album: ["Album", "Álbum"]
+    farm: ["Farm", "Granja"], fields: ["Fields", "Campos"], jobs: ["Jobs", "Trabajos"], taxes: ["Taxes", "Impuestos"], diary: ["Diary", "Diario"], album: ["Album", "Álbum"]
   };
 
   function open(view, content, actions) {
@@ -36,6 +36,8 @@
   }
 
   function unavailable(it, e) {
+    // Late taxes close the shop. Feed and feeders stay on sale: nothing dies from taxes.
+    if (window.POCO_JOBS?.locked() && !it.portions && !it.days) return bi("Shop closed: pay your taxes", "Tienda cerrada: paga tus impuestos");
     if (it.meal && petCare.find(e, it.id)) return bi("At home", "En casa");
     if (it.capacity && petCare.capacity(e) >= it.capacity) return bi("Owned", "Ya lo tienes");
     if (it.cat === "land") {
@@ -318,7 +320,8 @@
       else if (action === "collect") {
         const count = F.collect(e, id);
         if (count) app.toast(`+${count} ${name(item(F.species[id].product))}`);
-      } else F.buy(e, item(action), id);
+      } else if (window.POCO_JOBS?.locked() && !item(action).portions && !item(action).days) return app.toast(bi("Shop closed: pay your taxes", "Tienda cerrada: paga tus impuestos"));
+      else F.buy(e, item(action), id);
       app.save();
       box.outerHTML = care(e, id);
       const balance = document.querySelector(".shop-balance b, .isle-wallet b");
@@ -372,7 +375,7 @@
     if (!el) return;
     const bar = el.querySelector(".isle-alerts") || el.querySelector(".isle-tools") || el;
     bar.querySelectorAll(".farm-alert").forEach(b => b.remove());
-    for (const [message, go] of [[app.farmWarning(), farm], [app.cropsWarning?.(), () => fields()]]) {
+    for (const [message, go] of [[app.farmWarning(), farm], [app.cropsWarning?.(), () => fields()], [app.taxWarning?.(), () => taxes()]]) {
       if (!message) continue;
       const button = document.createElement("button");
       button.className = "farm-alert";
@@ -450,7 +453,8 @@
   function fields(focus) {
     if (!CR()) return page();
     const list = () => CR().farms().map(fieldCard).join("");
-    open("fields", `<p class="card farm-guide">${fieldsGuide()}</p><div class="crop-list">${list()}</div>${harvestBasket()}`);
+    const closed = () => window.POCO_JOBS?.locked() ? `<button class="farm-alert tax-closed" data-act="taxes">${bi("Shop closed: pay your taxes to buy farms and seeds. Watering and harvest still work.", "Tienda cerrada: paga tus impuestos para comprar granjas y semillas. Regar y cosechar sí funciona.")}</button>` : "";
+    open("fields", `${closed()}<p class="card farm-guide">${fieldsGuide()}</p><div class="crop-list">${list()}</div>${harvestBasket()}`);
     const root = document.querySelector(".crop-list");
     const redraw = () => {
       root.innerHTML = list();
@@ -482,5 +486,98 @@
     if (focus) root.querySelector(`[data-farm="${focus}"]`)?.scrollIntoView({ block: "start" });
   }
 
-  window.POCO_SHOP = { page, pets, wardrobe, bag, diary, album, fish, farm, fields, pen, memorial, warning, trophies };
+  /* ---------- Companion jobs (jobs.js): the Manager's report and the hire/fire board ---------- */
+  const JB = () => window.POCO_JOBS;
+  const petLabel = (id) => { const t = petCare.types.get(id); return t ? name(t) : esc(id); };
+  const petEn = (id) => esc(petCare.types.get(id)?.en || id), petEs = (id) => esc(petCare.types.get(id)?.es || id);
+  const WHY = {
+    taken: ["Someone has this job", "Alguien ya tiene este trabajo"], rod: ["Needs the fishing rod", "Necesita la caña de pescar"],
+    animals: ["Needs an animal home", "Necesita una casita de animales"], fields: ["Needs a farm from Fields", "Necesita una granja de Campos"],
+    kitchen: ["Opens with the kitchen", "Se abre con la cocina"]
+  };
+  const DID = { worked: ["Worked", "Trabajó"], idle: ["Nothing to do", "Sin trabajo"], unfed: ["Too hungry", "Con hambre"], broke: ["Not paid", "Sin pago"], manager: ["Manager", "Manda"], waiting: ["Starts tomorrow", "Empieza mañana"] };
+  function reportCard() {
+    const J = JB(), days = J.report(7), t = J.team();
+    const day = (r) => `<li><time>${esc(r.date)}</time><ul>${r.lines.map((l) => `<li class="job-${l.status}">${bi(esc(l.en), esc(l.es))}</li>`).join("")}</ul></li>`;
+    return `<section class="card job-report"><header>${t.manager ? thumb(t.manager) : ""}<div>
+      <h2>${bi("Manager’s report", "Informe del encargado")}</h2>
+      <small>${t.manager ? bi(`${petEn(t.manager)} is your main companion and runs the team, for free.`, `${petEs(t.manager)} es tu compañero principal y dirige al equipo, gratis.`)
+        : bi("Choose a main companion to run the team.", "Elige un compañero principal para dirigir al equipo.")}</small></div></header>
+      ${days.length ? `<ol class="job-days">${day(days[0])}</ol>${days.length > 1 ? `<details><summary>${bi("Earlier days", "Días anteriores")}</summary><ol class="job-days">${days.slice(1).map(day).join("")}</ol></details>` : ""}` : `<p>${bi("Hire a companion and the report starts today.", "Contrata a un compañero y el informe empieza hoy.")}</p>`}</section>`;
+  }
+  function jobCard(j, t, e) {
+    const w = t.workers.find((x) => x.job === j.id), reason = !w && JB().why(j.id);
+    const hire = !w && !reason && t.free.length ? `<div class="job-hire">${t.free.map((id) => `<button data-job="hire" data-pet="${id}" data-id="${j.id}">
+      ${thumb(id)}<span>${bi(`Hire ${petEn(id)}`, `Contratar a ${petEs(id)}`)}</span></button>`).join("")}</div>` : "";
+    return `<article class="card job-card${w ? " job-taken" : ""}" data-jobid="${j.id}">
+      <header>${thumb(j.icon)}<div><h3>${bi(j.en, j.es)}</h3><span class="farm-cost">${carrot}${j.wage} ${bi("a day", "al día")}</span></div></header>
+      <p>${bi(...j.what)}</p>
+      ${w ? `<div class="job-worker">${thumb(w.pet)}<div><b>${petLabel(w.pet)}</b><small>${bi(...(DID[w.today] || DID.waiting))} · ${bi(`paid ${w.paid} so far`, `${w.paid} pagadas`)}</small></div>
+        <button data-job="fire" data-pet="${w.pet}">${bi("Let go", "Despedir")}</button></div>`
+        : reason ? `<p class="job-why">${bi(...(WHY[reason] || ["Not available", "No disponible"]))}</p>`
+        : hire || `<p class="job-why">${bi("Adopt another companion to hire", "Adopta otro compañero para contratar")}</p>`}
+    </article>`;
+  }
+  function jobs() {
+    if (!JB()) return page();
+    const draw = () => { const e = ECO(), t = JB().team(); return `${reportCard()}<p class="card farm-guide">${bi(
+      "Workers are paid every day from your carrots. If you can’t pay, or they’re hungry, they skip the day. Keep feeding them in My companions.",
+      "A los trabajadores se les paga cada día con tus zanahorias. Si no alcanza, o tienen hambre, no trabajan. Sigue alimentándolos en Mis compañeros.")}</p>
+      <div class="job-list">${JB().jobs.map((j) => jobCard(j, t, e)).join("")}</div>`; };
+    open("jobs", `<div class="job-page">${draw()}</div>`);
+    JB().seen();
+    const root = document.querySelector(".job-page");
+    root.addEventListener("click", (ev) => {
+      const b = ev.target.closest("[data-job]");
+      if (!b || b.disabled) return;
+      if (b.dataset.job === "hire" && JB().hire(b.dataset.pet, b.dataset.id)) app.toast(bi(`Hired: ${petEn(b.dataset.pet)}`, `Contrataste a: ${petEs(b.dataset.pet)}`));
+      if (b.dataset.job === "fire" && JB().fire(b.dataset.pet)) app.toast(bi("Let go", "Despedido"));
+      root.innerHTML = draw();
+      const balance = document.querySelector(".shop-balance b");
+      if (balance) balance.textContent = ECO().carrots;
+    });
+  }
+  /* ---------- Taxes: the collector's bill and the history ---------- */
+  function taxes() {
+    if (!JB()) return page();
+    const draw = () => {
+      const t = JB().tax(), e = ECO();
+      const line = (en, es, v) => `<div><span>${bi(en, es)}</span><b>${v}</b></div>`;
+      const billCard = (b) => `<article class="card tax-bill${b.late ? " tax-late" : ""}">
+        <h3>${bi(`Week of ${b.week}`, `Semana del ${b.week}`)}</h3>
+        ${line("Carrots earned", "Zanahorias ganadas", b.earned)}
+        ${line(`${b.accountant ? 2 : 5}% of that`, `${b.accountant ? 2 : 5}% de eso`, b.base - b.property * (b.accountant ? 1 : 2))}
+        ${line(`Property: ${b.property} × ${b.accountant ? 1 : 2}`, `Propiedades: ${b.property} × ${b.accountant ? 1 : 2}`, b.property * (b.accountant ? 1 : 2))}
+        ${b.fee ? line("Late fee", "Recargo por atraso", b.fee) : ""}
+        ${line("To pay", "A pagar", `${carrot}${b.total}`)}
+        <small>${b.late ? bi("Late since", "Atrasado desde") : bi("Due", "Vence")} ${esc(b.due)}</small></article>`;
+      const hist = t.history.map((b) => `<tr><td>${esc(b.week)}</td><td>${b.base + (b.fee || 0)}</td>
+        <td>${b.paid ? `${esc(b.paid)} · ${b.by === "accountant" ? bi("accountant", "contador") : bi("you", "tú")}` : bi("Open", "Pendiente")}</td><td>${b.saved || 0}</td></tr>`).join("");
+      return `<section class="card tax-head">${thumb("tax_collector")}<div>
+        <h2>${t.bills.length ? bi("The tax collector has a bill", "El cobrador trae una cuenta") : bi("Nothing to pay", "Nada que pagar")}</h2>
+        <p>${bi(`Every Monday: ${t.rate}% of the carrots you earned the week before, plus ${t.perProperty} for each farm, animal home and bigger island (${t.property} now).`,
+          `Cada lunes: ${t.rate}% de las zanahorias que ganaste la semana anterior, más ${t.perProperty} por cada granja, casita de animales e isla más grande (${t.property} ahora).`)}</p>
+        <p>${t.accountant ? bi("Your accountant pays the bills on time.", "Tu contador paga a tiempo.")
+          : bi("Pay within three days. Late bills add 10% a week and close the shop until paid. An accountant lowers the rate and pays for you.",
+            "Paga en tres días. Si se atrasa, sube 10% por semana y la tienda cierra hasta que pagues. Un contador baja la tasa y paga por ti.")}</p>
+        ${t.accountant ? "" : `<button data-tax="jobs">${bi("Hire an accountant", "Contratar un contador")}</button>`}</div></section>
+        ${t.bills.length ? `<div class="tax-bills">${t.bills.map(billCard).join("")}</div>
+          <button class="tax-pay" data-tax="pay" ${e.carrots < t.total ? "disabled" : ""}>${e.carrots < t.total ? bi(`Need ${t.total - e.carrots} more carrots`, `Te faltan ${t.total - e.carrots} zanahorias`) : bi(`Pay ${t.total}`, `Pagar ${t.total}`)}</button>` : ""}
+        <section class="card tax-history"><h2>${bi("History", "Historial")}</h2>${hist ? `<table><thead><tr><th>${bi("Week", "Semana")}</th><th>${bi("Bill", "Cuenta")}</th><th>${bi("Paid", "Pagado")}</th><th>${bi("Saved", "Ahorro")}</th></tr></thead><tbody>${hist}</tbody></table>`
+          : `<p>${bi("Your first bill comes on Monday.", "Tu primera cuenta llega el lunes.")}</p>`}</section>`;
+    };
+    open("taxes", `<div class="tax-page">${draw()}</div>`);
+    const root = document.querySelector(".tax-page");
+    root.addEventListener("click", (ev) => {
+      const b = ev.target.closest("[data-tax]");
+      if (!b || b.disabled) return;
+      if (b.dataset.tax === "jobs") return jobs();
+      if (JB().payTax()) app.toast(bi("Taxes paid. The shop is open.", "Impuestos pagados. La tienda está abierta."));
+      root.innerHTML = draw();
+      const balance = document.querySelector(".shop-balance b");
+      if (balance) balance.textContent = ECO().carrots;
+    });
+  }
+
+  window.POCO_SHOP = { page, pets, wardrobe, bag, diary, album, fish, farm, fields, jobs, taxes, pen, memorial, warning, trophies };
 })();

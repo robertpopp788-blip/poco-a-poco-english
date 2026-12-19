@@ -57,6 +57,9 @@
     { id: "accountant", en: "Accountant", es: "Contador", wage: 8, spot: "house", what: ["Files your taxes: a lower rate, and the bill paid on time.", "Hace tus impuestos: una tasa más baja y la cuenta pagada a tiempo."] }
   ];
   const job = (id) => JOBS.find((j) => j.id === id);
+  const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+  // The day's order: taxes before wages run the wallet down; picking and replanting before the watering.
+  const ORDER = ["accountant", "harvester", "gardener", "farmhand", "fisher", "cook"];
   // Same species and weights as the fishing game (shop.js POCO_SHOP.fish wins when it is loaded).
   const FISH = [["goby", 20], ["sardine", 20], ["minnow", 20], ["clownfish", 10], ["puffer", 10], ["parrotfish", 10], ["angel", 3], ["tuna", 3], ["koi", 3], ["moonfish", 1]]
     .map(([id, weight]) => ({ id, weight }));
@@ -143,7 +146,8 @@
         if (p.stage === "dead") { if (C.clear(e, p.id, day)) cleared++; }
         else if (p.crop && !p.watered && !p.ready && C.water(e, p.id, day)) watered++;
       }
-      return line(watered || cleared ? "worked" : "idle", `watered ${watered} plots${cleared ? ` and cleared ${cleared}` : ""}.`, `regó ${watered} parcelas${cleared ? ` y limpió ${cleared}` : ""}.`);
+      if (!watered && !cleared) return line("idle", "found every plot already watered.", "encontró todo ya regado.");
+      return line("worked", `watered ${plural(watered, "plot", "plots")}${cleared ? ` and cleared ${cleared}` : ""}.`, `regó ${plural(watered, "parcela", "parcelas")}${cleared ? ` y limpió ${cleared}` : ""}.`);
     }
     if (w.job === "harvester" && C) {
       let picked = 0, replanted = 0;
@@ -153,14 +157,15 @@
         picked += n;
         if (n && p.kind !== "tree" && !locked(e, day) && C.plant(e, p.id, p.crop, day)) replanted++;
       }
-      return line(picked ? "worked" : "idle", `picked ${picked} and replanted ${replanted} plots.`, `cosechó ${picked} y volvió a sembrar ${replanted} parcelas.`);
+      if (!picked) return line("idle", "found nothing ready to pick.", "no encontró nada listo.");
+      return line("worked", `picked ${picked} and replanted ${plural(replanted, "plot", "plots")}.`, `cosechó ${picked} y volvió a sembrar ${plural(replanted, "parcela", "parcelas")}.`);
     }
     if (w.job === "fisher") {
       const list = (root.POCO_SHOP && root.POCO_SHOP.fish && root.POCO_SHOP.fish.length) ? root.POCO_SHOP.fish : FISH;
       const r = rng(day + w.pet), n = 1 + Math.floor(r() * 3), all = list.reduce((s, f) => s + (f.weight || 1), 0);
       e.fish ||= {};
       for (let i = 0; i < n; i++) { let x = r() * all; const f = list.find((f) => (x -= f.weight || 1) <= 0) || list[0]; e.fish[f.id] = (e.fish[f.id] || 0) + 1; }
-      return line("worked", `caught ${n} ${n === 1 ? "fish" : "fish"}.`, `pescó ${n} ${n === 1 ? "pez" : "peces"}.`);
+      return line("worked", `caught ${n} fish.`, `pescó ${n} ${n === 1 ? "pez" : "peces"}.`);
     }
     if (w.job === "cook") {
       const K = KITCHEN(), dish = K && K.jobCook(e, day);
@@ -188,7 +193,7 @@
     if (monday(d) > e.tax.week) bill(e, monday(d), visit);
     const lines = [];
     s.workers = s.workers.filter((w) => owned(e, w.pet)); // a companion who is gone leaves the team
-    if (manager(e)) for (const w of s.workers) if (!w.last || w.last < d) { w.last = d; work(e, w, d, lines); }
+    if (manager(e)) for (const w of s.workers.slice().sort((a, b) => ORDER.indexOf(a.job) - ORDER.indexOf(b.job))) if (!w.last || w.last < d) { w.last = d; work(e, w, d, lines); }
     addLines(s, d, lines);
   }
   // Settle every day after the last one run, up to and including today. Returns true when anything changed.
@@ -259,8 +264,8 @@
     seen: () => run("seen", (e, d) => { const s = state(e, d); if (s.seen === d) return false; s.seen = d; return true; }),
     tax: () => { const x = live(); return x ? taxView(...x) : { bills: [], total: 0, late: false, locked: false, history: [] }; },
     payTax: () => {
-      const r = run("pay", (e, d) => pay(e, d, "you"));
-      if (r) { try { root.MISSIONS?.note?.("tax"); } catch (err) { /* missions optional */ } } // MISSION HOOK: on-time or not, paying counts
+      const late = API.tax().late, r = run("pay", (e, d) => pay(e, d, "you"));
+      if (r && !late) { try { root.MISSIONS?.note?.("tax"); } catch (err) { /* missions optional */ } } // MISSION HOOK: paid on time
       return r;
     },
     locked: () => { const x = live(); return !!x && locked(...x); },

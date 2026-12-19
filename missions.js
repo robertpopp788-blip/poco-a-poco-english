@@ -49,7 +49,8 @@
     lots: { t: "w", goal: (c) => (c.side === "geo" ? 8 : 12), pay: () => 70, ev: (c) => (c.side === "geo" ? "board" : "lesson") },
     fish5: { t: "w", goal: 5, pay: () => 50, ev: () => "fish" },
     harvest: { t: "d", goal: 1, pay: () => 10, ev: () => "harvest" }, // crops-state.js notes "harvest" for each plot picked
-    harvest5: { t: "w", goal: 5, pay: () => 50, ev: () => "harvest" }
+    harvest5: { t: "w", goal: 5, pay: () => 50, ev: () => "harvest" },
+    taxes: { t: "d", goal: 1, pay: () => 10, ev: () => "tax" } // jobs.js notes "tax" when you pay the collector yourself
   };
 
   // Today's three: two for learning and one on the island when one fits, else three for learning.
@@ -65,6 +66,7 @@
     const isle = [];
     if (c.rod) isle.push("fish");
     if (c.crops) isle.push("harvest");
+    if (c.taxDue) isle.push("taxes");
     if (c.spare) isle.push("place");
     if (c.usable) isle.push("use");
     if (c.friends > 0) isle.push("visit");
@@ -191,6 +193,7 @@
         return mine().some((x) => { const r = x.r, lv = r.medal || 0; return r.learned && lv && lv < 4 && r.next && r.next <= weekEnd && CORE.span(r.learned, weekEnd).length - 1 >= MEDAL_DAYS[lv + 1]; });
       },
       rod: !!(e.inv || {}).rod,
+      get taxDue() { const t = root.POCO_JOBS && root.POCO_JOBS.tax(); return !!(t && t.bills.length && !t.late && !t.accountant); }, // a bill to pay on time
       get crops() { return Object.values((e.crops || {}).farms || {}).some((f) => f.plots.some((p) => p && !p.dead)); }, // something growing on a farm
       get spare() { return cat.some((d) => d.r && !d.noPlace && (e.inv[d.id] || 0) > used(d.id)); },
       get usable() { return (e.placed || []).concat(e.indoor || []).some((p) => { const d = cat.find((x) => x.id === p.id); return d && d.use; }); },
@@ -225,6 +228,7 @@
     fish5: "M2.5 12Q8 5.5 15 10l5-3.5v11L15 14Q8 18.5 2.5 12zM7.5 11v.5",
     harvest: "M12 21V10M12 10C12 6 9 4 5 4c0 4 3 6 7 6zM12 13c0-4 3-6 7-6 0 4-3 6-7 6zM6 21h12",
     harvest5: "M12 21V10M12 10C12 6 9 4 5 4c0 4 3 6 7 6zM12 13c0-4 3-6 7-6 0 4-3 6-7 6zM6 21h12",
+    taxes: "M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6M9 16h3",
     close: "M6 6l12 12M18 6 6 18",
     tick: "M5 12.5l4.5 4.5L19 7"
   };
@@ -234,7 +238,7 @@
   const TINT = { checks: ["#c9f0df", "#1d6b55"], lessons: ["#ffe3ef", "#9a2558"], learn: ["#fff0bf", "#8a5a00"], ace: ["#ffe0d2", "#a13d18"], best: ["#e5deff", "#513a83"],
     fish: ["#d6ecff", "#1d4f7a"], place: ["#c9f0df", "#265c50"], use: ["#ffe3ef", "#a92356"], visit: ["#e5deff", "#513a83"], friend: ["#e5deff", "#513a83"],
     keep5: ["#c9f0df", "#1d6b55"], days5: ["#c9f0df", "#1d6b55"], learn2: ["#fff0bf", "#8a5a00"], medal: ["#ffe9b8", "#8a5a00"], lots: ["#ffe3ef", "#9a2558"], fish5: ["#d6ecff", "#1d4f7a"],
-    harvest: ["#e2f3d6", "#33603a"], harvest5: ["#e2f3d6", "#33603a"] };
+    harvest: ["#e2f3d6", "#33603a"], harvest5: ["#e2f3d6", "#33603a"], taxes: ["#ffe9b8", "#7a4f00"] };
 
   function title(m, html) {
     const geo = side() === "geo", board = geo ? "set" : "board", T = html ? TT : T1;
@@ -257,6 +261,7 @@
       case "fish5": return T(`Catch ${m.goal} fish`, `Pesca ${m.goal} peces`);
       case "harvest": return T("Harvest something on a farm", "Cosecha algo en una granja");
       case "harvest5": return T(`Harvest ${m.goal} times`, `Cosecha ${m.goal} veces`);
+      case "taxes": return T("Pay your taxes on time", "Paga tus impuestos a tiempo");
     }
     return m.id;
   }
@@ -269,6 +274,7 @@
       case "use": return T("Spend a little time near your things", "Quédate un rato cerca de tus cosas");
       case "fish": case "fish5": return T("Cast from the Ecocat dock", "Pesca desde el muelle del Ecocat");
       case "keep5": return T("Rest days count too", "Los días de descanso también cuentan");
+      case "taxes": return T("The collector waits in Taxes", "El cobrador espera en Impuestos");
       case "harvest": case "harvest5": return T("Water your plants and pick them when ready", "Riega tus plantas y cosecha cuando estén listas");
     }
     return "";

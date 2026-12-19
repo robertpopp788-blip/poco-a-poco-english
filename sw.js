@@ -8,7 +8,7 @@ for (const id of "bunny parrot ajo kitten puppy fox panda penguin hamster frog d
 }
 FILES.push("./friends.js", "./realtime.js", "./world/multiplayer.css", "./world/friends.css", "./world/island.css", "./art/cozy/island.jpg", "./art/cozy/bunny-happy.png");
 FILES.push("./farm-state.js", ..."coop chicken egg duck rabbit sheep goat pig cow bee duckhouse hutch sheeppen goatpen pigsty barn hive feed feeder silo freshegg wool fluff milk truffle honey".split(" ").map(id => "./art/items/" + id + ".png"));
-FILES.push("./crops-state.js"); // the ten farms (art for crops and produce comes with the farm design)
+FILES.push("./crops-state.js", "./jobs.js"); // the ten farms (art for crops and produce comes with the farm design)
 FILES.push("./translate.js"); // the Translate lesson's checker
 FILES.push("./chat.js", "./world/chat.css"); // chat between friends
 // The Spanish side (es/content.js builds ES_CONTENT from the others)

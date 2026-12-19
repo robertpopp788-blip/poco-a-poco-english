@@ -215,6 +215,8 @@
   function run(type, fn, info) {
     const A = app();
     if (!A || !A.S) return type === "harvest" ? 0 : false;
+    // Late taxes (jobs.js) close the shop: no buying farms, plots, sprinklers or seeds. Care still works.
+    if (["unlock", "plot", "sprinkler", "plant"].includes(type) && root.POCO_JOBS?.locked?.()) return false;
     const e = A.ECO(), r = fn(e, A.today());
     if (r) {
       A.save();

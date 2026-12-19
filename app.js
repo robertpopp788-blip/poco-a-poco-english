@@ -786,6 +786,16 @@
   BASE.farm = () => window.POCO_SHOP.farm();
   // crops-state.js (the ten farms) may be absent too: same no-op fallback.
   const CROPS = () => window.POCO_CROPS || { status: () => ({}), sync: () => false };
+  // jobs.js (companion jobs and taxes) may be absent too.
+  const JOBS = () => window.POCO_JOBS || { sync: () => false, tax: () => ({ bills: [] }), locked: () => false };
+  function taxWarning() {
+    const t = JOBS().tax();
+    if (!t.bills.length) return "";
+    return t.late ? islandText("Taxes are late: the shop is closed", "Impuestos atrasados: la tienda está cerrada")
+      : islandText("Pay my taxes", "Pagar mis impuestos");
+  }
+  BASE.jobs = () => window.POCO_SHOP.jobs();
+  BASE.taxes = () => window.POCO_SHOP.taxes();
   function cropsWarning() {
     const c = CROPS().status();
     if (c.wilting) return islandText("Your plants are wilting! Water them today.", "¡Tus plantas se marchitan! Riégalas hoy.");
@@ -798,12 +808,13 @@
   let petSavePending = false, cloudChecked = false;
   const petWarning = () => window.POCO_PETS?.warning(ECO(), today(), islandText) || "";
   function wallet() {
-    const grabs = upForGrabs(), warning = petWarning(), farmAlert = farmWarning(), cropAlert = cropsWarning(); // grabs: first finishes still open on this side, plus today's practice carrots
+    const grabs = upForGrabs(), warning = petWarning(), farmAlert = farmWarning(), cropAlert = cropsWarning(), taxAlert = taxWarning(); // grabs: first finishes still open on this side, plus today's practice carrots
     return `<div class="eco-wallet">${carrot}<b>${ECO().carrots} ${islandText("carrots", "zanahorias")}<small class="eco-grabs" title="${islandText("New boards and games pay the most. Anything you finished before pays 1 a day.", "Lo nuevo paga más. Lo que ya terminaste paga 1 al día.")}">${islandText(`${grabs} more up for grabs`, `${grabs} más por ganar`)}</small></b>
       ${W3FAIL ? "" : `<button data-act="myIsland">${islandText("My island", "Mi isla")}</button>`}
       <button data-act="shop">${islandText("Shop", "Tienda")}</button></div>
       ${farmAlert ? `<button class="farm-alert" data-act="farm">${farmAlert}</button>` : ""}
       ${cropAlert ? `<button class="farm-alert" data-act="fields">${cropAlert}</button>` : ""}
+      ${taxAlert ? `<button class="farm-alert" data-act="taxes">${taxAlert}</button>` : ""}
       ${warning ? `<button class="pet-warning" data-act="pets">${esc(warning)}</button>` :
         window.POCO_PETS && ECO().pets.owned.some(p => window.POCO_PETS.mood(p, today()).missed)
           ? `<button class="pet-warning" data-act="pets">${islandText("Feed my companions", "Alimentar a mis compañeros")}</button>` : ""}`;
@@ -894,6 +905,7 @@
     }
     if (!e.day || e.day.date !== today()) e.day = { date: today(), earned: 0, runs: {}, paid: {} };
     e.day.paid = e.day.paid || {}; e.day.runs = e.day.runs || {};
+    if (JOBS().sync(e, today())) farmChanged = true; // first: workers act on each missed day, stepping the farm and fields
     if (FARM().sync(e, today())) farmChanged = true;
     if (CROPS().sync(e, today())) farmChanged = true;
     if (window.POCO_PETS?.sync(e, today(), SIDE)) { // PETS: don't advance savedAt before cloud comparison.
@@ -3088,7 +3100,7 @@
     });
   }
   // The island pages use bilingual labels on the English side.
-  window.POCO_APP = { get S() { return S; }, save, show, setAct, toast, home, island, sail: sailTo, esc, bi: islandText, carrot, ECO, today, farmWarning, cropsWarning, farmStatus: () => FARM().status(ECO().farm), isGeo: () => isGeo() || isEs(), side: () => SIDE, me, look, onSave: window.POCO_APP ? window.POCO_APP.onSave : [] };
+  window.POCO_APP = { get S() { return S; }, save, show, setAct, toast, home, island, sail: sailTo, esc, bi: islandText, carrot, ECO, today, farmWarning, cropsWarning, taxWarning, farmStatus: () => FARM().status(ECO().farm), isGeo: () => isGeo() || isEs(), side: () => SIDE, me, look, onSave: window.POCO_APP ? window.POCO_APP.onSave : [] };
   // MEMORY HOOK: what memory.js (review checks, medals, achievements) reads and opens
   Object.assign(window.POCO_APP, {
     get view() { return view; }, act: (k, f) => { BASE[k] = f; ACT[k] = f; },

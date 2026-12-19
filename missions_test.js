@@ -206,5 +206,15 @@ section("Farm harvests");
   ok(h && h.pay === 10 && M.note(st, "en", "harvest", D0).includes(h), "a harvest finishes the harvest mission");
 }
 
+section("Taxes");
+{
+  ok(!M.pickDaily(ctx({}), rng0).includes("taxes"), "no bill: no tax mission");
+  ok(M.pickDaily(ctx({ taxDue: true }), rng0).includes("taxes"), "a bill to pay on time: a tax mission");
+  const st = {};
+  M.ensure(st, ctx({ taxDue: true }));
+  const m = st.en.d.list.find((x) => x.id === "taxes");
+  ok(m && m.pay === 10 && M.note(st, "en", "tax", D0).includes(m), "paying the bill finishes it");
+}
+
 console.log(`\n${passes} passed, ${fails} failed`);
 process.exit(fails ? 1 : 0);
