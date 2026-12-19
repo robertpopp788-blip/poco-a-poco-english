@@ -1,4 +1,4 @@
-/* Poco a Poco - checks the Spanish-side content in es/vocab.js and es/boards.js.
+/* Poco a Poco - checks the Spanish-side content in es/vocab.js, es/boards.js, es/boards_lo.js and es/boards_hi.js.
    Run with: node es/check_content.js   (exit code 1 if any problem is found) */
 const fs = require("fs");
 const path = require("path");
@@ -10,6 +10,7 @@ ctx.window.window = ctx.window;
 vm.createContext(ctx);
 const load = (f) => vm.runInContext(fs.readFileSync(path.join(root, f), "utf8"), ctx, { filename: f });
 ["boards.js", "boards2.js", "c1.js", "es/vocab.js", "es/boards.js"].forEach(load);
+["es/boards_lo.js", "es/boards_hi.js"].forEach((f) => { if (fs.existsSync(path.join(root, f))) load(f); });
 const W = ctx.window;
 
 const problems = [];
@@ -114,10 +115,79 @@ Object.keys(W.WORD_BOARDS_MORE).forEach((lv) => {
   });
 });
 
+/* ---------- the 10 boards a level: es/boards_lo.js (A1-B1) and es/boards_hi.js (B2-C2) ----------
+   { t: "Spanish · English", w: [[english, spanish, pos, sentence with ___, gender?] x 24] } x 10 per level */
+const POS = ["noun", "verb", "adj", "adv", "phrase"], GENDERS = ["m", "f", "mp", "fp", "mf"];
+const warnings = [];
+const LEVEL_FILES = [["ES_BOARDS_LO", "es/boards_lo.js", ["a1", "a2", "b1"]], ["ES_BOARDS_HI", "es/boards_hi.js", ["b2", "c1", "c2"]]];
+const levelWords = {}; // level -> Map(spanish -> where)
+const tenCounts = {};
+LEVEL_FILES.forEach(([name, file, levels]) => {
+  const T = W[name];
+  if (!T) { bad(name, `missing (${file})`); return; }
+  if (T.stub) warnings.push(`${file} is a STUB: only partly filled in, so the 10 x 24 counts are not checked`);
+  Object.keys(T).forEach((k) => { if (k !== "stub" && !levels.includes(k)) bad(`${name}.${k}`, `unexpected level (this file has ${levels.join(", ")})`); });
+  levels.forEach((lv) => {
+    const boards = T[lv], where0 = `${name}.${lv}`;
+    if (!Array.isArray(boards)) { if (!T.stub) bad(where0, "missing"); return; }
+    if (boards.length !== 10 && !T.stub) bad(where0, `has ${boards.length} boards, needs 10`);
+    tenCounts[lv] = boards.map((b) => (b && Array.isArray(b.w) ? b.w.length : 0)).join("/");
+    const seen = levelWords[lv] = new Map(), seenEn = new Map();
+    boards.forEach((b, bi) => {
+      const wb = `${where0}[${bi}]`;
+      if (!b || !isStr(b.t) || !Array.isArray(b.w)) { bad(wb, "must be { t: title, w: [...] }"); return; }
+      if (!/ · /.test(b.t)) bad(wb, `title should be "Spanish · English": "${b.t}"`);
+      if (b.w.length !== 24) bad(wb, `has ${b.w.length} words, needs 24`);
+      const boardEn = new Set();
+      b.w.forEach((e, i) => {
+        const w = `${wb}[${i}] (${e && e[0]})`;
+        if (!Array.isArray(e) || e.length < 4 || e.length > 5) { bad(w, "must be [english, spanish, pos, sentence, gender?]"); return; }
+        if (!e.every(isStr)) { bad(w, "empty field"); return; }
+        e.forEach((x) => { if (x !== x.trim()) bad(w, `extra spaces in "${x}"`); });
+        const [en, es, pos, sen, g] = e;
+        if (!POS.includes(pos)) bad(w, `pos must be one of ${POS.join(", ")}: "${pos}"`);
+        if (g !== undefined && pos !== "noun") bad(w, "only nouns have a gender");
+        if (g !== undefined && !GENDERS.includes(g)) bad(w, `gender must be one of ${GENDERS.join(", ")}: "${g}"`);
+        if ((sen.match(/___/g) || []).length !== 1) bad(w, "sentence must have exactly one ___");
+        if (!/[.!?"]$/.test(sen)) bad(w, `sentence should end with punctuation: "${sen}"`);
+        if (/^(el|la|los|las|un|una) /i.test(es)) bad(w, "store the noun without its article");
+        if (/[()\/]/.test(es)) bad(w, `the Spanish word must fit the blank as written: "${es}"`);
+        if (/^___/.test(sen)) bad(w, "the blank should not start the sentence (the word is stored in lower case)");
+        checkSpanish(w, sen.replace("___", es));
+        if (boardEn.has(en.toLowerCase())) bad(w, `English "${en}" twice on one board`);
+        boardEn.add(en.toLowerCase());
+        if (seenEn.has(en.toLowerCase())) warnings.push(`${w}: English "${en}" also at ${seenEn.get(en.toLowerCase())}`);
+        else seenEn.set(en.toLowerCase(), w);
+        const k = es.toLowerCase();
+        if (seen.has(k)) bad(w, `duplicate Spanish word "${es}" in ${lv} (also at ${seen.get(k)})`);
+        else seen.set(k, `${wb}[${i}]`);
+      });
+    });
+    // Board 1 is the drawn board: same words, same order (the pictures go by the English word)
+    const drawn = B[lv], b1 = boards[0] && boards[0].w;
+    if (Array.isArray(drawn) && Array.isArray(b1)) {
+      const same = drawn.length === b1.length && drawn.every((r, i) => b1[i] && b1[i][0] === r[0] && b1[i][1] === r[1]);
+      if (!same) (name === "ES_BOARDS_LO" ? bad : (where, m) => warnings.push(`${where}: ${m}`))(`${where0}[0]`, "board 1 should be the drawn board of es/boards.js (same words, same order); otherwise it shows no pictures");
+      else b1.forEach((r, i) => { if (r[3] !== drawn[i][2]) warnings.push(`${where0}[0][${i}] (${r[0]}): sentence differs from es/boards.js`); });
+    }
+  });
+});
+// The same Spanish word on two levels: an error inside one file, a warning between the files (written by different hands)
+const order = ["a1", "a2", "b1", "b2", "c1", "c2"];
+order.forEach((lv, li) => (levelWords[lv] ? [...levelWords[lv]] : []).forEach(([k, where]) => {
+  order.slice(0, li).forEach((lo) => {
+    if (!levelWords[lo] || !levelWords[lo].has(k)) return;
+    const msg = `"${k}" is also on a lower level, at ${levelWords[lo].get(k)}`;
+    if (order.indexOf(lo) < 3 === li < 3) bad(where, msg); else warnings.push(`${where}: ${msg}`);
+  });
+}));
+
 /* ---------- report ---------- */
 const total = Object.values(counts).reduce((a, b) => a + b, 0);
 console.log("Vocab per level:", JSON.stringify(counts), "total", total);
 console.log("Boards:", JSON.stringify(boardCounts));
+console.log("10 boards a level (words per board):", JSON.stringify(tenCounts));
+if (warnings.length) { console.log(`\n${warnings.length} warning(s):`); warnings.forEach((w) => console.log(" ~ " + w)); }
 if (problems.length) {
   console.log(`\n${problems.length} problem(s):`);
   problems.forEach((p) => console.log(" - " + p));

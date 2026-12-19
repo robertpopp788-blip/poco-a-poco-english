@@ -1,6 +1,8 @@
 /* Smoke test for the Spanish side, in real Chrome.
    Runs a full lesson of each skill on the es side, a word board, one-word-at-a-time, a paragraph and the stats page;
-   then checks that the English side still works (a lesson pays carrots) and Geography still opens.
+   picks a level and board number (10 boards a level), plays it both ways and checks the one-word mode shows the part of speech
+   and no sentence; then checks that the English side still works (a lesson pays carrots, its boards play as before)
+   and Geography still opens.
    Screenshots go to the folder given by SHOTS (default: es/shots, which git ignores only if you tell it to).
 
    Needs puppeteer-core somewhere node can find it, and Chrome:
@@ -105,6 +107,41 @@ async function lesson(page, skill, opts) {
   }
   return log;
 }
+// Tap every word of the open board right (the word looked up on the board being played).
+async function playBoard(page) {
+  for (let n = 0; n < 40; n++) {
+    const done = await page.evaluate(() => {
+      if (document.querySelector(".fin .score")) return true;
+      const who = document.querySelector("#wbWho").textContent, w = window.__poco.wb.list.find((x) => x.es === who);
+      document.querySelector(`.wb-cell[data-w="${w.en}"]`).click(); return false;
+    });
+    if (done) break;
+    await sleep(150);
+  }
+  await sleep(1400);
+  return !!(await page.$(".fin .score"));
+}
+// One word at a time: answer(w) gives what to type. Returns what was seen on each question.
+async function playOne(page, answer, shotName) {
+  const seen = [];
+  for (let n = 0; n < 40; n++) {
+    const r = await page.evaluate((answer) => {
+      if (document.querySelector(".fin .score")) return null;
+      const who = document.querySelector("#woEs").textContent, w = window.__poco.wb.list.find((x) => x.es === who), app = document.querySelector("#app").innerText;
+      const pos = document.querySelector("#woPos .chip"), ex = document.querySelector("#woEx");
+      const sentence = w.ex.split("___").map((x) => x.trim()).filter((x) => x.length > 3);
+      const out = { es: w.en, who, pos: pos ? pos.textContent : "", g: w.g, ex: ex.innerHTML, sentence: sentence.some((x) => app.includes(x)), typed: new Function("w", "return " + answer)(w) };
+      document.querySelector("#woIn").value = out.typed; document.querySelector('[data-act="enter"]').click();
+      out.msg = document.querySelector("#woMsg").innerText;
+      return out;
+    }, answer);
+    if (!r) break;
+    seen.push(r);
+    if (shotName && seen.length === 1) { await sleep(150); await shot(page, shotName); }
+    await sleep(1600);
+  }
+  return seen;
+}
 const shot = async (page, name) => { for (const [w, h] of [[390, 844], [1200, 800]]) { await page.setViewport({ width: w, height: h }); await sleep(150); await page.screenshot({ path: path.join(SHOTS, `${name}-${w}.png`) }); } await page.setViewport({ width: 390, height: 844 }); };
 const goHome = (page) => page.evaluate(() => window.POCO_APP.home());
 const state = (page) => page.evaluate(() => JSON.parse(JSON.stringify(window.__poco.S)));
@@ -194,18 +231,7 @@ const state = (page) => page.evaluate(() => JSON.parse(JSON.stringify(window.__p
   await page.evaluate(() => document.querySelector('[data-act="wbplay"]').click());
   await page.waitForSelector(".wb-grid");
   await shot(page, "05-es-board");
-  for (let n = 0; n < 40; n++) {
-    const done = await page.evaluate(() => {
-      if (document.querySelector(".fin .score")) return true;
-      const who = document.querySelector("#wbWho").textContent, B = Object.values(window.__poco.BOARDS).flatMap((b) => b.all || [b]);
-      const w = B.flatMap((b) => b.list).find((x) => x.es === who);
-      document.querySelector(`.wb-cell[data-w="${w.en}"]`).click(); return false;
-    });
-    if (done) break;
-    await sleep(150);
-  }
-  await sleep(1400);
-  ok(await page.$(".fin .score"), "the Spanish word board reaches its end screen");
+  ok(await playBoard(page), "the Spanish word board reaches its end screen");
   await shot(page, "06-es-board-end");
   S = await state(page);
   ok(S.es && Object.keys(S.es).some((k) => /^(a1|a2|b1|b2|c1)$/.test(k) && S.es[k].bests), "board bests are saved under S.es");
@@ -214,20 +240,88 @@ const state = (page) => page.evaluate(() => JSON.parse(JSON.stringify(window.__p
   // one word at a time, typed without accents
   await page.evaluate(() => document.querySelector('[data-act="wbone"]').click());
   await page.waitForSelector("#woIn");
-  for (let n = 0; n < 40; n++) {
-    const done = await page.evaluate(() => {
-      if (document.querySelector(".fin .score")) return true;
-      const who = document.querySelector("#woEs").textContent, B = Object.values(window.__poco.BOARDS).flatMap((b) => b.all || [b]);
-      const w = B.flatMap((b) => b.list).find((x) => x.es === who), i = document.querySelector("#woIn");
-      i.value = w.en.normalize("NFD").replace(/[\u0300-\u036f]/g, ""); document.querySelector('[data-act="enter"]').click(); return false;
-    });
-    if (done) break;
-    await sleep(1600);
-  }
+  await playOne(page, 'w.en.normalize("NFD").replace(/[\\u0300-\\u036f]/g, "")');
   ok(await page.$(".fin .score"), "one word at a time (typed without accents) reaches its end");
   const mp3s = await page.evaluate(() => performance.getEntriesByType("resource").filter((e) => /\/voice\//.test(e.name)).length);
   ok(!voiceReqs.length && !mp3s, `no recorded English mp3 was fetched on the Spanish side (${voiceReqs.length}, ${mp3s})`);
   await goHome(page);
+
+  console.log("Spanish boards: 10 a level");
+  const bs = await page.evaluate(() => { const B = window.__poco.BOARDS, n = (k) => (B[k] ? (B[k].all || [B[k]]).length : 0);
+    return { levels: Object.keys(B).join(), a1: n("a1"), a2: n("a2"), b1: n("b1"), b2: n("b2"), c1: n("c1"), c2: n("c2"),
+      pic1: B.a1.list[0].pic, plain2: B.a1.all[1].plain && B.a1.all[1].list.every((w) => !w.pic), b2pic: B.b2.list[0].pic,
+      b2old: B.b2.all[1].list[0].en, stub: !!(window.ES_BOARDS_HI || {}).stub, pos: B.a1.all[1].list[0].pos, g: B.a1.all[1].list[0].g }; });
+  ok(bs.levels === "a1,a2,b1,b2,c1,c2", `all six levels have boards (${bs.levels})`);
+  ok(bs.a1 === 10 && bs.a2 === 10 && bs.b1 === 10, `A1, A2 and B1 have 10 boards each (${bs.a1}, ${bs.a2}, ${bs.b1})`);
+  ok(bs.b2 >= 2 && bs.c1 >= 1 && bs.c2 >= 1, `B2, C1 and C2 still have boards, from es/boards_hi.js or es/boards.js (${bs.b2}, ${bs.c1}, ${bs.c2})`);
+  ok(bs.pic1 === "art/a1/apple.jpg" && bs.plain2, "board 1 keeps its drawings, the other boards are plain words");
+  if (bs.stub) ok(bs.b2pic === "art/b2/deadline.jpg" && bs.b2old === "renunciar", `a level only partly in es/boards_hi.js (a stub) fills up from es/boards.js (${bs.b2pic}, ${bs.b2old})`);
+  else ok(bs.b2 === 10 && bs.c1 === 10 && bs.c2 === 10 && bs.b2pic === "art/b2/deadline.jpg", `B2, C1 and C2 have 10 boards each from es/boards_hi.js, board 1 drawn (${bs.b2}, ${bs.c1}, ${bs.c2})`);
+  ok(bs.pos === "noun" && bs.g === "m", `board words carry their part of speech and gender (${bs.pos} ${bs.g})`);
+  // pick B1, board 7
+  await page.evaluate(() => document.querySelector('[data-act="wblevel"][data-b="b1"]').click());
+  await page.evaluate(() => { const s = document.querySelector("#wbPick"); s.value = "7"; s.dispatchEvent(new Event("change", { bubbles: true })); });
+  await sleep(200);
+  const card = await page.evaluate(() => ({ h: document.querySelector("#wbCard h2").textContent, p: document.querySelector("#wbCard p").textContent,
+    opts: [...document.querySelectorAll("#wbPick option")].map((o) => o.textContent), sel: document.querySelector("#wbPick").value, S: window.__poco.S.es }));
+  ok(card.h === "B1 words 7" && card.sel === "7" && card.opts.length === 10, `the card shows B1 board 7 of 10 (${card.h}: ${card.p})`);
+  ok(/^1\. Con dibujos/.test(card.opts[0]) && /^7\. /.test(card.opts[6]), `the board list has the board titles (${card.opts[0]} | ${card.opts[6]})`);
+  ok(card.S.wbLevel === "b1" && card.S.wbNum.b1 === 7, "the level and board are remembered under S.es");
+  await page.evaluate(() => document.querySelector("#wbCard").scrollIntoView());
+  await shot(page, "15-es-card-b1-7");
+  await goHome(page);
+  ok(await page.evaluate(() => document.querySelector("#wbCard h2").textContent) === "B1 words 7", "back home, the card still has B1 board 7");
+  // play it: plain words, the first finish pays, the second doesn't
+  await page.evaluate(() => { window.POCO_APP.ECO().day.date = "2000-01-01"; });
+  await page.evaluate(() => document.querySelector('[data-act="wbplay"]').click());
+  await page.waitForSelector(".wb-grid");
+  ok(await page.evaluate(() => !document.querySelector(".wb-grid img") && /Sentimientos|Salud|Medios|Trámites/.test(document.querySelector(".chip").textContent + window.__poco.wb.about)), "board 7 plays as plain words");
+  await shot(page, "16-es-b1-7-board");
+  ok(await playBoard(page), "B1 board 7 reaches its end screen");
+  let fin = await page.evaluate(() => document.querySelector("#app").innerText);
+  ok(/\+\d+ carrots/.test(fin), `the first finish of the board pays carrots (${(fin.match(/[^\n]*carrots[^\n]*/) || [""])[0]})`);
+  S = await state(page);
+  ok(S.es["b1-7"] && S.es["b1-7"].bests.tap && !Object.keys(S.es.b1 ? S.es.b1.bests || {} : {}).some((k) => /^7:/.test(k)), "its best is saved under S.es[\"b1-7\"]");
+  await page.evaluate(() => document.querySelector('[data-act="again"]').click());
+  await page.waitForSelector(".wb-grid");
+  await playBoard(page);
+  fin = await page.evaluate(() => document.querySelector("#app").innerText);
+  ok(/no carrots this time/.test(fin), "playing the same board again pays nothing");
+  await goHome(page);
+  // a board never finished before still pays, even though another board of the level was
+  await page.evaluate(() => { const s = document.querySelector("#wbPick"); s.value = "8"; s.dispatchEvent(new Event("change", { bubbles: true })); });
+  await sleep(150);
+  await page.evaluate(() => document.querySelector('[data-act="wbplay"]').click());
+  await page.waitForSelector(".wb-grid");
+  await playBoard(page);
+  ok(/\+\d+ carrots/.test(await page.evaluate(() => document.querySelector("#app").innerText)), "the first finish of B1 board 8 pays too");
+  await goHome(page);
+  await page.evaluate(() => { const s = document.querySelector("#wbPick"); s.value = "7"; s.dispatchEvent(new Event("change", { bubbles: true })); });
+  await sleep(150);
+  // one word at a time: the English word and its part of speech, no sentence. Nouns typed with an article (one with the wrong one), no accents.
+  await page.evaluate(() => document.querySelector('[data-act="wbone"]').click());
+  await page.waitForSelector("#woIn");
+  await shot(page, "17-es-one-word");
+  const seen = await playOne(page, `(() => { const bare = w.en.normalize("NFD").replace(/[\\u0300-\\u036f]/g, ""); const a = { m: "el", f: "la", mp: "los", fp: "las" }[w.g];
+    if (!a) return bare; if (!window.__wrongArt && w.g === "f") { window.__wrongArt = 1; return "el " + w.en; } return a + " " + bare; })()`, "17b-es-one-word-answer");
+  ok(seen.length >= 24 && await page.$(".fin .score"), `one word at a time on B1 board 7 reaches its end (${seen.length} questions)`);
+  const POSRE = /^(noun( \((el|la|los|las|el\/la)\))?|verb|adjective|adverb|phrase)$/;
+  ok(seen.every((q) => POSRE.test(q.pos)), `every question shows its part of speech (${[...new Set(seen.map((q) => q.pos))].join(", ")})`);
+  ok(seen.filter((q) => q.g).every((q) => /\((el|la|los|las|el\/la)\)$/.test(q.pos)), "nouns show their article, e.g. noun (la)");
+  ok(seen.every((q) => !q.ex && !q.sentence), "no example sentence shows");
+  const wrong = seen.find((q) => /^el /.test(q.typed) && q.g === "f");
+  ok(!wrong || (/It's/.test(wrong.msg) && /Right|accent/.test(wrong.msg)), `a wrong article still counts, with a note (${wrong ? wrong.msg.replace(/\n/g, " ") : "no feminine noun came up"})`);
+  const acc2 = seen.filter((q) => /[áéíóúñ]/.test(q.es) && !/[áéíóúñ]/.test(q.typed));
+  ok(acc2.length && acc2.every((q) => /Watch the accent/.test(q.msg)), `a word typed without its accent counts, with a note (${acc2.length}: ${acc2.map((q) => q.es).join(", ")})`);
+  S = await state(page);
+  ok(S.es["b1-7"].bests.one, "the one-word best is saved under S.es[\"b1-7\"] too");
+  await shot(page, "18-es-one-word-end");
+  await goHome(page);
+  // Back to A1 board 1 for the rest
+  await page.evaluate(() => { document.querySelector('[data-act="wblevel"][data-b="a1"]').click(); });
+  await page.evaluate(() => { const s = document.querySelector("#wbPick"); s.value = "1"; s.dispatchEvent(new Event("change", { bubbles: true })); });
+  await sleep(150);
+  ok(await page.evaluate(() => document.querySelector("#wbCard h2").textContent) === "A1 words", "A1 board 1 can be picked again");
 
   console.log("Paragraph");
   await page.evaluate(() => document.querySelector('[data-act="para"]').click());
@@ -310,9 +404,33 @@ const state = (page) => page.evaluate(() => JSON.parse(JSON.stringify(window.__p
   const sp2 = await page.evaluate(() => window.__spoken);
   ok(sp2.length && sp2.every((u) => /^en/.test(u.lang)), `the English side speaks English (${sp2.length} utterances)`);
   // a word board on English still downloads its recordings
+  const enB = await page.evaluate(() => { const B = window.__poco.BOARDS; return { levels: Object.keys(B).join(), b2: (B.b2.all || []).length, a1: (B.a1.all || [B.a1]).length, pos: B.a1.list[0].pos, ex: B.a1.list[0].ex }; });
+  ok(enB.levels === "a1,a2,b1,b2,c1,c2" && enB.b2 === 11 && enB.a1 === 1 && !enB.pos && /___/.test(enB.ex), `the English boards are as before (${enB.levels}; B2 has ${enB.b2} boards, A1 ${enB.a1}; English sentences)`);
   await page.evaluate(() => document.querySelector('[data-act="wbplay"]').click());
   await sleep(600);
   ok(voiceReqs.length > 0, `the English board still uses the recorded mp3s (${voiceReqs.length} fetched)`);
+  ok(await playBoard(page), "the English A1 board reaches its end screen");
+  S = await state(page);
+  ok(S.a1 && S.a1.bests.tap && !Object.keys(S).some((k) => /^[abc][12]-\d+$/.test(k)), "its best is saved in S.a1, as before");
+  await goHome(page);
+  // English one word at a time: Spanish word with its sentence (Easy), the English word typed, no part of speech
+  await page.evaluate(() => document.querySelector('[data-act="wbone"]').click());
+  await page.waitForSelector("#woIn");
+  const enOne = await page.evaluate(() => ({ pos: document.querySelector("#woPos").innerHTML, ex: document.querySelector("#woEx").textContent }));
+  ok(!enOne.pos && /\S/.test(enOne.ex), `English one-word still shows the sentence and no part of speech (${enOne.ex.slice(0, 40)})`);
+  await shot(page, "19-en-one-word");
+  const enSeen = await playOne(page, "w.en");
+  ok(await page.$(".fin .score") && enSeen.length >= 24, "English one word at a time reaches its end");
+  await goHome(page);
+  // English: B2 board 3 can still be picked, and is saved the old way (S.b2.bests["3:tap"])
+  await page.evaluate(() => document.querySelector('[data-act="wblevel"][data-b="b2"]').click());
+  await page.evaluate(() => { const s = document.querySelector("#wbPick"); s.value = "3"; s.dispatchEvent(new Event("change", { bubbles: true })); });
+  await sleep(150);
+  await page.evaluate(() => document.querySelector('[data-act="wbplay"]').click());
+  await page.waitForSelector(".wb-grid");
+  ok(await playBoard(page), "English B2 board 3 reaches its end screen");
+  S = await state(page);
+  ok(S.b2 && S.b2.bests["3:tap"], "English B2 board 3 is saved as before (S.b2.bests[\"3:tap\"])");
   await goHome(page);
 
   console.log("Geography side");

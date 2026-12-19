@@ -898,7 +898,7 @@
       wbplay: () => wbPlay(wbNow()),
       wblook: () => wbLook(wbNow()),
       wbone: () => wbOne(wbNow()),
-      wbmode: (b) => { WS(wbNow()).hard = b.dataset.h === "1"; save(); wbRedraw(); },
+      wbmode: (b) => { WL(wbNow()).hard = b.dataset.h === "1"; save(); wbRedraw(); },
       wblevel: (b) => { P().wbLevel = b.dataset.b; save(); wbRedraw(); },
       tile: (b) => startBlock(b.dataset.k, [], done[b.dataset.k] ? "extra" : "normal"),
       extra: (b) => startBlock(b.dataset.k, [], "extra"),
@@ -2794,24 +2794,58 @@
   /* A board word: en = the word being learned, es = what it means, ex = a sentence with ___ for it.
      On the Spanish side the rows are [english, spanish, spanishSentence], so en holds the Spanish word and es the English one:
      the game below then works the same, reversed. The picture always goes by the English word. */
-  const wordBoard = (key, rows, about, fan, es) => ({ key, about, fan, name: key.toUpperCase() + " words", list: (rows || []).filter(Array.isArray).map((r) => ({ en: r[es ? 1 : 0], es: r[es ? 0 : 1], ex: r[2] || "", pic: `art/${key}/${r[0]}.jpg` })) });
+  /* The Spanish boards in es/boards_lo.js and es/boards_hi.js have rows [english, spanish, pos, sentence, gender]: pos is noun, verb, adj,
+     adv or phrase, and gender (nouns only) is m, f, mp, fp or mf. One word at a time shows pos (and the article) in place of the sentence. */
+  const WB_POS = ["noun", "verb", "adj", "adv", "phrase"];
+  const wordBoard = (key, rows, about, fan, es) => ({ key, about, fan, name: key.toUpperCase() + " words", list: (rows || []).filter(Array.isArray).map((r) => {
+    const nu = es && WB_POS.includes(r[2]);
+    return { en: r[es ? 1 : 0], es: r[es ? 0 : 1], ex: (nu ? r[3] : r[2]) || "", pic: `art/${key}/${r[0]}.jpg`, pos: nu ? r[2] : "", g: nu ? r[4] || "" : "" };
+  }) });
   const BOARD_LEVELS = [["a1", "Beginner · Principiante", ["apple", "dog", "sun"]], ["a2", "Elementary · Básico", ["butterfly", "beach", "cook"]], ["b1", "Intermediate · Intermedio", ["hug", "spicy", "lazy"]], ["b2", "Upper intermediate · Intermedio alto", ["achieve", "chase", "harvest"]], ["c1", "Advanced · Avanzado", ["thrive", "craving", "wander"]], ["c2", "Near native · Casi nativo", ["quaint", "engulf", "meander"]]];
   function boardSet(es) { // one board per level, easiest first
     const out = {}, main = es ? window.ES_BOARDS || {} : Object.assign({}, window.WORD_BOARDS, { c1: window.C1_WORDS }), more = es ? window.ES_BOARDS_MORE || {} : window.WORD_BOARDS_MORE || {};
     BOARD_LEVELS.forEach(([k, about, fan]) => { const rows = main[k]; if (rows && rows.length) out[k] = wordBoard(k, rows, about, fan, es); });
     // A level can have more boards (boards2.js). They are text only: no drawings or recordings yet, so pic is "" and plain is true.
     Object.keys(more).forEach((k) => { const A = out[k]; if (A && Array.isArray(more[k]) && more[k].length) A.all = [A].concat(more[k].map((m, i) => { const B = wordBoard(k, m.w, m.t, A.fan, es); B.list.forEach((w) => { w.pic = ""; }); return Object.assign(B, { n: i + 2, plain: true, name: `${A.name} ${i + 2}` }); })); });
+    if (es) esBoards(out);
     return out;
+  }
+  /* Spanish side: 10 boards a level, from es/boards_lo.js (A1-B1) and es/boards_hi.js (B2-C2). A level or board they don't have
+     comes from es/boards.js as before. Board 1 keeps its drawings when it is the same words as the drawn board; the others are plain. */
+  function esBoards(out) {
+    const lo = window.ES_BOARDS_LO || {}, hi = window.ES_BOARDS_HI || {};
+    BOARD_LEVELS.forEach(([k, about, fan]) => {
+      const nu = (Array.isArray(lo[k]) && lo[k].length ? lo[k] : Array.isArray(hi[k]) ? hi[k] : []).filter((m) => m && Array.isArray(m.w) && m.w.length);
+      if (!nu.length) return;
+      const A = out[k], old = A ? A.all || [A] : [], drawn = A && !A.plain ? A.list.map((w) => w.es).join("|") : null;
+      const all = [], n = nu.length >= 10 ? nu.length : Math.max(nu.length, old.length);
+      for (let i = 0; i < n; i++) {
+        let B = old[i];
+        if (nu[i]) {
+          B = Object.assign(wordBoard(k, nu[i].w, nu[i].t || about, fan, true), { theme: true });
+          if (!(i === 0 && drawn && B.list.map((w) => w.es).join("|") === drawn)) { B.list.forEach((w) => { w.pic = ""; }); B.plain = true; }
+        }
+        if (!B) continue;
+        delete B.all; delete B.n; B.name = `${k.toUpperCase()} words${all.length ? " " + (all.length + 1) : ""}`;
+        if (all.length) B.n = all.length + 1;
+        all.push(B);
+      }
+      out[k] = all[0];
+      if (all.length > 1) all[0].all = all;
+    });
   }
   const BOARDS_EN = boardSet(false);
   let BOARDS = BOARDS_EN, BOARDS_ES = null; // the open side's boards (useSide)
   // The level picked on the card. Until one is picked, it follows the level of the daily lessons.
   const wbLevel = () => BOARDS[P().wbLevel] || BOARDS[["a1", "a2", "b1", "b2"][(P().level || 1) - 1]] || BOARDS.a1 || Object.values(BOARDS)[0];
   const wbNow = () => { const A = wbLevel(); return (A && A.all && A.all[(P().wbNum || {})[A.key] - 1]) || A; };
-  const wbKey = (B, hard, m) => (B.n ? B.n + ":" : "") + (m || "tap") + (hard ? ":hard" : ""); // best scores: the first board of a level has no number
+  // Best scores. English: one record a level, the first board's keys have no number. Spanish: one record a board (S.es.b1, S.es["b1-7"]).
+  const wbKey = (B, hard, m) => (B.n && !isEs() ? B.n + ":" : "") + (m || "tap") + (hard ? ":hard" : "");
+  const wbId = (B) => (isEs() && B.n ? `${B.key}-${B.n}` : B.key);
+  const WL = (B) => (P()[B.key] = P()[B.key] || {}); // the level's record: Easy or Hard
   const wbRedraw = () => { const c = $("#wbCard"); if (c) c.outerHTML = wbCard(wbNow()); };
   const wbFill = (w, b) => esc(w.ex).replace("___", b ? `<b>${esc(w.en)}</b>` : "_____");
-  const WS = (B) => { const x = P()[B.key] = P()[B.key] || {}; x.bests = x.bests || {}; return x; };
+  const WS = (B) => { const id = wbId(B), x = P()[id] = P()[id] || {}; x.bests = x.bests || {}; return x; };
   const wbFace = (w) => `${w.pic ? `<img src="${w.pic}" alt="">` : ""}<span class="cap${w.pic ? "" : " full"}"><b>${esc(w.en)}</b><small>${esc(w.es)}</small></span>`;
   function wbPopup(w) {
     const el = document.createElement("div"); el.className = "pb-pop";
@@ -2829,7 +2863,7 @@
   }
   function wbPlay(B, only) { // only = practice just these words (the whole board stays on screen)
     stopRec();
-    const hard = !!WS(B).hard, cells = shuffle(B.list.slice()), queue = shuffle((only || B.list).slice()).map((w) => ({ w, tries: 0 })), total = queue.length, done = {}, missed = [], t0 = Date.now();
+    const hard = !!WL(B).hard, cells = shuffle(B.list.slice()), queue = shuffle((only || B.list).slice()).map((w) => ({ w, tries: 0 })), total = queue.length, done = {}, missed = [], t0 = Date.now();
     if (!B.plain) B.list.forEach((w) => { new Image().src = w.pic; if (mp3()) clip(w.en).catch(() => {}); });
     let clean = 0, n = 0, over = false;
     show(`<div style="--c:var(--pink)"><div class="pb-head" id="pbHead"><div class="pb-headin"><div class="topbar"><button class="x" data-act="quit" aria-label="Close">✕</button>
@@ -2876,7 +2910,7 @@
     const { B, hard, only, clean, total, missed, t0 } = o;
     {
       const secs = Math.round((Date.now() - t0) / 1000), pct = Math.round((clean / total) * 100), ws = WS(B), bk = wbKey(B, hard, o.mode), prev = ws.bests[bk];
-      const fresh = !only && !Object.keys(ws.bests).length; // this board was never finished before
+      const fresh = !only && !Object.keys(ws.bests).some((k) => !isEs() || !/^\d+:/.test(k)); // this board was never finished before
       const better = !only && (!prev || pct > prev.pct || (pct === prev.pct && secs < prev.secs));
       if (better) ws.bests[bk] = { pct, secs, at: today() };
       const reward = only ? "" : lessonReward("boards", clean / total, "", fresh);
@@ -2890,16 +2924,27 @@
     }
   }
   /* One word at a time: the Spanish word (and in Easy its sentence) comes up, she types the English word.
-     When it's right the picture shows and the word is said. 3 tries, then the answer shows and the word comes back a few words later. */
+     When it's right the picture shows and the word is said. 3 tries, then the answer shows and the word comes back a few words later.
+     Spanish side: the English word comes up with only its part of speech ("noun (la)"), no sentence, and the Spanish is typed.
+     Accents are forgiven with a note; the article is optional (a wrong one gets a note too). */
+  const WB_POS_NAME = { noun: "noun", verb: "verb", adj: "adjective", adv: "adverb", phrase: "phrase" };
+  const WB_EL = /^(agua|águila|alma|arma|acta|hambre|hacha|aula|área|ala|hada|ancla|arpa|asma|ave|habla)( |$)/; // feminine, but "el agua", "el acta de nacimiento"
+  const wbArt = (w) => ({ m: "el", f: WB_EL.test(w.en) ? "el" : "la", mp: "los", fp: "las", mf: "el/la" })[w.g] || "";
+  const wbPosLabel = (w) => (WB_POS_NAME[w.pos] || "") + (w.pos === "noun" && wbArt(w) ? ` (${wbArt(w)})` : "");
+  function wbArtNote(input, w) {
+    const a = (String(input).trim().toLowerCase().match(ART) || [])[1], want = wbArt(w);
+    if (!a || !want || want === "el/la") return "";
+    return ({ un: "el", una: "la", unos: "los", unas: "las" }[a] || a) === want ? "" : ` · It's <b>${want} ${esc(w.en)}</b>`;
+  }
   function wbOne(B, only) {
     stopRec();
-    const hard = !!WS(B).hard, queue = shuffle((only || B.list).slice()).map((w) => ({ w, tries: 0 })), total = queue.length, missed = [], t0 = Date.now();
+    const hard = !!WL(B).hard, queue = shuffle((only || B.list).slice()).map((w) => ({ w, tries: 0 })), total = queue.length, missed = [], t0 = Date.now();
     if (!B.plain) B.list.forEach((w) => { new Image().src = w.pic; if (mp3()) clip(w.en).catch(() => {}); });
     let clean = 0, n = 0, pause = false, over = false;
     show(`<div style="--c:var(--pink)"><div class="topbar"><button class="x" data-act="quit" aria-label="Close">✕</button>
       <div class="bar"><i id="woBar" style="width:0%"></i></div><span class="chip">${hard ? "Hard · " : ""}${B.name}</span></div>
       <div class="row spread small"><span class="ex-label" style="margin:0">${isEs() ? "In Spanish? · ¿En español?" : "In English? · ¿En inglés?"}</span><span class="muted" id="woCount"></span></div>
-      <div class="prompt" id="woEs" style="margin-bottom:6px"></div><div id="woEx" class="wo-ex"></div>
+      <div class="prompt" id="woEs" style="margin-bottom:6px"></div><div id="woPos" class="wo-pos"></div><div id="woEx" class="wo-ex"></div>
       <div class="wo-ans" id="woAns"></div>
       <div class="row" style="margin-top:6px"><input class="input" id="woIn" enterkeyhint="go" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="${isEs() ? "Escríbelo en español…" : "Type it in English…"}" style="margin:0;flex:1;min-width:0"><button class="btn small" data-act="enter" style="margin:0">Enter</button></div>
       <div class="small" id="woMsg" style="min-height:1.5em;margin-top:8px">Type it and press Enter. <span class="es">Escríbelo y presiona Enter.</span></div>
@@ -2907,22 +2952,26 @@
     const inp = $("#woIn"), msg = (t) => { const m = $("#woMsg"); if (m) m.innerHTML = t; };
     const ask = () => {
       pause = false; inp.value = ""; const w = queue[0].w;
-      $("#woEs").textContent = w.es; $("#woEx").innerHTML = hard ? "" : wbFill(w); $("#woAns").innerHTML = "";
+      $("#woEs").textContent = w.es; $("#woEx").innerHTML = hard || isEs() ? "" : wbFill(w); $("#woAns").innerHTML = "";
+      $("#woPos").innerHTML = isEs() && w.pos ? `<span class="chip">${wbPosLabel(w)}</span>` : "";
       $("#woCount").textContent = `${n}/${total} · ${clean} right`; $("#woBar").style.width = Math.round((n / total) * 100) + "%"; $("#woSkip").hidden = queue.length < 2;
     };
     const next = (ok) => {
       const q = queue.shift(), w = q.w; pause = true;
       if (ok) { n++; if (!q.bad) clean++; } else { if (!q.bad) missed.push(w); queue.splice(Math.min(3, queue.length), 0, { w, tries: 0, bad: true }); }
-      $("#woAns").innerHTML = `${w.pic ? `<img src="${w.pic}" alt="">` : ""}<b class="${ok ? "ok" : "no"}">${esc(w.en)}</b>`; $("#woEx").innerHTML = hard ? "" : wbFill(w, true);
-      if (w.pic) sayWord(w.en); else say(w.en);
+      const art = isEs() && w.pos === "noun" ? wbArt(w) : "";
+      $("#woAns").innerHTML = `${w.pic ? `<img src="${w.pic}" alt="">` : ""}<b class="${ok ? "ok" : "no"}">${art ? `<small>${art}</small> ` : ""}${esc(w.en)}</b>`; $("#woEx").innerHTML = hard || isEs() ? "" : wbFill(w, true);
+      if (w.pic) sayWord(w.en); else say(art && art !== "el/la" ? art + " " + w.en : w.en);
       setTimeout(() => { if (!inp.isConnected || over) return; if (!queue.length) { over = true; return wbEnd({ B, hard, only, clean, total, missed, t0, mode: "one", again: () => wbOne(B), retry: () => wbOne(B, missed) }); } msg("&nbsp;"); ask(); inp.focus(); }, ok ? 1400 : 2600);
     };
     const check = () => {
       if (pause || over) { inp.value = ""; return; }
-      const q = queue[0], r = isEs() ? checkEs(inp.value, esAnswers(q.w.en)) : checkTyped(inp.value, [q.w.en], true);
+      const q = queue[0], E = isEs(), ans = E ? esAnswers(q.w.en, q.w.pos === "adj") : null, typed = E ? bareEs(inp.value) : inp.value;
+      const r = E ? checkEs(typed, ans) : checkTyped(inp.value, [q.w.en], true);
       if (r === "empty") return;
-      if (r === "accent") { msg(accentMsg(inp.value, esAnswers(q.w.en))); return next(true); }
-      if (r === "ok" || r === "close") { msg(r === "ok" ? "Right! · ¡Bien!" : "Close enough! Check the spelling. · ¡Casi! Revisa la ortografía."); return next(true); }
+      const note = E && r !== "no" ? wbArtNote(inp.value, q.w) : "";
+      if (r === "accent") { msg(accentMsg(typed, ans) + note); return next(true); }
+      if (r === "ok" || r === "close") { msg((r === "ok" ? "Right! · ¡Bien!" : "Close enough! Check the spelling. · ¡Casi! Revisa la ortografía.") + note); return next(true); }
       q.tries++; if (!q.bad) { q.bad = true; missed.push(q.w); }
       inp.classList.remove("shake"); void inp.offsetWidth; inp.classList.add("shake");
       if (q.tries >= 3) { msg("It'll come back in a moment. · Volverá en un momento."); return next(false); }
@@ -2936,11 +2985,11 @@
   }
   function wbCard(B) {
     if (!B) return "";
-    const hard = !!WS(B).hard, best = WS(B).bests[wbKey(B, hard)], all = B.n || B.all ? BOARDS[B.key].all : null;
+    const hard = !!WL(B).hard, best = WS(B).bests[wbKey(B, hard)], all = B.n || B.all ? BOARDS[B.key].all : null;
     return `<div class="card game gw" id="wbCard"><div class="gtop"><div><h2>${B.name}</h2><p>${B.about}</p></div><span class="fan sq">${B.fan.map((w) => `<img src="art/${B.key}/${w}.jpg" alt="">`).join("")}</span></div>
       <p class="small muted" style="margin:0">Pick a level, A1 is the easiest. <span class="es">Elige un nivel, A1 es el más fácil.</span></p>
       <div class="pb-ranges">${Object.values(BOARDS).map((x) => `<button class="btn ${x.key === B.key ? "pick" : "alt"} small" data-act="wblevel" data-b="${x.key}" aria-pressed="${x.key === B.key}">${x.key.toUpperCase()}</button>`).join("")}</div>
-      ${all ? `<label class="f" for="wbPick" style="margin:0">Board <span class="es">· Tablero</span></label><select id="wbPick">${all.map((x, i) => { const b = WS(x).bests[wbKey(x, hard)]; return `<option value="${i + 1}" ${x === B ? "selected" : ""}>${i + 1}. ${esc(x.n ? x.about : "With drawings · Con dibujos")}${b ? ` (best ${b.pct}%)` : ""}</option>`; }).join("")}</select>` : ""}
+      ${all ? `<label class="f" for="wbPick" style="margin:0">Board <span class="es">· Tablero</span></label><select id="wbPick">${all.map((x, i) => { const b = WS(x).bests[wbKey(x, hard)]; return `<option value="${i + 1}" ${x === B ? "selected" : ""}>${i + 1}. ${esc(x.n || x.theme ? x.about : "With drawings · Con dibujos")}${b ? ` (best ${b.pct}%)` : ""}</option>`; }).join("")}</select>` : ""}
       <div class="seg" role="group" aria-label="Difficulty"><button class="${hard ? "" : "on"}" data-act="wbmode" data-h="0" aria-pressed="${!hard}"><b>Easy</b><small>they stay</small></button><button class="${hard ? "on" : ""}" data-act="wbmode" data-h="1" aria-pressed="${hard}"><b>Hard</b><small>no sentence, they disappear</small></button></div>
       <button class="btn cta" data-act="wbplay"><span>Play the board</span>${best ? `<small>best ${best.pct}%</small>` : ""}</button>
       <button class="btn alt li" data-act="wbone"><span>One word at a time · Una por una</span>${WS(B).bests[wbKey(B, hard, "one")] ? `<small>best ${WS(B).bests[wbKey(B, hard, "one")].pct}%</small>` : ""}</button>
@@ -3234,5 +3283,5 @@
   }
   // The island pages use bilingual labels on the English side.
   window.POCO_APP = { get S() { return S; }, save, show, setAct, toast, home, island, esc, bi: islandText, carrot, ECO, today, isGeo: () => isGeo() || isEs(), side: () => SIDE, me, onSave: window.POCO_APP ? window.POCO_APP.onSave : [] };
-  window.__poco = { side(v) { setSide(v); home(); }, get BOARDS() { return BOARDS; }, presHeard, presTyped, PRES, flagHeard, flagTyped, FLAGS, FLAG_SETS, CAPS, EUCAPS, get S() { return S; }, get R() { return R; }, get C() { return C; }, checkEs, esWordAnswers, enAnswers }; // handy for debugging
+  window.__poco = { side(v) { setSide(v); home(); }, get BOARDS() { return BOARDS; }, get wb() { return wbNow(); }, presHeard, presTyped, PRES, flagHeard, flagTyped, FLAGS, FLAG_SETS, CAPS, EUCAPS, get S() { return S; }, get R() { return R; }, get C() { return C; }, checkEs, esWordAnswers, enAnswers }; // handy for debugging
 })();
