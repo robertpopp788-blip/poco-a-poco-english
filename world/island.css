@@ -10,7 +10,7 @@
 
 .isl-sign[data-c="boat"] [data-to="home"] { background: #217769; }
 .isl-sign[data-c="boat"] { max-height: calc(100% - 84px); overflow-y: auto; }
-.isle .isl-sign[data-c="boat"] { max-height: calc(100% - 176px); }
+.isle-bar .isl-sign[data-c="boat"] { max-height: calc(100% - 176px); }
 
 /* Spanish island */
 .isl-es .isl-load, .isl-es .isl-sign, .isl-es .isl-prog, .isl-es .isl-btn,
@@ -43,10 +43,11 @@
 /* Personal island controls */
 .isle { --ink: #563846; --edge: #ecd9cb; --paper: #fffaf3; --lift: 0 5px 18px #39265735; }
 .isle [hidden] { display: none !important; }
-.isle .isl-help { bottom: calc(env(safe-area-inset-bottom) + 100px); }
+.isle-bar .isl-help { bottom: calc(env(safe-area-inset-bottom) + 100px); }
 .isle .isl-prog { text-align: center; overflow-wrap: anywhere; }
 .isle .isl-sign [data-w="fish"] { display: block; margin: 8px auto 0; min-height: 44px; color: #194573; background: #d8ebff; }
 .isle .isl-sign[data-c="boat"] .isl-stop { margin-bottom: 10px; }
+.isle-tools { --ink: #563846; --paper: #fffaf3; --lift: 0 5px 18px #39265735; }
 .isle-tools, .isle-drawer, .isle-cast {
   position: absolute; z-index: 3; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 12px);
   transform: translateX(-50%); color: var(--ink); border-radius: 26px; box-shadow: var(--lift);
@@ -63,10 +64,20 @@
 .isle-tools [data-eco="shop"] { background: #ffdfec; color: #902653; }
 .isle-tools [data-eco="decorate"] { background: #c9f0df; color: #265c50; }
 .isle-tools [data-eco="friends"] { background: #e5deff; color: #513a83; }
+.isle-tools [data-eco="home"] { background: #c9f0df; color: #265c50; }
+.isle-tools [data-eco="missions"] { background: #d6ecff; color: #1d4f7a; position: relative; }
+.isle-tools [data-eco="missions"].dot::after {
+  content: ""; position: absolute; top: 4px; right: 6px; width: 12px; height: 12px; border-radius: 50%;
+  background: #ff3d7f; border: 2.5px solid var(--paper); animation: isleDot 1.6s ease-in-out infinite;
+}
+@keyframes isleDot { 50% { transform: scale(1.25); } }
+@media (prefers-reduced-motion: reduce) { .isle-tools [data-eco="missions"].dot::after { animation: none; } }
+.isle-tools button small { font-size: .84em; font-weight: 500; opacity: .8; }
+.isle-tools button small::before { content: " · "; }
 .isle-tools [data-eco="heart"] { color: #a92356; }
 .isle-tools [data-eco="heart"] svg { fill: #ff87a9; }
-.isle [data-eco]:disabled { opacity: .55; cursor: default; }
-.isle [data-eco]:enabled:active { transform: translateY(2px); box-shadow: none; }
+.isle-bar [data-eco]:disabled { opacity: .55; cursor: default; }
+.isle-bar [data-eco]:enabled:active { transform: translateY(2px); box-shadow: none; }
 .isle-edit .isle-tools, .isle-edit .isl-ui > :not(.isl-zoom), .isle-sailing .isle-tools,
 .isle-fishing .isle-tools, .isle-fishing .isl-ui { display: none; }
 .isle-edit .isl-help { display: none; }
@@ -89,6 +100,9 @@
   .isle-tools { gap: 4px; padding: 5px; border-radius: 22px; }
   .isle-tools button { flex-direction: column; font-size: .76rem; padding: 6px; gap: 3px; min-height: 53px; }
   .isle-tools [data-eco="heart"] { flex-direction: row; font-size: .9rem; padding: 8px 14px; }
+  .isle-tools button > span { display: flex; flex-direction: column; align-items: center; }
+  .isle-tools button small { font-size: .62rem; line-height: 1.05; }
+  .isle-tools button small::before { content: none; }
   .isle-wallet { flex-direction: column; gap: 0; padding: 4px 7px; font-size: .88rem; min-height: 53px; }
   .isle-row button { font-size: .8rem; padding: 6px; }
   .isle .isl-btn { font-size: .86rem; }
@@ -96,6 +110,11 @@
   .isle .isl-zoom .isl-btn { font-size: 1.3rem; }
   .isle .isl-lab { font-size: .75rem; }
   .isle .isl-sign[data-c="boat"] .isl-place { right: 46px; }
+}
+@media (max-width: 420px) {
+  .isle-tools { gap: 3px; padding: 4px; max-width: calc(100% - 10px); }
+  .isle-tools button { padding: 5px 3px; font-size: .7rem; min-width: 0; }
+  .isle-wallet { padding: 4px 5px; }
 }
 @media (max-height: 440px) {
   .isle-drawer { bottom: 4px; padding: 5px 10px; }
@@ -110,3 +129,9 @@
 .isle .isl-sign[data-c="cottage"] { width: min(78vw, 235px); padding: 8px 0; }
 .isle .isl-sign[data-c="cottage"] button { background: #217769; color: white; }
 .isle-room [data-w="outside"] { max-width: 42%; }
+
+/* The title column: the island's progress, then the quick-checks pill (missions.js) */
+.isl-mid { flex: 1; max-width: 230px; margin: 0 auto; display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; pointer-events: none; }
+.isl-mid > * { pointer-events: auto; }
+.isl-mid .isl-prog { flex: none; width: 100%; max-width: none; margin: 0; }
+.isl-hud:empty { display: none; }

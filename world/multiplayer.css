@@ -24,7 +24,7 @@
 @media (prefers-reduced-motion: reduce) { .mp-bub { transition: opacity .2s; scale: 1; } .mp-bub.wave.on svg { animation: none; } }
 
 .mp-dock { position: absolute; z-index: 3; right: 10px; bottom: calc(env(safe-area-inset-bottom) + 14px); display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
-.isle .mp-dock { bottom: calc(env(safe-area-inset-bottom) + 86px); }
+.isle-bar .mp-dock { bottom: calc(env(safe-area-inset-bottom) + 86px); }
 .mp-dock[hidden], .mp-panel[hidden], .mp-chip[hidden] { display: none !important; }
 .isle-edit .mp-dock, .isle-sailing .mp-dock, .isle-fishing .mp-dock, .isle-changing .mp-layer { display: none; }
 .mp-open {

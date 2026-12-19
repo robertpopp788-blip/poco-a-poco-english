@@ -223,7 +223,7 @@ try {
   await a.wait(() => !__isl.t);
   const endEn = await a.page.evaluate(() => __isl.p);
   await b.wait((p) => { const f = __mp.friends[0]; return f && Math.hypot(f.x - p[0], f.z - p[1]) < 0.05; }, endEn);
-  assert.equal(await b.page.$eval(".isl-ui .mp-chip b", (e) => e.textContent), "1");
+  assert.equal(await b.page.$eval(".isle-tools .mp-chip b", (e) => e.textContent), "1");
   await new Promise((r) => setTimeout(r, 400));
   await a.shot("a-english-island");
   await b.shot("b-english-island");

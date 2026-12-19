@@ -9,7 +9,7 @@
   const empty = (en, es) => `<p class="card center">${bi(en, es)}</p>`;
   const pages = {
     page: ["Shop", "Tienda"], wardrobe: ["Wardrobe", "Ropero"], bag: ["My things", "Mis cosas"],
-    diary: ["Diary", "Diario"], album: ["Album", "Álbum"]
+    farm: ["Farm", "Granja"], diary: ["Diary", "Diario"], album: ["Album", "Álbum"]
   };
 
   function open(view, content, actions) {
@@ -37,9 +37,10 @@
       if (e.land.size >= it.size) return bi("Owned", "Ya lo tienes");
       if (e.land.size < it.size - 1) return bi(`Get size ${it.size - 1} first`, `Compra el tamaño ${it.size - 1} primero`);
     }
-    if (it.needs && !e.inv[it.needs]) return bi("Get a coop first", "Compra el gallinero primero");
-    if (it.id === "egg" && e.coop.chickens.length + e.coop.eggs.length >= it.max) return bi("Coop full", "Gallinero lleno");
-    if ((e.inv[it.id] || 0) >= (it.max || 1)) {
+    if (it.needs && !e.inv[it.needs]) return bi(`Get ${item(it.needs).en} first`, `Primero compra ${item(it.needs).es}`);
+    if (it.animal && F.full(e, it)) return bi("Full", "Sin espacio");
+    if (it.days && !Object.keys(F.species).some(id => e.inv[id] && e.farm.pens[id].limit < it.days)) return bi("Needs an eligible pen", "Necesitas un corral compatible");
+    if (!it.portions && !it.animal && (e.inv[it.id] || 0) >= (it.max || 1)) {
       return it.max > 1 ? bi("Limit reached", "Límite alcanzado") : bi("Owned", "Ya lo tienes");
     }
     const n = it.price - e.carrots;
@@ -51,13 +52,13 @@
     const tabs = cats.map((c) => `<button data-act="category" data-cat="${c.id}" aria-pressed="${c.id === category}">${name(c)}</button>`).join("");
     function cards(bought) {
       const e = ECO();
-      return items.filter((it) => it.cat === category).map((it) => {
+      return (category === "farm" ? `<p class="card farm-guide">${guide()}</p>` : "") + items.filter((it) => it.cat === category).map((it) => {
         const reason = unavailable(it, e);
         return `<article class="card shop-card${bought === it.id ? " shop-bought" : ""}">
           <div class="shop-picture">${thumb(it.id)}${e.inv[it.id] ? `<b>×${e.inv[it.id]}</b>` : ""}</div>
           <h3>${name(it)}</h3>
           <div class="shop-price">${carrot}${it.price}</div>
-          <button class="shop-action" data-act="buy" data-id="${it.id}" ${reason ? "disabled" : ""}>${reason || bi("Buy", "Comprar")}</button>
+          <button class="shop-action" data-act="buy" data-id="${it.id}" ${reason ? "disabled" : ""}>${reason || (it.days ? bi("Choose a pen", "Elegir corral") : bi("Buy", "Comprar"))}</button>
         </article>`;
       }).join("");
     }
@@ -70,10 +71,14 @@
       buy(b) {
         const it = item(b.dataset.id), e = ECO();
         if (!it || unavailable(it, e)) return;
-        e.carrots -= it.price;
-        e.inv[it.id] = (e.inv[it.id] || 0) + 1;
-        if (it.id === "egg") e.coop.eggs.push({ laid: app.today(), color: "white" });
-        if (it.cat === "land") e.land.size = it.size;
+        if (it.days) return farm();
+        if (it.cat === "farm") {
+          if (!F.buy(e, it)) return;
+        } else {
+          e.carrots -= it.price;
+          e.inv[it.id] = (e.inv[it.id] || 0) + 1;
+          if (it.cat === "land") e.land.size = it.size;
+        }
         app.save();
         document.querySelector(".shop-balance b").textContent = e.carrots;
         document.querySelector(".shop-grid").innerHTML = cards(it.id);
@@ -119,7 +124,7 @@
 
   function bag() {
     const e = ECO();
-    const cards = items.filter((it) => e.inv[it.id]).map((it) => {
+    const cards = items.filter((it) => it.cat !== "basket" && e.inv[it.id]).map((it) => {
       const n = e.inv[it.id], indoor = it.cat === "home";
       const placed = it.finish ? Number(e[it.finish] === it.id) : (indoor ? e.indoor : e.placed).filter(p => p.id === it.id).length;
       const placeable = !it.noPlace && !it.slot;
@@ -179,9 +184,134 @@
       return bird ? `<article class="card shop-card">${thumb("chicken")}<h3>${bi(...chickens[bird.color])}</h3>
         <time>${esc(bird.born)}</time></article>` : missing;
     }).join("");
-    open("album", `<h2>${bi("Fish", "Peces")} <small>${caught}/${fish.length}</small></h2><div class="shop-grid">${species}</div>
+    open("album", `${basket(e)}<h2>${bi("Fish", "Peces")} <small>${caught}/${fish.length}</small></h2><div class="shop-grid">${species}</div>
       <h2>${bi("Chickens", "Gallinas")} <small>${flock.length}/6</small></h2><div class="shop-grid">${birds}</div>`);
   }
 
-  window.POCO_SHOP = { page, wardrobe, bag, diary, album, fish };
+  // The same care card works on the Farm page and over a live island.
+  const F = window.POCO_FARM;
+  function trophies(cup) {
+    const f = app.S?.eco?.farm;
+    if (!f || !Object.keys(f.pens).length) return "";
+    const { total } = F.status(f);
+    return `<section class="card"><h3>${bi("Farm achievements", "Logros de la granja")}</h3>
+      <div class="mem-ach">${[1,10,50,100].map(n => `<div class="${total >= n ? "on" : "off"}">
+        ${cup(total >= n, 44)}<b>${n === 1 ? bi("First harvest", "Primera cosecha") : bi(`Collect ${n} products`, `Recoge ${n} productos`)}</b>
+        <small>${Math.min(total,n)} / ${n}</small></div>`).join("")}</div></section>`;
+  }
+  function basket(e) {
+    const { total, today } = F.status(e.farm);
+    return `<section class="card farm-basket"><h2>${bi("Farm basket", "Canasta de la granja")}</h2>
+      <div class="farm-goods">${F.products.map(it => `<div>${thumb(it.id)}${name(it)} <b>×${e.inv[it.id] || 0}</b></div>`).join("")}</div>
+      <p>${bi("Send these as gifts in Friends.", "Envía regalos desde Amigos.")}</p>
+      <b>${bi("Today’s mission · Collect a product", "Misión de hoy · Recoge un producto")} · ${Math.min(1,today)}/1</b>
+      <div>${bi("Basket achievement", "Logro de la canasta")} · ${[1,10,50,100].filter(n => total >= n).length} / 4 · ${bi(`${total} collected`, `${total} en total`)}</div></section>`;
+  }
+  function hearts(a) {
+    const label = [bi("Fed", "Sin hambre"), bi("Hungry", "Con hambre"), bi("Very hungry", "Con mucha hambre")][a.hunger];
+    return `<div class="farm-hearts">${[0,1,2].map(i => `<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path fill="${i < 3-a.hunger ? "#e64778" : "#d9ced1"}" d="M12 22 3 13C-3 6 6-1 12 6 18-1 27 6 21 13Z"/></svg>`).join("")} ${label}</div>`;
+  }
+  function care(e, id) {
+    const p = e.farm.pens[id], animal = F.species[id], n = p.animals.length;
+    const eggs = id === "coop" ? e.coop.eggs.length : 0;
+    const portions = Math.min(F.need(p), e.farm.feed);
+    const cost = n => `<span class="farm-cost">${carrot}${n}</span>`;
+    const buy = it => `<button data-care="${it.id}" ${it.price > e.carrots ? "disabled" : ""}>${thumb(it.id)}${name(it)} ${cost(it.price)}</button>`;
+    return `<article class="card farm-pen" data-pen="${id}">
+      <header>${thumb(id)}<div><h2>${name(item(id))}</h2><b>${bi("Feed days left", "Días de alimento")} · ${F.days(p)}/${p.limit}</b>
+      <div>${bi("Portions in feeder", "Raciones en el comedero")} · ${p.stock}/${F.capacity(p)}</div></div></header>
+      ${p.animals.map(a => `<div class="farm-animal">${thumb(animal.animal)}<div><b>${esc(a.name)}</b>${hearts(a)}</div>
+        <button data-care="rename" data-n="${a.id}">${bi("Rename", "Renombrar")}</button></div>`).join("")}
+      ${eggs ? `<p>${bi("Eggs hatch after a lesson on a later day.", "Los huevos nacen al terminar una lección otro día.")} ×${eggs}</p>` : ""}
+      ${p.animals.some(a => a.hunger === 2) ? `<p class="farm-danger">${bi("Feed today to keep them alive.", "Dales de comer hoy para que sobrevivan.")}</p>` : ""}
+      <div class="farm-actions">
+        ${n ? `<button data-care="fill" ${F.need(p) && e.farm.feed ? "" : "disabled"}>${!F.need(p) ? bi("Full", "Lleno") : portions ? bi("Feed", "Alimentar") + " · " + portions : bi("Bag empty", "Saco vacío")}</button>` : ""}
+        <button data-care="collect" ${p.ready ? "" : "disabled"}>${thumb(animal.product)}${bi("Collect", "Recoger")} ×${p.ready}</button>
+      </div>
+      <p><span>${bi("Feed in bag", "Alimento en el saco")} · <b>${e.farm.feed}</b></span>${cost(e.carrots)}</p>
+      <div class="farm-supplies">${buy(item("feed"))}
+        ${n + eggs < animal.max ? buy(animal) : ""}
+        ${items.filter(it => it.days > p.limit).map(buy).join("")}</div>
+    </article>`;
+  }
+  function bindCare(root, refresh) {
+    root.addEventListener("click", event => {
+      const b = event.target.closest("[data-care]");
+      if (!b || b.disabled) return;
+      const e = ECO(), box = b.closest("[data-pen]"), id = box.dataset.pen;
+      const p = e.farm.pens[id], action = b.dataset.care;
+      let fed = 0;
+      if (action === "rename") {
+        const a = p.animals.find(a => a.id === +b.dataset.n);
+        if (a) {
+          const value = prompt(bi("Choose a name", "Elige un nombre"), a.name);
+          if (value?.trim()) a.name = value.trim().slice(0, 22);
+        }
+      } else if (action === "fill") fed = F.fill(e, id);
+      else if (action === "collect") {
+        const count = F.collect(e, id);
+        if (count) app.toast(`+${count} ${name(item(F.species[id].product))}`);
+      } else F.buy(e, item(action), id);
+      app.save();
+      box.outerHTML = care(e, id);
+      const balance = document.querySelector(".shop-balance b, .isle-wallet b");
+      if (balance) balance.textContent = e.carrots;
+      refresh(id, fed);
+    });
+  }
+  function farm() {
+    const e = ECO(), ids = Object.keys(F.species).filter(id => e.inv[id]);
+    open("farm", `<p class="card">${guide()}</p><div class="farm-list">${ids.map(id => care(e,id)).join("") ||
+      empty("Buy an animal home in the Farm shop first.", "Compra una casita en la tienda de la granja.")}</div>${basket(e)}`);
+    const list = document.querySelector(".farm-list");
+    bindCare(list, id => {
+      for (const pen of [...list.children]) if (pen.dataset.pen && pen.dataset.pen !== id) pen.outerHTML = care(e, pen.dataset.pen);
+      document.querySelector(".farm-basket").outerHTML = basket(e);
+    });
+  }
+  function guide() {
+    return bi("Animals arrive fed. Each needs one portion a day. Feed fills the pen for tomorrow, too. After three days without food, an animal dies.",
+      "Los animales llegan sin hambre. Cada uno necesita una ración al día. Al alimentarlos también dejas comida para mañana. Si pasan tres días sin comer, mueren.");
+  }
+  function dialog(html) {
+    const d = document.createElement("dialog");
+    d.className = "farm-dialog";
+    d.innerHTML = `<form method="dialog"><button>${bi("Close", "Cerrar")}</button></form>${html}`;
+    document.body.append(d);
+    d.addEventListener("close", () => d.remove());
+    d.showModal();
+    return d;
+  }
+  function pen(id, refresh) {
+    const d = dialog(care(ECO(), id));
+    let fed = false;
+    bindCare(d, (id, n) => { fed ||= n > 0; refresh(id, false); });
+    d.addEventListener("close", () => { if (fed) refresh(id, true); });
+  }
+  function memorial() {
+    const f = app.S?.eco?.farm;
+    if (!f?.losses.length || document.querySelector(".farm-dialog")) return;
+    const names = esc(f.losses.join(", "));
+    const loss = f.losses.length === 1
+      ? bi("We lost a little friend on the farm.", "Perdimos a un amiguito en la granja.")
+      : bi("We lost some little friends on the farm.", "Perdimos a unos amiguitos en la granja.");
+    const d = dialog(`<h2>${bi("A little goodbye", "Una pequeña despedida")}</h2><b>${names}</b>
+      <p>${loss}</p><p>${bi("It’s okay to feel sad. We saved a memory in your diary.",
+        "Está bien sentir tristeza. Guardamos un recuerdo en tu diario.")}</p>`);
+    d.onclose = () => { if (app.S?.eco?.farm === f) { f.losses = []; app.save(); } };
+  }
+  function warning(el) {
+    if (!el) return;
+    const bar = el.querySelector(".isle-tools") || el;
+    bar.querySelector(".farm-alert")?.remove();
+    const message = app.farmWarning();
+    if (!message) return;
+    const button = document.createElement("button");
+    button.className = "farm-alert";
+    button.textContent = message;
+    button.onclick = farm;
+    bar.append(button);
+  }
+
+  window.POCO_SHOP = { page, wardrobe, bag, diary, album, fish, farm, pen, memorial, warning, trophies };
 })();
