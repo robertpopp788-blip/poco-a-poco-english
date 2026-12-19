@@ -19,14 +19,14 @@
   // restart the timer. Check the current account and side again before publishing.
   let timer, pending, published;
   function snapshot(id, eco) {
-    return JSON.stringify([id, app.S.settings.name, eco.placed, eco.indoor, eco.wall, eco.floor, eco.wear, eco.coop, eco.land, eco.total]);
+    return JSON.stringify([id, app.S.settings.name, eco.placed, eco.indoor, eco.wall, eco.floor, eco.wear, eco.coop, eco.land, eco.total, app.look?.()]);
   }
   async function publish(id, eco) {
     clearTimeout(timer);
     pending = null;
     const version = snapshot(id, eco);
     if (published === version && eco.code) return eco.code;
-    const code = await api.publish(eco, app.S.settings.name);
+    const code = await api.publish(eco, app.S.settings.name, app.look?.());
     if (account() === id && app.S.eco === eco) {
       published = version;
       if (code !== eco.code) { eco.code = code; app.save(); }

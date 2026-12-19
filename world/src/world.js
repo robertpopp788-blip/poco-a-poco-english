@@ -15,6 +15,7 @@ import { companions, islandGuide, rig } from "./companions.js"; // PETS
 import { bunny } from "./bunny.js";
 import { fishing } from "./fishing.js";
 import { multiplayer } from "./multiplayer.js";
+import { readLook, islandLook, avatar } from "./look.js";
 import LAYOUT_EN from "./layout.json";
 import LAYOUT_GEO from "./layout_geo.json";
 import LAYOUT_ES from "../layout_es.json";
@@ -85,7 +86,9 @@ export async function start(el, api) {
   const Wd = visit ? WORLDS.home : WORLDS[api.world] || WORLDS.en;
   const PLACES = Wd.places, LAYOUT = Wd.layout;
   const english = Wd === WORLDS.en, spanish = Wd === WORLDS.es;
-  const who = ["girl", "boy"].includes(api.player) ? api.player : english ? "girl" : "boy";
+  // How I look (app.js look()), drawn the same way here, in friends' snapshots and in presence (look.js).
+  const mine = readLook(api.look, { p: ["girl", "boy"].includes(api.player) ? api.player : english ? "girl" : "boy", pk: api.eco?.pets?.active || api.pet || "bunny", wear: api.eco?.wear });
+  const who = mine.p;
   const home = Wd === WORLDS.home, bilingual = api.lang ? api.lang === "bi" : english;
   const two = (en, es) => (bilingual && es ? `${en} · ${es}` : en);
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -95,14 +98,16 @@ export async function start(el, api) {
   const size = eco?.land?.size ?? (eco?.land?.islet ? 4 : 1);
   const tier = home && (LAYOUT.tiers[size - 1] || LAYOUT.tiers[0]);
   const owned = visit ? null : eco?.pets; // Only the player's own lawn hosts resting companions.
-  const petKind = api.eco?.pets?.active || api.pet || "bunny";
+  const petKind = mine.pk;
+  // Who greets you on a friend's island when they are not here live: their own character, clothes and companion.
+  const hostLook = visit ? islandLook(visit.eco, { p: who }) : null;
   const guideKind = home ? null : spanish ? "ajo" : english ? "bunny" : "parrot";
   api = { ...api, two, bilingual };
   const arrive = api.arrive || !!visit;
   const live = window.POCO_RT?.on && window.POCO_CLOUD?.user();
   const extra = id => !["bunny", "parrot", "ajo"].includes(id);
-  const needsPets = extra(petKind) || owned?.owned.some(p => extra(p.id)) || eco?.inv?.memorial || eco?.placed?.some(p => p.id === "memorial");
-  const needsItems = eco || live || Object.keys(api.eco?.wear?.pet || {}).length;
+  const needsPets = extra(petKind) || (hostLook?.pk && extra(hostLook.pk)) || owned?.owned.some(p => extra(p.id)) || eco?.inv?.memorial || eco?.placed?.some(p => p.id === "memorial");
+  const needsItems = eco || live || Object.keys(mine.wear.pet).length || Object.keys(mine.wear.player).length;
   let gltf, characters, items, extras, life;
   try {
     [gltf, characters, items, extras] = await Promise.all([
@@ -404,13 +409,22 @@ export async function start(el, api) {
   const catalog = new Map((window.ISLAND_CATALOG?.items || []).map(d => [d.id, d]));
   if (eco) {
     function space(root, map, obst, room = null) {
-      const furniture = furnish({ scene: root, models: items?.scene, extras: extras?.scene, player, pet, petKind, visit, own: api.eco, eco, map, obstacles: obst, catalog, reduce });
+      const furniture = furnish({ scene: root, models: items?.scene, extras: extras?.scene, player, pet, petKind, visit, own: { wear: mine.wear }, eco, map, obstacles: obst, catalog, reduce });
       const companion = bunny({ player, pet, book: room?.book, arm, earL, earR, bBody, api, visit, eco, furniture, map, reduce, turn });
       return { room, map, obst, furniture, companion };
     }
     const lawn = space(world, map, obst);
     ({ furniture, companion } = lawn);
     dressUp = lawn.furniture.dress;
+    if (visit) {
+      const host = new Group(), a = avatar({ look: hostLook, characters, extras, shade, dress: dressUp });
+      a.body.position.set(-1.8, 0, 0.4); a.body.rotation.y = 0.55;
+      a.body.name = "visit_host_player";
+      host.add(a.body);
+      if (a.buddy) { a.buddy.position.set(-0.9, 0, 1.15); a.buddy.rotation.y = 0.3; a.buddy.name = "visit_host_pet"; host.add(a.buddy); }
+      host.name = "visit_host";
+      world.add(host);
+    }
     if (!visit && furniture.entries.length !== (eco.placed || []).length) {
       // Old islands may have overlapped each other or extended past today's beach.
       eco.placed = furniture.entries.map(e => e.item);
@@ -498,8 +512,9 @@ export async function start(el, api) {
       else ui.open(api.place);
     }
   } else if (needsItems) {
-    dressUp = wardrobe({ models: items?.scene, catalog, petKind }).dress;
-    dressUp(pet, "pet", api.eco?.wear?.pet);
+    dressUp = wardrobe({ models: items?.scene, extras: extras?.scene, catalog, petKind }).dress;
+    dressUp(player, "player", mine.wear.player);
+    dressUp(pet, "pet", mine.wear.pet);
   }
   // ---------- MISSIONS: the same bottom bar on the learning islands, and the quick-checks pill under the title ----------
   // "My island" fades to white and sails home; the personal island then greets you arriving by boat.
@@ -516,7 +531,7 @@ export async function start(el, api) {
 
   // Friends on the same island, live (realtime.js). Alone if Realtime is off or unreachable.
   try {
-    mp = multiplayer({ el, api, scene, world, characters, extras, guide, shade, player, pet, petKind, who, home, visit, reduce, turn, project, dress: dressUp, redecorate,
+    mp = multiplayer({ el, api, scene, world, characters, extras, guide, shade, player, pet, petKind, who, look: mine, home, visit, reduce, turn, project, dress: dressUp, redecorate,
       navigate: (to) => navigate(to, null), room: () => room, enterHouse: () => changeRoom?.(true),
       busy: () => !!(transitioning || sailing || ui?.editing || fish?.active) });
   } catch (e) { console.error("multiplayer", e); }

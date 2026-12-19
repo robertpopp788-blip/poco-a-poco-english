@@ -97,6 +97,11 @@
   // The island character belongs to the person (this phone), not the side. The first side ever picked sets it: English gives the girl.
   const ME_KEY = "pocoapoco.me";
   const me = () => { try { return localStorage.getItem(ME_KEY) === "boy" ? "boy" : "girl"; } catch (e) { return "girl"; } };
+  // How I look, everywhere: my island, the snapshot friends visit (cloud.js), and live presence (realtime.js, world/src/look.js).
+  function look() {
+    const e = S?.eco || {}, w = e.wear || {};
+    return { p: me(), pk: e.pets?.active || e.pets?.starter || "bunny", wear: { player: { ...(w.player || {}) }, pet: { ...(w.pet || {}) } } };
+  }
   const setMe = (v) => { try { localStorage.setItem(ME_KEY, v); } catch (e) { /* ignore */ } };
   function meDefault(v) { try { if (v && !localStorage.getItem(ME_KEY)) setMe(v === "en" ? "girl" : "boy"); } catch (e) { /* ignore */ } }
   meDefault(SIDE);
@@ -970,7 +975,7 @@
     import("./world/world3d.js").then((m) => {
       if (!m.supported()) return fail();
       return Promise.resolve(m.start(el, {
-        world: personal ? "home" : SIDE, player: me(), arrive, place: opts.place,
+        world: personal ? "home" : SIDE, player: me(), look: look(), arrive, place: opts.place,
         lang: SIDE === "en" ? "bi" : "en",
         pets: BASE.pets, petWarning: petWarning(), today, // PETS
         eco: ECO(), visit: opts.visit || null,
@@ -3071,7 +3076,7 @@
     });
   }
   // The island pages use bilingual labels on the English side.
-  window.POCO_APP = { get S() { return S; }, save, show, setAct, toast, home, island, sail: sailTo, esc, bi: islandText, carrot, ECO, today, farmWarning, farmStatus: () => FARM().status(ECO().farm), isGeo: () => isGeo() || isEs(), side: () => SIDE, me, onSave: window.POCO_APP ? window.POCO_APP.onSave : [] };
+  window.POCO_APP = { get S() { return S; }, save, show, setAct, toast, home, island, sail: sailTo, esc, bi: islandText, carrot, ECO, today, farmWarning, farmStatus: () => FARM().status(ECO().farm), isGeo: () => isGeo() || isEs(), side: () => SIDE, me, look, onSave: window.POCO_APP ? window.POCO_APP.onSave : [] };
   // MEMORY HOOK: what memory.js (review checks, medals, achievements) reads and opens
   Object.assign(window.POCO_APP, {
     get view() { return view; }, act: (k, f) => { BASE[k] = f; ACT[k] = f; },
