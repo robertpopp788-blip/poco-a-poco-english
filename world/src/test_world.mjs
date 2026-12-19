@@ -55,7 +55,7 @@ try {
       const el = document.createElement("div");
       el.className = "isl";
       document.body.replaceChildren(el);
-      const keys = world === "geo" ? ["pres","capus","capeu","flags","looks"] : ["grammar","translate","speaking","boards"];
+      const keys = world === "geo" ? ["pres","capus","world","flags","looks"] : ["grammar","translate","speaking","boards"];
       const outfit = { head: "sunhat", face: "glasses", back: "backpack", dress: "dye_mint" };
       window.game = await start(el, {
         world, player, arrive, lang: world === "en" ? "bi" : "en",
@@ -191,7 +191,7 @@ async function checkWorlds(page) {
       await page.keyboard.down("ArrowUp");
       await wait(z => __isl.p[1] < z - 0.4, start[1]);
       await page.keyboard.up("ArrowUp");
-      const keys = world === "es" ? ["grammar","translate","speaking","boards"] : world === "geo" ? ["pres"] : ["translate"];
+      const keys = world === "es" ? ["grammar","translate","speaking","boards"] : world === "geo" ? ["pres", "capeu"] : ["translate"];
       for (const k of keys) {
         await walk(k);
         if (world === "es") {
@@ -201,8 +201,14 @@ async function checkWorlds(page) {
           ], k);
           assert.equal(label, title);
         }
+        if (k === "capeu") {
+          assert.equal(await page.$eval('.isl-lab[data-k="capeu"]', b => b.textContent), "World Capitals");
+          assert.equal(await page.$eval(".isl-stop b", b => b.textContent), "World Capitals");
+          assert.equal(await page.$eval(".isl-stop span", b => b.textContent), "Europe, Africa");
+          assert.equal(await page.$eval(".isl-cs", b => b.textContent), "Ready");
+        }
         await click('[data-w="open"]');
-        assert.equal(await page.evaluate(() => opened), k);
+        assert.equal(await page.evaluate(() => opened), k === "capeu" ? "world" : k);
       }
       // Returning to a saved lesson can start us at that same door. The dock is
       // always far enough from the last building to measure the pet following.
