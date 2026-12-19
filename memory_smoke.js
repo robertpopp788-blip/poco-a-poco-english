@@ -226,9 +226,9 @@ const text = (page, sel) => page.evaluate((s) => (document.querySelector(s) || {
   console.log("    ms since summary:", Date.now() - tSum, "english trophies:", enAch.ach.join(",") || "none", "| toast:", enAch.toast.replace(/\s+/g, " "));
   ok(!enAch.ach.length, "the English side earned nothing from Geography work");
   await shot(page, "m08-en-home");
-  await page.click('.tile[data-k="vocab"]');
+  await page.click('.tile[data-k="translate"]');
   await sleep(400);
-  ok(await page.evaluate(() => !!(window.__poco.R && window.__poco.R.cur)), "a vocabulary lesson still starts");
+  ok(await page.evaluate(() => !!(window.__poco.R && window.__poco.R.cur)), "a Translate lesson still starts (an old save with no translate progress yet)");
   await page.evaluate(() => window.POCO_APP.home());
   await page.click('[data-nav="stats"]');
   await page.waitForSelector(".mem-stats");

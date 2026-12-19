@@ -55,7 +55,7 @@ try {
       const el = document.createElement("div");
       el.className = "isl";
       document.body.replaceChildren(el);
-      const keys = world === "geo" ? ["pres","capus","capeu","flags","looks"] : ["vocab","grammar","reading","speaking","boards"];
+      const keys = world === "geo" ? ["pres","capus","capeu","flags","looks"] : ["grammar","translate","speaking","boards"];
       const outfit = { head: "sunhat", face: "glasses", back: "backpack", dress: "dye_mint" };
       window.game = await start(el, {
         world, player, arrive, lang: world === "en" ? "bi" : "en",
@@ -107,9 +107,9 @@ try {
       await photo(p + (wear ? "-hat" : ""), "player_" + p, 0.79, 3.05);
     }
     await page.evaluate(() => run("es", "girl"));
-    await page.click('[data-k="vocab"]');
-    await page.waitForFunction(() => !__isl.t && !islCard.hidden && islCard.dataset.c === "vocab");
-    await page.screenshot({ path: out + "/word-house.png" });
+    await page.click('[data-k="translate"]');
+    await page.waitForFunction(() => !__isl.t && !islCard.hidden && islCard.dataset.c === "translate");
+    await page.screenshot({ path: out + "/translate.png" });
     await page.evaluate(() => run("en", "boy", true, true));
     await page.waitForFunction(() => !__isl.sailing);
     await page.click('[data-k="boat"]');
@@ -167,7 +167,7 @@ async function checkWorlds(page) {
       await page.keyboard.down("ArrowUp");
       await wait(z => __isl.p[1] < z - 0.4, start[1]);
       await page.keyboard.up("ArrowUp");
-      const keys = world === "es" ? ["grammar","reading","vocab","speaking","boards"] : world === "geo" ? ["pres"] : ["vocab"];
+      const keys = world === "es" ? ["grammar","translate","speaking","boards"] : world === "geo" ? ["pres"] : ["translate"];
       for (const k of keys) {
         await walk(k);
         if (world === "es") {

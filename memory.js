@@ -532,7 +532,7 @@
   }
 
   /* ---------- Today ---------- */
-  const LESSON_SPI = { vocab: 7, grammar: 9, reading: 60, speaking: 9 };
+  const LESSON_SPI = { grammar: 9, translate: 120, speaking: 9 }; // seconds per lesson review
   function lessonSecs() {
     if (side() === "geo" || !L.lessonDue) return { n: 0, secs: 0 };
     const due = L.lessonDue();
