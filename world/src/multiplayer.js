@@ -3,6 +3,7 @@
 // island is "en", "geo" or "es". You only ever see your own friends, because each person
 // broadcasts on a private channel only their friends can read.
 import { Group, Vector3 } from "three";
+import { rig } from "./companions.js";
 
 const svg = (body, size = 24) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true">${body}</svg>`;
 const face = (eyes, mouth) => `<circle cx="12" cy="12" r="9.5" fill="#ffd65e" stroke="#c98a12" stroke-width="1.4"/>${eyes}${mouth}`;
@@ -43,7 +44,7 @@ export function multiplayer(ctx) {
   const myKey = () => world === "home" ? `home|${owner}|${ctx.room() ? 1 : 0}` : world;
   const keyOf = (loc) => !loc?.w ? "" : loc.w === "home" ? `home|${loc.o}|${loc.in ? 1 : 0}` : loc.w;
   const own = api.eco;
-  const look = () => ({ p: ctx.who, pk: ctx.petKind, wear: home && own ? own.wear : null });
+  const look = () => ({ p: ctx.who, pk: ctx.petKind, wear: home ? own?.wear : { pet: own?.wear?.pet } });
   let key = myKey(), lookJSON = JSON.stringify(look()), ours;
   // Say where you are. The next island may start before this one has stopped, so remember
   // which location is ours and only clear that one.
@@ -107,8 +108,7 @@ export function multiplayer(ctx) {
   const last = new Map(); // id -> latest movement packet (so a friend can appear after a room change)
   function build(id, lk) {
     const body = characters.scene.getObjectByName("player_" + lk.p).clone();
-    const buddy = (characters.scene.getObjectByName("pet_" + lk.pk) || characters.scene.getObjectByName("pet_bunny")).clone();
-    for (const part of buddy.children) part.name = part.userData.name;
+    const buddy = rig(lk.pk, characters, ctx.extras);
     buddy.name = "pet";
     body.traverse(shade); buddy.traverse(shade);
     const hop = new Group();
@@ -348,6 +348,7 @@ export function multiplayer(ctx) {
     back.set(Math.sin(a.body.rotation.y), 0, Math.cos(a.body.rotation.y));
     side.set(back.z, 0, -back.x);
     want.copy(a.body.position).addScaledVector(back, -1.25).addScaledVector(side, 0.75);
+    ctx.guide?.avoid(want);
     tmp.subVectors(want, a.buddy.position).setY(0);
     const bl = tmp.length();
     if (bl > 6) a.buddy.position.copy(want);
@@ -360,6 +361,7 @@ export function multiplayer(ctx) {
       a.hop.position.y *= 0.8;
       turn(a.buddy, Math.atan2(a.body.position.x - a.buddy.position.x, a.body.position.z - a.buddy.position.z), dt * 4);
     }
+    ctx.guide?.avoid(a.buddy.position);
   }
   // After the frame is drawn: keep the names and bubbles over the right heads.
   function draw() {

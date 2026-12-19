@@ -11,6 +11,7 @@
   const ENDPOINT = ON ? (CFG.realtime || CFG.url.replace(/\/+$/, "").replace(/^http/, "ws") + "/realtime/v1/websocket") : "";
   const HEARTBEAT = 25000, WAIT = [1000, 2000, 5000, 10000, 30000];
   const WORLDS = ["home", "en", "geo", "es"], PLAYERS = ["girl", "boy"], PETS = ["bunny", "parrot", "ajo"];
+  const isPet = id => PETS.includes(id) || window.POCO_PETS?.types.has(id);
   const SLOT = /^[a-z][a-z0-9_]{0,23}$/;
 
   /* ---------- Phoenix socket ---------- */
@@ -165,7 +166,7 @@
     const w = WORLDS.includes(m.w) ? m.w : null;
     return {
       w, o: w === "home" && typeof m.o === "string" && /^[0-9a-f-]{36}$/i.test(m.o) ? m.o : null, in: w === "home" && m.in === true,
-      p: PLAYERS.includes(m.p) ? m.p : "girl", pk: PETS.includes(m.pk) ? m.pk : "bunny", wear: wear(m.wear)
+      p: PLAYERS.includes(m.p) ? m.p : "girl", pk: isPet(m.pk) ? m.pk : "bunny", wear: wear(m.wear)
     };
   }
   async function loadFriends() {
@@ -218,7 +219,7 @@
     here(loc, lk) {
       if (!start()) return;
       here = loc && WORLDS.includes(loc.w) ? { w: loc.w, o: loc.w === "home" ? loc.o || me : null, in: !!loc.in } : null;
-      if (lk) look = { p: PLAYERS.includes(lk.p) ? lk.p : "girl", pk: PETS.includes(lk.pk) ? lk.pk : "bunny", wear: wear(lk.wear) };
+      if (lk) look = { p: PLAYERS.includes(lk.p) ? lk.p : "girl", pk: isPet(lk.pk) ? lk.pk : "bunny", wear: wear(lk.wear) };
       track();
     },
     where: () => here,

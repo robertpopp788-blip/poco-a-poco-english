@@ -17,8 +17,10 @@
 .isl-es .isl-lab:not(.boat), .isl-es .isl-bubble, .isl-es .isl-help { color: #153968; }
 .isl-es .isl-prog { text-align: center; }
 .isl-es .isl-bubble { max-width: min(230px, 43vw); }
-.isl-es .isl-bubble.below { translate: 0 100%; }
-.isl-es .isl-bubble.below::after { top: -8px; bottom: auto; transform: rotate(180deg); }
+.isl-bubble::after { translate: var(--tail, 0) 0; }
+.isl-bubble.on { z-index: 1; }
+.isl-bubble.detached::after { display: none; }
+.isl-bubble.on.detached ~ .isl-help { opacity: 0; }
 .isl-es .isl-prog .bar { background: #ffe4ab; }
 .isl-es .isl-prog .bar i { background: #0f9d76; }
 .isl-es .isl-lab small { display: block; font-size: .76rem; font-weight: 400; color: #1b4f9c; }
