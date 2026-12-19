@@ -861,9 +861,11 @@
     if (!list.length) return "–";
     return C.levels[list[Math.min(sk.ptr, list.length - 1)].lvl].split(" · ")[0];
   }
+  // farm-state.js may be absent (old tests load only app.js): fall back to a no-op farm.
+  const FARM = () => window.POCO_FARM || { status: () => ({}), sync: () => false, hatch: () => false };
   function farmWarning() {
     const f = ECO().farm;
-    if (!POCO_FARM.status(f).urgent) return "";
+    if (!FARM().status(f).urgent) return "";
     return f.pens.coop?.animals.some(a => a.hunger >= 2)
       ? islandText("Your chickens are hungry!", "¡Tus gallinas tienen hambre!")
       : islandText("Your animals are hungry!", "¡Tus animales tienen hambre!");
@@ -963,7 +965,7 @@
       for (const p of e.placed) delete p.w;
     }
     if (!e.day || e.day.date !== today()) e.day = { date: today(), earned: 0, runs: { vocab: 0, grammar: 0, reading: 0, speaking: 0, boards: 0 } };
-    if (POCO_FARM.sync(e, today())) farmChanged = true;
+    if (FARM().sync(e, today())) farmChanged = true;
     return e;
   }
   // Count completions even at the cap. The caller saves progress and the reward together.
@@ -991,7 +993,7 @@
     e.carrots += amount;
     e.total += amount;
 
-    const hatched = POCO_FARM.hatch(e);
+    const hatched = FARM().hatch(e);
     return `<div class="eco-reward">${carrot}<div><b>${amount ? bi(`+${amount} carrots`, `+${amount} zanahorias`) : day.earned >= 150 ? bi("Carrot limit reached today", "Ya llegaste al límite de hoy") : bi("Already done: no carrots this time", "Ya lo hiciste: sin zanahorias esta vez")}</b>
       <div>${bi(`Total ${e.carrots}`, `En total ${e.carrots}`)}</div></div></div>
       ${hatched ? `<p class="eco-hatch">${bi("Your egg hatched!", "¡Tu huevo nació!")}</p>` : ""}`;
@@ -3182,7 +3184,7 @@
         <textarea id="bk" placeholder="Paste a backup here to restore"></textarea>
         <div class="row" style="margin-top:8px"><button class="btn alt small" data-act="copy">Copy backup</button><button class="btn alt small" data-act="load">Load</button></div></div>
       <button class="btn ghost" data-act="reset">Erase everything</button>
-      <p class="small muted center">Version 68</p>`, "settings");
+      <p class="small muted center">Version 69</p>`, "settings");
     $("#sname").addEventListener("change", ACT.name);
     if ($("#ses")) $("#ses").addEventListener("change", (e) => ACT.es(e.target));
     $("#ssd").addEventListener("change", (e) => ACT.sound(e.target));
@@ -3317,7 +3319,7 @@
     });
   }
   // The island pages use bilingual labels on the English side.
-  window.POCO_APP = { get S() { return S; }, save, show, setAct, toast, home, island, esc, bi: islandText, carrot, ECO, today, farmWarning, farmStatus: () => POCO_FARM.status(ECO().farm), isGeo: () => isGeo() || isEs(), side: () => SIDE, me, onSave: window.POCO_APP ? window.POCO_APP.onSave : [] };
+  window.POCO_APP = { get S() { return S; }, save, show, setAct, toast, home, island, esc, bi: islandText, carrot, ECO, today, farmWarning, farmStatus: () => FARM().status(ECO().farm), isGeo: () => isGeo() || isEs(), side: () => SIDE, me, onSave: window.POCO_APP ? window.POCO_APP.onSave : [] };
   // MEMORY HOOK: what memory.js (review checks, medals, achievements) reads and opens
   Object.assign(window.POCO_APP, {
     get view() { return view; }, act: (k, f) => { BASE[k] = f; ACT[k] = f; },
