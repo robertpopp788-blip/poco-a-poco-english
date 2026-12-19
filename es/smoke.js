@@ -286,7 +286,12 @@ const state = (page) => page.evaluate(() => JSON.parse(JSON.stringify(window.__p
   await page.waitForSelector(".wb-grid");
   await playBoard(page);
   fin = await page.evaluate(() => document.querySelector("#app").innerText);
-  ok(/no carrots this time/.test(fin), "playing the same board again pays nothing");
+  ok(/\+1 carrot for practising \(once a day\)/.test(fin), "playing the same board again pays 1 (once a day)");
+  await page.evaluate(() => document.querySelector('[data-act="again"]').click());
+  await page.waitForSelector(".wb-grid");
+  await playBoard(page);
+  fin = await page.evaluate(() => document.querySelector("#app").innerText);
+  ok(/Already got today's carrot for this/.test(fin), "a second replay the same day pays nothing and says so");
   await goHome(page);
   // a board never finished before still pays, even though another board of the level was
   await page.evaluate(() => { const s = document.querySelector("#wbPick"); s.value = "8"; s.dispatchEvent(new Event("change", { bubbles: true })); });

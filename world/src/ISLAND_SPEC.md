@@ -6,21 +6,29 @@ islands each have five games and the Ecocat. Every account has one personal isla
 and one wallet across the three sides. The personal island also has decorating and companion controls.
 
 ## 1. Carrots (the only currency)
-- English and Spanish lessons and word boards pay carrots. Geography pays for first completions
-  like a board. The farm, fishing and friends never pay carrots.
-- Payout per finished block: `base 8 + round(6 * accuracy)`, where accuracy is `r.correct / r.total`.
-  - The first finished "normal" block of each skill today pays double.
-  - Extra rounds the same day pay 50%, then 25%, then 0.
-  - Word boards pay `10 + round(10 * pct)` only the FIRST time each board is ever finished; replays pay 0.
-  - Review rounds (mode "practice": only old material) pay 0. Nothing already completed earns carrots.
-  - Daily cap: 150 carrots. Show "+N carrots · +N zanahorias" on the end screen and a running total.
+- Every side pays its own learner into the one wallet: lessons, word boards (English and Spanish) and every
+  Geography game. The farm, fishing and friends never pay carrots. memory.js trophies pay on their own (once each).
+- New work pays the most, and is never capped:
+  - First finish ever of a word board (any mode), or of a Geography game + group + mode (Easy and Hard count
+    separately): `30 + round(10 * accuracy)`, so 30 to 40.
+  - A lesson round that brings new items: `20 + round(12 * accuracy) + 3 * new items` (new items counted up to 8).
+- Anything already finished pays 1 carrot, once a day per thing: a board or game played again, a review or
+  practice round, practising the missed ones, a mix of groups or regions (a mix repeats material). The thing is
+  side + board/game/lesson skill (`S.eco.day.paid["geo:flags:eu:one"]`), and `day` resets each date. The second
+  replay of the same thing that day pays 0. A first finish doesn't use it up: playing it again later that day pays 1.
+- No daily cap: replays are 1 a day each and new work runs out with the content.
+- End screens say what was paid: "+N carrots for a first finish", "+N carrots for new material",
+  "+1 carrot for practising (once a day)" or "Already got today's carrot for this" (bilingual like the rest).
+- The wallet shows "N more up for grabs": 40 for every first finish still open on that side, plus 1 for each
+  finished board/game whose carrot isn't claimed today (lesson rounds aren't counted: new lessons never run out soon).
+  Board and game buttons show the same: "+40", "+1 today", or "✓ today" once claimed.
 - Owned companions eat carrots and farm animals eat portions of feed daily. The learning guides are always free and safe.
 
 ## 2. State (`S.eco`, saved with everything else in `S`)
 ```js
 S.eco = {
   carrots: 0, total: 0,                         // wallet, lifetime earned
-  day: { date: "YYYY-MM-DD", earned: 0, runs: { vocab: 0, grammar: 0, reading: 0, speaking: 0, boards: 0 } },
+  day: { date: "YYYY-MM-DD", earned: 0, runs: { "en:wb:a1:1": 2 }, paid: { "en:wb:a1:1": 1 } }, // today: finishes and claimed carrots per thing
   inv: { bench: 2 },                            // owned counts (placed ones included)
   placed: [{ uid: "a1", id: "bench", x: 3.2, z: -1.5, rot: 0 }], // three.js coords on the personal island
   indoor: [{ uid: "quilt", id: "bed", x: -3.25, z: -2.75, rot: 0 }],

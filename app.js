@@ -883,8 +883,8 @@
   let petSavePending = false, cloudChecked = false;
   const petWarning = () => window.POCO_PETS?.warning(ECO(), today(), islandText) || "";
   function wallet() {
-    const warning = petWarning(), farmAlert = farmWarning();
-    return `<div class="eco-wallet">${carrot}<b>${ECO().carrots} ${islandText("carrots", "zanahorias")}</b>
+    const grabs = upForGrabs(), warning = petWarning(), farmAlert = farmWarning(); // grabs: first finishes still open on this side, plus today's practice carrots
+    return `<div class="eco-wallet">${carrot}<b>${ECO().carrots} ${islandText("carrots", "zanahorias")}<small class="eco-grabs" title="${islandText("New boards and games pay the most. Anything you finished before pays 1 a day.", "Lo nuevo paga más. Lo que ya terminaste paga 1 al día.")}">${islandText(`${grabs} more up for grabs`, `${grabs} más por ganar`)}</small></b>
       ${W3FAIL ? "" : `<button data-act="myIsland">${islandText("My island", "Mi isla")}</button>`}
       <button data-act="shop">${islandText("Shop", "Tienda")}</button></div>
       ${farmAlert ? `<button class="farm-alert" data-act="farm">${farmAlert}</button>` : ""}
@@ -979,45 +979,79 @@
       // Older placements share one lawn now. The world packs any that no longer fit.
       for (const p of e.placed) delete p.w;
     }
-    if (!e.day || e.day.date !== today()) e.day = { date: today(), earned: 0, runs: { vocab: 0, grammar: 0, reading: 0, speaking: 0, boards: 0 } };
+    if (!e.day || e.day.date !== today()) e.day = { date: today(), earned: 0, runs: {}, paid: {} };
+    e.day.paid = e.day.paid || {}; e.day.runs = e.day.runs || {};
     if (FARM().sync(e, today())) farmChanged = true;
     if (window.POCO_PETS?.sync(e, today(), SIDE)) { // PETS: don't advance savedAt before cloud comparison.
       if (cloudChecked) save(); else petSavePending = true;
     }
     return e;
   }
-  // Count completions even at the cap. The caller saves progress and the reward together.
-  // No pay for work already done: a board pays only the first time it is ever finished (fresh),
-  // and review rounds (mode "practice", old material only) pay nothing.
-  function lessonReward(skill, accuracy, mode, fresh) {
-    // Every side pays its own learner (one wallet per account). Geography pays like a board: first finish only.
-    const e = ECO(), { day } = e, rk = (isEs() ? "es:" : "") + skill;
-    // An older save may already have today's normal lesson, before carrots were added.
-    const normalDone = skill !== "boards" && skill !== "geo" && (P().days[day.date] || {})[skill];
-    const runs = day.runs[rk] || (normalDone ? 1 : 0);
-    let amount;
-    if (skill === "boards" || skill === "geo") {
-      amount = fresh ? 10 + Math.round(10 * accuracy) : 0;
-    } else if (mode === "practice") {
-      amount = 0;
-    } else {
-      const extras = normalDone ? runs - 1 : runs;
-      const multiplier = mode === "normal" && !normalDone ? 2 : ([.5, .25][extras] || 0);
-      amount = Math.round((8 + Math.round(6 * accuracy)) * multiplier);
-    }
-    amount = Math.min(amount, Math.max(0, 150 - day.earned));
-    day.runs[rk] = runs + 1;
-    day.earned += amount;
-    e.carrots += amount;
-    e.total += amount;
+  /* ---------- CARROTS ----------
+     New work pays well and is never capped: the first finish ever of a word board or of a Geography game, group and mode
+     pays 30-40 (by accuracy), and a lesson round that brings new items pays 20-32 plus 3 a new item (up to 8).
+     Anything already finished (a board or game played again, a review or practice round) pays 1 carrot, once a day per thing.
+     A thing is the side + the board, game or lesson skill; the date is S.eco.day.date. Its second replay that day pays 0.
+     There is no daily cap any more: replays are 1 a day each, and new work runs out with the content. */
+  const FIRST_MAX = 40;
+  const firstPay = (acc) => 30 + Math.round(10 * Math.max(0, Math.min(1, acc)));
+  const lessonPay = (acc, nNew) => 20 + Math.round(12 * Math.max(0, Math.min(1, acc))) + 3 * Math.min(8, nNew);
+  const paidKey = (thing) => SIDE + ":" + thing;
+  const paidToday = (thing) => !!ECO().day.paid[paidKey(thing)];
+  // how: "first" (first finish ever), "new" (a lesson round with nNew new items) or "again" (done before: 1 a day)
+  function payCarrots(thing, how, acc, nNew) {
+    const e = ECO(), { day } = e, key = paidKey(thing);
+    let amount = 0, line;
+    if (how === "first") { amount = firstPay(acc); line = bi(`+${amount} carrots for a first finish`, `+${amount} zanahorias por terminarlo por primera vez`); }
+    else if (how === "new") { amount = lessonPay(acc, nNew || 0); line = bi(`+${amount} carrots for new material`, `+${amount} zanahorias por material nuevo`); }
+    else if (!day.paid[key]) { amount = 1; line = bi("+1 carrot for practising (once a day)", "+1 zanahoria por practicar (una vez al día)"); }
+    else line = bi("Already got today's carrot for this", "Ya ganaste la zanahoria de hoy por esto");
+    if (how === "again") day.paid[key] = 1; // this thing's practice carrot for today is used (paid now, or already)
+    day.runs[key] = (day.runs[key] || 0) + 1;
+    day.earned += amount; e.carrots += amount; e.total += amount;
 
     const hatched = FARM().hatch(e);
-    return `<div class="eco-reward">${carrot}<div><b>${amount ? bi(`+${amount} carrots`, `+${amount} zanahorias`) : day.earned >= 150 ? bi("Carrot limit reached today", "Ya llegaste al límite de hoy") : bi("Already done: no carrots this time", "Ya lo hiciste: sin zanahorias esta vez")}</b>
+    return `<div class="eco-reward">${carrot}<div><b>${line}</b>
       <div>${bi(`Total ${e.carrots}`, `En total ${e.carrots}`)}</div></div></div>
       ${hatched ? `<p class="eco-hatch">${bi("Your egg hatched!", "¡Tu huevo nació!")}</p>` : ""}`;
   }
-  // Geography end screens: carrots only the first time a game/group/mode is ever finished.
-  const geoReward = (prev, pct, only) => lessonReward("geo", pct / 100, "", !prev && !only);
+  // Lessons: a round with new items pays for new material; a round of only old items (review, practice) is practice.
+  const lessonReward = (skill, acc, mode, nNew) => payCarrots("lesson:" + skill, mode !== "practice" && nNew > 0 ? "new" : "again", acc, nNew);
+  // Word boards: one thing a board, whatever the mode. done = finished before, in any mode.
+  const wbThing = (B) => `wb:${B.key}:${B.n || 1}`;
+  const wbDone = (B) => Object.keys((P()[wbId(B)] || {}).bests || {}).some((k) => isEs() || (B.n ? k.startsWith(B.n + ":") : !/^\d+:/.test(k)));
+  /* Geography: every game, group and mode a first finish pays for, with whether it's done. thing = game + ":" + its best-score key.
+     Mixes of groups or regions are not on the list: a mix repeats material, so it pays like practice. */
+  function geoThings() {
+    const out = new Map(), hs = ["", ":hard"], pb = PS().best || {}, fb = FS().bests;
+    PB_RANGES.map(([a, b]) => a + "-" + b).concat(["1-" + PRES.length, "type", "rand"]).forEach((k) => hs.forEach((h) => out.set("pres:" + k + h, !!pb[k + h])));
+    FLAG_SETS.map((g) => g.key).concat(["af", "as", flagKey(FLAG_SETS)], Object.keys(LOOKS)).filter((g, i, a) => a.indexOf(g) === i)
+      .forEach((g) => ["one", "tap", "tap:hard", "type", "type:hard"].forEach((m) => out.set(`flags:${g}:${m}`, !!fb[g + ":" + m])));
+    Object.values(CAPREG).forEach((R) => {
+      const cb = (S[R.store] || {}).bests || {}, z = capSize(R), N = R.list.length;
+      capAll(R).map((g) => `${g * z - z + 1}-${Math.min(g * z, N)}`).concat(R.groups > 1 ? [`1-${N}`] : []).forEach((r) => hs.forEach((h) => {
+        out.set(`caps${R.k}:${r}${h}`, !!cb[r + h]);
+        if (R.map) { const mk = (r === `1-${N}` ? "map" : "map:" + r) + h; out.set(`caps${R.k}:${mk}`, !!cb[mk]); }
+      }));
+    });
+    return out;
+  }
+  // Geography end screens: thing = game + ":" + best-score key. only = practising just the missed ones.
+  const geoReward = (thing, prev, pct, only) => payCarrots(thing, !prev && !only && geoThings().has(thing) ? "first" : "again", pct / 100);
+  // "N carrots up for grabs" on this side: every first finish still open, plus today's unclaimed practice carrots.
+  function upForGrabs() {
+    let n = 0;
+    const add = (thing, done) => { n += !done ? FIRST_MAX : paidToday(thing) ? 0 : 1; };
+    if (isGeo()) geoThings().forEach((done, k) => add(k, done));
+    else Object.values(BOARDS).forEach((A) => (A.all || [A]).forEach((B) => add(wbThing(B), wbDone(B))));
+    return n;
+  }
+  // The reward tag on a board or game button: "+40" not finished yet, "+1 today", or a check once today's carrot is in.
+  function rwTag(thing, done, canon) {
+    if (!done && canon !== false) return `<small class="rw new">+${FIRST_MAX}</small>`;
+    return paidToday(thing) ? `<small class="rw got">✓ ${islandText("today", "hoy")}</small>` : `<small class="rw">+1 ${islandText("today", "hoy")}</small>`;
+  }
+  const rwSide = (best, tag) => `<span class="rwr">${best}${tag}</span>`; // best score and reward, together on the right of a button
   const islandKey = () => (isGeo() ? "islandGeo" : isEs() ? "islandEs" : "island");
   function geoIslandInfo() {
     const fg = flagGroup(FS().group), lk = lookNow();
@@ -1657,7 +1691,7 @@
   function finishBlock() {
     const r = R, skill = r.skill, m = META[skill];
     const acc = r.total ? r.correct / r.total : 1;
-    const reward = lessonReward(skill, acc, r.mode);
+    const reward = lessonReward(skill, acc, r.mode, r.newCount);
     mis("note", "lesson"); // MISSION HOOK
     let trend = null;
     if (r.mode === "normal") {
@@ -2142,11 +2176,12 @@
   }
   function presFinish(r) {
     geoRound();
-    const acc = r.total ? r.correct / r.total : 1, left = presFresh().length, known = Object.keys(PS().items).length;
+    const acc = r.total ? r.correct / r.total : 1, left = presFresh().length, known = Object.keys(PS().items).length, reward = payCarrots("pres:practice", "again", acc);
+    save();
     const face = acc >= 0.85 ? "star" : acc >= 0.6 ? "good" : "try";
     setAct({ again: presStart, home: () => home() });
     show(`<div class="fin center">${finArt(face)}
-      <div class="score pop">${r.correct}/${r.total}</div><p class="muted">${known} of ${PRES.length} presidents started${left ? "" : " — all of them!"}.</p></div>
+      <div class="score pop">${r.correct}/${r.total}</div><p class="muted">${known} of ${PRES.length} presidents started${left ? "" : " — all of them!"}.</p></div>${reward}
       ${r.missed.length ? `<div class="card" style="margin-top:14px"><h3>To remember</h3><ul class="list">${r.missed.map((p) => `<li>${ordinal(p.n)}: <b>${esc(p.name)}</b> (${esc(p.yrs)})</li>`).join("")}</ul></div>` : ""}
       <div class="stack" style="margin-top:16px"><button class="btn" data-act="again">Another round</button><button class="btn ghost" data-act="home">Back home</button></div>`, "summary");
   }
@@ -2257,7 +2292,7 @@
       const prev = ps.best[key], better = !prev || pct > prev.pct || (pct === prev.pct && secs < prev.secs);
       if (better) ps.best[key] = { pct, secs, at: today() };
       memo("done", "pres", key, { pct, secs, prev, better }); // MEMORY HOOK
-      geoRound(); const reward = geoReward(prev, pct, false);
+      geoRound(); const reward = geoReward("pres:" + key, prev, pct, false);
       const face = pct >= 90 ? "star" : pct >= 60 ? "good" : "try";
       setAct({ again: () => presBoard(a, b, hard), home: () => home() });
       show(`<div class="fin center">${finArt(face)}
@@ -2349,7 +2384,7 @@
       const bk = (random ? "rand" : "type") + (hard ? ":hard" : ""), prev = ps.best[bk], better = !prev || pct > prev.pct || (pct === prev.pct && secs < prev.secs);
       if (better) ps.best[bk] = { pct, secs, at: today() };
       memo("done", "pres", bk, { pct, secs, prev, better }); // MEMORY HOOK
-      geoRound(); const reward = geoReward(prev, pct, false);
+      geoRound(); const reward = geoReward("pres:" + bk, prev, pct, false);
       setAct({ again: () => presTypeAll(hard, random), home: () => home() });
       show(`<div class="fin center">${finArt(pct >= 90 ? "star" : pct >= 60 ? "good" : "try")}
         <div class="score pop">${pct}%</div><div class="chip">${hard ? "Hard · " : ""}All ${pool.length} ${random ? "in random order" : "in order"}</div><p class="muted">${clean} of ${pool.length} without help · ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}${better && prev ? " · new best!" : prev ? ` · best ${prev.pct}%` : ""}</p></div>
@@ -2363,8 +2398,8 @@
   function presCard() {
     if (!PRES.length) return "";
     const ps = PS(), hard = !!ps.hard, sfx = hard ? ":hard" : "", best = (ps.best || {})["1-" + PRES.length + sfx];
-    const bestOf = (a, b) => { const x = (ps.best || {})[a + "-" + b + sfx]; return x ? ` · ${x.pct}%` : ""; };
-    const bt = (k) => { const x = (ps.best || {})[k + sfx]; return x ? `<small>best ${x.pct}%</small>` : ""; };
+    const bestOf = (a, b) => { const x = (ps.best || {})[a + "-" + b + sfx]; return (x ? ` · ${x.pct}%` : "") + " " + rwTag(`pres:${a}-${b}${sfx}`, !!x); };
+    const bt = (k) => { const x = (ps.best || {})[k + sfx]; return rwSide(x ? `<small>best ${x.pct}%</small>` : "", rwTag("pres:" + k + sfx, !!x)); };
     return `<div class="card game gp" id="presCard"><div class="gtop"><div><h2>US Presidents</h2><p>${best ? `Best ${best.pct}% of ${PRES.length}` : `All ${PRES.length}, in order`}</p></div><span class="fan">${PRES.slice(0, 3).map((p) => `<img src="${presPic(p)}" alt="">`).join("")}</span></div>
       <div class="seg" role="group" aria-label="Difficulty"><button class="${hard ? "" : "on"}" data-act="pbmode" data-h="0" aria-pressed="${!hard}"><b>Easy</b><small>they stay</small></button><button class="${hard ? "on" : ""}" data-act="pbmode" data-h="1" aria-pressed="${hard}"><b>Hard</b><small>they disappear</small></button></div>
       <button class="btn cta" data-act="pball"><span>Full board, 1–${PRES.length}</span>${bt("1-" + PRES.length)}</button>
@@ -2424,7 +2459,7 @@
     const better = o.all && (!prev || pct > prev.pct || (pct === prev.pct && secs < prev.secs));
     if (better) fs.bests[bk] = { pct, secs, at: today() };
     memo("done", "flags", bk, { pct, secs, prev, better, all: o.all }); // MEMORY HOOK
-    geoRound(); const reward = geoReward(prev, pct, !o.all);
+    geoRound(); const reward = geoReward("flags:" + bk, prev, pct, !o.all);
     setAct({ again: o.again, missed: () => flagStart(o.g.key, missed), home: () => home() });
     show(`<div class="fin center">${finArt(pct >= 90 ? "star" : pct >= 60 ? "good" : "try")}
       <div class="score pop">${pct}%</div><div class="chip">${o.title}</div><p class="muted">${o.clean} of ${o.set.length} flags on the first try · ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}${better && prev ? " · new best!" : o.all && prev ? ` · best ${prev.pct}%` : ""}</p></div>
@@ -2593,10 +2628,12 @@
   const flagRedraw = () => { const c = $("#flagCard"); if (c) c.outerHTML = flagCard(); }; // keeps your place on Home
   function flagCard() {
     if (!FLAGS.length) return "";
-    const fs = FS(), g = flagGroup(fs.group), parts = flagParts(fs.group), hard = !!fs.hard, best = (m) => { const x = fs.bests[g.key + ":" + m]; return x ? `<small>best ${x.pct}%</small>` : ""; }, sfx = hard ? ":hard" : "";
+    const fs = FS(), g = flagGroup(fs.group), parts = flagParts(fs.group), hard = !!fs.hard, gt = geoThings(), sfx = hard ? ":hard" : "";
+    const best = (m) => { const x = fs.bests[g.key + ":" + m], t = `flags:${g.key}:${m}`; return rwSide(x ? `<small>best ${x.pct}%</small>` : "", rwTag(t, !!x, gt.has(t))); };
+    const open = (k) => ["one", "tap", "tap:hard", "type", "type:hard"].some((m) => gt.get(`flags:${k}:${m}`) === false); // a first finish still to get
     return `<div class="card game gf" id="flagCard"><div class="gtop"><div><h2>Flags</h2><p>${g.name}, <span class="chip">${g.list.length}</span> flags</p></div><span class="fls">${[].concat(...parts.map((x) => x.list.slice(0, Math.ceil(6 / parts.length)))).slice(0, 6).map((f) => `<img src="${flagPic(f)}" alt="">`).join("")}</span></div>
       <p class="small muted" style="margin:0">Tap regions on or off to mix them.</p>
-      <div class="pb-ranges">${FLAG_SETS.map((x) => { const on = parts.includes(x); return `<button class="btn ${on ? "pick" : "alt"} small" data-act="fgroup" data-k="${x.key}" aria-pressed="${on}">${on ? "✓ " : ""}${x.name}</button>`; }).join("")}</div>
+      <div class="pb-ranges">${FLAG_SETS.map((x) => { const on = parts.includes(x); return `<button class="btn ${on ? "pick" : "alt"} small" data-act="fgroup" data-k="${x.key}" aria-pressed="${on}">${on ? "✓ " : ""}${x.name}${open(x.key) ? ` <small class="rw new">+${FIRST_MAX}</small>` : ""}</button>`; }).join("")}</div>
       <button class="btn cta" data-act="fplay" data-m="one"><span>One flag pops up</span>${best("one")}</button>
       <h3>All flags on a board</h3>
       <div class="seg" role="group" aria-label="Difficulty"><button class="${hard ? "" : "on"}" data-act="fmode" data-h="0" aria-pressed="${!hard}"><b>Easy</b><small>they gray out</small></button><button class="${hard ? "on" : ""}" data-act="fmode" data-h="1" aria-pressed="${hard}"><b>Hard</b><small>they disappear</small></button></div>
@@ -2609,9 +2646,11 @@
   const lookRedraw = () => { const c = $("#lookCard"); if (c) c.outerHTML = lookCard(); };
   function lookCard() {
     if (!LOOKS.lk) return "";
-    const fs = FS(), g = lookNow(), hard = !!fs.hard, sfx = hard ? ":hard" : "", best = (m) => { const x = fs.bests[g.key + ":" + m]; return x ? `<small>best ${x.pct}%</small>` : ""; };
+    const fs = FS(), g = lookNow(), hard = !!fs.hard, sfx = hard ? ":hard" : "", gt = geoThings();
+    const best = (m) => { const x = fs.bests[g.key + ":" + m], t = `flags:${g.key}:${m}`; return rwSide(x ? `<small>best ${x.pct}%</small>` : "", rwTag(t, !!x, gt.has(t))); };
+    const open = (k) => ["one", "tap", "tap:hard", "type", "type:hard"].some((m) => gt.get(`flags:${k}:${m}`) === false);
     return `<div class="card game gf gl" id="lookCard"><div class="gtop"><div><h2>Look-alike flags</h2><p>Easy to mix up, side by side. <span class="chip">${g.list.length}</span> flags</p></div><span class="fls">${g.list.slice(0, 6).map((f) => `<img src="${flagPic(f)}" alt="">`).join("")}</span></div>
-      <div class="pb-ranges">${[["lk1", "Set 1"], ["lk2", "Set 2"], ["lk", "Both"]].map(([k, nm]) => `<button class="btn ${g.key === k ? "pick" : "alt"} small" data-act="flook" data-k="${k}" aria-pressed="${g.key === k}">${g.key === k ? "✓ " : ""}${nm}</button>`).join("")}</div>
+      <div class="pb-ranges">${[["lk1", "Set 1"], ["lk2", "Set 2"], ["lk", "Both"]].map(([k, nm]) => `<button class="btn ${g.key === k ? "pick" : "alt"} small" data-act="flook" data-k="${k}" aria-pressed="${g.key === k}">${g.key === k ? "✓ " : ""}${nm}${open(k) ? ` <small class="rw new">+${FIRST_MAX}</small>` : ""}</button>`).join("")}</div>
       <button class="btn cta" data-act="lplay" data-m="one"><span>One flag pops up</span>${best("one")}</button>
       <div class="seg" role="group" aria-label="Difficulty" style="margin-top:12px"><button class="${hard ? "" : "on"}" data-act="fmode" data-h="0" aria-pressed="${!hard}"><b>Easy</b><small>they gray out</small></button><button class="${hard ? "on" : ""}" data-act="fmode" data-h="1" aria-pressed="${hard}"><b>Hard</b><small>they disappear</small></button></div>
       <button class="btn alt li" data-act="lplay" data-m="tap"><span>Tap the right flag</span>${best("tap" + sfx)}</button>
@@ -2647,11 +2686,13 @@
   const capRedraw = (R) => { const c = $("#capCard-" + R.k); if (c) c.outerHTML = capCard(R); };
   const capCards = () => Object.values(CAPREG).map(capCard).join("");
   function capCard(R) {
-    const cs = CS(R), hard = !!cs.hard, sfx = hard ? ":hard" : "", bt = (k) => { const x = cs.bests[k + sfx]; return x ? `<small>best ${x.pct}%</small>` : ""; }, N = R.list.length, z = capSize(R), all = cs.bests[`1-${N}` + sfx], sel = capSel(R);
+    const cs = CS(R), hard = !!cs.hard, sfx = hard ? ":hard" : "", gt = geoThings(), N = R.list.length, z = capSize(R), all = cs.bests[`1-${N}` + sfx], sel = capSel(R);
+    const bt = (k) => { const x = cs.bests[k + sfx], t = `caps${R.k}:${k}${sfx}`; return rwSide(x ? `<small>best ${x.pct}%</small>` : "", rwTag(t, !!x, gt.has(t))); };
+    const open = (g) => { const r = `${g * z - z + 1}-${Math.min(g * z, N)}`; return [r, "map:" + r].some((k) => gt.get(`caps${R.k}:${k}`) === false || gt.get(`caps${R.k}:${k}:hard`) === false); };
     return `<div class="card game gc gc-${R.k}" id="capCard-${R.k}"><div class="gtop"><div><h2>${R.title}</h2><p>${all ? `Best ${all.pct}% of ${N}` : `${N} ${R.unit}, type the capital`}</p></div></div>
       <div class="seg" role="group" aria-label="Difficulty"><button class="${hard ? "" : "on"}" data-act="cmode" data-r="${R.k}" data-h="0" aria-pressed="${!hard}"><b>Easy</b><small>hints after a miss</small></button><button class="${hard ? "on" : ""}" data-act="cmode" data-r="${R.k}" data-h="1" aria-pressed="${hard}"><b>Hard</b><small>no hints</small></button></div>
       <p class="small muted" style="margin:0">${R.groups} groups of ${z}, A to Z. Tap them on or off to mix: <b>${sel.list.length} ${R.unit}</b></p>
-      <div class="pb-ranges">${capAll(R).map((g) => { const on = sel.gs.includes(g); return `<button class="btn ${on ? "pick" : "alt"} small" data-act="cgroup" data-r="${R.k}" data-g="${g}" aria-pressed="${on}" title="${esc(R.list[g * z - z].st)} to ${esc(R.list[Math.min(g * z, N) - 1].st)}">${on ? "✓ " : ""}${g}</button>`; }).join("")}</div>
+      <div class="pb-ranges">${capAll(R).map((g) => { const on = sel.gs.includes(g); return `<button class="btn ${on ? "pick" : "alt"} small" data-act="cgroup" data-r="${R.k}" data-g="${g}" aria-pressed="${on}" title="${esc(R.list[g * z - z].st)} to ${esc(R.list[Math.min(g * z, N) - 1].st)}">${on ? "✓ " : ""}${g}${open(g) ? ` <small class="rw new">+${FIRST_MAX}</small>` : ""}</button>`; }).join("")}</div>
       <button class="btn cta" data-act="cplay" data-r="${R.k}"><span>Type the capital, one at a time</span>${bt(sel.key)}</button>
       <button class="btn alt li" data-act="cmap" data-r="${R.k}"><span>Map: tap the capital</span>${bt(sel.all ? "map" : "map:" + sel.key)}</button>
       <button class="btn ghost small" data-act="csee" data-r="${R.k}">See them all</button>${memo("chips", "caps" + R.k)}</div>`; // MEMORY HOOK
@@ -2701,7 +2742,7 @@
       const better = !only && (!prev || pct > prev.pct || (pct === prev.pct && secs < prev.secs));
       if (better) cs.bests[bk] = { pct, secs, at: today() };
       memo("done", "caps" + R.k, bk, { pct, secs, prev, better, all: !only }); // MEMORY HOOK
-      geoRound(); const reward = geoReward(prev, pct, only);
+      geoRound(); const reward = geoReward("caps" + R.k + ":" + bk, prev, pct, only);
       setAct({ again: () => capPlay(R), missed: () => capPlay(R, missed), home: () => home() });
       show(`<div class="fin center">${finArt(pct >= 90 ? "star" : pct >= 60 ? "good" : "try")}<div class="score pop">${pct}%</div>
         <p class="muted">${clean} of ${total} on the first try · ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}${better && prev ? " · new best!" : !only && prev ? ` · best ${prev.pct}%` : ""}</p></div>
@@ -2849,7 +2890,7 @@
       const secs = Math.round((Date.now() - t0) / 1000), pct = Math.round((clean / total) * 100), bk = (sel.all ? "map" : "map:" + sel.key) + (hard ? ":hard" : ""), prev = cs.bests[bk];
       const better = !prev || pct > prev.pct || (pct === prev.pct && secs < prev.secs);
       if (better) cs.bests[bk] = { pct, secs, at: today() };
-      geoRound(); const reward = geoReward(prev, pct, false);
+      geoRound(); const reward = geoReward("caps" + R.k + ":" + bk, prev, pct, false);
       memo("done", "caps" + R.k, bk, { pct, secs, prev, better }); // MEMORY HOOK
       setAct({ again: () => capMap(R), home: () => home() });
       show(`<div class="fin center">${finArt(pct >= 90 ? "star" : pct >= 60 ? "good" : "try")}<div class="score pop">${pct}%</div>
@@ -2985,11 +3026,11 @@
     const { B, hard, only, clean, total, missed, t0 } = o;
     {
       const secs = Math.round((Date.now() - t0) / 1000), pct = Math.round((clean / total) * 100), ws = WS(B), bk = wbKey(B, hard, o.mode), prev = ws.bests[bk];
-      const fresh = !only && !Object.keys(ws.bests).some((k) => !isEs() || !/^\d+:/.test(k)); // this board was never finished before
+      const fresh = !only && !wbDone(B); // this board was never finished before, in any mode
       const better = !only && (!prev || pct > prev.pct || (pct === prev.pct && secs < prev.secs));
       if (better) ws.bests[bk] = { pct, secs, at: today() };
       memo("done", B, bk, { pct, secs, prev, better, all: !only }); // MEMORY HOOK
-      const reward = only ? "" : lessonReward("boards", clean / total, "", fresh);
+      const reward = payCarrots(wbThing(B), fresh ? "first" : "again", clean / total); // practising the missed ones counts as practice
       save();
       setAct({ again: o.again, missed: o.retry, home: () => home() });
       show(`<div class="fin center">${finArt(pct >= 90 ? "star" : pct >= 60 ? "good" : "try")}<div class="score pop">${pct}%</div>
@@ -3062,14 +3103,15 @@
   }
   function wbCard(B) {
     if (!B) return "";
-    const hard = !!WL(B).hard, best = WS(B).bests[wbKey(B, hard)], all = B.n || B.all ? BOARDS[B.key].all : null;
+    const hard = !!WL(B).hard, best = WS(B).bests[wbKey(B, hard)], all = B.n || B.all ? BOARDS[B.key].all : null, tag = rwTag(wbThing(B), wbDone(B));
+    const lvlOpen = (A) => (A.all || [A]).some((x) => !wbDone(x)), optTag = (x) => (!wbDone(x) ? ` · +${FIRST_MAX}` : paidToday(wbThing(x)) ? ` · ✓ ${islandText("today", "hoy")}` : ` · +1 ${islandText("today", "hoy")}`);
     return `<div class="card game gw" id="wbCard"><div class="gtop"><div><h2>${B.name}</h2><p>${B.about}</p></div><span class="fan sq">${B.fan.map((w) => `<img src="art/${B.key}/${w}.jpg" alt="">`).join("")}</span></div>
       <p class="small muted" style="margin:0">Pick a level, A1 is the easiest. <span class="es">Elige un nivel, A1 es el más fácil.</span></p>
-      <div class="pb-ranges">${Object.values(BOARDS).map((x) => `<button class="btn ${x.key === B.key ? "pick" : "alt"} small" data-act="wblevel" data-b="${x.key}" aria-pressed="${x.key === B.key}">${x.key.toUpperCase()}</button>`).join("")}</div>
-      ${all ? `<label class="f" for="wbPick" style="margin:0">Board <span class="es">· Tablero</span></label><select id="wbPick">${all.map((x, i) => { const b = WS(x).bests[wbKey(x, hard)]; return `<option value="${i + 1}" ${x === B ? "selected" : ""}>${i + 1}. ${esc(x.n || x.theme ? x.about : "With drawings · Con dibujos")}${b ? ` (best ${b.pct}%)` : ""}</option>`; }).join("")}</select>` : ""}
+      <div class="pb-ranges">${Object.values(BOARDS).map((x) => `<button class="btn ${x.key === B.key ? "pick" : "alt"} small" data-act="wblevel" data-b="${x.key}" aria-pressed="${x.key === B.key}">${x.key.toUpperCase()}${lvlOpen(x) ? ` <small class="rw new">+${FIRST_MAX}</small>` : ""}</button>`).join("")}</div>
+      ${all ? `<label class="f" for="wbPick" style="margin:0">Board <span class="es">· Tablero</span></label><select id="wbPick">${all.map((x, i) => { const b = WS(x).bests[wbKey(x, hard)]; return `<option value="${i + 1}" ${x === B ? "selected" : ""}>${i + 1}. ${esc(x.n || x.theme ? x.about : "With drawings · Con dibujos")}${b ? ` (best ${b.pct}%)` : ""}${optTag(x)}</option>`; }).join("")}</select>` : ""}
       <div class="seg" role="group" aria-label="Difficulty"><button class="${hard ? "" : "on"}" data-act="wbmode" data-h="0" aria-pressed="${!hard}"><b>Easy</b><small>they stay</small></button><button class="${hard ? "on" : ""}" data-act="wbmode" data-h="1" aria-pressed="${hard}"><b>Hard</b><small>no sentence, they disappear</small></button></div>
-      <button class="btn cta" data-act="wbplay"><span>Play the board</span>${best ? `<small>best ${best.pct}%</small>` : ""}</button>
-      <button class="btn alt li" data-act="wbone"><span>One word at a time · Una por una</span>${WS(B).bests[wbKey(B, hard, "one")] ? `<small>best ${WS(B).bests[wbKey(B, hard, "one")].pct}%</small>` : ""}</button>
+      <button class="btn cta" data-act="wbplay"><span>Play the board</span>${rwSide(best ? `<small>best ${best.pct}%</small>` : "", tag)}</button>
+      <button class="btn alt li" data-act="wbone"><span>One word at a time · Una por una</span>${rwSide(WS(B).bests[wbKey(B, hard, "one")] ? `<small>best ${WS(B).bests[wbKey(B, hard, "one")].pct}%</small>` : "", tag)}</button>
       <button class="btn alt li" data-act="wblook"><span>See the ${B.list.length} words first</span></button>${memo("chips", B)}</div>`; // MEMORY HOOK
   }
 
@@ -3376,5 +3418,5 @@
       CAPREG, CS, capSize, capPlay, get boards() { return BOARDS; }, P, wbPlay, checkTyped, deaccent, checkEs, esAnswers, accentMsg,
       lessonDue: () => SKILLS.map((k) => [k, Math.min(dueItems(k).length, DUE_CAP[k])]), say, sayWord, beep, stopRec, geoRound, go }
   });
-  window.__poco = { side(v) { setSide(v); home(); }, get BOARDS() { return BOARDS; }, get wb() { return wbNow(); }, presHeard, presTyped, PRES, flagHeard, flagTyped, FLAGS, FLAG_SETS, CAPS, EUCAPS, get S() { return S; }, get R() { return R; }, get C() { return C; }, checkEs, esWordAnswers, enAnswers }; // handy for debugging
+  window.__poco = { side(v) { setSide(v); home(); }, get BOARDS() { return BOARDS; }, get wb() { return wbNow(); }, presHeard, presTyped, PRES, flagHeard, flagTyped, FLAGS, FLAG_SETS, CAPS, EUCAPS, get S() { return S; }, get R() { return R; }, get C() { return C; }, checkEs, esWordAnswers, enAnswers, carrots: { payCarrots, lessonReward, geoReward, geoThings, upForGrabs, wbThing, wbDone, rwTag, FIRST_MAX } }; // handy for debugging
 })();
