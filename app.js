@@ -97,6 +97,11 @@
   // The island character belongs to the person (this phone), not the side. The first side ever picked sets it: English gives the girl.
   const ME_KEY = "pocoapoco.me";
   const me = () => { try { return localStorage.getItem(ME_KEY) === "boy" ? "boy" : "girl"; } catch (e) { return "girl"; } };
+  // How I look, everywhere: my island, the snapshot friends visit (cloud.js), and live presence (realtime.js, world/src/look.js).
+  function look() {
+    const e = S?.eco || {}, w = e.wear || {};
+    return { p: me(), pk: e.pets?.active || e.pets?.starter || "bunny", wear: { player: { ...(w.player || {}) }, pet: { ...(w.pet || {}) } } };
+  }
   const setMe = (v) => { try { localStorage.setItem(ME_KEY, v); } catch (e) { /* ignore */ } };
   function meDefault(v) { try { if (v && !localStorage.getItem(ME_KEY)) setMe(v === "en" ? "girl" : "boy"); } catch (e) { /* ignore */ } }
   meDefault(SIDE);
@@ -157,11 +162,11 @@
   }
   // True when nothing has been practiced yet on either side.
   const isBlank = (x) => !Object.keys(x.items || {}).length && !Object.keys(x.days || {}).length && !Object.keys(x.sorted || {}).length && !Object.keys(x.para || {}).length
-    && !Object.keys((x.pres || {}).items || {}).length && !Object.keys((x.pres || {}).best || {}).length && !(x.flags || {}).best && !Object.keys((x.flags || {}).bests || {}).length && !Object.keys((x.caps || {}).bests || {}).length && !Object.keys((x.capsEu || {}).bests || {}).length && !["a1", "a2", "b1", "b2", "c1", "c2"].some((k) => Object.keys((x[k] || {}).bests || {}).length) && (!x.es || isBlank(x.es));
+    && !Object.keys((x.pres || {}).items || {}).length && !Object.keys((x.pres || {}).best || {}).length && !(x.flags || {}).best && !Object.keys((x.flags || {}).bests || {}).length && !Object.keys((x.caps || {}).bests || {}).length && !Object.keys((x.capsEu || {}).bests || {}).length && !Object.keys((x.capsAf || {}).bests || {}).length && !["a1", "a2", "b1", "b2", "c1", "c2"].some((k) => Object.keys((x[k] || {}).bests || {}).length) && (!x.es || isBlank(x.es));
   // Days with a finished presidents or flags round. Older rounds are recovered from the dates saved with them.
   function geoDays() {
     const d = Object.assign({}, (S.geo || {}).days), add = (k) => { if (k) d[k] = d[k] || 1; }, ps = S.pres || {}, fs = S.flags || {};
-    Object.values(ps.items || {}).forEach((x) => add(x.last)); Object.values(ps.best || {}).concat(Object.values(fs.bests || {}), Object.values((S.caps || {}).bests || {}), Object.values((S.capsEu || {}).bests || {})).forEach((x) => add(x.at));
+    Object.values(ps.items || {}).forEach((x) => add(x.last)); Object.values(ps.best || {}).concat(Object.values(fs.bests || {}), Object.values((S.caps || {}).bests || {}), Object.values((S.capsEu || {}).bests || {}), Object.values((S.capsAf || {}).bests || {})).forEach((x) => add(x.at));
     return d;
   }
   function geoRound() { const g = S.geo = S.geo || {}; g.days = g.days || {}; g.days[today()] = (g.days[today()] || 0) + 1; save(); }
@@ -620,7 +625,7 @@
     };
     const cards = rows.map((r) => {
       let x = null; try { x = JSON.parse(r.progress || "null"); } catch (e) { /* ignore */ }
-      const eco = x && x.eco, geoN = x ? Object.keys((x.flags || {}).bests || {}).length + Object.keys((x.caps || {}).bests || {}).length + Object.keys((x.capsEu || {}).bests || {}).length + Object.keys((x.pres || {}).best || {}).length : 0;
+      const eco = x && x.eco, geoN = x ? Object.keys((x.flags || {}).bests || {}).length + Object.keys((x.caps || {}).bests || {}).length + Object.keys((x.capsEu || {}).bests || {}).length + Object.keys((x.capsAf || {}).bests || {}).length + Object.keys((x.pres || {}).best || {}).length : 0;
       const name = x && x.settings && x.settings.name;
       return `<div class="card ov-card"><div class="ov-top"><div><h3>${esc(name || r.email || "?")}</h3><div class="small muted">${esc(r.email || "")}</div></div>
         <div class="small muted ov-when">Active ${ago(r.updated || r.last_sign_in)}<br>Joined ${r.created ? new Date(r.created).toLocaleDateString() : "?"}</div></div>
@@ -953,7 +958,8 @@
   const islandKey = () => (isGeo() ? "islandGeo" : isEs() ? "islandEs" : "island");
   function geoIslandInfo() {
     const fg = flagGroup(FS().group), lk = lookNow();
-    return [{ k: "pres", status: `${PRES.length} presidents` }, { k: "capus", status: "50 states" }, { k: "capeu", status: `${EUCAPS.length} countries` },
+    return [{ k: "pres", status: `${PRES.length} presidents` }, { k: "capus", status: "50 states" }, { k: "capeu", status: `${EUCAPS.length} countries` }, { k: "capaf", status: `${AFCAPS.length} countries` },
+      { k: "world", status: `${EUCAPS.length + AFCAPS.length} countries` },
       { k: "flags", status: `${fg.name}, ${fg.list.length} flags` }, { k: "looks", status: lk ? `${lk.name}, ${lk.list.length} flags` : "" }];
   }
   let W3ARRIVE = false; // true right after sailing over on the Ecocat
@@ -969,7 +975,7 @@
     import("./world/world3d.js").then((m) => {
       if (!m.supported()) return fail();
       return Promise.resolve(m.start(el, {
-        world: personal ? "home" : SIDE, player: me(), arrive, place: opts.place,
+        world: personal ? "home" : SIDE, player: me(), look: look(), arrive, place: opts.place,
         lang: SIDE === "en" ? "bi" : "en",
         pets: BASE.pets, petWarning: petWarning(), today, // PETS
         eco: ECO(), visit: opts.visit || null,
@@ -992,10 +998,11 @@
     setSide(SIDES[to] ? to : isGeo() ? "en" : "geo");
     S.settings[islandKey()] = true; save(); home();
   }
-  // One Geography game's card on its own page, opened from its building on Geography Island
+  // One Geography game's card on its own page, opened from its building on Geography Island.
+  // geoGame("world"): the World Capitals page (every region with world: true, so Europe and Africa).
   function geoGame(k) {
     stopRec();
-    const card = { pres: presCard, capus: () => capCard(CAPREG.us), capeu: () => capCard(CAPREG.eu), flags: flagCard, looks: lookCard }[k];
+    const card = { pres: presCard, capus: () => capCard(CAPREG.us), capeu: () => capCard(CAPREG.eu), capaf: () => capCard(CAPREG.af), world: worldCaps, flags: flagCard, looks: lookCard }[k];
     setAct(Object.assign(geoActs(), { isl: () => home() }));
     show(`<div class="topbar"><button class="btn ghost small" data-act="isl">‹ Back to the island</button></div>${card ? card() : ""}`, "home");
   }
@@ -1106,6 +1113,14 @@
     beep(ok);
   }
   const sayBtn = (t, slow, label) => `<button class="icon-btn" data-act="say" data-t="${esc(t)}" ${slow ? 'data-slow="1"' : ""} aria-label="${label || (slow ? "Listen slowly" : "Listen")}">${slow ? "<b>½×</b>" : icon("sound")}</button>`;
+  /* Answer boxes that stay on screen between questions: a miss shakes the box red, and it goes back to plain as soon as
+     the learner types again (same question) or the next question shows (inputClear in each game's ask). */
+  function inputClear(inp) { if (inp) { inp.classList.remove("shake", "wrong", "right"); inp.removeAttribute("aria-invalid"); } }
+  function inputMiss(inp) {
+    if (!inp) return;
+    inp.classList.remove("shake"); void inp.offsetWidth; inp.classList.add("shake"); inp.setAttribute("aria-invalid", "true");
+    if (!inp.__clr) { inp.__clr = () => inputClear(inp); inp.addEventListener("input", inp.__clr); }
+  }
   const typedUI = (ph) => `<input class="input" id="ans" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="${ph || "Type here…"}"><button class="btn" id="check" data-act="check" style="margin-top:12px">Check</button>`;
   function mcUI(options) {
     return `<div class="opts">${options.map((o, i) => `<button class="opt" data-act="pick" data-i="${i}">${esc(o)}</button>`).join("")}</div>`;
@@ -1857,7 +1872,7 @@
     if (window.ResizeObserver) new ResizeObserver(fit).observe($("#pbHead"));
     const twiceNote = (p) => (PRES.some((x) => x !== p && x.name === p.name) ? " (a name can come twice)" : "");
     const ask = () => {
-      const p = pool[i];
+      const p = pool[i]; inputClear(inp);
       $("#ptLabel").textContent = `Who was ${ordinal(p.n)}? · ¿Quién fue el ${p.n}º?`;
       $("#ptCount").innerHTML = `${i}/${pool.length} · ${clean} right`;
       $("#pbBar").style.width = Math.round((i / pool.length) * 100) + "%";
@@ -1890,7 +1905,7 @@
     const miss = (said) => {
       const p = pool[i];
       tries++;
-      inp.classList.remove("shake"); void inp.offsetWidth; inp.classList.add("shake");
+      inputMiss(inp);
       if (tries >= 3) { msg(`It was <b>${esc(p.name)}</b>${twiceNote(p)}`); place(p, false); }
       else msg(`${said ? `${esc(said)}? ` : ""}Not quite. ${3 - tries} ${3 - tries === 1 ? "try" : "tries"} left, or tap Show me`);
     };
@@ -2025,7 +2040,7 @@
       const q = cur();
       $("#fbCount").textContent = `${n}/${set.length} · ${clean} right`; $("#fbBar").style.width = Math.round((n / set.length) * 100) + "%";
       document.querySelectorAll(".fb-cell.hint, .fb-cell.now").forEach((c) => c.classList.remove("hint", "now"));
-      if (say_) { inp.value = ""; cell(q.f).classList.add("now"); if (scroll) cell(q.f).scrollIntoView({ block: "nearest", behavior: "smooth" }); }
+      if (say_) { inp.value = ""; inputClear(inp); cell(q.f).classList.add("now"); if (scroll) cell(q.f).scrollIntoView({ block: "nearest", behavior: "smooth" }); }
       else { $("#fbWho").textContent = q.f.name; $("#fbSkip").hidden = queue.length < 2; if (q.tries >= 3) glow(); }
     };
     const glow = () => { const c = cell(cur().f); c.classList.add("hint"); msg("It's the glowing one. Tap it."); c.scrollIntoView({ block: "center", behavior: "smooth" }); };
@@ -2056,7 +2071,7 @@
     const skip = () => { if (over || queue.length < 2) return; queue.push(queue.shift()); msg("&nbsp;"); ask(); };
     const miss = (said) => {
       const q = cur(); q.tries++;
-      inp.classList.remove("shake"); void inp.offsetWidth; inp.classList.add("shake");
+      inputMiss(inp);
       if (q.tries >= 3) return reveal();
       msg(`${said ? `${esc(said)}? ` : ""}Not quite. ${tl(3 - q.tries)}`);
     };
@@ -2103,7 +2118,7 @@
       <div class="row" style="justify-content:center;gap:10px;margin-top:14px"><button class="pb-skip" data-act="reveal">Show me</button><button class="pb-skip" id="fgSkip" data-act="skip">Skip ➜</button></div></div>`, "block");
     const inp = $("#fgIn"), msg = (t) => { const m = $("#fgMsg"); if (m) m.innerHTML = t; };
     const ask = () => {
-      pause = false; inp.value = "";
+      pause = false; inp.value = ""; inputClear(inp);
       $("#fgImg").src = flagPic(cur().f); $("#fgName").innerHTML = "&nbsp;"; $("#fgName").className = "fg-name";
       $("#fgCount").textContent = `${done}/${set.length} · ${clean} right`; $("#fgBar").style.width = Math.round((done / set.length) * 100) + "%";
       $("#fgSkip").hidden = queue.length < 2;
@@ -2120,7 +2135,7 @@
     const right = (note) => { msg(note || "Right!"); next(true); };
     const miss = (said) => {
       const q = cur(); q.tries = (q.tries || 0) + 1;
-      inp.classList.remove("shake"); void inp.offsetWidth; inp.classList.add("shake");
+      inputMiss(inp);
       if (q.tries >= 3) { msg("It'll come back in a moment."); next(false); return; }
       if (!q.bad) { q.bad = true; missed.push(q.f); }
       msg(`${said ? `${esc(said)}? ` : ""}Not quite. ${3 - q.tries} ${3 - q.tries === 1 ? "try" : "tries"} left`);
@@ -2203,10 +2218,15 @@
     .split(";").map((r) => { const [st, c] = r.split(":"), alts = c.split("|"); return { st, cap: alts[0], alts }; });
   const EUCAPS = "Albania:Tirana|Tirane;Andorra:Andorra la Vella|Andorra;Austria:Vienna;Belarus:Minsk;Belgium:Brussels;Bosnia and Herzegovina:Sarajevo;Bulgaria:Sofia;Croatia:Zagreb;Cyprus:Nicosia;Czechia:Prague;Denmark:Copenhagen;Estonia:Tallinn;Finland:Helsinki;France:Paris;Germany:Berlin;Greece:Athens;Hungary:Budapest;Iceland:Reykjavik;Ireland:Dublin;Italy:Rome;Kosovo:Pristina|Prishtina;Latvia:Riga;Liechtenstein:Vaduz;Lithuania:Vilnius;Luxembourg:Luxembourg|Luxembourg City;Malta:Valletta;Moldova:Chisinau;Monaco:Monaco|Monaco City;Montenegro:Podgorica;Netherlands:Amsterdam;North Macedonia:Skopje;Norway:Oslo;Poland:Warsaw;Portugal:Lisbon;Romania:Bucharest;Russia:Moscow;San Marino:San Marino|City of San Marino;Serbia:Belgrade;Slovakia:Bratislava;Slovenia:Ljubljana;Spain:Madrid;Sweden:Stockholm;Switzerland:Bern|Berne;Ukraine:Kyiv|Kiev;United Kingdom:London"
     .split(";").map((r) => { const [st, c] = r.split(":"), alts = c.split("|"); return { st, cap: alts[0], alts }; });
-  // One set of capitals games for each place. US keeps its saved scores in S.caps, Europe in S.capsEu.
+  // Africa: the 54 countries, A to Z. Typing ignores accents, apostrophes and hyphens (Lome, Ndjamena, Porto Novo all count).
+  const AFCAPS = "Algeria:Algiers;Angola:Luanda;Benin:Porto-Novo;Botswana:Gaborone;Burkina Faso:Ouagadougou;Burundi:Gitega;Cabo Verde:Praia;Cameroon:Yaoundé;Central African Republic:Bangui;Chad:N'Djamena|N Djamena;Comoros:Moroni;Côte d'Ivoire:Yamoussoukro;Djibouti:Djibouti|Djibouti City;DR Congo:Kinshasa;Egypt:Cairo;Equatorial Guinea:Ciudad de la Paz|Oyala;Eritrea:Asmara;Eswatini:Mbabane;Ethiopia:Addis Ababa|Addis Abeba;Gabon:Libreville;Gambia:Banjul;Ghana:Accra;Guinea:Conakry;Guinea-Bissau:Bissau;Kenya:Nairobi;Lesotho:Maseru;Liberia:Monrovia;Libya:Tripoli;Madagascar:Antananarivo;Malawi:Lilongwe;Mali:Bamako;Mauritania:Nouakchott;Mauritius:Port Louis;Morocco:Rabat;Mozambique:Maputo;Namibia:Windhoek;Niger:Niamey;Nigeria:Abuja;Republic of the Congo:Brazzaville;Rwanda:Kigali;São Tomé and Príncipe:São Tomé;Senegal:Dakar;Seychelles:Victoria;Sierra Leone:Freetown;Somalia:Mogadishu;South Africa:Pretoria|Tshwane;South Sudan:Juba;Sudan:Khartoum;Tanzania:Dodoma;Togo:Lomé;Tunisia:Tunis;Uganda:Kampala;Zambia:Lusaka;Zimbabwe:Harare"
+    .split(";").map((r) => { const [st, c] = r.split(":"), alts = c.split("|"); return { st, cap: alts[0], alts }; });
+  // One set of capitals games for each place. US keeps its saved scores in S.caps, Europe in S.capsEu, Africa in S.capsAf.
+  // mem: the memory.js item id prefix; file: the map, loaded on first use; world: shown under "World Capitals".
   const CAPREG = {
-    us: { k: "us", title: "US Capitals", list: CAPS, unit: "states", one: "state", store: "caps", groups: 5, map: () => window.US_MAP && { w: 975, h: 610, c: window.US_MAP }, see: "US state capitals" },
-    eu: { k: "eu", title: "Europe Capitals", list: EUCAPS, unit: "countries", one: "country", store: "capsEu", groups: 2, map: () => window.EU_MAP, see: "Capitals of Europe" }
+    us: { k: "us", title: "US Capitals", where: "US", list: CAPS, unit: "states", one: "state", store: "caps", groups: 5, map: () => window.US_MAP && { w: 975, h: 610, c: window.US_MAP }, see: "US state capitals", mem: "cu:", file: "usmap.js" },
+    eu: { k: "eu", title: "Europe Capitals", where: "Europe", list: EUCAPS, unit: "countries", one: "country", store: "capsEu", groups: 2, map: () => window.EU_MAP, see: "Capitals of Europe", mem: "ce:", file: "euromap.js", world: true },
+    af: { k: "af", title: "Africa Capitals", where: "Africa", list: AFCAPS, unit: "countries", one: "country", store: "capsAf", groups: 3, map: () => window.AF_MAP, see: "Capitals of Africa", mem: "ca:", file: "africamap.js", world: true }
   };
   const CS = (R) => { R = R || CAPREG.us; const x = S[R.store] = S[R.store] || {}; x.bests = x.bests || {};
     if (R.k === "eu" && !x.g2) { Object.keys(x.bests).forEach((k) => { if (!/^(map:?)?(1-45)?(:hard)?$/.test(k)) delete x.bests[k]; }); delete x.groups; x.g2 = 1; } // Europe went from 5 groups to 2 (v58)
@@ -2218,7 +2238,8 @@
     return { gs, all, key: all ? `1-${N}` : gs.map((g) => `${g * z - z + 1}-${Math.min(g * z, N)}`).join("+"), name: all ? `All ${N}` : `Group${gs.length > 1 ? "s" : ""} ${gs.join(" + ")}`, list: [].concat(...gs.map((g) => R.list.slice(g * z - z, g * z))) }; };
   const capName = (R, k) => { const z = capSize(R), m = k.startsWith("map"), r = k.replace(/^map:?/, ""); const nm = !r || r === `1-${R.list.length}` ? `All ${R.list.length}` : `Group${r.includes("+") ? "s" : ""} ${r.split("+").map((x) => Math.ceil(+x.split("-")[1] / z)).join(" + ")}`; return m ? "Map, " + nm : nm; };
   const capRedraw = (R) => { const c = $("#capCard-" + R.k); if (c) c.outerHTML = capCard(R); };
-  const capCards = () => Object.values(CAPREG).map(capCard).join("");
+  const worldCaps = () => `<h2 class="sect-h" id="worldCaps">World Capitals</h2>${Object.values(CAPREG).filter((R) => R.world).map(capCard).join("")}`;
+  const capCards = () => Object.values(CAPREG).filter((R) => !R.world).map(capCard).join("") + worldCaps();
   function capCard(R) {
     const cs = CS(R), hard = !!cs.hard, sfx = hard ? ":hard" : "", gt = geoThings(), N = R.list.length, z = capSize(R), all = cs.bests[`1-${N}` + sfx], sel = capSel(R);
     const bt = (k) => { const x = cs.bests[k + sfx], t = `caps${R.k}:${k}${sfx}`; return rwSide(x ? `<small>best ${x.pct}%</small>` : "", rwTag(t, !!x, gt.has(t))); };
@@ -2321,7 +2342,7 @@
   }
   // Capitals plug in here: one board for the US, one for Europe.
   Object.values(CAPREG).forEach((R) => {
-    TROUBLE_CATS["caps:" + R.k] = { side: "geo", title: R.title, unit: R.unit, one: R.one, color: "#5b21b6", mem: (id) => (R.k === "us" ? "cu:" : "ce:") + id,
+    TROUBLE_CATS["caps:" + R.k] = { side: "geo", title: R.title, unit: R.unit, one: R.one, color: "#5b21b6", mem: (id) => R.mem + id,
       items: () => R.list.map((c) => ({ id: c.st, q: c.st, a: c.cap })),
       mode: () => (CS(R).hard ? "Hard: no hints." : "Easy: hints after a miss."),
       plays: [["trtype", "Type the capital", () => capPlay(R, null, true)], ["trmap", "On the map", (b) => openMap(R, b, true)]],
@@ -2352,7 +2373,7 @@
       <div class="row" style="justify-content:center;gap:10px;margin-top:10px"><button class="btn alt small" data-act="reveal">Show me</button><button class="btn alt small" id="caSkip" data-act="skip">Skip ➜</button></div></div>`, "block");
     const inp = $("#caIn"), msg = (t) => { const m = $("#caMsg"); if (m) m.innerHTML = t; };
     const ask = () => {
-      pause = false; inp.value = "";
+      pause = false; inp.value = ""; inputClear(inp);
       $("#caSt").textContent = queue[0].c.st; $("#caAns").innerHTML = ""; $("#caFlag").innerHTML = trFlag(key, queue[0].c.st);
       $("#caCount").textContent = `${n}/${total} · ${clean} right`; $("#caBar").style.width = Math.round((n / total) * 100) + "%"; $("#caSkip").hidden = queue.length < 2;
     };
@@ -2370,7 +2391,7 @@
       if (r === "empty") return;
       if (r === "ok" || r === "close") { msg(r === "ok" ? "Right!" : `Close enough! It's spelled <b>${esc(q.c.cap)}</b>.`); return next(true); }
       q.tries++; if (!q.bad) { q.bad = true; missed.push(q.c); }
-      inp.classList.remove("shake"); void inp.offsetWidth; inp.classList.add("shake");
+      inputMiss(inp);
       if (q.tries >= 3) { msg("It'll come back in a moment."); return next(false); }
       msg(`Not quite. ${3 - q.tries} ${3 - q.tries === 1 ? "try" : "tries"} left${hard ? "" : `. Starts with “${esc(q.c.cap.slice(0, q.tries))}”`}`); inp.select();
     };
@@ -2424,7 +2445,7 @@
   function openMap(R, button, tb) {
     if (R.map()) return capMap(R, tb);
     const script = document.createElement("script");
-    script.src = R.k === "us" ? "usmap.js" : "euromap.js";
+    script.src = R.file;
     button.disabled = true;
     script.onload = script.onerror = () => {
       script.remove();
@@ -2446,7 +2467,7 @@
       <div class="row spread small"><span class="ex-label" style="margin:0">Tap the capital</span><span class="muted" style="white-space:nowrap" id="cmCount"></span></div>
       <div class="pb-whorow"><div class="who" id="cmWho"></div><span class="cm-run" id="cmRun"></span><span id="cmFlag"></span><button class="pb-skip" id="cmSkip" data-act="skip">Skip ➜</button></div>
       <div class="small muted" id="cmMsg">&nbsp;</div></div></div><div id="pbSpace"></div>
-      <div class="cm-wrap" id="cmWrap" style="--ar:${(MAP.w / MAP.h).toFixed(3)}"><svg class="cm-map cm-${R.k}" id="cmMap" viewBox="0 0 ${MAP.w} ${MAP.h}" role="img" aria-label="Map">${MAP.bg ? `<rect class="cm-sea" x="-2000" y="-2000" width="${MAP.w + 4000}" height="${MAP.h + 4000}"/><path class="cm-bg" d="${MAP.bg}"/>` : ""}
+      <div class="cm-wrap cm-wrap-${R.k}" id="cmWrap" style="--ar:${(MAP.w / MAP.h).toFixed(3)}"><svg class="cm-map cm-${R.k}" id="cmMap" viewBox="0 0 ${MAP.w} ${MAP.h}" role="img" aria-label="Map">${MAP.bg ? `<rect class="cm-sea" x="-2000" y="-2000" width="${MAP.w + 4000}" height="${MAP.h + 4000}"/><path class="cm-bg" d="${MAP.bg}"/>` : ""}
         ${R.list.filter((c) => M[c.st]).map((c) => `<path class="cm-st${list.includes(c) ? "" : " off"}" data-st="${esc(c.st)}" d="${M[c.st].d}"/>`).join("")}
         <g id="cmFx"></g>
         ${list.map((c) => `<circle class="cm-dot" data-st="${esc(c.st)}" cx="${M[c.st].x}" cy="${M[c.st].y}" r="7"/>`).join("")}</svg>
@@ -2721,7 +2742,7 @@
       <div class="row" style="justify-content:center;gap:10px;margin-top:10px"><button class="btn alt small" data-act="reveal">Show me · Muéstrame</button><button class="btn alt small" id="woSkip" data-act="skip">Skip ➜</button></div></div>`, "block");
     const inp = $("#woIn"), msg = (t) => { const m = $("#woMsg"); if (m) m.innerHTML = t; };
     const ask = () => {
-      pause = false; inp.value = ""; const w = queue[0].w;
+      pause = false; inp.value = ""; inputClear(inp); const w = queue[0].w;
       $("#woEs").textContent = w.es; $("#woEx").innerHTML = hard || isEs() ? "" : wbFill(w); $("#woAns").innerHTML = "";
       $("#woPos").innerHTML = isEs() && w.pos ? `<span class="chip">${wbPosLabel(w)}</span>` : "";
       $("#woCount").textContent = `${n}/${total} · ${clean} right`; $("#woBar").style.width = Math.round((n / total) * 100) + "%"; $("#woSkip").hidden = queue.length < 2;
@@ -2744,7 +2765,7 @@
       if (r === "accent") { msg(accentMsg(typed, ans) + note); return next(true); }
       if (r === "ok" || r === "close") { msg((r === "ok" ? "Right! · ¡Bien!" : "Close enough! Check the spelling. · ¡Casi! Revisa la ortografía.") + note); return next(true); }
       q.tries++; if (!q.bad) { q.bad = true; missed.push(q.w); }
-      inp.classList.remove("shake"); void inp.offsetWidth; inp.classList.add("shake");
+      inputMiss(inp);
       if (q.tries >= 3) { msg("It'll come back in a moment. · Volverá en un momento."); return next(false); }
       msg(`Not quite. ${3 - q.tries} ${3 - q.tries === 1 ? "try" : "tries"} left · Casi. ${q.tries === 1 ? `Starts with “${esc(q.w.en[0])}”` : `Starts with “${esc(q.w.en.slice(0, 2))}”`}`); inp.select();
     };
@@ -2920,7 +2941,7 @@
         <textarea id="bk" placeholder="Paste a backup here to restore"></textarea>
         <div class="row" style="margin-top:8px"><button class="btn alt small" data-act="copy">Copy backup</button><button class="btn alt small" data-act="load">Load</button></div></div>
       <button class="btn ghost" data-act="reset">Erase everything</button>
-      <p class="small muted center">Version 72</p>`, "settings");
+      <p class="small muted center">Version 75</p>`, "settings");
     $("#sname").addEventListener("change", ACT.name);
     if ($("#ses")) $("#ses").addEventListener("change", (e) => ACT.es(e.target));
     $("#ssd").addEventListener("change", (e) => ACT.sound(e.target));
@@ -3055,14 +3076,14 @@
     });
   }
   // The island pages use bilingual labels on the English side.
-  window.POCO_APP = { get S() { return S; }, save, show, setAct, toast, home, island, sail: sailTo, esc, bi: islandText, carrot, ECO, today, farmWarning, farmStatus: () => FARM().status(ECO().farm), isGeo: () => isGeo() || isEs(), side: () => SIDE, me, onSave: window.POCO_APP ? window.POCO_APP.onSave : [] };
+  window.POCO_APP = { get S() { return S; }, save, show, setAct, toast, home, island, sail: sailTo, esc, bi: islandText, carrot, ECO, today, farmWarning, farmStatus: () => FARM().status(ECO().farm), isGeo: () => isGeo() || isEs(), side: () => SIDE, me, look, onSave: window.POCO_APP ? window.POCO_APP.onSave : [] };
   // MEMORY HOOK: what memory.js (review checks, medals, achievements) reads and opens
   Object.assign(window.POCO_APP, {
     get view() { return view; }, act: (k, f) => { BASE[k] = f; ACT[k] = f; },
-    lib: { PRES, PB_RANGES, PS, presPic, presTyped, ordinal, presBoard, FLAG_SETS, FLAGS, LOOKS, FS, flagPic, flagTyped, flagParts: (k) => flagParts(k).map((g) => g.key), flagStart,
-      CAPREG, CS, capSize, capPlay, isTrouble: trIsMem, get boards() { return BOARDS; }, P, wbPlay, checkTyped, deaccent, checkEs, esAnswers, accentMsg,
+    lib: { inputMiss, inputClear, PRES, PB_RANGES, PS, presPic, presTyped, ordinal, presBoard, FLAG_SETS, FLAGS, LOOKS, FS, flagPic, flagTyped, flagParts: (k) => flagParts(k).map((g) => g.key), flagStart,
+      CAPREG, CS, capSize, capPlay, isTrouble: trIsMem, get boards() { return BOARDS; }, P, wbPlay, wbOne, checkTyped, deaccent, checkEs, esAnswers, accentMsg,
       lessonDue: () => SKILLS.map((k) => [k, Math.min(dueItems(k).length, DUE_CAP[k])]), say, sayWord, beep, stopRec, geoRound, go }
   });
-  window.__poco = { side(v) { setSide(v); home(); }, get BOARDS() { return BOARDS; }, get wb() { return wbNow(); }, presHeard, presTyped, PRES, flagHeard, flagTyped, FLAGS, FLAG_SETS, CAPS, EUCAPS, get S() { return S; }, get R() { return R; }, get C() { return C; }, checkEs, carrots: { payCarrots, lessonReward, geoReward, geoThings, upForGrabs, wbThing, wbDone, rwTag, FIRST_MAX },
+  window.__poco = { side(v) { setSide(v); home(); }, get BOARDS() { return BOARDS; }, get wb() { return wbNow(); }, presHeard, presTyped, PRES, flagHeard, flagTyped, FLAGS, FLAG_SETS, CAPS, EUCAPS, AFCAPS, CAPREG, geoGame, get S() { return S; }, get R() { return R; }, get C() { return C; }, checkEs, carrots: { payCarrots, lessonReward, geoReward, geoThings, upForGrabs, wbThing, wbDone, rwTag, FIRST_MAX },
     trouble: { GRAD, CATS: TROUBLE_CATS, ids: trIds, has: trHas, run: trRun, ready: trReady, add: trAdd, remove: trRemove, seen: trSeen, isMem: trIsMem, page: trPage } }; // handy for debugging
 })();

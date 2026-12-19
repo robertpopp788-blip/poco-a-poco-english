@@ -355,11 +355,11 @@
         add("pres", { key: `geo:pres:${a}-${b}`, fam: "pres", name: `Presidents ${a}–${b}`, short: `${a}–${b}`, a, b, items: list.map((p) => p.id), open: () => L.presBoard(a, b, !!L.PS().hard) });
         list.forEach((p) => { items[p.id] = { kind: "pres", c: "var(--pres)", label: "Type the name", prompt: `Who was the ${L.ordinal(p.n)} president?`, answer: p.name, pic: L.presPic(p), hint: p.name.split(" ").pop(), check: (v) => L.presTyped(v, p), say: p.name }; });
       });
-      [L.CAPREG.us, L.CAPREG.eu].forEach((R) => {
+      Object.values(L.CAPREG).forEach((R) => {
         const z = L.capSize(R), N = R.list.length;
         for (let g = 1; g <= R.groups; g++) {
-          const list = R.list.slice(g * z - z, Math.min(g * z, N)), pre = R.k === "us" ? "cu:" : "ce:";
-          add("caps" + R.k, { key: `geo:caps${R.k}:${g}`, fam: "caps" + R.k, name: `${R.k === "us" ? "US" : "Europe"} capitals ${g}`, short: `${g}`, sub: `${list[0].st} to ${list[list.length - 1].st}`, items: list.map((c) => pre + c.st),
+          const list = R.list.slice(g * z - z, Math.min(g * z, N)), pre = R.mem;
+          add("caps" + R.k, { key: `geo:caps${R.k}:${g}`, fam: "caps" + R.k, name: `${R.where} capitals ${g}`, short: `${g}`, sub: `${list[0].st} to ${list[list.length - 1].st}`, items: list.map((c) => pre + c.st),
             open: () => { L.CS(R).groups = R.groups > 1 ? [g] : undefined; app.save(); L.capPlay(R); } });
           list.forEach((c) => { items[pre + c.st] = { kind: "cap", c: "#5b21b6", label: "What's the capital of", prompt: c.st, answer: c.cap, hint: c.cap, check: (v) => L.checkTyped(L.deaccent(v), c.alts.map(L.deaccent)) }; });
         }
@@ -397,6 +397,7 @@
       if (fam === "pres") title = (l) => `All ${n} presidents ${lvlWord(l)}`;
       else if (fam === "capsus") title = (l) => `All ${n} state capitals ${lvlWord(l)}`;
       else if (fam === "capseu") title = (l) => `All ${n} capitals of Europe ${lvlWord(l)}`;
+      else if (fam === "capsaf") title = (l) => `All ${n} capitals of Africa ${lvlWord(l)}`;
       else if (fam === "looks") title = (l) => `Every look-alike flag ${lvlWord(l)}`;
       else if (fam.startsWith("flags:")) title = (l) => `Every flag of ${FLAG_FAM[fam.slice(6)] || ds[0].short} ${lvlWord(l)}`;
       else title = (l) => T(`Every ${ds[0].level} board ${LEVEL[l].toLowerCase()}`, `Todos los tableros ${ds[0].level}: ${LEVEL_ES[l].toLowerCase()}`);
@@ -444,8 +445,7 @@
   function itemId(game, raw) {
     if (game === "pres") return raw;
     if (game === "flags") return "f:" + raw;
-    if (game === "capsus") return "cu:" + raw;
-    if (game === "capseu") return "ce:" + raw;
+    if (typeof game === "string" && game.startsWith("caps") && L.CAPREG[game.slice(4)]) return L.CAPREG[game.slice(4)].mem + raw; // cu:, ce:, ca:
     if (game && game.list) return `${side() === "es" ? "ws:" : "we:"}${game.key}:${game.n || 1}:${raw}`; // a word board
     return null;
   }
@@ -476,7 +476,7 @@
       if (L.LOOKS[g]) return (g === "lk" ? ["lk1", "lk2"] : [g]).map((k) => c.byKey[`geo:flags:${k}`]).filter(Boolean);
       return L.flagParts(g).map((k) => c.byKey[`geo:flags:${k}`]).filter(Boolean);
     }
-    if (game === "capsus" || game === "capseu") {
+    if (typeof game === "string" && game.startsWith("caps") && L.CAPREG[game.slice(4)]) {
       const R = L.CAPREG[game.slice(4)], z = L.capSize(R), k = key.replace(/:hard$/, "").replace(/^map:?/, "");
       if (!k) return list;
       const gs = k.split("+").map((r) => Math.ceil(+r.split("-")[1] / z));
@@ -521,7 +521,7 @@
     if (d.game === "pres") push((s.pres || {}).best, hit("pres"));
     else if (d.game === "flags" || d.game === "looks") push((s.flags || {}).bests, hit("flags"));
     else if (d.game === "capsus") push((s.caps || {}).bests, hit("capsus"));
-    else if (d.game === "capseu") push((s.capsEu || {}).bests, hit("capseu"));
+    else if (d.game.startsWith("caps") && L.CAPREG[d.game.slice(4)]) push((s[L.CAPREG[d.game.slice(4)].store] || {}).bests, hit(d.game));
     else if (d.game === "words") { const n = d.board.n || 1; push((L.P()[d.board.key] || {}).bests, (k) => (n === 1 ? !/^\d+:/.test(k) : k.startsWith(n + ":"))); }
     return hist.filter((h) => h && h.at);
   }
@@ -668,7 +668,7 @@
       }
       if (r !== "no") { msg(esc(r)); inp.select(); return; } // "Which Congo?": not a miss
       tries++;
-      inp.classList.remove("shake"); void inp.offsetWidth; inp.classList.add("shake");
+      if (L.inputMiss) L.inputMiss(inp); else { inp.classList.remove("shake"); void inp.offsetWidth; inp.classList.add("shake"); }
       if (tries >= 3) { msg(T("Here it is. It will come back soon.", "Aquí está. Volverá pronto.")); return resolve(false); }
       msg(`${T("Not quite", "Casi")}. ${T(`Starts with “${esc(it.hint.slice(0, tries))}”`, `Empieza con “${esc(it.hint.slice(0, tries))}”`)}`);
       inp.select();
@@ -703,6 +703,7 @@
     if (f.fam === "pres") return "US Presidents";
     if (f.fam === "capsus") return "US Capitals";
     if (f.fam === "capseu") return "Europe Capitals";
+    if (f.fam === "capsaf") return "Africa Capitals";
     if (f.fam === "looks") return "Look-alike flags";
     if (f.fam === "world") return "";
     if (f.fam.startsWith("flags:")) return `Flags: ${(FLAG_FAM[f.fam.slice(6)] || "").replace(/^the /, "The ")}`;

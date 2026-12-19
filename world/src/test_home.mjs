@@ -85,7 +85,9 @@ try {
       await click('[data-to="' + to + '"]');
       await wait(() => __isl !== oldIsland && __isl.sailing);
       await ready();
-      assert.deepEqual(await page.evaluate(() => __isl.p), [2,15.5]);
+      const layout = { en: "src/layout", geo: "src/layout_geo", es: "layout_es", home: "layout_home" }[to];
+      const [x, z] = JSON.parse(await readFile("world/" + layout + ".json")).dock[1];
+      assert.deepEqual(await page.evaluate(() => __isl.p), [x, +(z - .7).toFixed(2)]);
     };
     for (const [side, pet] of [["en","bunny"],["geo","parrot"],["es","ajo"]]) {
       await setup(side);
