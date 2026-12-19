@@ -71,23 +71,21 @@ export function multiplayer(ctx) {
     <button type="button" class="mp-open" aria-controls="islChat" aria-expanded="false" aria-label="${esc(two("Wave and quick replies", "Saludos y respuestas"))}">${SMILE}<span>Wave${api.bilingual ? "<small>Saludar</small>" : ""}</span></button>`;
   const panel = dock.querySelector(".mp-panel"), opener = dock.querySelector(".mp-open");
   const { tools } = ctx;
-  const more = tools.bar.querySelector('[data-eco="more"]');
-  const chip = document.createElement(more ? "span" : "button");
+  const chip = document.createElement("button");
+  chip.type = "button";
   chip.className = "mp-chip"; chip.hidden = true;
   el.append(layer);
-  if (more) {
-    more.before(dock);
-    more.append(chip);
-  } else {
-    tools.bar.append(dock, chip);
-    chip.addEventListener("click", () => api.friends?.());
-  }
-  opener.addEventListener("click", () => tools.toggle(panel, opener));
+  tools.bar.append(dock, chip);
+  chip.addEventListener("click", tools.friends);
+  opener.addEventListener("click", () => {
+    if (panel.hidden) tools.panel(panel, opener, two("Wave", "Saludar"));
+    else tools.close(true);
+  });
   const rules = window.POCO_CHAT_RULES, muted = (id) => !!window.POCO_CHAT?.blocked(id);
   let talk = null;
   try { talk = islandChat({ el, api, tools, place: world, say: (text) => { RT.send("chat", { t: text, key }); bubble(mine, "txt", text); } }); }
   catch (e) { console.error("chat", e); }
-  dock.addEventListener("click", (e) => {
+  panel.addEventListener("click", (e) => {
     const b = e.target.closest("[data-mp-emo], [data-mp-say]");
     if (!b) return;
     if (b.dataset.mpEmo) { RT.send("emo", { k: b.dataset.mpEmo, key }); bubble(mine, "emo", b.dataset.mpEmo); }

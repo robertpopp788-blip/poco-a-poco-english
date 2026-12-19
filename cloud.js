@@ -112,7 +112,7 @@
   const isl = {
     publish(eco, name, look) {
       // Explicit allowlist. The wallet, diary, inventory and progress stay private.
-      // The public table permits five top-level fields. Keep the cottage with its land,
+      // The public table permits five top-level fields. Keep the cottage and the ten farms with the land,
       // and who greets visitors (character p, companion pk; app.js look()) with the clothes.
       const { placed, coop, total, indoor, wall, floor } = eco;
       // The ten farms: crops and growth stages only (POCO_CROPS.publicView), never neglect or the harvest.

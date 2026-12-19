@@ -1,0 +1,122 @@
+/* Play screens: answer feedback, the streak chip, slim counters, comfortable tap targets and the end card.
+   Shared by every game on every side; the side looks (Cozy, Fiesta, Talavera) only change colors and corners. */
+:root {
+  --gx-tap: 44px;          /* smallest thing you can tap */
+  --gx-gap: 12px;          /* space between blocks */
+  --gx-ease: cubic-bezier(.2, 1.5, .4, 1);
+}
+
+/* ---------- comfortable tap targets ---------- */
+.gx-play .topbar .x, .gx-end .x, .pb-head .topbar .x { min-width: var(--gx-tap); min-height: var(--gx-tap); display: inline-grid; place-items: center; padding: 0; margin-left: -10px; }
+.gx-play .btn.small, .gx-end .btn.small, .pb-head .btn.small { min-height: var(--gx-tap); }
+.gx-play .pb-skip, .pb-head .pb-skip { min-height: var(--gx-tap); padding-block: 0; display: inline-flex; align-items: center; }
+.gx-play .tr-flag, .gx-end .tr-flag, .pb-head .tr-flag { min-height: var(--gx-tap); min-width: var(--gx-tap); justify-content: center; }
+.cm-zoom button { width: var(--gx-tap); height: var(--gx-tap); }
+.gx-play .link, .gx-end .link { min-height: var(--gx-tap); padding-inline: 8px; }
+.gx-play .btn.small[data-act="enter"] { min-width: 72px; }
+.gx-play .row.gx-field .btn.small { align-self: stretch; }
+
+/* ---------- the header: a slim bar, the count and the streak ---------- */
+.gx-play .topbar .bar { height: 8px; }
+.gx-play .topbar .bar > i { transition: width .35s var(--gx-ease); }
+.gx-meta { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+.gx-count { font-variant-numeric: tabular-nums; } .gx-count b { font-weight: 800; color: inherit; }
+.gx-sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.chip.gx-count { font-size: .95rem; }
+
+/* the streak chip: shows from 2 in a row, glows from 5 */
+.gx-run { display: inline-flex; align-items: center; gap: 3px; padding: 0 10px 0 6px; min-height: 26px; border-radius: 99px; font-size: .9rem; font-weight: 800; line-height: 1; white-space: nowrap; background: var(--soft); color: var(--primary); }
+.gx-run:empty { display: none; }
+.gx-run b { font-size: 1rem; font-variant-numeric: tabular-nums; }
+.gx-run span { font-weight: 700; }
+.gx-run.hot { background: #ffc300; color: #2a0a2e; box-shadow: 0 0 0 3px rgba(255, 195, 0, .35); }
+.gx-run.bump { animation: gxbump .38s var(--gx-ease); }
+.pb-head .gx-run, .topbar .gx-run { background: rgba(255, 255, 255, .2); color: inherit; }
+.pb-head .gx-run.hot, .topbar .gx-run.hot { background: #ffc300; color: #2a0a2e; }
+body.cozy .pb-head .gx-run { background: rgba(255, 255, 255, .6); }
+@keyframes gxbump { 0% { transform: scale(.6); } 60% { transform: scale(1.18); } 100% { transform: scale(1); } }
+
+/* ---------- answer feedback: the pop, shake and ring are run by kick() in app.js ---------- */
+
+/* the answer of a typing game shows under the box, so the box never moves */
+.gx-reveal:empty { display: none; }
+.gx-reveal { margin-top: 12px; animation: fade .15s ease; }
+.gx-reveal b { margin-bottom: 0; }
+.gx-msg { font-weight: 700; }
+
+/* lessons: the feedback box stays in reach of the thumb */
+.gx-play #fb:not(:empty) { position: sticky; bottom: calc(10px + env(safe-area-inset-bottom)); z-index: 5; }
+.gx-play .fb { box-shadow: 0 10px 28px rgba(42, 10, 46, .16); }
+.gx-play .fb.ok .t::before, .gx-play .fb.no .t::before { display: inline-block; margin-right: 6px; }
+.gx-play .fb.ok, .gx-play .fb.no { animation: gxup .22s ease; }
+@keyframes gxup { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+
+/* keyboard hints, only where there is a keyboard and a mouse */
+kbd.gx-key { display: none; margin-left: 10px; padding: 1px 7px; border-radius: 7px; font: inherit; font-size: .72rem; font-weight: 800; letter-spacing: .02em; vertical-align: .12em; background: rgba(255, 255, 255, .22); border: 1px solid rgba(255, 255, 255, .45); }
+.gx-play .opts { counter-reset: gxo; }
+@media (hover: hover) and (pointer: fine) {
+  kbd.gx-key { display: inline-block; }
+  .gx-play .opts .opt { position: relative; padding-left: 46px; }
+  .gx-play .opts .opt::before { counter-increment: gxo; content: counter(gxo); position: absolute; left: 13px; top: 50%; transform: translateY(-50%); width: 22px; height: 22px; display: grid; place-items: center; border-radius: 7px; font-size: .78rem; font-weight: 800; color: var(--muted); border: 2px solid var(--line); background: var(--card); }
+  .gx-play .opts.gx-nonum .opt { padding-left: 16px; } .gx-play .opts.gx-nonum .opt::before { display: none; }
+}
+.gx-kbfocus { outline: 3px solid var(--primary); outline-offset: 2px; }
+
+/* ---------- the end card ---------- */
+.fin.gx-end { background: none; color: inherit; margin: calc(-1 * var(--top)) 0 0; padding: 0; border-radius: 0; }
+body.esp .fin.gx-end, body.cozy .fin.gx-end { background: none; border-radius: 0; color: inherit; }
+.gx-hero { position: relative; margin-inline: calc(50% - 50vw); padding: calc(var(--top) + 6px) calc(50vw - 50%) 26px; background: var(--pink); color: #fff; }
+.gx-hero .muted { color: #fff; }
+.gx-hero .finart { height: 128px; }
+.gx-hero .finart .parrot { height: 124px; }
+.gx-hero .score { font-size: 3.6rem; }
+.gx-title { margin-top: 6px; font-size: 1.08rem; font-weight: 800; letter-spacing: -.01em; }
+.gx-line { margin: 4px 0 0; font-weight: 600; opacity: .95; font-variant-numeric: tabular-nums; }
+.gx-best { display: inline-block; margin-top: 10px; padding: 4px 12px; border-radius: 99px; font-size: .85rem; font-weight: 800; background: rgba(255, 255, 255, .22); }
+.gx-best.new { background: #ffc300; color: #2a0a2e; animation: gxbump .5s var(--gx-ease) .25s backwards; }
+body.cozy .gx-hero { background: var(--pink); color: var(--dark); border-radius: 0 0 34px 34px; }
+body.cozy .gx-hero .muted { color: var(--dark); }
+body.cozy .gx-best { background: rgba(255, 255, 255, .7); }
+body.esp .gx-hero { background: #1b4f9c var(--tal-w) 0 0 / 56px 56px; border-radius: 0 0 30px 30px; }
+body.esp .gx-best { background: rgba(255, 253, 248, .9); color: #1f2b45; }
+body.esp .gx-best.new { background: #ffc300; }
+
+.gx-body { display: flex; flex-direction: column; gap: var(--gx-gap); max-width: 480px; margin: -14px auto 0; position: relative; text-align: left; }
+.gx-body .muted, .gx-body .es { color: var(--muted); }
+/* the choice comes first, the details after */
+.gx-body > .eco-reward { order: 1; margin: 0; }
+.gx-body > .gx-btns { order: 2; }
+.gx-body > * { order: 3; }
+.gx-body > .gx-goal { order: 0; }
+.gx-body .eco-reward { box-shadow: 0 6px 18px rgba(42, 10, 46, .14); border-radius: 20px; }
+.gx-btns { display: grid; grid-template-columns: 1fr 1.35fr; gap: 10px; align-items: stretch; }
+.gx-btns.one { grid-template-columns: 1fr; }
+.gx-btns .btn { margin: 0; min-height: 54px; display: flex; align-items: center; justify-content: center; padding: 12px 14px; font-size: 1.02rem; line-height: 1.15; }
+body.cozy .gx-btns .btn, body.esp .gx-btns .btn { margin-bottom: 5px; }
+.gx-btns:first-child { margin-top: 24px; }
+.gx-missed { background: var(--card); border: 2px solid var(--line); border-radius: var(--radius); padding: 14px 16px; }
+body.cozy .gx-missed { border: 3px solid var(--card); box-shadow: var(--puff); }
+body.esp .gx-missed { box-shadow: var(--puff); }
+.gx-mhead { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
+.gx-mhead h3 { margin: 0; }
+.gx-mhead .btn.small { flex: none; margin: 0; min-height: var(--gx-tap); }
+.gx-missed .list { margin: 0; }
+.gx-missed .tr-bar { background: var(--card); }
+.gx-goal { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: var(--radius); background: #ffc300; color: #2a0a2e; }
+.gx-goal h2 { font-size: 1.15rem; margin: 0 0 2px; } .gx-goal p { margin: 0; }
+.gx-goal img, .gx-goal svg { width: 72px; height: auto; flex: none; }
+.gx-end .tr-ready { margin: 0; padding: 12px 14px; border-radius: 16px; background: var(--good-bg); color: var(--good); font-weight: 700; }
+.gx-end #trEndBtn:not(:empty) { display: block; order: 4; }
+.gx-end #trEndBtn .btn { margin: 0; }
+.gx-home { margin: 6px 0 0; }
+.gx-home .btn.ghost { min-height: var(--gx-tap); }
+@media (min-width: 700px) {
+  .gx-hero .score { font-size: 4rem; }
+  .gx-body { margin-top: -18px; }
+}
+
+/* ---------- less motion when asked ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .gx-run.bump, .gx-best.new, .gx-play .fb.ok, .gx-play .fb.no { animation: none !important; }
+  .gx-play .topbar .bar > i { transition: none; }
+}

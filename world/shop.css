@@ -208,6 +208,21 @@ small.rw.got { background: var(--good-bg); color: var(--good) !important; }
 .isl .farm-alert, .isl .tax-alert { position: absolute; z-index: 4; left: 50%; translate: -50%; bottom: 8px; max-width: 94%; width: max-content; }
 .isle-tools .isle-alerts .farm-alert, .isle-tools .isle-alerts .tax-alert { position: static; translate: none; width: 100%; max-width: none; margin: 0; }
 
+.shop { padding-inline: max(0px, env(safe-area-inset-left) - 12px) max(0px, env(safe-area-inset-right) - 12px); padding-bottom: env(safe-area-inset-bottom); }
+.shop .shop-balance { max-width: 45%; }
+.farm-actions button { min-width: 0; }
+.farm-animal > div { flex: 1; min-width: 0; }
+.farm-pen .farm-supplies button { justify-content: flex-start; text-align: left; }
+@media (max-height: 480px) and (min-width: 570px) {
+  .shop-links { margin: 0 0 6px; }
+  .shop-sign { padding: 4px 14px; margin-bottom: 8px; }
+  .shop-sign::before { display: none; }
+  .shop-sign > img { height: 46px; width: 40px; }
+  .shop-sign h1 { font-size: 1.3rem; }
+  .shop-strip { margin-bottom: 8px; }
+  .farm-dialog { width: min(680px, 100vw - env(safe-area-inset-left) - env(safe-area-inset-right) - 20px); }
+  .farm-dialog .farm-supplies { grid-template-columns: repeat(2, minmax(0,1fr)); }
+}
 /* The ten farms: one card per farm, a grid of plots that wraps to two columns on a phone. */
 .crop-list { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr)); align-items: start; margin-bottom: 18px; }
 .crop-farm { display: grid; gap: 10px; }
@@ -248,22 +263,6 @@ small.rw.got { background: var(--good-bg); color: var(--good) !important; }
 .crop-seeds .farm-cost { margin-left: auto; }
 .crop-basket { margin-bottom: 28px; }
 .crop-choosing { grid-column: 1/-1; }
-.shop { padding-inline: max(0px, env(safe-area-inset-left) - 12px) max(0px, env(safe-area-inset-right) - 12px); padding-bottom: env(safe-area-inset-bottom); }
-.shop .shop-balance { max-width: 45%; }
-.farm-actions button { min-width: 0; }
-.farm-animal > div { flex: 1; min-width: 0; }
-.farm-pen .farm-supplies button { justify-content: flex-start; text-align: left; }
-@media (max-height: 480px) and (min-width: 570px) {
-  .shop-links { margin: 0 0 6px; }
-  .shop-sign { padding: 4px 14px; margin-bottom: 8px; }
-  .shop-sign::before { display: none; }
-  .shop-sign > img { height: 46px; width: 40px; }
-  .shop-sign h1 { font-size: 1.3rem; }
-  .shop-strip { margin-bottom: 8px; }
-  .farm-dialog { width: min(680px, 100vw - env(safe-area-inset-left) - env(safe-area-inset-right) - 20px); }
-  .farm-dialog .farm-supplies { grid-template-columns: repeat(2, minmax(0,1fr)); }
-}
-
 /* Companion jobs and taxes (jobs.js): a report card, a board of six jobs, the tax bill and its history. */
 .job-report header, .job-card header, .job-worker, .tax-head { display: flex; align-items: center; gap: 10px; }
 .job-report header .shop-thumb, .tax-head > .shop-thumb { width: 64px; height: 64px; flex: none; }

@@ -107,7 +107,7 @@ const text = (page, sel) => page.evaluate((s) => (document.querySelector(s) || {
   });
   await page.evaluateOnNewDocument(fakes);
   await page.goto(url, { waitUntil: "domcontentloaded" });
-  await page.evaluate((s) => { localStorage.clear(); localStorage.setItem("pocoapoco.v1", JSON.stringify(s)); localStorage.setItem("pocoapoco.side", "geo"); }, seed());
+  await page.evaluate((s) => { localStorage.clear(); localStorage.setItem("pocoapoco.v1", JSON.stringify(s)); localStorage.setItem("pocoapoco.side", "geo"); localStorage.setItem("pocoapoco.tab", "learn"); }, seed()); // the quick checks card is on the Learn tab
   await page.reload({ waitUntil: "domcontentloaded" });
   await page.waitForSelector("#memToday");
 

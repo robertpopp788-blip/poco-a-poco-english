@@ -179,18 +179,35 @@
     </div>`;
   }
 
-  async function page() {
+  function page() { return showFriends(); }
+  async function showFriends(host) {
     const id = account();
-    app.setAct({ back: () => app.island({ home: true }) }); // BASE.acct opens the existing sign-in page.
-    app.show(`<div class="fr-page">
+    // Embedded lists share all of the usual actions. Keep the island's global handlers intact.
+    const again = () => showFriends(host);
+    function actions(handlers) {
+      if (!host) return app.setAct(handlers);
+      host.onclick = e => {
+        const b = e.target.closest("[data-act]");
+        if (b && handlers[b.dataset.act]) {
+          e.stopPropagation();
+          handlers[b.dataset.act](b);
+        }
+      };
+    }
+    function show(html) {
+      if (host) host.innerHTML = html;
+      else app.show(html, "friends");
+    }
+    actions({ back: () => app.island({ home: true }) }); // BASE.acct opens the existing sign-in page.
+    show(`<div class="fr-page">
       <div class="topbar"><button data-act="back" aria-label="${bi("Back", "Volver")}">${icon("back")}</button>
         <h1>${bi("Friends", "Amistades")}</h1><img alt="" src="art/cozy/bunny-happy.png"></div>
       <div id="fr-body">${id ? `<p class="center">${bi("Loading…", "Cargando…")}</p>` :
         `<section class="card center"><p>${bi("You need an account to visit friends and exchange gifts.", "Necesitas una cuenta para visitar a tus amistades e intercambiar regalos.")}</p>
         ${cloud.on ? `<button class="btn" data-act="acct">${bi("Sign in", "Entrar")}</button>` : bi("Accounts are unavailable.", "Las cuentas no están disponibles.")}</section>`}</div>
-    </div>`, "friends");
+    </div>`);
     if (!id) return;
-    const root = document.querySelector("#fr-body"), eco = app.ECO();
+    const root = (host || document).querySelector("#fr-body"), eco = app.ECO();
     const active = () => root.isConnected && account() === id && app.S.eco === eco;
     let code, friends, gifts;
     try {
@@ -199,8 +216,8 @@
       [friends, gifts] = await Promise.all([api.friends(), api.inbox()]);
     } catch (e) {
       if (!root.isConnected) return;
-      if (!account()) return page();
-      app.setAct({ back: () => app.island({ home: true }), again: page });
+      if (!account()) return again();
+      actions({ back: () => app.island({ home: true }), again });
       root.innerHTML = `<div class="card center"><p>${bi("Couldn't load your friends.", "No se pudieron cargar tus amistades.")}</p>
         <button class="btn" data-act="again">${bi("Try again", "Intentar de nuevo")}</button></div>`;
       return;
@@ -232,7 +249,7 @@
         app.toast(bi("Friend added", "Amistad agregada"));
         if (RT) RT.refresh();
         window.MISSIONS?.note("friend"); // MISSION HOOK
-        page();
+        again();
       } catch (e) {
         if (!active()) return;
         if (e.status === 404) app.toast(bi("Code not found", "No se encontró el código"));
@@ -251,7 +268,7 @@
       catch (e) { if (active()) retry(); }
       finally { busy = false; b.disabled = false; }
     };
-    app.setAct({
+    actions({
       back: () => { if (!busy) app.island({ home: true }); },
       copy: async () => {
         try {
@@ -324,5 +341,5 @@
       })
     });
   }
-  window.POCO_FRIENDS = { page, heart };
+  window.POCO_FRIENDS = { page, heart, phone: showFriends };
 })();

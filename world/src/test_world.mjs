@@ -133,7 +133,13 @@ async function checkWorlds(page) {
   const click = sel => page.$eval(sel, b => b.click());
   const walk = async k => {
     if (await page.$("[data-map-open]")) {
-      await page.click("[data-map-open]");
+      if (await page.$("#islCard:not([hidden]) .isl-compass")) await page.click(".isl-compass");
+      else {
+        await page.click(".phone-peek");
+        await wait(() => islandPhone.open && !islandPhone.getAnimations().length);
+        await page.click("[data-map-open]");
+      }
+      await wait(() => islandPhone.open && !islandPhone.getAnimations().length);
       await page.click('dialog[open] nav [data-trip="' + k + '"]');
     } else await click('[data-w="go"][data-k="' + k + '"]');
     await wait(key => !__isl.t && !islCard.hidden && islCard.dataset.c === key, k);
@@ -182,7 +188,7 @@ async function checkWorlds(page) {
           other: !!node(player === "girl" ? "player_boy" : "player_girl"),
           worn: outfit.every(n => body.getObjectByName(n)) && colors.includes("8fd6bf"),
           // Learning islands share the bottom bar, with "My island" in place of Decorate.
-          economy: !!document.querySelector('.isle-tools .isle-wallet + [data-eco="shop"] + [data-eco="home"]') && !document.querySelector('[data-eco="decorate"]')
+          economy: !!document.querySelector('.isle-tools:has(.isle-wallet):has([data-eco="shop"]) [data-eco="home"]') && !document.querySelector('[data-eco="decorate"]')
         };
       }, player);
       assert.ok(state.pet);

@@ -23,6 +23,7 @@ function load(side, state) {
   const w = dom.window;
   w.HTMLElement.prototype.scrollIntoView = () => {}; w.scrollTo = () => {}; w.confirm = () => true;
   w.localStorage.setItem("pocoapoco.side", side);
+  w.localStorage.setItem("pocoapoco.tab", "learn"); // the games and their cards are on the Learn tab
   w.localStorage.setItem("pocoapoco.v1", JSON.stringify(state || seed()));
   const errs = [];
   w.addEventListener("error", (e) => errs.push(e.message));
@@ -72,8 +73,10 @@ const click = (w, el) => el.dispatchEvent(new w.MouseEvent("click", { bubbles: t
   w.POCO_APP.home();
   ok(d.querySelector('#capCard-eu [data-act="ctrouble"]') && /1 country/.test(d.querySelector('#capCard-eu [data-act="ctrouble"]').textContent), "Europe's card shows its Trouble board: 1 country");
   ok(!d.querySelector('#capCard-us [data-act="ctrouble"]'), "the US card hides it while empty");
+  w.localStorage.setItem("pocoapoco.tab", "today"); w.POCO_APP.home(); // the wallet is on the Today tab
   const wal = d.querySelector(".eco-grabs");
   ok(wal && /up for grabs/.test(wal.textContent), "the wallet still shows what's up for grabs");
+  w.localStorage.setItem("pocoapoco.tab", "learn"); w.POCO_APP.home(); // back to the cards on Learn
 
   console.log("Picking on the See them all list");
   click(w, d.querySelector('#capCard-us [data-act="csee"]'));
