@@ -2,8 +2,8 @@
 // Rooms: a home island is "home|<owner>|0" outside and "home|<owner>|1" in the house; a learning
 // island is "en", "geo" or "es". You only ever see your own friends, because each person
 // broadcasts on a private channel only their friends can read.
-import { Group, Vector3 } from "three";
-import { rig } from "./companions.js";
+import { Vector3 } from "three";
+import { readLook, avatar } from "./look.js";
 
 const svg = (body, size = 24) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true">${body}</svg>`;
 const face = (eyes, mouth) => `<circle cx="12" cy="12" r="9.5" fill="#ffd65e" stroke="#c98a12" stroke-width="1.4"/>${eyes}${mouth}`;
@@ -44,7 +44,9 @@ export function multiplayer(ctx) {
   const myKey = () => world === "home" ? `home|${owner}|${ctx.room() ? 1 : 0}` : world;
   const keyOf = (loc) => !loc?.w ? "" : loc.w === "home" ? `home|${loc.o}|${loc.in ? 1 : 0}` : loc.w;
   const own = api.eco;
-  const look = () => ({ p: ctx.who, pk: ctx.petKind, wear: home ? own?.wear : { pet: own?.wear?.pet } });
+  // The same look you see on your own screen, everywhere (app.js look(), look.js).
+  // Clothes can change while here; the character and companion are the ones this island drew.
+  const look = () => ({ ...readLook(window.POCO_APP?.look?.() || ctx.look, ctx.look), p: ctx.look.p, pk: ctx.look.pk });
   let key = myKey(), lookJSON = JSON.stringify(look()), ours;
   // Say where you are. The next island may start before this one has stopped, so remember
   // which location is ours and only clear that one.
@@ -107,15 +109,7 @@ export function multiplayer(ctx) {
   let following = null, followT = 0;
   const last = new Map(); // id -> latest movement packet (so a friend can appear after a room change)
   function build(id, lk) {
-    const body = characters.scene.getObjectByName("player_" + lk.p).clone();
-    const buddy = rig(lk.pk, characters, ctx.extras);
-    buddy.name = "pet";
-    body.traverse(shade); buddy.traverse(shade);
-    const hop = new Group();
-    hop.add(...buddy.children.slice());
-    buddy.add(hop);
-    buddy.rotation.order = "YXZ";
-    if (ctx.dress && lk.wear) { ctx.dress(body, "player", lk.wear.player); ctx.dress(buddy, "pet", lk.wear.pet, lk.pk); }
+    const { body, buddy, hop } = avatar({ look: readLook(lk), characters, extras: ctx.extras, shade, dress: ctx.dress });
     const bodyPart = body.getObjectByName(body.name + "_body");
     const mats = [];
     for (const root of [body, buddy]) root.traverse((o) => {
