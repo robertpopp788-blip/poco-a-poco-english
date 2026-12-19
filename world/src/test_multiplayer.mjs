@@ -135,13 +135,28 @@ try {
 
   // ---------- movement ----------
   const start = (await a.page.evaluate(() => __isl.p));
+  // Sample the visitor's actual rendered frames. Polling Chrome over the
+  // debugging socket every 120 ms misses frames on a busy machine.
+  await b.page.evaluate(() => {
+    const seen = new Set();
+    let id;
+    function sample() {
+      const friend = __mp.friends[0];
+      if (friend) seen.add([friend.x, friend.z].join(","));
+      id = requestAnimationFrame(sample);
+    }
+    sample();
+    window.finishWalkSample = () => {
+      cancelAnimationFrame(id);
+      delete window.finishWalkSample;
+      return seen.size;
+    };
+  });
   await a.tap(3.4, 0, 3.2);
-  const seen = [];
-  for (let i = 0; i < 14; i++) { const f = (await b.friends())[0]; seen.push([f.x, f.z]); await new Promise((r) => setTimeout(r, 120)); }
   await a.wait(() => !__isl.t);
   const end = await a.page.evaluate(() => __isl.p);
   await b.wait((p) => { const f = __mp.friends[0]; return f && Math.hypot(f.x - p[0], f.z - p[1]) < 0.05; }, end);
-  const distinct = new Set(seen.map(String)).size;
+  const distinct = await b.page.evaluate(() => window.finishWalkSample());
   assert.ok(Math.hypot(end[0] - start[0], end[1] - start[1]) > 1.5, "A walked");
   assert.ok(distinct >= 6, "B saw A glide through " + distinct + " positions, not jump");
   step(`movement syncs: A walked ${start} -> ${end}; B saw ${distinct} in-between positions and landed on the same spot`);

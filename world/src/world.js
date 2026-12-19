@@ -615,11 +615,13 @@ export async function start(el, api) {
     label.style.transform = `translate(${x}px, ${y}px) translate(-50%, -100%)`;
   }
   function placeSign(k) { // above the building (or the boat), kept inside the screen
+    if (village && !card.style.maxWidth) card.style.maxWidth = "calc(100% - 68px)";
     if (k === "cottage") P2.set(0, 2.55, -2.1);
     else if (k === "boat") { P2.copy(BOAT0); P2.y += 3.5; } else { P2.copy(bld[k].pos); P2.y += PLACES[k].tall + 0.3; }
     P2.project(cam);
     const W = sw, H = sh, cw = card.offsetWidth, ch = card.offsetHeight;
-    const x = Math.min(W - cw / 2 - 8, Math.max(cw / 2 + 8, ((P2.x + 1) / 2) * W)), y = Math.min(H - (tools.height ? tools.height + 24 : 12), Math.max(ch + (k === "boat" && H > 520 ? 106 : 64), ((1 - P2.y) / 2) * H));
+    // Reserve the zoom and compass column beside the lesson card on phones.
+    const x = Math.min(W - cw / 2 - (village ? 60 : 8), Math.max(cw / 2 + 8, ((P2.x + 1) / 2) * W)), y = Math.min(H - (tools.height ? tools.height + 24 : 12), Math.max(ch + (k === "boat" && H > 520 ? 106 : 64), ((1 - P2.y) / 2) * H));
     position(card, x, y);
   }
   function project(v, dy, elx) {
