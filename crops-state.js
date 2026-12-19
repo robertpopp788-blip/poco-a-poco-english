@@ -23,7 +23,8 @@
      POCO_CROPS.onChange(fn)       -> unsubscribe function. fn({ type, farm, plot, crop, n }) after any change, including
                                       the daily catch-up (type "day"). type: unlock|plot|sprinkler|plant|water|harvest|clear|day
      POCO_CROPS.produce            -> [{ id, en, es, farm }] every produce id (the same ids as ECO().inv keys)
-     POCO_CROPS.publicView(eco)    -> what a visitor may see: { garden: [{ crop, stage }], ... } unlocked farms only;
+     POCO_CROPS.publicView(eco)    -> what a visitor may see (published as land.crops by cloud.js):
+                                      { garden: [{ crop, stage }], ... } unlocked farms only;
                                       wilted shows as growing and dead as empty, nothing else is shared
      POCO_CROPS.core               -> the same engine as plain functions on an eco object and a date (used by crops_test.js)
 
@@ -63,7 +64,7 @@
     if (covered(p, day)) { p.grown++; p.dry = 0; if (isReady(p, d)) p.mature = true; return false; }
     p.dry++;
     if (d.kind !== "tree" && p.dry >= 3) { p.dead = true; return true; }
-    return d.kind === "tree" && p.dry >= 2 && !p.wet; // a dry tree with no water coming: stays wilted
+    return false; // a dry tree just waits, wilted, until it gets water
   }
   // Settle every finished day up to (not including) today. Returns true when anything changed.
   function sync(e, date) {
@@ -121,7 +122,7 @@
   function water(e, id, date) {
     sync(e, date);
     const s = slot(e, id), p = s && s.p, d = p && cropDef(p.crop);
-    if (!d || p.dead || (isReady(p, d) && d.kind !== "tree") || covered(p, date)) return false;
+    if (!d || p.dead || isReady(p, d) || covered(p, date)) return false;
     const span = s.f.sprinkler || 1, until = dkey(dnum(date) + span - 1);
     if (d.kind === "fish") { // fish eat from the animal farm's feed bag: one portion a day
       const bag = e.farm;
@@ -158,7 +159,7 @@
     if (p.dry >= 2) return "wilted";
     if (p.mature) return "growing";
     if (p.grown === 0) return "seed";
-    return p.grown * 2 < d.days ? "sprout" : "growing";
+    return p.grown * 2 <= d.days ? "sprout" : "growing";
   }
   function view(e, date) {
     const c = state(e, date);

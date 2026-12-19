@@ -5,12 +5,12 @@
   const petCare = window.POCO_PETS;
   const { cats, items } = window.ISLAND_CATALOG;
   const item = (id) => items.find((it) => it.id === id);
-  const name = (it) => bi(esc(it.en), esc(it.es));
+  const name = (it) => it.en === it.es ? esc(it.en) : bi(esc(it.en), esc(it.es)); // "Koi", "Milpa": once
   const thumb = (id) => `<img class="shop-thumb" src="art/items/${id}.png" alt="" onerror="this.style.visibility='hidden'">`;
   const empty = (en, es) => `<p class="card center">${bi(en, es)}</p>`;
   const pages = {
     page: ["Shop", "Tienda"], pets: ["My companions", "Mis compañeros"], wardrobe: ["Wardrobe", "Ropero"], bag: ["My things", "Mis cosas"],
-    farm: ["Farm", "Granja"], diary: ["Diary", "Diario"], album: ["Album", "Álbum"]
+    farm: ["Farm", "Granja"], fields: ["Fields", "Campos"], diary: ["Diary", "Diario"], album: ["Album", "Álbum"]
   };
 
   function open(view, content, actions) {
@@ -352,15 +352,116 @@
   function warning(el) {
     if (!el) return;
     const bar = el.querySelector(".isle-alerts") || el.querySelector(".isle-tools") || el;
-    bar.querySelector(".farm-alert")?.remove();
-    const message = app.farmWarning();
-    if (!message) return;
-    const button = document.createElement("button");
-    button.className = "farm-alert";
-    button.textContent = message;
-    button.onclick = farm;
-    bar.append(button);
+    bar.querySelectorAll(".farm-alert").forEach(b => b.remove());
+    for (const [message, go] of [[app.farmWarning(), farm], [app.cropsWarning?.(), () => fields()]]) {
+      if (!message) continue;
+      const button = document.createElement("button");
+      button.className = "farm-alert";
+      button.textContent = message;
+      button.onclick = go;
+      bar.append(button);
+    }
   }
 
-  window.POCO_SHOP = { page, pets, wardrobe, bag, diary, album, fish, farm, pen, memorial, warning, trophies };
+  /* ---------- The ten farms (crops-state.js): unlock, plots, plant, water, harvest ---------- */
+  const CR = () => window.POCO_CROPS;
+  const STAGES = {
+    empty: ["Empty", "Vacío"], seed: ["Planted", "Sembrado"], sprout: ["Sprouting", "Brotando"], growing: ["Growing", "Creciendo"],
+    ready: ["Ready to pick", "Listo para cosechar"], wilted: ["Wilting", "Marchito"], dead: ["Withered", "Seco"]
+  };
+  const fishWords = { seed: ["New fry", "Alevines"], sprout: ["Little fish", "Pececitos"], ready: ["Ready to catch", "Listos para pescar"] };
+  let choosing = null; // the empty plot whose seed list is open
+  function plotCard(f, p) {
+    const fish = f.kind === "fish", tree = f.kind === "tree";
+    const label = bi(...((fish && fishWords[p.stage]) || STAGES[p.stage]));
+    const crop = p.crop && f.crops.find(c => c.id === p.crop);
+    if (p.stage === "empty") {
+      const open = choosing === p.id;
+      return `<div class="crop-plot crop-empty${open ? " crop-choosing" : ""}" data-plot="${p.id}"><b>${label}</b>
+        <button data-crop="choose" aria-expanded="${open}">${fish ? bi("Add fish", "Poner peces") : tree ? bi("Plant a tree", "Plantar un árbol") : bi("Plant", "Sembrar")}</button>
+        ${open ? `<div class="crop-seeds">${f.crops.map(c => `<button data-crop="plant" data-id="${c.id}" ${c.seed > ECO().carrots ? "disabled" : ""}>
+          ${thumb(c.id)}<span>${name(c)}<small>${bi(`${c.days} ${c.days === 1 ? "day" : "days"}`, `${c.days} ${c.days === 1 ? "día" : "días"}`)}</small></span>
+          <span class="farm-cost">${carrot}${c.seed}</span></button>`).join("")}</div>` : ""}</div>`;
+    }
+    const water = fish ? bi("Feed", "Alimentar") : bi("Water", "Regar");
+    const done = fish ? bi("Fed today", "Ya comieron") : bi("Watered", "Regado");
+    const left = Math.max(0, p.days - p.grown);
+    return `<div class="crop-plot crop-${p.stage}" data-plot="${p.id}">
+      ${thumb(p.crop)}<b>${name(crop)}</b><span class="crop-stage">${label}</span>
+      ${p.stage === "dead" || p.ready ? "" : `<small>${bi(`${left} more watered ${left === 1 ? "day" : "days"}`, `Faltan ${left} ${left === 1 ? "día" : "días"} con agua`)}</small>`}
+      ${p.trio ? `<small>${bi("Three sisters bonus", "Bono de las tres hermanas")}</small>` : ""}
+      ${p.stage === "dead" ? `<button data-crop="clear">${bi("Clear the plot", "Limpiar")}</button>`
+        : p.ready ? `<button class="crop-pick" data-crop="harvest">${fish ? bi("Catch", "Pescar") : bi("Harvest", "Cosechar")}</button>`
+        : `<button class="crop-water" data-crop="water" ${p.watered ? "disabled" : ""}>${p.watered ? done : water}</button>`}
+      ${p.stage === "wilted" && !tree ? `<small class="farm-danger">${bi("Water today or it dries up.", "Riégala hoy o se secará.")}</small>` : ""}
+    </div>`;
+  }
+  function fieldCard(f) {
+    const e = ECO(), cost = n => `<span class="farm-cost">${carrot}${n}</span>`;
+    if (!f.unlocked) return `<article class="card crop-farm crop-locked" data-farm="${f.key}">
+      <header>${thumb("farm_" + f.key)}<div><h2>${name(f)}</h2><small>${f.crops.map(c => name(c)).join(" · ")}</small></div></header>
+      <button data-crop="unlock" ${f.price > e.carrots ? "disabled" : ""}>${f.price > e.carrots ? bi(`Need ${f.price - e.carrots} more`, `Te faltan ${f.price - e.carrots}`) : bi("Unlock", "Desbloquear")} ${cost(f.price)}</button></article>`;
+    const fish = f.kind === "fish", s = f.sprinkler;
+    const thirsty = f.plots.filter(p => p.stage !== "empty" && p.stage !== "dead" && !p.ready && !p.watered).length;
+    const sprink = [3, 7].filter(d => d > s && f.sprinklers[d]).map(d => `<button data-crop="sprinkler" data-days="${d}" ${f.sprinklers[d] > e.carrots ? "disabled" : ""}>
+      ${fish ? bi(`${d}-day fish feeder`, `Comedero de ${d} días`) : bi(`${d}-day sprinkler`, `Aspersor de ${d} días`)} ${cost(f.sprinklers[d])}</button>`).join("");
+    return `<article class="card crop-farm" data-farm="${f.key}">
+      <header>${thumb("farm_" + f.key)}<div><h2>${name(f)}</h2>
+        <small>${s > 1 ? (fish ? bi(`One feeding lasts ${s} days`, `Una comida dura ${s} días`) : bi(`One watering lasts ${s} days`, `Un riego dura ${s} días`))
+          : fish ? bi("Feed the fish every day", "Alimenta a los peces cada día") : bi("Water every day", "Riega cada día")}</small>
+        ${fish ? `<small>${bi("Fish food comes from the feed bag", "La comida sale del saco de alimento")} · <b>${e.farm?.feed || 0}</b></small>` : ""}</div></header>
+      <div class="crop-plots">${f.plots.map(p => plotCard(f, p)).join("")}</div>
+      <div class="farm-supplies">
+        ${thirsty > 1 ? `<button class="crop-water" data-crop="waterAll">${fish ? bi("Feed all", "Alimentar a todos") : bi("Water all", "Regar todo")} · ${thirsty}</button>` : ""}
+        ${fish ? `<button data-crop="feedbag" ${item("feed").price > e.carrots ? "disabled" : ""}>${thumb("feed")}${name(item("feed"))} ${cost(item("feed").price)}</button>` : ""}
+        ${f.plots.length < f.maxPlots ? `<button data-crop="addPlot" ${f.plotPrice > e.carrots ? "disabled" : ""}>${bi("One more plot", "Una parcela más")} · ${f.plots.length}/${f.maxPlots} ${cost(f.plotPrice)}</button>` : ""}
+        ${sprink}</div>
+    </article>`;
+  }
+  function harvestBasket() {
+    const e = ECO(), got = CR().produce.filter(p => e.inv[p.id]);
+    return `<section class="card crop-basket"><h2>${bi("Harvest basket", "Canasta de la cosecha")}</h2>
+      ${got.length ? `<div class="farm-goods">${got.map(p => `<div>${thumb(p.id)}${name(p)} <b>×${e.inv[p.id]}</b></div>`).join("")}</div>`
+        : `<p>${bi("What you pick goes here. Cook it in your kitchen.", "Lo que coseches llega aquí. Cocínalo en tu cocina.")}</p>`}</section>`;
+  }
+  function fieldsGuide() {
+    return bi("Water each plant once a day. Each watered day it grows one day. After two dry days it wilts, and on the third it dries up. Trees never die: they just stop giving fruit until you water them again.",
+      "Riega cada planta una vez al día. Cada día con agua crece un día. Con dos días sin agua se marchita, y al tercero se seca. Los árboles nunca mueren: solo dejan de dar fruta hasta que los riegues.");
+  }
+  function fields(focus) {
+    if (!CR()) return page();
+    const list = () => CR().farms().map(fieldCard).join("");
+    open("fields", `<p class="card farm-guide">${fieldsGuide()}</p><div class="crop-list">${list()}</div>${harvestBasket()}`);
+    const root = document.querySelector(".crop-list");
+    const redraw = () => {
+      root.innerHTML = list();
+      document.querySelector(".crop-basket").outerHTML = harvestBasket();
+      const balance = document.querySelector(".shop-balance b");
+      if (balance) balance.textContent = ECO().carrots;
+    };
+    root.addEventListener("click", ev => {
+      const b = ev.target.closest("[data-crop]");
+      if (!b || b.disabled) return;
+      const key = b.closest("[data-farm]").dataset.farm, plot = b.closest("[data-plot]")?.dataset.plot, act = b.dataset.crop, C = CR();
+      const keep = plot ? `[data-plot="${plot}"] [data-crop]` : `[data-farm="${key}"] [data-crop="${act}"]`;
+      if (act === "choose") choosing = choosing === plot ? null : plot;
+      else if (act === "plant") { choosing = null; C.plant(plot, b.dataset.id); }
+      else if (act === "water") C.water(plot);
+      else if (act === "waterAll") C.waterAll(key);
+      else if (act === "clear") C.clear(plot);
+      else if (act === "unlock") { const f = C.farms().find(f => f.key === key); if (C.unlock(key)) app.toast(bi(`New farm: ${esc(f.en)}`, `Nueva granja: ${esc(f.es)}`)); }
+      else if (act === "addPlot") C.addPlot(key);
+      else if (act === "sprinkler") C.sprinkler(key, +b.dataset.days);
+      else if (act === "feedbag") { if (window.POCO_FARM.buy(ECO(), item("feed"))) app.save(); }
+      else if (act === "harvest") {
+        const crop = C.plot(plot)?.crop, n = C.harvest(plot);
+        if (n) app.toast(`+${n} ${name(C.produce.find(p => p.id === crop))}`);
+      }
+      redraw();
+      (root.querySelector(keep) || root.querySelector(`[data-farm="${key}"] [data-crop]`))?.focus({ preventScroll: true });
+    });
+    if (focus) root.querySelector(`[data-farm="${focus}"]`)?.scrollIntoView({ block: "start" });
+  }
+
+  window.POCO_SHOP = { page, pets, wardrobe, bag, diary, album, fish, farm, fields, pen, memorial, warning, trophies };
 })();

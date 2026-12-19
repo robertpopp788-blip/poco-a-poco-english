@@ -183,3 +183,44 @@ small.rw.got { background: var(--good-bg); color: var(--good) !important; }
 .farm-alert, .isle-tools .farm-alert { background: #ffe385; color: #7a3031; width: 100%; margin-bottom: 10px; }
 .isl .farm-alert { position: absolute; z-index: 4; left: 50%; translate: -50%; bottom: 8px; max-width: 94%; width: max-content; }
 .isle-tools .isle-alerts .farm-alert { position: static; translate: none; width: 100%; max-width: none; margin: 0; }
+
+/* The ten farms: one card per farm, a grid of plots that wraps to two columns on a phone. */
+.crop-list { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr)); align-items: start; margin-bottom: 18px; }
+.crop-farm { display: grid; gap: 10px; }
+.crop-farm header { display: flex; align-items: center; gap: 8px; background: #e2f3d6; border-radius: 20px; padding: 10px 8px; color: #33503a; font-size: .9rem; }
+.crop-farm header div { display: grid; gap: 3px; }
+.crop-farm h2 { font-size: 1.12rem; margin: 0; }
+.crop-farm header .shop-thumb { width: 64px; height: 64px; flex: none; }
+.crop-locked { opacity: .96; }
+.crop-locked header { background: #f1ece6; color: #5b4c48; }
+.crop-farm button {
+  display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%;
+  border: 0; padding: 9px; font-size: .9rem; color: #4a3652; background: #ede3ff;
+  border-radius: 14px; line-height: 1.15; min-height: 44px; font-weight: 600;
+}
+.crop-farm button:disabled { background: #eee9e5; color: #726563; cursor: default; }
+.crop-farm .farm-supplies button { justify-content: flex-start; background: #fff1c6; font-size: .85rem; }
+.crop-farm .farm-supplies .shop-thumb { width: 30px; height: 30px; }
+.crop-plots { display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(min(128px, 46%), 1fr)); }
+.crop-plot {
+  display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center;
+  padding: 8px 6px; border-radius: 16px; background: #f3e4cf; border: 2px solid #e2c9a6; font-size: .88rem;
+}
+.crop-plot .shop-thumb { width: 56px; height: 56px; }
+.crop-plot small { font-size: .78rem; color: #6a5552; }
+.crop-stage { font-size: .8rem; font-weight: 700; color: #4d6b3a; }
+.crop-empty { background: #fbf6ee; border-style: dashed; justify-content: center; min-height: 120px; }
+.crop-ready { background: #fff2c2; border-color: #f0c64f; }
+.crop-wilted { background: #f6e6d8; border-color: #d99b6c; }
+.crop-wilted .crop-stage, .crop-dead .crop-stage { color: #a24b2a; }
+.crop-dead { background: #ece6e1; border-color: #cfc3ba; }
+.crop-dead .shop-thumb { filter: grayscale(1) brightness(.85); }
+.crop-farm .crop-water { background: #2f74b5; color: white; }
+.crop-farm .crop-pick { background: #c42969; color: white; }
+.crop-seeds { display: grid; gap: 5px; width: 100%; }
+.crop-farm .crop-seeds button { justify-content: flex-start; background: #fff; font-size: .8rem; padding: 4px 6px; text-align: left; }
+.crop-seeds .shop-thumb { width: 28px; height: 28px; flex: none; }
+.crop-seeds span { display: grid; }
+.crop-seeds .farm-cost { margin-left: auto; }
+.crop-basket { margin-bottom: 28px; }
+.crop-choosing { grid-column: 1/-1; }

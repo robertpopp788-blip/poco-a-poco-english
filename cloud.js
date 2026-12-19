@@ -114,7 +114,9 @@
       // Explicit allowlist. The wallet, diary, inventory and progress stay private.
       // The public table permits five top-level fields. Keep the cottage with its land.
       const { placed, wear, coop, total, indoor, wall, floor } = eco;
-      const land = { ...eco.land, house: { indoor, wall, floor } };
+      // The ten farms: crops and growth stages only (POCO_CROPS.publicView), never neglect or the harvest.
+      const crops = (typeof window !== "undefined" && window.POCO_CROPS && window.POCO_CROPS.publicView(eco)) || {};
+      const land = { ...eco.land, house: { indoor, wall, floor }, crops };
       return rpc("publish_island", { eco: { placed, wear, coop, land, total }, name: name || "" });
     },
     async mine() { return (await rpc("get_island", { code: null }))[0] || null; },

@@ -194,5 +194,17 @@ section("Picks are the same all day");
   ok(ids(a.en.d.list).join() === ids(b.en.d.list).join(), "seeded by side and date");
 }
 
+section("Farm harvests");
+{
+  ok(!M.pickDaily(ctx({ crops: false }), rng0).includes("harvest"), "nothing growing: no harvest mission");
+  ok(M.pickDaily(ctx({ crops: true }), rng0).includes("harvest"), "something growing: a harvest mission");
+  ok(M.pickWeekly(ctx({ crops: true, learned: 1 }), () => 0.1).includes("harvest5"), "something growing: sometimes a harvest week");
+  ok(!M.pickWeekly(ctx({ crops: true, rod: true, learned: 1 }), () => 0.1).includes("harvest5"), "never a fishing week and a harvest week together");
+  const st = {};
+  M.ensure(st, ctx({ crops: true }));
+  const h = st.en.d.list.find((m) => m.id === "harvest");
+  ok(h && h.pay === 10 && M.note(st, "en", "harvest", D0).includes(h), "a harvest finishes the harvest mission");
+}
+
 console.log(`\n${passes} passed, ${fails} failed`);
 process.exit(fails ? 1 : 0);
