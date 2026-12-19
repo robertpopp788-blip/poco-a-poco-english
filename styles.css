@@ -581,3 +581,9 @@ body.esp .trend { background: var(--soft); }
 .tr-prow .prompt { flex: 1; min-width: 0; }
 .tr-prow .tr-flag { flex: none; }
 .tr-bar:not(:has(button)) { display: none; }
+
+/* World Capitals: Europe and Africa under one heading on the Geography home (US stays its own card) */
+.sect-h { margin: 26px 4px 2px; font-size: 1.35rem; font-weight: 900; letter-spacing: -.01em; display: flex; align-items: center; gap: 10px; }
+.sect-h::after { content: ""; flex: 1; height: 3px; border-radius: 3px; background: var(--line); }
+.gc-af .gtop { background: #c2410c; }
+.cm-wrap-af .cm-zoom { right: auto; left: 10px; } /* Mauritius and the Seychelles sit bottom right; bottom left is open sea */
