@@ -2,13 +2,14 @@
 (function () {
   "use strict";
   const app = window.POCO_APP, { bi, esc, carrot, ECO } = app;
+  const care = window.POCO_PETS;
   const { cats, items } = window.ISLAND_CATALOG;
   const item = (id) => items.find((it) => it.id === id);
   const name = (it) => bi(esc(it.en), esc(it.es));
   const thumb = (id) => `<img class="shop-thumb" src="art/items/${id}.png" alt="" onerror="this.style.visibility='hidden'">`;
   const empty = (en, es) => `<p class="card center">${bi(en, es)}</p>`;
   const pages = {
-    page: ["Shop", "Tienda"], wardrobe: ["Wardrobe", "Ropero"], bag: ["My things", "Mis cosas"],
+    page: ["Shop", "Tienda"], pets: ["My companions", "Mis compañeros"], wardrobe: ["Wardrobe", "Ropero"], bag: ["My things", "Mis cosas"],
     diary: ["Diary", "Diario"], album: ["Album", "Álbum"]
   };
 
@@ -33,6 +34,8 @@
   }
 
   function unavailable(it, e) {
+    if (it.meal && care.find(e, it.id)) return bi("At home", "En casa");
+    if (it.capacity && care.capacity(e) >= it.capacity) return bi("Owned", "Ya lo tienes");
     if (it.cat === "land") {
       if (e.land.size >= it.size) return bi("Owned", "Ya lo tienes");
       if (e.land.size < it.size - 1) return bi(`Get size ${it.size - 1} first`, `Compra el tamaño ${it.size - 1} primero`);
@@ -47,15 +50,16 @@
   }
 
   function page() {
-    let category = cats[0].id;
+    let category = "cozy";
     const tabs = cats.map((c) => `<button data-act="category" data-cat="${c.id}" aria-pressed="${c.id === category}">${name(c)}</button>`).join("");
     function cards(bought) {
       const e = ECO();
-      return items.filter((it) => it.cat === category).map((it) => {
+      return (category === "companions" ? careHelp() : "") + items.filter((it) => it.cat === category).map((it) => {
         const reason = unavailable(it, e);
         return `<article class="card shop-card${bought === it.id ? " shop-bought" : ""}">
           <div class="shop-picture">${thumb(it.id)}${e.inv[it.id] ? `<b>×${e.inv[it.id]}</b>` : ""}</div>
           <h3>${name(it)}</h3>
+          ${it.meal ? `<div class="small">${daily(it)}</div>` : ""}
           <div class="shop-price">${carrot}${it.price}</div>
           <button class="shop-action" data-act="buy" data-id="${it.id}" ${reason ? "disabled" : ""}>${reason || bi("Buy", "Comprar")}</button>
         </article>`;
@@ -69,16 +73,62 @@
       },
       buy(b) {
         const it = item(b.dataset.id), e = ECO();
-        if (!it || unavailable(it, e)) return;
-        e.carrots -= it.price;
-        e.inv[it.id] = (e.inv[it.id] || 0) + 1;
+        if (!it || it.cat !== category || unavailable(it, e)) return;
+        if (it.meal) {
+          if (!care.adopt(e, it.id, app.today())) return;
+        } else {
+          e.carrots -= it.price;
+          e.inv[it.id] = (e.inv[it.id] || 0) + 1;
+        }
         if (it.id === "egg") e.coop.eggs.push({ laid: app.today(), color: "white" });
         if (it.cat === "land") e.land.size = it.size;
         app.save();
         document.querySelector(".shop-balance b").textContent = e.carrots;
         document.querySelector(".shop-grid").innerHTML = cards(it.id);
-        app.toast(bi("You got a new item!", "¡Tienes algo nuevo!") + `<br><b>${name(it)}</b>`);
+        app.toast((it.meal ? bi("Welcome home!", "¡Te damos la bienvenida!") : bi("You got a new item!", "¡Tienes algo nuevo!")) + `<br><b>${name(it)}</b>`);
       }
+    });
+  }
+
+  const daily = it => bi(`${it.meal} carrots a day`, `${it.meal} zanahorias al día`);
+  function careHelp() {
+    return `<aside class="card pet-help">${bi(
+      "Each companion arrives fed. Feed every companion daily, even while it rests. After three days without food, it will die.",
+      "Cada compañero llega alimentado. Dale de comer a cada uno a diario, aunque descanse. Tras tres días sin comer, morirá.")}
+      <p>${bi("One bowl unlocks storage for everyone. Fill each bowl separately in My companions.",
+        "Un tazón habilita reservas para todos. Llena cada tazón por separado en Mis compañeros.")}</p></aside>`;
+  }
+
+  function pets() {
+    const e = ECO(), today = app.today(), cap = care.capacity(e);
+    const cards = e.pets.owned.map(pet => {
+      const { id } = pet, type = care.types.get(id), active = e.pets.active === id;
+      const { missed, reserve, warning } = care.mood(pet, today);
+      const status = warning ? bi("Very hungry! Feed today", "¡Mucha hambre! Dale de comer hoy")
+        : missed ? bi("Hungry", "Tiene hambre") : bi("Fed today", "Ya comió hoy");
+      const space = cap - reserve + (missed ? 1 : 0);
+      const meal = (label, n) => `<button class="shop-action" data-act="feed" data-id="${id}" data-meals="${n}"
+        ${e.carrots < n * type.meal ? "disabled" : ""}>${label} · ${carrot}${n * type.meal}</button>`;
+      return `<article class="card shop-card pet-card" data-pet="${id}">
+        <div class="shop-picture">${thumb(id)}</div>
+        <h3>${name(type)}</h3><strong class="${missed ? "pet-low" : ""}">${status}</strong>
+        <span class="small">${daily(type)}</span>
+        ${cap ? `<div class="pet-stock">${thumb(cap === 7 ? "bigbowl" : "bowl")} ${bi("Days stored", "Días de reserva")} <b>${reserve}/${cap}</b></div>` : ""}
+        ${space ? meal(missed ? bi("Feed", "Dar de comer") : bi("Store 1 day", "Guardar 1 día"), 1) : ""}
+        ${space > 1 ? meal(bi("Fill bowl", "Llenar tazón"), space) : ""}
+        <button class="shop-action pet-select" data-act="selectPet" data-id="${id}" ${active ? "disabled" : ""}>
+          ${active ? bi("Active", "Activo") : bi("Follow me", "Sígueme")}</button>
+      </article>`;
+    }).join("");
+    const update = (b, action) => {
+      const y = scrollY;
+      if (action(ECO(), b.dataset.id)) app.save();
+      pets();
+      window.scrollTo(0, y);
+    };
+    open("pets", `<div class="shop-grid">${cards}${careHelp()}</div>`, {
+      selectPet: b => update(b, care.select),
+      feed: b => update(b, (eco, id) => care.feed(eco, id, app.today(), Number(b.dataset.meals)))
     });
   }
 
@@ -90,7 +140,7 @@
     const e = ECO();
     function outfit(who) {
       const wearing = e.wear[who];
-      const title = who === "player" ? bi("My outfit", "Mi atuendo") : (app.side() === "geo" ? "My parrot" : app.side() === "es" ? "Ajo, my axolotl" : bi("My bunny", "Mi conejita"));
+      const title = who === "player" ? bi("My outfit", "Mi atuendo") : name(care.types.get(e.pets.active));
       const options = items.filter((it) => it.who === who && e.inv[it.id]);
       const preview = ["head", "face", "back", who === "player" ? "dress" : "scarf"].map((slot) => {
         const it = item(wearing[slot]);
@@ -139,9 +189,10 @@
   function diary() {
     const entries = ECO().diary.slice().reverse().sort((a, b) => b.date.localeCompare(a.date));
     open("diary", entries.map((entry) => {
-      const it = item(entry.id);
+      const it = care.types.get(entry.id) || item(entry.id);
+      const author = care.types.get(entry.pet);
       return `<article class="card shop-entry">${it ? thumb(it.id) : ""}
-        <div><time>${esc(entry.date)}</time><div>${name(entry)}</div></div></article>`;
+        <div>${author ? `<b>${name(author)}</b> · ` : ""}<time>${esc(entry.date)}</time><div>${name(entry)}</div></div></article>`;
     }).join("") || empty("Your companion’s adventures will appear here", "Aquí verás las aventuras de tu compañero"));
   }
 
@@ -183,5 +234,5 @@
       <h2>${bi("Chickens", "Gallinas")} <small>${flock.length}/6</small></h2><div class="shop-grid">${birds}</div>`);
   }
 
-  window.POCO_SHOP = { page, wardrobe, bag, diary, album, fish };
+  window.POCO_SHOP = { page, pets, wardrobe, bag, diary, album, fish };
 })();

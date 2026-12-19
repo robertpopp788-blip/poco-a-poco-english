@@ -78,7 +78,7 @@
   }
 
   function available(eco, item) {
-    if (item.id === "egg" || item.cat === "land") return false;
+    if (item.id === "egg" || item.cat === "land" || item.cat === "companions" || item.id === "memorial") return false;
     if (item.id === "coop" && (eco.coop.eggs.length || eco.coop.chickens.length)) return false;
     if (item.finish && eco[item.finish] === item.id) return false;
     const used = (item.cat === "home" ? eco.indoor : eco.placed).filter((p) => p.id === item.id).length;

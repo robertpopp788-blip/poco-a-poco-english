@@ -14,7 +14,7 @@ and one wallet across the three sides. Only the personal island has economy cont
   - Word boards pay `10 + round(10 * pct)` only the FIRST time each board is ever finished; replays pay 0.
   - Review rounds (mode "practice": only old material) pay 0. Nothing already completed earns carrots.
   - Daily cap: 150 carrots. Show "+N carrots · +N zanahorias" on the end screen and a running total.
-- Nothing is ever lost or taken away. No timers that punish missed days.
+- Only owned home companions need daily food. The learning guides are always free and safe.
 
 ## 2. State (`S.eco`, saved with everything else in `S`)
 ```js
@@ -29,10 +29,23 @@ S.eco = {
   coop: { eggs: [{ laid: "YYYY-MM-DD", color: "white" }], chickens: [{ color: "brown", born: "YYYY-MM-DD" }] },
   fish: { goby: 3 },                            // caught fish, by species (a collection, no money)
   diary: [{ date: "YYYY-MM-DD", id: "swing", en: "...", es: "..." }], // first time the companion uses each item
+  pets: { starter: "bunny", active: "kitten", owned: [{id: "bunny", through: "2026-09-24"}, {id: "kitten", through: "2026-09-25"}], stones: 0 },
   land: { size: 1 },
   code: null                                    // this island's friend code once published
 };
 ```
+- `world/src/hunger.js` runs as a plain script before the app. For any animal, call
+  `POCO_HUNGER.status(through, today)` with two local YYYY-MM-DD keys. The last paid day
+  is inclusive. `reserve` counts future meals, `missed` counts unfed days, `warning`
+  is true on day two and `dead` from day three. `POCO_HUNGER.add(key, days)` shifts
+  calendar dates without daylight-saving drift. The helper never spends carrots.
+- `world/pets.js` settles the private roster on load and before transactions. Adoption
+  includes today's meal. Bowl upgrades apply to all pets, with food bought separately.
+  After a loss, `stones` counts memorials awaiting placement on the next home visit.
+  Once placed, they can be stored and moved like other outdoor items.
+- `build_companions.py` builds the extra rigs and inventory art after the base characters.
+  Run `node --test world/src/pets_test.js` and `node world/src/test_pets.mjs` from the
+  repository root. The Chrome test writes the lineup and gameplay views in `.private/pets/`.
 - Eggs hatch into a chicken on the first day after they were laid on which she finishes a lesson
   (rare colour "gold" 1 in 10, otherwise white or brown). There are at most 6 chickens, and they wander near the coop.
 - The catalog is `window.ISLAND_CATALOG` (world/catalog.js). `max` is the owning limit. `noPlace` items are

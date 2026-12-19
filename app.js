@@ -861,10 +861,17 @@
     if (!list.length) return "–";
     return C.levels[list[Math.min(sk.ptr, list.length - 1)].lvl].split(" · ")[0];
   }
+  // PETS: settle local calendar days before drawing either home screen.
+  let petSavePending = false, cloudChecked = false;
+  const petWarning = () => window.POCO_PETS?.warning(ECO(), today(), islandText) || "";
   function wallet() {
+    const warning = petWarning();
     return `<div class="eco-wallet">${carrot}<b>${ECO().carrots} ${islandText("carrots", "zanahorias")}</b>
       ${W3FAIL ? "" : `<button data-act="myIsland">${islandText("My island", "Mi isla")}</button>`}
-      <button data-act="shop">${islandText("Shop", "Tienda")}</button></div>`;
+      <button data-act="shop">${islandText("Shop", "Tienda")}</button></div>
+      ${warning ? `<button class="pet-warning" data-act="pets">${esc(warning)}</button>` :
+        window.POCO_PETS && ECO().pets.owned.some(p => POCO_PETS.mood(p, today()).missed)
+          ? `<button class="pet-warning" data-act="pets">${islandText("Feed my companions", "Alimentar a mis compañeros")}</button>` : ""}`;
   }
   function home(first) {
     stopRec();
@@ -952,6 +959,9 @@
       for (const p of e.placed) delete p.w;
     }
     if (!e.day || e.day.date !== today()) e.day = { date: today(), earned: 0, runs: { vocab: 0, grammar: 0, reading: 0, speaking: 0, boards: 0 } };
+    if (window.POCO_PETS?.sync(e, today(), SIDE)) { // PETS: don't advance savedAt before cloud comparison.
+      if (cloudChecked) save(); else petSavePending = true;
+    }
     return e;
   }
   // Count completions even at the cap. The caller saves progress and the reward together.
@@ -1015,6 +1025,7 @@
       return m.start(el, {
         world: personal ? "home" : SIDE, player: me(), arrive, place: opts.place,
         pet: isGeo() ? "parrot" : isEs() ? "ajo" : "bunny", lang: SIDE === "en" ? "bi" : "en",
+        pets: BASE.pets, petWarning: petWarning(), today, // PETS
         eco: personal ? ECO() : null, visit: opts.visit || null,
         save, toast, shop: () => window.POCO_SHOP ? POCO_SHOP.page() : null, friends: () => window.POCO_FRIENDS ? POCO_FRIENDS.page() : null,
         name: S.settings.name || "",
@@ -1039,6 +1050,7 @@
     show(`<div class="topbar"><button class="btn ghost small" data-act="isl">‹ Back to the island</button></div>${card ? card() : ""}`, "home");
   }
   const switchLine = () => Object.keys(SIDES).filter((k) => k !== SIDE).map((k) => `<button class="btn ghost small swap" data-act="swap" data-v="${k}">Switch to ${esc(SIDES[k])}</button>`).join("");
+  BASE.pets = () => window.POCO_SHOP.pets(); // PETS
   BASE.myIsland = () => island({ home: true });
   BASE.swap = (b) => { setSide(b.dataset.v); home(); };
   /* ---------- geography & history home: presidents and flags ---------- */
@@ -3281,6 +3293,8 @@
   }
   if (window.POCO_CLOUD && window.POCO_CLOUD.recovering && window.POCO_CLOUD.recovering()) newPasswordView();
   cloudInit().then(async () => {
+    cloudChecked = true;
+    if (petSavePending && S) save(); // PETS
     fixTimes();
     const PCr = window.POCO_CLOUD;
     if (S && PCr && PCr.on && PCr.user()) {

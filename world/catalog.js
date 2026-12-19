@@ -11,6 +11,7 @@ window.ISLAND_CATALOG = {
     { uid: "mat", id: "rug", x: 0, z: .25, rot: 0 }
   ],
   cats: [
+    { id: "companions", en: "Companions", es: "Compañeros" },
     { id: "cozy", en: "Cozy things", es: "Cosas acogedoras" },
     { id: "home", en: "Furniture", es: "Muebles" },
     { id: "fun", en: "Fun", es: "Diversión" },
@@ -21,6 +22,27 @@ window.ISLAND_CATALOG = {
     { id: "land", en: "Bigger island", es: "Isla más grande" }
   ],
   items: [
+    // A bowl upgrade applies to every companion. Meals are stocked individually.
+    { id: "bowl", en: "3-day food bowl", es: "Tazón de 3 días", cat: "companions", price: 30, capacity: 3, noPlace: true },
+    { id: "bigbowl", en: "7-day food bowl", es: "Tazón de 7 días", cat: "companions", price: 90, capacity: 7, noPlace: true },
+    ...[
+      ["kitten", "Kitten", "Gatito", 150, 3],
+      ["puppy", "Puppy", "Perrito", 180, 3],
+      ["fox", "Fox", "Zorrito", 320, 4],
+      ["panda", "Panda", "Panda", 500, 5],
+      ["penguin", "Penguin", "Pingüino", 380, 4],
+      ["hamster", "Hamster", "Hámster", 160, 3],
+      ["frog", "Frog", "Ranita", 220, 3],
+      ["duckling", "Duckling", "Patito", 200, 3],
+      ["redpanda", "Red panda", "Panda rojo", 600, 5],
+      ["koala", "Koala", "Koala", 420, 4],
+      ["dragon", "Pocket dragon", "Dragoncito", 1500, 7],
+      ["unicorn", "Unicorn foal", "Potrillo unicornio", 1350, 7],
+      ["cloudsheep", "Cloud sheep", "Ovejita de nube", 1100, 6],
+      ["starjelly", "Star jellyfish", "Medusa estelar", 1250, 6],
+      ["mushroom", "Mushroom sprite", "Duende de las setas", 1000, 6]
+    ].map(([id, en, es, price, meal]) => ({ id, en, es, price, meal, cat: "companions", noPlace: true })),
+    { id: "memorial", en: "Memory stone", es: "Piedra del recuerdo", cat: "keepsakes", r: .37, anim: "none" },
     // cozy things
     { id: "bench", en: "Bench", es: "Banca", cat: "cozy", price: 40, r: 0.9, use: "sit", anim: "none", max: 4 },
     { id: "picnic", en: "Picnic blanket", es: "Mantel de picnic", cat: "cozy", price: 60, r: 0.9, use: "sit", anim: "none", max: 3 },

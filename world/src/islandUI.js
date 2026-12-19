@@ -2,6 +2,7 @@ import { Group, Mesh, MeshBasicMaterial, Plane, RingGeometry, Vector3 } from "th
 
 const carrot = '<svg viewBox="0 0 28 28" width="26" height="26" aria-hidden="true"><path d="M17 11Q12 0 17 1Q20 1 19 8Q23 0 26 3Q28 6 21 9Q30 8 26 13L17 12" fill="#429660"/><path d="M3 25Q1 23 10 10C15 3 25 12 19 17Q5 27 3 25" fill="#fa8234" stroke="#d45d21"/><path d="m10 12 3 2m0 5 2 1m-9-2 2 1" stroke="#ffcc81" stroke-width="2" stroke-linecap="round"/></svg>';
 const icons = {
+  pets: "M5 14Q12 4 19 14C24 22 15 20 12 19C9 20 0 22 5 14ZM5 8a2 2 0 1 1-4 0 2 2 0 1 1 4 0M11 4a2 2 0 1 1-4 0 2 2 0 1 1 4 0M17 4a2 2 0 1 1-4 0 2 2 0 1 1 4 0M23 8a2 2 0 1 1-4 0 2 2 0 1 1 4 0",
   shop: "M4 10v10h16V10M2 10l3-6h14l3 6c-1 3-4 3-5 0-1 3-4 3-5 0-1 3-4 3-5 0-1 3-4 3-5 0M10 20v-5h4v5",
   decorate: "M5 3h14v7H5zM19 6h3v7H12v3M10 16h4v6h-4z",
   friends: "M12 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M1 20v-1a7 6 0 0 1 14 0v1M16 5a3.5 3.5 0 0 1 0 7m1 2q6 0 6 6",
@@ -23,7 +24,9 @@ export function islandUI({ el, api, eco, visit, scene, furniture, catalog, map, 
   el.append(bar, drawer);
   bar.innerHTML = visit ? button("heart", two("Leave a heart", "Dejar un corazón")) :
     `<div class="isle-wallet" aria-label="${two("Carrots", "Zanahorias")}">${carrot}<b>${Number(eco.carrots) || 0}</b></div>` +
+    (api.pets ? button("pets", two("Pets", "Mascotas")) : "") + // PETS
     button("shop", two("Shop", "Tienda")) + button("decorate", two("Decorate", "Decorar")) + button("friends", two("Friends", "Amigos"));
+  if (!visit && api.petWarning) bar.insertAdjacentHTML("beforeend", button("warning", api.petWarning)); // PETS
   const focus = new Vector3(), point = new Vector3(), start = new Vector3();
   const ghost = new Group(), tint = new MeshBasicMaterial({ transparent: true, opacity: 0.67, depthWrite: false });
   const ring = new Mesh(new RingGeometry(0.89, 1, 48), new MeshBasicMaterial({ depthTest: false }));
@@ -99,6 +102,7 @@ export function islandUI({ el, api, eco, visit, scene, furniture, catalog, map, 
     const b = e.target.closest("button");
     if (!b || b.disabled) return;
     switch (b.dataset.eco) {
+      case "pets": case "warning": api.pets(); break; // PETS
       case "shop": api.shop(); break;
       case "friends": api.friends(); break;
       case "decorate": open(); break;

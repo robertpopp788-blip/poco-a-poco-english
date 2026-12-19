@@ -4,7 +4,7 @@ import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeom
 const colors = { cozy: 0xffb8a7, home: 0xffb8a7, garden: 0x93ddbc, fun: 0xb8b1f7, farm: 0xffcf83, wear: 0xffdb8c, pet: 0xf799b9 };
 const plumage = { white: "#fffaf2", brown: "#b77246", gold: "#ffcb41" };
 
-export function furnish({ scene, models, player, pet, petKind, visit, own, eco, map, obstacles, catalog, reduce }) {
+export function furnish({ scene, models, extras, player, pet, petKind, visit, own, eco, map, obstacles, catalog, reduce }) {
   const ball = new SphereGeometry(1, 16, 10), box = new RoundedBoxGeometry(2, 1, 1.3, 2, 0.24);
   const group = new Group(), entries = [], flock = [], materials = new Map();
   scene.add(group);
@@ -15,7 +15,7 @@ export function furnish({ scene, models, player, pet, petKind, visit, own, eco, 
     return mesh;
   }
   function model(name) {
-    const root = models?.getObjectByName(name)?.clone();
+    const root = (models?.getObjectByName(name) || extras?.getObjectByName(name))?.clone();
     if (root) {
       root.traverse(o => {
         if (!o.isMesh) return;
@@ -47,7 +47,15 @@ export function furnish({ scene, models, player, pet, petKind, visit, own, eco, 
   }
   // Wear models have their origin at the bunny's feet. Fit to each rig's
   // eye spacing, brow height, shoulder line and tail before the root scales it.
+  const tall = height => ({ ptophat: [1, 1, 1, height, 0], pbow: [1, 1, 1, height, .04] });
   const fit = {
+    mushroom: tall(.31), cloudsheep: tall(.09), starjelly: tall(.088),
+    dragon: tall(.055), unicorn: { ...tall(.045), ptophat: [1, 1, 1, .012, .025, .178] },
+    frog: { pglasses: [1.6, 1.08, .86, .246, .018] },
+    panda: { pglasses: [1, 1, 1.12, 0, 0] },
+    puppy: { pglasses: [1, 1, 1.12, 0, 0] },
+    redpanda: { pglasses: [1, 1, 1.12, 0, 0] },
+    penguin: { pglasses: [1, 1, 1.12, 0, 0] },
     parrot: {
       pglasses: [.82, 1, .84, .14, 0], ptophat: [.85, 1, .85, -.025, 0],
       pbow: [.85, 1, 1, -.09, .045], pbag: [1, 1, 1, .085, -.02], scarf: [.94, 1, .94, .095, 0]
@@ -62,9 +70,9 @@ export function furnish({ scene, models, player, pet, petKind, visit, own, eco, 
     function attach(accessory, id) {
       const transform = who === "pet" && fit[petKind]?.[id];
       if (transform) {
-        const [sx, sy, sz, y, z] = transform;
+        const [sx, sy, sz, y, z, x = 0] = transform;
         accessory.scale.set(sx, sy, sz);
-        accessory.position.set(0, y, z);
+        accessory.position.set(x, y, z);
       }
       body.add(accessory);
     }

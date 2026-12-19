@@ -9,6 +9,7 @@ import { house, cottageDoor, roomDoor, roomAngle } from "./house.js";
 import { terrain } from "./terrain.js";
 import { furnish } from "./furnish.js";
 import { islandUI } from "./islandUI.js";
+import { companions, rig } from "./companions.js"; // PETS
 import { bunny } from "./bunny.js";
 import { fishing } from "./fishing.js";
 import LAYOUT_EN from "./layout.json";
@@ -84,12 +85,14 @@ export async function start(el, api) {
   const eco = home ? visit?.eco || api.eco : null;
   const size = eco?.land?.size ?? (eco?.land?.islet ? 4 : 1);
   const tier = home && (LAYOUT.tiers[size - 1] || LAYOUT.tiers[0]);
-  const petKind = home ? api.pet || "bunny" : spanish ? "ajo" : english ? "bunny" : "parrot";
+  const owned = visit ? null : eco?.pets; // PETS: guides stay on the learning islands.
+  const petKind = home ? owned?.active || api.pet || "bunny" : spanish ? "ajo" : english ? "bunny" : "parrot";
   api = { ...api, two };
   const arrive = api.arrive || !!visit;
-  let gltf, characters, items;
+  const needsPets = owned?.owned.some(p => !["bunny", "parrot", "ajo"].includes(p.id)) || eco?.inv?.memorial || eco?.placed?.some(p => p.id === "memorial");
+  let gltf, characters, items, extras, life;
   try {
-    [gltf, characters, items] = await Promise.all([load(Wd.file), load("characters.glb"), eco && load("items.glb").catch(() => null)]);
+    [gltf, characters, items, extras] = await Promise.all([load(Wd.file), load("characters.glb"), eco && load("items.glb").catch(() => null), needsPets && load("companions.glb")]);
   } catch (e) { api.fail(e); return; }
   if (!el.isConnected) return;
   el.classList.toggle("isl-geo", api.world === "geo");
@@ -104,6 +107,14 @@ export async function start(el, api) {
     <div class="isl-sign" id="islCard" hidden></div>
     <p class="isl-help" id="islHelp">${home ? two("Tap to walk or choose Ecocat to sail", "Toca para caminar o elige Ecocat para navegar") : two("Tap the ground to walk, or tap a building", "Toca el suelo para caminar, o toca un edificio")}</p>
     <div class="isl-fade" id="islFade"></div>`;
+
+  if (!home && api.petWarning) { // PETS: some accounts open directly on a learning island.
+    const alert = document.createElement("button");
+    alert.className = "pet-warning guide-warning";
+    alert.textContent = api.petWarning;
+    alert.onclick = api.pets;
+    el.append(alert);
+  }
 
   // ---------- renderer, scene, camera ----------
   const renderer = new WebGLRenderer({ antialias: true, alpha: true });
@@ -134,9 +145,7 @@ export async function start(el, api) {
   // Clone the hierarchy, sharing geometry but keeping clothing and poses local to this visit.
   const world = gltf.scene.clone();
   const player = characters.scene.getObjectByName("player_" + who).clone();
-  const pet = characters.scene.getObjectByName("pet_" + petKind).clone();
-  // GLTFLoader disambiguates duplicate pivot names across the three rigs.
-  for (const part of pet.children) part.name = part.userData.name;
+  const pet = rig(petKind, characters, extras);
   pet.name = "pet";
   world.add(player, pet);
   const node = (n) => world.getObjectByName(n);
@@ -227,6 +236,7 @@ export async function start(el, api) {
   const toEs = (k) => PLACES[k].es.replace(/^el /, "al ").replace(/^la /, "a la ");
   function greet() {
     if (visit || room || transitioning || ui?.editing || fish?.active || sailing) return;
+    if (life) return life.greet(say);
     if (home) return say(`Welcome home${nm}!`, "¡Ya estamos en casa!", 3200);
     if (!Wd.star) return say(api.arrive ? "Land ho! Welcome to Geography Island." : `Hi${nm}! Pick a game. Beat a best score?`, "", 6000);
     const k = nextPlace();
@@ -375,7 +385,7 @@ export async function start(el, api) {
   if (eco) {
     const catalog = new Map((window.ISLAND_CATALOG?.items || []).map(d => [d.id, d]));
     function space(root, map, obst, room = null) {
-      const furniture = furnish({ scene: root, models: items?.scene, player, pet, petKind, visit, own: api.eco, eco, map, obstacles: obst, catalog, reduce });
+      const furniture = furnish({ scene: root, models: items?.scene, extras: extras?.scene, player, pet, petKind, visit, own: api.eco, eco, map, obstacles: obst, catalog, reduce });
       const companion = bunny({ player, pet, book: room?.book, arm, earL, earR, bBody, api, visit, eco, furniture, map, reduce, turn });
       return { room, map, obst, furniture, companion };
     }
@@ -387,6 +397,7 @@ export async function start(el, api) {
       api.save();
       api.toast(two("Some items went back into My things", "Algunos objetos volvieron a Mis cosas"));
     }
+    if (owned) life = companions({ eco, api, bBody, earL, earR, arm, map, furniture, world, characters, extras, shade, reduce }); // PETS
     function pause() {
       keys = {}; via = target = goal = null;
       companion.stop(); hideCard(); help.classList.add("gone"); bub.classList.remove("on");
@@ -595,7 +606,8 @@ export async function start(el, api) {
       }
 
       // the companion follows a little behind and to the side, hopping
-      if (!companion?.tick(dt, seconds, moving)) {
+      const petStep = dt * (life?.speed ?? 1); // PETS
+      if (!companion?.tick(petStep, seconds, moving)) {
         back.set(Math.sin(player.rotation.y), 0, Math.cos(player.rotation.y));
         side.set(back.z, 0, -back.x);
         want.copy(player.position).addScaledVector(back, -1.25).addScaledVector(side, 0.75);
@@ -604,7 +616,7 @@ export async function start(el, api) {
         legal(want);
         const bd = tmp.subVectors(want, pet.position).setY(0); bl = bd.length();
         if (bl > 0.25) {
-          pet.position.addScaledVector(bd.normalize(), Math.min(bl * 3.2, 6.5) * dt);
+          pet.position.addScaledVector(bd.normalize(), Math.min(bl * 3.2, 6.5) * petStep);
           turn(pet, Math.atan2(bd.x, bd.z), dt * 10);
           bBody.position.y = reduce ? 0 : Math.abs(Math.sin(t * 11)) * 0.28;
           earL.rotation.x = earR.rotation.x = -0.35 + Math.abs(Math.sin(t * 11)) * 0.3;
@@ -621,6 +633,8 @@ export async function start(el, api) {
       }
     }
     if (!companion?.active) arm.rotation.z = bub.classList.contains("on") && !reduce ? Math.sin(t * 9) * 0.35 : arm.rotation.z * 0.9; // waves while talking
+
+    life?.tick(t, busy || companion.active, bIdle > 0, ui.editing); // PETS
 
     // star over the suggested building
     const nk = nextPlace() || (INFO.boards ? "boards" : null);
