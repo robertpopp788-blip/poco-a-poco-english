@@ -172,7 +172,7 @@
 
   function bag() {
     const e = ECO();
-    const cards = items.filter((it) => it.cat !== "basket" && e.inv[it.id]).map((it) => {
+    const cards = items.filter((it) => it.cat !== "basket" && it.cat !== "produce" && it.cat !== "fields" && e.inv[it.id]).map((it) => {
       const n = e.inv[it.id], indoor = it.cat === "home";
       const placed = it.finish ? Number(e[it.finish] === it.id) : (indoor ? e.indoor : e.placed).filter(p => p.id === it.id).length;
       const placeable = !it.noPlace && !it.slot;
