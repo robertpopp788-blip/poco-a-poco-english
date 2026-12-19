@@ -1,0 +1,68 @@
+/* Friends in real time: name tags, bubbles, the wave-and-chat button, the online chip (world/src/multiplayer.js)
+   and the "Online now" list on the Friends page (friends.js). */
+.mp-layer { position: absolute; inset: 0; pointer-events: none; z-index: 1; overflow: hidden; }
+.mp-tag {
+  position: absolute; left: 0; top: 0; pointer-events: auto; border: 2px solid white; border-radius: 14px;
+  background: #fffaf3; color: #563846; font: inherit; font-size: .84rem; font-weight: 700; line-height: 1.1;
+  padding: 4px 10px; max-width: 150px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  box-shadow: 0 3px 10px #39265735; cursor: pointer; touch-action: manipulation; transition: background .2s;
+}
+.mp-tag::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #19b36b; margin-right: 6px; vertical-align: 1px; }
+.mp-tag.following { background: #dff7ea; color: #195640; }
+.mp-bub {
+  position: absolute; left: 0; top: 0; background: #fff; color: #5a3a40; border-radius: 18px; padding: 6px 12px;
+  font-size: .9rem; font-weight: 700; line-height: 1.2; text-align: center; max-width: 200px; width: max-content;
+  box-shadow: 0 4px 12px #3c285038; opacity: 0; scale: .6; transition: opacity .2s, scale .25s cubic-bezier(.3,1.6,.6,1);
+}
+.mp-bub::after { content: ""; position: absolute; left: 50%; bottom: -7px; margin-left: -7px; border: 7px solid transparent; border-bottom: 0; border-top-color: #fff; }
+.mp-bub.on { opacity: 1; scale: 1; }
+.mp-bub small { display: block; font-weight: 500; opacity: .75; font-size: .8rem; }
+.mp-bub.emo { padding: 5px 7px; border-radius: 50%; }
+.mp-bub.emo svg { display: block; }
+.mp-bub.wave.on svg { animation: mp-wave .5s ease-in-out 3 alternate; transform-origin: 70% 90%; }
+@keyframes mp-wave { from { rotate: -16deg; } to { rotate: 16deg; } }
+@media (prefers-reduced-motion: reduce) { .mp-bub { transition: opacity .2s; scale: 1; } .mp-bub.wave.on svg { animation: none; } }
+
+.mp-dock { position: absolute; z-index: 3; right: 10px; bottom: calc(env(safe-area-inset-bottom) + 14px); display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+.isle-bar .mp-dock { bottom: calc(env(safe-area-inset-bottom) + 86px); }
+.mp-dock[hidden], .mp-panel[hidden], .mp-chip[hidden] { display: none !important; }
+.isle-edit .mp-dock, .isle-sailing .mp-dock, .isle-fishing .mp-dock, .isle-changing .mp-layer { display: none; }
+.mp-open {
+  width: 54px; height: 54px; border-radius: 50%; border: 3px solid white; background: #fff1cb; display: grid; place-items: center;
+  box-shadow: 0 5px 18px #39265735; cursor: pointer; padding: 0; touch-action: manipulation;
+}
+.mp-open[aria-expanded="true"] { background: #ffe3ef; }
+.mp-panel {
+  background: #fffaf3; border: 3px solid white; border-radius: 24px; box-shadow: 0 5px 18px #39265735; padding: 8px;
+  width: min(300px, calc(100vw - 20px)); color: #563846;
+}
+.mp-emos { display: flex; gap: 6px; justify-content: space-between; margin-bottom: 8px; }
+.mp-emos button { flex: 1; min-height: 50px; border: 0; border-radius: 16px; background: #ffe3ef; display: grid; place-items: center; cursor: pointer; }
+.mp-emos button:nth-child(2n) { background: #e6defc; }
+.mp-says { display: grid; gap: 5px; }
+.mp-says button {
+  border: 0; border-radius: 14px; background: #eaf6ff; color: #1f4c72; font: inherit; font-size: .9rem; font-weight: 600;
+  min-height: 40px; padding: 7px 10px; text-align: left; cursor: pointer;
+}
+.mp-says button:nth-child(odd) { background: #e7f8ef; color: #1f5a45; }
+.mp-emos button:active, .mp-says button:active, .mp-open:active { transform: translateY(2px); }
+
+/* The chip: how many friends are online, on the island bar (or by the zoom buttons). */
+.mp-chip {
+  display: flex; align-items: center; justify-content: center; gap: 5px; border: 0; border-radius: 16px; font: inherit;
+  font-weight: 700; min-height: 40px; padding: 6px 11px; background: #dff7ea; color: #195640; cursor: pointer;
+  box-shadow: inset 0 -3px 0 #59204214; touch-action: manipulation;
+}
+.isle-tools .mp-chip { flex: none; background: #dff7ea; color: #195640; padding: 8px 11px; }
+.isl-ui .mp-chip { box-shadow: 0 3px 10px rgba(60,40,80,.18); margin-left: auto; }
+.mp-dot, .fr-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #19b36b; box-shadow: 0 0 0 3px #19b36b33; flex: none; }
+@media (max-width: 710px) { .isle-tools .mp-chip { flex-direction: row; min-height: 53px; padding: 6px 8px; } }
+
+/* Friends page: who is online now */
+.fr-online:empty { display: none; }
+.fr-online { margin-bottom: 18px; padding-bottom: 14px; border-bottom: 2px dashed var(--line); }
+.fr-online h2 { display: flex; align-items: center; gap: 9px; }
+.fr-here { padding: 6px 0; }
+.fr-here > div { min-width: 0; }
+.fr-here b { display: block; }
+.fr-here span.small { display: block; color: var(--muted); }

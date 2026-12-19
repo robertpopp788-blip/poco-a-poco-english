@@ -113,3 +113,21 @@ S.eco = {
   send a heart, and gifts waiting. It publishes your island (debounced) through `POCO_APP.onSave`.
 - Visits show the friend’s personal island, decorations, wear and chickens. Visitors can walk around,
   leave a heart and sail home. They cannot decorate, shop, fish or write diary entries.
+
+## 6. Friends in real time (realtime.js, world/src/multiplayer.js, setup_realtime.sql)
+- realtime.js speaks Supabase Realtime's WebSocket (Phoenix channels, vsn 1.0.0) by hand and exposes
+  `window.POCO_RT`. It connects only while signed in and visible, and disconnects when the app is hidden.
+- Every account has one PRIVATE channel, `user:<id>`. Only its owner writes to it: presence
+  `{ w, o, in, p, pk, wear }` (world, island owner, inside the house, character, companion, worn
+  item IDs) and broadcasts `mv` (steps), `emo` (wave, heart, laugh, wow), `say` (a preset phrase index)
+  and, on the owner's own island, `decor` (placed, indoor, wall, floor, coop). Only the owner's friends
+  read it (setup_realtime.sql). Nothing else is sent: no progress, no carrots, no free text.
+- A room is `home|<owner>|0` on a personal island, `home|<owner>|1` in its house, or `en`, `geo`, `es`.
+  You see a friend when their presence and their latest step name your room. People who share an
+  island owner but are not friends with each other do not see each other.
+- multiplayer.js draws friends' characters and companions, interpolates their steps about 220 ms
+  behind, fades them in and out, puts name tags and bubbles over them, follows a friend when you tap
+  them, and adds the wave-and-chat button and the online chip (on `.isle-tools`, or by the zoom buttons).
+- The Friends page lists who is online now and where, with Join (`POCO_APP.sail(to)` or a visit).
+- `MP_DEPS=<folder with ws and puppeteer-core> node world/src/test_multiplayer.mjs` runs two friends in
+  two browsers against world/src/mock_realtime.mjs.

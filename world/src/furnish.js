@@ -66,10 +66,10 @@ export function furnish({ scene, models, extras, player, pet, petKind, visit, ow
       pbow: [1, 1, 1, -.018, .125], pbag: [1.1, 1, 1, .09, -.067], scarf: [1.06, 1, 1.06, -.048, 0]
     }
   };
-  function dress(root, who, slots) {
+  function dress(root, who, slots, kind = petKind) {
     const body = root.getObjectByName(root.name + "_body");
     function attach(accessory, id) {
-      const transform = who === "pet" && fit[petKind]?.[id];
+      const transform = who === "pet" && fit[kind]?.[id];
       if (transform) {
         const [sx, sy, sz, y, z, x = 0] = transform;
         accessory.scale.set(sx, sy, sz);
@@ -81,7 +81,7 @@ export function furnish({ scene, models, extras, player, pet, petKind, visit, ow
       const def = catalog.get(id);
       if (!def || def.who !== who || slot !== def.slot) continue;
       if (def.color) {
-        if (slot === "scarf" && petKind !== "bunny") {
+        if (slot === "scarf" && kind !== "bunny") {
           const scarf = model("wear_scarf");
           if (scarf) attach(scarf, "scarf");
         }
@@ -107,6 +107,7 @@ export function furnish({ scene, models, extras, player, pet, petKind, visit, ow
     const host = player.clone();
     host.position.set(-1.8, 0, 0.4); host.rotation.y = 0.55;
     dress(host, "player", eco.wear?.player);
+    host.name = "visit_host";
     scene.add(host);
   }
   if (!map.rect) {
@@ -192,5 +193,5 @@ export function furnish({ scene, models, extras, player, pet, petKind, visit, ow
     }
     farm.tick(t, dt);
   }
-  return { pickPen: ray => farm.pick(ray, rebuild), entries, itemModel, editing, rebuild, tick };
+  return { pickPen: ray => farm.pick(ray, rebuild), entries, itemModel, editing, rebuild, tick, dress };
 }

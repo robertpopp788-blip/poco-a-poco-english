@@ -6,7 +6,7 @@ FILES.push("./world/src/hunger.js", "./world/pets.js", "./world/companions.glb")
 for (const id of "bunny parrot ajo kitten puppy fox panda penguin hamster frog duckling redpanda koala dragon unicorn cloudsheep starjelly mushroom bowl bigbowl memorial".split(" ")) {
   FILES.push("./art/items/" + id + ".png");
 }
-FILES.push("./friends.js", "./world/friends.css", "./world/island.css", "./art/cozy/island.jpg", "./art/cozy/bunny-happy.png");
+FILES.push("./friends.js", "./realtime.js", "./world/multiplayer.css", "./world/friends.css", "./world/island.css", "./art/cozy/island.jpg", "./art/cozy/bunny-happy.png");
 FILES.push("./farm-state.js", ..."coop chicken egg duck rabbit sheep goat pig cow bee duckhouse hutch sheeppen goatpen pigsty barn hive feed feeder silo freshegg wool fluff milk truffle honey".split(" ").map(id => "./art/items/" + id + ".png"));
 // The Spanish side (es/content.js builds ES_CONTENT from the others)
 FILES.push("./es/vocab.js", "./es/boards.js", "./es/boards_lo.js", "./es/boards_hi.js", "./es/grammar.js", "./es/speaking.js", "./es/reading.js", "./es/paras.js", "./es/content.js");

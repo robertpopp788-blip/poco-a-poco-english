@@ -61,6 +61,39 @@
     } catch (e) { /* offline */ }
   }, 1800);
 
+  /* ---------- who is online now, and where (realtime.js) ---------- */
+  const RT = window.POCO_RT;
+  const isles = { en: ["On English Island", "En la isla de Inglés"], geo: ["On Geography Island", "En la isla de Geografía"], es: ["On Spanish Island", "En la isla de Español"] };
+  function where(loc, friends) {
+    if (!loc || !loc.w) return { text: bi("Online", "En línea") };
+    if (loc.w !== "home") return { text: bi(...isles[loc.w]), to: loc.w };
+    const mine = loc.o === account(), theirs = !mine && friends.find((f) => f.user_id === loc.o);
+    const join = { owner: loc.o, inside: loc.in };
+    if (mine) return Object.assign({ text: loc.in ? bi("In your house", "En tu casa") : bi("On your island", "En tu isla") }, join);
+    if (!theirs) return { text: bi("Visiting a friend", "De visita") };
+    if (loc.o === loc.id) return Object.assign({ text: loc.in ? bi("In their house", "En su casa") : bi("On their island", "En su isla") }, join);
+    const name = esc(theirs.name || bi("a friend", "una amistad"));
+    return Object.assign({ text: loc.in ? bi(`In ${name}'s house`, `En la casa de ${name}`) : bi(`On ${name}'s island`, `En la isla de ${name}`) }, join);
+  }
+  function onlineRows(friends) {
+    const list = RT && RT.on ? RT.online() : [];
+    if (!list.length) return "";
+    return `<h2><i class="fr-dot" aria-hidden="true"></i>${bi("Online now", "En línea ahora")}</h2>` + list.map((f) => {
+      const w = where(f.loc && Object.assign({ id: f.id }, f.loc), friends), name = esc(f.name || bi("Friend", "Amistad"));
+      const can = w.to || w.owner;
+      return `<div class="fr-line fr-here"><div><b>${name}</b><span class="small">${w.text}</span></div>
+        ${can ? `<button class="btn small" data-act="join" data-id="${esc(f.id)}">${bi("Join", "Ir")}</button>` : ""}</div>`;
+    }).join("");
+  }
+  async function visitFriend(userId, inside) {
+    const island = await api.visit(userId);
+    if (!island) { app.toast(bi("Island not found", "No se encontró la isla")); return false; }
+    window.MISSIONS?.note("visit"); // MISSION HOOK
+    if (RT) RT.pending = inside ? { owner: userId, inside: true } : null;
+    app.island({ home: true, visit: { id: userId, name: island.name, eco: island.eco, heart: () => window.POCO_FRIENDS.heart(userId) } });
+    return true;
+  }
+
   const sent = () => bi("Heart sent", "Corazón enviado");
   const sending = new Set();
   async function heart(userId) {
@@ -137,6 +170,7 @@
         ${gifts.map((g, i) => giftRow(g, i, friends)).join("")}
       </section>
       <section class="card fr-list">
+        <div class="fr-online">${onlineRows(friends)}</div>
         <h2>${bi("My friends", "Mis amistades")}</h2>
         ${friends.map(friendRow).join("") || `<p>${bi("Share your code to connect your islands.", "Comparte tu código para conectar sus islas.")}</p>`}
       </section>
@@ -172,6 +206,13 @@
     if (!active()) return;
     window.MISSIONS?.friends(friends.length); // MISSION HOOK: "visit a friend" or "add a friend"
     root.innerHTML = render(code, friends, gifts);
+    if (RT && RT.on) {
+      RT.start();
+      const live = root.querySelector(".fr-online"), off = RT.listen((e) => {
+        if (!active()) { off(); return; }
+        if (e.type === "presence") live.innerHTML = onlineRows(friends);
+      });
+    }
     let busy = false;
     const form = root.querySelector("form"), input = form.querySelector("input");
     form.onsubmit = async (e) => {
@@ -186,6 +227,7 @@
         if (!active()) return;
         if (friends.some((f) => f.user_id === friend.user_id)) return app.toast(bi("Already friends", "Ya son amigos"));
         app.toast(bi("Friend added", "Amistad agregada"));
+        if (RT) RT.refresh();
         window.MISSIONS?.note("friend"); // MISSION HOOK
         page();
       } catch (e) {
@@ -223,11 +265,16 @@
         }
       },
       visit: run(async (b) => {
-        const userId = friendId(b), island = await api.visit(userId);
-        if (!active()) return;
-        if (!island) return app.toast(bi("Island not found", "No se encontró la isla"));
-        window.MISSIONS?.note("visit"); // MISSION HOOK
-        app.island({ home: true, visit: { name: island.name, eco: island.eco, heart: () => window.POCO_FRIENDS.heart(userId) } });
+        if (active()) await visitFriend(friendId(b));
+      }),
+      // Sail to a friend who is online right now: their island, their house, or a learning island.
+      join: run(async (b) => {
+        const f = RT.online().find((x) => x.id === b.dataset.id);
+        const w = f && where(f.loc && Object.assign({ id: f.id }, f.loc), friends);
+        if (!w || (!w.to && !w.owner)) { root.querySelector(".fr-online").innerHTML = onlineRows(friends); return; }
+        if (w.to) return app.sail(w.to);
+        if (w.owner === id) { RT.pending = w.inside ? { owner: id, inside: true } : null; return app.sail("home"); }
+        await visitFriend(w.owner, w.inside);
       }),
       heart: async (b) => {
         b.disabled = true;
