@@ -861,13 +861,23 @@
     if (!list.length) return "–";
     return C.levels[list[Math.min(sk.ptr, list.length - 1)].lvl].split(" · ")[0];
   }
+  function farmWarning() {
+    const f = ECO().farm;
+    if (!POCO_FARM.status(f).urgent) return "";
+    return f.pens.coop?.animals.some(a => a.hunger >= 2)
+      ? islandText("Your chickens are hungry!", "¡Tus gallinas tienen hambre!")
+      : islandText("Your animals are hungry!", "¡Tus animales tienen hambre!");
+  }
+  BASE.farm = () => window.POCO_SHOP.farm();
   function wallet() {
+    const warning = farmWarning();
     return `<div class="eco-wallet">${carrot}<b>${ECO().carrots} ${islandText("carrots", "zanahorias")}</b>
       ${W3FAIL ? "" : `<button data-act="myIsland">${islandText("My island", "Mi isla")}</button>`}
-      <button data-act="shop">${islandText("Shop", "Tienda")}</button></div>`;
+      <button data-act="shop">${islandText("Shop", "Tienda")}</button></div>${warning ? `<button class="farm-alert" data-act="farm">${warning}</button>` : ""}`;
   }
   function home(first) {
     stopRec();
+    if (S?.eco) ECO();
     if (!SIDE) return pickSide();
     if (isGeo()) return S.settings.islandGeo && !W3FAIL ? island() : geoHome();
     if (isEs() ? !S || !S.es : S.noLevel) return onboarding();
@@ -936,6 +946,7 @@
       .concat([(() => { const B = wbNow(); return { k: "boards", done: false, title: B ? B.name : "", sub: B ? B.about : "", pics: B && B.fan ? B.fan.map((x) => `art/${B.key}/${x}.jpg`) : [], status: B ? islandText(`${B.list.length} words`, "palabras") : "" }; })()]);
   }
   // One personal island per account, shared by all three sides.
+  let farmChanged = false;
   function ECO() {
     const e = S.eco = S.eco || {};
     e.carrots = e.carrots || 0; e.total = e.total || 0; e.inv = e.inv || {}; e.placed = e.placed || []; e.diary = e.diary || []; e.fish = e.fish || {};
@@ -952,6 +963,7 @@
       for (const p of e.placed) delete p.w;
     }
     if (!e.day || e.day.date !== today()) e.day = { date: today(), earned: 0, runs: { vocab: 0, grammar: 0, reading: 0, speaking: 0, boards: 0 } };
+    if (POCO_FARM.sync(e, today())) farmChanged = true;
     return e;
   }
   // Count completions even at the cap. The caller saves progress and the reward together.
@@ -959,7 +971,7 @@
   // and review rounds (mode "practice", old material only) pay nothing.
   function lessonReward(skill, accuracy, mode, fresh) {
     // Every side pays its own learner (one wallet per account). Geography pays like a board: first finish only.
-    const e = ECO(), { day, coop } = e, rk = (isEs() ? "es:" : "") + skill;
+    const e = ECO(), { day } = e, rk = (isEs() ? "es:" : "") + skill;
     // An older save may already have today's normal lesson, before carrots were added.
     const normalDone = skill !== "boards" && skill !== "geo" && (P().days[day.date] || {})[skill];
     const runs = day.runs[rk] || (normalDone ? 1 : 0);
@@ -979,15 +991,7 @@
     e.carrots += amount;
     e.total += amount;
 
-    const before = coop.chickens.length;
-    coop.eggs = coop.eggs.filter((egg) => {
-      if (egg.laid >= day.date || coop.chickens.length >= 6) return true;
-      const color = Math.random() < .1 ? "gold" : pick(["white", "brown"]);
-      coop.chickens.push({ color, born: day.date });
-      return false;
-    });
-    const hatched = coop.chickens.length > before;
-    if (hatched) e.inv.egg = coop.eggs.length;
+    const hatched = POCO_FARM.hatch(e);
     return `<div class="eco-reward">${carrot}<div><b>${amount ? bi(`+${amount} carrots`, `+${amount} zanahorias`) : day.earned >= 150 ? bi("Carrot limit reached today", "Ya llegaste al límite de hoy") : bi("Already done: no carrots this time", "Ya lo hiciste: sin zanahorias esta vez")}</b>
       <div>${bi(`Total ${e.carrots}`, `En total ${e.carrots}`)}</div></div></div>
       ${hatched ? `<p class="eco-hatch">${bi("Your egg hatched!", "¡Tu huevo nació!")}</p>` : ""}`;
@@ -1028,7 +1032,7 @@
           S.settings[islandKey()] = true; save(); home();
         },
         fail
-      });
+      }).then(() => { if (!opts.visit && el.isConnected) window.POCO_SHOP?.warning(el); });
     }).catch(fail);
   }
   // One Geography game's card on its own page, opened from its building on Geography Island
@@ -3282,6 +3286,12 @@
   if (window.POCO_CLOUD && window.POCO_CLOUD.recovering && window.POCO_CLOUD.recovering()) newPasswordView();
   cloudInit().then(async () => {
     fixTimes();
+    // Resolve a newer cloud save before stamping a local day's meals.
+    if (S?.eco) {
+      ECO();
+      if (farmChanged) save();
+      window.POCO_SHOP?.memorial();
+    }
     const PCr = window.POCO_CLOUD;
     if (S && PCr && PCr.on && PCr.user()) {
       if (PCr.admin) PCr.admin.is().then((v) => { window.__admin = v; if (v && view === "settings") settings(); });
@@ -3306,7 +3316,7 @@
     });
   }
   // The island pages use bilingual labels on the English side.
-  window.POCO_APP = { get S() { return S; }, save, show, setAct, toast, home, island, esc, bi: islandText, carrot, ECO, today, isGeo: () => isGeo() || isEs(), side: () => SIDE, me, onSave: window.POCO_APP ? window.POCO_APP.onSave : [] };
+  window.POCO_APP = { get S() { return S; }, save, show, setAct, toast, home, island, esc, bi: islandText, carrot, ECO, today, farmWarning, farmStatus: () => POCO_FARM.status(ECO().farm), isGeo: () => isGeo() || isEs(), side: () => SIDE, me, onSave: window.POCO_APP ? window.POCO_APP.onSave : [] };
   // MEMORY HOOK: what memory.js (review checks, medals, achievements) reads and opens
   Object.assign(window.POCO_APP, {
     get view() { return view; }, act: (k, f) => { BASE[k] = f; ACT[k] = f; },

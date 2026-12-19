@@ -291,6 +291,7 @@ export async function start(el, api) {
     if (sailing || transitioning || fish?.active) return;
     pointerRay(x, y);
     if (ui?.editing) return ui.pick(ray);
+    if (!room && furniture?.pickPen(ray)) return; // Farm care
     if (room) {
       const hit = ray.intersectObjects([room.exit, room.boards], true)[0];
       if (hit && room.exit.getObjectById(hit.object.id)) walkTo("outside");
