@@ -1,5 +1,5 @@
 """Geography town. All coordinates are Blender XY, with the harbour to the south."""
-from math import atan2, cos, hypot, pi, sin, tau
+from math import cos, hypot, pi, sin, tau
 from random import Random
 
 from details import Paint
@@ -77,6 +77,33 @@ class Block(Paint):
             self.pane(.12*s,-.19,z-.033,.57,.066,MILK)
             self.face(MILK, (.39*s,-.19,z-.123*s), (.61*s,-.19,z), (.39*s,-.19,z+.123*s))
             self.diamond(-.32*s,-.19,z,.068,SUN)
+
+    def medallion(self, r, colors, sides):
+        # Sun, star and wheel motifs mark the centres of different districts.
+        self.oval(0,0,.066,r,r,MILK,40)
+        self.band(0,0,.073,r,.1,colors,2*sides)
+        for i in range(sides):
+            a = i*tau/sides
+            self.face(colors[i%len(colors)], *((d*r*cos(t),d*r*sin(t),.077)
+                      for d,t in ((.14,a),(.52,a-2.86/sides),(.85,a),(.52,a+2.86/sides))))
+        self.oval(0,0,.08,.22*r,.22*r,SUN,12)
+
+    def flowerbed(self):
+        self.oval(0,0,.011,1.14,.62,FERN,12)
+        for i in range(6):
+            a = i*tau/6
+            self.meadow(.79*cos(a),.35*sin(a),.21,[MILK,SUN,BERRY][i%3])
+        self.meadow(0,0,.29,ROSE)
+
+    def twin_flags(self):
+        # A second walk-up counter on the seaward side. Keep the game door inland.
+        for x in [-.95,-.48,0,.48,.95]:
+            self.diamond(x,-.615,.57,.21,SUN if x else MILK)
+            self.diamond(x,-.627,.57,.092,BERRY)
+        for z in [.15,.98]:
+            self.box(0,-.615,z,2.49,.07,.074,MILK)
+        for x,c in [(-1.21,"#e0245e"),(.12,"#c8102e")]:
+            self.banner(x,-.52,4.16,[c,MILK,c],1.12)
 
     def facade(self, wall, roof, floors=2, style="gable"):
         h = 1.46*floors+.56
@@ -323,8 +350,8 @@ def roads(ctx):
         [CENTRE, (1,-7), (2,-13), QUAY, ctx.DOCK[0]],
         [doors["flags"], (-9,-15), (-6,-20), QUAY, (9,-19), (13,-16), doors["looks"]],
         [(-6,-20), (-13,-20), (-18,-16), (-21,-10), (-18,0)],
-        [(16,4), (21,7), (22,12), (18,17), (10,19), (3,18), doors["capus"]],
-        [(3,10), (3,18), (0,23), (-6,23), (-13,21), (-19,16), (-18,5)],
+        [(16,4), (21,7), (22,12), (18.6,17.78), (13.6,19.15), (6,19.42), (3,18), doors["capus"]],
+        [(3,10), (3,18), (0,23), (-6,23), (-12.5,22.8), (-16,21.7), (-19,16), (-18,5)],
         [(15,-5), (21,-7), (21,-13), (13,-16)],
     ]
 
@@ -369,6 +396,10 @@ def build(ctx):
         paving.oval(x,y,.053,r,r,ctx.SAND,32)
         paving.band(x,y,.058,r,.13,[MILK,"#e89e62"],40)
     paving.trail([], "geo")
+    for centre, radius, colors, sides in [
+        (MALL,1.54,[BLUE,BERRY],10), (MARKET,1.49,[SEA,MANGO,BERRY],12),
+        (QUAY,1.98,[SEA,BLUE],8), ((3,18),1.53,[BERRY,CLAY],12)]:
+        paving.at(*centre).medallion(radius,colors,sides)
     finish("paths",paving)
 
     # Capitol gardens. A miniature reflecting pool and a pale granite obelisk
@@ -389,41 +420,41 @@ def build(ctx):
     for x in [-15.41,-9.82]:
         for y in (13.6,16.4,19.2):
             place(us,x,y,.5,s=.81).canopy(ROSE if y!=16.4 else SHELL,"cherry")
-    for i,(x,y) in enumerate([(-22.4,7),(-22.4,11),(-22.4,15),(-7.9,25.1),(-4.2,25.9),(-.5,26.3)]):
+    for i,(x,y) in enumerate([(-22.4,7),(-22.4,11),(-22.4,15),(-7.9,26.15),(-4.2,25.9),(-.5,27.68)]):
         place(us,x,y,1.91,pi/2 if i<3 else 0).facade([CLAY,LEMON,SHELL][i%3],INK,1+i%2,"brick")
-    for x,y in [(-7.97,14.38),(-2.44,13.1),(-17.48,8.29),(-13.76,12.61)]:
+    for x,y in [(-7.97,14.38),(-2.44,13.1),(-16.57,7.74),(-13.76,12.61)]:
         p = place(us,x,y,.21)
         p.banner(0,0,3.28,[BERRY,MILK]*3+[BERRY],1.15)
         p.pane(.21,-.138,2.967,.46,.326,BLUE)
 
     # European old town, around the World Capitals globe.
     old = "chunk_oldtown"
-    for i,(x,y,a) in enumerate([(6.1,13.85,.03),(9.45,15.96,.04),(13.05,16.31,-.02),
-                                (16.64,14.77,-.38),(18.96,11.91,-.88),(7.19,21.9,0),
+    for i,(x,y,a) in enumerate([(6.1,13.85,.03),(9.45,15.96,.04),(13.05,16.09,-.02),
+                                (16.86,14.58,-.38),(19.04,11.35,-.88),(7.19,21.9,0),
                                 (10.74,22.3,0),(14.25,21.84,-.1),(18,20.53,-.56)]):
         place(old,x,y,1.93,a).facade([LEMON,SHELL,MINT,LILAC,MILK][i%5],
                                        [BERRY,BLUE,CLAY,SEA][i%4],2 if i%4!=2 else 3)
     place(old,6.09,17.16,1.4).clock()
-    place(old,1.2,13.27,1.6,s=.75).fountain()
+    place(old,.45,13.27,1.6,s=.75).fountain()
     place(old,2.85,24.75,2.28).tower()
     for x in [5.46,8.43,11.6]:
         place(old,x,7.14,.43,s=.77).canopy(FERN,"pine")
 
     # A textile and spice market, with earthen parapets, acacias and mosaic rugs.
     market = "chunk_market"
-    for i,(x,y,a) in enumerate([(11.94,4.24,-.15),(16.36,7.63,-.09),(20.84,3.99,0),
-                                (24.74,5.24,-.3),(25.14,-2.67,-1.12),(24.58,-6.19,-1.5)]):
+    for i,(x,y,a) in enumerate([(9.81,4.43,-.15),(16.36,7.63,-.09),(21.99,4.23,0),
+                                (25.44,5.66,-.3),(25.14,-2.67,-1.12),(24.58,-6.19,-1.5)]):
         place(market,x,y,1.89,a).facade([MANGO,"#e48752","#ecab68"][i%3],
                                           [SEA,BLUE,BERRY][i%3],1+i%2,"earth")
-    for i,(x,y,a) in enumerate([(14.02,2.78,0),(18.37,3.19,.02),(11.74,-2.16,-.37),
-                                (20.03,-3.03,-.31),(17.72,-5.71,.25)]):
+    for i,(x,y,a) in enumerate([(13.31,2.21,0),(18.57,2.63,.02),(11.74,-2.16,-.37),
+                                (20.03,-3.03,-.31),(17.87,-8.35,.25)]):
         p = place(market,x,y,1.38,a)
         p.stall(FLAGS[i], [SUN,CLAY,LEAF] if i%2 else [MANGO,BERRY,LILAC])
-        p.box(0,-1.92,.011,2.27,1.46,.016,FLAGS[i])
+        p.box(0,-1.92,.065,2.27,1.46,.016,FLAGS[i])
         for k in range(-2,3):
-            p.oval(.41*k,-1.91,.031,.202,.54,MILK,4)
-            p.oval(.41*k,-1.91,.038,.13,.32,SUN,4)
-    for x,y in [(9.03,3.61),(22.8,-3.7),(19.02,-9.22),(24.9,10.78),(27.9,-.9)]:
+            p.oval(.41*k,-1.91,.088,.202,.54,MILK,4)
+            p.oval(.41*k,-1.91,.098,.13,.32,SUN,4)
+    for x,y in [(9.03,3.61),(22.8,-3.7),(20.07,-10.12),(24.9,10.78),(27.9,-.9)]:
         place(market,x,y,.51).canopy(FERN,"acacia")
     for x,y,r in [(25,14.3,2.42),(27.7,10.61,1.77)]:
         p = place(market,x,y,r,.27)
@@ -433,6 +464,8 @@ def build(ctx):
     # South quay. Flags mark the boulevard to the ferry. Two small marinas
     # frame its approach while the centre of the sailing lane stays open.
     harbor = "chunk_harbour"
+    kiosk = BUILDINGS["looks"]
+    place(harbor,*kiosk,a=ctx.facing(kiosk)+pi).twin_flags()
     place(harbor,-9.45,-26.7,1.54).lighthouse()
     for i,(x,y) in enumerate([(-13,-32.8),(-5.6,-35.8),(14.6,-32.9),(23,-27)]):
         place(harbor,x,y,a=.23*(-1)**i,s=.91+i*.09).skiff(FLAGS[i])
@@ -442,32 +475,32 @@ def build(ctx):
         for s in SIDES:
             x,y = 2+s*2.63,-22.83-j*2.36
             place(harbor,x,y,.21).banner(0,0,3.53,palettes[2*j+(s==1)],1.26)
-    for i,(x,y,a) in enumerate([(-4.91,-24,.27),(-1.74,-26.69,.41),(7.93,-25.7,-.38),
+    for i,(x,y,a) in enumerate([(-6.16,-24,.27),(-3.06,-27.24,.41),(7.93,-25.7,-.38),
                                 (11.54,-24.1,-.38),(14.89,-22.5,-.38),(18.23,-19.89,-.67)]):
         place(harbor,x,y,1.86,a).facade([MILK,MINT,LEMON][i%3],FLAGS[(i+2)%6],1,"brick")
-    for i,(x,y) in enumerate([(-9.24,-22.9),(-14.56,-22.7),(-15.93,-18.85),(-12.36,-16.19),
+    for i,(x,y) in enumerate([(-9.24,-22.9),(-14.56,-22.7),(-16.97,-19.55),(-12.36,-16.19),
                               (6.7,-21.94),(10.11,-21.54),(15.73,-18.49),(10.03,-13.64)]):
         place(harbor,x,y,.46,s=.95+i%3*.17).canopy(FERN,"palm")
-    for i,(x,y) in enumerate([(-18,-12.4),(-16.63,-8.9),(17.3,-12.83),(19.26,-15.79)]):
+    for i,(x,y) in enumerate([(-16.91,-12.4),(-16.63,-8.9),(16.36,-11.73),(17.86,-16.63)]):
         place(harbor,x,y,1.31,.14).stall([BLUE,SEA,BERRY,MINT][i],[MINT,LEMON,MANGO])
 
     # Compass garden, the meeting point. Bunting spans the approaches,
     # with a fountain, lamp posts and directional markers at the forks.
     park = "chunk_gardens"
-    place(park,0,4.56,1.63,s=.88).fountain()
+    place(park,2.65,4.21,1.63,s=.78).fountain()
     for x,y,a in [(-6.66,.94,.27),(4.84,2.18,-.47),(-1.8,-4.93,.35),(4.2,-5,-.43),
                   (-9,4,.5),(-14.83,4.5,.23),(8.64,-15,-.22),(-6.11,-15,.27)]:
         place(park,x,y,.85,a).seat()
-    for x,y,a,w in [(-6.69,6.91,.84,5.12),(7.5,9.93,pi/2,4.46),(2,-17.91,0,5.76),
-                     (20.97,.27,pi/2,4.77),(-17.7,2.42,0,5.46)]:
+    for x,y,a,w in [(-5.36,5.61,.76,4.54),(7.5,9.93,pi/2,4.46),(2,-17.91,0,5.76),
+                     (22.16,.12,pi/2,3.67),(-17.7,2.42,0,5.46)]:
         place(park,x,y,a=a).bunting(w)
         for s in SIDES: ctx.colliders.append((x+s*w*cos(a)/2,y+s*w*sin(a)/2,.135))
-    for x,y in [(-4.78,2.33),(3.59,1.82),(3.6,-2.41),(-2.36,-1.68),(-8.19,12.67),
-                (5.11,8.47),(14.26,-2.28),(4.15,-19.3),(-7.21,-18),(15.69,-14.81)]:
+    for x,y in [(-4.93,2.06),(3.55,-2.59),(-8.19,12.67),
+                (5.11,8.47),(14.26,-2.28),(4.15,-19.3),(-5.05,-17.79),(13.78,-13.93)]:
         place(park,x,y,.21).sign(x<0)
-    for x,y in [(-5.24,-2.39),(5.33,-2.45),(-5.81,4.25),(3.03,5.32),(-10,7.58),
+    for x,y in [(-5.24,-2.39),(5.33,-2.45),(-5.81,4.25),(4.26,6.31),(-10,7.58),
                 (-15,6.29),(-7.29,17.82),(4.96,12.07),(4.46,19.89),(19.9,8.13),
-                (-7.32,-11),(-11.46,-18.24),(-3,-21.04),(9.42,-8.56),(8.41,-17)]:
+                (-7.32,-11),(-11.46,-18.24),(-3,-22.07),(8.11,-9.31),(8.41,-17)]:
         place(park,x,y,.2).lamp()
 
     # West lake and wooded hills. Water and earth are always solid obstacles.
@@ -491,10 +524,10 @@ def build(ctx):
         duck.box(-.481,0,.453,.26,.189,.086,MANGO)
         duck.oval(-.332,-.201,.546,.041,.048,INK,6,True)
 
-    for i,(x,y,r,h) in enumerate([(-26,9,3.7,4.12),(-25.8,3.3,3.1,3.21),
+    for i,(x,y,r,h) in enumerate([(-27.26,9,3.08,4.12),(-25.8,3.3,3.1,3.21),
                                   (-27.7,-2.6,3.77,4.78),(-26.6,-8.6,3.62,2.69),
-                                  (-22.41,-15.64,3.91,4.18),(-17.15,22.37,3.85,3.35),
-                                  (-10.74,26.34,3.31,2.64),(8.46,27.46,3.12,3.07),
+                                  (-23.14,-15.64,3.23,4.18),(-18.6,23.17,2.36,3.35),
+                                  (-12.61,26.4,2.52,2.64),(8.46,27.46,3.12,3.07),
                                   (26.61,-10.74,3.06,3.14),(22.33,-17.29,3.36,4.16)]):
         p = place(hills,x,y,r*.96)
         p.pot(0,0,-.17,r,h*.69,["#e19966","#efae72"][i%2],.76,10)
@@ -503,14 +536,20 @@ def build(ctx):
         for j in [-1,1]:
             p.pot(j*r*.21,j*.41,h,.71,1.55,LEAF,.15,7)
             p.pot(j*r*.21,j*.41,h+.83,.55,1.31,FERN,.05,7)
-    for j,(x,y) in enumerate([(-21.17,2.94),(-21,-.85),(-22.05,-4.83),(-22.89,-8.76),
+    for j,(x,y) in enumerate([(-21.17,2.94),(-21,-.85),(-22.05,-4.83),(-22.31,-8.73),
                                 (-19.9,19.89),(-14.29,25),(-1.3,19.1),(-3.95,20.83),
                                 (-7,-9.8),(-3.81,-11.41),(-2.56,-15.49),(4.71,-10.39),
-                                (-6.78,-3.31),(-14.41,-4.16),(-11.23,4.53),(-2.84,3.72),
-                                (7.16,4.15),(5.7,-6.9),(12.08,-7.66),(14.18,-7.79),
+                                (-6.78,-3.31),(-14.31,-3.48),(-11.23,4.53),(-6.54,2.91),
+                                (7.16,4.15),(5.7,-6.9),(11.1,-7.12),(15.84,-8.4),
                                 (18.48,17.91),(-9.78,-24),(17.82,-21.83)]):
         place("chunk_grove",x,y,.46,s=rng.uniform(.72,1.04)).canopy(
             [FERN,"#68cc97",LIME,ROSE][j%4],"pine" if j<8 else "palm" if j>16 else "round")
+
+    # Flower borders beside the benches, flags and guide cushion.
+    for j,(x,y) in enumerate([(-4.3,1.02),(-5.89,-.41),(4.87,1.33),(-1.71,-5.89),
+                              (4.54,-6.05),(-8.3,3.38),(6.84,-10.87),(-10.67,6.52),
+                              (-.42,-24.12),(4.74,-24.07),(-4.82,-14.21),(7.14,-15.34)]):
+        place("detail_blooms",x,y,a=j*1.27,s=.78).flowerbed()
 
     # Sparse clumps of flowers and tiny stones, culled independently of buildings.
     blocked = ctx.colliders + [(x,y,3.54) for x,y in BUILDINGS.values()] + [(-3.24,-.1,1.4)]
