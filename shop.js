@@ -22,13 +22,15 @@
       ...actions
     });
     app.show(`<main class="shop">
-      <button class="shop-back" data-act="island">‹ ${bi("Back to my island", "Volver a mi isla")}</button>
+      <div class="shop-links">
+        <button class="shop-back" data-act="island">‹ ${bi("My island", "Mi isla")}</button>
+        <details><summary>${bi("More", "Más")}</summary><nav class="shop-nav">${nav}</nav></details>
+      </div>
       <header class="shop-sign">
         <img src="art/cozy/bunny-happy.png" alt="">
         <h1>${bi(...pages[view])}</h1>
         <div class="shop-balance" aria-label="${bi("Carrots", "Zanahorias")}">${carrot}<b>${ECO().carrots}</b></div>
       </header>
-      <nav class="shop-nav">${nav}</nav>
       ${content}
     </main>`, "shop");
   }
@@ -66,10 +68,23 @@
         </article>`;
       }).join("");
     }
-    open("page", `<div class="shop-cats">${tabs}</div><div class="shop-grid">${cards()}</div>`, {
+    open("page", `<div class="shop-strip">
+      <button data-act="scrollCats" data-dir="-1" aria-label="${bi("Previous categories", "Categorías anteriores")}">‹</button>
+      <select aria-label="${bi("Category", "Categoría")}">${cats.map(c =>
+        `<option value="${c.id}" ${category === c.id ? "selected" : ""}>${name(c)}</option>`).join("")}</select>
+      <div class="shop-cats">${tabs}</div>
+      <button data-act="scrollCats" data-dir="1" aria-label="${bi("Next categories", "Categorías siguientes")}">›</button>
+    </div><div class="shop-grid">${cards()}</div>`, {
+      scrollCats(b) {
+        const i = cats.findIndex(c => c.id === category);
+        const next = cats[(i + Number(b.dataset.dir) + cats.length) % cats.length];
+        document.querySelector(`[data-cat="${next.id}"]`).click();
+      },
       category(b) {
         category = b.dataset.cat;
+        document.querySelector(".shop-strip select").value = category;
         document.querySelectorAll(".shop-cats button").forEach((tab) => tab.setAttribute("aria-pressed", tab === b));
+        b.scrollIntoView({ block: "nearest", inline: "nearest" });
         document.querySelector(".shop-grid").innerHTML = cards();
       },
       buy(b) {
@@ -91,6 +106,9 @@
         app.toast((it.meal ? bi("Welcome home!", "¡Te damos la bienvenida!") : bi("You got a new item!", "¡Tienes algo nuevo!")) + `<br><b>${name(it)}</b>`);
       }
     });
+    const active = document.querySelector('.shop-cats [aria-pressed="true"]');
+    if (active) active.parentElement.scrollLeft = active.offsetLeft - (active.parentElement.clientWidth - active.offsetWidth) / 2;
+    document.querySelector(".shop-strip select").onchange = e => document.querySelector(`[data-cat="${e.target.value}"]`).click();
   }
 
   const daily = it => bi(`${it.meal} carrots a day`, `${it.meal} zanahorias al día`);
@@ -325,6 +343,7 @@
   function dialog(html) {
     const d = document.createElement("dialog");
     d.className = "farm-dialog";
+    d.setAttribute("aria-label", bi("Farm", "Granja"));
     d.innerHTML = `<form method="dialog"><button>${bi("Close", "Cerrar")}</button></form>${html}`;
     document.body.append(d);
     d.addEventListener("close", () => d.remove());

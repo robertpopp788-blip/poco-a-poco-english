@@ -3,6 +3,8 @@
 // (Phoenix channels, vsn 1.0.0: join, leave, heartbeat, broadcast, presence, access_token) for realtime.js.
 // It enforces the same rule as setup_realtime.sql: "user:<id>" is readable by <id> and their
 // friends, and writable only by <id>. It cannot test the SQL itself.
+// Chat (setup_chat.sql): private messages between friends only, 1-280 characters, 20 a minute, blocks,
+// reports, unread counts, and live delivery on "inbox:<id>", which only <id> may read and nobody may write.
 // Deps (ws) resolve from MP_DEPS, a scratch folder with node_modules, or from world/src.
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
@@ -18,7 +20,9 @@ export async function startMock({ users, friends, log = () => {} }) {
   const byToken = new Map(users.map((u) => [u.token, u]));
   const byId = new Map(users.map((u) => [u.id, u]));
   const pals = (id) => friends.filter((p) => p.includes(id)).map((p) => (p[0] === id ? p[1] : p[0]));
-  const stats = { joins: [], denied: [], broadcasts: {}, tracks: 0 };
+  const stats = { joins: [], denied: [], broadcasts: {}, tracks: 0, dms: 0 };
+  const chat = { messages: [], blocks: new Set(), reports: [], live: true, next: 1 };
+  const STRIP = /[\u0000-\u0008\u000B-\u001F\u007F\u200E\u200F\u202A-\u202E\u2066-\u2069]/g;
   let port = 0;
 
   const server = createServer(async (req, res) => {
@@ -43,6 +47,46 @@ export async function startMock({ users, friends, log = () => {} }) {
       if (path === "/rest/v1/rpc/get_island") return json(args.code ? users.filter((u) => u.code === args.code).map(row) : [row(user)]);
       if (path === "/rest/v1/rpc/publish_island") { user.eco = args.eco; user.name = args.name || user.name; return json(user.code); }
       if (path === "/rest/v1/rpc/is_admin") return json(false);
+      // ---------- chat ----------
+      if (path === "/rest/v1/rpc/send_message") {
+        const to = String(args.to || ""), body = String(args.body ?? "").replace(STRIP, "").replace(/\s+/g, " ").trim();
+        if (!pals(user.id).includes(to) || chat.blocks.has(to + "|" + user.id)) return json({ code: "42501", message: "new row violates row-level security policy" }, 403);
+        if (!body || [...body].length > 280) return json({ code: "PT400", message: body ? "Message too long" : "Empty message" }, 400);
+        if (chat.messages.filter((m) => m.sender === user.id && Date.now() - Date.parse(m.created) < 60000).length >= 20) return json({ code: "PT429", message: "Too many messages, wait a minute" }, 429);
+        const m = { id: chat.next++, sender: user.id, receiver: to, body, created: new Date().toISOString(), read: false, reported: false };
+        chat.messages.push(m);
+        if (chat.live) for (const c of topics.get("realtime:inbox:" + to) || []) { stats.dms++; send(c, "realtime:inbox:" + to, "broadcast", { type: "broadcast", event: "dm", payload: { id: m.id, sender: m.sender, receiver: m.receiver, body: m.body, created: m.created } }); }
+        return json([{ id: m.id, created: m.created, body: m.body }]);
+      }
+      if (path === "/rest/v1/messages" && req.method === "GET") {
+        const ids = [...(url.searchParams.get("or") || "").matchAll(/(sender|receiver)\.eq\.([0-9a-f-]{36})/g)].map((x) => x[2]);
+        const pair = new Set(ids), before = Number((url.searchParams.get("id") || "").replace(/^lt\./, "")) || Infinity;
+        return json(chat.messages.filter((m) => (m.sender === user.id || m.receiver === user.id) && pair.has(m.sender) && pair.has(m.receiver) && m.id < before)
+          .sort((a, b) => b.id - a.id).slice(0, 60));
+      }
+      if (path === "/rest/v1/rpc/chat_read") {
+        let n = 0;
+        for (const m of chat.messages) if (m.receiver === user.id && m.sender === args.friend && !m.read) { m.read = true; n++; }
+        return json(n);
+      }
+      if (path === "/rest/v1/rpc/chat_unread") {
+        const out = {};
+        for (const m of chat.messages) if (m.receiver === user.id && !m.read && !m.reported && !chat.blocks.has(user.id + "|" + m.sender)) out[m.sender] = (out[m.sender] || 0) + 1;
+        return json(Object.entries(out).map(([sender, n]) => ({ sender, n })));
+      }
+      if (path === "/rest/v1/rpc/chat_report") {
+        const m = chat.messages.find((x) => x.id === Number(args.message) && x.receiver === user.id);
+        if (!m) return json(false);
+        m.reported = m.read = true;
+        chat.reports.push({ reporter: user.id, reported: m.sender, message: m.id, body: m.body, place: "dm" });
+        return json(true);
+      }
+      if (path === "/rest/v1/chat_reports" && req.method === "POST") { chat.reports.push({ reporter: user.id, ...args }); return json(undefined, 201); }
+      if (path === "/rest/v1/chat_blocks") {
+        if (req.method === "GET") return json([...chat.blocks].filter((k) => k.startsWith(user.id + "|")).map((k) => ({ blocked_id: k.split("|")[1] })));
+        if (req.method === "POST") { if (args.user_id !== user.id) return json({ message: "row-level security" }, 403); chat.blocks.add(user.id + "|" + args.blocked_id); return json(undefined, 201); }
+        if (req.method === "DELETE") { chat.blocks.delete(user.id + "|" + (url.searchParams.get("blocked_id") || "").replace(/^eq\./, "")); return json(undefined, 204); }
+      }
       if (path === "/rest/v1/islands") {
         const id = (url.searchParams.get("user_id") || "").replace(/^eq\./, "");
         return json(byId.has(id) ? [row(byId.get(id))] : []);
@@ -66,7 +110,7 @@ export async function startMock({ users, friends, log = () => {} }) {
     if (conn.ws.readyState === 1) conn.ws.send(JSON.stringify({ topic, event, payload, ref, join_ref: joinRef }));
   };
   const reply = (conn, m, status, response = {}) => send(conn, m.topic, "phx_reply", { status, response }, m.ref, m.join_ref);
-  const canRead = (user, sub) => sub.startsWith("user:") && (sub.slice(5) === user.id || pals(user.id).includes(sub.slice(5)));
+  const canRead = (user, sub) => sub === "inbox:" + user.id || (sub.startsWith("user:") && (sub.slice(5) === user.id || pals(user.id).includes(sub.slice(5))));
   const canWrite = (user, sub) => sub === "user:" + user.id;
   function state(topic) {
     const out = {};
@@ -155,7 +199,7 @@ export async function startMock({ users, friends, log = () => {} }) {
   port = server.address().port;
   log("mock Supabase on " + port);
   return {
-    port, stats, users: byId,
+    port, stats, users: byId, chat,
     online: (topic) => state("realtime:" + topic),
     // Realtime down (every socket dropped, new ones refused) or back up. REST keeps working.
     realtime(on) { up = on; if (!on) for (const c of wss.clients) c.terminate(); },

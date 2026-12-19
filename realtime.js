@@ -1,8 +1,9 @@
 /* Friends in real time: Supabase Realtime over its WebSocket (Phoenix channels), written by hand.
    Every account has one PRIVATE channel, "user:<id>". You are the only one who may write to yours
-   (presence: where you are and how you look; broadcast: your steps, waves and preset phrases), and
-   only your friends may read it (setup_realtime.sql). So only friends ever see you.
-   Nothing else is sent: no progress, no carrots, no free text. Hidden app = offline.
+   (presence: where you are and how you look; broadcast: your steps, waves, preset phrases and what you
+   say in the island chat), and only your friends may read it (setup_realtime.sql). So only friends ever see you.
+   Private messages are saved by the server (setup_chat.sql) and pushed to "inbox:<id>", which only <id>
+   may read. Nothing else is sent: no progress, no carrots. Hidden app = offline.
    Without Realtime (offline, not signed in, SQL not applied) the app simply works alone. */
 (function () {
   "use strict";
@@ -66,7 +67,10 @@
     switch (m.event) {
       case "presence_state": c.presence = clean(p); emit({ type: "presence" }); break;
       case "presence_diff": diff(c, p); emit({ type: "presence" }); break;
-      case "broadcast": if (p.event && c.sub !== mine()) emit({ type: "msg", from: c.id, ev: p.event, data: p.payload || {} }); break;
+      case "broadcast":
+        if (c.sub === inbox()) { if (p.event === "dm") emit({ type: "dm", data: p.payload || {} }); } // a private message, saved by the server
+        else if (p.event && c.sub !== mine()) emit({ type: "msg", from: c.id, ev: p.event, data: p.payload || {} });
+        break;
       case "phx_error": case "phx_close": c.state = "closed"; c.presence = {}; emit({ type: "presence" }); rejoin(c); break;
       case "system": if (p.status === "error") { c.state = "closed"; rejoin(c); } break;
     }
@@ -107,7 +111,7 @@
     });
     raw({
       topic: "realtime:" + c.sub, event: "phx_join", ref: r, join_ref: r,
-      payload: { config: { broadcast: { self: false, ack: false }, presence: { key: me || "", enabled: true }, postgres_changes: [], private: true }, access_token: token }
+      payload: { config: { broadcast: { self: false, ack: false }, presence: { key: me || "", enabled: c.sub !== inbox() }, postgres_changes: [], private: true }, access_token: token }
     });
   }
   function rejoin(c) {
@@ -118,7 +122,7 @@
   }
   function open(sub) {
     if (channels.has(sub)) return channels.get(sub);
-    const c = { sub, id: sub.slice(5), state: "closed", joinRef: null, presence: {} };
+    const c = { sub, id: sub.slice(sub.indexOf(":") + 1), state: "closed", joinRef: null, presence: {} };
     channels.set(sub, c);
     join(c);
     return c;
@@ -140,7 +144,7 @@
   /* ---------- friends, where they are, what they send ---------- */
   let me = null, friends = new Map(), here = null, look = null, loaded = 0;
   const listeners = new Set();
-  const mine = () => "user:" + me;
+  const mine = () => "user:" + me, inbox = () => "inbox:" + me;
   function emit(e) { listeners.forEach((f) => { try { f(e); } catch (err) { console.error("realtime", err); } }); }
   function meta() {
     return { v: 1, w: here ? here.w : null, o: here && here.o || null, in: !!(here && here.in), p: look ? look.p : null, pk: look ? look.pk : null, wear: look ? look.wear : null };
@@ -187,7 +191,7 @@
     const u = ON && cloud.user();
     if (!u || !u.id) { if (me) stop(); return false; }
     if (me && me !== u.id) stop();
-    if (!me) { me = u.id; open(mine()); }
+    if (!me) { me = u.id; open(mine()); open(inbox()); }
     wanted = true;
     connect();
     if (Date.now() - loaded > 60000) loadFriends();
@@ -215,6 +219,8 @@
     stop,
     me: () => me,
     connected: () => !!(ws && ws.readyState === 1 && channels.get(mine()) && channels.get(mine()).state === "joined"),
+    // Private messages arrive live (otherwise chat.js polls).
+    inboxLive: () => !!(ws && ws.readyState === 1 && channels.get(inbox()) && channels.get(inbox()).state === "joined"),
     // Where you are now: { w: "home"|"en"|"geo"|"es", o: island owner id (home only), in: inside the house } or null.
     here(loc, lk) {
       if (!start()) return;

@@ -152,8 +152,10 @@ if ES:
     PINK, MINT, MINT2 = "#c093f4", "#9b72de", "#46b587"
 
 # ---------- the island ----------
-R_ISLAND = 13.0
-if not HOME:
+import importlib, types
+village = importlib.import_module("village_" + SIDE) if not HOME and os.path.isfile(os.path.join(HERE, "village_" + SIDE + ".py")) else None
+R_ISLAND = village.RADIUS if village else 13.0
+if not HOME and not village:
     g = Group()
     top = cyl((0, 0, -0.25), R_ISLAND, 0.5, GRASS, v=96, bevel=0.22); wobble(top)
     c1 = cyl((0, 0, -1.6), R_ISLAND - 0.25, 2.4, CLIFF, v=96, r2=R_ISLAND - 1.6); wobble(c1)
@@ -166,6 +168,9 @@ FRONT = {"vocab": 2.2, "grammar": 1.5, "reading": 1.7, "speaking": 1.5, "boards"
 if GEO:
     BLD = {"pres": (-6.2, 3.6), "capus": (0.0, 7.6), "capeu": (6.4, 3.8), "flags": (-6.6, -3.9), "looks": (6.6, -4.0)}
     FRONT = {"pres": 1.75, "capus": 1.7, "capeu": 1.45, "flags": 1.65, "looks": 1.3}
+if village:
+    assert village.BUILDINGS.keys() == BLD.keys()
+    BLD = village.BUILDINGS
 def facing(p): return math.atan2(-p[0], p[1])  # rotation that turns local -Y toward the middle
 def door_at(k, extra=1.0):
     p = BLD[k]; a = facing(p); d = FRONT[k] + extra
@@ -547,6 +552,7 @@ if not HOME:
     for k in BLD:
         d = door_at(k); empty("door_" + k, (d[0], d[1], 0))
 
+if not HOME and not village:
     # ---------- paths: a sandy plaza and winding sandy paths with stepping stones ----------
     segs = []
     g = Group()
@@ -578,7 +584,8 @@ def d_seg(p, a, b):
     t = max(0, min(1, ((p[0] - ax) * dx + (p[1] - ay) * dy) / L2))
     return math.hypot(p[0] - ax - t * dx, p[1] - ay - t * dy)
 
-DOCK = ((2.0, -11.2), (2.0, -16.2))
+dock_shift = 13.0 - R_ISLAND
+DOCK = ((2.0, -11.2 + dock_shift), (2.0, -16.2 + dock_shift))
 def free(p, m=0.0):
     if math.hypot(*p) > R_ISLAND - 1.0 - m: return False
     if math.hypot(*p) < 3.2 + m: return False
@@ -790,7 +797,7 @@ def plant(kind, x, y, scale):
     obj.scale = (scale,)*3
     colliders.append((x, y, 0.57*scale))
 
-if not HOME:
+if not HOME and not village:
     if ES:
         plaza()
         for i, (x, y, _) in enumerate(TREES):
@@ -891,6 +898,7 @@ box((1.05,-11.486,.46),(.43,.024,.047),WHITE,bevel=.009)
 for s in [-1,1]: box((1.21,-11.486,.46+.049*s),(.176,.024,.042),WHITE,(0,.622*s,0),.008)
 paint.finish(M)
 dock = g.done("dock")
+dock.location.y += dock_shift
 
 # ---------- far islands and clouds ----------
 def far_island(p, s, name):
@@ -1049,7 +1057,7 @@ def axolotl():
 
 
 # ---------- the Ecocat: a white sailing catamaran with a blue canopy (all islands) ----------
-BOAT_AT = (5.2, -14.4)
+BOAT_AT = (5.2, -14.4 + dock_shift)
 def boat():
     g = Group()
     NAVY, RED, WIN = "#1f4fa8", "#e0453a", "#2a3350"
@@ -1319,6 +1327,11 @@ def build_home():
 
 if HOME:
     home_layout = build_home()
+elif village:
+    for name in ("far1", "far2", "far3", "cloud1", "cloud2", "cloud3", "cloud4"):
+        loc = scene.objects[name].location
+        loc.xy *= R_ISLAND / 13
+    extra_layout = village.build(types.SimpleNamespace(**globals())) or {}
 
 # ---------- export ----------
 def export_model(glb, extras=False):
@@ -1362,6 +1375,9 @@ layout = home_layout if HOME else {
     "buildings": {k: {"pos": three(BLD[k]), "door": three(door_at(k)), "r": 2.4 if k != "reading" else 2.1} for k in BLD},
     "trees": [[round(x, 2), round(-y, 2), round(r, 2)] for x, y, r in colliders],
 }
+if village:
+    layout.update(coast=R_ISLAND)
+    layout.update(extra_layout)
 layout.update(dock=[three(p) for p in DOCK], boat=three(BOAT_AT))
 layout_path = os.path.join(OUT if ES or HOME else HERE, "layout.json" if EN else "layout_" + SIDE + ".json")
 with open(layout_path, "w", newline="\n") as f: json.dump(layout, f, indent=1)
