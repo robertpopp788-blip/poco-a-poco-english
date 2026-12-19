@@ -2,6 +2,7 @@ import { Group, Vector3 } from "three";
 import { tile } from "./phoneArt.js";
 import { collector, equipment, workProps } from "./jobArt.js";
 import { rounds, journey, headTo, turn, stride, pose } from "./jobRounds.js";
+import { afterHours } from "./afterHours.js";
 import { jobCard } from "./jobCard.js";
 
 const point = (x,z) => new Vector3(x,0,z);
@@ -18,6 +19,8 @@ export function workers({world, api, eco, map, obstacles, dock, pet, makePet, re
   group.name = "crew";
   world.add(group);
   const card = jobCard({el,eco,api,esc,jobs});
+  const evening = jobs.beds && afterHours({world,api,jobs,eco,pet,people,map,makePet,reduce,el,esc,obstacles,
+    collector:()=>visitor?.destination});
   let manager, visitor, changed = true, chatIn=7, hadSpeaker=false;
   const off = jobs.onChange(({type}) => {
     if (type === "seen") return;
@@ -104,6 +107,7 @@ export function workers({world, api, eco, map, obstacles, dock, pet, makePet, re
     working.clear();
     clear();
     visitor = null;
+    evening?.layout();
     const team = jobs.team();
     const anchor = team.workers.length && team.manager===eco.pets.active ? spot(1.58,-.15) : null;
     manager = null;
@@ -162,6 +166,7 @@ export function workers({world, api, eco, map, obstacles, dock, pet, makePet, re
 
   function patrol(t,dt,home) {
     const m=manager;
+    if (evening?.managesPet) { if(m) m.kit.visible=false; return true; }
     if (!m) return false;
     m.kit.visible=false;
     if (!home || player.position.lengthSq()>49 || !people.length) {
@@ -214,6 +219,10 @@ export function workers({world, api, eco, map, obstacles, dock, pet, makePet, re
     const update = !editing && (changed || !group.visible);
     if (update) layout();
     group.visible = !editing;
+    if (!editing && evening) {
+      evening.tick(t,dt,indoors);
+      for(const w of people) w.root.visible=!evening.active;
+    }
     if (editing || indoors) return update;
     if (reduce) t=0;
     if (visitor) {
@@ -232,6 +241,7 @@ export function workers({world, api, eco, map, obstacles, dock, pet, makePet, re
       o.prop.visible=!speaker || o.z<=speaker.z || o.z-speaker.z>2 || Math.abs(o.x-speaker.x)>.85;
     }
     hadSpeaker=!!speaker;
+    if(evening?.active) return update;
     chatIn-=dt;
     for (let i=0; i<people.length; i++) {
       const w=people[i], other=card.pair?.includes(w) && card.pair[card.pair[0]===w ? 1 : 0];
@@ -281,11 +291,12 @@ export function workers({world, api, eco, map, obstacles, dock, pet, makePet, re
   function pick(ray) {
     let best, distance=Infinity;
     for (const w of visitor ? [...people,visitor] : people) {
+      if(!w.root.visible) continue;
       const hit=ray.intersectObject(w.model || w.root,true)[0];
       if (hit && hit.distance<distance) {best=w; distance=hit.distance;}
     }
     const hit=ray.intersectObject(pet,true)[0];
-    if (hit && hit.distance<distance && (manager || jobs.badge())) { jobs.page(); return true; }
+    if (pet.visible && hit && hit.distance<distance && (manager || jobs.badge())) { jobs.page(); return true; }
     if (!best) return false;
     card.open(best);
     return true;
@@ -294,10 +305,11 @@ export function workers({world, api, eco, map, obstacles, dock, pet, makePet, re
     tag.hidden = !!hide || !visitor || !!visitor.path.length;
     if (!tag.hidden) project(visitor.root.position,2.08,tag);
     card.draw(project,hide,dt);
+    evening?.draw(project,hide);
   }
   function stop() {
-    off(); offFields?.(); tag.remove(); clear(); card.stop();
+    evening?.stop(); off(); offFields?.(); tag.remove(); clear(); card.stop();
   }
   layout();
-  return {card,patrol,working,free,tick,report,pick,draw,stop};
+  return {card,evening,get managesPet(){return !!evening?.managesPet;},patrol,working,free,tick,report,pick,draw,stop};
 }

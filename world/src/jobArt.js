@@ -3,7 +3,7 @@ import { BoxGeometry, Color, CylinderGeometry, Float32BufferAttribute, Group, Me
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 
 // One vertex-coloured mesh per moving part. All coordinates are local to the pivot.
-function paint(parent, name, draw) {
+export function paint(parent, name, draw) {
   const parts = [];
   function add(g, color, x, y, z, tilt = 0, pitch = 0) {
     g.rotateX(pitch).rotateZ(tilt).translate(x,y,z);

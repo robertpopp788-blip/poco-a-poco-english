@@ -255,7 +255,8 @@ export async function start(el, api) {
     INFO = info();
     labels.innerHTML = Object.keys(PLACES).map((k) => `<button class="isl-lab ${INFO[k] && INFO[k].done ? "done" : ""}" data-w="go" data-k="${k}">${INFO[k] && INFO[k].done ? '<i class="ck">✓</i>' : ""}${PLACES[k].name}${spanish ? `<small lang="es">${PLACES[k].es}</small>` : ""}</button>`).join("")
       + `<button class="isl-lab boat" data-w="go" data-k="boat">Ecocat</button>`;
-    if (room) prog.textContent = visit ? two(`Visiting ${visit.name}’s house`, `En casa de ${visit.name}`) : two("My house", "Mi casa");
+    if (room?.bunks) prog.textContent = two("Bunkhouse","Dormitorio");
+    else if (room) prog.textContent = visit ? two(`Visiting ${visit.name}’s house`, `En casa de ${visit.name}`) : two("My house", "Mi casa");
     else if (visit) prog.textContent = two(`Visiting ${visit.name}'s island`, `Visitando la isla de ${visit.name}`);
     else if (home) prog.textContent = two("My island", "Mi isla");
     else if (Wd.star) {
@@ -300,7 +301,9 @@ export async function start(el, api) {
     tools.close();
     near = k;
     card.dataset.c = k;
-    if (k === "cottage") {
+    if (k === "bunkhouse") {
+      card.innerHTML = `<button class="btn cta" data-w="open" data-k="bunkhouse">${two("Enter bunkhouse", "Entrar al dormitorio")}</button>`;
+    } else if (k === "cottage") {
       card.innerHTML = `<button class="btn cta" data-w="open" data-k="cottage">${two("Go inside", "Entrar")}</button>`;
     } else if (k === "boat") {
       const destinations = Object.entries(WORLDS).filter(([, w]) => visit ? w === WORLDS.home : w !== Wd);
@@ -334,7 +337,9 @@ export async function start(el, api) {
   function dismissCard() {
     dismissed = near; hideCard(); bub.classList.remove("on");
   }
-  const doorOf = (k) => k === "boat" ? DOCKEND : k === "cottage" ? cottageDoor : k === "outside" ? roomDoor : bld[k].door;
+  const lodging = () => life?.crew?.evening?.sites;
+  const doorOf = (k) => k === "boat" ? DOCKEND : k === "cottage" ? cottageDoor :
+    k === "bunkhouse" ? lodging().door : k === "outside" ? room.door || roomDoor : bld[k].door;
 
   // ---------- input ----------
   const ray = new Raycaster(), v2 = new Vector2();
@@ -376,10 +381,14 @@ export async function start(el, api) {
       }
       return;
     }
+    const site = !room && lodging()?.pick(ray);
+    if (site === "bunkhouse") return walkTo(site);
+    if (site === "tavern") return window.POCO_JOBS.page();
     if (!room && furniture?.pickPen(ray)) return; // Farm care
     if (mp?.pick(ray)) return;
     mp?.unfollow();
     if (room) {
+      if (room.bunks && ray.intersectObject(room.beds,true).length) return window.POCO_JOBS.page();
       const hit = ray.intersectObjects([room.exit, room.boards], true)[0];
       if (hit && room.exit.getObjectById(hit.object.id)) walkTo("outside");
       else if (hit) navigate(hit.point.clone().setY(0), null);
@@ -432,6 +441,7 @@ export async function start(el, api) {
   cv.addEventListener("wheel", (e) => { e.preventDefault(); zoom = clampZ(zoom * Math.exp(Math.max(-50, Math.min(50, e.deltaY)) * 0.004)); }, { passive: false });
   function go(k) {
     if (k === "boat") return card.querySelector('[data-w="sail"]')?.focus();
+    if (k === "bunkhouse" && near === k) return changeRoom(true,null,true);
     if (k === "cottage" && near === k) return changeRoom(true);
     if (home) return;
     // The globe keeps its original castle door in the layout.
@@ -532,7 +542,7 @@ export async function start(el, api) {
     if (!visit) fish = fishing({ el, scene, player, eco, api, reduce, pause, resume });
     ui = islandUI({ el, api, eco, visit, scene, furniture, catalog, map, pause, resume });
     let inside, outdoorZoom;
-    changeRoom = async (enter, place) => {
+    changeRoom = async (enter, place, bunks=false) => {
       if (transitioning || ui.editing || sailing || fish?.active || enter === !!room) return;
       transitioning = true;
       pause();
@@ -542,7 +552,8 @@ export async function start(el, api) {
       fade.style.transition = `opacity ${ms}ms`;
       fade.style.opacity = 1;
       try {
-        const [model] = await Promise.all([enter && !inside && load("house.glb"), new Promise(resolve => setTimeout(resolve, ms))]);
+        const outside = room?.bunks ? lodging().door : cottageDoor;
+        const [model] = await Promise.all([enter && !bunks && !inside && load("house.glb"), new Promise(resolve => setTimeout(resolve, ms))]);
         if (!el.isConnected) return;
         if (model) {
           const root = model.scene.clone();
@@ -553,18 +564,24 @@ export async function start(el, api) {
           inside = space(root, terrain(interior.layout, walls), walls, interior);
           scene.add(root);
         }
-        const next = enter ? inside : lawn;
+        let next = enter ? inside : lawn;
+        if (bunks) {
+          const room = lodging().room;
+          if (!room.root.parent) scene.add(room.root);
+          next = { ...lawn, room, map: room.map, obst: room.walls };
+        }
+        if (room) room.root.visible = false;
         ({ room, map, obst, furniture, companion } = next);
         ui.space(next);
         if (enter) outdoorZoom = zoom;
         zoom = enter ? 1 : outdoorZoom;
         cam = room?.camera || outdoorCam;
         world.visible = sea.visible = !enter;
-        inside.room.root.visible = enter;
+        if (room) room.root.visible = true;
         (enter ? room.root : world).add(player, pet);
         sky.groundColor.set(enter ? 0xffcfba : bounce);
         sun.position.set(enter ? 6 : -9, 20, 12);
-        player.position.copy(enter ? roomDoor : cottageDoor);
+        player.position.copy(enter ? room.door || roomDoor : outside);
         player.rotation.y = enter ? 1.15 : 0;
         pet.position.copy(player.position);
         if (enter) {
@@ -689,7 +706,7 @@ export async function start(el, api) {
   }
   // Frame the player in the free space above a sheet. A view offset keeps the
   // perspective, pick rays, labels and shadows in sync without moving the player.
-  let lift = 0, talkingZoom = 0;
+  let lift = 0, talkingZoom = 0, toastAngle = 0;
   function frameSheet(dt) {
     const work = life?.crew?.card;
     const to = work?.active ? work.dialog.offsetHeight*.45 : near ? Math.max(0, (sh - card.offsetTop - 70) * .5) : 0;
@@ -768,7 +785,7 @@ export async function start(el, api) {
       if (mx || mz) {
         target = goal = via = null; mp?.unfollow();
         fwd.set(mx, 0, mz).normalize();
-        if (room) fwd.applyAxisAngle(player.up, roomAngle);
+        if (room && !room.bunks) fwd.applyAxisAngle(player.up, roomAngle);
         moving = true; help.classList.add("gone");
       } else if (target) {
         while (village && via && player.position.distanceTo(target) <= step) {
@@ -785,7 +802,7 @@ export async function start(el, api) {
         else if (close) {
           target = null;
           if (goal && !room) {
-            const g = goal === "boat" ? BOAT0 : home ? node("cottage").position : bld[goal].pos;
+            const g = goal === "boat" ? BOAT0 : goal === "bunkhouse" ? doorOf(goal) : home ? node("cottage").position : bld[goal].pos;
             turn(player, Math.atan2(g.x - player.position.x, g.z - player.position.z), 1);
           }
         }
@@ -802,13 +819,17 @@ export async function start(el, api) {
       } else { pBody.position.y *= 0.8; pBody.rotation.z *= 0.8; pBody.scale.y = 1 + Math.sin(t * 2.4) * 0.012; }
 
       // close to a building or the boat: its sign pops up (and stays until you walk a bit further away)
-      const doorDistance = home && player.position.distanceTo(room ? roomDoor : cottageDoor);
-      if (doorDistance > 1.55) doorHold = false;
+      const doorDistance = home && player.position.distanceTo(room ? room.door || roomDoor : cottageDoor);
+      if (doorDistance > 1.55 && (room || !lodging()?.door || player.position.distanceTo(lodging().door)>1.1)) doorHold = false;
       if (room) {
         if (!target && (goal === "outside" || (!doorHold && doorDistance < .6))) changeRoom(false);
       } else {
         let at = null, best = 1e9;
         if (home && (!doorHold || goal === "cottage")) { at = "cottage"; best = doorDistance; }
+        if (lodging()?.door && (!doorHold || goal === "bunkhouse")) {
+          const d = player.position.distanceTo(lodging().door);
+          if (d < best && d < 1.08) { at = "bunkhouse"; best = d; }
+        }
         for (const k in bld) { const d = player.position.distanceTo(bld[k].door); if (d < best) { best = d; at = k; } }
         const db = player.position.distanceTo(DOCKEND);
         if (db > 3.4) boatHold = false;
@@ -822,7 +843,7 @@ export async function start(el, api) {
       // the companion follows a little behind and to the side, hopping
       const petStep = dt * (life?.speed ?? 1); // PETS
       managing = life?.crew?.patrol(t,dt,!room && !companion.active && !bub.classList.contains("on"));
-      if (!managing && !companion?.tick(petStep, seconds, moving)) {
+      if (!managing && (room?.bunks || !companion?.tick(petStep, seconds, moving))) {
         back.set(Math.sin(player.rotation.y), 0, Math.cos(player.rotation.y));
         side.set(back.z, 0, -back.x);
         want.copy(player.position).addScaledVector(back, -1.25).addScaledVector(side, 0.75);
@@ -868,19 +889,31 @@ export async function start(el, api) {
     tools.motion(moving);
     // camera follows smoothly
     furniture?.tick(t, dt);
-    if (eco) player.visible = pet.visible = !ui.editing;
+    if (eco) {
+      player.visible = !ui.editing;
+      pet.visible = player.visible && (!life?.crew?.managesPet || !!sailing);
+      if (!pet.visible) bub.classList.remove("on");
+    }
     if (room) {
       room.frame(sw, sh, zoom, ui.editing ? ui.focus : player.position, ui.height);
     } else if (ui?.editing) {
       camT.copy(ui.focus);
       cam.position.set(camT.x, 25 * zoom, camT.z + 7 * zoom);
     } else {
-      want.copy(speaker ? speaker.root.position : player.position);
-      talkingZoom += ((speaker ? 1 : 0)-talkingZoom)*(reduce ? 1 : 1-Math.exp(-6*dt));
-      if (!speaker && companion?.active && !reduce) want.lerp(pet.position, 0.75).setY(0);
+      const party = !sailing && life?.crew?.evening?.focus;
+      want.copy(party ? party.position : speaker ? speaker.root.position : player.position);
+      if (party) want.y = .78;
+      talkingZoom += ((party || speaker ? 1 : 0)-talkingZoom)*(reduce ? 1 : 1-Math.exp(-6*dt));
+      if (!party && !speaker && companion?.active && !reduce) want.lerp(pet.position, 0.75).setY(0);
       camT.lerp(want, speaker ? (reduce ? 1 : 1-Math.exp(-8*dt)) : village ? 1 - Math.exp(-6*dt) : Math.min(1, dt * 3));
-      const focusZoom = talkingZoom>.001 ? zoom+(10/camOff.length()-zoom)*talkingZoom : zoom;
+      const distance = party ? party.scale.x*Math.max(9.85, 12.9*sh/sw) : 10;
+      const focusZoom = talkingZoom>.001 ? zoom+(distance/camOff.length()-zoom)*talkingZoom : zoom;
       cam.position.copy(camT).addScaledVector(camOff, focusZoom);
+      toastAngle += ((party ? .35 : 0)-toastAngle)*(reduce ? 1 : 1-Math.exp(-5*dt));
+      if (toastAngle>.001) {
+        const d = camOff.length()*focusZoom, angle = .7115-toastAngle;
+        cam.position.set(camT.x,camT.y+d*Math.sin(angle),camT.z+d*Math.cos(angle));
+      }
     }
     if (!room) cam.lookAt(camT.x, camT.y + 0.6, camT.z);
     if (village) {

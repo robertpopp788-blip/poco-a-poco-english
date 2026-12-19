@@ -7,6 +7,7 @@ import {fileURLToPath} from "node:url";
 const bundle=await build({stdin:{resolveDir:fileURLToPath(new URL(".",import.meta.url)),contents:`
   import {WebGLRenderer,Scene,Group,HemisphereLight,DirectionalLight,OrthographicCamera,Box3,Vector3} from "three";
   import {equipment,collector,workstation,workProps} from "./jobArt.js";
+  import {cantina,lodge} from "./crewArt.js";
   const scene=new Scene(), renderer=new WebGLRenderer({antialias:true,alpha:true});
   renderer.setSize(512,512);
   const key=new DirectionalLight(0xffefd9,2.1);
@@ -17,6 +18,8 @@ const bundle=await build({stdin:{resolveDir:fileURLToPath(new URL(".",import.met
     scene.add(root);
     const job=id.slice(4);
     if (id==="tax_collector") root.add(collector().root);
+    else if (id==="bunkhouse") root.add(lodge(6));
+    else if (id==="tavern") root.add(cantina());
     else {
       const tool=equipment(root,job);
       if (job==="accountant") {
@@ -55,7 +58,7 @@ const browser=await puppeteer.launch({executablePath:process.env.CHROME||"C:/Pro
 try {
   const page=await browser.newPage();
   await page.addScriptTag({content:bundle.outputFiles[0].text});
-  for (const id of ["job_gardener","job_harvester","job_farmhand","job_cook","job_accountant","job_fisher","tax_collector"]) {
+  for (const id of process.argv.length>2 ? process.argv.slice(2) : ["bunkhouse","tavern","job_gardener","job_harvester","job_farmhand","job_cook","job_accountant","job_fisher","tax_collector"]) {
     const data=await page.evaluate(id=>window.icon(id),id);
     await sharp(Buffer.from(data,"base64")).resize(128).png({palette:true,colours:256,effort:8}).toFile("art/items/"+id+".png");
   }
