@@ -34,44 +34,38 @@ export function scenery(world, sun, reduce) {
   };
 }
 
-export function villageMap(el, layout, places, player, api, travel, nextPlace) {
-  const { two, bilingual } = api;
-  const open = document.createElement("button"), dialog = document.createElement("dialog");
-  const title = two("Village map", "Mapa del pueblo");
-  open.className = "isl-compass";
-  open.type = "button";
-  open.setAttribute("aria-haspopup", "dialog");
+export function villageMap(tools, layout, places, player, api, travel, nextPlace) {
+  const { two } = api;
+  const open = tools.app("map"), dialog = document.createElement("section");
+  const title = two("Island map", "Mapa de la isla");
   open.dataset.mapOpen = "";
-  open.title = title;
-  open.setAttribute("aria-label", title);
-  open.innerHTML = '<svg viewBox="0 0 32 32" width="28" style="display:block;margin:auto" aria-hidden="true"><circle cx="16" cy="16" r="13" fill="#b4eeeb" stroke="#326278" stroke-width="2"/><path d="M23 5 12 13 20 19Z" fill="#e15457"/><path d="M9 27 12 13 20 19Z" fill="#326278"/><circle cx="16" cy="16" r="2" fill="white"/></svg>';
-  open.insertAdjacentHTML("beforeend", bilingual ? "<span>Map<small>Mapa</small></span>" : "<span>Map</span>");
-  const bar = el.querySelector(".isle-tools");
+  const shortcut = document.createElement("button");
+  shortcut.className = "isl-compass";
+  shortcut.type = "button";
+  shortcut.setAttribute("aria-label", title);
+  shortcut.append(open.querySelector("svg").cloneNode(true));
   function moveCompass(header) {
-    if (header) header.append(open);
-    else bar.querySelector('[data-eco="home"]').after(open);
+    if (header) header.append(shortcut);
+    else shortcut.remove();
   }
-  moveCompass();
 
-  // Hold/double tap and Shift still work. This alternative also works one-handed.
   const run = document.createElement("button");
   run.type = "button";
   run.className = "village-run";
   run.setAttribute("aria-pressed", "false");
   run.textContent = two("Always run", "Correr siempre");
   run.onclick = () => run.setAttribute("aria-pressed", String(run.getAttribute("aria-pressed") !== "true"));
-  bar.querySelector(".isle-more").append(run);
 
-  const radius = layout.coast + 6;
+  const radius = Math.max((layout.coast || layout.radius) + 6, layout.dock[1][1] + 1);
   const pct = v => (50 + v * 50 / radius).toFixed(2) + "%";
-  const keys = [...Object.keys(places), "boat"];
-  const names = keys.map(k => k === "boat" ? "Ecocat" : places[k].name);
+  const keys = layout.tiers ? ["cottage", "boat"] : [...Object.keys(places), "boat"];
+  const names = keys.map(k => k === "boat" ? "Ecocat" : k === "cottage" ? two("House", "Casa") : places[k].name);
   const colors = ["#ba4756", "#3565b0", "#7d51a9", "#17765f", "#ac5a2b", "#24617a"];
   const coast = layout.bounds ? `polygon points="${layout.bounds.join(" ")}"` : `circle r="${layout.radius}"`;
-  dialog.className = "village-map";
+  dialog.className = "village-map phone-view";
+  dialog.hidden = true;
   dialog.setAttribute("aria-label", title);
-  dialog.innerHTML = `<header>${title}<button aria-label="${two("Close", "Cerrar")}">×</button></header>
-  <div class="village-plan">
+  dialog.innerHTML = `<div class="village-plan">
     <svg viewBox="${-radius} ${-radius} ${radius*2} ${radius*2}" aria-hidden="true">
       <${coast} fill="#9dd184" stroke="#ffdc99" stroke-width="2"/>
       <g fill="none" stroke="#fff1c9" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round">
@@ -79,28 +73,28 @@ export function villageMap(el, layout, places, player, api, travel, nextPlace) {
       <polyline points="${layout.dock.join(" ")}" stroke="#a76c4c" stroke-width="2"/>
     </svg>
     ${keys.map((k,i) => {
-      const [x,z] = k === "boat" ? layout.dock[1] : layout.buildings[places[k].bld || k].pos;
+      const [x,z] = k === "boat" ? layout.dock[1] : k === "cottage" ? [0, -2.5] : layout.buildings[places[k].bld || k].pos;
       return `<button data-trip="${k}" aria-label="${names[i]}" style="--stop:${colors[i]};--x:${pct(x)};--y:${pct(z)}">${i+1}</button>`;
     }).join("")}
     <span></span>
   </div>
-  <p>${two("Tap a stop to run there", "Toca un lugar para ir corriendo")}</p>
+  <p>${two("Choose a stop", "Elige un lugar")}</p>
   <nav>${keys.map((k,i)=>`<button data-trip="${k}"><i style="--stop:${colors[i]}">${i+1}</i>${names[i]}</button>`).join("")}</nav>`;
-  el.append(dialog);
+  if (layout.coast) dialog.append(run);
   const dot = dialog.querySelector("span");
-  open.onclick = () => {
+  open.onclick = shortcut.onclick = () => {
     dot.style.left = pct(player.position.x);
     dot.style.top = pct(player.position.z);
     for (const b of dialog.querySelectorAll("[data-trip]"))
       b.setAttribute("aria-current", String(b.dataset.trip === nextPlace()));
-    dialog.showModal();
+    tools.panel(dialog, open, title);
     dialog.scrollTop = 0;
   };
   dialog.onclick = e => {
-    const b = e.target.closest("button");
-    if (!b && e.target !== dialog) return;
-    dialog.close();
-    if (b?.dataset.trip) travel(b.dataset.trip);
+    const b = e.target.closest("[data-trip]");
+    if (!b) return;
+    tools.close();
+    travel(b.dataset.trip);
   };
-  return { dialog, moveCompass, get open() { return dialog.open; }, get run() { return run.getAttribute("aria-pressed") === "true"; } };
+  return { moveCompass, get run() { return run.getAttribute("aria-pressed") === "true"; } };
 }

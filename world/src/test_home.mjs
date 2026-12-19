@@ -30,7 +30,10 @@ try {
   page.on("console", m => { if (m.type() === "error" && !m.text().includes("Failed to load resource")) console.error(m.text()); });
   page.setDefaultTimeout(75000);
   const wait = (fn, ...args) => page.waitForFunction(fn, {}, ...args);
-  const click = sel => page.$eval(sel, b => { if(b.disabled) throw Error(b.textContent); b.click(); });
+  const click = async sel => {
+    if (await page.$(".isle-phone:not([open]) .phone-menu " + sel)) await page.click(".phone-peek");
+    return page.$eval(sel, b => { if(b.disabled) throw Error(b.textContent); b.click(); });
+  };
   const ready = () => wait(() => window.renderer?.domElement.isConnected && window.scene && !__isl.sailing && document.querySelector(".isl-cv"));
   const shot = id => page.screenshot({ path: out + "/" + id + ".png" });
   const setup = async side => {
@@ -167,7 +170,7 @@ try {
       assert.equal(await page.$$eval(".isl-lab",list=>list.length),side === "geo" ? 6 : 5);
       assert.equal(await page.evaluate(() => node("pet").userData.name),"pet_"+pet);
       assert.ok(await page.evaluate(p => !!node("guide").getObjectByName("pet_"+p),pet));
-      // The bottom bar stays on the learning islands: "My island" instead of Decorate, and no fishing panel.
+      // The learning island phone offers "My island" and never opens decorating or fishing here.
       assert.ok(await page.$('.isle-tools [data-eco="home"]') && !await page.$('[data-eco="decorate"], .isle-cast'));
       await shot("learn-"+side);
       await board();

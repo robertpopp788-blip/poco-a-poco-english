@@ -318,26 +318,30 @@
   }
 
   /* ---------- the panel (a sheet over any screen, the 3D island included) ---------- */
-  let SHEET = null, lastFocus = null;
+  let SHEET = null, lastFocus = null, returnToApps = null;
   function close() {
     if (!SHEET) return;
     SHEET.remove(); SHEET = null;
     removeEventListener("keydown", esc_, true);
     refreshHome();
     if (lastFocus && lastFocus.isConnected) lastFocus.focus({ preventScroll: true });
+    const back = returnToApps;
+    lastFocus = returnToApps = null;
+    back?.();
   }
   function esc_(e) { if (e.key === "Escape") { e.stopPropagation(); close(); } else if (SHEET && /^Arrow|^[wasd]$/i.test(e.key) && !e.target.closest("input")) e.stopPropagation(); }
-  function open() {
+  function open(host, back) {
     const x = lists();
     if (!x) return;
     close();
-    lastFocus = document.activeElement;
+    lastFocus = host ? null : document.activeElement;
+    returnToApps = back;
     SHEET = document.createElement("div");
     SHEET.className = "msn-wrap";
     SHEET.innerHTML = `<div class="msn-sheet" role="dialog" aria-modal="true" aria-labelledby="msnTitle"></div>`;
     SHEET.addEventListener("click", (e) => { if (e.target === SHEET) close(); else onClick(e, paint); });
-    document.body.append(SHEET);
-    addEventListener("keydown", esc_, true);
+    (host || document.body).append(SHEET);
+    if (!host) addEventListener("keydown", esc_, true);
     paint();
     const f = SHEET.querySelector(".msn-claim") || SHEET.querySelector(".msn-x");
     if (f) f.focus({ preventScroll: true });

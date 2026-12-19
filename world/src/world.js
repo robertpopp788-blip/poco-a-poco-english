@@ -11,7 +11,8 @@ import { quality } from "./quality.js";
 import { house, cottageDoor, roomDoor, roomAngle } from "./house.js";
 import { terrain } from "./terrain.js";
 import { furnish, wardrobe } from "./furnish.js";
-import { islandUI, islandBar } from "./islandUI.js";
+import { islandUI } from "./islandUI.js";
+import { islandBar } from "./phone.js";
 import { companions, islandGuide, rig } from "./companions.js"; // PETS
 import { bunny } from "./bunny.js";
 import { fishing } from "./fishing.js";
@@ -104,7 +105,17 @@ export async function start(el, api) {
   // Who greets you on a friend's island when they are not here live: their own character, clothes and companion.
   const hostLook = visit ? islandLook(visit.eco, { p: who }) : null;
   const guideKind = home ? null : spanish ? "ajo" : english ? "bunny" : "parrot";
-  api = { ...api, two, bilingual };
+  api = { ...api, two, bilingual, reduce, photo() {
+    // Read in the render task so normal frames need no preserved drawing buffer.
+    renderer.render(scene, cam);
+    const photo = document.createElement("canvas");
+    photo.width = cv.width; photo.height = cv.height;
+    const context = photo.getContext("2d");
+    context.fillStyle = room ? "#ffefd9" : "#a6e6fa";
+    context.fillRect(0, 0, cv.width, cv.height);
+    context.drawImage(cv, 0, 0);
+    return photo.toDataURL("image/png");
+  } };
   const arrive = api.arrive || !!visit;
   const live = window.POCO_RT?.on && window.POCO_CLOUD?.user();
   const extra = id => !["bunny", "parrot", "ajo"].includes(id);
@@ -412,7 +423,7 @@ export async function start(el, api) {
     LAST[api.world] = bld[k].door.clone(); api.open(k);
   }
   const kd = (e) => {
-    if (!el.isConnected || atlas?.open || ui?.editing || fish?.active || document.querySelector("dialog[open], .msn-wrap")) return;
+    if (!el.isConnected || tools.open || ui?.editing || fish?.active || document.querySelector("dialog[open], .msn-wrap")) return;
     const k = e.key.toLowerCase();
     keys.shift = e.shiftKey;
     if (k === "escape" && near) return dismissCard();
@@ -590,8 +601,9 @@ export async function start(el, api) {
     setTimeout(() => { if (el.isConnected) api.sail("home"); }, ms + 20);
   }
   const tools = ui ? ui.tools : islandBar({ el, api, home: goHome });
-  const atlas = village && villageMap(el, LAYOUT, PLACES, player, api, walkTo, nextPlace);
-  if (atlas) atlas.dialog.addEventListener("close", () => { keys = {}; });
+  const atlas = !visit && villageMap(tools, home ? { ...LAYOUT, radius: tier.radius } : LAYOUT,
+    PLACES, player, api, k => room ? changeRoom(false) : walkTo(k), nextPlace);
+  tools.dialog.addEventListener("close", () => { keys = {}; });
   if (!visit) api.hud?.(hud);
 
   // Friends on the same island, live (realtime.js). Alone if Realtime is off or unreachable.
@@ -723,7 +735,7 @@ export async function start(el, api) {
     const dt = Math.min(village && !sailing ? .09 : eco ? 0.06 : 0.05, seconds); last = now; t += dt;
     let moving = false, bl = 0, step = 4.6 * dt;
 
-    const busy = transitioning || sailing || ui?.editing || fish?.active || atlas?.open;
+    const busy = transitioning || sailing || ui?.editing || fish?.active || tools.open;
     el.classList.toggle("isle-sailing", !!sailing);
     if (sailing) { sailStep(dt); pBody.position.y *= 0.8; bBody.position.y *= 0.8; }
     else if (!busy) {
@@ -879,6 +891,7 @@ export async function start(el, api) {
     clearTimeout(greeting); clearTimeout(bubT); clearTimeout(hold);
     if (fish?.active) fish.stop();
     mp?.stop();
+    tools.stop();
     scene.remove(world); // keep the loaded model for next time
     renderer.dispose(); renderer.forceContextLoss();
   }

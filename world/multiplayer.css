@@ -23,11 +23,10 @@
 @keyframes mp-wave { from { rotate: -16deg; } to { rotate: 16deg; } }
 @media (prefers-reduced-motion: reduce) { .mp-bub { transition: opacity .2s; scale: 1; } .mp-bub.wave.on svg { animation: none; } }
 
-/* Chat uses the island bar's popup and shares its dismissal and keyboard handling. */
-.isle-tools .mp-dock { display: contents; }
-.isl:has(.mp-dock:not([hidden])) .isl-help { display: none; }
+/* Quick replies use the same phone as free-form chat. */
 .isle-tools .mp-open svg { width: 22px; height: 22px; }
-.isle-tools .mp-panel { width: min(460px, 100vw - 2 * var(--side)); padding: 10px; }
+.isl:has(.mp-dock:not([hidden])) .isl-help { display: none; }
+.isle-tools .mp-panel { padding: 12px; overflow: auto; overscroll-behavior: contain; touch-action: pan-y; }
 .isle-changing .mp-layer { display: none; }
 .mp-tag { display: flex; align-items: center; }
 .mp-emos { display: flex; gap: 6px; justify-content: space-between; margin-bottom: 8px; }
@@ -42,20 +41,17 @@
 .mp-says button:nth-child(odd) { background: #e7f8ef; color: #1f5a45; }
 .mp-emos button:active, .mp-says button:active, .mp-open:active { transform: translateY(2px); }
 
-/* More carries the count. On visits it stands alone as a Friends button. */
-.isle-tools .mp-chip {
-  display: flex; align-items: center; justify-content: center; gap: 5px;
-  color: #185d49; background: #dcf5e8; font-size: .83rem;
+.isle-tools .mp-chip, .isle-tools .mp-open {
+  position: absolute; top: 2px; width: 46px; height: 46px; padding: 0; border: 2px solid white; border-radius: 50%;
+  background: var(--paper); box-shadow: var(--lift); display: flex; align-items: center; justify-content: center;
+  font: inherit; font-size: .85rem; color: #185d49; gap: 2px;
 }
-.isle-tools span.mp-chip {
-  position: absolute; top: -2px; right: 0; padding: 1px 4px;
-  border-radius: 12px; min-width: 20px; font-size: .73rem;
-}
-.isle-tools span.mp-chip svg, .isle-tools span.mp-chip i { display: none; }
-.isle-tools button.mp-chip { flex-direction: row; flex-basis: auto; padding-inline: 12px; }
-@media (max-height: 480px) {
-  .isle-tools span.mp-chip { left: 3%; right: auto; }
-}
+.isle-tools .mp-chip { right: calc(100% + 6px); background: #ddfff0; }
+.isle-tools .mp-open { left: calc(100% + 6px); }
+.isle-tools .mp-open span { display: none; }
+.isle-tools .mp-chip .mp-dot { position: absolute; top: 2px; right: 0; }
+.isle-tools .mp-emos button { padding: 0; }
+.isle-tools .mp-emos { flex-wrap: wrap; }
 .mp-dot, .fr-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #19b36b; box-shadow: 0 0 0 3px #19b36b33; flex: none; }
 
 

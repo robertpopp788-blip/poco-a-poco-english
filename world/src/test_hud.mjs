@@ -47,7 +47,7 @@ try {
         if (document.querySelector("dialog[open]") && !b.closest("dialog[open]")) continue;
         const r = b.getBoundingClientRect(), id = b.dataset.eco || b.dataset.w || b.className;
         if (!r.width || getComputedStyle(b).visibility === "hidden") continue;
-        if (b.matches(".isle-tools > button, .mp-open") && b.scrollWidth > b.clientWidth + 1) failures.push([id, "label overflow"]);
+        if (b.matches(".phone-app, .phone-peek, .mp-open") && b.scrollWidth > b.clientWidth + 1) failures.push([id, "label overflow"]);
         if (r.height < 43.99 || r.width < 43.99) failures.push([id, "target size", r.width, r.height]);
         if (b.closest(".isle-stock,.shop-cats,.shop,.farm-dialog")) continue;
         if (r.left < -1 || r.top < -1 || r.bottom > innerHeight + 1 || r.right > innerWidth + 1) failures.push([id, "clipped"]);
@@ -89,12 +89,45 @@ try {
   });
   await wait(() => !!window.camera && islBub.classList.contains("on"));
   await shots("learn");
-  if (tag !== "before" && await page.$("[data-map-open]")) {
-    await page.click("[data-eco=more]");
+  const phone = async () => {
+    await page.click(".phone-peek");
+    await wait(() => islandPhone.open && !islandPhone.getAnimations().length);
+  };
+  const swipe = async (sel, dy) => {
+    const r = await page.$eval(sel, b => { const r = b.getBoundingClientRect(); return [r.left + r.width/2, r.top + r.height/2]; });
+    await page.mouse.move(...r); await page.mouse.down(); await page.mouse.move(r[0],r[1]+dy,{steps:5}); await page.mouse.up();
+  };
+  if (tag !== "before") {
+    await swipe(".phone-peek",-120);
+    await wait(() => islandPhone.open);
+    await shots("apps");
+    await page.evaluate(() => {
+      window.originalCrops = window.POCO_CROPS;
+      window.POCO_CROPS = {status: () => ({ready: 2})};
+      dispatchEvent(new Event("poco:saved"));
+    });
+    assert.ok(await page.$(".phone-peek.care"));
+    assert.ok(await page.$("[data-eco=farm].dot"));
+    await page.evaluate(() => { window.POCO_CROPS = window.originalCrops; dispatchEvent(new Event("poco:saved")); });
+    await swipe(".phone-grid",110);
+    await wait(() => !islandPhone.open);
+    await phone();
+    await page.click("[data-eco=camera]");
+    await wait(() => document.querySelector(".phone-camera img")?.naturalWidth > 0);
+    await shots("photo");
+    await page.click(".phone-back");
+    await page.click("[data-eco=friends]");
+    await wait(() => document.querySelector(".phone-friends #fr-body"));
+    await shots("friends");
+    await page.mouse.click(3,3);
+    await wait(() => !islandPhone.open);
+    await phone();
+    await page.evaluate(() => history.back());
+    await wait(() => !islandPhone.open);
+    await phone();
+    await page.click("[data-map-open]");
     await page.click(".village-run");
     assert.ok(await page.$('.village-run[aria-pressed="true"]'));
-    await page.click("[data-eco=more]");
-    await page.click("[data-map-open]");
     await shots("map");
     await page.click("dialog[open] nav [data-trip=translate]");
   } else await click('.isl-lab[data-k="translate"]');
@@ -113,6 +146,10 @@ try {
   await page.evaluate(() => POCO_APP.island());
   await wait(() => document.querySelector(".isl-es .isle-tools") && islBub.classList.contains("on"));
   await shots("spanish");
+  await phone(); await shots("talavera"); await page.keyboard.press("Escape");
+  await page.evaluate(() => { __poco.side("geo"); POCO_APP.island(); });
+  await wait(() => document.querySelector(".isl-geo .isle-tools") && islBub.classList.contains("on"));
+  await phone(); await shots("fiesta"); await page.keyboard.press("Escape");
   await page.evaluate(() => { __poco.S.settings.island = false; __poco.side("en"); POCO_APP.island({home:true}); });
   await page.waitForSelector("[data-eco=decorate]");
   await shots("home");
@@ -123,18 +160,18 @@ try {
     assert.ok(await page.$(".isle-tools:not(.dim)"));
     await page.keyboard.up("ArrowRight");
     await page.click("[data-w=zout]");
-    await page.click("[data-eco=more]");
-    await shots("more");
+    await phone();
+    await shots("home-apps");
     await page.keyboard.press("Escape");
-    assert.ok(await page.$(".isle-more[hidden]"));
+    await wait(() => !islandPhone.open);
     await page.emulateMediaFeatures([{name:"prefers-reduced-motion",value:"reduce"}]);
-    await page.click("[data-eco=more]");
-    assert.deepEqual(await page.$$eval(".isle-more,.isle-tools", nodes=>nodes.map(n=>n.getAnimations().length)),[0,0]);
-    await page.click("[data-eco=more]");
+    await phone();
+    assert.deepEqual(await page.$$eval(".isle-phone,.isle-tools", nodes=>nodes.map(n=>n.getAnimations().length)),[0,0]);
   }
   await click("[data-eco=decorate]");
   await shots("decorate");
   await click("[data-eco=done]");
+  await phone();
   await click("[data-eco=shop]");
   await page.waitForSelector(".shop-back");
   await shots("shop");
