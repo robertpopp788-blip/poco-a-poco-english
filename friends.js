@@ -19,7 +19,7 @@
   // restart the timer. Check the current account and side again before publishing.
   let timer, pending, published;
   function snapshot(id, eco) {
-    return JSON.stringify([id, app.S.settings.name, eco.placed, eco.indoor, eco.wall, eco.floor, eco.wear, eco.coop, eco.land, eco.total]);
+    return JSON.stringify([id, app.S.settings.name, eco.placed, eco.indoor, eco.wall, eco.floor, eco.wear, eco.coop, eco.land, eco.total, window.POCO_CROPS?.publicView(eco)]); // crops: cloud.js publishes them as land.crops
   }
   async function publish(id, eco) {
     clearTimeout(timer);
