@@ -1,4 +1,4 @@
-// Run from the repository root. During integration JOBS_JS can point at jobs.js in a sibling checkout.
+// Run from the repo root. Use --night with the bunkhouse. JOBS_JS and WORLD_JS can point at sibling builds.
 import { createServer } from "node:http";
 import { readFile, mkdir, writeFile } from "node:fs/promises";
 import { strict as assert } from "node:assert";
@@ -11,14 +11,15 @@ const server = createServer(async (req,res) => {
   const path = new URL(req.url,"http://localhost").pathname;
   const file = path === "/" ? "index.html" : "."+path;
   try {
-    const data = await readFile(file);
+    const data = await readFile(file === "./world/world3d.js" && process.env.WORLD_JS ? process.env.WORLD_JS : file);
     res.setHeader("Content-Type",mime[file.split(".").pop()] || "application/octet-stream");
     res.end(data);
   } catch { res.writeHead(404).end(); }
 });
 await new Promise(resolve => server.listen(0,"127.0.0.1",resolve));
+const night = process.argv.includes("--night");
 let browser,page;
-try {
+async function run() {
   browser = await puppeteer.launch({
     executablePath: process.env.CHROME || "C:/Program Files/Google/Chrome/Application/chrome.exe",
     args:process.env.NATIVE ? [] : ["--enable-unsafe-swiftshader","--use-angle=swiftshader","--ignore-gpu-blocklist"]
@@ -34,8 +35,10 @@ try {
   await page.evaluateOnNewDocument(() => {
     const NativeDate = Date;
     window.dayOffset = 0;
+    window.testHour = 12;
+    addEventListener("poco:time-of-day", e => { window.lastPhase = e.detail.phase; });
     window.Date = class extends NativeDate {
-      constructor(...args) { super(...(args.length ? args : [2026,11,21+window.dayOffset,12])); }
+      constructor(...args) { super(...(args.length ? args : [2026,11,21+window.dayOffset,window.testHour])); }
     };
     localStorage.setItem("pocoapoco.test","1");
     navigator.serviceWorker.register = () => Promise.reject(Error("Test"));
@@ -58,7 +61,7 @@ try {
   if (await page.$("#nm")) await click('[data-act=start][data-l="1"]');
   await page.waitForSelector(".eco-wallet");
   if (!await page.evaluate(()=>!!window.POCO_JOBS)) await page.addScriptTag({path:process.env.JOBS_JS || "jobs.js"});
-  await page.evaluate(() => {
+  await page.evaluate(night => {
     const e = POCO_APP.ECO(), d = POCO_APP.today(), J = POCO_JOBS;
     if (d !== "2026-12-21") throw Error(d);
     e.carrots = 14000;
@@ -81,14 +84,19 @@ try {
     window.staff = {farmhand:"fox",gardener:"duckling",harvester:"puppy",fisher:"penguin",cook:"kitten",accountant:"panda"};
     for (const [job,id] of Object.entries(staff)) {
       if (!POCO_PETS.adopt(e,id,d)) throw Error(id);
-      if (job !== "accountant" && !J.hire(id,job)) throw Error(job+" "+J.why(job));
+      if ((night || job !== "accountant") && !J.hire(id,job)) throw Error(job+" "+J.why(job));
     }
     window.realPages = POCO_SHOP;
     window.pages = [];
     // Spy at the shop boundary. Let the real jobs API route each interaction.
     window.POCO_SHOP = {...POCO_SHOP,jobs:()=>pages.push("jobs"),taxes:()=>pages.push("taxes")};
     POCO_APP.island({home:true});
-  });
+  },night);
+  if (night) {
+    await nightShift(wait, shot);
+    assert.deepEqual(errors,[]);
+    return;
+  }
   await wait(()=>node("tax_collector"));
   assert.ok(await page.evaluate(()=>node("tax_collector").position.z > 10),"arrival at dock");
   await wait(()=>islBub.classList.contains("on") && islBub.textContent.includes("report"));
@@ -231,6 +239,87 @@ try {
   assert.equal(await page.evaluate(()=>POCO_PETS.mood(POCO_PETS.find(POCO_APP.ECO(),staff.farmhand),POCO_APP.today()).missed),0);
   assert.deepEqual(errors,[]);
   console.log("Monday visit, manager, phone badges, jobs board, six workers, dismissal and Tuesday hunger OK");
+}
+
+// --night exercises the bunkhouse on its own or with the island clock integrated.
+async function nightShift(wait, shot) {
+  await wait(() => node("worker_fisher") && node("night_crew"));
+  const clock = await page.evaluate(() => !!window.lastPhase);
+  const phase = (hour, phase, isNight) => page.evaluate((hour, phase, isNight, clock) => {
+    window.testHour = hour;
+    // During development the clock and the bunkhouse can be on separate branches.
+    if (!clock) dispatchEvent(new CustomEvent("poco:time-of-day", {detail:{hour,phase,isNight}}));
+  }, hour, phase, isNight, clock);
+  const totals = () => page.evaluate(() => [POCO_APP.ECO().carrots, POCO_JOBS.report(), POCO_JOBS.tax()]);
+  const asleep = () => wait(() => node("night_crew")?.userData.phase === "sleep");
+  const awake = () => wait(() => node("night_crew")?.userData.phase === "day" && node("pet").visible &&
+    POCO_JOBS.beds().every(({pet}) => !node("crew_"+pet)));
+  const checkBeds = async () => {
+    const assignments = await page.evaluate(() => POCO_JOBS.beds().map(({pet, outside, bed}) => {
+      const sleeper = node("crew_"+pet);
+      return [pet, outside, bed, sleeper?.userData.action, sleeper?.userData.outside, sleeper?.parent.name];
+    }));
+    assert.equal(assignments.length, 7);
+    for (const [pet, outside, bed, action, onLawn, parent] of assignments) {
+      assert.equal(action, "sleep", pet);
+      if (!outside) assert.equal(parent, "bed_"+bed, pet);
+      assert.equal(onLawn, outside, pet+" assigned to bed "+bed);
+    }
+  };
+  const before = await totals();
+  await phase(17, "dusk", true);
+  await wait(() => node("night_crew").userData.phase === "walkHome");
+  assert.equal(await page.evaluate(() => window.lastPhase), "dusk");
+  await shot("walk-home");
+  await asleep();
+  await checkBeds();
+  assert.ok(await page.evaluate(() => !node("pet").visible && POCO_JOBS.beds().every(b => b.outside)));
+  assert.ok(await page.evaluate(() => Object.keys(staff).every(k => !node("worker_"+k).visible)));
+  const ids = () => page.evaluate(() => POCO_JOBS.beds().map(({pet}) => node("crew_"+pet)?.uuid));
+  const sleeping = await ids();
+  await phase(22, "night", true);
+  await wait(() => window.lastPhase === "night");
+  assert.deepEqual(await ids(), sleeping, "night did not restart the walk home");
+  if (clock) await wait(() => node("sleep_zzz")?.visible);
+  await shot("porch");
+  await phase(7, "dawn", false);
+  await awake();
+  await wait(() => node("worker_fisher")?.userData.laps > 0 && node("pet").userData.checks > 0);
+  assert.deepEqual(await totals(), before, "shift changes must not run the daily jobs twice");
+  assert.ok(await page.evaluate(() => !node("sleep_zzz")?.visible && Object.keys(staff).every(k => node("worker_"+k).visible)));
+  await shot("dawn");
+
+  // Enter an already-dark island with room for the manager and the first hire.
+  await page.evaluate(() => {
+    if (!POCO_JOBS.buyHousing()) throw Error("Housing purchase failed");
+    window.testHour = 22;
+    window.previousScene = scene;
+    POCO_APP.island({home:true});
+  });
+  await wait(() => scene !== previousScene && node("night_crew") && node(POCO_JOBS.housing().node));
+  if (!clock) await phase(22, "night", true);
+  await asleep();
+  await shot("bunkhouse");
+  const target = await page.evaluate(() => {
+    const house = node(POCO_JOBS.housing().node);
+    const p = house.position.clone().setY(1.6*house.scale.y).project(camera);
+    return [(1+p.x)*innerWidth/2,(1-p.y)*innerHeight/2];
+  });
+  await page.mouse.click(...target);
+  await page.waitForSelector('[data-k="bunkhouse"]',{visible:true});
+  await page.click('[data-k="bunkhouse"]');
+  await wait(() => node("bunkhouse_room")?.visible && !document.querySelector(".isle-changing"));
+  await checkBeds();
+  assert.deepEqual(await page.evaluate(() => POCO_JOBS.beds().map(c => c.bed)), [0,1,null,null,null,null,null]);
+  if (clock) await wait(() => node("sleep_zzz")?.visible);
+  await shot("beds");
+  await phase(7, "dawn", false);
+  await awake();
+  console.log("Manager and six hires walked home, slept, resumed work and used assigned beds", clock ? "(local clock)" : "(clock events)");
+}
+
+try {
+  await run();
 } catch (err) {
   if (page) {
     console.error(await page.evaluate(()=>document.body.innerText.slice(0,400)));
