@@ -69,7 +69,8 @@
     // Still on an inner page (she said no to leaving a lesson): put the step back.
     try { if (!NO_BACK.includes(app.view()) && !(history.state && history.state.poco)) history.pushState({ poco: 1 }, ""); } catch (e) { /* ignore */ }
   });
-  document.addEventListener("keydown", (e) => {
+  // On window, so it runs after the page's own keys (a word board's typed letters take Escape first).
+  addEventListener("keydown", (e) => {
     if (e.key !== "Escape" || e.defaultPrevented || app.view() === "island" || document.querySelector("dialog[open]")) return;
     back();
   });

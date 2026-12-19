@@ -511,11 +511,17 @@
     const b = e.target.closest("[data-act]");
     if (b && ACT[b.dataset.act]) ACT[b.dataset.act](b, e);
   });
+  /* Keyboard: Enter checks a typed answer and, once it's checked, goes on (the input keeps the focus, so a phone keeps
+     its keyboard up). Space goes on too when nothing is being typed. 1-4 pick a multiple-choice option. */
+  const goOn = () => { const c = $("#cont"); if (!c) return; if (c.dataset.act === "cont") ACT.cont(); else c.click(); }; // Translate's "I got it" is #cont too
   document.addEventListener("keydown", (e) => {
-    if (e.key !== "Enter") return;
-    const t = e.target;
-    if (t && t.id === "ans" && ACT.check) { e.preventDefault(); ACT.check(); }
-    else if ($("#cont") && !(t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA"))) { e.preventDefault(); ACT.cont(); }
+    const t = e.target, typing = !!(t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT"));
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.key === "Enter") {
+      if (t && t.id === "ans" && ACT.check) { e.preventDefault(); ACT.check(); }
+      else if ($("#cont") && !typing) { e.preventDefault(); goOn(); }
+    } else if (e.key === " " && $("#cont") && !typing && !(t && t.tagName === "BUTTON")) { e.preventDefault(); goOn(); }
+    else if (/^[1-9]$/.test(e.key) && !typing && ACT.pick && !$("#cont")) { const o = appEl.querySelectorAll(".opts .opt")[+e.key - 1]; if (o) { e.preventDefault(); ACT.pick(o); } }
   });
   function go(v) { stopRec(); if (v === "stats") stats(); else if (v === "settings") settings(); else if (v === "island" && SIDE) island(); else home(); }
   // A tab tapped: Today and Learn are remembered (home() opens the last one) and leave the 3D island; Island opens it.
@@ -1169,6 +1175,7 @@
       total: new Set(queue.map((q) => q.it.id)).size,
       done: 0, correct: 0, missed: [], newCount: queue.filter((q) => q.isNew).length
     };
+    RUN = runner();
     nextEx();
   }
   function nextEx() {
@@ -1188,17 +1195,17 @@
   }
   function shell(inner) {
     const pct = R.skill === "translate" ? 0 : Math.round((R.done / R.total) * 100);
-    return `<div style="--c:var(--${R.skill})"><div class="topbar"><button class="x" data-act="quit" aria-label="Close">✕</button>
-      <div class="bar"><i style="width:${pct}%"></i></div><span class="chip">${META[R.skill].icon} ${R.mode === "extra" ? "Extra" : R.mode === "practice" ? "Review" : META[R.skill].name}</span></div>
+    return `<div class="gx-play" style="--c:var(--${R.skill})"><div class="topbar"><button class="x" data-act="quit" aria-label="Close">✕</button>
+      <div class="bar"><i style="width:${pct}%"></i></div>${RUN ? RUN.html() : ""}<span class="chip">${META[R.skill].icon} ${R.mode === "extra" ? "Extra" : R.mode === "practice" ? "Review" : META[R.skill].name}</span></div>
       ${inner}<div id="fb"></div></div>`;
   }
   function fb(ok, title, detail, btnText) {
     fbAt = Date.now();
     const el = $("#fb");
-    el.innerHTML = `<div class="fb ${ok ? "ok" : "no"}"><div class="t">${title}</div>${detail ? `<div class="d">${detail}</div>` : ""}<button class="btn" id="cont" data-act="cont">${btnText || "Continue"}</button></div>`;
-    $("#cont").focus({ preventScroll: true });
+    el.innerHTML = `<div class="fb ${ok ? "ok" : "no"}"><div class="t">${title}</div>${detail ? `<div class="d">${detail}</div>` : ""}<button class="btn" id="cont" data-act="cont">${btnText || "Continue"}<kbd class="gx-key">Enter</kbd></button></div>`;
+    if (!(document.activeElement && document.activeElement.id === "ans")) $("#cont").focus({ preventScroll: true }); // a typed answer keeps its keyboard
     el.scrollIntoView({ block: "nearest", behavior: "smooth" });
-    beep(ok);
+    if (ok) yay(el.firstChild, RUN ? RUN.hit() : 1); else { nope(el.firstChild); if (RUN) RUN.miss(); }
   }
   const sayBtn = (t, slow, label) => `<button class="icon-btn" data-act="say" data-t="${esc(t)}" ${slow ? 'data-slow="1"' : ""} aria-label="${label || (slow ? "Listen slowly" : "Listen")}">${slow ? "<b>½×</b>" : icon("sound")}</button>`;
   /* Answer boxes that stay on screen between questions: a miss shakes the box red, and it goes back to plain as soon as
@@ -1224,6 +1231,7 @@
         else if (j === i) o.classList.add("wrong");
         else o.classList.add("dim");
       });
+      kick(b, ok ? "gx-ok" : "gx-no");
       onPick(ok);
     };
   }
@@ -1231,10 +1239,10 @@
   function wireType(judge, onDone) {
     let locked = false;
     ACT.check = () => {
-      if (locked) return;
+      if (locked) { goOn(); return; } // Enter again: go on
       const inp = $("#ans"), r = judge(inp.value);
       if (r === "empty") { inp.focus(); return; }
-      locked = true; inp.readOnly = true; inp.blur();
+      locked = true; inp.readOnly = true; // no blur: on a phone the keyboard stays up and nothing jumps
       inp.classList.add(r === "no" ? "wrong" : "right");
       $("#check").hidden = true;
       onDone(r !== "no", r);
@@ -1429,7 +1437,7 @@
           <div class="tr-mark"><button class="btn" id="cont" data-act="got">${two("I got it", "Lo entendí")}</button><button class="btn alt" data-act="notyet">${two("Not quite", "Todavía no")}</button></div></div>`;
         $("#cont").focus({ preventScroll: true });
         $("#fb").scrollIntoView({ block: "nearest", behavior: "smooth" });
-        beep(r.verdict !== "no");
+        if (r.verdict !== "no") yay($("#fb").firstChild, 1); else nope($("#fb").firstChild);
         // Her mark decides. The key-word score only sets how many carrots: at least 80% for "got it", at most 50% for "not quite".
         const end = (got) => {
           if (Date.now() - fbAt < 250) return;
@@ -1582,8 +1590,8 @@
     } else if (skill === "translate" && !r.practice) {
       trendHtml = `<div class="trend" style="margin-top:14px"><span>${r.correct ? "This paragraph will come back in a few days to keep it fresh." : "This paragraph comes back tomorrow."}</span></div>`;
     }
-    const missed = r.missed.length ? `<div class="card" style="margin-top:14px"><h3>To remember · Para recordar</h3><ul class="list">${r.missed.map((it) =>
-      `<li>${skill === "grammar" ? esc(it.full) : skill === "translate" ? `Translate “${esc(it.title)}” again` : esc(it.text)}</li>`).join("")}</ul></div>` : "";
+    const missed = r.missed.length ? missCard("To remember · Para recordar", `<ul class="list">${r.missed.map((it) =>
+      `<li>${skill === "grammar" ? esc(it.full) : skill === "translate" ? `Translate “${esc(it.title)}” again` : esc(it.text)}</li>`).join("")}</ul>`) : "";
     const nextK = r.chain[0];
     const undone = SKILLS.filter((k) => !(P().days[today()] && P().days[today()][k]));
     const freshLeft = C[skill].slice(sk.ptr).some((it) => !S.items[it.id]);
@@ -1595,18 +1603,15 @@
       more: () => startBlock(skill, [], "practice")
     });
     const modeLbl = r.mode === "extra" ? "Extra round · " : r.mode === "practice" ? "Review round · " : "";
-    const keepGoing = `<button class="btn alt" data-act="extra">Keep going: another round of ${m.name.toLowerCase()} · Otra ronda</button>`;
-    show(`<div class="fin center">${finArt(face)}
-      <div class="score pop">${r.acc != null ? Math.round(acc * 100) + "%" : `${r.correct}/${r.total}`}</div><p class="muted">${modeLbl}${msg}</p></div>
-      ${reward}${trendHtml}${missed}
-      ${allDone && r.mode === "normal" ? `<div class="card center pop" style="margin-top:14px">${art("pinata", "big")}<h2>Today's goal complete!</h2><p>${streak()} day${streak() === 1 ? "" : "s"} in a row. ¡Muy bien!</p></div>` : ""}
-      <div class="stack" style="margin-top:16px">
-        ${nextK ? `<button class="btn" data-act="next">Next: ${META[nextK].icon} ${META[nextK].name} →</button>`
-          : undone.length ? `<button class="btn" data-act="todo">Next: ${META[undone[0]].icon} ${META[undone[0]].name} →</button>` : ""}
-        ${keepGoing}
-        <button class="btn ghost" data-act="home">${nextK || undone.length ? "That's enough for now" : "Back home"}</button>
-      </div>`, "summary");
-    R = null;
+    const nx = nextK ? ["next", nextK] : undone.length ? ["todo", undone[0]] : null;
+    const goal = allDone && r.mode === "normal" ? `<div class="gx-goal pop">${art("pinata", "big")}<div><h2>Today's goal complete!</h2><p>${streak()} day${streak() === 1 ? "" : "s"} in a row. ¡Muy bien!</p></div></div>` : "";
+    const best = RUN && RUN.best >= 3 ? ` · ${RUN.best} in a row` : "";
+    show(endCard({ face, score: r.acc != null ? Math.round(acc * 100) + "%" : `${r.correct}/${r.total}`, title: `${modeLbl}${m.name}`, line: msg + best,
+      reward, missed, extra: goal + trendHtml,
+      again: ["extra", `Another round · Otra ronda`], next: nx ? [nx[0], `Next: ${META[nx[1]].icon} ${META[nx[1]].name} →`] : null,
+      home: nx ? "That's enough for now" : "Back home" }), "summary");
+    endFx(Math.round(acc * 100), false);
+    R = null; RUN = null;
   }
 
   /* ---------- US PRESIDENTS: a separate little spaced-repetition deck ---------- */
@@ -1752,12 +1757,13 @@
     const fresh = due.length > PRES_CAP + 2 ? [] : presFresh().slice(0, PRES_NEW);
     queue = queue.concat(fresh.map((p) => ({ p, isNew: true })));
     if (!queue.length) { home(); return; }
+    RUN = runner();
     presRun({ queue, total: new Set(queue.map((q) => q.p.id)).size, done: 0, correct: 0, missed: [] });
   }
   function presShell(r, inner) {
     const pct = Math.round((r.done / r.total) * 100);
-    return `<div style="--c:var(--pres)"><div class="topbar"><button class="x" data-act="quit" aria-label="Close">✕</button>
-      <div class="bar"><i style="width:${pct}%"></i></div><span class="chip">Presidents</span></div>${inner}<div id="fb"></div></div>`;
+    return `<div class="gx-play" style="--c:var(--pres)"><div class="topbar"><button class="x" data-act="quit" aria-label="Close">✕</button>
+      <div class="bar"><i style="width:${pct}%"></i></div>${RUN ? RUN.html() : ""}<span class="chip">Presidents</span></div>${inner}<div id="fb"></div></div>`;
   }
   function presRun(r) {
     if (!r.queue.length) return presFinish(r);
@@ -1817,10 +1823,11 @@
     save();
     const face = acc >= 0.85 ? "star" : acc >= 0.6 ? "good" : "try";
     setAct({ again: presStart, home: () => home() });
-    show(`<div class="fin center">${finArt(face)}
-      <div class="score pop">${r.correct}/${r.total}</div><p class="muted">${known} of ${PRES.length} presidents started${left ? "" : " — all of them!"}.</p></div>${reward}
-      ${r.missed.length ? `<div class="card" style="margin-top:14px"><h3>To remember</h3><ul class="list">${r.missed.map((p) => `<li>${ordinal(p.n)}: <b>${esc(p.name)}</b> (${esc(p.yrs)})</li>`).join("")}</ul></div>` : ""}
-      <div class="stack" style="margin-top:16px"><button class="btn" data-act="again">Another round</button><button class="btn ghost" data-act="home">Back home</button></div>`, "summary");
+    const run = RUN && RUN.best >= 3 ? ` · ${RUN.best} in a row` : ""; RUN = null;
+    show(endCard({ face, score: `${r.correct}/${r.total}`, title: "Presidents · typing", line: `${known} of ${PRES.length} presidents started${left ? "" : " — all of them!"}${run}`, reward,
+      missed: r.missed.length ? missCard("To remember", `<ul class="list">${r.missed.map((p) => `<li class="hart"><img class="pres-thumb" src="${presPic(p)}" alt=""><span>${ordinal(p.n)}: <b>${esc(p.name)}</b> (${esc(p.yrs)})</span></li>`).join("")}</ul>`) : "",
+      again: ["again", "Another round"] }), "summary");
+    endFx(Math.round(acc * 100), false);
   }
   /* Board: every slot 1..47 is on screen; a name appears and you tap its number (like a map quiz). */
   const PB_RANGES = [[1, 12], [13, 24], [25, 36], [37, PRES.length]];
@@ -1850,7 +1857,7 @@
     const order = shuffle(pool.slice()), filled = {}, missed = [];
     preloadPics(order);
     let i = 0, tries = 0, firstTry = 0, wrongTaps = 0, lock = false, last = null;
-    const triesBy = {}; // wrong taps are remembered if you skip a president and he comes back later
+    const triesBy = {}, run = runner(); // wrong taps are remembered if you skip a president and he comes back later
     const t0 = Date.now();
     const quit = () => { if (confirm("Leave the board? Your progress on it won't be saved.")) home(); };
     const cur = () => order[i];
@@ -1859,7 +1866,7 @@
       const again = twice && pool.some((x) => x.name === p.name && filled[x.n]);
       return `${esc(p.name)}${twice ? `<div class="small muted">${again ? "(his other term)" : "(he served twice: either term)"}</div>` : ""}`;
     };
-    const head = () => `<div class="row spread small"><span class="ex-label" style="margin:0">Where is · ¿Dónde está?</span><span class="muted" style="white-space:nowrap">${i}/${pool.length} · ${firstTry} right</span></div>
+    const head = () => `<div class="row spread small"><span class="ex-label" style="margin:0">Where is · ¿Dónde está?</span><span class="gx-meta">${run.html()}<span class="muted gx-count" style="white-space:nowrap">${gxCount(i, pool.length, firstTry)}</span></span></div>
       <div class="pb-whorow"><div class="who" id="pbWho">${askText()}</div>${pool.length - i > 1 ? `<button class="pb-skip" data-act="skip" aria-label="Skip">Skip ➜</button>` : ""}</div>
       <div class="small muted" id="pbMsg">&nbsp;</div>`;
     // The header (close, progress, the name to find, skip) is pinned to the top of the screen while the board scrolls under it.
@@ -1904,6 +1911,7 @@
         document.querySelectorAll(".pb-cell.hint").forEach((c) => c.classList.remove("hint"));
         btn.classList.add(clean ? "ok" : "help");
         btn.classList.add("face"); // the number is replaced by his face, name and term
+        yay(btn, clean ? run.hit() : 1);
         btn.innerHTML = `<img src="${presPic(hit)}" alt=""><span class="cap"><small>${esc(hit.name)}</small><small class="yrs">${esc(hit.yrs)}</small></span>`;
         last = hit;
         i++; tries = i < pool.length ? triesBy[cur().id] || 0 : 0;
@@ -1915,7 +1923,7 @@
         if (hard) msg("Right!");
         return;
       }
-      tries++; wrongTaps++;
+      tries++; wrongTaps++; nope(btn); run.miss();
       btn.classList.remove("no"); void btn.offsetWidth; btn.classList.add("no");
       setTimeout(() => btn.classList.remove("no"), 600);
       triesBy[p.id] = tries;
@@ -1931,11 +1939,13 @@
       memo("done", "pres", key, { pct, secs, prev, better }); // MEMORY HOOK
       geoRound(); const reward = geoReward("pres:" + key, prev, pct, false);
       const face = pct >= 90 ? "star" : pct >= 60 ? "good" : "try";
-      setAct({ again: () => presBoard(a, b, hard), home: () => home() });
-      show(`<div class="fin center">${finArt(face)}
-        <div class="score pop">${pct}%</div>${hard ? `<div class="chip">Hard mode</div>` : ""}<p class="muted">${firstTry} of ${pool.length} on the first try · ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}${better && prev ? " · new best!" : prev ? ` · best ${prev.pct}%` : ""}</p></div>
-        ${reward}${missed.length ? `<div class="card" style="margin-top:14px"><h3>To remember</h3><ul class="list">${missed.sort((x, y) => x.n - y.n).map((p) => `<li><img class="pres-thumb" src="${presPic(p)}" alt="">${p.n}: <b>${esc(p.name)}</b> (${esc(p.yrs)})</li>`).join("")}</ul></div>` : ""}
-        <div class="stack" style="margin-top:16px"><button class="btn" data-act="again">Again</button><button class="btn ghost" data-act="home">Back home</button></div>`, "summary");
+      const ri = PB_RANGES.findIndex(([x, y]) => x === a && y === b), nr = ri >= 0 ? PB_RANGES[ri + 1] : null;
+      setAct({ again: () => presBoard(a, b, hard), nextr: () => presBoard(nr[0], nr[1], hard), home: () => home() });
+      show(endCard({ face, score: `${pct}%`, title: `${hard ? "Hard · " : ""}Presidents ${a}–${b}`, prev, better, reward,
+        line: `${firstTry} of ${pool.length} on the first try · ${mmss(secs)}${run.best >= 3 ? ` · ${run.best} in a row` : ""}`,
+        missed: missed.length ? missCard("To remember", `<ul class="list">${missed.sort((x, y) => x.n - y.n).map((p) => `<li class="hart"><img class="pres-thumb" src="${presPic(p)}" alt=""><span>${p.n}: <b>${esc(p.name)}</b> (${esc(p.yrs)})</span></li>`).join("")}</ul>`) : "",
+        again: ["again", "Again"], next: nr ? ["nextr", `Next: ${nr[0]}–${nr[1]} →`] : null }), "summary");
+      endFx(pct, better && prev);
     };
     setAct({ quit, cell: tap, skip });
   }
@@ -1944,12 +1954,13 @@
     stopRec();
     const pool = random ? shuffle(PRES.slice()) : PRES.slice(), cellsHtml = PRES.map((p) => `<div class="pb-cell" data-n="${p.n}"><b>${p.n}</b><small></small></div>`).join("");
     let i = 0, tries = 0, clean = 0, lock = false, scrollT = 0;
+    const run = runner();
     preloadPics(pool);
     const missed = [], t0 = Date.now();
     const quit = () => { if (confirm("Leave? Your progress on this list won't be saved.")) home(); };
     show(`<div style="--c:var(--pres)"><div class="pb-head" id="pbHead"><div class="pb-headin"><div class="topbar"><button class="x" data-act="quit" aria-label="Close">✕</button>
       <div class="bar"><i id="pbBar" style="width:0%"></i></div><span class="chip">${hard ? "Hard" : random ? "Random" : "In order"}</span></div>
-      <div class="row spread small"><span class="ex-label" style="margin:0" id="ptLabel"></span><span class="muted" style="white-space:nowrap" id="ptCount"></span></div>
+      <div class="row spread small"><span class="ex-label" style="margin:0" id="ptLabel"></span><span class="gx-meta">${run.html()}<span class="muted gx-count" style="white-space:nowrap" id="ptCount"></span></span></div>
       <div class="pb-whorow"><input class="input" id="ptIn" enterkeyhint="go" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false" placeholder="Type his name…" style="flex:1;min-width:0">${SR ? `<button class="pb-mic" id="ptMic" data-act="voice" aria-label="Say the name" aria-pressed="false">${icon("speaking", 28)}</button>` : ""}<button class="pb-skip" data-act="reveal">Show me</button></div>
       <div class="small muted" id="pbMsg">Last name is fine. Type it and press Enter${SR ? ", or tap the mic and say it" : ""}.</div></div></div><div id="pbSpace"></div>
       <div class="pb-grid">${cellsHtml}</div></div>`, "block");
@@ -1962,7 +1973,7 @@
     const ask = () => {
       const p = pool[i]; inputClear(inp);
       $("#ptLabel").textContent = `Who was ${ordinal(p.n)}? · ¿Quién fue el ${p.n}º?`;
-      $("#ptCount").innerHTML = `${i}/${pool.length} · ${clean} right`;
+      $("#ptCount").innerHTML = gxCount(i, pool.length, clean);
       $("#pbBar").style.width = Math.round((i / pool.length) * 100) + "%";
       document.querySelectorAll(".pb-cell.hint").forEach((c) => c.classList.remove("hint"));
       const c = cell(p.n); c.classList.add("hint");
@@ -1975,6 +1986,7 @@
       c.classList.remove("hint"); c.classList.add("face", ok ? "ok" : "help");
       c.innerHTML = `<img src="${presPic(p)}" alt=""><span class="cap"><small>${esc(p.name)}</small><small class="yrs">${esc(p.yrs)}</small></span>`;
       if (ok) clean++; else missed.push(p);
+      yay(c, ok ? run.hit() : 1); kick(inp, "gx-okin");
       if (hard) setTimeout(() => { c.classList.remove("face", "ok", "help"); c.innerHTML = `<b>${p.n}</b><small></small>`; }, 900);
       const st = PS().items[p.id];
       presRecord(p, ok, !(st && st.due <= today()) && ok);
@@ -1992,7 +2004,7 @@
     };
     const miss = (said) => {
       const p = pool[i];
-      tries++;
+      tries++; nope(inp); run.miss();
       inputMiss(inp);
       if (tries >= 3) { msg(`It was <b>${esc(p.name)}</b>${twiceNote(p)}`); place(p, false); }
       else msg(`${said ? `${esc(said)}? ` : ""}Not quite. ${3 - tries} ${3 - tries === 1 ? "try" : "tries"} left, or tap Show me`);
@@ -2022,11 +2034,12 @@
       if (better) ps.best[bk] = { pct, secs, at: today() };
       memo("done", "pres", bk, { pct, secs, prev, better }); // MEMORY HOOK
       geoRound(); const reward = geoReward("pres:" + bk, prev, pct, false);
-      setAct({ again: () => presTypeAll(hard, random), home: () => home() });
-      show(`<div class="fin center">${finArt(pct >= 90 ? "star" : pct >= 60 ? "good" : "try")}
-        <div class="score pop">${pct}%</div><div class="chip">${hard ? "Hard · " : ""}All ${pool.length} ${random ? "in random order" : "in order"}</div><p class="muted">${clean} of ${pool.length} without help · ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}${better && prev ? " · new best!" : prev ? ` · best ${prev.pct}%` : ""}</p></div>
-        ${reward}${missed.length ? `<div class="card" style="margin-top:14px"><h3>To remember</h3><ul class="list">${missed.sort((x, y) => x.n - y.n).map((p) => `<li><img class="pres-thumb" src="${presPic(p)}" alt="">${p.n}: <b>${esc(p.name)}</b> (${esc(p.yrs)})</li>`).join("")}</ul></div>` : ""}
-        <div class="stack" style="margin-top:16px"><button class="btn" data-act="again">Again</button><button class="btn ghost" data-act="home">Back home</button></div>`, "summary");
+      setAct({ again: () => presTypeAll(hard, random), nextm: () => presTypeAll(hard, true), home: () => home() });
+      show(endCard({ face: pct >= 90 ? "star" : pct >= 60 ? "good" : "try", score: `${pct}%`, title: `${hard ? "Hard · " : ""}All ${pool.length} ${random ? "in random order" : "in order"}`, prev, better, reward,
+        line: `${clean} of ${pool.length} without help · ${mmss(secs)}${run.best >= 3 ? ` · ${run.best} in a row` : ""}`,
+        missed: missed.length ? missCard("To remember", `<ul class="list">${missed.sort((x, y) => x.n - y.n).map((p) => `<li class="hart"><img class="pres-thumb" src="${presPic(p)}" alt=""><span>${p.n}: <b>${esc(p.name)}</b> (${esc(p.yrs)})</span></li>`).join("")}</ul>`) : "",
+        again: ["again", "Again"], next: random ? null : ["nextm", "Next: random order →"] }), "summary");
+      endFx(pct, better && prev);
     };
     setAct({ quit, reveal, voice: toggleVoice });
     ask();
@@ -2097,11 +2110,14 @@
     if (better) fs.bests[bk] = { pct, secs, at: today() };
     memo("done", "flags", bk, { pct, secs, prev, better, all: o.all }); // MEMORY HOOK
     geoRound(); const reward = geoReward("flags:" + bk, prev, pct, !o.all);
-    setAct({ again: o.again, missed: () => flagStart(o.g.key, missed), home: () => home() });
-    show(`<div class="fin center">${finArt(pct >= 90 ? "star" : pct >= 60 ? "good" : "try")}
-      <div class="score pop">${pct}%</div><div class="chip">${o.title}</div><p class="muted">${o.clean} of ${o.set.length} flags on the first try · ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}${better && prev ? " · new best!" : o.all && prev ? ` · best ${prev.pct}%` : ""}</p></div>
-      ${reward}${missed.length ? `<div class="card" style="margin-top:14px"><h3>To remember</h3><div class="fg-list">${missed.map((f) => `<div><img src="${flagPic(f)}" alt=""><b>${esc(f.name)}</b></div>`).join("")}</div></div>` : ""}
-      <div class="stack" style="margin-top:16px">${missed.length ? `<button class="btn" data-act="missed">Practice the ${missed.length} I missed</button>` : ""}<button class="btn ${missed.length ? "alt" : ""}" data-act="again">All ${o.g.list.length} again</button><button class="btn ghost" data-act="home">Back home</button></div>`, "summary");
+    const fi = FLAG_SETS.findIndex((x) => x.key === o.g.key), nx = o.all && fi >= 0 ? FLAG_SETS[fi + 1] : null, m = o.mode.split(":")[0];
+    setAct({ again: o.again, missed: () => flagStart(o.g.key, missed), home: () => home(),
+      nextr: () => { FS().group = nx.key; save(); if (m === "one") flagStart(nx.key); else flagBoard(nx.key, m === "type"); } });
+    show(endCard({ face: pct >= 90 ? "star" : pct >= 60 ? "good" : "try", score: `${pct}%`, title: o.title, prev: o.all ? prev : null, better, reward,
+      line: `${o.clean} of ${o.set.length} flags on the first try · ${mmss(secs)}${o.run && o.run.best >= 3 ? ` · ${o.run.best} in a row` : ""}`,
+      missed: missed.length ? missCard("To remember", `<div class="fg-list">${missed.map((f) => `<div><img src="${flagPic(f)}" alt=""><b>${esc(f.name)}</b></div>`).join("")}</div>`, "missed", missed.length) : "",
+      again: ["again", `All ${o.g.list.length} again`], next: nx ? ["nextr", `Next: ${esc(nx.name)} →`] : null }), "summary");
+    endFx(pct, better && prev);
   }
   /* Flag board: every flag of the region is on screen, in a new random order each time.
      say = false: a country's name pops up, you tap its flag. say = true: one flag is outlined, you type or say it.
@@ -2109,12 +2125,12 @@
   function flagBoard(key, say_) {
     stopRec();
     const g = flagGroup(key), set = g.list, hard = !!FS().hard, cells = g.fams ? [].concat(...shuffle(g.fams).map(shuffle)) : shuffle(set.slice()); // look-alikes stay side by side
-    const queue = (say_ ? cells : shuffle(set.slice())).map((f) => ({ f, tries: 0 })), done = {}, missed = [], recent = [], t0 = Date.now();
+    const queue = (say_ ? cells : shuffle(set.slice())).map((f) => ({ f, tries: 0 })), done = {}, missed = [], recent = [], t0 = Date.now(), run = runner();
     let clean = 0, n = 0, over = false;
     const cur = () => queue[0], title = `${hard ? "Hard · " : ""}${g.name}`;
     show(`<div style="--c:var(--flags)"><div class="pb-head" id="pbHead"><div class="pb-headin"><div class="topbar"><button class="x" data-act="quit" aria-label="Close">✕</button>
       <div class="bar"><i id="fbBar" style="width:0%"></i></div><span class="chip">${title}</span></div>
-      <div class="row spread small"><span class="ex-label" style="margin:0">${say_ ? "Which country?" : "Where is"}</span><span class="muted" style="white-space:nowrap" id="fbCount"></span></div>
+      <div class="row spread small"><span class="ex-label" style="margin:0">${say_ ? "Which country?" : "Where is"}</span><span class="gx-meta">${run.html()}<span class="muted gx-count" style="white-space:nowrap" id="fbCount"></span></span></div>
       ${say_ ? `<div class="pb-whorow"><input class="input" id="fbIn" enterkeyhint="go" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false" placeholder="Type the country…" style="flex:1;min-width:0">${SR ? `<button class="pb-mic" id="fbMic" data-act="voice" aria-label="Say the country" aria-pressed="false">${icon("speaking", 28)}</button>` : ""}<button class="pb-skip" data-act="reveal">Show me</button></div>`
         : `<div class="pb-whorow"><div class="who" id="fbWho"></div><button class="pb-skip" id="fbSkip" data-act="skip">Skip ➜</button></div>`}
       <div class="small muted" id="fbMsg">${say_ ? `Type it and press Enter${SR ? ", or tap the mic and say it" : ""}.` : "Tap its flag."}</div></div></div><div id="pbSpace"></div>
@@ -2126,7 +2142,7 @@
     const tl = (k) => `${k} ${k === 1 ? "try" : "tries"} left`;
     const ask = (scroll) => {
       const q = cur();
-      $("#fbCount").textContent = `${n}/${set.length} · ${clean} right`; $("#fbBar").style.width = Math.round((n / set.length) * 100) + "%";
+      $("#fbCount").innerHTML = gxCount(n, set.length, clean); $("#fbBar").style.width = Math.round((n / set.length) * 100) + "%";
       document.querySelectorAll(".fb-cell.hint, .fb-cell.now").forEach((c) => c.classList.remove("hint", "now"));
       if (say_) { inp.value = ""; inputClear(inp); cell(q.f).classList.add("now"); if (scroll) cell(q.f).scrollIntoView({ block: "nearest", behavior: "smooth" }); }
       else { $("#fbWho").textContent = q.f.name; $("#fbSkip").hidden = queue.length < 2; if (q.tries >= 3) glow(); }
@@ -2137,12 +2153,13 @@
       done[f.code] = true; n++; recent.push(f.name); if (recent.length > 2) recent.shift();
       if (ok) clean++; else missed.push(f);
       c.classList.remove("no"); c.classList.add(ok ? "ok" : "help"); cap.textContent = f.name;
+      yay(c, ok ? run.hit() : 1); if (inp) kick(inp, "gx-okin");
       memo("seen", "flags", f.code, { ok, easy: !say_ }); // MEMORY HOOK
       if (hard) setTimeout(() => { c.classList.remove("ok", "help"); cap.textContent = ""; }, ok ? 900 : 1800);
       else setTimeout(() => c.classList.add("done"), ok ? 500 : 1200); // easy: a quick flash of colour, then it grays out
       if (queue.length) return ask(true);
       over = true; if (voice) voice.off(); if (inp) inp.blur();
-      setTimeout(() => { if (c.isConnected) flagEnd({ g, mode: (say_ ? "type" : "tap") + (hard ? ":hard" : ""), title: `${say_ ? "Type" : "Tap"} · ${title}`, set, all: true, clean, missed, t0, again: () => flagBoard(key, say_) }); }, 900);
+      setTimeout(() => { if (c.isConnected) flagEnd({ g, run, mode: (say_ ? "type" : "tap") + (hard ? ":hard" : ""), title: `${say_ ? "Type" : "Tap"} · ${title}`, set, all: true, clean, missed, t0, again: () => flagBoard(key, say_) }); }, 900);
     };
     const tap = (b) => {
       if (over) return;
@@ -2151,14 +2168,14 @@
       if (f === q.f) { msg("Right!"); return place(!q.tries); }
       if (done[f.code] && !hard) { msg(`That's ${esc(f.name)}, already done`); return; }
       if (flagTwin(f.name, q.f.name)) return msg(TWIN_MSG);
-      q.tries++;
+      q.tries++; nope(b); run.miss();
       b.classList.remove("no"); void b.offsetWidth; b.classList.add("no"); setTimeout(() => b.classList.remove("no"), 600);
       if (q.tries >= 3) glow(); else msg(`That's ${esc(f.name)}. ${tl(3 - q.tries)}`);
     };
     const reveal = () => { if (over) return; msg(`It was <b>${esc(cur().f.name)}</b>`); place(false); };
     const skip = () => { if (over || queue.length < 2) return; queue.push(queue.shift()); msg("&nbsp;"); ask(); };
     const miss = (said) => {
-      const q = cur(); q.tries++;
+      const q = cur(); q.tries++; nope(inp); run.miss();
       inputMiss(inp);
       if (q.tries >= 3) return reveal();
       msg(`${said ? `${esc(said)}? ` : ""}Not quite. ${tl(3 - q.tries)}`);
@@ -2192,11 +2209,11 @@
     stopRec();
     const g = flagGroup(key), all = !only, set = only || g.list, queue = shuffle(set.slice()).map((f) => ({ f }));
     set.forEach((f) => { new Image().src = flagPic(f); });
-    const missed = [], recent = [], t0 = Date.now();
-    let clean = 0, done = 0, pause = false, over = false, timer = 0;
+    const missed = [], recent = [], t0 = Date.now(), run = runner();
+    let clean = 0, done = 0, pause = false, over = false, timer = 0, goNow = null;
     const cur = () => queue[0];
-    show(`<div class="fullc" style="--c:var(--flags)"><div class="topbar"><button class="x" data-act="quit" aria-label="Close">✕</button>
-      <div class="bar"><i id="fgBar" style="width:0%"></i></div><span class="chip" id="fgCount"></span></div>
+    show(`<div class="fullc gx-play" style="--c:var(--flags)"><div class="topbar"><button class="x" data-act="quit" aria-label="Close">✕</button>
+      <div class="bar"><i id="fgBar" style="width:0%"></i></div>${run.html()}<span class="chip gx-count" id="fgCount"></span></div>
       <div class="prompt center">Which country is this?</div>
       <div class="fg-flag"><img id="fgImg" alt="Flag"></div>
       <div class="fg-name" id="fgName">&nbsp;</div>
@@ -2208,7 +2225,7 @@
     const ask = () => {
       pause = false; inp.value = ""; inputClear(inp);
       $("#fgImg").src = flagPic(cur().f); $("#fgName").innerHTML = "&nbsp;"; $("#fgName").className = "fg-name";
-      $("#fgCount").textContent = `${done}/${set.length} · ${clean} right`; $("#fgBar").style.width = Math.round((done / set.length) * 100) + "%";
+      $("#fgCount").innerHTML = gxCount(done, set.length, clean); $("#fgBar").style.width = Math.round((done / set.length) * 100) + "%";
       $("#fgSkip").hidden = queue.length < 2;
     };
     const next = (ok) => { // show the name for a moment; a missed flag comes back a few flags later until it's right
@@ -2217,18 +2234,21 @@
       if (ok) { done++; if (!q.bad) clean++; } else { if (!q.bad) missed.push(q.f); queue.splice(Math.min(4, queue.length), 0, { f: q.f, bad: true, tries: 0 }); }
       memo("seen", "flags", q.f.code, { ok: ok && !q.bad }); // MEMORY HOOK
       $("#fgName").textContent = q.f.name; $("#fgName").className = "fg-name " + (ok ? "ok" : "no");
+      if (ok) yay($("#fgName"), q.bad ? 1 : run.hit()); else run.miss();
       inp.value = "";
-      timer = setTimeout(() => { if (!inp.isConnected) return; if (!queue.length) return finish(); msg("&nbsp;"); ask(); }, ok ? 900 : 2200);
+      goNow = () => { clearTimeout(timer); goNow = null; if (!inp.isConnected) return; if (!queue.length) return finish(); msg("&nbsp;"); ask(); }; // Enter on an empty box: go on now
+      timer = setTimeout(goNow, ok ? 900 : 2200);
     };
     const right = (note) => { msg(note || "Right!"); next(true); };
     const miss = (said) => {
-      const q = cur(); q.tries = (q.tries || 0) + 1;
+      const q = cur(); q.tries = (q.tries || 0) + 1; nope(inp); run.miss();
       inputMiss(inp);
       if (q.tries >= 3) { msg("It'll come back in a moment."); next(false); return; }
       if (!q.bad) { q.bad = true; missed.push(q.f); }
       msg(`${said ? `${esc(said)}? ` : ""}Not quite. ${3 - q.tries} ${3 - q.tries === 1 ? "try" : "tries"} left`);
     };
     const check = () => { // typed answers only count on Enter
+      if (pause && goNow && !inp.value.trim()) return goNow();
       if (pause || over) { inp.value = ""; return; }
       const r = flagTyped(inp.value, cur().f);
       if (r === "empty") return;
@@ -2255,7 +2275,7 @@
     });
     const finish = () => {
       over = true; inp.blur(); if (voice) voice.off();
-      flagEnd({ g, mode: "one", title: `${g.name}`, set, all, clean, missed, t0, again: () => flagStart(key) });
+      flagEnd({ g, run, mode: "one", title: `${g.name}`, set, all, clean, missed, t0, again: () => flagStart(key) });
     };
     const quit = () => { if (confirm("Leave? Your progress on this round won't be saved.")) { over = true; clearTimeout(timer); home(); } };
     setAct({ quit, reveal, skip, enter: () => { check(); if (!pause && !over) inp.focus(); }, voice: () => { const on = !voice.on(); FS().voice = on; save(); if (on) voice.start(); else voice.off(); } });
@@ -2421,12 +2441,12 @@
     const rows = list.filter((c) => trHas(key, c.id)), ready = trReady(key);
     const pk = trPicker(key, rows, { pre: (r) => ready.includes(r.id), dots: true, board: true, off: "Graduate", id: "end" });
     setAct(Object.assign({ again: () => (trIds(key).length ? again() : cat.back()), board: () => trPage(key), home: () => cat.back() }, pk.acts));
-    show(`<div class="fin center">${finArt(pct >= 90 ? "star" : pct >= 60 ? "good" : "try")}<div class="score pop">${pct}%</div>
-      <p class="muted">Trouble board · ${clean} of ${total} on the first try · ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}</p></div>
-      ${reward}
-      ${ready.length ? `<p class="tr-ready">${icon("boxon")} ${trSay(ready.length, cat)} right ${GRAD} times in a row. Graduate ${ready.length === 1 ? "it" : "them"} off the board? Untick any you want to keep.</p>` : ""}
-      ${rows.length ? `<div class="card"><h3>Your Trouble board</h3>${pk.html}</div>` : `<p class="center muted">Your Trouble board is empty. Nice work.</p>`}
-      <div class="stack" style="margin-top:16px">${rows.length ? `<button class="btn" data-act="again">Play the Trouble board again</button><button class="btn alt" data-act="board">See the Trouble board</button>` : ""}<button class="btn ghost" data-act="home">Back home</button></div>`, "summary");
+    show(endCard({ face: pct >= 90 ? "star" : pct >= 60 ? "good" : "try", score: `${pct}%`, title: `${esc(cat.title)} · Trouble board`,
+      line: `${clean} of ${total} on the first try · ${mmss(secs)}`, reward,
+      missed: (ready.length ? `<p class="tr-ready">${icon("boxon")} ${trSay(ready.length, cat)} right ${GRAD} times in a row. Graduate ${ready.length === 1 ? "it" : "them"} off the board? Untick any you want to keep.</p>` : "")
+        + (rows.length ? missCard("Your Trouble board", pk.html) : `<p class="center muted">Your Trouble board is empty. Nice work.</p>`),
+      again: rows.length ? ["again", "Play it again"] : null, next: rows.length ? ["board", "See the Trouble board →"] : null }), "summary");
+    endFx(pct, false);
   }
   // Capitals plug in here: one board for the US, one for Europe.
   Object.values(CAPREG).forEach((R) => {
@@ -2449,21 +2469,21 @@
     stopRec();
     const key = "caps:" + R.k;
     if (tb) { only = R.list.filter((c) => trHas(key, c.st)); if (!only.length) return home(); }
-    const cs = CS(R), hard = !!cs.hard, sel = capSel(R), list = only || sel.list, queue = shuffle(list.slice()).map((c) => ({ c, tries: 0 })), total = queue.length, missed = [], t0 = Date.now();
-    let clean = 0, n = 0, pause = false, over = false;
-    show(`<div style="--c:#5b21b6"><div class="topbar"><button class="x" data-act="quit" aria-label="Close">✕</button>
+    const cs = CS(R), hard = !!cs.hard, sel = capSel(R), list = only || sel.list, queue = shuffle(list.slice()).map((c) => ({ c, tries: 0 })), total = queue.length, missed = [], t0 = Date.now(), run = runner();
+    let clean = 0, n = 0, pause = false, over = false, timer = 0, goNow = null;
+    show(`<div class="gx-play" style="--c:#5b21b6"><div class="topbar"><button class="x" data-act="quit" aria-label="Close">✕</button>
       <div class="bar"><i id="caBar" style="width:0%"></i></div><span class="chip">${hard ? "Hard · " : ""}${tb ? "Trouble board" : only ? "Practice" : sel.name}</span></div>
-      <div class="row spread small"><span class="ex-label" style="margin:0">What's the capital of</span><span class="muted" id="caCount"></span></div>
+      <div class="row spread small"><span class="ex-label" style="margin:0">What's the capital of</span><span class="gx-meta">${run.html()}<span class="muted gx-count" id="caCount"></span></span></div>
       <div class="tr-prow"><div class="prompt" id="caSt" style="margin-bottom:6px"></div><span id="caFlag"></span></div>
-      <div class="wo-ans" id="caAns"></div>
-      <div class="row" style="margin-top:6px"><input class="input" id="caIn" enterkeyhint="go" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false" placeholder="Type the capital…" style="margin:0;flex:1;min-width:0"><button class="btn small" data-act="enter" style="margin:0">Enter</button></div>
-      <div class="small" id="caMsg" style="min-height:1.5em;margin-top:8px">Type it and press Enter.</div>
-      <div class="row" style="justify-content:center;gap:10px;margin-top:10px"><button class="btn alt small" data-act="reveal">Show me</button><button class="btn alt small" id="caSkip" data-act="skip">Skip ➜</button></div></div>`, "block");
+      <div class="row gx-field" style="margin-top:6px"><input class="input" id="caIn" enterkeyhint="go" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false" placeholder="Type the capital…" style="margin:0;flex:1;min-width:0"><button class="btn small" data-act="enter" style="margin:0">Enter</button></div>
+      <div class="wo-ans gx-reveal" id="caAns"></div>
+      <div class="small gx-msg" id="caMsg" style="min-height:1.5em;margin-top:8px">Type it and press Enter.</div>
+      <div class="row gx-aux" style="justify-content:center;gap:10px;margin-top:10px"><button class="btn alt small" data-act="reveal">Show me</button><button class="btn alt small" id="caSkip" data-act="skip">Skip ➜</button></div></div>`, "block");
     const inp = $("#caIn"), msg = (t) => { const m = $("#caMsg"); if (m) m.innerHTML = t; };
     const ask = () => {
       pause = false; inp.value = ""; inputClear(inp);
       $("#caSt").textContent = queue[0].c.st; $("#caAns").innerHTML = ""; $("#caFlag").innerHTML = trFlag(key, queue[0].c.st);
-      $("#caCount").textContent = `${n}/${total} · ${clean} right`; $("#caBar").style.width = Math.round((n / total) * 100) + "%"; $("#caSkip").hidden = queue.length < 2;
+      $("#caCount").innerHTML = gxCount(n, total, clean); $("#caBar").style.width = Math.round((n / total) * 100) + "%"; $("#caSkip").hidden = queue.length < 2;
     };
     const next = (ok) => {
       const q = queue.shift(), c = q.c; pause = true;
@@ -2471,14 +2491,19 @@
       memo("seen", "caps" + R.k, c.st, { ok: ok && !q.bad }); // MEMORY HOOK
       if (tb && !q.counted) { q.counted = true; trSeen(key, c.st, ok && !q.bad); }
       $("#caAns").innerHTML = `<b class="${ok ? "ok" : "no"}">${esc(c.cap)}</b>`;
-      setTimeout(() => { if (!inp.isConnected || over) return; if (!queue.length) { over = true; return end(); } msg("&nbsp;"); ask(); inp.focus(); }, ok ? 1100 : 2400);
+      if (ok) yay($("#caAns").firstChild, q.bad ? 1 : run.hit()); else run.miss();
+      inp.value = "";
+      goNow = () => { clearTimeout(timer); goNow = null; if (!inp.isConnected || over) return; if (!queue.length) { over = true; return end(); } msg("&nbsp;"); ask(); inp.focus(); }; // Enter on an empty box: go on now
+      timer = setTimeout(goNow, ok ? 1100 : 2400);
     };
     const check = () => {
+      if (pause && goNow && !inp.value.trim()) return goNow();
       if (pause || over) { inp.value = ""; return; }
       const q = queue[0], r = checkTyped(deaccent(inp.value), q.c.alts.map(deaccent));
       if (r === "empty") return;
       if (r === "ok" || r === "close") { msg(r === "ok" ? "Right!" : `Close enough! It's spelled <b>${esc(q.c.cap)}</b>.`); return next(true); }
       q.tries++; if (!q.bad) { q.bad = true; missed.push(q.c); }
+      nope(inp); run.miss();
       inputMiss(inp);
       if (q.tries >= 3) { msg("It'll come back in a moment."); return next(false); }
       msg(`Not quite. ${3 - q.tries} ${3 - q.tries === 1 ? "try" : "tries"} left${hard ? "" : `. Starts with “${esc(q.c.cap.slice(0, q.tries))}”`}`); inp.select();
@@ -2491,11 +2516,12 @@
       memo("done", "caps" + R.k, bk, { pct, secs, prev, better, all: !only }); // MEMORY HOOK
       geoRound(); const reward = geoReward("caps" + R.k + ":" + bk, prev, pct, only);
       const pk = capPicker(R, list, missed);
-      setAct(Object.assign({ again: () => capPlay(R), missed: () => capPlay(R, missed), board: () => trPage(key), home: () => home() }, pk.acts));
-      show(`<div class="fin center">${finArt(pct >= 90 ? "star" : pct >= 60 ? "good" : "try")}<div class="score pop">${pct}%</div>
-        <p class="muted">${clean} of ${total} on the first try · ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}${better && prev ? " · new best!" : !only && prev ? ` · best ${prev.pct}%` : ""}</p></div>
-        ${reward}${capPick(R, list, missed, pk)}
-        <div class="stack" style="margin-top:16px">${missed.length ? `<button class="btn" data-act="missed">Practice the ${missed.length} I missed</button>` : ""}<button class="btn ${missed.length ? "alt" : ""}" data-act="again">All ${sel.list.length} again</button><span id="trEndBtn">${trButton(key, "board", R.k)}</span><button class="btn ghost" data-act="home">Back home</button></div>`, "summary");
+      setAct(Object.assign({ again: () => capPlay(R), missed: () => capPlay(R, missed), board: () => trPage(key), home: () => home(), nextmap: (b) => openMap(R, b) }, pk.acts));
+      show(endCard({ face: pct >= 90 ? "star" : pct >= 60 ? "good" : "try", score: `${pct}%`, title: `${hard ? "Hard · " : ""}${only ? "Practice" : sel.name}`, prev: only ? null : prev, better, reward,
+        line: `${clean} of ${total} on the first try · ${mmss(secs)}${run.best >= 3 ? ` · ${run.best} in a row` : ""}`,
+        missed: capPick(R, list, missed, pk), again: ["again", `All ${sel.list.length} again`], next: ["nextmap", "Next: on the map →"],
+        more: `<span id="trEndBtn">${trButton(key, "board", R.k)}</span>` }), "summary");
+      endFx(pct, better && prev);
     };
     inp.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); e.stopPropagation(); check(); } });
     setAct({ enter: () => { check(); inp.focus(); }, reveal: () => { if (pause || over) return; msg("It'll come back in a moment."); next(false); },
@@ -2511,7 +2537,7 @@
     return trPicker(key, missed.map(row), { more: list.filter((c) => !missed.includes(c)).map(row), pre: (r) => r.missed && !trHas(key, r.id), id: "end",
       after: () => { const b = $("#trEndBtn"); if (b) b.innerHTML = trButton(key, "board", R.k); } });
   }
-  const capPick = (R, list, missed, pk) => `<div class="card"><h3>${missed.length ? "To remember" : "This round"}</h3><p class="small muted tr-how">${missed.length ? "The ones you missed are ticked. Send them to your Trouble board to practise them on their own." : "Tap any you want on your Trouble board."}</p>${pk.html}</div>`;
+  const capPick = (R, list, missed, pk) => missCard(missed.length ? "To remember" : "This round", `<p class="small muted tr-how">${missed.length ? "The ones you missed are ticked. Send them to your Trouble board to practise them on their own." : "Tap any you want on your Trouble board."}</p>${pk.html}`, "missed", missed.length);
   /* Map version: a capital's name comes up, tap its dot on the map (the closest dot to the tap counts). Easy also names the state.
      Zoom: trackpad pinch or Ctrl/⌘ + scroll, two-finger pinch on a phone, the + and − buttons. When zoomed, scroll or drag to move.
      Hovering a dot lights it up. Right answers pop, ring out and count a streak; 3 misses and the right dot blinks. */
@@ -2529,6 +2555,60 @@
     box.innerHTML = Array.from({ length: n || 60 }, (_, i) => `<i style="left:${Math.random() * 100}%;background:${cols[i % 6]};animation-delay:${Math.random() * 0.3}s;animation-duration:${1.2 + Math.random() * 1.2}s;--dx:${Math.round(Math.random() * 160 - 80)}px;--rot:${Math.round(Math.random() * 720)}deg"></i>`).join("");
     document.body.appendChild(box); setTimeout(() => box.remove(), 3000);
   }
+  /* ---------- PLAY FEEDBACK, shared by every game (looks in ui-games.css) ----------
+     A right answer pops and rings a note that rises with the streak; a wrong one flashes and shakes. Both buzz the phone
+     a little (settings: Buzz). A streak chip counts right-first-try answers in a row: it shows from 2, glows from 5,
+     and every 10 throws a little confetti. All of it is sugar: the games work the same without it. */
+  const calm = () => !!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
+  // The pop, the shake and the green ring run as animations on the side, so no class is left on the element (tests read classes).
+  const FX = {
+    "gx-ok": [[{ transform: "scale(1)" }, { transform: "scale(1.08)", offset: 0.35 }, { transform: "scale(1)" }], { duration: 420, easing: "cubic-bezier(.2,1.5,.4,1)" }],
+    "gx-no": [[{ transform: "none" }, { transform: "translateX(-6px)" }, { transform: "translateX(6px)" }, { transform: "translateX(-4px)" }, { transform: "translateX(3px)" }, { transform: "none" }], { duration: 340 }],
+    "gx-okin": [[{ boxShadow: "0 0 0 0 rgba(31,183,104,.6)", borderColor: "#1fb768" }, { boxShadow: "0 0 0 14px rgba(31,183,104,0)" }], { duration: 600 }]
+  };
+  function kick(el, cls) {
+    if (!el || !el.classList) return;
+    if (FX[cls]) { if (!calm() && el.animate) try { el.animate(FX[cls][0], FX[cls][1]); } catch (e) { /* ignore */ } return; }
+    el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls);
+  }
+  function buzz(p) { try { if (S && S.settings.buzz !== false && navigator.vibrate) navigator.vibrate(p); } catch (e) { /* ignore */ } }
+  function yay(el, run) { kick(el, "gx-ok"); buzz(14); chime(Math.max(0, (run || 1) - 1)); }
+  function nope(el) { kick(el, "gx-no"); buzz([30, 50, 30]); beep(false); }
+  function runner(id) {
+    let n = 0, best = 0, fresh = false; // fresh: a hit not yet shown with its bump (the header may be redrawn first)
+    id = id || "gxRun";
+    const inner = () => (n >= 2 ? `${icon("fire", 18)}<b>${n}</b><span> in a row</span>` : "");
+    const paint = (bump) => { const e = document.getElementById(id); if (!e) return; e.innerHTML = inner(); e.classList.toggle("hot", n >= 5); if (bump && n >= 2) { kick(e, "bump"); fresh = false; } };
+    return {
+      html: () => { const b = fresh && n >= 2; fresh = false; return `<span class="gx-run${n >= 5 ? " hot" : ""}${b ? " bump" : ""}" id="${id}" aria-live="polite">${inner()}</span>`; },
+      hit() { n++; best = Math.max(best, n); fresh = true; paint(true); if (n % 10 === 0 && !calm()) confetti(40); return n; },
+      miss() { n = 0; paint(); },
+      get n() { return n; }, get best() { return best; }
+    };
+  }
+  let RUN = null; // the streak of the lesson or presidents round on screen (fb() counts it)
+  // "4/24" for the eye; the full "4/24 · 3 right" stays in the text for screen readers
+  const gxCount = (n, total, clean) => `<b>${n}</b>/${total}<span class="gx-sr"> · ${clean} right</span>`;
+  const mmss = (secs) => `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}`;
+  /* One summary card for the end of every game: score and what was played up top, then time and best, carrots, what to
+     remember, and two buttons: Again and Next. o = { face, score, title, line, prev, better, reward, missed, extra,
+     again: [act, label], next: [act, label], more (html under the buttons), home (label, or false for none) } */
+  function endCard(o) {
+    const best = o.better && o.prev ? `<span class="gx-best new">New best!</span>` : o.prev ? `<span class="gx-best">Best ${o.prev.pct}%</span>` : "";
+    const btn = (b, cls) => (b ? `<button class="btn ${cls}" data-act="${b[0]}">${b[1]}</button>` : "");
+    return `<div class="fin center gx-end">
+      <div class="gx-hero">${finArt(o.face)}<div class="score pop">${o.score}</div>${o.title ? `<div class="gx-title">${o.title}</div>` : ""}
+        <p class="muted gx-line">${o.line || ""}</p>${best}</div>
+      <div class="gx-body">${o.reward || ""}${o.missed || ""}${o.extra || ""}
+        <div class="gx-btns${o.again && o.next ? "" : " one"}">${btn(o.again, o.next ? "alt" : "gx-main")}${btn(o.next, "gx-main")}</div>${o.more || ""}</div></div>
+      ${o.home === false ? "" : `<p class="center gx-home"><button class="btn ghost" data-act="home">${o.home || "Back home"}</button></p>`}`;
+  }
+  // After an end card is on screen: Enter or Space presses the main button; a great round gets confetti and a buzz.
+  function endFx(pct, better) {
+    const b = appEl.querySelector(".gx-btns .gx-main"); if (b) b.focus({ preventScroll: true });
+    if (pct >= 90 || better) { buzz([20, 40, 20]); if (!calm()) confetti(pct === 100 ? 110 : 60); }
+  }
+  const missCard = (title, body, act, n) => `<div class="gx-missed"><div class="gx-mhead"><h3>${title}</h3>${act && n ? `<button class="btn alt small" data-act="${act}">Practice ${n === 1 ? "it" : `these ${n}`}</button>` : ""}</div>${body}</div>`;
   // Both maps are installed for offline use. Parse the paths only on demand.
   function openMap(R, button, tb) {
     if (R.map()) return capMap(R, tb);
@@ -2647,18 +2727,18 @@
     });
     const end = () => {
       const secs = Math.round((Date.now() - t0) / 1000), pct = Math.round((clean / total) * 100), bk = (sel.all ? "map" : "map:" + sel.key) + (hard ? ":hard" : ""), prev = cs.bests[bk];
-      if (tb) { if (pct >= 90) confetti(70); return trEnd(key, list.map((c) => ({ id: c.st, q: c.st, a: c.cap })), clean, total, secs, () => capMap(R, true)); }
+      if (tb) return trEnd(key, list.map((c) => ({ id: c.st, q: c.st, a: c.cap })), clean, total, secs, () => capMap(R, true));
       const better = !prev || pct > prev.pct || (pct === prev.pct && secs < prev.secs);
       if (better) cs.bests[bk] = { pct, secs, at: today() };
       geoRound(); const reward = geoReward("caps" + R.k + ":" + bk, prev, pct, false);
       memo("done", "caps" + R.k, bk, { pct, secs, prev, better }); // MEMORY HOOK
       const pk = capPicker(R, list, missed);
-      setAct(Object.assign({ again: () => capMap(R), board: () => trPage(key), home: () => home() }, pk.acts));
-      show(`<div class="fin center">${finArt(pct >= 90 ? "star" : pct >= 60 ? "good" : "try")}<div class="score pop">${pct}%</div>
-        <p class="muted">${clean} of ${total} on the first try · ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}${bestRun >= 3 ? ` · longest streak ${bestRun}` : ""}${better && prev ? " · new best!" : prev ? ` · best ${prev.pct}%` : ""}</p></div>
-        ${reward}${capPick(R, list, missed, pk)}
-        <div class="stack" style="margin-top:16px"><button class="btn" data-act="again">Play the map again</button><span id="trEndBtn">${trButton(key, "board", R.k)}</span><button class="btn ghost" data-act="home">Back home</button></div>`, "summary");
-      if (pct >= 90 || (better && prev)) confetti(pct === 100 ? 120 : 70);
+      setAct(Object.assign({ again: () => capMap(R), missed: () => capPlay(R, missed), board: () => trPage(key), home: () => home(), nexttype: () => capPlay(R) }, pk.acts));
+      show(endCard({ face: pct >= 90 ? "star" : pct >= 60 ? "good" : "try", score: `${pct}%`, title: `${hard ? "Hard · " : ""}Map${sel.all ? "" : " · " + sel.name}`, prev, better, reward,
+        line: `${clean} of ${total} on the first try · ${mmss(secs)}${bestRun >= 3 ? ` · longest streak ${bestRun}` : ""}`,
+        missed: capPick(R, list, missed, pk), again: ["again", "Play the map again"], next: ["nexttype", "Next: type them →"],
+        more: `<span id="trEndBtn">${trButton(key, "board", R.k)}</span>` }), "summary");
+      endFx(pct, better && prev);
     };
     setAct({ skip: () => { if (over || queue.length < 2) return; queue.push(queue.shift()); run = 0; showRun(); msg("&nbsp;"); ask(); },
       trflag: () => { if (over || !queue.length) return; const st = queue[0].c.st; if (trHas(key, st)) trRemove(key, [st]); else trAdd(key, [st]); $("#cmFlag").innerHTML = trFlag(key, st); },
@@ -2743,9 +2823,10 @@
     const hard = !!WL(B).hard, cells = shuffle(B.list.slice()), queue = shuffle((only || B.list).slice()).map((w) => ({ w, tries: 0 })), total = queue.length, done = {}, missed = [], t0 = Date.now();
     if (!B.plain) B.list.forEach((w) => { new Image().src = w.pic; if (mp3()) clip(w.en).catch(() => {}); });
     let clean = 0, n = 0, over = false;
-    show(`<div style="--c:var(--pink)"><div class="pb-head" id="pbHead"><div class="pb-headin"><div class="topbar"><button class="x" data-act="quit" aria-label="Close">✕</button>
+    const run = runner();
+    show(`<div class="gx-play" style="--c:var(--pink)"><div class="pb-head" id="pbHead"><div class="pb-headin"><div class="topbar"><button class="x" data-act="quit" aria-label="Close">✕</button>
       <div class="bar"><i id="wbBar" style="width:0%"></i></div><span class="chip">${hard ? "Hard · " : ""}${B.name}</span></div>
-      <div class="row spread small"><span class="ex-label" style="margin:0">Which word is · ¿Cuál es?</span><span class="muted" style="white-space:nowrap" id="wbCount"></span></div>
+      <div class="row spread small"><span class="ex-label" style="margin:0">Which word is · ¿Cuál es?</span><span class="gx-meta">${run.html()}<span class="muted gx-count" style="white-space:nowrap" id="wbCount"></span></span></div>
       <div class="pb-whorow"><div class="who" id="wbWho"></div><button class="pb-skip" id="wbSkip" data-act="skip">Skip ➜</button></div>
       <div id="wbEx"></div><div class="small muted" id="wbMsg">&nbsp;</div></div></div><div id="pbSpace"></div>
       <div class="wb-grid">${cells.map((w) => `<button class="wb-cell" data-act="cell" data-w="${esc(w.en)}"><b>${esc(w.en)}</b></button>`).join("")}</div></div>`, "block");
@@ -2757,7 +2838,7 @@
     const ask = () => {
       document.querySelectorAll(".wb-cell.hint").forEach((c) => c.classList.remove("hint"));
       $("#wbWho").textContent = queue[0].w.es; $("#wbEx").innerHTML = hard ? "" : wbFill(queue[0].w); // Hard: no sentence to help
-      $("#wbCount").textContent = `${n}/${total} · ${clean} right`; $("#wbBar").style.width = Math.round((n / total) * 100) + "%"; $("#wbSkip").hidden = queue.length < 2;
+      $("#wbCount").innerHTML = gxCount(n, total, clean); $("#wbBar").style.width = Math.round((n / total) * 100) + "%"; $("#wbSkip").hidden = queue.length < 2;
       fit(); glow();
     };
     const tap = (b) => {
@@ -2765,7 +2846,7 @@
       const w = B.list.find((x) => x.en === b.dataset.w), q = queue[0];
       if (w !== q.w) {
         if (done[w.en] && !hard) return wbPopup(w);
-        q.tries++;
+        q.tries++; nope(b); run.miss();
         b.classList.remove("no"); void b.offsetWidth; b.classList.add("no"); setTimeout(() => b.classList.remove("no"), 600);
         if (q.tries >= 3) glow(); else msg(`“${esc(w.en)}” is ${esc(w.es)}. ${3 - q.tries} ${3 - q.tries === 1 ? "try" : "tries"} left`);
         return;
@@ -2774,13 +2855,14 @@
       const ok = !q.tries; if (ok) clean++; else missed.push(w);
       memo("seen", B, w.en, { ok, easy: true }); // MEMORY HOOK
       b.classList.remove("hint", "no"); b.classList.add("face", ok ? "ok" : "help"); b.innerHTML = wbFace(w);
+      if (ok) yay(b, run.hit()); else kick(b, "gx-ok");
       if (w.pic) sayWord(w.en); else say(w.en);
       if (hard) setTimeout(() => { b.classList.remove("face", "ok", "help"); b.innerHTML = `<b>${esc(w.en)}</b>`; }, 1100);
       if (queue.length) { msg("Right!"); return ask(); }
       over = true;
       setTimeout(() => { if (b.isConnected) end(); }, 1100);
     };
-    const end = () => wbEnd({ B, hard, only, clean, total, missed, t0, mode: "tap", again: () => wbPlay(B), retry: () => wbPlay(B, missed) });
+    const end = () => wbEnd({ B, hard, only, clean, total, missed, t0, run, mode: "tap", again: () => wbPlay(B), retry: () => wbPlay(B, missed) });
     setAct({ cell: tap, skip: () => { if (over || queue.length < 2) return; queue.push(queue.shift()); msg("&nbsp;"); ask(); }, quit: () => { if (confirm("Leave the board? Your progress on it won't be saved.")) { over = true; home(); } } });
     ask();
   }
@@ -2794,13 +2876,26 @@
       memo("done", B, bk, { pct, secs, prev, better, all: !only }); // MEMORY HOOK
       const reward = payCarrots(wbThing(B), fresh ? "first" : "again", clean / total); // practising the missed ones counts as practice
       save();
-      setAct({ again: o.again, missed: o.retry, home: () => home() });
-      show(`<div class="fin center">${finArt(pct >= 90 ? "star" : pct >= 60 ? "good" : "try")}<div class="score pop">${pct}%</div>
-        <p class="muted">${clean} of ${total} words on the first try · ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}${better && prev ? " · new best!" : !only && prev ? ` · best ${prev.pct}%` : ""}</p></div>
-        ${reward}
-        ${missed.length ? `<div class="card"><h3>To remember · Para recordar</h3><ul class="list">${missed.map((w) => `<li class="hart">${w.pic ? `<img class="art" src="${w.pic}" alt="">` : ""}<span><b>${esc(w.en)}</b>, ${esc(w.es)}<br><span class="small muted">${wbFill(w, true)}</span></span></li>`).join("")}</ul></div>` : ""}
-        <div class="stack" style="margin-top:16px">${missed.length ? `<button class="btn" data-act="missed">Practice the ${missed.length} I missed</button>` : ""}<button class="btn ${missed.length ? "alt" : ""}" data-act="again">All ${B.list.length} again</button><button class="btn ghost" data-act="home">Back home</button></div>`, "summary");
+      const nb = only ? null : wbAfter(B), play = o.mode === "one" ? wbOne : wbPlay;
+      setAct({ again: o.again, missed: o.retry, home: () => home(), nextb: () => { wbGoTo(nb); play(nb); } });
+      show(endCard({ face: pct >= 90 ? "star" : pct >= 60 ? "good" : "try", score: `${pct}%`, title: `${hard ? "Hard · " : ""}${only ? "Practice · " : ""}${B.name}`,
+        line: `${clean} of ${total} words on the first try · ${mmss(secs)}${o.run && o.run.best >= 3 ? ` · ${o.run.best} in a row` : ""}`, prev: only ? null : prev, better, reward,
+        missed: missed.length ? missCard("To remember · Para recordar", `<ul class="list">${missed.map((w) => `<li class="hart">${w.pic ? `<img class="art" src="${w.pic}" alt="">` : ""}<span><b>${esc(w.en)}</b>, ${esc(w.es)}<br><span class="small muted">${wbFill(w, true)}</span></span></li>`).join("")}</ul>`, "missed", missed.length) : "",
+        again: ["again", `All ${B.list.length} again`], next: nb ? ["nextb", `Next: ${esc(nb.name)} →`] : null }), "summary");
+      endFx(pct, better && prev);
     }
+  }
+  // The board after this one: the next in its level, then the first of the next level.
+  function wbAfter(B) {
+    const all = (BOARDS[B.key] && BOARDS[B.key].all) || [BOARDS[B.key]], i = all.indexOf(B);
+    if (i >= 0 && all[i + 1]) return all[i + 1];
+    const keys = Object.keys(BOARDS), k = keys[keys.indexOf(B.key) + 1];
+    return k ? BOARDS[k] : null;
+  }
+  function wbGoTo(B) { // make B the board on the home card
+    const A = BOARDS[B.key]; P().wbLevel = B.key;
+    if (A && A.all) (P().wbNum = P().wbNum || {})[B.key] = A.all.indexOf(B) + 1;
+    save();
   }
   /* One word at a time: the Spanish word (and in Easy its sentence) comes up, she types the English word.
      When it's right the picture shows and the word is said. 3 tries, then the answer shows and the word comes back a few words later.
@@ -2819,21 +2914,22 @@
     stopRec();
     const hard = !!WL(B).hard, queue = shuffle((only || B.list).slice()).map((w) => ({ w, tries: 0 })), total = queue.length, missed = [], t0 = Date.now();
     if (!B.plain) B.list.forEach((w) => { new Image().src = w.pic; if (mp3()) clip(w.en).catch(() => {}); });
-    let clean = 0, n = 0, pause = false, over = false;
-    show(`<div style="--c:var(--pink)"><div class="topbar"><button class="x" data-act="quit" aria-label="Close">✕</button>
+    let clean = 0, n = 0, pause = false, over = false, timer = 0, goNow = null;
+    const run = runner();
+    show(`<div class="gx-play" style="--c:var(--pink)"><div class="topbar"><button class="x" data-act="quit" aria-label="Close">✕</button>
       <div class="bar"><i id="woBar" style="width:0%"></i></div><span class="chip">${hard ? "Hard · " : ""}${B.name}</span></div>
-      <div class="row spread small"><span class="ex-label" style="margin:0">${isEs() ? "In Spanish? · ¿En español?" : "In English? · ¿En inglés?"}</span><span class="muted" id="woCount"></span></div>
+      <div class="row spread small"><span class="ex-label" style="margin:0">${isEs() ? "In Spanish? · ¿En español?" : "In English? · ¿En inglés?"}</span><span class="gx-meta">${run.html()}<span class="muted gx-count" id="woCount"></span></span></div>
       <div class="prompt" id="woEs" style="margin-bottom:6px"></div><div id="woPos" class="wo-pos"></div><div id="woEx" class="wo-ex"></div>
-      <div class="wo-ans" id="woAns"></div>
-      <div class="row" style="margin-top:6px"><input class="input" id="woIn" enterkeyhint="go" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="${isEs() ? "Escríbelo en español…" : "Type it in English…"}" style="margin:0;flex:1;min-width:0"><button class="btn small" data-act="enter" style="margin:0">Enter</button></div>
-      <div class="small" id="woMsg" style="min-height:1.5em;margin-top:8px">Type it and press Enter. <span class="es">Escríbelo y presiona Enter.</span></div>
-      <div class="row" style="justify-content:center;gap:10px;margin-top:10px"><button class="btn alt small" data-act="reveal">Show me · Muéstrame</button><button class="btn alt small" id="woSkip" data-act="skip">Skip ➜</button></div></div>`, "block");
+      <div class="row gx-field" style="margin-top:6px"><input class="input" id="woIn" enterkeyhint="go" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="${isEs() ? "Escríbelo en español…" : "Type it in English…"}" style="margin:0;flex:1;min-width:0"><button class="btn small" data-act="enter" style="margin:0">Enter</button></div>
+      <div class="wo-ans gx-reveal" id="woAns"></div>
+      <div class="small gx-msg" id="woMsg" style="min-height:1.5em;margin-top:8px">Type it and press Enter. <span class="es">Escríbelo y presiona Enter.</span></div>
+      <div class="row gx-aux" style="justify-content:center;gap:10px;margin-top:10px"><button class="btn alt small" data-act="reveal">Show me · Muéstrame</button><button class="btn alt small" id="woSkip" data-act="skip">Skip ➜</button></div></div>`, "block");
     const inp = $("#woIn"), msg = (t) => { const m = $("#woMsg"); if (m) m.innerHTML = t; };
     const ask = () => {
       pause = false; inp.value = ""; inputClear(inp); const w = queue[0].w;
       $("#woEs").textContent = w.es; $("#woEx").innerHTML = hard || isEs() ? "" : wbFill(w); $("#woAns").innerHTML = "";
       $("#woPos").innerHTML = isEs() && w.pos ? `<span class="chip">${wbPosLabel(w)}</span>` : "";
-      $("#woCount").textContent = `${n}/${total} · ${clean} right`; $("#woBar").style.width = Math.round((n / total) * 100) + "%"; $("#woSkip").hidden = queue.length < 2;
+      $("#woCount").innerHTML = gxCount(n, total, clean); $("#woBar").style.width = Math.round((n / total) * 100) + "%"; $("#woSkip").hidden = queue.length < 2;
     };
     const next = (ok) => {
       const q = queue.shift(), w = q.w; pause = true;
@@ -2842,9 +2938,13 @@
       const art = isEs() && w.pos === "noun" ? wbArt(w) : "";
       $("#woAns").innerHTML = `${w.pic ? `<img src="${w.pic}" alt="">` : ""}<b class="${ok ? "ok" : "no"}">${art ? `<small>${art}</small> ` : ""}${esc(w.en)}</b>`; $("#woEx").innerHTML = hard || isEs() ? "" : wbFill(w, true);
       if (w.pic) sayWord(w.en); else say(art && art !== "el/la" ? art + " " + w.en : w.en);
-      setTimeout(() => { if (!inp.isConnected || over) return; if (!queue.length) { over = true; return wbEnd({ B, hard, only, clean, total, missed, t0, mode: "one", again: () => wbOne(B), retry: () => wbOne(B, missed) }); } msg("&nbsp;"); ask(); inp.focus(); }, ok ? 1400 : 2600);
+      if (ok) yay($("#woAns b"), q.bad ? 1 : run.hit()); else run.miss();
+      inp.value = "";
+      goNow = () => { clearTimeout(timer); goNow = null; if (!inp.isConnected || over) return; if (!queue.length) { over = true; return wbEnd({ B, hard, only, clean, total, missed, t0, run, mode: "one", again: () => wbOne(B), retry: () => wbOne(B, missed) }); } msg("&nbsp;"); ask(); inp.focus(); }; // Enter on an empty box: go on now
+      timer = setTimeout(goNow, ok ? 1400 : 2600);
     };
     const check = () => {
+      if (pause && goNow && !inp.value.trim()) return goNow();
       if (pause || over) { inp.value = ""; return; }
       const q = queue[0], E = isEs(), ans = E ? esAnswers(q.w.en, q.w.pos === "adj") : null, typed = E && !ART.test(q.w.en) ? bareEs(inp.value) : inp.value; // a saying can start with an article
       const r = E ? checkEs(typed, ans) : checkTyped(inp.value, [q.w.en], true);
@@ -2853,6 +2953,7 @@
       if (r === "accent") { msg(accentMsg(typed, ans) + note); return next(true); }
       if (r === "ok" || r === "close") { msg((r === "ok" ? "Right! · ¡Bien!" : "Close enough! Check the spelling. · ¡Casi! Revisa la ortografía.") + note); return next(true); }
       q.tries++; if (!q.bad) { q.bad = true; missed.push(q.w); }
+      nope(inp); run.miss();
       inputMiss(inp);
       if (q.tries >= 3) { msg("It'll come back in a moment. · Volverá en un momento."); return next(false); }
       msg(`Not quite. ${3 - q.tries} ${3 - q.tries === 1 ? "try" : "tries"} left · Casi. ${q.tries === 1 ? `Starts with “${esc(q.w.en[0])}”` : `Starts with “${esc(q.w.en.slice(0, 2))}”`}`); inp.select();
@@ -2954,6 +3055,7 @@
       name: () => { st.name = $("#sname").value.trim(); save(); },
       es: (b) => { st.es = b.checked; save(); },
       sound: (b) => { st.sound = b.checked; save(); },
+      buzz: (b) => { st.buzz = b.checked; save(); if (b.checked) buzz(20); },
       every: (b) => { st[b.dataset.k || "every"] = +b.value; st.times = hoursEvery(st.every, st.from, st.to); save(); if (window.POCO_CLOUD) window.POCO_CLOUD.push.update(st.times).catch(() => toast("Couldn't update notification times.")); },
       ics: async () => {
         const ics = makeICS(st.times), fname = "poco-a-poco-reminders.ics";
@@ -3005,7 +3107,8 @@
       ${memo("settingsCard")}
       </section>
       <section class="set-sec" id="set-voice" data-sec="voice"><h2 class="set-h">${icon("sound")}Sound and voice${isGeo() ? "" : ` <small class="es">· Sonido y voz</small>`}</h2>
-      <div class="card"><div class="switch"><span>Sounds <span class="es">· Sonidos</span></span><input type="checkbox" id="ssd" ${st.sound ? "checked" : ""}></div></div>
+      <div class="card"><div class="switch"><span>Sounds <span class="es">· Sonidos</span></span><input type="checkbox" id="ssd" ${st.sound ? "checked" : ""}></div>
+        ${navigator.vibrate ? `<div class="switch"><span>Buzz on answers <span class="es">· Vibrar</span></span><input type="checkbox" id="sbz" ${st.buzz !== false ? "checked" : ""}></div>` : ""}</div>
       <div class="card"><h3 class="hart">${art("voice")}${bi("Voice", "Voz")}</h3>
         ${TTS_OK ? `<label class="f" for="svoice" style="margin-top:4px">Who reads to you</label><select id="svoice"></select>
         <label class="f" for="srate">${bi("Speed", "Velocidad")}</label>
@@ -3048,6 +3151,7 @@
     $("#sname").addEventListener("change", ACT.name);
     if ($("#ses")) $("#ses").addEventListener("change", (e) => ACT.es(e.target));
     $("#ssd").addEventListener("change", (e) => ACT.sound(e.target));
+    $("#sbz")?.addEventListener("change", (e) => ACT.buzz(e.target));
     ["#severy", "#sfrom", "#sto"].forEach((id) => $(id).addEventListener("change", (e) => { ACT.every(e.target); settings(); }));
     pushBox();
     if (TTS_OK) {
