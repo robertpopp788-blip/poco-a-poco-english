@@ -1,3 +1,4 @@
+import { villageRoutes } from "./routes.js";
 import { Vector3 } from "three";
 
 function segmentDistance(x, z, [[ax, az], [bx, bz]]) {
@@ -10,14 +11,18 @@ export function terrain(layout, obstacles, tier) {
   // The lawn and its walkable polygon come from the same Blender vertices.
   // Check the whole footprint against every edge when placing an item.
   const dock = layout.approach ? [layout.approach, layout.dock[1]] : layout.dock;
-  const bounds = tier?.bounds;
+  const bounds = tier?.bounds || layout.bounds;
   const edges = bounds?.map((a, i) => [a, bounds[(i + 1) % bounds.length]]);
+  // A village's promenade and streets lie inside the largest centred disk
+  // that fits its coastline. Only points near shore need polygon tests.
+  const inner = layout.coast && edges && Math.min(...edges.map(edge => segmentDistance(0, 0, edge)));
   function land(x, z, r) {
     if (layout.rect) {
       const [l, t, right, bottom] = layout.rect;
       return x >= l+r && x <= right-r && z >= t+r && z <= bottom-r;
     }
     if (!edges) return Math.hypot(x, z) + r <= layout.radius;
+    if (inner && x*x + z*z < (inner-r)**2) return true;
     let inside = false;
     for (const edge of edges) {
       const [[ax, az], [bx, bz]] = edge;
@@ -92,5 +97,6 @@ export function terrain(layout, obstacles, tier) {
     }
     return path;
   }
-  return { allowed, shore, clear, route, rect: layout.rect, radius: tier?.radius ?? layout.radius };
+  const travel = layout.coast ? villageRoutes(layout, obstacles, shore, clear) : route;
+  return { allowed, shore, clear, route: travel, rect: layout.rect, radius: tier?.radius ?? layout.radius };
 }

@@ -1,6 +1,6 @@
 /* Offline cache. Bump VERSION whenever you change any file. */
-const VERSION = "pocoapoco-v72";
-const FILES = ["./", "./index.html", "./styles.css", "./world/shop.css", "./words.js", "./words2.js", "./words3.js", "./data.js", "./paras.js", "./presidents.js", "./flags.js", "./usmap.js", "./euromap.js", "./boards.js", "./boards2.js", "./c1.js", "./config.js", "./cloud.js", "./fixes.js", "./world/catalog.js", "./app.js", "./memory.js", "./missions.js", "./shop.js", "./manifest.json", "./art/parrot.png", "./art/parrot-happy.png", "./art/logo.png", "./icon-192.png", "./icon-512.png"];
+const VERSION = "pocoapoco-v76";
+const FILES = ["./", "./index.html", "./styles.css", "./world/shop.css", "./words.js", "./words2.js", "./words3.js", "./data.js", "./paras.js", "./presidents.js", "./flags.js", "./usmap.js", "./euromap.js", "./africamap.js", "./boards.js", "./boards2.js", "./c1.js", "./config.js", "./cloud.js", "./fixes.js", "./world/catalog.js", "./app.js", "./memory.js", "./missions.js", "./shop.js", "./manifest.json", "./art/parrot.png", "./art/parrot-happy.png", "./art/logo.png", "./icon-192.png", "./icon-512.png"];
 
 FILES.push("./world/src/hunger.js", "./world/pets.js", "./world/companions.glb");
 for (const id of "bunny parrot ajo kitten puppy fox panda penguin hamster frog duckling redpanda koala dragon unicorn cloudsheep starjelly mushroom bowl bigbowl memorial".split(" ")) {
@@ -10,6 +10,7 @@ FILES.push("./friends.js", "./realtime.js", "./world/multiplayer.css", "./world/
 FILES.push("./farm-state.js", ..."coop chicken egg duck rabbit sheep goat pig cow bee duckhouse hutch sheeppen goatpen pigsty barn hive feed feeder silo freshegg wool fluff milk truffle honey".split(" ").map(id => "./art/items/" + id + ".png"));
 FILES.push("./crops-state.js"); // the ten farms (art for crops and produce comes with the farm design)
 FILES.push("./translate.js"); // the Translate lesson's checker
+FILES.push("./chat.js", "./world/chat.css"); // chat between friends
 // The Spanish side (es/content.js builds ES_CONTENT from the others)
 FILES.push("./es/vocab.js", "./es/boards.js", "./es/boards_lo.js", "./es/boards_hi.js", "./es/grammar.js", "./es/speaking.js", "./es/reading.js", "./es/paras.js", "./es/content.js");
 
