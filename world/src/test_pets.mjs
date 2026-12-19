@@ -180,7 +180,8 @@ try {
   await shot("warning");
   await click(".isl-enter");
   await page.waitForSelector(".guide-warning");
-  assert.equal(await page.evaluate(()=>node("pet").userData.name),"pet_bunny");
+  assert.equal(await page.evaluate(()=>node("pet").userData.name),"pet_kitten");
+  assert.ok(await page.evaluate(()=>!!node("guide").getObjectByName("pet_bunny")));
   assert.equal(await page.$eval(".guide-warning",b=>b.textContent),warning);
   await click("[data-w=exit]");
   await page.setViewport({width:390,height:780});

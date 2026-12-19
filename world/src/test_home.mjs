@@ -162,7 +162,9 @@ try {
       } else assert.ok(!await page.evaluate(() => / · /.test(isl.innerText)));
       await sail(side);
       assert.equal(await page.evaluate(() => POCO_APP.side()),side);
-      assert.equal(await page.$$eval(".isl-lab",list=>list.length),6);
+      assert.equal(await page.$$eval(".isl-lab",list=>list.length),side === "geo" ? 6 : 5);
+      assert.equal(await page.evaluate(() => node("pet").userData.name),"pet_"+pet);
+      assert.ok(await page.evaluate(p => !!node("guide").getObjectByName("pet_"+p),pet));
       // The bottom bar stays on the learning islands: "My island" instead of Decorate, and no fishing panel.
       assert.ok(await page.$('.isle-tools [data-eco="home"]') && !await page.$('[data-eco="decorate"], .isle-cast'));
       await shot("learn-"+side);

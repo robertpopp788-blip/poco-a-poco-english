@@ -5,10 +5,10 @@ import { farmScene } from "./farm.js";
 
 const colors = { cozy: 0xffb8a7, home: 0xffb8a7, garden: 0x93ddbc, fun: 0xb8b1f7, farm: 0xffcf83, wear: 0xffdb8c, pet: 0xf799b9 };
 
-export function furnish({ scene, models, extras, player, pet, petKind, visit, own, eco, map, obstacles, catalog, reduce }) {
+// Clothing also travels with a companion to places without home furnishings.
+export function wardrobe({ models, extras, catalog, petKind }) {
   const ball = new SphereGeometry(1, 16, 10), box = new RoundedBoxGeometry(2, 1, 1.3, 2, 0.24);
-  const group = new Group(), entries = [], materials = new Map();
-  scene.add(group);
+  const materials = new Map();
   function pastel(shape, color, x, y, z, w, h, d) {
     if (!materials.has(color)) materials.set(color, new MeshLambertMaterial({ color }));
     const mesh = new Mesh(shape, materials.get(color));
@@ -103,6 +103,13 @@ export function furnish({ scene, models, extras, player, pet, petKind, visit, ow
       }
     }
   }
+  return { dress, itemModel, model, dye, pastel, ball };
+}
+
+export function furnish({ scene, models, extras, player, pet, petKind, visit, own, eco, map, obstacles, catalog, reduce }) {
+  const { dress, itemModel, model, dye, pastel, ball } = wardrobe({ models, extras, catalog, petKind });
+  const group = new Group(), entries = [];
+  scene.add(group);
   if (visit && !map.rect) {
     const host = player.clone();
     host.position.set(-1.8, 0, 0.4); host.rotation.y = 0.55;
@@ -112,7 +119,7 @@ export function furnish({ scene, models, extras, player, pet, petKind, visit, ow
   }
   if (!map.rect) {
     dress(player, "player", own?.wear?.player);
-    dress(pet, "pet", eco.wear?.pet);
+    dress(pet, "pet", own?.wear?.pet);
   }
 
   const farm = farmScene({ group, model, map, eco, visit, dye, pastel, ball, reduce });

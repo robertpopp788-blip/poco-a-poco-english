@@ -23,6 +23,9 @@ and one wallet across the three sides. The personal island also has decorating a
   finished board/game whose carrot isn't claimed today (lesson rounds aren't counted: new lessons never run out soon).
   Board and game buttons show the same: "+40", "+1 today", or "✓ today" once claimed.
 - Owned companions eat carrots and farm animals eat portions of feed daily. The learning guides are always free and safe.
+- The active companion and its accessories travel with the player to all islands, including
+  friends' homes. Each learning island has a separate guide on a cushion beside the plaza.
+  Tap the bunny on English, the parrot on Geography or Ajo on Spanish to repeat a hint.
 
 ## 2. State (`S.eco`, saved with everything else in `S`)
 ```js

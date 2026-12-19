@@ -59,7 +59,8 @@ try {
       const outfit = { head: "sunhat", face: "glasses", back: "backpack", dress: "dye_mint" };
       window.game = await start(el, {
         world, player, arrive, lang: world === "en" ? "bi" : "en",
-        eco: { carrots: 7, inv: { rod: 1 }, wear: { player: wear ? outfit : {} } },
+        eco: { carrots: 7, inv: { rod: 1 }, wear: { player: wear ? outfit : {} },
+          pets: world === "home" ? null : { active: "dragon", owned: [{ id: "dragon" }] } },
         info: () => keys.map(k => ({ k, status: "Ready" })),
         open: k => window.opened = k, sail: to => window.destination = to,
         save() {}, toast() {}, fail(e) { throw e; }
@@ -98,10 +99,10 @@ try {
       console.log("Rendered", id);
     };
     await page.evaluate(() => run("es", "boy"));
-    await page.waitForFunction(() => islBub.classList.contains("on") && Math.cos(node("pet").rotation.y) > 0.96);
+    await page.waitForFunction(() => islBub.classList.contains("on"));
     await page.screenshot({ path: out + "/walk.png" });
     await photo("pueblo", null, 0.4, 38);
-    await photo("ajo", "pet", 0.7, 3.6);
+    await photo("ajo", "guide", 0.7, 3.6);
     for (const p of ["girl", "boy"]) for (const wear of [false, true]) {
       await page.evaluate((p, wear) => run("home", p, false, wear), p, wear);
       await photo(p + (wear ? "-hat" : ""), "player_" + p, 0.79, 3.05);
@@ -134,6 +135,24 @@ async function checkWorlds(page) {
     await click('[data-w="go"][data-k="' + k + '"]');
     await wait(key => !__isl.t && !islCard.hidden && islCard.dataset.c === key, k);
   };
+  for (const world of ["en","geo","es"]) {
+    await page.evaluate(world => run(world), world);
+    assert.ok(await page.evaluate(p => !!node("player_" + p), world === "en" ? "girl" : "boy"));
+    await wait(() => islBub.classList.contains("on"));
+    const guide = { en: "bunny", geo: "parrot", es: "ajo" }[world];
+    const point = await page.evaluate(kind => {
+      const root = node("guide");
+      if (!root.getObjectByName("pet_" + kind) || root.position.distanceTo(node("pet").position) < 1.25) return null;
+      islBub.classList.remove("on");
+      islBub.textContent = "";
+      const q = root.position.clone().setY(.9).project(camera);
+      return [(1 + q.x) * innerWidth / 2, (1 - q.y) * innerHeight / 2];
+    }, guide);
+    assert.ok(point);
+    await page.mouse.click(...point);
+    await wait(() => islBub.classList.contains("on"));
+    assert.match(await page.$eval("#islBub", b => b.innerText), { en: /estrella/, geo: /Pick a game/, es: /Ajo/ }[world]);
+  }
   for (const [player, route] of [["girl", ["en","es","geo","en"]], ["boy", ["en","geo","es","en"]]]) {
     for (const [i, world] of route.entries()) {
       const next = route[i+1];
@@ -152,6 +171,8 @@ async function checkWorlds(page) {
         const colors = [];
         body.traverse(o => { if (o.isMesh) colors.push(o.material.color.getHexString()); });
         return {
+          guide: node("guide").position.toArray(),
+          species: node("pet").userData.name,
           pet: parts.every(n => node(n)) && node("pet").position.toArray(),
           other: !!node(player === "girl" ? "player_boy" : "player_girl"),
           worn: outfit.every(n => body.getObjectByName(n)) && colors.includes("8fd6bf"),
@@ -160,6 +181,7 @@ async function checkWorlds(page) {
         };
       }, player);
       assert.ok(state.pet);
+      assert.equal(state.species, "pet_dragon");
       assert.equal(state.other, false);
       assert.equal(state.worn, false);
       assert.equal(state.economy, true);
@@ -188,6 +210,7 @@ async function checkWorlds(page) {
         const p = node("pet").position;
         return Math.hypot(x-p.x,z-p.z)>2 && Math.hypot(p.x-__isl.p[0],p.z-__isl.p[1])<2.5;
       }, beforeDock);
+      assert.deepEqual(await page.evaluate(() => node("guide").position.toArray()), state.guide);
       assert.deepEqual(await page.$$eval("[data-to]", bs => bs.map(b => b.dataset.to)), ["en","geo","es","home"].filter(k => k !== world));
       assert.equal(await page.evaluate(() => !!document.querySelector('[data-w="fish"]')), false);
       console.log(world, player, "sailing to", next);
@@ -195,10 +218,6 @@ async function checkWorlds(page) {
       await wait(() => destination);
       assert.equal(await page.evaluate(() => destination), next);
     }
-  }
-  for (const world of ["en","geo","es"]) {
-    await page.evaluate(world => run(world), world);
-    assert.ok(await page.evaluate(p => !!node("player_" + p), world === "en" ? "girl" : "boy"));
   }
   console.log("All player, island and sailing checks passed");
 }

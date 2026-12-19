@@ -73,6 +73,22 @@ try {
   step("both connected to the mock Realtime and joined their own private channel");
 
   // ---------- A is home. B finds A on the Friends page and joins ----------
+  await b.page.evaluate(() => {
+    const eco = POCO_APP.ECO();
+    eco.carrots = 1500;
+    POCO_PETS.adopt(eco, "dragon", POCO_APP.today());
+    POCO_PETS.select(eco, "dragon");
+    eco.wear.pet.head = "pbow";
+    POCO_APP.save();
+  });
+  async function checkCompanions() {
+    for (const [view, name] of [[a, "friend_pet_" + B.id], [b, "pet"]]) {
+      assert.deepEqual(await view.page.evaluate(name => {
+        const pet = scene.getObjectByName(name);
+        return [pet.userData.name, !!pet.getObjectByName("wear_pbow"), !!pet.getObjectByName("pet_earL")];
+      }, name), ["pet_dragon", true, true]);
+    }
+  }
   await a.page.evaluate(() => POCO_APP.island({ home: true }));
   await a.ready();
   await b.page.evaluate(() => POCO_FRIENDS.page());
@@ -86,6 +102,7 @@ try {
   await Promise.all([a.wait(() => __mp.friends.length === 1 && __mp.friends[0].alpha === 1), b.wait(() => __mp.friends.length === 1 && __mp.friends[0].alpha === 1)]);
   assert.equal((await a.friends())[0].name, "Pebble");
   assert.equal((await b.friends())[0].name, "Sunny");
+  await checkCompanions();
   assert.equal(await b.page.evaluate(() => scene.getObjectByName("visit_host").visible), false, "the still host hides while the owner is here live");
   assert.equal(await a.page.$eval(".isle-tools .mp-chip b", (e) => e.textContent), "1");
   step("A and B see each other on A's island, with name tags; the online chip says 1");
@@ -223,6 +240,7 @@ try {
   await Promise.all([a.ready(), b.ready()]);
   assert.equal(await a.page.evaluate(() => __mp.key), "en");
   await Promise.all([a.wait(() => __mp.friends.length === 1 && __mp.friends[0].alpha === 1), b.wait(() => __mp.friends.length === 1 && __mp.friends[0].alpha === 1)]);
+  await checkCompanions();
   await a.tap(-0.5, 0, 10.5);
   await a.wait(() => !__isl.t);
   const endEn = await a.page.evaluate(() => __isl.p);
