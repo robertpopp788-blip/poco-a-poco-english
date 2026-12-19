@@ -19,7 +19,7 @@
   // restart the timer. Check the current account and side again before publishing.
   let timer, pending, published;
   function snapshot(id, eco) {
-    return JSON.stringify([id, app.S.settings.name, eco.placed, eco.wear, eco.coop, eco.land, eco.total]);
+    return JSON.stringify([id, app.S.settings.name, eco.placed, eco.indoor, eco.wall, eco.floor, eco.wear, eco.coop, eco.land, eco.total]);
   }
   async function publish(id, eco) {
     clearTimeout(timer);
@@ -80,7 +80,8 @@
   function available(eco, item) {
     if (item.id === "egg" || item.cat === "land") return false;
     if (item.id === "coop" && (eco.coop.eggs.length || eco.coop.chickens.length)) return false;
-    const used = eco.placed.filter((p) => p.id === item.id).length;
+    if (item.finish && eco[item.finish] === item.id) return false;
+    const used = (item.cat === "home" ? eco.indoor : eco.placed).filter((p) => p.id === item.id).length;
     const worn = item.who && eco.wear[item.who]?.[item.slot];
     return eco.inv[item.id] > used + (worn && (worn === item.id || worn === item.color) ? 1 : 0);
   }

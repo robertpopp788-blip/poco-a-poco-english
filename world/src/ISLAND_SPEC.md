@@ -23,6 +23,8 @@ S.eco = {
   day: { date: "YYYY-MM-DD", earned: 0, runs: { vocab: 0, grammar: 0, reading: 0, speaking: 0, boards: 0 } },
   inv: { bench: 2 },                            // owned counts (placed ones included)
   placed: [{ uid: "a1", id: "bench", x: 3.2, z: -1.5, rot: 0 }], // three.js coords on the personal island
+  indoor: [{ uid: "quilt", id: "bed", x: -3.25, z: -2.75, rot: 0 }],
+  wall: null, floor: null,                      // owned finish IDs, null for the original colour
   wear: { player: { head: null, face: null, back: null, dress: null }, pet: { head: null, face: null, back: null, scarf: null } },
   coop: { eggs: [{ laid: "YYYY-MM-DD", color: "white" }], chickens: [{ color: "brown", born: "YYYY-MM-DD" }] },
   fish: { goby: 3 },                            // caught fish, by species (a collection, no money)
@@ -35,6 +37,11 @@ S.eco = {
   (rare colour "gold" 1 in 10, otherwise white or brown). There are at most 6 chickens, and they wander near the coop.
 - The catalog is `window.ISLAND_CATALOG` (world/catalog.js). `max` is the owning limit. `noPlace` items are
   not put on the ground: `rod` enables fishing, `egg` goes into the coop, `land2`, `land3` and `land4` expand the lawn in order for 250, 600 and 1200 carrots.
+
+- On first use, `ECO()` grants and places the starter set from the catalog. An empty indoor array
+  means the owner put everything away. The `home` category belongs in the house, and `cozy` is outdoors.
+  Rugs and wall hangings have separate footprints. Hangings snap to either wall, clear of the door and window.
+- `node world/src/test_home.mjs --house` checks the cottage in Chrome and saves views to `.private/island/`.
 
 ## 3. Hooks between app.js and the 3D world
 - `window.POCO_APP` (app.js) = `{ get S(), save, show, setAct, toast, home, island(opts), esc, bi, onSave: [] }`.
@@ -68,9 +75,14 @@ S.eco = {
   recolouring the body material.
 - Fish for the collection: none in 3D, they're just names and pictures in a list page.
 
+- `build_house.py` builds the cutaway room and its matching `layout_house.json`. The personal
+  island loads `house.glb` on first entry. The player and companion rigs move between the two scenes.
+
 ## 5. Friends (Supabase; accounts already exist in cloud.js, with RLS everywhere)
 - `islands(user_id pk, code text unique, name text, eco jsonb, updated timestamptz)`. The owner writes, any
-  signed-in user reads. `eco` is a public copy: placed, wear, coop, land and total, **not** carrots or diary text.
+  signed-in user reads. `eco` is a public copy with placed, wear, coop, land and total. The public
+  copy stores indoor, wall and floor in `land.house` to fit the existing database constraint.
+  Inventory, wallet and diary text stay private.
 - `friends(user_id, friend_id, created)`, mutual, made by RPC `add_friend(code)` (security definer). The
   owner reads their own rows.
 - `gifts(id, from_id, to_id, kind 'heart'|'item', item text null, note text, created, opened bool)`. Insert only

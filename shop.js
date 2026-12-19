@@ -120,13 +120,14 @@
   function bag() {
     const e = ECO();
     const cards = items.filter((it) => e.inv[it.id]).map((it) => {
-      const n = e.inv[it.id], placed = e.placed.filter((p) => p.id === it.id).length;
+      const n = e.inv[it.id], indoor = it.cat === "home";
+      const placed = it.finish ? Number(e[it.finish] === it.id) : (indoor ? e.indoor : e.placed).filter(p => p.id === it.id).length;
       const placeable = !it.noPlace && !it.slot;
       return `<article class="card shop-card">
         <div class="shop-picture">${thumb(it.id)}</div><h3>${name(it)}</h3>
         <div class="small">${bi(`Owned ${n}`, `Tienes ${n}`)}</div>
-        ${placeable ? `<div class="small">${bi(`Placed ${placed}`, `En la isla ${placed}`)}</div>
-          <button class="shop-action" data-act="place" data-id="${it.id}" ${placed >= n ? "disabled" : ""}>${bi("Place on the island", "Poner en la isla")}</button>` : ""}
+        ${placeable ? `<div class="small">${bi(`Placed ${placed}`, `Colocados: ${placed}`)}</div>
+          <button class="shop-action" data-act="place" data-id="${it.id}" ${placed >= n ? "disabled" : ""}>${indoor ? bi("Place in my house", "Poner en mi casa") : bi("Place on the island", "Poner en la isla")}</button>` : ""}
         ${it.slot ? `<button class="shop-action" data-act="section" data-page="wardrobe">${bi(...pages.wardrobe)}</button>` : ""}
       </article>`;
     }).join("");

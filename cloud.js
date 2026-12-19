@@ -112,7 +112,9 @@
   const isl = {
     publish(eco, name) {
       // Explicit allowlist. The wallet, diary, inventory and progress stay private.
-      const { placed, wear, coop, land, total } = eco;
+      // The public table permits five top-level fields. Keep the cottage with its land.
+      const { placed, wear, coop, total, indoor, wall, floor } = eco;
+      const land = { ...eco.land, house: { indoor, wall, floor } };
       return rpc("publish_island", { eco: { placed, wear, coop, land, total }, name: name || "" });
     },
     async mine() { return (await rpc("get_island", { code: null }))[0] || null; },
@@ -120,7 +122,10 @@
     async addFriend(code) { return (await rpc("add_friend", { code }))[0]; },
     friends() { return rpc("list_friends", {}); },
     async visit(userId) {
-      return (await islandRequest("islands?select=user_id,name,eco,updated&user_id=eq." + encodeURIComponent(userId)))[0] || null;
+      const island = (await islandRequest("islands?select=user_id,name,eco,updated&user_id=eq." + encodeURIComponent(userId)))[0] || null;
+      const room = island?.eco?.land?.house;
+      if (room) Object.assign(island.eco, { indoor: room.indoor, wall: room.wall, floor: room.floor });
+      return island;
     },
     send(toId, kind, item, note) {
       return rpc("send_gift", { to: toId, kind, item: item || null, note: note || "" });

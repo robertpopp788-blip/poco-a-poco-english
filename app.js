@@ -939,6 +939,11 @@
   function ECO() {
     const e = S.eco = S.eco || {};
     e.carrots = e.carrots || 0; e.total = e.total || 0; e.inv = e.inv || {}; e.placed = e.placed || []; e.diary = e.diary || []; e.fish = e.fish || {};
+    if (!e.indoor && window.ISLAND_CATALOG?.starter) {
+      e.indoor = ISLAND_CATALOG.starter.map(item => ({ ...item }));
+      for (const item of e.indoor) e.inv[item.id] = (e.inv[item.id] || 0) + 1;
+    }
+    e.wall ??= null; e.floor ??= null;
     e.wear = e.wear || { player: {}, pet: {} }; e.coop = e.coop || { eggs: [], chickens: [] }; e.land = e.land || {};
     if (!e.land.size) {
       e.land.size = e.land.islet || e.inv.islet ? 4 : 1;

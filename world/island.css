@@ -103,3 +103,10 @@
   .isle-stock button { min-height: 45px; }
   .isle .isl-sign { font-size: .8rem; }
 }
+
+.isle-room { background: radial-gradient(ellipse at 50% 42%, #fff3d7, #f4cebb 58%, #daabb1); }
+.isle-room .isl-cv { filter: drop-shadow(0 13px 12px #74334738); }
+.isle-changing .isl-fade { pointer-events: auto; background: #fff7e5; }
+.isle .isl-sign[data-c="cottage"] { width: min(78vw, 235px); padding: 8px 0; }
+.isle .isl-sign[data-c="cottage"] button { background: #217769; color: white; }
+.isle-room [data-w="outside"] { max-width: 42%; }

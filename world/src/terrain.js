@@ -13,6 +13,10 @@ export function terrain(layout, obstacles, tier) {
   const bounds = tier?.bounds;
   const edges = bounds?.map((a, i) => [a, bounds[(i + 1) % bounds.length]]);
   function land(x, z, r) {
+    if (layout.rect) {
+      const [l, t, right, bottom] = layout.rect;
+      return x >= l+r && x <= right-r && z >= t+r && z <= bottom-r;
+    }
     if (!edges) return Math.hypot(x, z) + r <= layout.radius;
     let inside = false;
     for (const edge of edges) {
@@ -22,16 +26,27 @@ export function terrain(layout, obstacles, tier) {
     }
     return inside;
   }
-  function allowed(x, z, r, original) {
-    if (!tier || !land(x, z, r) || segmentDistance(x, z, dock) < r + 1.2) return false;
-    for (const [px, pz, pr] of layout.trail) if (Math.hypot(x - px, z - pz) < r + pr) return false;
+  function allowed(x, z, def, original) {
+    const r = def.r;
+    if (layout.rect) {
+      const [left, back, right, front] = layout.rect;
+      if (def.hang) {
+        const [wx, , width] = layout.window;
+        if (x === left) {
+          if (z < back+r || z > front-r || Math.abs(z-layout.door[1]) < r+1.06) return false;
+        } else if (z !== back || x < left+r || x > right-r || Math.abs(x-wx) < r+width) return false;
+      } else if (!land(x, z, r) || Math.hypot(x-layout.door[0], z-layout.door[1]) < r+.72) return false;
+    } else if (!tier || !land(x, z, r) || segmentDistance(x, z, dock) < r + 1.2) return false;
+    for (const [px, pz, pr] of layout.trail || []) if (Math.hypot(x - px, z - pz) < r + pr) return false;
     for (const o of obstacles) {
       if (o.item && o.item === original) continue;
+      if (o.layer !== (def.hang ? "wall" : def.rug ? "rug" : undefined)) continue;
       if (Math.hypot(x - o.x, z - o.z) < r + (o.footprint ?? o.r)) return false;
     }
     return true;
   }
   function shore(x, z) {
+    if (layout.rect) return land(x, z, .33);
     return land(x, z, 0) ||
       segmentDistance(x, z, dock) <= 0.72 && z <= layout.dock[1][1] - 0.3;
   }
@@ -76,5 +91,5 @@ export function terrain(layout, obstacles, tier) {
     }
     return path;
   }
-  return { allowed, shore, clear, route, radius: tier?.radius ?? layout.radius };
+  return { allowed, shore, clear, route, rect: layout.rect, radius: tier?.radius ?? layout.radius };
 }

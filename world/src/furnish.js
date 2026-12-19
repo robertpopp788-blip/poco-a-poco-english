@@ -1,7 +1,7 @@
 import { Group, InstancedMesh, Mesh, MeshLambertMaterial, SphereGeometry, Vector3 } from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 
-const colors = { home: 0xffb8a7, garden: 0x93ddbc, fun: 0xb8b1f7, farm: 0xffcf83, wear: 0xffdb8c, pet: 0xf799b9 };
+const colors = { cozy: 0xffb8a7, home: 0xffb8a7, garden: 0x93ddbc, fun: 0xb8b1f7, farm: 0xffcf83, wear: 0xffdb8c, pet: 0xf799b9 };
 const plumage = { white: "#fffaf2", brown: "#b77246", gold: "#ffcb41" };
 
 export function furnish({ scene, models, player, pet, petKind, visit, own, eco, map, obstacles, catalog, reduce }) {
@@ -94,14 +94,16 @@ export function furnish({ scene, models, player, pet, petKind, visit, own, eco, 
       }
     }
   }
-  if (visit) {
+  if (visit && !map.rect) {
     const host = player.clone();
     host.position.set(-1.8, 0, 0.4); host.rotation.y = 0.55;
     dress(host, "player", eco.wear?.player);
     scene.add(host);
   }
-  dress(player, "player", own?.wear?.player);
-  dress(pet, "pet", eco.wear?.pet);
+  if (!map.rect) {
+    dress(player, "player", own?.wear?.player);
+    dress(pet, "pet", eco.wear?.pet);
+  }
 
   function farm(root) {
     (eco.coop?.eggs || []).slice(0, 6).forEach(({ color }, i) => {
@@ -168,12 +170,15 @@ export function furnish({ scene, models, player, pet, petKind, visit, own, eco, 
     batches.clear(); group.clear();
     entries.length = flock.length = singles.length = 0;
     obstacles.length = base;
-    for (const item of eco.placed || []) {
+    const placed = map.rect ? eco.indoor ?? window.ISLAND_CATALOG.starter : eco.placed;
+    for (const item of Array.isArray(placed) ? placed : []) {
+      if (!item) continue;
       const def = catalog.get(item.id);
-      if (!def?.r || !Number.isFinite(item.x) || !Number.isFinite(item.z)) continue;
-      if (!map.allowed(item.x, item.z, def.r)) continue;
+      if (!def?.r || (def.cat === "home") !== !!map.rect || !Number.isFinite(item.x) || !Number.isFinite(item.z)) continue;
+      if (!map.allowed(item.x, item.z, def)) continue;
       const root = itemModel(def), anim = root.getObjectByName(def.id + "_anim"), lights = [];
-      root.position.set(item.x, 0, item.z); root.rotation.y = Number(item.rot) || 0;
+      root.position.set(item.x, def.hang ? 2.55 : 0, item.z);
+      root.rotation.y = def.hang ? (item.x === map.rect[0] ? Math.PI/2 : 0) : Number(item.rot) || 0;
       if (anim && (def.anim === "glow" || def.anim === "flicker")) anim.traverse(o => {
         if (!o.isMesh) return;
         o.material = o.material.clone(); o.material.emissive.copy(o.material.color);
@@ -181,7 +186,8 @@ export function furnish({ scene, models, player, pet, petKind, visit, own, eco, 
       });
       entries.push({ item, root, def, anim, lights, y: anim?.position.y, rz: anim?.rotation.z, rx: anim?.rotation.x, sy: anim?.scale.y });
       group.add(root);
-      obstacles.push({ x: item.x, z: item.z, r: def.r + 0.29, footprint: def.r, item });
+      const layer = def.hang ? "wall" : def.rug ? "rug" : undefined;
+      obstacles.push({ x: item.x, z: item.z, r: layer ? 0 : def.r + 0.29, footprint: def.r, layer, item });
     }
     const coop = entries.find(e => e.def.id === "coop");
     if (coop) farm(coop.root);

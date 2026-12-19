@@ -10,10 +10,11 @@ if [ "$1" != "js" ]; then
   ISLAND=geo build_model world/src/build_island.py
   ISLAND=es build_model world/src/build_island.py
   ISLAND=home build_model world/src/build_island.py
+  build_model world/src/build_house.py
   build_model world/src/build_items.py
 fi
 cd world/src
 [ -d node_modules/three ] || npm install --no-save --silent three@0.187.0 esbuild@0.25
 npx esbuild world.js --bundle --format=esm --minify --target=es2020 --outfile=../world3d.js --legal-comments=none
 mkdir -p ../draco && cp node_modules/three/examples/jsm/libs/draco/gltf/draco_decoder.wasm node_modules/three/examples/jsm/libs/draco/gltf/draco_wasm_wrapper.js ../draco/
-ls -la ../world3d.js ../island.glb ../geo.glb ../es.glb ../home.glb ../characters.glb ../items.glb ../draco
+ls -la ../world3d.js ../island.glb ../geo.glb ../es.glb ../home.glb ../house.glb ../characters.glb ../items.glb ../draco

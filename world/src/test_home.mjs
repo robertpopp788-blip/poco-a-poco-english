@@ -4,6 +4,7 @@ import { readFile, mkdir, writeFile } from "node:fs/promises";
 import { strict as assert } from "node:assert";
 import puppeteer from "puppeteer-core";
 
+const house = process.argv.includes("--house");
 const photos = process.argv.includes("--photos");
 const out = ".private/island";
 const mime = { html: "text/html", js: "text/javascript", css: "text/css", wasm: "application/wasm", png: "image/png", jpg: "image/jpeg", glb: "model/gltf-binary" };
@@ -41,7 +42,7 @@ try {
     await page.evaluate(() => {
       const e = POCO_APP.ECO();
       e.carrots = 3000;
-      e.inv = { bench:4, rod:1, coop:1, swing:1 };
+      Object.assign(e.inv, { bench:4, rod:1, coop:1, swing:1 });
       e.wear.pet = { head:"ptophat", face:"pglasses", back:"pbag", scarf:"scarf_sky" };
       e.wear.player = { head:"sunhat", face:"glasses", back:"backpack", dress:"dye_mint" };
       POCO_APP.save();
@@ -65,7 +66,7 @@ try {
         render.call(detail, scene, camera);
       };
     });
-  }, photos);
+  }, photos || house);
   await page.setViewport(photos ? {width: 960, height: 760} : {width: 390, height: 720});
   async function checks() {
     const tap = async (x,z) => {
@@ -195,7 +196,10 @@ try {
     assert.deepEqual(migrated.placed,[{id:"bench",x:10,z:-1.5}]);
     console.log("Legacy land and inventory OK");
   }
-  if (photos) {
+  if (house) {
+    const { checkHouse } = await import("./test_house.mjs");
+    await checkHouse({ page, setup, ready, wait, click, shot });
+  } else if (photos) {
     const render = async (id, kind) => {
       const url = await page.evaluate(kind => {
         const cam = camera.clone(), pet = node("pet");

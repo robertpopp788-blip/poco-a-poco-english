@@ -1,6 +1,9 @@
 import { Vector3 } from "three";
 
 const notes = {
+  read: ["I found a story about a tiny boat.", "Encontré un cuento sobre un barquito."],
+  cushion: ["I curled up on a soft cushion.", "Me acurruqué en un cojín suave."],
+  quilt: ["I dreamed of stars under my quilt.", "Soñé con estrellas bajo mi colcha."],
   sit: ["I rested my paws and watched the clouds.", "Descansé las patitas y miré las nubes."],
   sleep: ["I napped in the hammock. So comfy!", "Dormí en la hamaca. ¡Qué cómoda!"],
   swing: ["My ears flew up on the swing!", "¡Mis orejas volaron en el columpio!"],
@@ -14,12 +17,18 @@ const notes = {
   eat: ["Crunch, crunch! The sweetest carrot ever.", "¡Croc, croc! La zanahoria más dulce de todas."]
 };
 
-export function bunny({ player, pet, arm, earL, earR, bBody, api, visit, eco, furniture, map, reduce, turn }) {
+export function bunny({ player, pet, book, arm, earL, earR, bBody, api, visit, eco, furniture, map, reduce, turn }) {
   const position = new Vector3(), delta = new Vector3(), scale = pet.scale.clone();
+  if (book) {
+    bBody.add(book);
+    book.position.set(0, .34, .39);
+    book.rotation.x = -.57;
+  }
   let idle = 0, active = null, path, elapsed, lastUsed, returning;
   function stop(follow = false) {
     idle = 0;
     if (!follow) returning = null;
+    if (book) book.visible = false;
     if (!active) return;
     if (active.def.use === "swing" && active.anim) active.anim.rotation.x = active.rx;
     pet.rotation.x = pet.rotation.z = pet.position.y = bBody.position.y = arm.rotation.z = 0;
@@ -37,7 +46,8 @@ export function bunny({ player, pet, arm, earL, earR, bBody, api, visit, eco, fu
     if (visit) return;
     const diary = eco.diary ||= [];
     if (diary.some(e => e.id === id)) return;
-    const [en, es] = notes[use], now = new Date();
+    const indoor = map.rect && ({ sleep: "quilt", sit: "cushion" })[use];
+    const [en, es] = notes[indoor || use], now = new Date();
     const date = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
     diary.push({ date, id, en, es });
     api.save(); api.toast(api.two("New diary page", "Nueva página del diario"));
@@ -49,12 +59,23 @@ export function bunny({ player, pet, arm, earL, earR, bBody, api, visit, eco, fu
     arm.rotation.z = pet.rotation.x = pet.rotation.z = 0;
     switch (def.use) {
       case "sit":
-        if (def.id === "bench") y = 0.47;
+        if (def.seat) { y = def.seat; z = .16; }
+        else if (def.id === "bench") y = 0.47;
         else if (def.id !== "picnic") { z = def.r + 0.48; angle += Math.PI; }
         pet.scale.y = scale.y * 0.85; pet.rotation.x = -0.12;
         break;
       case "sleep":
+        if (map.rect) {
+          y = 1.13; z = .49; angle += Math.PI/2;
+          pet.scale.y = scale.y * .76; pet.rotation.z = -1.43 + wave * .025;
+          break;
+        }
         x = 0.6; y = 0.58; pet.scale.y = scale.y * 0.8; pet.rotation.z = 1.25 + wave * 0.025;
+        break;
+      case "read":
+        z = 1.32; pet.rotation.x = .15 + wave*.05; arm.rotation.z = -1.4 + wave*.12;
+        book.visible = s > 0;
+        book.rotation.z = wave*.055;
         break;
       case "swing": {
         const a = wave * 0.47, pivot = anim?.position.y || 2;
@@ -104,11 +125,14 @@ export function bunny({ player, pet, arm, earL, earR, bBody, api, visit, eco, fu
     if (!active) {
       idle += seconds;
       if (idle < 8 || !furniture.entries.length) return false;
-      const pool = furniture.entries.filter(e => notes[e.def.use] && (e !== lastUsed || furniture.entries.length === 1));
+      const usable = furniture.entries.filter(e => notes[e.def.use] && (e.def.use !== "read" ||
+        map.clear(e.item.x + Math.sin(e.root.rotation.y)*1.32, e.item.z + Math.cos(e.root.rotation.y)*1.32)));
+      const choices = usable.filter(e => e !== lastUsed);
+      const pool = choices.length ? choices : usable;
       active = pool[Math.floor(Math.random() * pool.length)];
       if (!active) return false;
       lastUsed = active; elapsed = 0;
-      pose(0); pet.rotation.x = pet.rotation.z = 0; pet.scale.copy(scale);
+      pose(0); arm.rotation.z = pet.rotation.x = pet.rotation.z = 0; pet.scale.copy(scale);
       path = map.route(pet.position, position.clone().setY(0));
       active.approach = path[0];
       path.unshift(position.clone());

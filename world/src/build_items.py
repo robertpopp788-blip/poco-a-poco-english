@@ -734,6 +734,276 @@ def land(level):
             flower(s*(.33+.16*i), -.43, .135, .078, [WHITE, CORAL, LAV][i])
 
 # ---------- inventory portraits ----------
+# ---------- furniture ----------
+ROSE, JAM, TEAL, PINE = "#f27d91", "#b94468", "#48b4aa", "#26726a"
+
+
+def feet(x, y, h=.29):
+    for i in SIDES:
+        for j in SIDES:
+            cyl((i*x, j*y, h/2), .066, h, BROWN, r2=.087)
+
+
+def quilt(col, border):
+    feet(.72, 1.06)
+    box((0, 0, .32), (1.8, 2.55, .26), HONEY, bevel=.09)
+    box((0, 1.2, .69), (1.87, .16, 1.28), WOOD, bevel=.076)
+    for x in (-.83, .83):
+        sphere((x, 1.2, 1.33), .115, GOLD)
+    flower(0, 1.095, 1.1, .2)
+    box((0, 0, .53), (1.72, 2.33, .34), CREAM, bevel=.14)
+    box((0, .76, .74), (1.32, .64, .29), WHITE, bevel=.14, seg=4)
+    box((0, -.39, .65), (1.79, 1.77, .37), col, bevel=.17, seg=4)
+    box((0, .32, .795), (1.8, .32, .18), border, bevel=.08)
+    for i in range(4):
+        for j in range(3):
+            x, y = (i-1.5)*.39, -.17-j*.39
+            box((x, y, .835), (.17, .17, .012), CREAM if (i+j)%2 else border, (0, 0, pi/4), bevel=.005)
+
+
+def bed(m):
+    quilt(ROSE, PINK2)
+
+
+def skybed(m):
+    quilt(BLUE, MINT)
+
+
+def seat(w, col, trim):
+    feet(w-.2, .42)
+    box((0, 0, .32), (2*w, 1.23, .37), trim, bevel=.14)
+    box((0, .47, .81), (2*w-.06, .39, 1.12), col, bevel=.18, seg=4)
+    n = 2 if w > 1 else 1
+    for i in range(n):
+        x = (2*i+1-n)*(w-.2)/n
+        box((x, -.12, .54), (2*(w-.2)/n, .99, .28), col, bevel=.135, seg=4)
+        for a in SIDES:
+            sphere((x+a*.215, .262, 1.03), .045, trim)
+    for i in SIDES:
+        box((i*(w-.13), -.06, .64), (.29, 1.17, .61), col, bevel=.14, seg=4)
+    if n == 2:
+        box((w-.53, .008, .97), (.56, .23, .59), YELLOW, (.22, -.24, .1), bevel=.11)
+        flower(w-.53, -.115, .97, .178, WHITE, GOLD)
+
+
+def sofa(m):
+    seat(1.32, MINT2, TEAL)
+
+
+def armchair(m):
+    seat(.81, PINK, BERRY)
+
+
+def table(m):
+    feet(.39, .32, .64)
+    box((0, 0, .68), (1.15, .98, .15), HONEY, bevel=.07)
+    cyl((.16, 0, .78), .23, .045, CREAM)
+    cyl((.16, 0, .89), .12, .19, ROSE, r2=.15)
+    cyl((.16, 0, .986), .125, .009, COCOA)
+    torus((.3, 0, .89), .072, .023, ROSE, FACE)
+    for i in range(2):
+        cyl((-.27, -.15+i*.26, .79), .12, .054, WOOD, 10, bevel=.018)
+        for a in angles(3):
+            sphere((-.27+.054*sin(a), -.15+i*.26+.054*cos(a), .818), .02, COCOA)
+
+
+def floorlamp(m):
+    cyl((0, 0, .07), .38, .14, BROWN, bevel=.04)
+    cyl((0, 0, .17), .24, .12, GOLD, bevel=.035)
+    cyl((0, 0, .96), .05, 1.63, WOOD)
+    sphere((0, 0, 1.48), .136, GOLD)
+    rod((.24, 0, 1.68), (.24, 0, 1.17), .013, BROWN)
+    sphere((.24, 0, 1.17), .058, CORAL)
+    m.moving((0, 0, 1.83))
+    cyl((0, 0, 1.88), .49, .62, YELLOW, r2=.285)
+    for a in angles(14):
+        sphere((.43*sin(a), .43*cos(a), 1.58), (.106, .106, .08), PEACH)
+    torus((0, 0, 2.19), .282, .029, CORAL)
+
+
+def books(x, y, z, n):
+    for i in range(n):
+        h = .35+.065*(i*7%3)
+        a = x+i*.152
+        box((a, y, z+h/2), (.146, .34, h), [TEAL, YELLOW, ROSE, LAV2, BLUE][i%5], bevel=.014)
+        box((a, y-.171, z+h-.1), (.118, .016, .024), CREAM, bevel=.005)
+
+
+def bookshelf(m):
+    box((0, .273, 1.12), (1.85, .07, 2.21), BROWN)
+    for i in SIDES:
+        box((i*.87, 0, 1.1), (.13, .62, 2.2), HONEY)
+    for i in range(4):
+        z = .13+i*.69
+        box((0, 0, z), (1.92, .68, .114), WOOD)
+        if i < 3:
+            books(-.71, -.087, z+.054, [10, 6, 4][i])
+    box((.48, -.026, 1.12), (.56, .47, .43), MINT, bevel=.04)
+    box((.48, -.27, 1.16), (.25, .03, .105), WHITE)
+    sphere((.44, -.01, 1.8), .235, YELLOW)
+    sphere((.44, -.22, 1.79), (.116, .097, .077), ORANGE)
+    for i in SIDES:
+        sphere((.44+i*.1, -.212, 1.86), .031, INK)
+
+
+def plantpot(m):
+    cyl((0, 0, .31), .265, .6, CORAL, r2=.39, bevel=.03)
+    torus((0, 0, .556), .37, .056, PEACH)
+    cyl((0, 0, .607), .344, .02, COCOA)
+    for i, a in enumerate(angles(10)):
+        d = .27 if i%2 else .14
+        loc = (d*sin(a), -d*cos(a), .87 if i%2 else 1.1)
+        sphere(loc, (.177, .087, .447), [LEAF, SAGE, TEAL][i%3], rot=(.88 if i%2 else .36, 0, a))
+    flower(0, -.32, .3, .16)
+
+
+def desk(m):
+    feet(.89, .34, .94)
+    box((0, 0, .94), (2.14, 1.03, .14), HONEY, bevel=.065)
+    box((-.63, 0, .72), (.64, .9, .31), MINT2)
+    sphere((-.63, -.47, .72), .068, GOLD)
+    books(-.88, .2, 1.01, 4)
+    box((.11, -.12, 1.04), (.65, .45, .055), ROSE, (0, 0, .1))
+    box((.11, -.12, 1.07), (.59, .42, .025), CREAM, (0, 0, .1))
+    cyl((.78, .18, 1.15), .13, .28, BLUE)
+    for i, c in enumerate([GOLD, LEAF, ROSE]):
+        rod((.78, .18, 1.15), (.67+i*.11, .18, 1.55-i*.04), .028, c)
+
+
+def mat(col, edge):
+    for i, (r, c) in enumerate([(1.54, edge), (1.43, CREAM), (1.37, col)]):
+        cyl((0, 0, .009+i*.01), r, .016, c, 48)
+    for a in angles(24):
+        sphere((1.23*cos(a), 1.23*sin(a), .038), (.092, .036, .008), CREAM, 8, 4, rot=(0, 0, a+pi/2))
+    for a in angles(8):
+        sphere((.47*cos(a), .47*sin(a), .04), (.4, .184, .012), CREAM, rot=(0, 0, a))
+    cyl((0, 0, .05), .26, .012, GOLD, 24)
+
+
+def rug(m):
+    mat("#ee8692", JAM)
+
+
+def pondrug(m):
+    mat(MINT2, TEAL)
+
+
+def picture(m):
+    box((0, -.071, 0), (1.57, .14, 1.24), WOOD, bevel=.055)
+    box((0, -.15, 0), (1.39, .06, 1.06), CREAM)
+    box((0, -.182, 0), (1.21, .04, .91), BLUE)
+    cyl((.29, -.21, .203), .164, .038, YELLOW, rot=FACE)
+    for x, h, c, d in [(-.18, .26, PINE, .22), (.27, .05, LEAF, .25)]:
+        panel([(x-.33, -d, -.43), (x+.33, -d, -.43), (x, -d, h)], c)
+
+
+def portrait_flower(m):
+    box((0, -.068, 0), (1.1, .13, 1.26), BROWN, bevel=.05)
+    box((0, -.142, 0), (.94, .062, 1.11), YELLOW)
+    rod((0, -.19, -.51), (0, -.19, .15), .029, PINE)
+    for i in SIDES:
+        sphere((i*.122, -.19, -.26), (.166, .048, .072), LEAF, rot=(0, -.56*i, 0))
+    flower(0, -.21, .17, .335, ROSE)
+
+
+def clock(m):
+    cyl((0, -.091, 0), .59, .18, TEAL, 32, FACE, .04)
+    cyl((0, -.19, 0), .5, .055, CREAM, 32, FACE)
+    for a in angles(12):
+        sphere((.413*cos(a), -.218, .413*sin(a)), .031, BROWN)
+    for x, z in [(.29, .18), (-.19, .14)]:
+        rod((0, -.236, 0), (x, -.236, z), .028, INK)
+    sphere((0, -.26, 0), .069, CORAL)
+
+
+def fridge(m):
+    box((0, 0, 1.19), (1.4, 1.21, 2.38), TEAL, bevel=.16, seg=4)
+    for z, h in [(.815, 1.53), (1.97, .736)]:
+        box((0, -.564, z), (1.37, .29, h), MINT2, bevel=.13)
+        box((-.46, -.746, z), (.092, .11, .38), CREAM, bevel=.044)
+    box((.21, -.727, 1.72), (.4, .04, .5), CREAM, (0, .2, 0))
+    flower(.21, -.767, 1.7, .13, ROSE)
+    sphere((.17, -.766, 1.949), .064, GOLD)
+
+
+def stove(m):
+    box((0, 0, .57), (1.43, 1.24, 1.14), CREAM, bevel=.08)
+    box((0, -.626, .466), (1.19, .09, .64), BROWN, bevel=.04)
+    box((0, -.68, .466), (.99, .045, .42), INK)
+    box((0, -.715, .77), (1.04, .09, .076), HONEY)
+    for i in range(4):
+        cyl((-.45+i*.3, -.656, .973), .087, .114, CORAL, rot=FACE)
+    for i in SIDES:
+        for j in SIDES:
+            torus((i*.353, j*.29, 1.15), .205, .037, INK)
+    cyl((-.35, .29, 1.34), .27, .34, ROSE, bevel=.04)
+    sphere((-.35, .29, 1.52), (.284, .284, .09), JAM)
+    sphere((-.35, .29, 1.615), .064, WOOD)
+
+
+def aquarium(m):
+    feet(.69, .3, .52)
+    box((0, 0, .98), (1.62, .79, .87), WATER, bevel=.065)
+    for z in (.51, 1.44):
+        box((0, 0, z), (1.78, .93, .144), PINE, bevel=.06)
+    for i in range(11):
+        sphere((-.69+i*.137, -.398, .61), (.11, .06, .074), [YELLOW, PEACH, WHITE][i%3])
+    for i in SIDES:
+        for j in SIDES:
+            sphere((i*.62, -.4, .81), (.055, .045, .24), LEAF if j>0 else TEAL, rot=(0, j*.29, 0))
+        for j in range(3):
+            torus((i*(.39+.043*(-1)**j), -.414, 1.06+.103*j), .034, .009, WHITE, FACE, 10)
+    m.moving((0, 0, 1))
+    for i in SIDES:
+        z = 1+i*.118
+        sphere((.22*i, -.417, z), (.173, .082, .125), ORANGE if i>0 else ROSE)
+        sphere((.037*i, -.418, z), (.052, .05, .092), GOLD)
+        sphere((.293*i, -.49, z+.018), .026, INK)
+
+
+def beanbag(m):
+    sphere((0, .23, .53), (.75, .55, .62), LAV2, 20, 12, (.36, 0, 0))
+    sphere((0, -.119, .349), (.83, .67, .37), LAV, 20, 12)
+    flower(.49, -.603, .423, .155, WHITE, GOLD, .67)
+
+
+def dresser(m):
+    feet(.74, .33)
+    box((0, 0, .872), (1.75, .94, 1.38), WOOD, bevel=.08)
+    box((0, 0, 1.58), (1.86, 1.03, .116), HONEY, bevel=.056)
+    for i in range(3):
+        z = .447+i*.42
+        box((0, -.467, z), (1.595, .132, .39), PEACH, bevel=.046)
+        for s in SIDES:
+            sphere((s*.475, -.566, z), .076, BROWN)
+
+
+def toybox(m):
+    box((0, 0, .349), (1.34, .961, .686), BLUE, bevel=.085)
+    box((0, 0, .679), (1.436, 1.018, .138), YELLOW, bevel=.056)
+    flower(0, -.49, .342, .211)
+    for i in range(3):
+        sphere((-.39+i*.38, .04, .766), .218, [ROSE, GOLD, TEAL][i])
+    for i in SIDES:
+        sphere((.385+i*.135, .04, .942), .09, TEAL)
+        sphere((.385+i*.073, -.163, .817), .027, INK)
+
+
+FINISHES = {"wall_mint": "#9dddc9", "wall_lilac": "#c7b6ed", "wall_sky": "#a1cef3",
+            "floor_walnut": "#ac6a53", "floor_birch": "#ffdfa7", "floor_rose": "#e7a093"}
+
+
+def swatch(name, col):
+    if name.startswith("wall"):
+        box((0, 0, 0), (1, .09, 1.15), col)
+        for x in [-.29, 0, .29]:
+            for z in [-.32, .01, .34]:
+                flower(x, -.055, z, .111)
+    else:
+        for i in range(5):
+            box((0, 0, .226*i), (1.18, .19, .216), col)
+
+
 def studio():
     scene.render.engine = "CYCLES"
     scene.cycles.samples = 24
@@ -791,7 +1061,7 @@ def thumbnails(models):
         if name == "chicken":
             continue
         angle, elevation = {
-            "picnic": (.43, .73), "hammock": (.33, .54), "banner": (.29, .24),
+            "rug": (.4, .96), "pondrug": (.4, .96), "picnic": (.43, .73), "hammock": (.33, .54), "banner": (.29, .24),
             "slide": (1.03, .36), "telescope": (.34, .26), "easel": (.35, .23),
             "pond": (.46, .64), "backpack": (pi-.48, .31), "pbag": (pi-.48, .31),
             "glasses": (.36, .24), "pglasses": (.36, .24), "rod": (-.3, .2),
@@ -802,7 +1072,9 @@ def build():
     models = {}
     items = [bench, picnic, lantern, banner, umbrella, campfire, hammock, mailbox, fountain,
              kite, swing, trampoline, slide, easel, telescope, piano, hottub,
-             sunflower, flowerbed, carrots, cherry, pond, windmill, coop, chicken]
+             sunflower, flowerbed, carrots, cherry, pond, windmill, coop, chicken, bed, skybed, sofa,
+             armchair, table, floorlamp, bookshelf, plantpot, desk, rug, pondrug, picture, portrait_flower,
+             clock, fridge, stove, aquarium, beanbag, dresser, toybox]
     wear = [sunhat, crown, beanie, bow, glasses, backpack, pbow, ptophat, pglasses, pbag]
     for func in items + wear:
         name = func.__name__
@@ -829,6 +1101,10 @@ def build():
                       "scarf_sky": "#5b8def", "scarf_sun": "#ffc94d", "scarf_mint": "#3cc2a8"}.items():
         model = Model(name)
         (dress if name.startswith("dye_") else scarf)(col)
+        models[name] = model.finish()
+    for name, col in FINISHES.items():
+        model = Model(name)
+        swatch(name, col)
         models[name] = model.finish()
     thumbnails(models)
     print("BUILT", glb, glb.stat().st_size, "bytes,", len(models)-1, "thumbnails")
