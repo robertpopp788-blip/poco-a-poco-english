@@ -6,12 +6,72 @@ const icons = {
   shop: "M4 10v10h16V10M2 10l3-6h14l3 6c-1 3-4 3-5 0-1 3-4 3-5 0-1 3-4 3-5 0-1 3-4 3-5 0M10 20v-5h4v5",
   decorate: "M5 3h14v7H5zM19 6h3v7H12v3M10 16h4v6h-4z",
   friends: "M12 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M1 20v-1a7 6 0 0 1 14 0v1M16 5a3.5 3.5 0 0 1 0 7m1 2q6 0 6 6",
-  heart: "M12 21 3 12C-2 5 7 0 12 7 17 0 26 5 21 12Z"
+  heart: "M12 21 3 12C-2 5 7 0 12 7 17 0 26 5 21 12Z",
+  home: "M3 11.5 12 4l9 7.5M5.5 10v10h13V10M10 20v-5.5h4V20",
+  missions: "M5 21V4M5 4h12l-2.5 4.5L17 13H5"
 };
 const button = (id, label) => `<button data-eco="${id}" type="button">${icons[id] ? `<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="${icons[id]}"/></svg>` : ""}<span>${label}</span></button>`;
 
 const plane = new Plane(new Vector3(0, 1, 0), 0);
 const snap = x => Math.round(x * 2) / 2;
+
+/* The bottom bar, on every island: carrots, Shop, Decorate (or "My island" away from home), Friends and Missions.
+   On a friend's island it holds only the heart. The carrot count and the Missions badge redraw after every save. */
+export function islandBar({ el, api, eco, visit, decorate, home }) {
+  const { two } = api;
+  const bar = document.createElement("div");
+  bar.className = "isle-tools";
+  el.append(bar); el.classList.add("isle-bar");
+  const tool = (id, en, es) => button(id, api.bilingual ? `${en}<small>${es}</small>` : en);
+  bar.innerHTML = visit ? button("heart", two("Leave a heart", "Dejar un corazón")) :
+    `<div class="isle-wallet" aria-label="${two("Carrots", "Zanahorias")}">${carrot}<b></b></div>` +
+    tool("shop", "Shop", "Tienda") + (decorate ? tool("decorate", "Decorate", "Decorar") : tool("home", "My island", "Mi isla")) +
+    (decorate && api.pets ? tool("pets", "Pets", "Mascotas") : "") +
+    tool("friends", "Friends", "Amigos") + tool("missions", "Missions", "Misiones");
+  if (!visit) {
+    const alerts = document.createElement("div");
+    alerts.className = "isle-alerts";
+    if (api.petWarning) {
+      alerts.innerHTML = button("warning", api.petWarning);
+      if (!decorate) alerts.firstElementChild.classList.add("guide-warning");
+    }
+    bar.append(alerts);
+  }
+  function refresh() {
+    if (!el.isConnected) return removeEventListener("poco:saved", refresh);
+    const wallet = bar.querySelector(".isle-wallet b"), missions = bar.querySelector('[data-eco="missions"]');
+    if (wallet) wallet.textContent = Number(api.carrots?.() ?? eco?.carrots) || 0;
+    if (!missions) return;
+    const ready = !!api.dot?.();
+    missions.classList.toggle("dot", ready);
+    missions.title = ready ? two("A reward is ready", "Hay un premio listo") : "";
+  }
+  if (!visit) { refresh(); addEventListener("poco:saved", refresh); }
+  bar.addEventListener("click", async e => {
+    const b = e.target.closest("button");
+    if (!b || b.disabled) return;
+    switch (b.dataset.eco) {
+      case "pets": case "warning": api.pets(); break;
+      case "shop": api.shop(); break;
+      case "friends": api.friends(); break;
+      case "missions": api.missions?.(); break;
+      case "decorate": decorate?.(); break;
+      case "home": home?.(); break;
+      case "heart":
+        b.disabled = true;
+        try {
+          const result = visit.heart();
+          if (result?.then && !await result) { b.disabled = false; break; }
+          b.querySelector("span").textContent = two("Heart left", "Corazón enviado");
+        } catch {
+          b.disabled = false;
+          api.toast(two("Try again", "Inténtalo de nuevo"));
+        }
+        break;
+    }
+  });
+  return { bar, refresh, get height() { return bar.offsetHeight; } };
+}
 
 export function islandUI({ el, api, eco, visit, scene, furniture, catalog, map, pause, resume }) {
   const { two } = api;
@@ -19,14 +79,10 @@ export function islandUI({ el, api, eco, visit, scene, furniture, catalog, map, 
   function space(next) {
     ({ furniture, map, room } = next);
   }
-  const bar = document.createElement("div"), drawer = document.createElement("div");
-  bar.className = "isle-tools"; drawer.className = "isle-drawer"; drawer.hidden = true;
-  el.append(bar, drawer);
-  bar.innerHTML = visit ? button("heart", two("Leave a heart", "Dejar un corazón")) :
-    `<div class="isle-wallet" aria-label="${two("Carrots", "Zanahorias")}">${carrot}<b>${Number(eco.carrots) || 0}</b></div>` +
-    (api.pets ? button("pets", two("Pets", "Mascotas")) : "") + // PETS
-    button("shop", two("Shop", "Tienda")) + button("decorate", two("Decorate", "Decorar")) + button("friends", two("Friends", "Amigos"));
-  if (!visit && api.petWarning) bar.insertAdjacentHTML("beforeend", button("warning", api.petWarning)); // PETS
+  const tools = islandBar({ el, api, eco, visit, decorate: () => open() });
+  const drawer = document.createElement("div");
+  drawer.className = "isle-drawer"; drawer.hidden = true;
+  el.append(drawer);
   const focus = new Vector3(), point = new Vector3(), start = new Vector3();
   const ghost = new Group(), tint = new MeshBasicMaterial({ transparent: true, opacity: 0.67, depthWrite: false });
   const ring = new Mesh(new RingGeometry(0.89, 1, 48), new MeshBasicMaterial({ depthTest: false }));
@@ -61,6 +117,7 @@ export function islandUI({ el, api, eco, visit, scene, furniture, catalog, map, 
     if (!def || (def.cat === "home") !== !!room || (!entry && available(def) <= 0)) return;
     if (def.finish) {
       eco[def.finish] = eco[def.finish] === def.id ? null : def.id;
+      if (eco[def.finish]) api.note?.("place"); // missions: "place something"
       room.paint(); list(); api.save(); return;
     }
     if (!def.r) return;
@@ -94,31 +151,10 @@ export function islandUI({ el, api, eco, visit, scene, furniture, catalog, map, 
     else {
       const { x, z } = ghost.position, rot = ghost.rotation.y;
       if (original) Object.assign(original.item, { x, z, rot });
-      else placed.push({ id: selected.id, uid: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), x, z, rot });
+      else { placed.push({ id: selected.id, uid: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), x, z, rot }); api.note?.("place"); } // missions: "place something"
     }
     original = null; furniture.rebuild(true); list(); api.save();
   }
-  bar.addEventListener("click", async e => {
-    const b = e.target.closest("button");
-    if (!b || b.disabled) return;
-    switch (b.dataset.eco) {
-      case "pets": case "warning": api.pets(); break; // PETS
-      case "shop": api.shop(); break;
-      case "friends": api.friends(); break;
-      case "decorate": open(); break;
-      case "heart":
-        b.disabled = true;
-        try {
-          const result = visit.heart();
-          if (result?.then && !await result) { b.disabled = false; break; }
-          b.querySelector("span").textContent = two("Heart left", "Corazón enviado");
-        } catch {
-          b.disabled = false;
-          api.toast(two("Try again", "Inténtalo de nuevo"));
-        }
-        break;
-    }
-  });
   drawer.addEventListener("click", e => {
     const action = e.target.closest("button")?.dataset.eco;
     switch (action) {
@@ -162,5 +198,5 @@ export function islandUI({ el, api, eco, visit, scene, furniture, catalog, map, 
     focus.z = Math.max(-limit, Math.min(limit, focus.z + start.z - point.z));
     start.copy(point);
   }
-  return { open, pick, pan, focus, space, get height() { return drawer.offsetHeight; }, get editing() { return !drawer.hidden; } };
+  return { open, pick, pan, focus, space, tools, get height() { return drawer.offsetHeight; }, get editing() { return !drawer.hidden; } };
 }

@@ -8,7 +8,7 @@ import { DRACOLoader } from "three/examples/jsm/loaders/DRACOLoader.js";
 import { house, cottageDoor, roomDoor, roomAngle } from "./house.js";
 import { terrain } from "./terrain.js";
 import { furnish } from "./furnish.js";
-import { islandUI } from "./islandUI.js";
+import { islandUI, islandBar } from "./islandUI.js";
 import { companions, rig } from "./companions.js"; // PETS
 import { bunny } from "./bunny.js";
 import { fishing } from "./fishing.js";
@@ -87,7 +87,7 @@ export async function start(el, api) {
   const tier = home && (LAYOUT.tiers[size - 1] || LAYOUT.tiers[0]);
   const owned = visit ? null : eco?.pets; // PETS: guides stay on the learning islands.
   const petKind = home ? owned?.active || api.pet || "bunny" : spanish ? "ajo" : english ? "bunny" : "parrot";
-  api = { ...api, two };
+  api = { ...api, two, bilingual };
   const arrive = api.arrive || !!visit;
   const needsPets = owned?.owned.some(p => !["bunny", "parrot", "ajo"].includes(p.id)) || eco?.inv?.memorial || eco?.placed?.some(p => p.id === "memorial");
   let gltf, characters, items, extras, life;
@@ -99,7 +99,7 @@ export async function start(el, api) {
   el.classList.toggle("isle", !!eco);
   el.innerHTML = `<div class="isl-ui">
       <button class="isl-btn" data-w="exit" title="Back to the list">‹ ${two("List", "Lista")}</button>
-      <div class="isl-prog" id="islProg"></div>
+      <div class="isl-mid"><div class="isl-prog" id="islProg"></div><div class="isl-hud" id="islHud"></div></div>
       <div class="isl-zoom"><button class="isl-btn" data-w="zin" aria-label="Zoom in">+</button><button class="isl-btn" data-w="zout" aria-label="Zoom out">−</button></div>
     </div>
     <div class="isl-bubble" id="islBub"></div>
@@ -107,14 +107,6 @@ export async function start(el, api) {
     <div class="isl-sign" id="islCard" hidden></div>
     <p class="isl-help" id="islHelp">${home ? two("Tap to walk or choose Ecocat to sail", "Toca para caminar o elige Ecocat para navegar") : two("Tap the ground to walk, or tap a building", "Toca el suelo para caminar, o toca un edificio")}</p>
     <div class="isl-fade" id="islFade"></div>`;
-
-  if (!home && api.petWarning) { // PETS: some accounts open directly on a learning island.
-    const alert = document.createElement("button");
-    alert.className = "pet-warning guide-warning";
-    alert.textContent = api.petWarning;
-    alert.onclick = api.pets;
-    el.append(alert);
-  }
 
   // ---------- renderer, scene, camera ----------
   const renderer = new WebGLRenderer({ antialias: true, alpha: true });
@@ -210,7 +202,7 @@ export async function start(el, api) {
 
   // ---------- labels over the buildings ----------
   const $q = (s) => el.querySelector(s);
-  const labels = $q("#islLabels"), prog = $q("#islProg"), bub = $q("#islBub"), card = $q("#islCard"), help = $q("#islHelp"), fade = $q("#islFade");
+  const labels = $q("#islLabels"), prog = $q("#islProg"), hud = $q("#islHud"), bub = $q("#islBub"), card = $q("#islCard"), help = $q("#islHelp"), fade = $q("#islFade");
   function drawLabels() {
     INFO = info();
     labels.innerHTML = Object.keys(PLACES).map((k) => `<button class="isl-lab ${INFO[k] && INFO[k].done ? "done" : ""}" data-w="go" data-k="${k}">${INFO[k] && INFO[k].done ? '<i class="ck">✓</i>' : ""}${PLACES[k].name}${spanish ? `<small lang="es">${PLACES[k].es}</small>` : ""}</button>`).join("")
@@ -301,6 +293,7 @@ export async function start(el, api) {
     if (sailing || transitioning || fish?.active) return;
     pointerRay(x, y);
     if (ui?.editing) return ui.pick(ray);
+    if (!room && furniture?.pickPen(ray)) return; // Farm care
     if (room) {
       const hit = ray.intersectObjects([room.exit, room.boards], true)[0];
       if (hit && room.exit.getObjectById(hit.object.id)) walkTo("outside");
@@ -471,6 +464,18 @@ export async function start(el, api) {
       else ui.open(api.place);
     }
   }
+  // ---------- MISSIONS: the same bottom bar on the learning islands, and the quick-checks pill under the title ----------
+  // "My island" fades to white and sails home; the personal island then greets you arriving by boat.
+  function goHome() {
+    if (sailing || transitioning || fish?.active) return;
+    transitioning = true; keys = {}; target = goal = via = null;
+    hideCard(); help.classList.add("gone"); companion?.stop();
+    const ms = reduce ? 0 : 420;
+    fade.style.transition = `opacity ${ms}ms`; fade.style.opacity = 1;
+    setTimeout(() => { if (el.isConnected) api.sail("home"); }, ms + 20);
+  }
+  const tools = ui ? ui.tools : islandBar({ el, api, home: goHome });
+  if (!visit) api.hud?.(hud);
 
   // ---------- the boat trip ----------
   const SEAT_P = new Vector3(-0.45, -0.13, 1.25), SEAT_B = new Vector3(0.5, -0.13, 1.5);
@@ -522,24 +527,25 @@ export async function start(el, api) {
     else if (k === "boat") { P2.copy(BOAT0); P2.y += 3.5; } else { P2.copy(bld[k].pos); P2.y += PLACES[k].tall + 0.3; }
     P2.project(cam);
     const W = el.clientWidth, H = el.clientHeight, cw = card.offsetWidth, ch = card.offsetHeight;
-    const x = Math.min(W - cw / 2 - 8, Math.max(cw / 2 + 8, ((P2.x + 1) / 2) * W)), y = Math.min(H - 12, Math.max(ch + (k === "boat" && H > 520 ? 106 : 64), ((1 - P2.y) / 2) * H));
+    const x = Math.min(W - cw / 2 - 8, Math.max(cw / 2 + 8, ((P2.x + 1) / 2) * W)), y = Math.min(H - (tools.height ? tools.height + 24 : 12), Math.max(ch + (k === "boat" && H > 520 ? 106 : 64), ((1 - P2.y) / 2) * H));
     card.style.transform = `translate(${x}px, ${y}px) translate(-50%, -100%)`;
   }
   function project(v, dy, elx) {
     P2.copy(v); P2.y += dy; P2.project(cam);
     const vis = P2.z < 1 && Math.abs(P2.x) < 1.2 && Math.abs(P2.y) < 1.2;
     let x = ((P2.x + 1) / 2) * sw, y = ((1 - P2.y) / 2) * sh;
-    if (elx.parentNode === labels) y = Math.max(P2.x > .63 ? 129 : 84, y);
+    const top = hud.offsetHeight ? hud.offsetHeight + 6 : 0; // the quick-checks pill under the title
+    if (elx.parentNode === labels) y = Math.max((P2.x > .63 ? 129 : 84) + top, y);
     if (elx.dataset.k === "boat") {
       const edge = elx.offsetWidth / 2 + 8;
       if (P2.z > 1) { x = sw - edge; y = sh; }
       x = Math.max(edge, Math.min(sw - edge, x));
-      y = Math.max(134, Math.min(sh - (home ? 144 : 76), y));
+      y = Math.max(134 + top, Math.min(sh - 144, y));
     }
     if (spanish && elx.parentNode === labels) {
       const edge = elx.offsetWidth / 2 + 5;
       x = Math.min(sw - edge, Math.max(edge, x));
-      y = Math.max(x > sw - edge - 50 ? 145 : 104, y);
+      y = Math.max((x > sw - edge - 50 ? 145 : 104) + top, y);
     }
     elx.style.transform = `translate(${x}px, ${y}px) translate(-50%, -100%)`;
     elx.style.visibility = vis || elx.dataset.k === "boat" ? "" : "hidden";
@@ -554,7 +560,7 @@ export async function start(el, api) {
     let moving = false, bl = 0, step = 4.6 * dt;
 
     const busy = transitioning || sailing || ui?.editing || fish?.active;
-    if (eco) el.classList.toggle("isle-sailing", !!sailing);
+    el.classList.toggle("isle-sailing", !!sailing);
     if (sailing) { sailStep(dt); pBody.position.y *= 0.8; bBody.position.y *= 0.8; }
     else if (!busy) {
       // walking: keys (camera-relative) or toward the tapped spot

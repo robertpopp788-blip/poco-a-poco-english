@@ -155,13 +155,14 @@ async function checkWorlds(page) {
           pet: parts.every(n => node(n)) && node("pet").position.toArray(),
           other: !!node(player === "girl" ? "player_boy" : "player_girl"),
           worn: outfit.every(n => body.getObjectByName(n)) && colors.includes("8fd6bf"),
-          economy: !!document.querySelector(".isle-wallet")
+          // Learning islands share the bottom bar, with "My island" in place of Decorate.
+          economy: !!document.querySelector('.isle-tools .isle-wallet + [data-eco="shop"] + [data-eco="home"]') && !document.querySelector('[data-eco="decorate"]')
         };
       }, player);
       assert.ok(state.pet);
       assert.equal(state.other, false);
       assert.equal(state.worn, false);
-      assert.equal(state.economy, false);
+      assert.equal(state.economy, true);
       const start = await page.evaluate(() => __isl.p);
       await page.keyboard.down("ArrowUp");
       await wait(z => __isl.p[1] < z - 0.4, start[1]);

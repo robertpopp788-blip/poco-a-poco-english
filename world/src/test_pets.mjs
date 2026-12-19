@@ -169,9 +169,14 @@ try {
   await click("[data-act=feed][data-id=kitten][data-meals='1']");
   assert.equal(await page.evaluate(()=>POCO_APP.ECO().carrots),3157);
   assert.equal(await page.evaluate(()=>POCO_APP.ECO().diary.at(-1).pet),"kitten");
+  // Both households reach day two together. Each alert must lead to its own food supply.
+  await click("[data-page=page]");
+  await click("[data-cat=farm]");
+  for (const id of ["hutch","rabbit","feed"]) await click("[data-act=buy][data-id="+id+"]");
   await reload(3);
   const warning = "Your kitten is hungry! · ¡Tu gatito tiene hambre!";
   assert.equal(await page.$eval(".pet-warning",b=>b.textContent),warning);
+  assert.ok(await page.$(".farm-alert"));
   await shot("warning");
   await click(".isl-enter");
   await page.waitForSelector(".guide-warning");
@@ -181,9 +186,23 @@ try {
   await page.setViewport({width:390,height:780});
   await island("kitten");
   assert.equal(await page.$eval("[data-eco=warning]",b=>b.textContent),warning);
+  await page.waitForSelector(".isle-tools .farm-alert");
+  assert.ok(await page.evaluate(() => {
+    const box = selector => document.querySelector(selector).getBoundingClientRect();
+    return box("[data-eco=warning]").bottom <= box(".isle-tools .farm-alert").top &&
+      box(".isle-tools .farm-alert").bottom <= box(".isle-tools").top &&
+      box("[data-eco=missions]").right <= innerWidth;
+  }));
   await shot("warning-mobile");
   await click("[data-eco=warning]");
   assert.ok(await page.$("[data-pet=kitten] .pet-low"));
+  await click("[data-page=farm]");
+  await click('[data-pen=hutch] [data-care=fill]');
+  assert.deepEqual(await page.evaluate(()=>{
+    const e=POCO_APP.ECO();
+    return [e.farm.pens.hutch.animals[0].hunger,e.farm.pens.hutch.stock,
+      POCO_PETS.mood(POCO_PETS.find(e,"kitten"),POCO_APP.today()).missed];
+  }),[0,1,2]);
   console.log("Feeding, day one and day two warnings OK");
   await reload(4);
   assert.deepEqual(await page.evaluate(()=>{

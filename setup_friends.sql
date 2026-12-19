@@ -145,6 +145,7 @@ begin
     'bench','picnic','lantern','banner','umbrella','campfire','hammock','mailbox','fountain',
     'kite','swing','trampoline','slide','easel','telescope','piano','rod','hottub',
     'sunflower','flowerbed','carrots','cherry','pond','windmill','coop',
+    'freshegg','milk','wool','fluff','truffle','honey',
     'sunhat','crown','beanie','bow','glasses','backpack','dye_mint','dye_lav','dye_sun','dye_sky',
     'pbow','ptophat','pglasses','pbag','scarf_sky','scarf_sun','scarf_mint'
   )) then raise exception 'Invalid gift item'; end if;

@@ -78,8 +78,8 @@
   }
 
   function available(eco, item) {
-    if (item.id === "egg" || item.cat === "land" || item.cat === "companions" || item.id === "memorial") return false;
-    if (item.id === "coop" && (eco.coop.eggs.length || eco.coop.chickens.length)) return false;
+    if (item.cat === "companions" || item.id === "memorial" || item.cat === "land" || (item.cat === "farm" && item.id !== "coop")) return false;
+    if (item.id === "coop" && (eco.coop.eggs.length || eco.coop.chickens.length || eco.farm.pens.coop?.ready || eco.farm.pens.coop?.limit > 1)) return false;
     if (item.finish && eco[item.finish] === item.id) return false;
     const used = (item.cat === "home" ? eco.indoor : eco.placed).filter((p) => p.id === item.id).length;
     const worn = item.who && eco.wear[item.who]?.[item.slot];
@@ -170,6 +170,7 @@
       return;
     }
     if (!active()) return;
+    window.MISSIONS?.friends(friends.length); // MISSION HOOK: "visit a friend" or "add a friend"
     root.innerHTML = render(code, friends, gifts);
     let busy = false;
     const form = root.querySelector("form"), input = form.querySelector("input");
@@ -185,6 +186,7 @@
         if (!active()) return;
         if (friends.some((f) => f.user_id === friend.user_id)) return app.toast(bi("Already friends", "Ya son amigos"));
         app.toast(bi("Friend added", "Amistad agregada"));
+        window.MISSIONS?.note("friend"); // MISSION HOOK
         page();
       } catch (e) {
         if (!active()) return;
@@ -224,6 +226,7 @@
         const userId = friendId(b), island = await api.visit(userId);
         if (!active()) return;
         if (!island) return app.toast(bi("Island not found", "No se encontró la isla"));
+        window.MISSIONS?.note("visit"); // MISSION HOOK
         app.island({ home: true, visit: { name: island.name, eco: island.eco, heart: () => window.POCO_FRIENDS.heart(userId) } });
       }),
       heart: async (b) => {
@@ -253,7 +256,7 @@
         const gift = gifts[row(b).dataset.index], item = catalog.find((i) => i.id === gift.item);
         if (gift.kind === "item") {
           if (!item) return app.toast(bi("Update the app to open this gift", "Actualiza la app para abrir este regalo"));
-          if (eco.inv[item.id] >= (item.max || 1)) {
+          if (item.cat !== "basket" && eco.inv[item.id] >= (item.max || 1)) {
             return app.toast(bi("You have the maximum. Your gift will wait.", "Ya tienes el máximo. Tu regalo te espera."));
           }
         }
