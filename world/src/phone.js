@@ -3,7 +3,7 @@ import { scenery, tile } from "./phoneArt.js";
 const apps = {
   map: ["Map", "Mapa"], missions: ["Missions", "Misiones"], chat: ["Chat", "Platicar"], friends: ["Friends", "Amigos"],
   shop: ["Shop", "Tienda"], bag: ["Bag", "Bolsa"], decorate: ["Decorate", "Decorar"], home: ["My island", "Mi isla"],
-  farm: ["Farm & Fields", "Granja y huerto"], pets: ["Companions", "Mascotas"], trophy: ["Trophies", "Trofeos"],
+  farm: ["Farm & Fields", "Granja y huerto"], kitchen: ["Kitchen", "Cocina"], pets: ["Companions", "Mascotas"], trophy: ["Trophies", "Trofeos"],
   diary: ["Diary", "Diario"], wardrobe: ["Wardrobe", "Ropero"], camera: ["Camera", "Cámara"], settings: ["Settings", "Ajustes"],
   list: ["List", "Lista"], heart: ["Leave a heart", "Dejar corazón"]
 };
@@ -21,7 +21,7 @@ export function islandBar({ el, api, eco, visit, decorate, home }) {
   const wallet = visit ? tile("heart") : `<span class="isle-wallet" aria-label="${two("Carrots", "Zanahorias")}">${carrot}<b></b></span>`;
   const icon = id => `<button class="phone-app" type="button" data-eco="${id}">${tile(id)}<span>${apps[id][0]}${bilingual ? `<small lang="es">${apps[id][1]}</small>` : ""}</span></button>`;
   const ids = visit ? ["heart", "chat", "friends"] :
-    ["map", "missions", "chat", "friends", "shop", "bag", decorate ? "decorate" : "home", "farm", "pets", "trophy", "diary", "wardrobe"];
+    ["map", "missions", "chat", "friends", "shop", "bag", decorate ? "decorate" : "home", "farm", ...(api.kitchen ? ["kitchen"] : []), "pets", "trophy", "diary", "wardrobe"];
   bar.innerHTML = `<button type="button" class="phone-peek" aria-haspopup="dialog" aria-controls="islandPhone" aria-expanded="false">
       ${wallet}<span class="phone-pull">${arrow}Apps</span>
       <span class="phone-lights">${visit ? "" : tile("missions")}${tile("chat")}</span></button>
@@ -232,6 +232,7 @@ export function islandBar({ el, api, eco, visit, decorate, home }) {
       case "fields": case "bag": case "wardrobe": case "diary": window.POCO_SHOP[id](); break;
       case "pets": case "warning": api.pets(); break;
       case "shop": api.shop(); break;
+      case "kitchen": api.kitchen?.(); break;
       case "trophy": window.MEM.trophy(); break;
       case "settings": api.settings(); break;
       case "list": api.exit(); break;
