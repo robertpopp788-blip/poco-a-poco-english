@@ -23,40 +23,40 @@
 @keyframes mp-wave { from { rotate: -16deg; } to { rotate: 16deg; } }
 @media (prefers-reduced-motion: reduce) { .mp-bub { transition: opacity .2s; scale: 1; } .mp-bub.wave.on svg { animation: none; } }
 
-.mp-dock { position: absolute; z-index: 3; right: 10px; bottom: calc(env(safe-area-inset-bottom) + 14px); display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
-.isle-bar .mp-dock { bottom: calc(env(safe-area-inset-bottom) + 86px); }
-.mp-dock[hidden], .mp-panel[hidden], .mp-chip[hidden] { display: none !important; }
-.isle-edit .mp-dock, .isle-sailing .mp-dock, .isle-fishing .mp-dock, .isle-changing .mp-layer { display: none; }
-.mp-open {
-  width: 54px; height: 54px; border-radius: 50%; border: 3px solid white; background: #fff1cb; display: grid; place-items: center;
-  box-shadow: 0 5px 18px #39265735; cursor: pointer; padding: 0; touch-action: manipulation;
-}
-.mp-open[aria-expanded="true"] { background: #ffe3ef; }
-.mp-panel {
-  background: #fffaf3; border: 3px solid white; border-radius: 24px; box-shadow: 0 5px 18px #39265735; padding: 8px;
-  width: min(300px, calc(100vw - 20px)); color: #563846;
-}
+/* Chat uses the island bar's popup and shares its dismissal and keyboard handling. */
+.isle-tools .mp-dock { display: contents; }
+.isle-tools .mp-open svg { width: 22px; height: 22px; }
+.isle-tools .mp-panel { width: min(460px, 100vw - 2 * var(--side)); padding: 10px; }
+.isle-changing .mp-layer { display: none; }
+.mp-tag { display: flex; align-items: center; }
 .mp-emos { display: flex; gap: 6px; justify-content: space-between; margin-bottom: 8px; }
 .mp-emos button { flex: 1; min-height: 50px; border: 0; border-radius: 16px; background: #ffe3ef; display: grid; place-items: center; cursor: pointer; }
 .mp-emos button:nth-child(2n) { background: #e6defc; }
-.mp-says { display: grid; gap: 5px; }
-.mp-says button {
+.mp-says { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 6px; }
+.mp-says button:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.isle-tools .mp-says button {
   border: 0; border-radius: 14px; background: #eaf6ff; color: #1f4c72; font: inherit; font-size: .9rem; font-weight: 600;
-  min-height: 40px; padding: 7px 10px; text-align: left; cursor: pointer;
+  min-height: 44px; justify-content: start; padding: 7px 10px; text-align: left; cursor: pointer;
 }
 .mp-says button:nth-child(odd) { background: #e7f8ef; color: #1f5a45; }
 .mp-emos button:active, .mp-says button:active, .mp-open:active { transform: translateY(2px); }
 
-/* The chip: how many friends are online, on the island bar (or by the zoom buttons). */
-.mp-chip {
-  display: flex; align-items: center; justify-content: center; gap: 5px; border: 0; border-radius: 16px; font: inherit;
-  font-weight: 700; min-height: 40px; padding: 6px 11px; background: #dff7ea; color: #195640; cursor: pointer;
-  box-shadow: inset 0 -3px 0 #59204214; touch-action: manipulation;
+/* More carries the count. On visits it stands alone as a Friends button. */
+.isle-tools .mp-chip {
+  display: flex; align-items: center; justify-content: center; gap: 5px;
+  color: #185d49; background: #dcf5e8; font-size: .83rem;
 }
-.isle-tools .mp-chip { flex: none; background: #dff7ea; color: #195640; padding: 8px 11px; }
-.isl-ui .mp-chip { box-shadow: 0 3px 10px rgba(60,40,80,.18); margin-left: auto; }
+.isle-tools span.mp-chip {
+  position: absolute; top: 0; left: calc(50% + 10px); padding: 1px 4px;
+  border-radius: 12px; min-width: 20px; font-size: .73rem;
+}
+.isle-tools span.mp-chip svg, .isle-tools span.mp-chip i { display: none; }
+.isle-tools button.mp-chip { flex-direction: row; flex-basis: auto; padding-inline: 12px; }
+@media (max-height: 480px) {
+  .isle-tools span.mp-chip { left: 3%; }
+}
 .mp-dot, .fr-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #19b36b; box-shadow: 0 0 0 3px #19b36b33; flex: none; }
-@media (max-width: 710px) { .isle-tools .mp-chip { flex-direction: row; min-height: 53px; padding: 6px 8px; } }
+
 
 /* Friends page: who is online now */
 .fr-online:empty { display: none; }

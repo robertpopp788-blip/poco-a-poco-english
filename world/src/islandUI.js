@@ -2,6 +2,11 @@ import { Group, Mesh, MeshBasicMaterial, Plane, RingGeometry, Vector3 } from "th
 
 const carrot = '<svg viewBox="0 0 28 28" width="26" height="26" aria-hidden="true"><path d="M17 11Q12 0 17 1Q20 1 19 8Q23 0 26 3Q28 6 21 9Q30 8 26 13L17 12" fill="#429660"/><path d="M3 25Q1 23 10 10C15 3 25 12 19 17Q5 27 3 25" fill="#fa8234" stroke="#d45d21"/><path d="m10 12 3 2m0 5 2 1m-9-2 2 1" stroke="#ffcc81" stroke-width="2" stroke-linecap="round"/></svg>';
 const icons = {
+  more: "M6 12a1.5 1.5 0 1 1-3 0 1.5 1.5 0 1 1 3 0M13.5 12a1.5 1.5 0 1 1-3 0 1.5 1.5 0 1 1 3 0M21 12a1.5 1.5 0 1 1-3 0 1.5 1.5 0 1 1 3 0",
+  farm: "M3 21V10l3-5 6-3 6 3 3 5v11H3ZM8 21v-9h8v9m-8-9 8 9m-8 0 8-9M11 7h2",
+  diary: "M5 4a2 2 0 0 1 2-2h12v16H7a2 2 0 0 0 0 4h12M5 4v16m4-12h6m-6 4h4",
+  bag: "M5 8h14l2 13H3L5 8Zm4 2V6a3 3 0 0 1 6 0v4",
+  wardrobe: "M8 3 2 6l2 5 3-1v11h10V10l3 1 2-5-6-3a4 4 0 0 1-8 0Z",
   pets: "M5 14Q12 4 19 14C24 22 15 20 12 19C9 20 0 22 5 14ZM5 8a2 2 0 1 1-4 0 2 2 0 1 1 4 0M11 4a2 2 0 1 1-4 0 2 2 0 1 1 4 0M17 4a2 2 0 1 1-4 0 2 2 0 1 1 4 0M23 8a2 2 0 1 1-4 0 2 2 0 1 1 4 0",
   shop: "M4 10v10h16V10M2 10l3-6h14l3 6c-1 3-4 3-5 0-1 3-4 3-5 0-1 3-4 3-5 0-1 3-4 3-5 0M10 20v-5h4v5",
   decorate: "M5 3h14v7H5zM19 6h3v7H12v3M10 16h4v6h-4z",
@@ -15,20 +20,31 @@ const button = (id, label) => `<button data-eco="${id}" type="button">${icons[id
 const plane = new Plane(new Vector3(0, 1, 0), 0);
 const snap = x => Math.round(x * 2) / 2;
 
-/* The bottom bar, on every island: carrots, Shop, Decorate (or "My island" away from home), Friends and Missions.
-   On a friend's island it holds only the heart. The carrot count and the Missions badge redraw after every save. */
+// More and chat share the space above the bar. Only one can be open.
 export function islandBar({ el, api, eco, visit, decorate, home }) {
   const { two } = api;
-  const bar = document.createElement("div");
+  const bar = document.createElement("nav");
+  bar.setAttribute("aria-label", two("Island", "Isla"));
   bar.className = "isle-tools";
   el.append(bar); el.classList.add("isle-bar");
   const tool = (id, en, es) => button(id, api.bilingual ? `${en}<small>${es}</small>` : en);
   bar.innerHTML = visit ? button("heart", two("Leave a heart", "Dejar un corazón")) :
     `<div class="isle-wallet" aria-label="${two("Carrots", "Zanahorias")}">${carrot}<b></b></div>` +
     tool("shop", "Shop", "Tienda") + (decorate ? tool("decorate", "Decorate", "Decorar") : tool("home", "My island", "Mi isla")) +
-    (decorate && api.pets ? tool("pets", "Pets", "Mascotas") : "") +
-    tool("friends", "Friends", "Amigos") + tool("missions", "Missions", "Misiones");
+    tool("missions", "Missions", "Misiones") + tool("more", "More", "Más");
+  const more = bar.querySelector('[data-eco="more"]');
+  let popup, trigger, walking = false, revealed = false;
+  const sheet = document.createElement("div");
   if (!visit) {
+    sheet.className = "isle-more";
+    sheet.id = "islMore";
+    sheet.hidden = true;
+    sheet.innerHTML = tool("friends", "Friends", "Amigos") + (api.pets ? tool("pets", "Pets", "Mascotas") : "") +
+      tool("farm", "Farm", "Granja") + tool("bag", "My things", "Mis cosas") +
+      tool("wardrobe", "Wardrobe", "Ropero") + tool("diary", "Diary", "Diario");
+    more.setAttribute("aria-controls", sheet.id);
+    more.setAttribute("aria-expanded", "false");
+    bar.append(sheet);
     const alerts = document.createElement("div");
     alerts.className = "isle-alerts";
     if (api.petWarning) {
@@ -37,6 +53,45 @@ export function islandBar({ el, api, eco, visit, decorate, home }) {
     }
     bar.append(alerts);
   }
+  function close(restore = false) {
+    if (!popup) return;
+    popup.hidden = true;
+    trigger.setAttribute("aria-expanded", "false");
+    if (restore) trigger.focus({ preventScroll: true });
+    popup = trigger = null;
+    el.classList.remove("isle-popup");
+  }
+  function toggle(panel, opener) {
+    const same = popup === panel;
+    close();
+    if (same) return;
+    popup = panel; trigger = opener;
+    panel.hidden = false;
+    opener.setAttribute("aria-expanded", "true");
+    el.classList.add("isle-popup");
+    panel.querySelector("button")?.focus({ preventScroll: true });
+  }
+  function reveal() {
+    revealed = walking;
+    bar.classList.remove("dim");
+  }
+  function motion(moving) {
+    if (walking === moving) return;
+    walking = moving;
+    if (!moving) revealed = false;
+    bar.classList.toggle("dim", moving && !revealed && !popup);
+  }
+  el.addEventListener("pointerdown", e => {
+    reveal();
+    if (popup && !bar.contains(e.target)) close();
+  }, true);
+  bar.addEventListener("focusin", reveal);
+  bar.addEventListener("keydown", e => {
+    if (e.key === "Escape" && popup) { close(true); e.stopPropagation(); }
+  });
+  bar.addEventListener("focusout", e => {
+    if (e.relatedTarget && !bar.contains(e.relatedTarget)) close();
+  });
   function refresh() {
     if (!el.isConnected) return removeEventListener("poco:saved", refresh);
     const wallet = bar.querySelector(".isle-wallet b"), missions = bar.querySelector('[data-eco="missions"]');
@@ -49,8 +104,11 @@ export function islandBar({ el, api, eco, visit, decorate, home }) {
   if (!visit) { refresh(); addEventListener("poco:saved", refresh); }
   bar.addEventListener("click", async e => {
     const b = e.target.closest("button");
-    if (!b || b.disabled) return;
+    if (!b?.dataset.eco || b.disabled) return;
+    if (b === more) return toggle(sheet, b);
+    close();
     switch (b.dataset.eco) {
+      case "farm": case "bag": case "wardrobe": case "diary": window.POCO_SHOP[b.dataset.eco](); break;
       case "pets": case "warning": api.pets(); break;
       case "shop": api.shop(); break;
       case "friends": api.friends(); break;
@@ -70,7 +128,7 @@ export function islandBar({ el, api, eco, visit, decorate, home }) {
         break;
     }
   });
-  return { bar, refresh, get height() { return bar.offsetHeight; } };
+  return { bar, refresh, toggle, close, motion, get height() { return bar.offsetHeight; } };
 }
 
 export function islandUI({ el, api, eco, visit, scene, furniture, catalog, map, pause, resume }) {
@@ -95,7 +153,7 @@ export function islandUI({ el, api, eco, visit, scene, furniture, catalog, map, 
     const items = Array.from(catalog.values()).filter(d => (d.cat === "home") === !!room && (d.r || d.finish) && available(d) > 0);
     drawer.innerHTML = `<div class="isle-row"><strong>${two("Decorate", "Decorar")}</strong>${button("done", two("Done", "Listo"))}</div>
       <p>${two("Drag the map or tap an item", "Arrastra el mapa o toca un objeto")}</p>
-      <div class="isle-stock">${items.map(d => button(d.id, `${two(d.en, d.es)} <b>${d.finish ? (eco[d.finish] === d.id ? two("Remove", "Quitar") : "") : "×" + available(d)}</b>`)).join("") ||
+      <div class="isle-stock">${items.map(d => button(d.id, `<img width="40" height="40" src="art/items/${d.id}.png" alt="">${two(d.en, d.es)} <b>${d.finish ? (eco[d.finish] === d.id ? two("Remove", "Quitar") : "") : "×" + available(d)}</b>`)).join("") ||
         two("No spare items", "No hay objetos guardados")}</div>`;
   }
   function move(x, z) {
