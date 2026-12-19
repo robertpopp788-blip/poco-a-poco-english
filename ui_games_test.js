@@ -24,6 +24,7 @@ function load(side, state) {
   const buzzed = [];
   w.navigator.vibrate = (p) => { buzzed.push(p); return true; };
   w.localStorage.setItem("pocoapoco.side", side);
+  w.localStorage.setItem("pocoapoco.tab", "learn"); // the games are on the Learn tab
   w.localStorage.setItem("pocoapoco.v1", JSON.stringify(state || seed()));
   const errs = [];
   w.addEventListener("error", (e) => errs.push(e.message));
@@ -39,7 +40,7 @@ const key = (w, el, k) => el.dispatchEvent(new w.KeyboardEvent("keydown", { key:
   ok(!errs.length, "the app loads" + (errs.length ? ": " + errs.join(" | ") : ""));
 
   console.log("Word board: streak, counter, feedback");
-  click(w, $('[data-nav="home"]') || d.body); click(w, $('[data-act="wblevel"][data-b="a1"]'));
+  click(w, $('[data-nav="learn"]') || d.body); click(w, $('[data-act="wblevel"][data-b="a1"]'));
   const B = P.wb; click(w, $('[data-act="wbplay"]'));
   ok($(".gx-play") && $("#wbCount"), "the board opens as a play screen");
   ok(/^0\/24 · 0 right$/.test($("#wbCount").textContent), "the counter keeps its full text: " + $("#wbCount").textContent);
@@ -71,7 +72,7 @@ const key = (w, el, k) => el.dispatchEvent(new w.KeyboardEvent("keydown", { key:
   click(w, $('[data-act="quit"]'));
 
   console.log("One at a time: Enter goes on");
-  click(w, $('[data-nav="home"]') || d.body);
+  click(w, $('[data-nav="learn"]') || d.body);
   click(w, $('[data-act="wbone"]'));
   const B2 = P.wb, inp = $("#woIn"), word = () => B2.list.find((x) => x.es === $("#woEs").textContent);
   const first = word(); inp.value = first.en; key(w, inp, "Enter");
@@ -82,7 +83,7 @@ const key = (w, el, k) => el.dispatchEvent(new w.KeyboardEvent("keydown", { key:
   click(w, $('[data-act="quit"]'));
 
   console.log("Lessons: keys");
-  click(w, $('[data-nav="home"]') || d.body);
+  click(w, $('[data-nav="learn"]') || d.body);
   const tile = $('[data-act="tile"][data-k="grammar"]') || $('[data-act="extra"][data-k="grammar"]');
   if (tile) {
     click(w, tile);

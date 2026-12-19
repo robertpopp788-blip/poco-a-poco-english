@@ -65,6 +65,8 @@
   }
   addEventListener("popstate", () => {
     if (skipPop) { skipPop = false; return; }
+    // Landing on our own inner-page entry means something above it was popped (the island phone closing): stay.
+    if (history.state && history.state.poco) return;
     back();
     // Still on an inner page (she said no to leaving a lesson): put the step back.
     try { if (!NO_BACK.includes(app.view()) && !(history.state && history.state.poco)) history.pushState({ poco: 1 }, ""); } catch (e) { /* ignore */ }
