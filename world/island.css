@@ -1,3 +1,6 @@
+/* The World Capitals card sits to the left of the globe. */
+.isl-sign[data-c="capeu"] { width: clamp(192px, 54vw, 270px); }
+.isl-sign[data-c="capeu"]::after { left: auto; right: 12px; }
 /* Ecocat destinations */
 .isl-sign[data-c="boat"] [data-to] {
   display: block; text-align: center; font-size: 1rem; line-height: 1.25; color: #fff;

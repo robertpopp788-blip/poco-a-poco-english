@@ -37,7 +37,7 @@ const WORLDS = {
     places: {
       pres: { name: "Presidents' Hall", tile: ["US Presidents"], tall: 4.4, say: ["Who was number 16?"], what: ["Name the presidents in order, on the board."] },
       capus: { name: "The Capitol", tile: ["US Capitals"], tall: 4.4, say: ["What's the capital of Texas?"], what: ["Type the capital of each state, or tap it on the map."] },
-      capeu: { name: "The Castle", tile: ["Europe Capitals"], tall: 4.9, say: ["Paris, Rome, Madrid and more!"], what: ["Type the capital of each country, or tap it on the map."] },
+      capeu: { name: "World Capitals", game: "world", tile: ["World Capitals", "Europe, Africa"], tall: 5, say: ["From Paris to Nairobi, how many capitals do you know?"], what: ["Pick a continent and name each country's capital."] },
       flags: { name: "Flag Tower", tile: ["Flags"], tall: 5.8, say: ["So many flags!"], what: ["Name the flags of the world, region by region."] },
       looks: { name: "Twin Flags", tile: ["Look-alike flags"], tall: 3.4, say: ["Can you spot the difference?"], what: ["Tell apart the flags that look almost the same."] }
     },
@@ -276,14 +276,18 @@ export async function start(el, api) {
         ${destinations.map(([to, w]) => `<button class="btn cta" data-w="sail" data-to="${to}">${w.boat[0]}${bilingual ? `<small>${w.boat[1]}</small>` : ""}</button>`).join("")}
         ${!visit && eco?.inv?.rod ? `<button class="isl-btn" data-w="fish">${two("Fish", "Pescar")}</button>` : ""}`;
     } else {
-      const i = INFO[k] || {}, P = PLACES[k], T = P.tile;
+      const P = PLACES[k], T = P.tile, i = INFO[P.game || k] || {};
       const pic = i.pics && i.pics.length ? `<span class="isl-fan">${i.pics.slice(0, 3).map((s) => `<img src="${s}" alt="">`).join("")}</span>` : english ? `<img class="isl-tic" src="art/cozy/${k === "boards" ? "vocab" : P.bld || k}.png" alt="">` : "";
-      const title = spanish ? P.name : i.title || T[0], sub = spanish ? P.es : !bilingual ? "" : i.title ? i.sub : T[1] || i.sub;
+      const title = spanish ? P.name : i.title || T[0], place = spanish ? T[0] : P.name;
+      let sub = "";
+      if (spanish) sub = P.es;
+      else if (api.world === "geo") sub = T[1];
+      else if (bilingual) sub = i.title ? i.sub : T[1] || i.sub;
       card.innerHTML = `<div class="isl-stop">${pic}<div><b>${esc(title)}</b><span>${esc(sub || "")}</span></div></div>
         <p class="isl-what">${spanish && i.title ? `<b>${esc(i.title)}</b> ` : ""}${P.what[0]}${bilingual && P.what[1] ? `<small>${P.what[1]}</small>` : ""}</p>
         <p class="isl-cs">${i.done ? two("✓ Done today", "Ya lo hiciste hoy") : esc(i.status || "")}</p>
         <button class="btn cta" data-w="open" data-k="${k}"><span>${i.done ? two("Play again", "Otra vez") : two("Play", "Jugar")}</span><small>${english && k !== "boards" ? "2 min" : ""}</small></button>
-        <span class="isl-place">${spanish ? T[0] : P.name}</span>`;
+        ${title === place ? "" : `<span class="isl-place">${place}</span>`}`;
       say(P.say[0], P.say[1], 4000);
     }
     card.hidden = false; card.classList.remove("pop"); void card.offsetWidth; card.classList.add("pop");
@@ -354,7 +358,8 @@ export async function start(el, api) {
     if (k === "boat") return card.querySelector('[data-w="sail"]')?.focus();
     if (k === "cottage" && near === k) return changeRoom(true);
     if (home) return;
-    LAST[api.world] = bld[k].door.clone(); api.open(k);
+    // A door keeps its layout key even when its destination changes.
+    LAST[api.world] = bld[k].door.clone(); api.open(PLACES[k].game || k);
   }
   const kd = (e) => { if (!el.isConnected || ui?.editing || fish?.active) return; const k = e.key.toLowerCase(); if (["arrowup", "arrowdown", "arrowleft", "arrowright", "w", "a", "s", "d"].includes(k)) { keys[k] = true; e.preventDefault(); } else if (k === "enter" && near && !sailing && !e.target.closest?.("button")) go(near); };
   const ku = (e) => { keys[e.key.toLowerCase()] = false; };
@@ -579,12 +584,14 @@ export async function start(el, api) {
     P2.project(cam);
     const W = sw, H = sh, cw = card.offsetWidth, ch = card.offsetHeight;
     const x = Math.min(W - cw / 2 - 8, Math.max(cw / 2 + 8, ((P2.x + 1) / 2) * W)), y = Math.min(H - (tools.height ? tools.height + 24 : 12), Math.max(ch + (k === "boat" && H > 520 ? 106 : 64), ((1 - P2.y) / 2) * H));
-    position(card, x, y);
+    // Leave the globe and its map pins visible beside the card.
+    position(card, k === "capeu" ? Math.max(cw / 2 + 8, x - cw / 2 - 96) : x, y);
   }
   function project(v, dy, elx) {
     P2.copy(v); P2.y += dy; P2.project(cam);
     const hint = guide && elx === bub;
-    const vis = hint || elx.dataset.k === "boat" || (P2.z < 1 && Math.abs(P2.x) < 1.2 && Math.abs(P2.y) < 1.2);
+    const capitals = elx.dataset.k === "capeu";
+    const vis = hint || elx.dataset.k === "boat" || (P2.z < 1 && Math.abs(P2.x) < (capitals ? 1.65 : 1.2) && Math.abs(P2.y) < 1.2);
     if (elx.style.visibility !== (vis ? "" : "hidden")) elx.style.visibility = vis ? "" : "hidden";
     if (!vis) return;
     let x = ((P2.x + 1) / 2) * sw, y = ((1 - P2.y) / 2) * sh;
@@ -608,7 +615,7 @@ export async function start(el, api) {
       x = Math.max(edge, Math.min(sw - edge, x));
       y = Math.max(134 + top, Math.min(sh - 144, y));
     }
-    if (spanish && elx.parentNode === labels) {
+    if ((spanish || capitals) && elx.parentNode === labels) {
       const edge = elx.offsetWidth / 2 + 5;
       x = Math.min(sw - edge, Math.max(edge, x));
       y = Math.max((x > sw - edge - 50 ? 145 : 104) + top, y);

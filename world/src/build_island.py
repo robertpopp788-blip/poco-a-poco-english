@@ -379,20 +379,73 @@ def g_capus():  # the Capitol: cream with a big white dome
     trim.finish(M)
     return g.done("bld_capus", (*BLD["capus"], 0), facing(BLD["capus"]))
 
-def g_capeu():  # a little castle: lavender walls, two round towers with pink cones
+def capital_globe():
+    # Tilt the desk globe towards the plaza camera. Each strip follows a
+    # coastline in (latitude, west, east) rows and joins the roof mesh.
+    from math import sin, cos, radians, ceil
+    z, y, r = 3.56, .04, 1.22
+    yaw, tilt = radians(52), radians(24)
+    def point(lon, lat, radius):
+        a, b = radians(lon - 16), radians(lat)
+        u, v, w = radius*cos(b)*sin(a), -radius*cos(b)*cos(a), radius*sin(b)
+        v, w = v*cos(tilt)+w*sin(tilt), w*cos(tilt)-v*sin(tilt)
+        return (u*cos(yaw)-v*sin(yaw), y+u*sin(yaw)+v*cos(yaw), z+w)
+
+    sphere((0,y,z), r, "#187de0", 24, 14)
+    land = Paint()
+    def strip(color, rows):
+        for (a,l,h),(b,m,k) in zip(rows,rows[1:]):
+            n = ceil(max(h-l,k-m)/13)
+            for i in range(n):
+                land.face(color, *(point(left+(right-left)*t/n,lat,r+.035)
+                    for lat,left,right,t in [(a,l,h,i),(a,l,h,i+1),(b,m,k,i+1),(b,m,k,i)]))
+    lime, jade = "#ade54d", "#55d58a"
+    strip(lime, [(-35,18,23),(-24,14,34),(-10,13,40),(1,9,43),(6,9,49),
+                 (10,-14,52),(14,-17,41),(24,-15,35),(34,-6,32),(37,0,12)])
+    strip(lime, [(-25,44,46),(-14,47,51)])
+    strip(jade, [(36,-9,0),(43,-9,8),(47,-5,24),(52,2,31),(57,9,30),
+                 (62,5,31),(70,16,30)])
+    strip(jade, [(37,21,25),(44,12,28),(48,8,31)])
+    strip(lime, [(50,-6,1),(58,-6,-3)])
+    strip(lime, [(8,77,80),(21,68,89),(31,55,110),(39,30,124),(49,24,140),
+                 (60,27,152),(67,35,164),(73,65,116)])
+    strip(jade, [(13,45,50),(24,39,59),(34,34,58)])
+    strip(jade, [(-54,-72,-67),(-38,-74,-57),(-24,-71,-44),(-9,-79,-36),
+                 (2,-80,-50),(10,-75,-63)])
+    strip(lime, [(10,-88,-82),(19,-106,-90),(32,-117,-81),(46,-125,-67),
+                 (58,-134,-60),(66,-158,-78),(71,-146,-114)])
+    strip(jade, [(60,-47,-40),(72,-57,-22),(81,-62,-26)])
+    strip(lime, [(-38,130,148),(-26,113,154),(-17,123,146),(-12,133,141)])
+    land.finish(M)
+    torus((0,y,z), r+.14, .054, MARI, (math.pi/2,0,yaw), ms=32, mn=4)
+    for lat in (-90,90):
+        cord([point(16,lat,r),point(16,lat,r+.23)],.048,GOLD)
+        sphere(point(16,lat,r+.23),.088,GOLD)
+    # Two map pins, Paris and Nairobi.
+    for lon,lat in [(2,49),(37,-1)]:
+        cord([point(lon,lat,r),point(lon,lat,r+.16)],.038,WHITE)
+        sphere(point(lon,lat,r+.19),.113,"#ff395d")
+
+def g_capeu():  # World Capitals, on the original castle foundations
     g = Group()
     box((0, 0, 1.1), (3.0, 2.2, 2.2), LAV, bevel=0.1)
-    for i in range(6): box((-1.25 + i * 0.5, -1.1, 2.35), (0.3, 0.3, 0.3), LAV, bevel=0.04)
+    box((0,0,2.17),(3.1,2.32,.18),CREAM,bevel=.05)
+    cyl((0,0,2.32),.91,.22,TEAL,20,r2=.66)
+    torus((0,0,2.37),.77,.06,GOLD,ms=20,mn=4)
+    capital_globe()
     for s in (-1, 1):
-        cyl((s * 1.65, -0.6, 1.6), 0.75, 3.2, LAV2, v=24, bevel=0.06)
-        cyl((s * 1.65, -0.6, 3.75), 0.95, 1.4, PINK, v=24, r2=0.05, bevel=0.04)
+        x = s*1.65
+        # The trim hides the cylinder edges, so leave those edges unbevelled.
+        cyl((x,-.6,1.1),.75,2.2,LAV2,16)
+        cyl((x,-.6,2.16),.82,.18,CREAM,16)
+        cyl((x,-.6,2.45),.9,.46,PINK,20,r2=.19)
         roof = Paint()
-        roof.pavilion(s*1.65,-.6,3.05,.95,.05,1.4,[PINK,PINK2,"#e75ba8"])
+        roof.pavilion(x,-.6,2.22,.9,.19,.46,[PINK,PINK2,"#e75ba8"],20,2)
         roof.finish(M)
-        for z in (.35,2.94): torus((s*1.65,-.6,z),.74,.064,GOLD,mn=5)
-        flag(s * 1.65, -0.6, 4.35, [MARI], 0.6, 0.4)
-        round_window(s * 1.65, -1.33, 2.2, 0.22)
-    door(-1.12, col=BROWN, frame=STONE)
+        for z in (.24,2.04): cyl((x,-.6,z),.78,.09,GOLD,16)
+        flag(x,-.6,2.66,[TEAL,WHITE,MARI] if s<0 else [MARI,WHITE,COBALT],.82,.55)
+        round_window(x,-1.33,1.22,.29)
+    door(-1.12, col=TEAL, frame=CREAM)
     return g.done("bld_capeu", (*BLD["capeu"], 0), facing(BLD["capeu"]))
 
 def g_flags():  # the Flag Tower: teal tower with papel picado bunting and flags all around
