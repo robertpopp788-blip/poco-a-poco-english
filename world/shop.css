@@ -263,3 +263,18 @@ small.rw.got { background: var(--good-bg); color: var(--good) !important; }
 .crop-seeds .farm-cost { margin-left: auto; }
 .crop-basket { margin-bottom: 28px; }
 .crop-choosing { grid-column: 1/-1; }
+
+.sea-wall {
+  text-align:center; color:#fff; margin:14px 0 22px; border:5px solid #b9703e; border-radius:22px;
+  background:repeating-linear-gradient(0deg,#133953 0 34px,#103149 35px 37px);
+  box-shadow:inset 0 0 0 3px #ffce86; padding:16px 12px;
+}
+.shop .sea-wall h2 { color:#ffd37c; margin:0 0 8px; }
+.sea-wall div { display:grid; justify-items:center; gap:6px; }
+.sea-wall strong { font-size:1.13rem; }
+.sea-wall p,.sea-wall time { color:#cff4ff; margin:6px 0; font-size:.85rem; }
+.sea-wall button { padding:10px 16px; border:0; border-radius:14px; background:#ffda81; color:#173748; font:inherit; font-weight:700; }
+.sea-mount { display:block; width:100%; max-width:148px; }
+.sea-wall .sea-mount { max-width:260px; filter:drop-shadow(0 4px 0 #061828aa) drop-shadow(0 0 4px #a3f4ff75); }
+.sea-record .sea-unknown { color:#5389a2; font-size:2rem; }
+.sea-record small { display:block; font-size:.78rem; }

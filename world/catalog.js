@@ -4,6 +4,20 @@
    anim = its own idle animation, max = how many she can own. The 3D model for item X is the node "item_X"
    in world/items.glb; wear items are "wear_X". See world/src/ISLAND_SPEC.md. */
 globalThis.ISLAND_CATALOG = {
+  // Offshore only. The pier and the fisher's daily job keep their own catch table.
+  // Kilograms and relative odds on day and night charters.
+  offshore: [
+    ["blue_marlin", "Blue marlin", "Marlín azul", "legendary", 110, 540, 4, 1, "#1966b2", "#54dff5", "marlin"],
+    ["black_marlin", "Black marlin", "Marlín negro", "legendary", 150, 650, 2, 1, "#203455", "#91b9cd", "marlin"],
+    ["striped_marlin", "Striped marlin", "Marlín rayado", "rare", 45, 175, 7, 3, "#304789", "#78d9ff", "marlin"],
+    ["sailfish", "Sailfish", "Pez vela", "rare", 25, 90, 8, 2, "#324eb3", "#33d3fb", "sail"],
+    ["swordfish", "Swordfish", "Pez espada", "rare", 65, 420, 0, 36, "#4d437e", "#a6ade9", "sword"],
+    ["bluefin", "Bluefin tuna", "Atún rojo", "rare", 85, 480, 6, 12, "#224780", "#92daf8", "tuna"],
+    ["yellowfin", "Yellowfin tuna", "Atún aleta amarilla", "uncommon", 20, 180, 17, 10, "#286495", "#ffdd54", "tuna"],
+    ["wahoo", "Wahoo", "Peto", "uncommon", 10, 65, 14, 18, "#226cad", "#a0eeff", "wahoo"],
+    ["mahi", "Mahi-mahi", "Lampuga", "common", 5, 37, 25, 6, "#088d91", "#ffdf49", "mahi"],
+    ["dorado", "Dorado", "Dorado", "common", 6, 41, 22, 7, "#508c41", "#ffb941", "mahi"]
+  ].map(([id,en,es,rarity,min,max,day,night,back,flank,shape]) => ({ id,en,es,rarity,min,max,day,night,back,flank,shape })),
   starter: [
     { uid: "quilt", id: "bed", x: -3.25, z: -2.75, rot: 0 },
     { uid: "light", id: "floorlamp", x: -4.25, z: -.75, rot: 0 },

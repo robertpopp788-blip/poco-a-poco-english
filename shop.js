@@ -233,6 +233,53 @@
   const rarity = { common: ["Common", "Común"], uncommon: ["Uncommon", "Poco común"], rare: ["Rare", "Raro"], legendary: ["Legendary", "Legendario"] };
   const chickens = { white: ["White chicken", "Gallina blanca"], brown: ["Brown chicken", "Gallina café"], gold: ["Golden chicken", "Gallina dorada"] };
 
+  function mount(f) {
+    const bill = ["sail","marlin","sword"].includes(f.shape), tuna=f.shape==="tuna";
+    const fin = f.shape==="sail" ? "M47 29Q48 1 56 4L103 10L110 30Z" : "M49 28L53 7L77 25L98 18L92 30Z";
+    return `<svg class="sea-mount" viewBox="0 0 160 64" aria-hidden="true">
+      <path fill="${f.back}" d="${fin} M117 30L147 9L136 32L148 55L117 36Z"/>
+      <path fill="${f.flank}" d="M${bill?2:27} 31L34 28Q63 ${tuna?-7:6} 126 31L126 35Q63 ${tuna?72:59} 33 36Z"/>
+      <path fill="${f.back}" d="M29 32Q58 ${tuna?-7:6} 126 31Q69 23 29 32Z M57 34L92 51L70 34Z"/>
+      <path fill="#fff6dc" d="M34 36Q66 45 127 34Q67 ${tuna?71:59} 34 36"/>
+      <circle cx="44" cy="29" r="4" fill="white"/><circle cx="43" cy="29" r="2.5" fill="#0e273b"/>
+      <path stroke="#fff" opacity=".7" stroke-width="2.3" d="M64 23l2 8m7-8 2 8m7-7 2 7m7-6 2 6"/>
+    </svg>`;
+  }
+
+  function trophyWall(e) {
+    const log=e.offshore, records=log?.records||{}, list=window.ISLAND_CATALOG.offshore;
+    const best=list.filter(f=>records[f.id]).sort((a,b)=>records[b.id].kg-records[a.id].kg)[0];
+    const meals=e.inv.sea_meal||0, stars=log?.stars||0;
+    const hero=best ? `${mount(best)}<strong>${name(best)} · ${records[best.id].kg} kg</strong>
+      <time>${esc(records[best.id].date)}</time>` : bi("Sail on La Reina to land your first trophy.","Navega en La Reina para ganar tu primer trofeo.");
+    const cards=list.map(f=>{
+      const record=records[f.id];
+      return `<article class="card shop-card sea-record">${record?mount(f):'<b class="sea-unknown">?</b>'}
+        <h3>${name(f)}</h3><small>${bi(...rarity[f.rarity])} · ${f.min}–${f.max} kg</small>
+        ${record?`<b>${record.kg} kg · ×${e.fish[f.id]}</b><small>${record.night?bi("Night","Noche"):bi("Day","Día")}</small>`:
+          f.day===0?bi("Nights only","Solo de noche"):""}</article>`;
+    }).join("");
+    return `<section class="sea-wall"><h2>${bi("Trophy wall","Muro de trofeos")}</h2>
+      <div>${hero}</div>
+      <p>${stars} ${bi("release stars","estrellas por liberar")} · ${stars>=3?bi("Gold pennant","Banderín dorado"):bi("3 unlock a gold pennant","3 desbloquean un banderín dorado")}</p>
+      ${meals?`<button data-act="seaMeal">${bi("Feed my companion","Alimentar a mi compañero")} · ×${meals}</button>`:""}
+      </section><h2>${bi("Deep sea","Alta mar")} <small>${list.filter(f=>records[f.id]).length}/${list.length}</small></h2>
+      <div class="shop-grid">${cards}</div>`;
+  }
+
+  // A retained fish is portioned on the boat. As with kitchen dishes,
+  // one serving covers a day and the companion can store up to a week.
+  function seaMeal() {
+    const e=ECO(), p=petCare.find(e,e.pets.active), today=app.today();
+    if(!p || !(e.inv.sea_meal>0)) return;
+    const {missed,reserve,dead}=petCare.mood(p,today);
+    if(dead||reserve>=7) return app.toast(bi("Your companion is full.","Tu compañero está lleno."));
+    p.through=window.POCO_HUNGER.add(missed?today:p.through,missed?0:1);
+    e.inv.sea_meal--;
+    app.save(); album();
+    app.toast(bi("A fish dinner for your companion!","¡Una cena de pescado para tu compañero!"));
+  }
+
   function album() {
     const e = ECO(), flock = e.coop.chickens;
     const caught = fish.filter((f) => e.fish[f.id]).length;
@@ -251,8 +298,8 @@
       return bird ? `<article class="card shop-card">${thumb("chicken")}<h3>${bi(...chickens[bird.color])}</h3>
         <time>${esc(bird.born)}</time></article>` : missing;
     }).join("");
-    open("album", `${basket(e)}<h2>${bi("Fish", "Peces")} <small>${caught}/${fish.length}</small></h2><div class="shop-grid">${species}</div>
-      <h2>${bi("Chickens", "Gallinas")} <small>${flock.length}/6</small></h2><div class="shop-grid">${birds}</div>`);
+    open("album", `${trophyWall(e)}${basket(e)}<h2>${bi("Fish", "Peces")} <small>${caught}/${fish.length}</small></h2><div class="shop-grid">${species}</div>
+      <h2>${bi("Chickens", "Gallinas")} <small>${flock.length}/6</small></h2><div class="shop-grid">${birds}</div>`, { seaMeal });
   }
 
   // The same care card works on the Farm page and over a live island.
