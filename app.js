@@ -537,7 +537,8 @@
     const k = ["back", "isl", "quit", "home"].find((x) => ACT[x] && $(`#app [data-act="${x}"]`)) || (view === "shop" && ACT.island ? "island" : "");
     if (k === "quit") return ACT.quit();
     if (k) return UI.swap(() => ACT[k]({ dataset: {} }), "back");
-    if (view !== "home") UI.swap(() => tabGo("home"), "back");
+    // A tab page: back to the island if it was open (the phone's Settings app), else to Today.
+    if (view !== "home") UI.swap(() => (S.settings[islandKey()] && !W3FAIL ? home() : tabGo("home")), "back");
   }
   // ui.js may be absent (old tests load only app.js): fall back to plain pages on the Today tab.
   const UI = window.POCO_UI || { init() {}, tab: () => "today", ring: () => "", section: (k, o, body) => `<section class="lr-sec" data-sec="${k}"><h2>${o.title}</h2>${body}</section>`, leave() {}, restore() {}, shown() {}, swap: (f) => f(), inVT: false };
