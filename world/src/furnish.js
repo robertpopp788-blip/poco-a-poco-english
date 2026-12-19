@@ -110,13 +110,6 @@ export function furnish({ scene, models, extras, player, pet, petKind, visit, ow
   const { dress, itemModel, model, dye, pastel, ball } = wardrobe({ models, extras, catalog, petKind });
   const group = new Group(), entries = [];
   scene.add(group);
-  if (visit && !map.rect) {
-    const host = player.clone();
-    host.position.set(-1.8, 0, 0.4); host.rotation.y = 0.55;
-    dress(host, "player", eco.wear?.player);
-    host.name = "visit_host";
-    scene.add(host);
-  }
   if (!map.rect) {
     dress(player, "player", own?.wear?.player);
     dress(pet, "pet", own?.wear?.pet);

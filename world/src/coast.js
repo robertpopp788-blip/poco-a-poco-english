@@ -2,7 +2,7 @@ import { BufferGeometry, Color, DoubleSide, Float32BufferAttribute, Mesh, MeshBa
 
 // The sea is a fan of shallow colour bands. Interpolate the palette in the
 // vertices so even at maximum zoom the water costs one Lambert draw.
-export function coast(style, radius) {
+export function coast(style, radius, workshop) {
   const [lagoon, ocean, haze, bounce] = {
     en:   [0x8ae7da, 0x65aeed, 0xd9f3ff, 0xcce5b3],
     home: [0x75e4cc, 0x549edf, 0xc3eaff, 0xc5e5ae],
@@ -12,7 +12,7 @@ export function coast(style, radius) {
   const points = [], colors = [], indices = [];
   const count = 72, tau = 2 * Math.PI;
   const rows = [[.1, lagoon], [radius, 0xbaffea], [radius + 2, lagoon],
-    [radius + 9, ocean], [32, 0x8ac8f2], [65, haze], [220, haze]];
+    [radius + 9, ocean], [Math.max(32, radius + 16), 0x8ac8f2], [Math.max(65, radius + 40), haze], [220, haze]];
   for (const [r, tint] of rows) {
     const color = new Color(tint);
     for (let i = 0; i < count; i++) {
@@ -60,7 +60,7 @@ export function coast(style, radius) {
     if (i % 7 === 0) fan(0xffffff, [0,0,-.27], [.068,0,0], [0,0,.27], [-.068,0,0]);
   }
   if (style !== "home") for (let i = 0; i < 144; i++) {
-    const a = tau * i / 144, r = 13.36 + .25 * Math.sin(7*a) + .21 * Math.cos(3*a);
+    const a = tau * i / 144, r = radius + .36 + .25 * Math.sin(7*a) + .21 * Math.cos(3*a);
     at(r*Math.cos(a), -.85, r*Math.sin(a), 1, a);
     const edge = (t, d) => [(r+d)*Math.cos(a+t)-origin[0], 0, (r+d)*Math.sin(a+t)-origin[2]];
     fan(i % 4 ? 0xf7ffff : 0xcbfffb, edge(-.023,-.69), edge(.023,-.69),
@@ -83,7 +83,7 @@ export function coast(style, radius) {
   if (style === "home" || style === "en") {
     for (let i = 0; i < 5; i++) {
       if (style === "home") at(1.04,3.93,-4.19,4,i/5);
-      else at(-1.2,4.1,-8.1,4,i/5);
+      else at(workshop[0]-1.2,4.1,workshop[1]-.5,4,i/5);
       const circle = [];
       for (let j = 0; j < 9; j++) {
         const a = tau*j/9;
@@ -93,7 +93,7 @@ export function coast(style, radius) {
     }
   }
   // Short grass leans in the same breeze as adjacent clumps.
-  for (let i = 0; i < 45; i++) {
+  for (let i = 0; radius <= 15 && i < 45; i++) {
     const a = i*2.4, r = radius - 1.6 - (i%3)*.47;
     const x = r*Math.cos(a), z = r*Math.sin(a);
     if (z > 0 && Math.abs(x-2)<1.6) continue;
