@@ -37,6 +37,10 @@
     }
     const f = e.farm;
     for (const id of Object.keys(species)) if (e.inv[id]) f.pens[id] ||= empty();
+    if (gift7(f)) changed = true;
+    // A clock once set ahead must not freeze the farm. One day back is a time-zone
+    // change and stays put, so a westward flight never serves the same meal twice.
+    if (Date.parse(f.date) - Date.parse(date) > 86400000) { f.date = date; snapshot(e); return true; }
     if (date <= f.date) return changed;
     // At most seven stocked days and three missed meals, even after years away.
     for (const [id, p] of Object.entries(f.pens)) {
@@ -58,7 +62,21 @@
     snapshot(e);
     return true;
   }
-  const priority = p => p.animals.slice().sort((a, b) => b.hunger - a.hunger);
+  // Chickens from the old coop never had to be fed: once per account, before any
+  // missed days are counted, they get a free 7-day feeder, filled, and are fed.
+  // Farms that already moved over with an earlier build get it on their next sync.
+  function gift7(f) {
+    if (f.gift7) return false;
+    f.gift7 = true;
+    const p = f.pens.coop;
+    if (p?.animals.length) {
+      p.limit = Math.max(p.limit, 7);
+      for (const a of p.animals) a.hunger = 0;
+      p.stock = capacity(p);
+    }
+    return true;
+  }
+  const priority = p =>p.animals.slice().sort((a, b) => b.hunger - a.hunger);
   function eat(p, a) {
     a.hunger = 0;
     p.ready++;
