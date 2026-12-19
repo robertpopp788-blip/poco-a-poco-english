@@ -132,7 +132,11 @@ try {
           assert.ok(!("w" in placed.at(-1)));
           console.log("Tier",size,"purchase, visibility and placement OK");
         }
-        await page.evaluate(() => { POCO_APP.ECO().coop.chickens=[{color:"gold"}]; });
+        await page.evaluate(() => {
+          const e = POCO_APP.ECO();
+          e.coop.eggs.push({laid:"2000-01-01"});
+          POCO_FARM.hatch(e);
+        });
         await click("[data-eco=shop]");
         await click("[data-page=bag]");
         await click("[data-act=place][data-id=coop]");
@@ -263,7 +267,10 @@ try {
           ["campfire", -2, 8], ["lantern", 0, 6], ["banner", -5, 7.5], ["hottub", 5, 7]
         ];
         e.placed = items.map(([id,x,z],i) => ({id,x,z,rot:0,uid:String(i)}));
-        e.coop.chickens = ["brown","white","gold"].map(color => ({color}));
+        POCO_FARM.sync(e, POCO_APP.today());
+        e.coop.eggs = Array.from({length:3}, () => ({laid:"2000-01-01"}));
+        POCO_FARM.hatch(e);
+        e.farm.pens.coop.animals.forEach((bird,i) => bird.color = ["brown","white","gold"][i]);
         POCO_APP.island({home:true});
       });
       await ready();

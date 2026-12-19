@@ -1,8 +1,9 @@
 import { Group, InstancedMesh, Mesh, MeshLambertMaterial, SphereGeometry } from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 
-const colors = { cozy: 0xffb8a7, home: 0xffb8a7, garden: 0x93ddbc, fun: 0xb8b1f7, farm: 0xffcf83, wear: 0xffdb8c, pet: 0xf799b9 };
 import { farmScene } from "./farm.js";
+
+const colors = { cozy: 0xffb8a7, home: 0xffb8a7, garden: 0x93ddbc, fun: 0xb8b1f7, farm: 0xffcf83, wear: 0xffdb8c, pet: 0xf799b9 };
 
 export function furnish({ scene, models, player, pet, petKind, visit, own, eco, map, obstacles, catalog, reduce }) {
   const ball = new SphereGeometry(1, 16, 10), box = new RoundedBoxGeometry(2, 1, 1.3, 2, 0.24);

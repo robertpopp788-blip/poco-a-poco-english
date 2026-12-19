@@ -3290,7 +3290,8 @@
     if (S?.eco) {
       ECO();
       if (farmChanged) save();
-      window.POCO_SHOP?.memorial();
+      if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => window.POCO_SHOP?.memorial(), { once: true });
+      else window.POCO_SHOP?.memorial();
     }
     const PCr = window.POCO_CLOUD;
     if (S && PCr && PCr.on && PCr.user()) {
