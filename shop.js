@@ -194,10 +194,19 @@
         ${!it.noPlace && !it.slot ? `<div class="small">${bi(`Placed ${placed}`, `Colocados: ${placed}`)}</div>
           <button class="shop-action" data-act="place" data-id="${it.id}" ${off(placed >= n)}>${indoor ? bi("Place in my house", "Poner en mi casa") : bi("Place on the island", "Poner en la isla")}</button>` : ""}
         ${it.slot ? go("wardrobe", 'class="shop-action" ') : it.cat === "dish" ? go("kitchen", 'class="shop-action" ') : ""}
+        ${it.feeds && it.life === "shops" ? `<button class="shop-action" data-act="share" data-id="${it.id}">${bi("Share with my companion", "Compartir con mi compañero")}</button>` : ""}
       </article>`;
     }).join("");
     open("bag", cards ? `<div class="shop-grid">${cards}</div>` : empty("Your bag is empty", "Tu bolsa está vacía"), {
-      place: (b) => app.island({ home: true, place: b.dataset.id })
+      place: (b) => app.island({ home: true, place: b.dataset.id }),
+      // A snack from a village shop: the same sharing as at the shop counter.
+      share: (b) => {
+        const P = e.pets, L = window.POCO_LIFE_SHOPS;
+        if (!L || !P || !P.active) return app.toast(bi("You don't have a companion yet.", "Todavía no tienes compañero."));
+        const n = L.feed(b.dataset.id);
+        app.toast(n ? bi(`Yum! Fed for ${n === 1 ? "a day" : n + " days"}.`, `¡Qué rico! Comida para ${n === 1 ? "un día" : n + " días"}.`) : bi("Your companion's bowl is already full.", "El tazón de tu compañero ya está lleno."));
+        if (n) bag();
+      }
     });
   }
 
