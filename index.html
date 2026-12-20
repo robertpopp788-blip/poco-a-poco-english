@@ -14,80 +14,151 @@
   <meta name="apple-mobile-web-app-title" content="Poco a Poco">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700;800&family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+  <!-- The fonts don't hold up the first screen (it shows in the fallback font, then swaps) -->
+  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700;800&family=Fredoka:wght@500;600;700&display=swap" onload="this.onload=null;this.rel='stylesheet'">
+  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700;800&family=Fredoka:wght@500;600;700&display=swap"></noscript>
   <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="ui.css">
+  <link rel="stylesheet" href="ui-games.css">
   <link rel="stylesheet" href="world/island.css">
   <link rel="stylesheet" href="world/shop.css">
-  <link rel="stylesheet" href="world/friends.css">
-  <link rel="stylesheet" href="life/quests.css">
-  <link rel="stylesheet" href="world/multiplayer.css">
-  <link rel="stylesheet" href="ui.css">
-  <link rel="stylesheet" href="world/chat.css">
   <link rel="stylesheet" href="life/social.css">
-  <link rel="stylesheet" href="ui-games.css">
   <link rel="stylesheet" href="life/shops.css">
   <link rel="stylesheet" href="life/npc.css">
-  <link rel="stylesheet" href="life/ui-life.css">
-  <link rel="stylesheet" href="life/sound.css">
   <link rel="stylesheet" href="life/events.css">
-  <link rel="stylesheet" href="life/geo-learn.css">
 </head>
 <body>
   <div id="app" aria-live="polite"></div>
   <nav id="tabs" aria-label="Main" hidden></nav><!-- app.js draws the five tabs -->
   <div id="toast" role="status"></div>
   <noscript>This app needs JavaScript. / Esta app necesita JavaScript.</noscript>
-  <script src="words.js"></script>
-  <script src="words2.js"></script>
-  <script src="words3.js"></script>
-  <script src="data.js"></script>
-  <script src="paras.js"></script>
-  <script src="presidents.js"></script>
-  <script src="flags.js"></script>
-  <script src="boards.js"></script>
-  <script src="boards2.js"></script>
-  <script src="c1.js"></script>
-  <script src="es/vocab.js"></script>
-  <script src="es/boards.js"></script>
-  <script src="es/boards_lo.js"></script>
-  <script src="es/boards_hi.js"></script>
-  <script src="es/grammar.js"></script>
-  <script src="es/speaking.js"></script>
-  <script src="es/reading.js"></script>
-  <script src="es/paras.js"></script>
-  <script src="es/content.js"></script>
-  <script src="config.js"></script>
-  <script src="cloud.js"></script>
-  <script src="realtime.js"></script>
-  <script src="life/social.js"></script>
-  <script src="fixes.js"></script>
-  <script src="world/catalog.js"></script>
-  <script src="life/collect-decor.js"></script>
-  <script src="world/src/hunger.js"></script>
-  <script src="world/pets.js"></script>
-  <script src="farm-state.js"></script>
-  <script src="crops-state.js"></script>
-  <script src="jobs.js"></script>
-  <script src="kitchen.js"></script>
-  <script src="life/shops.js"></script>
-  <script src="life/npc.js"></script>
-  <script src="translate.js"></script>
-  <script src="ui.js"></script>
-  <script src="app.js"></script>
-  <script src="ui-games.js"></script>
-  <script src="life/sound.js"></script>
-  <script src="memory.js"></script>
-  <script src="life/quests.js"></script>
-  <script src="missions.js"></script>
-  <script src="life/events.js"></script>
-  <script src="life/geo-learn.js"></script>
-  <script src="shop.js"></script>
-  <script src="life/collect.js"></script>
-  <script src="friends.js"></script>
-  <script src="chat.js"></script>
-  <script src="life/ui-life.js"></script>
-  <script src="life/ui-pages.js"></script>
-  <script src="life/name-it-words.js"></script>
-  <script src="life/name-it.js"></script>
+  <!-- SCRIPTS. Every file is listed once below, in the order it runs; templates never run by themselves.
+       The loader after them picks what this screen needs (sw.js precaches from these lists, node tests read them in order):
+         en, geo, es  each side's data. Before app.js: the open side's (every side on a first visit, before a side is picked).
+                      The others come through POCO_LOAD.side(side) when the learner switches.
+         boot         the app and what the Today screen draws.
+         later        island life, friends, chat, keyboard play: after the first screen, with their styles. -->
+  <template data-load="en">
+    <script src="words.js"></script>
+    <script src="words2.js"></script>
+    <script src="words3.js"></script>
+    <script src="data.js"></script>
+    <script src="paras.js"></script>
+    <script src="boards.js"></script>
+    <script src="boards2.js"></script>
+    <script src="c1.js"></script>
+  </template>
+  <template data-load="geo">
+    <script src="presidents.js"></script>
+    <script src="flags.js"></script>
+  </template>
+  <template data-load="es">
+    <script src="es/vocab.js"></script>
+    <script src="es/boards.js"></script>
+    <script src="es/boards_lo.js"></script>
+    <script src="es/boards_hi.js"></script>
+    <script src="es/grammar.js"></script>
+    <script src="es/speaking.js"></script>
+    <script src="es/reading.js"></script>
+    <script src="es/paras.js"></script>
+    <script src="es/content.js"></script>
+  </template>
+  <template data-load="boot">
+    <script src="config.js"></script>
+    <script src="cloud.js"></script>
+    <script src="realtime.js"></script>
+    <script src="life/social.js"></script>
+    <script src="fixes.js"></script>
+    <script src="world/catalog.js"></script>
+    <script src="life/collect-decor.js"></script>
+    <script src="world/src/hunger.js"></script>
+    <script src="world/pets.js"></script>
+    <script src="farm-state.js"></script>
+    <script src="crops-state.js"></script>
+    <script src="jobs.js"></script>
+    <script src="kitchen.js"></script>
+    <script src="life/shops.js"></script>
+    <script src="life/npc.js"></script>
+    <script src="translate.js"></script>
+    <script src="ui.js"></script>
+    <script src="app.js"></script>
+    <script src="memory.js"></script>
+    <script src="missions.js"></script>
+    <script src="life/events.js"></script>
+    <script src="shop.js"></script>
+  </template>
+  <template data-load="later">
+    <script src="ui-games.js"></script>
+    <script src="life/sound.js"></script>
+    <script src="life/quests.js"></script>
+    <script src="life/geo-learn.js"></script>
+    <script src="life/collect.js"></script>
+    <script src="friends.js"></script>
+    <script src="chat.js"></script>
+    <script src="life/ui-life.js"></script>
+    <script src="life/ui-pages.js"></script>
+    <script src="life/name-it-words.js"></script>
+    <script src="life/name-it.js"></script>
+    <link rel="stylesheet" href="life/quests.css">
+    <link rel="stylesheet" href="life/sound.css">
+    <link rel="stylesheet" href="life/geo-learn.css">
+    <link rel="stylesheet" href="world/friends.css">
+    <link rel="stylesheet" href="world/multiplayer.css">
+    <link rel="stylesheet" href="world/chat.css">
+    <link rel="stylesheet" href="life/ui-life.css">
+  </template>
+  <script>
+  /* POCO_LOAD: loads the lists above.
+     The side data and boot files are written into the page as ordered defer scripts, so they run before DOMContentLoaded,
+     like plain script tags. "poco:ready" fires on window when they have run. The "later" files follow after the first frame
+     ("poco:later" when done).
+     API: has(side) (its files have run), side(side) -> Promise, need("later") -> Promise, all() -> Promise, files (the lists).
+     Everything at once (tests): add ?all to the address, or set localStorage "pocoapoco.load" to "all".
+     Each side's data comes on demand only with an app.js that reads it on first use (t3/cut-app: POCO_APP.lib.PRES is a
+     getter). With an older app.js the page reloads once, this session, with every side. */
+  (function () {
+    var SIDES_ON_DEMAND = true;
+    var files = {}, done = {}, ready = {}, ls = function (k, ss) { try { return (ss ? sessionStorage : localStorage).getItem(k); } catch (e) { return null; } };
+    document.querySelectorAll("template[data-load]").forEach(function (t) {
+      files[t.dataset.load] = [].map.call(t.content.querySelectorAll("script[src],link[href]"), function (n) { return n.getAttribute("src") || n.getAttribute("href"); });
+    });
+    var side = ls("pocoapoco.side"), all = /[?&]all\b/.test(location.search) || ls("pocoapoco.load") === "all" || ls("pocoapoco.load", 1) === "all";
+    var sides = SIDES_ON_DEMAND && !all && files[side] && side !== "boot" && side !== "later" ? [side] : ["en", "geo", "es"];
+    var first = [];
+    sides.forEach(function (s) { done[s] = Promise.resolve(); ready[s] = true; first = first.concat(files[s]); }); // they run before app.js
+    first = first.concat(files.boot).concat(all ? files.later : []);
+    done.boot = new Promise(function (r) { document.addEventListener("DOMContentLoaded", r, { once: true }); });
+    document.write(first.map(function (f) { return /\.css$/.test(f) ? '<link rel="stylesheet" href="' + f + '">' : '<script defer src="' + f + '"><\/script>'; }).join(""));
+    // Add files after the page has loaded, in order (async = false keeps the order, like defer).
+    function add(list) {
+      return Promise.all(list.map(function (f) {
+        return new Promise(function (ok) {
+          var n;
+          if (/\.css$/.test(f)) { n = document.createElement("link"); n.rel = "stylesheet"; n.href = f; }
+          else { n = document.createElement("script"); n.src = f; n.async = false; }
+          n.onload = n.onerror = function () { ok(); };
+          document.head.appendChild(n);
+        });
+      }));
+    }
+    function load(k) { return done[k] || (done[k] = done.boot.then(function () { return add(files[k] || []); }).then(function () { ready[k] = true; })); }
+    if (all) { done.later = done.boot; done.boot.then(function () { ready.later = true; }); }
+    done.boot.then(function () {
+      var lib = window.POCO_APP && window.POCO_APP.lib, d = lib && Object.getOwnPropertyDescriptor(lib, "PRES");
+      // No app, or one that reads every side at load: once more, with every side
+      if (sides.length === 1 && !(d && d.get)) { try { sessionStorage.setItem("pocoapoco.load", "all"); location.reload(); return; } catch (e) { /* go on */ } }
+      dispatchEvent(new Event("poco:ready"));
+      // After the first frame has been drawn: the rest
+      requestAnimationFrame(function () { setTimeout(function () { load("later").then(function () { dispatchEvent(new Event("poco:later")); }); }, 0); });
+    });
+    window.POCO_LOAD = {
+      files: files,
+      has: function (s) { return !!ready[s]; }, // loaded and run (not just asked for)
+      side: function (s) { return files[s] ? load(s) : Promise.resolve(); },
+      need: load,
+      all: function () { return Promise.all(["en", "geo", "es", "later"].map(load)); }
+    };
+  })();
+  </script>
 </body>
 </html>

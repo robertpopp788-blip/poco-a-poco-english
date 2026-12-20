@@ -1,34 +1,22 @@
 /* Offline cache. Bump VERSION whenever you change any file. */
 const VERSION = "pocoapoco-v82";
-const FILES = ["./", "./index.html", "./styles.css", "./ui-games.css", "./world/shop.css", "./words.js", "./words2.js", "./words3.js", "./data.js", "./paras.js", "./presidents.js", "./flags.js", "./usmap.js", "./euromap.js", "./africamap.js", "./boards.js", "./boards2.js", "./c1.js", "./config.js", "./cloud.js", "./fixes.js", "./world/catalog.js", "./app.js", "./memory.js", "./missions.js", "./life/events.js", "./life/events.css", "./shop.js", "./manifest.json", "./art/parrot.png", "./art/parrot-happy.png", "./art/logo.png", "./icon-192.png", "./icon-512.png"];
-
-FILES.push("./world/src/hunger.js", "./world/pets.js", "./world/companions.glb");
-FILES.push("./life/collect-decor.js", ..."bug_case shell_lamp fossil_bust fish_tank ship_wheel museum_bench owl_statue".split(" ").map(id => "./art/items/life_" + id + ".png"));
-for (const id of "bunny parrot ajo kitten puppy fox panda penguin hamster frog duckling redpanda koala dragon unicorn cloudsheep starjelly mushroom bowl bigbowl memorial".split(" ")) {
-  FILES.push("./art/items/" + id + ".png");
-}
-FILES.push("./friends.js", "./realtime.js", "./world/multiplayer.css", "./world/friends.css", "./world/island.css", "./art/cozy/island.jpg", "./art/cozy/bunny-happy.png");
-FILES.push("./life/sound.js", "./life/sound.css"); // island sounds (life swarm)
-FILES.push("./farm-state.js", ..."coop chicken egg duck rabbit sheep goat pig cow bee duckhouse hutch sheeppen goatpen pigsty barn hive feed feeder silo freshegg wool fluff milk truffle honey".split(" ").map(id => "./art/items/" + id + ".png"));
-FILES.push("./crops-state.js", "./jobs.js"); // the ten farms (art for crops and produce comes with the farm design)
-FILES.push("./kitchen.js", ..."salsa guacamole tamales pozole hot_chocolate cafe_de_olla fruit_cup pumpkin_pie mushroom_soup berry_jam bouquet elote nopal_salad chiles_rellenos flan honey_bread mango_smoothie corn_tortillas berry_pie herb_tea".split(" ").map(id => "./art/items/dish_" + id + ".png")); // the kitchen
-FILES.push("./life/shops.js", "./life/shops.css"); // village shops (life swarm)
-FILES.push(..."job_gardener job_harvester job_farmhand job_cook job_accountant job_fisher tax_collector".split(" ").map(id => "./art/items/" + id + ".png"));
-FILES.push("./translate.js"); // the Translate lesson's checker
-FILES.push("./ui.js", "./ui.css"); // the app shell: tabs, back, Learn's sections
-FILES.push("./life/quests.js", "./life/quests.css"); // learning quests from villagers
-FILES.push("./life/collect.js"); // life: collections and the museum
-FILES.push("./chat.js", "./world/chat.css"); // chat between friends
-FILES.push("./life/ui-life.js", "./life/ui-life.css", "./life/ui-pages.js"); // island life: shared sheets, lists, hearts, prices; its pages
-FILES.push("./life/name-it-words.js", "./life/name-it.js"); // Name it: words for the things on the islands
-// The Spanish side (es/content.js builds ES_CONTENT from the others)
-FILES.push("./es/vocab.js", "./es/boards.js", "./es/boards_lo.js", "./es/boards_hi.js", "./es/grammar.js", "./es/speaking.js", "./es/reading.js", "./es/paras.js", "./es/content.js");
-FILES.push("./life/npc.js", "./life/npc.css"); // villagers: dialogue and friendship
-FILES.push("./life/social.js", "./life/social.css", "./world/life/social.glb"); // life with friends: moves, photos, guestbook
-FILES.push("./life/geo-learn.js", "./life/geo-learn.css"); // life: Geography village learning spots
+/* Saved on install: the page, every script and style index.html lists (read from the page itself, so a new file needs no
+   line here) and the pictures of the first screen. Everything else is saved the first time it's used, for this VERSION:
+   pictures, portraits, flags and voices (photo), and the maps, 3D models and world chunks (asset). */
+const BASE = ["./", "./index.html", "./manifest.json", "./icon-192.png", "./icon-512.png", "./art/parrot.png", "./art/parrot-happy.png", "./art/logo.png", "./art/cozy/island.jpg", "./art/cozy/bunny-happy.png"];
+const LIST = "./__precache.json"; // the files saved on install (kept in the cache: the worker forgets its variables when it sleeps)
+const LAZY = /\/(?:world\/(?:(?:life\/)?[\w-]+\.glb|world3d\.js|draco\/[\w-]+\.(?:wasm|js)|chunks\/[\w-]+\.js)|(?:usmap|euromap|africamap)\.js)$/;
+const pageFiles = (html) => [...html.matchAll(/<(?:script|link)\b[^>]*\b(?:src|href)="([^"]+\.(?:js|css))"/g)].map((m) => "./" + m[1]).filter((f) => !/^\.\/https?:/.test(f));
 
 self.addEventListener("install", (e) => {
-  e.waitUntil(caches.open(VERSION).then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: "reload" })))).then(() => self.skipWaiting()));
+  e.waitUntil((async () => {
+    const page = await fetch("./index.html", { cache: "reload" });
+    const files = [...new Set(BASE.concat(pageFiles(await page.clone().text())))];
+    const cache = await caches.open(VERSION);
+    await cache.addAll(files.filter((f) => f !== "./" && f !== "./index.html").map((f) => new Request(f, { cache: "reload" })));
+    await Promise.all([cache.put("./index.html", page.clone()), cache.put("./", page), cache.put(LIST, new Response(JSON.stringify(files)))]);
+    await self.skipWaiting();
+  })());
 });
 
 self.addEventListener("activate", (e) => {
@@ -57,9 +45,8 @@ async function photo(req) {
   return Response.error();
 }
 
-// The app checks sw.js for updates on launch and resume. Serve one complete
-// release from its versioned cache, adding optional 3D files on first use.
-const shell = new Set(FILES.map(f => new URL(f, self.location).href));
+// The app checks sw.js for updates on launch and resume. Serve one complete release from its versioned cache
+// (saved files first), adding lazy files on first use.
 async function asset(event) {
   const req = event.request;
   const cache = await caches.open(VERSION).catch(() => null);
@@ -72,25 +59,26 @@ async function asset(event) {
   }
   return res;
 }
+// Anything else from this site: ask the server first (never a stale browser copy), keep a copy for offline.
+function fresh(req) {
+  return fetch(req, { cache: "no-cache" })
+    .then((res) => {
+      if (res.ok) { const copy = res.clone(); caches.open(VERSION).then((c) => c.put(req, copy)); }
+      return res;
+    })
+    .catch(() => caches.match(req).then((r) => r || caches.match("./index.html")));
+}
+let saved = null; // the install list as full URLs
+const savedSet = () => saved || (saved = caches.open(VERSION).then((c) => c.match(LIST)).then((r) => (r ? r.json() : BASE))
+  .then((l) => new Set(l.map((f) => new URL(f, self.location).href))).catch(() => new Set()));
 
 self.addEventListener("fetch", (e) => {
   if (e.request.method !== "GET") return;
   const url = new URL(e.request.url);
-  if (url.origin === location.origin && /\/(pics|flags|art|voice)\//.test(url.pathname)) { e.respondWith(photo(e.request)); return; }
-  if (url.origin === location.origin && (shell.has(url.href) || /\/world\/(?:(?:life\/)?[\w-]+\.glb|world3d\.js|draco\/[\w-]+\.(?:wasm|js))$/.test(url.pathname))) {
-    e.respondWith(asset(e)); return;
-  }
-  e.respondWith(
-    fetch(e.request, { cache: "no-cache" }) // always ask the server, never a stale browser copy
-      .then((res) => {
-        if (res.ok && new URL(e.request.url).origin === location.origin) {
-          const copy = res.clone();
-          caches.open(VERSION).then((c) => c.put(e.request, copy));
-        }
-        return res;
-      })
-      .catch(() => caches.match(e.request).then((r) => r || caches.match("./index.html")))
-  );
+  if (url.origin !== location.origin) return; // fonts and the cloud: the browser's own way
+  if (/\/(pics|flags|art|voice)\//.test(url.pathname)) { e.respondWith(photo(e.request)); return; }
+  if (LAZY.test(url.pathname)) { e.respondWith(asset(e)); return; }
+  e.respondWith(savedSet().then((s) => (s.has(url.href) ? asset(e) : fresh(e.request))));
 });
 
 // Reminders pushed by the server
