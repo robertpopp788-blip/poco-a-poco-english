@@ -9,7 +9,7 @@ import puppeteer from "puppeteer-core";
 
 const out = ".private/life/geo-learn";
 await mkdir(out, { recursive: true });
-const app = await readFile("app.js", "utf8");
+const app = (await readFile("app.js", "utf8")) + (await readFile("geo.js", "utf8")); // the capitals live in geo.js
 const capsOf = (name) => app.match(new RegExp(`const ${name} = "([^"]+)"`))[1];
 const types = { js: "text/javascript", css: "text/css", wasm: "application/wasm", png: "image/png", glb: "model/gltf-binary", jpg: "image/jpeg" };
 const page0 = `<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="/styles.css"><link rel="stylesheet" href="/world/island.css">

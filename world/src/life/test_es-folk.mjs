@@ -97,7 +97,7 @@ try {
           throw e;
         },
       });
-      window.ctx = __isl.life;
+      window.ctx = await new Promise((r) => { const f = () => (window.__isl?.life ? r(__isl.life) : setTimeout(f, 50)); f(); }); // island life mounts after the first paint
       window.obj = (name) => ctx.root.getObjectByName(name);
       // Preserve short-lived reactions even if a busy renderer stalls between polls.
       const utterances = [];

@@ -55,7 +55,7 @@ try {
         world, player:"girl", lang:"en", eco:{carrots:7,inv:{},wear:{player:{}}},
         info:()=>[], open(){}, sail(){}, save(){}, toast(){}, fail(e){throw e;}
       });
-      window.ctx = __isl.life;
+      window.ctx = await new Promise((r) => { const f = () => (window.__isl?.life ? r(__isl.life) : setTimeout(f, 50)); f(); }); // island life mounts after the first paint
       window.find = name => ctx.root.getObjectByName(name);
     };
     await run("en");

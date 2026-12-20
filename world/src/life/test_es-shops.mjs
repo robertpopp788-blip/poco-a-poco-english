@@ -54,7 +54,7 @@ try {
     window.game = await start(isl,{world:"es",player:"girl",lang:"en",
       info:()=>["grammar","translate","speaking","boards"].map(k=>({k,status:"Ready"})),
       open(k){window.lesson=k;},save(){},toast(){},fail(e){throw e;}});
-    window.ctx = __isl.life;
+    window.ctx = await new Promise((r) => { const f = () => (window.__isl?.life ? r(__isl.life) : setTimeout(f, 50)); f(); }); // island life mounts after the first paint
     await ctx.ready;
     window.node = name=>ctx.scene.getObjectByName(name);
   });

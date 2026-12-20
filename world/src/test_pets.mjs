@@ -164,7 +164,7 @@ try {
   console.log("Active companion used the bench and wrote a diary entry");
   await reload(1);
   await island("kitten");
-  assert.ok(await page.evaluate(()=>!!node("worried") && !node("happy-heart")));
+  await page.waitForFunction(()=>!!node("worried") && !node("happy-heart")); // the companions come after the first paint
   await click("[data-eco=pets]");
   if (await page.$("[data-eco=care]")) await click("[data-eco=care]");
   await click("[data-act=feed][data-id=kitten][data-meals='1']");
@@ -215,7 +215,7 @@ try {
     return [e.pets.active,e.pets.owned.map(p=>p.id),e.diary.at(-1).id,e.inv.memorial];
   }),["bunny",["bunny","dragon"],"memorial",1]);
   await island("bunny");
-  assert.ok(await page.evaluate(()=>!!node("item_memorial")));
+  await page.waitForFunction(()=>!!node("item_memorial")); // placed by the companions, after the first paint
   await shot("memorial");
   await click("[data-eco=decorate]");
   // Portrait play also puts the camera above 24. Project only once the
@@ -245,8 +245,8 @@ try {
   }), ["bunny",["bunny"],5,2,["kitten","dragon"]]);
   const reminder = "I’m hungry. Carrots when you can? · Tengo hambre. ¿Me das zanahorias cuando puedas?";
   for (const side of ["geo","es","en"]) {
-    await page.evaluate(s=>__poco.side(s),side);
-    if (await page.$("#nm")) await click('[data-act="start"][data-l="1"]');
+    await page.evaluate(s=>__poco.side(s),side); await page.waitForSelector("#nm, .pet-warning"); // a side's files load when it opens
+    if (await page.$("#nm")) { await click('[data-act="start"][data-l="1"]'); await page.waitForSelector(".pet-warning"); }
     assert.equal(await page.$eval(".pet-warning",b=>b.textContent),side==="en" ? reminder : "I’m hungry. Carrots when you can?");
   }
   await click(".pet-warning");

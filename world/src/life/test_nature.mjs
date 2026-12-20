@@ -77,7 +77,7 @@ try {
       el.className="isl"; document.body.replaceChildren(el);
       window.game=await start(el,{world:island,player:"girl",lang:island==="en"?"bi":"en",
         eco:POCO_APP.ECO(),today:POCO_APP.today,info:()=>[],save(){},toast(){},fail(e){throw e;}});
-      window.ctx=__isl.life;
+      window.ctx = await new Promise((r) => { const f = () => (window.__isl?.life ? r(__isl.life) : setTimeout(f, 50)); f(); }); // island life mounts after the first paint
       await ctx.ready;
       await frames(3);
       window.mesh=ctx.root.getObjectByName("nature");

@@ -146,7 +146,7 @@ try {
     [],
   );
   await page.evaluate(() => POCO_APP.island({ home: true }));
-  await wait(() => ctx.signal.aborted && __isl.life.island === "home");
+  await wait(() => ctx.signal.aborted && __isl.life?.island === "home");
   assert.equal(await page.evaluate(() => ctx.root.children.some((o) => o.userData.npc)), false);
   console.log("Morning routines, tags, actual model raycast, cards, cleanup OK");
   await page.setViewport({ width: 1000, height: 760, isMobile: false, hasTouch: false });

@@ -53,7 +53,7 @@ try {
     return page;
   }
   async function ready(p,id) {
-    await wait(p,id=>window.__isl?.life.island===id && !!obj("rides") && !__isl.sailing && !__isl.life.busy,id);
+    await wait(p,id=>window.__isl?.life?.island===id && !!obj("rides") && !__isl.sailing && !__isl.life.busy,id);
     console.log(id,"ready");
   }
   async function open(p,kind,label) {
