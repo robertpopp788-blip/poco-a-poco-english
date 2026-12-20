@@ -309,7 +309,7 @@
     needs: ["Needs the fishing rod", "Necesitas la caña"], closed: ["Closed", "Cerrado"], sunday: ["Closed", "Cerrado"], dayoff: ["Closed", "Cerrado"], taxes: ["Closed", "Cerrado"] };
   const carrotIcon = () => APP().carrot || "";
   // Art comes later for most new goods: until then a lettered tile in the category's colour stands in.
-  const thumb = (id) => { const it = item(id) || {}; return `<span class="lshop-art" data-cat="${esc(it.cat || "")}" data-l="${esc((it.en || id).charAt(0))}"><img src="art/items/${id}.png" alt="" onerror="this.remove()"></span>`; };
+  const thumb = (id) => { const it = item(id) || {}; return `<span class="lshop-art" data-cat="${esc(it.cat || "")}" data-l="${esc((it.en || id).charAt(0))}">${it.life ? "" : `<img src="art/items/${id}.png" alt="" onerror="this.remove()">`}</span>`; };
   function sheetHTML(v, eco) {
     const sh = shop(v.id), status = v.open ? T(`Open until ${ampm(v.closes)}`, `Abierto hasta las ${ampm(v.closes)}`) : T(...WHY[v.why](v));
     const friend = v.friend ? `<span class="lshop-friend">${T(`Friend of ${sh.keeper.name}: ${v.friend}% off`, `Amistad de ${sh.keeper.name}: ${v.friend}% menos`)}</span>` : "";

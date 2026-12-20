@@ -360,7 +360,7 @@
     function gifts(id) {
       const list = giftable();
       if (!list.length) return `<p>${esc(bi("Nothing to give yet. Cook, harvest or collect something first.", "Todavía no tienes qué regalar. Primero cocina, cosecha o recoge algo."))}</p>`;
-      return list.map((it) => `<button type="button" data-npc-act="give" data-item="${esc(it.id)}"><img src="art/items/${esc(it.id)}.png" alt="" onerror="this.style.visibility='hidden'"><span>${esc(nameOf(it))}</span><b>${env.eco().inv[it.id]}</b></button>`).join("");
+      return list.map((it) => `<button type="button" data-npc-act="give" data-item="${esc(it.id)}">${it.life ? "" : `<img src="art/items/${esc(it.id)}.png" alt="" onerror="this.style.visibility='hidden'">`}<span>${esc(nameOf(it))}</span><b>${env.eco().inv[it.id]}</b></button>`).join("");
     }
 
     function readMail() { const n = state(); if (n && n.mail.some((m) => !m.read)) { n.mail.forEach((m) => { m.read = true; }); env.save && env.save(); } }

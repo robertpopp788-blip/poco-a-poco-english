@@ -6,7 +6,8 @@
   const { cats, items } = window.ISLAND_CATALOG;
   const item = (id) => items.find((it) => it.id === id);
   const name = (it) => it.en === it.es ? esc(it.en) : bi(esc(it.en), esc(it.es));
-  const thumb = (id) => `<img class="shop-thumb" src="art/items/${id}.png" alt="" onerror="this.style.visibility='hidden'">`;
+  // Island-life goods (it.life) have no drawing yet: don't ask the server for one.
+  const thumb = (id) => (items.find((it) => it.id === id) || {}).life ? `<span class="shop-thumb"></span>` : `<img class="shop-thumb" src="art/items/${id}.png" alt="" onerror="this.style.visibility='hidden'">`;
   const empty = (en, es) => `<p class="card center">${bi(en, es)}</p>`;
   const cost = (n) => `<span class="farm-cost">${carrot}${n}</span>`;
   const off = (x) => x ? "disabled" : "";
