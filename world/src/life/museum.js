@@ -9,8 +9,10 @@ export function visitMuseum(ctx,catalog,art,onLeave) {
 	const {camera,scene,world}=ctx,rooms=new Group(),visitor=ctx.player.clone(),owl=art("curator")
 	const saved={visible:world.visible,position:camera.position.clone(),rotation:camera.rotation.clone()}
 	const kinds=["beach","fossil","fish","deep"]
-	const names=["Shell gallery","Fossil hall","Aquarium","Deep-sea hall"]
+	const names=["Shore hall","Fossil hall","Aquarium","Deep-sea hall"]
 	const fixtures=["shelves","shelves","tank","tank"]
+	const TAP="Tap a specimen to read its label."
+	const wanted=["Find something on the beach and donate it here.","Dig up a complete fossil and donate it here.","Catch a fish and donate it here.","Catch a fish on a deep-sea trip and donate it here."]
 	const stride=7.5,last=stride*(names.length-1)
 	const batch=batches(rooms,art)
 	const panel=ctx.card(view(views.gallery,buttonStyle))
@@ -80,13 +82,16 @@ export function visitMuseum(ctx,catalog,art,onLeave) {
 		}
 		if (!list.children.length)note.textContent=donating
 			?"Bring a beach find, a complete fossil or a fish."
-			:"This case is waiting for its first donation."
+			:wanted[index]
 	}
 	function go(i) {
 		target=((i+names.length)%names.length)*stride
 		z=1.58
 		show("")
-		note.textContent="Tap a specimen to read its label."
+		hint(((i%names.length)+names.length)%names.length)
+	}
+	function hint(i) {
+		note.textContent=halls[i].display.length?TAP:wanted[i]
 	}
 	panel.addEventListener("keydown",e=>{
 		if (/^(ArrowLeft|ArrowRight|ArrowUp|ArrowDown|a|d|w|s)$/.test(e.key)) {
@@ -178,7 +183,7 @@ export function visitMuseum(ctx,catalog,art,onLeave) {
 		} else visitor.rotation.y=Math.PI
 		p.y=d>.01 && !ctx.reduce?.074*Math.abs(Math.sin(t*13)):0
 		const current=clamp(Math.round(p.x/stride),0,names.length-1)
-		if (index!==current) {index=current;header();}
+		if (index!==current) {index=current;header();if (!menu && (note.textContent===TAP || wanted.includes(note.textContent)))hint(index)}
 		owl.position.x=p.x-2.25
 		owl.rotation.y=.46
 		focus+=(p.x-focus)*(ctx.reduce?1:Math.min(1,dt*12))
