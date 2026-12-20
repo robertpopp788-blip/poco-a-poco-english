@@ -1,4 +1,4 @@
-import { rig } from "./companions.js";
+import { rig } from "./look.js";
 import { awardPennant, cruiser } from "./charterArt.js";
 import { charterScene } from "./charterScene.js";
 

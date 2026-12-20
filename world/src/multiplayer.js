@@ -19,7 +19,6 @@ export const PHRASES = [["Hi!", "¡Hola!"], ["Come to my island!", "¡Ven a mi i
 const SMILE = svg(face('<circle cx="9" cy="10" r="1.3" fill="#5b3612"/><circle cx="15" cy="10" r="1.3" fill="#5b3612"/>', '<path d="M7.8 13.6a4.6 4 0 0 0 8.4 0" fill="none" stroke="#5b3612" stroke-width="1.6" stroke-linecap="round"/>'), 26);
 const PEOPLE = '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M12 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M1 20v-1a7 6 0 0 1 14 0v1M16 5a3.5 3.5 0 0 1 0 7m1 2q6 0 6 6"/></svg>';
 const DELAY = 220, SEND = 160, KEEP = 3000;
-const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const num = (v, lo, hi) => (typeof v === "number" && Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : null);
 const ID = /^[a-z][a-z0-9_]{0,23}$/;
 // Live avatars for ride seats. Keep references out of the serializable scene.
@@ -42,7 +41,7 @@ function decorFrom(d) {
 export function multiplayer(ctx) {
   const RT = window.POCO_RT;
   if (!RT?.on || !RT.start()) return null;
-  const { el, api, scene, characters, shade, player, pet, home, visit, reduce, turn } = ctx;
+  const { el, api, esc, scene, characters, shade, player, pet, home, visit, reduce, turn } = ctx;
   const two = api.two, self = RT.me();
   const owner = home ? (visit?.id || self) : null;
   const world = home ? "home" : api.world;
@@ -322,7 +321,11 @@ export function multiplayer(ctx) {
         sentAt = now; sentPos.copy(player.position); sentRot = player.rotation.y; wasMoving = moved;
       }
     }
-    for (const a of avatars.values()) step(a, dt, now);
+    let anyone = false;
+    for (const a of avatars.values()) {
+      if (!a.gone) anyone = true;
+      step(a, dt, now);
+    }
     if (following) {
       const a = avatars.get(following);
       if (!a || a.gone) unfollow();
@@ -335,8 +338,7 @@ export function multiplayer(ctx) {
         }
       }
     }
-    const anyone = [...avatars.values()].some((a) => !a.gone);
-    dock.hidden = !anyone;
+    if (dock.hidden === anyone) dock.hidden = !anyone;
     if (!anyone && !panel.hidden) tools.close();
     // On a visit the owner stands still by the cottage, unless they are really here.
     if (host) host.visible = !seen.has(owner);
@@ -416,7 +418,6 @@ export function multiplayer(ctx) {
     layer.remove(); dock.remove(); chip.remove(); talk?.stop();
     if (RT.where() === ours) RT.here(null);
   }
-  const api2 = { tick, draw, pick, unfollow, stop, follow };
   // For the tests: who is drawn here, where, and how visible.
   window.__mp = {
     get key() { return key; },
@@ -424,5 +425,5 @@ export function multiplayer(ctx) {
     get following() { return following; },
     get here() { return [...seen]; }
   };
-  return api2;
+  return { tick, draw, pick, unfollow, stop, follow, get hasTags() { return avatars.size > 0; } };
 }
