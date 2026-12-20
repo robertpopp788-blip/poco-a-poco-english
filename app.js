@@ -2076,11 +2076,15 @@
     return true;
   }
   // Island life (index.html's "later" files) comes the first time the island, Progress or Me opens.
+  // The last screen asked for while it loads is the one that opens.
+  let lifeThen = null;
   function waitLife(then) {
     const L = window.POCO_LOAD;
     if (!L || !L.need || L.has("later")) return false;
     appEl.innerHTML = `<p class="center muted" id="lifeWait" style="padding-top:30vh">Loading…</p>`;
-    L.need("later").then(() => { if (document.getElementById("lifeWait")) then(); }).catch(() => toast("Couldn't load. Check the connection."));
+    if (!lifeThen) L.need("later").then(() => { const f = lifeThen; lifeThen = null; if (f && document.getElementById("lifeWait")) f(); })
+      .catch(() => { lifeThen = null; toast("Couldn't load. Check the connection."); });
+    lifeThen = then;
     return true;
   }
   S = loadState();
