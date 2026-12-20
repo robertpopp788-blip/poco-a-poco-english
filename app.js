@@ -811,7 +811,7 @@
         idk: () => { asked++; i++; step(); }
       });
       show(`<div style="--c:var(--primary)"><div class="topbar"><button class="x" data-act="quit" aria-label="Close">✕</button>
-          <div class="bar"><i style="width:${Math.round((asked / maxQ) * 100)}%"></i></div><span class="chip">Level check</span></div>
+          <div class="bar"><i style="width:${Math.round((asked / maxQ) * 100)}%"></i></div><span class="chip">${bi("Level check", "Prueba de nivel")}</span></div>
         <div class="ex-label">${q.label}</div>
         <div class="prompt${q.big ? "" : " sentence"}">${q.prompt}</div>${mcUI(q.o)}
         <p class="center" style="margin-top:14px"><button class="link" data-act="idk">I don't know · No sé</button></p></div>`, "placement");
@@ -820,7 +820,7 @@
     const result = () => {
       // Placed at the highest level reached; failing level 1 still means A1.
       const placed = lvl;
-      const lines = Object.keys(scores).map((l) => `<li>${C.levels[l]} — <b>${scores[l]}/5</b> ${scores[l] >= PASS ? "· passed" : ""}</li>`).join("");
+      const lines = Object.keys(scores).map((l) => `<li>${C.levels[l]} — <b>${bi(`${scores[l]} of 5 right`, `${scores[l]} de 5 bien`)}</b>${scores[l] >= PASS ? ` · ${bi("passed", "aprobado")}` : ""}</li>`).join("");
       setAct({
         ok: () => onDone(placed),
         other: (b) => onDone(+b.dataset.l),
