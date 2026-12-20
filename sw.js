@@ -8,7 +8,7 @@ for (const id of "bunny parrot ajo kitten puppy fox panda penguin hamster frog d
   FILES.push("./art/items/" + id + ".png");
 }
 FILES.push("./friends.js", "./realtime.js", "./world/multiplayer.css", "./world/friends.css", "./world/island.css", "./art/cozy/island.jpg", "./art/cozy/bunny-happy.png");
-FILES.push("./life/sound.js", "./life/sound.css"); // island sounds (life swarm)
+FILES.push("./life/sound.js"); // island music
 FILES.push("./farm-state.js", ..."coop chicken egg duck rabbit sheep goat pig cow bee duckhouse hutch sheeppen goatpen pigsty barn hive feed feeder silo freshegg wool fluff milk truffle honey".split(" ").map(id => "./art/items/" + id + ".png"));
 FILES.push("./crops-state.js", "./jobs.js"); // the ten farms (art for crops and produce comes with the farm design)
 FILES.push("./kitchen.js", ..."salsa guacamole tamales pozole hot_chocolate cafe_de_olla fruit_cup pumpkin_pie mushroom_soup berry_jam bouquet elote nopal_salad chiles_rellenos flan honey_bread mango_smoothie corn_tortillas berry_pie herb_tea".split(" ").map(id => "./art/items/dish_" + id + ".png")); // the kitchen
