@@ -108,13 +108,17 @@
     if (it.max === undefined && !it.finish && !it.slot) it.max = 99; // consumables
     return it;
   });
+  // Each new good also carries its village price: the main shop lists the wear, pet and home tabs by category, and the
+  // new dresses, scarves and finishes show up there too (they must keep those categories for the wardrobe and the house).
   function addGoods() {
     const C = CAT();
     if (!C || !C.items) return;
     const have = new Set(C.items.map((it) => it.id));
-    for (const g of GOODS) if (!have.has(g.id)) C.items.push(g);
+    for (const g of GOODS) {
+      if (g.price === undefined) for (const sh of SHOPS) { const hit = [...sh.stock, ...sh.pool].find(([id]) => id === g.id); if (hit) { g.price = hit[1]; break; } }
+      if (!have.has(g.id)) C.items.push(g);
+    }
   }
-  addGoods();
   const item = (id) => (CAT() && CAT().items.find((it) => it.id === id)) || null;
 
   /* ---------- shops ----------
@@ -185,6 +189,7 @@
       pool: [["map_sea", 95], ["souv_globe", 90], ["map_atlas", 35]] }
   ];
   const shop = (id) => SHOPS.find((s) => s.id === id) || null;
+  addGoods();
 
   /* ---------- dates and seeds ---------- */
   const dnum = (key) => Date.parse(key + "T00:00:00Z") / 86400000;

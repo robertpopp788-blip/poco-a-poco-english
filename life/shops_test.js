@@ -30,6 +30,7 @@ test("ten shops on three islands, every good exists in the catalog once, bilingu
   assert.ok(k.GOODS.filter((g) => g.slot || g.finish).every((g) => !g.noPlace && (g.color || "").startsWith("#")));
   assert.ok(k.GOODS.filter((g) => !g.slot && !g.finish).every((g) => g.noPlace), "new things with no 3D model yet stay in the bag");
   assert.ok(!k.GOODS.some((g) => g.cat === "dish"), "dishes are never sold");
+  assert.ok(k.GOODS.every((g) => Number.isInteger(g.price) && g.price > 0), "every new good has a price (the main shop lists wear, pet and home by category)");
 });
 
 test("opening hours by local time, Sunday and day-off closings, closed while taxes are late", () => {
