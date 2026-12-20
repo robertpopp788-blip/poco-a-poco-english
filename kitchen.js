@@ -1,62 +1,32 @@
-/* Poco a Poco - the kitchen in the house. Cook dishes from what the ten farms grow (crops-state.js) and the farm basket
-   (farm-state.js). Recipes are the catalog items with cat "dish" (world/catalog.js): id "dish_<name>", recipe, feeds, farmFeed.
-   Personal island only. Data: ECO().kitchen = { seen: { ingredient: 1 }, known: [dish id], cooked: { dish id: n }, last }.
-   Dishes live in ECO().inv like everything else, so friends.js can give them.
-
-   You learn a recipe once you have had every one of its ingredients. Cooking takes the ingredients from ECO().inv and
-   puts one dish there. A dish feeds your companion for a few days (or the farm animals), which saves carrots. It never
-   makes carrots.
-
-   ===================== API (window.POCO_KITCHEN) =====================
-     POCO_KITCHEN.page()            -> opens the kitchen page (the stove and counter in the house, and the shop pages)
-     POCO_KITCHEN.album()           -> the cookbook as HTML, for the Album page
-     POCO_KITCHEN.recipes()         -> [{ id, name, en, es, recipe, feeds, farmFeed, known, cooked, ready, owned }]
-                                       id is the dish item id ("dish_salsa"), name is the plain name ("salsa")
-     POCO_KITCHEN.cook(dishId)      -> true when cooked (saves, fires onChange, counts for missions)
-     POCO_KITCHEN.share(dishId)     -> days the active companion was fed (0 when it can't eat it now)
-     POCO_KITCHEN.feedFarm(dishId)  -> portions given to the farm animals (0 when there are none)
-     POCO_KITCHEN.gave(dishId)      -> friends.js calls it after a dish was sent as a gift (fires onChange)
-     POCO_KITCHEN.onChange(fn)      -> unsubscribe function. fn({ type: "cook"|"eat"|"feed"|"gift"|"learn", id, dish })
-                                       id: "salsa", dish: "dish_salsa"
-     POCO_KITCHEN.jobCook(eco, date)-> the companion cook's day (jobs.js): cooks one known recipe that has its
-                                       ingredients, { id, en, es } of the dish, or null. Changes eco; the caller saves.
-     POCO_KITCHEN.canCook(eco)      -> true when a known recipe can be cooked now (missions)
-     POCO_KITCHEN.core              -> plain functions on an eco object and a date (kitchen_test.js) */
+/* Kitchen: recipes from produce, cooking, dishes. */
 (function (root) {
   "use strict";
-  const MAX_DAYS = 7; // a companion's plate never holds more than a week
+  const MAX_DAYS = 7, { dnum } = globalThis.POCO_UTIL || require("./util.js");
   const DISHES = () => ((root.ISLAND_CATALOG || {}).items || []).filter((it) => it.cat === "dish");
   const dish = (id) => DISHES().find((d) => d.id === id || d.id === "dish_" + id) || null;
   const bare = (id) => String(id).replace(/^dish_/, "");
   const H = () => root.POCO_HUNGER;
-  const dnum = (k) => Math.round(Date.parse(k + "T00:00:00Z") / 86400000);
 
-  /* ---------------- core: plain functions on an eco object (no DOM) ---------------- */
   function state(e) {
     e.inv ||= {};
     const k = e.kitchen ||= { seen: {}, known: [], cooked: {} };
     k.seen ||= {}; k.known ||= []; k.cooked ||= {};
     return k;
   }
-  // Note every ingredient you have now, and learn each recipe whose ingredients you have all had. Returns the new ones.
+
   function learn(e) {
-    const k = state(e), fresh = [];
-    for (const d of DISHES()) for (const id of Object.keys(d.recipe)) if (e.inv[id] > 0) k.seen[id] = 1;
-    for (const d of DISHES()) {
-      if (k.known.includes(d.id) || !Object.keys(d.recipe).every((id) => k.seen[id])) continue;
-      k.known.push(d.id);
-      fresh.push(d.id);
-    }
+    const k = state(e);
+    for (const d of DISHES()) for (const id in d.recipe) if (e.inv[id] > 0) k.seen[id] = 1;
+    const fresh = DISHES().filter((d) => !k.known.includes(d.id) && Object.keys(d.recipe).every((id) => k.seen[id])).map((d) => d.id);
+    k.known.push(...fresh);
     return fresh;
   }
   const missing = (e, d) => Object.entries(d.recipe).filter(([id, n]) => (e.inv[id] || 0) < n).map(([id]) => id);
   const full = (e, d) => (e.inv[d.id] || 0) >= (d.max || 20);
-  // Why a dish can't be cooked now: "unknown" | "missing" | "full", or "" when it can.
+
   function why(e, id) {
-    const d = dish(id), k = state(e);
-    if (!d || !k.known.includes(d.id)) return "unknown";
-    if (missing(e, d).length) return "missing";
-    return full(e, d) ? "full" : "";
+    const d = dish(id);
+    return !d || !state(e).known.includes(d.id) ? "unknown" : missing(e, d).length ? "missing" : full(e, d) ? "full" : "";
   }
   function cook(e, id, date) {
     const d = dish(id);
@@ -71,7 +41,7 @@
     return true;
   }
   const take = (e, d) => { if (!--e.inv[d.id]) delete e.inv[d.id]; };
-  // How many days a dish would feed the active companion now (0: it can't).
+
   function plate(e, id, date) {
     const d = dish(id), P = e.pets, pet = P && P.owned && P.owned.find((p) => p.id === P.active);
     if (!d || !d.feeds || !(e.inv[d.id] > 0) || !pet || !H() || !root.POCO_PETS) return 0;
@@ -79,7 +49,7 @@
     if (st.dead) return 0;
     return Math.max(0, Math.min(d.feeds, MAX_DAYS - st.reserve + (st.missed ? 1 : 0)));
   }
-  // Share a dish with the active companion: the same as that many meals, without spending carrots.
+
   function share(e, id, date) {
     const d = dish(id), days = plate(e, id, date);
     if (!days) return 0;
@@ -93,8 +63,8 @@
     }
     return days;
   }
-  const herd = (e) => Object.entries((e.farm || {}).pens || {}).filter(([, p]) => p.animals && p.animals.length);
-  // Farm dishes go into the feed bag and straight into the troughs that need it.
+  const herd = (e) => Object.entries(e.farm?.pens || {}).filter(([, p]) => p.animals?.length);
+
   function feedFarm(e, id) {
     const d = dish(id), F = root.POCO_FARM;
     if (!d || !d.farmFeed || !(e.inv[d.id] > 0) || !F || !herd(e).length) return 0;
@@ -103,17 +73,14 @@
     for (const [pen] of herd(e)) F.fill(e, pen);
     return d.farmFeed;
   }
-  // The companion cook: the known recipe cooked least so far, among those with everything ready.
+
   function jobCook(e, date) {
     learn(e);
-    const k = state(e);
-    const ready = DISHES().filter((d) => k.known.includes(d.id) && !why(e, d.id))
-      .sort((a, b) => (k.cooked[a.id] || 0) - (k.cooked[b.id] || 0));
-    const d = ready[0];
+    const k = state(e), d = DISHES().filter((d) => !why(e, d.id)).sort((a, b) => (k.cooked[a.id] || 0) - (k.cooked[b.id] || 0))[0];
     return d && cook(e, d.id, date) ? { id: d.id, en: d.en, es: d.es } : null;
   }
-  // Read-only: a recipe already known can be cooked now.
-  const canCook = (e) => { const known = (e.kitchen && e.kitchen.known) || []; return DISHES().some((d) => known.includes(d.id) && !missing(e, d).length && !full(e, d)); };
+
+  const canCook = (e) => { const known = e.kitchen?.known || []; return DISHES().some((d) => known.includes(d.id) && !missing(e, d).length && !full(e, d)); };
   function list(e, date) {
     const k = state(e);
     return DISHES().map((d) => ({ id: d.id, name: bare(d.id), en: d.en, es: d.es, recipe: d.recipe, feeds: d.feeds, farmFeed: d.farmFeed || 0,
@@ -121,75 +88,48 @@
   }
   const core = { state, learn, why, cook, plate, share, feedFarm, jobCook, canCook, list, missing, MAX_DAYS, dnum };
 
-  /* ---------------- the page (browser only) ---------------- */
   const listeners = new Set();
   function fire(type, id) {
     const ev = { type, id: bare(id), dish: "dish_" + bare(id) };
     for (const fn of [...listeners]) { try { fn(ev); } catch (err) { console.error("kitchen", err); } }
   }
-  const app = () => root.POCO_APP;
-  const ECO = () => app().ECO();
-  const today = () => app().today();
-  const bi = (en, es) => app().bi(en, es);
-  const esc = (s) => app().esc(s);
-  const item = (id) => ((root.ISLAND_CATALOG || {}).items || []).find((it) => it.id === id);
+  const app = () => root.POCO_APP, ECO = () => app().ECO(), today = () => app().today();
+  const bi = (en, es) => app().bi(en, es), esc = (s) => app().esc(s);
+  const dd = (n) => [n === 1 ? "1 day" : n + " days", n === 1 ? "1 día" : n + " días"];
+  const item = (id) => (root.ISLAND_CATALOG?.items || []).find((it) => it.id === id);
   const label = (it) => (it.en === it.es ? esc(it.en) : bi(esc(it.en), esc(it.es)));
   const thumb = (id, cls = "") => `<img class="shop-thumb ${cls}" src="art/items/${id}.png" alt="" onerror="this.style.visibility='hidden'">`;
-  // Where a missing ingredient comes from: a farm, or the animals. { en, es } or null.
+
   const farmOf = (id) => {
     const p = item(id);
-    if (p && p.farm) return ((root.ISLAND_CATALOG || {}).farms || []).find((x) => x.key === p.farm) || null;
-    return p && p.cat === "basket" ? { key: "animals", en: "the farm animals", es: "los animales de la granja" } : null;
+    return p?.farm ? (root.ISLAND_CATALOG.farms || []).find((x) => x.key === p.farm) || null
+      : p?.cat === "basket" ? { key: "animals", en: "the farm animals", es: "los animales de la granja" } : null;
   };
-  function save() { app().save(); }
-  function note(kind) { try { root.MISSIONS?.note?.(kind); } catch (err) { /* missions optional */ } }
   function learnNow() {
-    const fresh = learn(ECO());
-    if (!fresh.length) return;
-    save();
-    const d = dish(fresh[0]);
+    const fresh = learn(ECO()), d = dish(fresh[0]);
+    if (!d) return;
+    app().save();
     app().toast(fresh.length > 1 ? bi(`${fresh.length} new recipes in your cookbook`, `${fresh.length} recetas nuevas en tu recetario`)
       : bi(`New recipe: ${esc(d.en)}`, `Receta nueva: ${esc(d.es)}`));
     fresh.forEach((id) => fire("learn", id));
   }
-  function cookNow(id) {
-    if (!cook(ECO(), id, today())) return false;
-    save(); fire("cook", id); note("cook");
-    return true;
-  }
-  function shareNow(id) {
-    const n = share(ECO(), id, today());
-    if (n) { save(); fire("eat", id); }
+  const now = (fn, kind) => (id) => {
+    const n = fn(ECO(), id, today());
+    if (n) { app().save(); fire(kind, id); if (kind === "cook") try { root.MISSIONS?.note?.("cook"); } catch (err) {} }
     return n;
-  }
-  function feedNow(id) {
-    const n = feedFarm(ECO(), id);
-    if (n) { save(); fire("feed", id); }
-    return n;
-  }
-  function petName(e) {
-    const t = root.POCO_PETS?.types?.get(e.pets?.active);
-    return t ? label(t) : bi("your companion", "tu compañero");
-  }
-  function effect(d) {
-    const out = [];
-    if (d.feeds) out.push(bi(`Feeds your companion ${d.feeds === 1 ? "1 day" : d.feeds + " days"}`, `Alimenta a tu compañero ${d.feeds === 1 ? "1 día" : d.feeds + " días"}`));
-    if (d.farmFeed) out.push(bi(`${d.farmFeed} portions for the farm animals`, `${d.farmFeed} porciones para los animales`));
-    if (!d.feeds && !d.farmFeed) out.push(bi("A lovely gift for a friend", "Un lindo regalo para una amistad"));
-    return out.join(" · ");
-  }
-  function chips(e, d) {
-    return `<ul class="kit-needs">${Object.entries(d.recipe).map(([id, n]) => {
-      const have = e.inv[id] || 0, it = item(id) || { en: id, es: id };
-      return `<li class="${have >= n ? "ok" : "short"}">${thumb(id)}<span>${label(it)}</span><b>${Math.min(have, n)}/${n}</b></li>`;
-    }).join("")}</ul>`;
-  }
+  };
+  const cookNow = now(cook, "cook"), shareNow = now(share, "eat"), feedNow = now(feedFarm, "feed");
+  const petName = (e) => { const t = root.POCO_PETS?.types?.get(e.pets?.active); return t ? label(t) : bi("your companion", "tu compañero"); };
+  const portions = (n) => bi(`${n} portions for the farm animals`, `${n} porciones para los animales`);
+  const effect = (d) => [d.feeds && bi(`Feeds your companion ${dd(d.feeds)[0]}`, `Alimenta a tu compañero ${dd(d.feeds)[1]}`), d.farmFeed && portions(d.farmFeed)]
+    .filter(Boolean).join(" · ") || bi("A lovely gift for a friend", "Un lindo regalo para una amistad");
   function recipeCard(e, d) {
     const reason = why(e, d.id);
     const note = reason === "full" ? bi("Your shelf is full", "Tu repisa está llena") : reason === "missing" ? bi("Missing ingredients", "Faltan ingredientes") : "";
     return `<article class="card kit-recipe${reason ? "" : " kit-ready"}" data-dish="${d.id}">
       <div class="kit-head">${thumb(d.id)}<div><h3>${label(d)}</h3><div class="small">${effect(d)}</div></div></div>
-      ${chips(e, d)}
+      <ul class="kit-needs">${Object.entries(d.recipe).map(([id, n]) => { const have = e.inv[id] || 0;
+        return `<li class="${have >= n ? "ok" : "short"}">${thumb(id)}<span>${label(item(id) || { en: id, es: id })}</span><b>${Math.min(have, n)}/${n}</b></li>`; }).join("")}</ul>
       <button class="shop-action" data-act="cook" data-id="${d.id}" ${reason ? "disabled" : ""}>${reason ? note : bi("Cook", "Cocinar")}</button>
     </article>`;
   }
@@ -203,7 +143,7 @@
       ${root.POCO_FRIENDS ? `<button class="shop-action alt" data-act="givefriend">${bi("Give to a friend", "Regalar a una amistad")}</button>` : ""}
     </article>`;
   }
-  // The cookbook: every dish, in color once known, with how often it was cooked.
+
   function album() {
     const e = ECO(), k = state(e), all = DISHES();
     const tiles = all.map((d) => {
@@ -220,14 +160,12 @@
     return `<section class="kit-book"><h2>${bi("Cookbook", "Recetario")} <small>${k.known.length}/${all.length}</small></h2><div class="shop-grid">${tiles}</div></section>`;
   }
   function page() {
-    const S = root.POCO_SHOP;
     learnNow();
     const draw = () => {
       const e = ECO(), k = state(e), known = DISHES().filter((d) => k.known.includes(d.id));
-      known.sort((a, b) => Number(!!why(e, a.id)) - Number(!!why(e, b.id)));
+      known.sort((a, b) => !!why(e, a.id) - !!why(e, b.id));
       const mine = DISHES().filter((d) => e.inv[d.id] > 0);
-      return `<p class="card farm-guide kit-guide">${bi("Cook with what you grow. A dish feeds your companion for a few days, so you spend fewer carrots. Friends love dishes as gifts.",
-        "Cocina con lo que cosechas. Un platillo alimenta a tu compañero unos días y así gastas menos zanahorias. A tus amistades les encanta recibirlos de regalo.")}</p>
+      return `<p class="card farm-guide kit-guide">${bi("Cook what you grow: dishes feed your companion and make good gifts.", "Cocina lo que cosechas: los platillos alimentan a tu compañero y son buenos regalos.")}</p>
         ${mine.length ? `<h2>${bi("My dishes", "Mis platillos")}</h2><div class="shop-grid kit-dishes">${mine.map((d) => dishCard(e, d)).join("")}</div>` : ""}
         <h2>${bi("Recipes", "Recetas")}</h2>
         ${known.length ? `<div class="kit-recipes">${known.map((d) => recipeCard(e, d)).join("")}</div>`
@@ -242,31 +180,17 @@
       if (balance) balance.textContent = ECO().carrots;
       if (focus) (box.querySelector(focus) || box.querySelector("button:not([disabled])"))?.focus({ preventScroll: true });
     };
-    const actions = {
-      cook: (b) => {
-        const id = b.dataset.id, d = dish(id);
-        if (cookNow(id)) app().toast(bi(`You cooked ${esc(d.en.toLowerCase())}`, `Cocinaste ${esc(d.es.toLowerCase())}`));
-        redraw(`[data-act="cook"][data-id="${id}"]`);
-      },
-      share: (b) => {
-        const id = b.dataset.id, n = shareNow(id);
-        if (n) app().toast(bi(`Yum! Fed for ${n === 1 ? "1 day" : n + " days"}`, `¡Qué rico! Comida para ${n === 1 ? "1 día" : n + " días"}`));
-        redraw(`[data-act="share"][data-id="${id}"]`);
-      },
-      feedfarm: (b) => {
-        const id = b.dataset.id, n = feedNow(id);
-        if (n) app().toast(bi(`${n} portions for the farm animals`, `${n} porciones para los animales`));
-        redraw(`[data-act="feedfarm"][data-id="${id}"]`);
-      },
-      givefriend: () => root.POCO_FRIENDS?.page()
+    const act = (kind, run, msg) => (b) => {
+      const id = b.dataset.id, n = run(id);
+      if (n) app().toast(msg(n, dish(id)));
+      redraw(`[data-act="${kind}"][data-id="${id}"]`);
     };
-    const body = `<div class="kit-body">${draw()}</div>`;
-    if (S && S.open) S.open("kitchen", body, actions);
-    else {
-      app().setAct({ island: () => app().island({ home: true }), ...actions });
-      app().show(`<main class="shop kitchen"><button class="shop-back" data-act="island">‹ ${bi("Back to my island", "Volver a mi isla")}</button>
-        <h1>${bi("Kitchen", "Cocina")}</h1>${body}</main>`, "shop");
-    }
+    root.POCO_SHOP.open("kitchen", `<div class="kit-body">${draw()}</div>`, {
+      cook: act("cook", cookNow, (n, d) => bi(`You cooked ${esc(d.en.toLowerCase())}`, `Cocinaste ${esc(d.es.toLowerCase())}`)),
+      share: act("share", shareNow, (n) => bi(`Yum! Fed for ${dd(n)[0]}`, `¡Qué rico! Comida para ${dd(n)[1]}`)),
+      feedfarm: act("feedfarm", feedNow, portions),
+      givefriend: () => root.POCO_FRIENDS?.page()
+    });
   }
 
   const API = {
@@ -280,6 +204,6 @@
   };
   if (typeof module !== "undefined") module.exports = API;
   else root.POCO_KITCHEN = API;
-  // Learn from every harvest, so a new recipe is waiting when you walk into the kitchen.
+
   if (root.POCO_CROPS?.onChange) root.POCO_CROPS.onChange((ev) => { if (ev.type === "harvest" && root.POCO_APP?.S?.eco) learnNow(); });
 })(globalThis);

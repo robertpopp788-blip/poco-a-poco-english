@@ -1,5 +1,4 @@
-/* Local calendar keys come from app.today(). UTC arithmetic on those keys keeps
-   a short or long daylight-saving day worth exactly one meal. */
+/* Farm animals: pens, feeding, produce (pure state, run by farm_test.js). */
 (function (root) {
   "use strict";
   const items = root.ISLAND_CATALOG.items;
@@ -13,12 +12,8 @@
   const empty = () => ({ animals: [], limit: 1, stock: 0, ready: 0 });
   function arrive(f, id, info = {}) {
     const n = f.next++;
-    const a = { name: names[n % names.length], born: f.date, ...info, id: n, hunger: 0 };
-    (f.pens[id] ||= empty()).animals.push(a);
+    (f.pens[id] ||= empty()).animals.push({ name: names[n % names.length], born: f.date, ...info, id: n, hunger: 0 });
   }
-
-  // Keep the legacy public coop snapshot usable by older visitors. Never
-  // publish names, diary notes, basket contents or hunger on friends' islands.
   function snapshot(e) {
     const pens = e.farm.pens;
     e.coop.chickens = (pens.coop?.animals || []).map(({ color, born }) => ({ color, born }));
@@ -28,27 +23,24 @@
     e.coop ||= { eggs: [], chickens: [] };
     e.inv ||= {};
     e.diary ||= [];
-    let changed = false;
-    if (!e.farm) {
+    let changed = !e.farm;
+    if (changed) {
       const f = e.farm = { date, pens: {}, next: 0, feed: 0, collected: {}, losses: [] };
       for (const bird of e.coop.chickens) arrive(f, "coop", bird);
       snapshot(e);
-      changed = true;
     }
     const f = e.farm;
-    for (const id of Object.keys(species)) if (e.inv[id]) f.pens[id] ||= empty();
+    for (const id in species) if (e.inv[id]) f.pens[id] ||= empty();
     if (gift7(f)) changed = true;
-    // A clock once set ahead must not freeze the farm. One day back is a time-zone
-    // change and stays put, so a westward flight never serves the same meal twice.
     if (Date.parse(f.date) - Date.parse(date) > 86400000) { f.date = date; snapshot(e); return true; }
     if (date <= f.date) return changed;
-    // At most seven stocked days and three missed meals, even after years away.
+
     for (const [id, p] of Object.entries(f.pens)) {
       for (let t = Date.parse(f.date); p.animals.length && t < Date.parse(date);) {
         t += 86400000;
         const day = new Date(t).toISOString().slice(0, 10);
         for (const a of priority(p)) {
-          if (p.stock) { p.stock--; eat(p, a); }
+          if (p.stock) { p.stock--; eat(a, p); }
           else if (++a.hunger >= 3) {
             f.losses.push(a.name);
             e.diary.push({ id: species[id].animal, date: day, en: `In memory of ${a.name}. We’ll remember our days together.`,
@@ -62,9 +54,7 @@
     snapshot(e);
     return true;
   }
-  // Chickens from the old coop never had to be fed: once per account, before any
-  // missed days are counted, they get a free 7-day feeder, filled, and are fed.
-  // Farms that already moved over with an earlier build get it on their next sync.
+
   function gift7(f) {
     if (f.gift7) return false;
     f.gift7 = true;
@@ -76,16 +66,13 @@
     }
     return true;
   }
-  const priority = p =>p.animals.slice().sort((a, b) => b.hunger - a.hunger);
-  function eat(p, a) {
-    a.hunger = 0;
-    p.ready++;
-  }
+  const priority = p => p.animals.slice().sort((a, b) => b.hunger - a.hunger);
+  const eat = (a, p) => { a.hunger = 0; p.ready++; };
   function hatch(e) {
     const f = e.farm, p = f.pens.coop;
     if (!p || !e.coop.eggs.length) return false;
     const before = p.animals.length;
-    e.coop.eggs = e.coop.eggs.filter(egg => {
+    e.coop.eggs = e.coop.eggs.filter((egg) => {
       if (egg.laid >= f.date || p.animals.length >= species.coop.max) return true;
       arrive(f, "coop", { color: Math.random() < .1 ? "gold" : Math.random() < .5 ? "white" : "brown" });
       return false;
@@ -122,9 +109,7 @@
   function fill(e, id) {
     const f = e.farm, p = f.pens[id], was = f.feed;
     if (!was || !need(p)) return 0;
-    for (const a of priority(p)) {
-      if (a.hunger && f.feed) { f.feed--; eat(p, a); }
-    }
+    for (const a of priority(p)) if (a.hunger && f.feed) { f.feed--; eat(a, p); }
     const n = Math.min(f.feed, capacity(p) - p.stock);
     p.stock += n;
     f.feed -= n;
@@ -150,7 +135,7 @@
     return {
       hungryTomorrow: pens.some(p => p.animals.length > p.stock),
       urgent: pens.some(p => p.animals.some(a => a.hunger >= 2)),
-      total: Object.values(f.collected).reduce((sum, n) => sum+n, 0),
+      total: Object.values(f.collected).reduce((sum, n) => sum + n, 0),
       today: f.mission?.date === f.date ? f.mission.count : 0
     };
   }
