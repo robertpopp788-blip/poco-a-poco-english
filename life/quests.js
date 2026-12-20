@@ -215,7 +215,7 @@
     st.count[sd] = (st.count[sd] || 0) + 1;
     const out = { right: good, n, carrots: "", points: 0, gift: null };
     if (good) {
-      const lib = L(), pay = lib.learnPay || (root.__poco && root.__poco.carrots && ((t, a) => root.__poco.carrots.payCarrots(t, "again", a)));
+      const pay = app().pay && app().pay.practice;
       if (pay) out.carrots = pay("quest:" + q.id, good / n);
     }
     const N = NPC(), pts = good === n ? POINTS_ALL : POINTS;

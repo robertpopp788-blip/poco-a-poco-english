@@ -3329,6 +3329,10 @@
   // MEMORY HOOK: what memory.js (review checks, medals, achievements) reads and opens
   Object.assign(window.POCO_APP, {
     get view() { return view; }, act: (k, f) => { BASE[k] = f; ACT[k] = f; },
+    // Carrots for learning done outside app.js (life/quests.js, life/geo-learn.js, life/name-it.js), by the same rules as
+    // every lesson and board: lesson(skill, accuracy 0..1, mode, new items) and practice(thing, accuracy) (1 a day a thing).
+    // Each returns the reward line's HTML.
+    pay: { lesson: (skill, acc, mode, nNew) => lessonReward(skill, acc, mode, nNew), practice: (thing, acc) => payCarrots(thing, "again", acc) },
     lib: { inputMiss, inputClear, PRES, PB_RANGES, PS, presPic, presTyped, ordinal, presBoard, FLAG_SETS, FLAGS, LOOKS, FS, flagPic, flagTyped, flagParts: (k) => flagParts(k).map((g) => g.key), flagStart,
       CAPREG, CS, capSize, capPlay, isTrouble: trIsMem, get boards() { return BOARDS; }, P, wbPlay, wbOne, checkTyped, deaccent, checkEs, esAnswers, accentMsg,
       lessonDue: () => SKILLS.map((k) => [k, Math.min(dueItems(k).length, DUE_CAP[k])]), say, sayWord, beep, stopRec, geoRound, go }

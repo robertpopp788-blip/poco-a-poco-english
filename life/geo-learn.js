@@ -63,7 +63,7 @@
       },
       seen: (game, raw, o) => { const m = A().mem; if (m && m.seen) m.seen(game, raw, o); },
       round: () => { const l = L(); if (l.geoRound) l.geoRound(); },
-      pay: (thing, acc) => { const c = P().carrots; return c && c.payCarrots ? c.payCarrots(thing, "again", acc) : ""; },
+      pay: (thing, acc) => { const c = A().pay; return c && c.practice ? c.practice(thing, acc) : ""; },
       trouble: () => P().trouble || null
     };
   }

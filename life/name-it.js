@@ -166,7 +166,7 @@
       const st = state();
       if (st) st.rounds++;
       if (side !== "en" || r.asked < ROUND) return ""; // a round stopped early pays nothing
-      const pay = root.__poco && root.__poco.carrots && root.__poco.carrots.lessonReward;
+      const pay = root.POCO_APP && root.POCO_APP.pay && root.POCO_APP.pay.lesson;
       if (!pay) return "";
       try { return pay("nameit", r.right / r.asked, "learn", r.fresh); } catch (e) { return ""; }
     };
