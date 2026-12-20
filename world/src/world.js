@@ -872,6 +872,7 @@ export async function start(el, api) {
     localClock.refresh(now);
     syncLife();
     if (charter?.active) {
+      ghostMat.visible = false; // the deep-sea scene frames the boat, not the player behind its cabin
       updateQuality(now, seconds, false);
       activity?.tick(dt,t);
       charter.tick(renderer, sw, sh, seconds);
