@@ -7,6 +7,7 @@
   --bottom: calc(10px + env(safe-area-inset-bottom));
   --width: min(560px, 100% - 2 * var(--side));
 }
+html:has(.isl) { scrollbar-gutter: auto; } /* ui.css keeps a scrollbar gutter for pages; the island is full screen and needs every pixel */
 .isl-geo { --ink: #3d2c65; --accent: #572ca7; --tint: #ede6ff; }
 .isl-es { --ink: #153968; --accent: #194e99; --tint: #deeeff; }
 .isle { --ink: #254e46; --accent: #17675a; --tint: #daf5ea; }
@@ -351,6 +352,15 @@
   flex: none; grid-template-columns: repeat(3,minmax(0,1fr)); background: var(--sky); border-radius: 24px;
   margin: 8px 11px 10px; padding: 8px;
 }
+.phone-tray:has([data-eco=taxes]) { grid-template-columns: repeat(4,minmax(0,1fr)); }
+.isl .tax-tag {
+  position: absolute; top: 0; left: 0; padding: 4px; width: 44px; height: 44px; background: transparent; box-shadow: none;
+}
+.tax-tag .phone-tile {
+  display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%;
+  background: #fff8eb; border: 2px solid #228688; box-shadow: var(--lift);
+}
+.tax-tag svg { width: 24px; height: 24px; }
 .phone-app {
   font: inherit; font-weight: 650; font-size: .76rem; line-height: 1.13; color: var(--ink); text-align: center;
   display: flex; flex-direction: column; align-items: center; gap: 7px;
@@ -407,7 +417,8 @@
   .phone-banner { display: none; }
   .phone-menu { display: grid; grid-template-columns: 1fr 24%; }
   .phone-grid { gap: 1px 0; padding: 5px 0 5px 8px; }
-  .phone-tray { grid-template-columns: 1fr; margin: 5px 10px; gap: 0; }
+  .phone-grid:has(> .phone-app:nth-child(13)) { grid-template-columns: repeat(5, minmax(0, 1fr)); } /* kitchen + jobs apps: three rows, not four */
+  .phone-tray, .phone-tray:has([data-eco=taxes]) { grid-template-columns: 1fr; margin: 5px 10px; gap: 0; }
   .phone-app { justify-content: center; gap: 5px; }
   .phone-app .phone-tile { width: 40px; height: 38px; border-radius: 13px; }
   .phone-app .phone-tile svg { width: 27px; height: 27px; }
@@ -417,4 +428,86 @@
   .isle-phone[open] { animation: phoneRise .26s cubic-bezier(.18,.84,.24,1); }
   .phone-app i { transition: translate .16s ease, scale .16s ease; }
   @keyframes phoneRise { from { translate: 0 58%; opacity: .4; } }
+}
+
+/* A conversation keeps the person in view above their work card. */
+.talking-to-crew :is(.isle-tools,.isl-help,.mp-layer,.isl-ui,#islLabels) { visibility: hidden; }
+.work-card {
+  position: fixed; inset: auto 0 var(--bottom); margin: auto; box-sizing: border-box;
+  width: min(476px, 100vw - 2 * var(--side)); padding: 14px; border: 0; border-radius: 25px;
+  background: var(--paper); color: var(--ink); box-shadow: var(--lift); font: inherit;
+  max-height: 56dvh; overflow: auto; overscroll-behavior: contain;
+}
+.work-card::backdrop { background: #162d3621; }
+.work-card header { display: flex; align-items: center; gap: 10px; line-height: 1.22; }
+.work-card header img { background: var(--tint); border-radius: 15px; padding: 4px; flex: none; }
+.work-card p b { display: block; font-size: .74rem; color: var(--accent); margin-bottom: 3px; }
+.work-card .work-stats { font-size: .82rem; margin-top: 3px; }
+.work-card p { margin: 10px 0 0; line-height: 1.28; font-size: .87rem; }
+.work-options { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 11px; }
+.work-card button {
+  font: inherit; font-size: .84rem; font-weight: 700; line-height: 1.14; padding: 6px;
+  border: none; border-radius: 15px; background: var(--tint); color: var(--accent);
+}
+.work-card [data-work=close] { margin-left: auto; font-size: 1.4rem; border-radius: 50%; }
+.work-card :is([data-work=talk],[data-work=start],[data-work=meal]) { color: white; background: var(--accent); }
+.work-card :is([data-work=fire],[data-work=confirm]) { color: #922940; background: #ffe5de; }
+.work-voice {
+  position: fixed; top: 0; left: 0; width: max-content; max-width: min(260px,74vw);
+  border-radius: 19px; padding: 10px 14px; background: var(--paper); color: var(--ink);
+  box-shadow: var(--lift); font-size: .92rem; line-height: 1.25; font-weight: 700; pointer-events: none;
+}
+.work-voice::after { content: ""; position: absolute; left: calc(50% - 7px); top: 100%; border: 8px solid transparent; border-top-color: var(--paper); }
+.work-voice small { display: block; font-size: .82rem; font-weight: 500; margin-top: 3px; }
+@media (orientation: landscape) and (max-height: 500px) {
+  .work-card { max-height: 44dvh; width: min(690px,100vw - 2 * var(--side)); padding: 8px 12px; }
+  .work-options { grid-template-columns: repeat(4,1fr); margin-top: 6px; }
+  .work-card p { font-size: .79rem; margin-top: 4px; }
+  .work-card p b { display: inline; margin-right: 5px; }
+  .work-voice { padding: 6px 10px; max-width: 360px; }
+}
+/* The offshore trip uses the island canvas, with a separate, touch-safe HUD. */
+.isl .charter-label, .isl .isl-sign [data-w=charter] { color: white; background: #006864; }
+.charter-open > :not(.isl-cv,.charter) { display: none !important; }
+.charter {
+  position: absolute; inset: 0; z-index: 12; overflow: hidden; user-select: none;
+  color: #fff; text-align: center; font-weight: 600; touch-action: none;
+  --deep: #103955; --glass: #092f4aeb; --spray: #c4fcfc;
+}
+.charter :is(.sea-card,.sea-controls,.sea-banner,.sea-meter,.sea-brand) {
+  position: absolute; left: 50%; translate: -50% 0; width: min(410px, 100% - 28px);
+  background: var(--glass); border: 1px solid #d1fffe75; border-radius: 23px;
+  padding: 14px; box-shadow: 0 8px 24px #001b3840; box-sizing: border-box;
+}
+.charter :is(.sea-meter,.sea-brand) { top: var(--top); }
+.charter :is(.sea-banner,.sea-card,.sea-controls) { bottom: var(--bottom); }
+.charter .sea-brand { width: max-content; max-width: 94vw; padding: 8px 22px; }
+.charter .sea-brand strong, .charter .sea-banner strong { display: block; font-size: clamp(1.14rem,3vw,1.5rem); }
+.charter small { display: block; font-size: .82rem; color: var(--spray); }
+.charter .sea-card { background:#fffaf0; color: var(--deep); max-height: 52%; overflow:auto; touch-action:pan-y; }
+.charter h2 { color: inherit; font-size: 1.12rem; margin: 0; }
+.charter p { color: inherit; line-height: 1.28; font-size: .89rem; margin: 6px 0 12px; }
+.charter button {
+  border: 0; color: white; background: #006d67; border-radius: 16px; width: 100%;
+  padding: 9px 10px; font: inherit; line-height: 1.16; font-weight: 750;
+}
+.charter button.light { color: var(--deep); background: #dcedf2; }
+.charter button:active { filter: brightness(.87); }
+.charter .sea-card div, .charter .sea-meter div { display:flex; justify-content:space-between; align-items:stretch; gap: 7px; }
+.charter [data-sea=board] { margin-bottom: 7px; }
+.charter .sea-meter { font-size:.87rem; padding: 10px 16px; }
+.charter .sea-track {
+  position: relative; height: 14px; border-radius: 12px; margin: 6px 0 9px;
+  background: linear-gradient(90deg,#42dfb4 0 60%,#ffc34d 70% 78%,#ff645e 82%);
+}
+.sea-track i { position:absolute; top:-4px; height:22px; width:6px; margin-left:-3px; background:white; box-shadow:0 1px 3px #092d41; border-radius:6px; }
+.sea-meter meter { position:absolute; width:1px; opacity:0; }
+.sea-meter progress { width:100%; height:12px; accent-color: #68e3fe; }
+.sea-controls strong { font-size:1.1rem; color:#a1ffe0; }
+.charter [data-sea=reel] { min-height:62px; margin:9px 0; font-size:1.12rem; color:#072f46; background:#7affd2; touch-action:none; -webkit-touch-callout:none; }
+.charter[data-run=true] .sea-controls strong { color:#ffb6a2; }
+.charter[data-run=true] [data-sea=reel] { background:#ffac8e; }
+@media (max-height:530px) and (orientation:landscape) {
+  .charter .sea-card, .charter .sea-controls { width: 37%; left:auto; right:var(--side); translate:none; max-height:86%; }
+  .charter .sea-meter, .charter .sea-brand { width:35%; left:var(--side); translate:none; }
 }

@@ -185,7 +185,7 @@ small.rw.got { background: var(--good-bg); color: var(--good) !important; }
 .farm-animal div { flex: 1; }
 .farm-hearts { margin-top: 4px; font-size: .8rem; }
 .farm-hearts svg { vertical-align: middle; }
-.farm-pen button, .farm-dialog form button, .farm-alert {
+.farm-pen button, .farm-dialog form button, .farm-alert, .tax-alert {
   border: 0; padding: 9px; font-size: .9rem; color: #4a3652; background: #ede3ff;
   border-radius: 14px; line-height: 1.15; min-height: 44px; font-weight: 600;
 }
@@ -204,9 +204,9 @@ small.rw.got { background: var(--good-bg); color: var(--good) !important; }
 .farm-goods { grid-template-columns: repeat(auto-fit,minmax(90px,1fr)); text-align: center; font-size: .88rem; }
 .farm-goods img { height: 65px; }
 .farm-danger { font-weight: bold; color: #a3224c; }
-.farm-alert, .isle-tools .farm-alert { background: #ffe385; color: #7a3031; width: 100%; margin-bottom: 10px; }
-.isl .farm-alert { position: absolute; z-index: 4; left: 50%; translate: -50%; bottom: 8px; max-width: 94%; width: max-content; }
-.isle-tools .isle-alerts .farm-alert { position: static; translate: none; width: 100%; max-width: none; margin: 0; }
+.farm-alert, .isle-tools .farm-alert, .tax-alert, .isle-tools .tax-alert { background: #ffe385; color: #7a3031; width: 100%; margin-bottom: 10px; }
+.isl .farm-alert, .isl .tax-alert { position: absolute; z-index: 4; left: 50%; translate: -50%; bottom: 8px; max-width: 94%; width: max-content; }
+.isle-tools .isle-alerts .farm-alert, .isle-tools .isle-alerts .tax-alert { position: static; translate: none; width: 100%; max-width: none; margin: 0; }
 
 .shop { padding-inline: max(0px, env(safe-area-inset-left) - 12px) max(0px, env(safe-area-inset-right) - 12px); padding-bottom: env(safe-area-inset-bottom); }
 .shop .shop-balance { max-width: 45%; }
@@ -263,6 +263,78 @@ small.rw.got { background: var(--good-bg); color: var(--good) !important; }
 .crop-seeds .farm-cost { margin-left: auto; }
 .crop-basket { margin-bottom: 28px; }
 .crop-choosing { grid-column: 1/-1; }
+/* Companion jobs and taxes (jobs.js): a report card, a board of six jobs, the tax bill and its history. */
+.job-report header, .job-card header, .job-worker, .tax-head { display: flex; align-items: center; gap: 10px; }
+.job-report header .shop-thumb, .tax-head > .shop-thumb { width: 64px; height: 64px; flex: none; }
+.job-report h2, .tax-head h2, .tax-history h2 { font-size: 1.15rem; margin: 0 0 4px; }
+.job-report header div { display: grid; gap: 2px; }
+.job-days { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 8px; }
+.job-days > li { background: #fbf6ee; border-radius: 14px; padding: 8px 10px; }
+.job-days time { font-weight: 700; font-size: .85rem; color: #6a5552; }
+.job-days ul { margin: 4px 0 0; padding-left: 18px; font-size: .9rem; }
+.job-days .job-unfed, .job-days .job-broke { color: #a24b2a; }
+.job-list { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); align-items: start; margin-bottom: 28px; }
+.job-card { display: grid; gap: 8px; }
+.job-card header { background: #ede3ff; border-radius: 18px; padding: 8px; }
+.job-taken header { background: #e2f3d6; }
+.job-card header .shop-thumb { width: 48px; height: 48px; flex: none; }
+.job-card h3 { margin: 0; font-size: 1.05rem; }
+.job-card header div { display: grid; gap: 2px; flex: 1; }
+.job-card header .farm-cost { margin-left: 0; font-size: .85rem; }
+.job-card p { margin: 0; font-size: .9rem; }
+.job-why { color: #6a5552; font-style: italic; }
+.job-worker { background: #fbf6ee; border-radius: 14px; padding: 6px 8px; }
+.job-worker div { display: grid; flex: 1; min-width: 0; }
+.job-worker small { font-size: .8rem; color: #6a5552; }
+.job-worker .shop-thumb, .job-hire .shop-thumb { width: 40px; height: 40px; flex: none; }
+.job-hire { display: grid; gap: 6px; }
+.job-card button, .tax-page button {
+  display: flex; align-items: center; justify-content: center; gap: 6px; border: 0; padding: 8px 10px; min-height: 44px;
+  border-radius: 14px; font-size: .9rem; font-weight: 600; color: #4a3652; background: #ede3ff; line-height: 1.15;
+}
+.job-hire button { justify-content: flex-start; background: #fff1c6; width: 100%; text-align: left; }
+.job-worker button { background: #f6e6d8; flex: none; }
+.tax-page { display: grid; gap: 14px; margin-bottom: 28px; }
+.tax-head { align-items: flex-start; }
+.tax-head p { margin: 4px 0; font-size: .92rem; }
+.tax-bills { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); }
+.tax-bill { display: grid; gap: 4px; margin: 0; }
+.tax-bill h3 { margin: 0 0 4px; font-size: 1.02rem; }
+.tax-bill div { display: flex; justify-content: space-between; gap: 8px; font-size: .92rem; border-bottom: 1px dashed #e2d3c4; padding: 3px 0; }
+.tax-bill div:last-of-type { border: 0; font-size: 1.05rem; }
+.tax-bill div b { display: inline-flex; align-items: center; }
+.tax-bill .eco-carrot { width: 22px; height: 22px; }
+.tax-late { border: 2px solid #d99b6c; background: #fff4ea; }
+.tax-page .tax-pay { background: #c42969; color: white; font-size: 1.05rem; }
+.tax-page .tax-pay:disabled { background: #eee9e5; color: #726563; }
+.tax-history table { width: 100%; border-collapse: collapse; font-size: .88rem; }
+.tax-history th, .tax-history td { text-align: left; padding: 5px 4px; border-bottom: 1px solid #efe4d8; }
+.tax-closed { width: 100%; margin-bottom: 12px; }
+.job-report details { margin-top: 8px; }
+.job-report summary { cursor: pointer; font-weight: 600; padding: 6px 0; }
+.job-morale { display: grid; gap: 4px; font-size: .82rem; color: #6a5552; }
+.job-morale i { display: block; height: 8px; border-radius: 6px; background: linear-gradient(90deg, var(--c, #3cc2a8) var(--v), #eee3d8 var(--v)); }
+.job-low i { --c: #e0a23a; } .job-miserable i { --c: #d0603a; } .job-great i { --c: #2f9e6d; }
+.job-care { display: grid; gap: 6px; grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr)); }
+.job-card .job-care button { background: #f3ecff; font-size: .84rem; }
+.job-card .job-care button[aria-pressed="true"] { background: #d5f4e9; }
+.job-house header, .job-tavern header { display: flex; align-items: center; gap: 10px; }
+.job-house header .shop-thumb, .job-tavern header .shop-thumb { width: 56px; height: 56px; flex: none; }
+.job-house h2, .job-tavern h2 { font-size: 1.12rem; margin: 0 0 3px; }
+.job-beds { list-style: none; margin: 10px 0; padding: 0; display: grid; gap: 4px; }
+.job-beds li { display: flex; align-items: center; gap: 8px; font-size: .9rem; }
+.job-beds li span { flex: 1; }
+.job-beds .shop-thumb { width: 32px; height: 32px; flex: none; }
+.job-outside { color: #a24b2a; }
+.job-house button, .job-tavern button {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; margin-top: 8px; border: 0; padding: 8px 12px;
+  min-height: 44px; border-radius: 14px; font-size: .9rem; font-weight: 600; color: #4a3652; background: #fff1c6;
+}
+.job-house button:disabled, .job-tavern button:disabled, .job-card button:disabled { background: #eee9e5; color: #726563; }
+.job-drinks { display: grid; gap: 0; }
+.job-outing { margin-top: 10px; padding: 10px 12px; border-radius: 16px; background: #ffe0d2; color: #5d2b1c; }
+.job-outing ul { margin: 6px 0 0; padding-left: 18px; font-size: .9rem; }
+.job-toast { font-weight: 700; margin: 6px 0 0; }
 
 /* ---------- the kitchen (kitchen.js) ---------- */
 .kit-recipes { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 14px; margin-bottom: 28px; }
@@ -281,3 +353,18 @@ small.rw.got { background: var(--good-bg); color: var(--good) !important; }
 .kit-book h2 small, .kit-body h2 small { font-weight: 600; opacity: .7; }
 .kit-unknown h3 { font-size: 1.6rem; color: #9a8a92; }
 .kit-shadow { filter: brightness(0) opacity(.18); }
+
+.sea-wall {
+  text-align:center; color:#fff; margin:14px 0 22px; border:5px solid #b9703e; border-radius:22px;
+  background:repeating-linear-gradient(0deg,#133953 0 34px,#103149 35px 37px);
+  box-shadow:inset 0 0 0 3px #ffce86; padding:16px 12px;
+}
+.shop .sea-wall h2 { color:#ffd37c; margin:0 0 8px; }
+.sea-wall div { display:grid; justify-items:center; gap:6px; }
+.sea-wall strong { font-size:1.13rem; }
+.sea-wall p,.sea-wall time { color:#cff4ff; margin:6px 0; font-size:.85rem; }
+.sea-wall button { padding:10px 16px; border:0; border-radius:14px; background:#ffda81; color:#173748; font:inherit; font-weight:700; }
+.sea-mount { display:block; width:100%; max-width:148px; }
+.sea-wall .sea-mount { max-width:260px; filter:drop-shadow(0 4px 0 #061828aa) drop-shadow(0 0 4px #a3f4ff75); }
+.sea-record .sea-unknown { color:#5389a2; font-size:2rem; }
+.sea-record small { display:block; font-size:.78rem; }

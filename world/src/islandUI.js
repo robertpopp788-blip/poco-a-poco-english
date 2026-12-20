@@ -68,6 +68,7 @@ export function islandUI({ el, api, eco, visit, scene, furniture, catalog, map, 
   }
   function open(id) {
     if (visit) return;
+    if (room?.bunks) return window.POCO_JOBS.page();
     pause(); furniture.editing(true);
     focus.set(0, 0, room ? 0 : 1);
     el.classList.add("isle-edit"); drawer.hidden = false;
