@@ -297,10 +297,11 @@ export async function start(el, api) {
   const nm = api.name ? ", " + esc(api.name) : "";
   const at = (k) => PLACES[k].at || "the " + PLACES[k].name; // "the Chat Café", but just "Translate"
   const toEs = (k) => PLACES[k].toEs || PLACES[k].es.replace(/^el /, "al ").replace(/^la /, "a la ");
+  let plainHello = false; // the home greeting came before the companions chunk (see install below)
   function greet(arrival = api.arrive) {
     if (visit || room || transitioning || ui?.editing || fish?.active || sailing) return;
     if (life) return life.greet(say);
-    if (home) return say(`Welcome home${nm}!`, "¡Ya estamos en casa!", 3200);
+    if (home) { plainHello = true; return say(`Welcome home${nm}!`, "¡Ya estamos en casa!", 3200); }
     if (!Wd.star) return say(arrival ? "Land ho! Welcome to Geography Island." : `Hi${nm}! Pick a game. Beat a best score?`, "", 6000);
     const k = nextPlace();
     if (spanish) {
@@ -838,6 +839,8 @@ export async function start(el, api) {
     }
     if (owned) install(import("./companions.js"), mod => {
       life = mod.companions({ player, pet, obstacles: lawn.obst, dock: DOCKEND, el, esc, eco, api, bBody, earL, earR, arm, map: lawn.map, furniture: lawn.furniture, world, characters, extras, shade, reduce });
+      // On a slow phone the greeting (half a second in) beats this chunk: the companion still says its own hello (the crew's report, a hungry plea).
+      if (plainHello) { plainHello = false; greet(false); }
     });
     if (live) install(import("./multiplayer.js"), mod => {
       mp = mod.multiplayer({ el, api, esc, tools, scene, world, characters, extras, guide, shade, player, pet, petKind, who, look: mine, home, visit, reduce, turn, project, dress: dressUp, redecorate,
