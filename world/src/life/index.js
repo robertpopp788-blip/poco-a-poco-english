@@ -11,3 +11,4 @@ export * as houseLife from "./house-life.js";
 export * as npcTalk from "./npc.js";
 export * as social from "./social.js";
 export * as events from "./events.js";
+export * as esShops from "./es-shops.js";
