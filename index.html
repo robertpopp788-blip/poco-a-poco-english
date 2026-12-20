@@ -14,9 +14,10 @@
   <meta name="apple-mobile-web-app-title" content="Poco a Poco">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <!-- The fonts don't hold up the first screen (it shows in the fallback font, then swaps) -->
-  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700;800&family=Fredoka:wght@500;600;700&display=swap" onload="this.onload=null;this.rel='stylesheet'">
-  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700;800&family=Fredoka:wght@500;600;700&display=swap"></noscript>
+  <!-- The fonts don't hold up the first screen. "optional": a first visit keeps the fallback font if they are late, rather than
+       laying the page out twice; they are cached for the next launch -->
+  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700;800&family=Fredoka:wght@500;600;700&display=optional" onload="this.onload=null;this.rel='stylesheet'">
+  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700;800&family=Fredoka:wght@500;600;700&display=optional"></noscript>
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="ui.css">
   <link rel="stylesheet" href="ui-games.css">
@@ -115,8 +116,8 @@
   <script>
   /* POCO_LOAD: loads the lists above.
      The side data and boot files are written into the page as ordered defer scripts, so they run before DOMContentLoaded,
-     like plain script tags. "poco:ready" fires on window when they have run. The "after" files follow after the first frame
-     ("poco:after" when done); the "later" ones when app.js asks for them ("poco:later").
+     like plain script tags. "poco:ready" fires on window when they have run. The "after" files follow once the first screen
+     has settled ("poco:after" when done); the "later" ones when app.js asks for them ("poco:later").
      API: has(side) (its files have run), side(side) -> Promise, need("later") -> Promise, all() -> Promise, files (the lists).
      Everything at once (tests): add ?all to the address, or set localStorage "pocoapoco.load" to "all".
      Each side's data comes on demand only with an app.js that reads it on first use (t3/cut-app: POCO_APP.lib.PRES is a
@@ -154,8 +155,10 @@
       if (sides.length === 1 && !(d && d.get)) { try { sessionStorage.setItem("pocoapoco.load", "all"); location.reload(); return; } catch (e) { /* go on */ } }
       dispatchEvent(new Event("poco:ready"));
       if (all) dispatchEvent(new Event("poco:later"));
-      // After the first frame has been drawn: friends, chat and the music. Island life waits until it is needed.
-      requestAnimationFrame(function () { setTimeout(function () { load("after").then(function () { dispatchEvent(new Event("poco:after")); }); }, 0); });
+      // Friends, chat and the music once the first screen has settled (their styles relayout the page), or sooner when a page
+      // asks for them (need). Island life waits until it is needed.
+      var after = function () { load("after").then(function () { dispatchEvent(new Event("poco:after")); }); };
+      setTimeout(function () { if (window.requestIdleCallback) requestIdleCallback(after, { timeout: 2000 }); else after(); }, 2000);
     });
     window.POCO_LOAD = {
       files: files,

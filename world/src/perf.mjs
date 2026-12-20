@@ -180,6 +180,8 @@ try {
       const sideStart = performance.now();
       if (w !== "home" && w !== POCO_APP.side()) {
         __poco.side(w);
+        await window.POCO_LOAD?.side(w); // a side's files load when it opens
+        await raf();
         document.querySelector('[data-act=start][data-l="1"]')?.click();
       }
       await raf();
@@ -204,6 +206,8 @@ try {
   };
   async function sample(key, walk = false) {
     const stats = await page.evaluate(async (walk) => {
+      // Island life mounts after the first paint (world.js populate); measure the island with it, as v83 did.
+      for (const t = performance.now(); window.__isl && !__isl.life && performance.now() - t < 10000; ) await raf();
       // Let the resolution settle before collecting 24 intervals.
       for (let i = 0; i < 20; i++) await raf();
       if (walk) dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown" }));

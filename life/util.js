@@ -42,8 +42,8 @@
   };
   const isle = (k) => (ISLANDS[k] ? ISLANDS[k][0] : null);
   const village = (k) => (ISLANDS[k] ? ISLANDS[k][1] || ISLANDS[k][0] : null);
-  // Runs fn once the island life files (index.html's "later" list) are there: they load the first time they are needed.
-  const life = (fn) => { const L = root.POCO_LOAD; return (L && L.need ? L.need("later") : Promise.resolve()).then(fn); };
+  // Runs fn once the island life files (index.html's "later" list, and "after") are there: they load the first time they are needed.
+  const life = (fn) => { const L = root.POCO_LOAD; return (L && L.need ? Promise.all([L.need("after"), L.need("later")]) : Promise.resolve()).then(fn); };
   const U = { app, esc, en, bi, hash, rng, shuffle, pad, day, state, hub, ISLANDS, isle, village, life };
   root.POCO_LIFE_U = U;
   if (typeof module !== "undefined" && module.exports) module.exports = U;

@@ -131,7 +131,7 @@ try {
   }
   await a.page.evaluate(() => POCO_APP.island({ home: true }));
   await a.ready();
-  await b.page.evaluate(() => POCO_FRIENDS.page());
+  await b.page.evaluate(async () => { await window.POCO_LOAD?.need?.("after"); POCO_FRIENDS.page(); }); // friends and chat load ~2 s after the first screen
   await b.wait(() => /Sunny/.test(document.querySelector(".fr-online")?.textContent) && /On their island/.test(document.querySelector(".fr-online").textContent));
   assert.match(await b.page.$eval(".fr-online", (e) => e.innerText), /Online now · En línea ahora[\s\S]*Sunny[\s\S]*On their island · En su isla[\s\S]*Join/);
   await b.shot("b-friends-online");
@@ -273,7 +273,7 @@ try {
   await a.shot("a-house");
   await b.shot("b-house");
   step("B goes inside too: they see each other in the house, chat and emote there");
-  await b.page.evaluate(() => POCO_FRIENDS.page());
+  await b.page.evaluate(async () => { await window.POCO_LOAD?.need?.("after"); POCO_FRIENDS.page(); }); // friends and chat load ~2 s after the first screen
   await b.wait(() => /In their house/.test(document.querySelector(".fr-online")?.textContent || ""));
   step("the Friends page says A is in the house");
 
@@ -323,7 +323,7 @@ try {
   await a.wait(() => POCO_RT.connected());
   await b.page.evaluate(() => POCO_APP.sail("home"));
   await b.ready();
-  await b.page.evaluate(() => POCO_FRIENDS.page());
+  await b.page.evaluate(async () => { await window.POCO_LOAD?.need?.("after"); POCO_FRIENDS.page(); }); // friends and chat load ~2 s after the first screen
   await b.wait(() => /On their island/.test(document.querySelector(".fr-online")?.textContent || ""));
   step("Realtime back: A reconnects by itself and shows as online again");
 

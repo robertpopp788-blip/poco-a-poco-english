@@ -91,7 +91,7 @@ try {
   // ---------- A at home, B joins from the Friends page ----------
   await a.page.evaluate(() => POCO_APP.island({ home: true }));
   await a.ready();
-  await b.page.evaluate(() => POCO_FRIENDS.page());
+  await b.page.evaluate(async () => { await window.POCO_LOAD?.need?.("after"); POCO_FRIENDS.page(); }); // friends and chat load ~2 s after the first screen
   await b.wait(() => /Sunny/.test(document.querySelector(".fr-online")?.textContent));
   assert.match(await b.page.$eval(".fr-chat", (e) => e.innerText), /Messages · Mensajes/);
   await b.click('.fr-online [data-act="join"]');
@@ -214,7 +214,7 @@ try {
 
   // ---------- private messages: B writes from the Messages page, A gets it live on the island ----------
   await a.click(".ch-x");
-  await b.page.evaluate(() => POCO_FRIENDS.page());
+  await b.page.evaluate(async () => { await window.POCO_LOAD?.need?.("after"); POCO_FRIENDS.page(); }); // friends and chat load ~2 s after the first screen
   await b.wait(() => document.querySelector(".fr-chat"));
   await b.click(".fr-chat");
   await b.wait(() => document.querySelector(".ch-page .ch-empty") && /Say hi/.test(document.querySelector(".ch-hist").textContent));
@@ -248,7 +248,7 @@ try {
   step("'Open messages' shows the conversation and marks it read; A's reply appears live on B's open page");
 
   // ---------- report a private message ----------
-  await a.page.evaluate(() => POCO_FRIENDS.page());
+  await a.page.evaluate(async () => { await window.POCO_LOAD?.need?.("after"); POCO_FRIENDS.page(); }); // friends and chat load ~2 s after the first screen
   await b.page.type(".ch-form input", "something mean");
   await b.page.keyboard.press("Enter");
   await a.wait(() => document.querySelector('.fr-chat .ch-count:not([hidden])')?.textContent === "1");
@@ -261,7 +261,7 @@ try {
   await sleep(300);
   const flagged = mock.chat.messages.find((m) => m.body === "something mean");
   assert.ok(flagged.reported && mock.chat.reports.some((r) => r.message === flagged.id), "flagged on the server");
-  await a.page.evaluate(() => POCO_FRIENDS.page());
+  await a.page.evaluate(async () => { await window.POCO_LOAD?.need?.("after"); POCO_FRIENDS.page(); }); // friends and chat load ~2 s after the first screen
   await a.wait(() => document.querySelector(".fr-chat"));
   await a.click(".fr-chat");
   await a.wait(() => /Got it/.test(document.querySelector(".ch-hist")?.textContent || ""));
@@ -275,7 +275,7 @@ try {
   await a.wait(() => [...document.querySelectorAll(".ch-msg.me:not(.pending)")].some((m) => /Are you there/.test(m.textContent)));
   const b2 = await person(B, "boy");
   await b2.page.waitForSelector(".eco-wallet [data-act=myIsland]");
-  await b2.page.evaluate(() => POCO_FRIENDS.page());
+  await b2.page.evaluate(async () => { await window.POCO_LOAD?.need?.("after"); POCO_FRIENDS.page(); }); // friends and chat load ~2 s after the first screen
   await b2.wait(() => document.querySelector('.fr-chat .ch-count:not([hidden])')?.textContent === "1");
   await b2.click(".fr-chat");
   await b2.wait(() => /Are you there\?/.test(document.querySelector(".ch-hist")?.textContent || ""));
@@ -308,7 +308,7 @@ try {
 
   // ---------- geo side: English labels only ----------
   await b2.page.evaluate(() => __poco.side("geo"));
-  await b2.page.evaluate(() => POCO_FRIENDS.page());
+  await b2.page.evaluate(async () => { await window.POCO_LOAD?.need?.("after"); POCO_FRIENDS.page(); }); // friends and chat load ~2 s after the first screen
   await b2.wait(() => document.querySelector(".fr-chat"));
   assert.equal(await b2.page.$eval(".fr-chat span", (e) => e.textContent), "Messages");
   step("on the Geography side the labels are English only");

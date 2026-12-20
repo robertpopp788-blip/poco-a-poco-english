@@ -1037,7 +1037,7 @@
   let W3ARRIVE = false; // true right after sailing over on the Ecocat
   function island(opts) {
     opts = opts || {};
-    if (waitLife(() => island(opts))) return;
+    if (waitSide(() => island(opts)) || waitLife(() => island(opts))) return;
     const personal = !!(opts.home || opts.visit || opts.place);
     stopRec();
     if (!personal && !S.settings[islandKey()]) { S.settings[islandKey()] = true; save(); }
@@ -2075,14 +2075,15 @@
     L.side(s).then(() => { if (SIDE === s) { useSide(); then(); } }).catch(() => toast("Couldn't load. Check the connection."));
     return true;
   }
-  // Island life (index.html's "later" files) comes the first time the island, Progress or Me opens.
+  // Island life (index.html's "later" files) comes the first time the island, Progress or Me opens, with friends and chat
+  // ("after") if they haven't come yet.
   // The last screen asked for while it loads is the one that opens.
   let lifeThen = null;
   function waitLife(then) {
     const L = window.POCO_LOAD;
-    if (!L || !L.need || L.has("later")) return false;
+    if (!L || !L.need || (L.has("later") && L.has("after"))) return false;
     appEl.innerHTML = `<p class="center muted" id="lifeWait" style="padding-top:30vh">Loading…</p>`;
-    if (!lifeThen) L.need("later").then(() => { const f = lifeThen; lifeThen = null; if (f && document.getElementById("lifeWait")) f(); })
+    if (!lifeThen) Promise.all([L.need("after"), L.need("later")]).then(() => { const f = lifeThen; lifeThen = null; if (f && document.getElementById("lifeWait")) f(); })
       .catch(() => { lifeThen = null; toast("Couldn't load. Check the connection."); });
     lifeThen = then;
     return true;

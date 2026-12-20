@@ -78,7 +78,7 @@ try {
   async function together() {
     await a.page.evaluate(() => POCO_APP.island({ home: true }));
     await a.ready();
-    await b.page.evaluate(() => POCO_FRIENDS.page());
+    await b.page.evaluate(async () => { await window.POCO_LOAD?.need?.("after"); POCO_FRIENDS.page(); }); // friends and chat load ~2 s after the first screen
     await b.wait(() => /Sunny/.test(document.querySelector(".fr-online")?.textContent));
     await b.click('.fr-online [data-act="join"]');
     await b.ready();
