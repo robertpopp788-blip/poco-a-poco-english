@@ -1,27 +1,13 @@
-/* Poco a Poco - learning quests from villagers (world/src/LIFE_SPEC.md, area "quests").
-   Villagers ask small favours that use what the player is studying: "How do you say 'bakery' in English?",
-   "¿Cómo se dice 'kitchen'?", "My cousin lives in Malawi. What's the capital?", "Whose flag is this?".
-   3-5 quests a day on each side, spread across the villagers, each 1-3 questions from memory.js items (weak ones first,
-   then Trouble board items, then what was seen lately, then the first decks). Answer by tapping one of 4 options or by
-   typing (accents and small typos forgiven, the same checks as the games).
-   Every answer goes to memory.js (a miss is a miss: the item comes back sooner). A miss can go on the Trouble board.
-   A finished quest with a right answer pays 1 carrot like practice (once a day per quest: payCarrots "again", so it can't be
-   farmed), raises friendship through POCO_LIFE_NPC.thank(id, points) when that is loaded, and sometimes brings a small gift.
-   State: S.life.quests = { v: 1, day, sides: { en|geo|es: { list: [quest] } }, count: { side: n } }, created lazily.
-     quest = { id: "q0", npc, kind: "word"|"cap"|"pres"|"flag", qs: [memory id], res: [1|0], done, story, gift, got }
-
-   ===================== API (window.POCO_LIFE_QUESTS) =====================
-     forNpc(id)        -> { id, npc, state: "new"|"started"|"done", kind, n, title } or null. Cheap: 3D can call it every frame.
-                          An open quest wins over a finished one. Hide the marker when state is "done" (or show a check).
-     villagers(ids)    -> registers the current side's villagers by id (array of ids or of { id }). Optional: without it the
-                          side's villagers come from POCO_LIFE_NPC.villagers() (island === side), else a default five.
-                          Quests not started yet move to registered villagers; started ones stay with whoever asked.
-     open(idOrNpc, { onClose })  shows the quest card (an overlay of its own; works in 2D and over the 3D island).
-     today()           -> [{ id, npc, name, kind, n, state }] for this side.
-     answer(questId, value, "tap"|"type") -> { r, right, answer, accent, trouble, last, reward }: one answer, as the card does.
-     addTrouble(questId, index) -> true when the missed item went on its Trouble board.
-     marker(state, size) -> an SVG string: the floating quest icon ("new": gold "!", "started": dots, "done": check).
-     onChange(fn)      -> unsubscribe. fn({ type: "new"|"answer"|"done", side, quest }). Also a "poco:quests" window event. */
+/* Learning quests from villagers (window.POCO_LIFE_QUESTS). 3-5 favours a day on each side, each 1-3 questions from
+   memory.js items (weak ones first, then Trouble board items, then recent ones, then the first decks): a word, a capital,
+   a president, a flag. Tap one of 4 answers or type (accents and small typos forgiven). Every answer goes to memory.js; a
+   missed capital can go on its Trouble board. A finished quest with a right answer pays 1 carrot like practice (once a day
+   per quest), thanks the villager (POCO_LIFE_NPC.thank: 10 if all right, else 5) and sometimes brings a small gift.
+   State: S.life.quests = { v, day, sides: { side: { list: [{ id, npc, kind, qs, res, done, story, gift, got }] } }, count }.
+   forNpc(id) -> { id, npc, state: new|started|done, kind, n, title } | null (cheap enough for every frame)
+   villagers(ids) registers this side's villagers (else POCO_LIFE_NPC.villagers(), else DEFAULT); unstarted quests move to them
+   open(idOrNpc, { onClose }) the quest card   close()   today() -> [{ id, npc, name, kind, n, state, right, gift }]
+   answer(questId, value, "tap"|"type")   addTrouble(questId, i)   marker(state, size) an SVG   onChange(fn) (also "poco:quests") */
 (function (root) {
   "use strict";
   const U = root.POCO_LIFE_U, { app, esc, hash, shuffle } = U, T = U.bi, rngOf = U.rng;

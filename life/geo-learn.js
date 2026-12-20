@@ -1,21 +1,9 @@
-/* Poco a Poco - Geography village learning spots (world/src/LIFE_SPEC.md, area "geo-learn"). English only.
-   The 3D side (world/src/life/geo-learn.js) puts these in the Geography village; this file holds the questions, the cards
-   and the bookkeeping, so it runs in node too (life/geo-learn_test.js).
-
-     Presidents' Walk   one statue per president: tap = name, number, years, a fact. "Who am I?" walks the row: 5 statues,
-                        in order, each gives its clue, you pick its name from 4.
-     Flag pole          at the harbour. Today's country is the same all day; pick its flag from 3. Raised flag flies all day.
-     Tour guide         walks you round the World Capitals district: 5 stops, a capital at each (Europe and Africa).
-     Globe kiosk        spin it: it stops on a country (weak ones first). Capital + flag; "Ask me" turns it into a question.
-     Quiz booth         5 quick mixed questions (presidents, flags, US, Europe and Africa capitals); the streak carries over.
-     Signposts          capitals and their distance from Washington, D.C.; tap for a "which country?" question.
-
-   Every answer goes to memory.js like any other first try (POCO_APP.mem.seen, picked from choices = easy), so a miss makes the
-   item weak and it comes back in quick checks. Capital misses can be sent to that region's Trouble board.
-   Carrots: practice rules only (app.js payCarrots "again"): a finished round of Who am I, the tour or the quiz pays 1 carrot
-   once a day each, and so does today's flag when it is right. Nothing else pays, so nothing can be farmed.
-   State: S.life.geoLearn = { flag: { day, code, pick, ok }, quiz: { streak, best, rounds }, who: { best, rounds },
-     tour: { rounds, best }, seen: { statue n: 1 }, globe: { spins } }. */
+/* Geography village learning spots (window.POCO_LIFE_GEO_LEARN; world/src/life/geo-learn.js puts them on the island).
+   English only. Presidents' Walk (a statue each, "Who am I?" over 5), the flag pole (today's country, pick its flag from 3),
+   the capitals tour (5 stops), the globe kiosk, the quiz booth (5 mixed questions, a streak) and signposts with distances
+   from Washington, D.C. Every answer goes to memory.js as an easy first try; capital misses can go on a Trouble board.
+   Carrots follow practice rules: 1 a day each for a finished round and for today's flag when right.
+   State: S.life.geoLearn = { flag, quiz, who, tour, seen, globe }. */
 (function (root) {
   "use strict";
   const U = root.POCO_LIFE_U || require("./util.js"), { esc, hash, shuffle } = U, seeded = U.rng;

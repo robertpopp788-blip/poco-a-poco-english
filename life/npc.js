@@ -1,43 +1,16 @@
-/* Poco a Poco - villagers: what they say and how good friends you are (world/src/LIFE_SPEC.md, area "npc-talk").
-   One shared system for every villager on every island. The 3D folk (world/src/life/*.js) register their people and call
-   talk() when one is tapped: the text goes in a speech bubble (ctx.say) and the card in the bottom sheet (ctx.card).
-   Without a ctx, open(id) shows the same card in a sheet of its own, so a villager works alone too.
+/* Villagers: what they say and how good friends you are (window.POCO_LIFE_NPC; create(env) makes an instance for tests).
+   The 3D folk register their people and call talk() on a tap (world/src/life/npc.js chat(): bubble + card); open(id) shows
+   the card in a sheet of its own. Friendship only goes up and never makes carrots.
    State: S.life.npc = { people: { id: { met, points, talked, gifted, recent, likes, request, done, unlocked } }, mail, discounts }.
-   Never makes carrots (LIFE_SPEC rule 6). Friendship only goes up.
-
-   ===================== API (window.POCO_LIFE_NPC) =====================
-     register(npc)            -> npc. Call it again any time (it merges). Only id and name are needed:
-       { id: "baker_rosa",                         unique, lowercase
-         name: "Rosa" | { en, es },                shown as is
-         island: "en" | "geo" | "es" | "home", where they live (Island life's Villagers page, life/ui-pages.js)
-         personality: "cheerful" | "shy" | "grumpy" | "curious" | "calm"   picks the default lines (cheerful)
-         role: { en, es },                         "Baker" (optional)
-         birthday: "MM-DD",                        a birthday line, and gifts count double that day
-         likes: [item id or cat], loves: [...], dislikes: [...]   gifts: ids ("dish_flan") or cats ("produce", "dish")
-         lines: { topic: [line] },                 your own lines, added to the defaults. line: "text" | { en, es }.
-                 topics: intro greeting morning afternoon evening night sunny rain wind snow streak words capitals
-                         birthday love like neutral dislike ask thanks hearts2 hearts4 hearts6 hearts8 hearts10
-                 tokens: {player} {npc} {streak} {words} {capitals} {item}
-         requests: [{ item, n }],                  what they may ask you to bring (default: from loves/likes)
-         unlocks: [{ hearts, kind, ... }],         kind: "photo" | "recipe" (dish) | "discount" (shop, pct) | "lines"
-                                                   (set: "hearts4") | "letter" ({ en, es }). Default: lines at 2 and 8,
-                                                   a photo at 4, a letter at 6; a discount at 5 if shop, a recipe at 7 if recipe
-         shop: "shop id", recipe: "dish_id", photo: "art/....png", color: "#hex" }
-     talk(id, opts?)          -> { id, text, card, topic, hearts }. opts: { timeOfDay, weather } (else the clock and the last
-                                 "poco:weather" event). Unknown ids still answer with friendly default lines.
-     gift(id, itemId)         -> { ok, reaction: "love"|"like"|"neutral"|"dislike"|"again"|"none", text, hearts }
-                                 takes one from ECO().inv; one gift per villager a day
-     help(id)                 -> { ok, text, hearts } brings what they asked for (takes it from ECO().inv)
-     thank(id, points = 8)    -> hearts. Friendship from elsewhere: a finished learning quest, an event (at most 20)
-     request(id)              -> { item, n, en, es } or null: what they are waiting for
-     hearts(id)               -> 0..10      points(id) -> 0..100 (10 points a heart)
-     met()                    -> [villager ids you have met]   villager(id) -> the registered villager or null
-     discount(shopId)         -> best unlocked discount for that shop, 0..1 (the shops engine applies it)
-     mail()                   -> letters [{ from, date, en, es, read }]    readMail() marks them read
-     open(id)                 -> talk and show the card in a sheet (no 3D needed)
-     onChange(fn)             -> unsubscribe. fn({ type: "meet"|"talk"|"heart"|"gift"|"help"|"thank"|"unlock"|"letter", id, ... })
-     In 3D: import { chat } from "./npc.js" (world/src/life/npc.js): chat(ctx, npcGroup, id) = bubble + card.
-     create(env)              -> a separate instance on a plain state object (life/npc_test.js) */
+   register(npc) merges: { id, name: "Rosa" | { en, es }, island, personality: cheerful|shy|grumpy|curious|calm, role: { en, es },
+     birthday: "MM-DD" (gifts count double), likes/loves/dislikes: [item id or cat], lines: { topic: [line] } (added to the
+     defaults; tokens {player} {npc} {streak} {words} {capitals} {item}), requests: [{ item, n }], unlocks: [{ hearts, kind:
+     photo|recipe|discount|lines|letter, ... }] (default: lines at 2 and 8, photo 4, letter 6, discount 5 if shop, recipe 7
+     if recipe), shop, recipe, photo, color }.
+   talk(id, { timeOfDay, weather }) -> { id, text, card, topic, hearts }   gift(id, itemId) -> { ok, reaction, text, hearts }
+   help(id) brings what they asked for   request(id) -> { item, n, en, es } | null   thank(id, points = 8) (at most 20)
+   hearts(id) 0..10   points(id) 0..100   met()   villager(id)   villagers()   discount(shopId) 0..1   mail()   readMail()
+   card(id, text)   open(id)   onChange(fn) ({ type: meet|talk|heart|gift|help|thank|unlock|letter|shop, id, ... }). */
 (function (root) {
   "use strict";
   const U = root.POCO_LIFE_U || require("./util.js");

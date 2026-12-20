@@ -1,10 +1,7 @@
-/* Social life with friends, the parts that live outside the 3D island (world/src/life/social.js has those):
-   - S.life.social: your photo album (small previews and who was in each photo), counts of high fives, hugs,
-     catches and fireworks. The full-size photos stay on this device (IndexedDB), so syncing stays light.
-   - Guestbook lines and mailbox letters friends leave on your island (setup_life_social.sql), read and
-     written over the REST API. Without the table or without an account they are simply unavailable.
-   - The album, drawn into any element: a dialog on the island or a page of its own.
-   All text from other people is shown with textContent, never as HTML. */
+/* Life with friends outside the 3D island (window.POCO_LIFE_SOCIAL; world/src/life/social.js has the rest): the photo
+   album (previews in S.life.social, full photos in IndexedDB on this device), counts of high fives and the like, and
+   guestbook lines and letters friends leave (setup_life_social.sql, over REST; unavailable without an account or the
+   table). Text from other people is shown with textContent, never as HTML. */
 (function () {
   "use strict";
   const MAX_PHOTOS = 24, GUEST = 120, MAIL = 280;

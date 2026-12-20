@@ -1,16 +1,9 @@
-/* Poco a Poco - island events and the calendar (window.POCO_LIFE_EVENTS).
-   Everything follows the device's real local date and clock:
-     weekly   Saturday market day (extra stalls), Friday night fiesta on the Spanish plaza (band, dancers, fireworks at 21:00),
-              Sunday fishing tournament at the home dock (the biggest fish of the day wins a cup)
-     sky      full-moon nights (moon moths, a glowing beach), meteor showers on their peak nights
-     yearly   Día de Muertos (Oct 31 - Nov 2, an ofrenda with cempasúchil), Las Posadas (Dec 16-24), Christmas lights
-              (Dec 1 - Jan 6), New Year's Eve fireworks at midnight, Día del Amor y la Amistad (Feb 14), national days on
-              Geography Island (Canada, US, France, Brazil, Mexico) and El Grito on the Spanish side
-     personal each companion's birthday (a cake in the house, balloons by the door)
-   Events add one themed learning mission a day to missions.js (carrots only ever come from learning), decorations in 3D
-   (world/src/life/events.js), lines for villagers (talk), and a calendar page. The Sunday cup is a trophy, never carrots.
-   State: S.life.events = { seen: { uid: date }, tour: { date, base, catches: [{ id, cm }] }, cups: [{ date, rank, id, cm }],
-     pinata: { date, hits } }.  Preview another day with ?date=YYYY-MM-DD (and ?time=HH:MM): display only, never rewards. */
+/* Island events and the calendar (window.POCO_LIFE_EVENTS), on the device's local date and clock: Saturday market,
+   Friday fiesta, Sunday fishing tournament, full moons, meteor showers, Día de Muertos, Las Posadas, Christmas lights, New
+   Year, Friendship Day, national days, El Grito and companions' birthdays. Events add a themed learning mission a day
+   (missions.js), lines for villagers (talk), 3D decorations (world/src/life/events.js) and the Events page (render(host)).
+   The Sunday cup is a trophy, never carrots. State: S.life.events = { seen, tour: { date, base, catches }, cups }.
+   ?date=YYYY-MM-DD and ?time=HH:MM preview another day (display only, never rewards). */
 (function (root) {
   "use strict";
 

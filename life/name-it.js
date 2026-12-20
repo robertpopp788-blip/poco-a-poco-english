@@ -1,14 +1,8 @@
-/* Poco a Poco - Name it: every thing in the 3D world has a word (world/src/life/name-it.js draws the mode on the islands).
-   This file is the part without three.js, so node can test it (life/name-it_test.js):
-   - which word a tapped object is (its node name, a catalog id, a lesson building, a village prop),
-   - how the word reads for the learner: the English side learns English (Spanish under it), the Spanish and Geography
-     sides learn Mexican Spanish, with el/la (English under it),
-   - checking a typed answer (article and accents are forgiven, but said),
-   - memory: every answer is a memory.js item "ni:<lang>:<word>", and a word that is also on a word board feeds that board
-     item too (MEM.seen), like the boards do,
-   - carrots: only the English side pays, only at the end of a round of questions, through the app's own lesson rule
-     (new words: lesson pay; nothing new: 1 carrot once a day for "lesson:nameit"). Tapping and listening pay nothing.
-   State: S.life.nameIt = { on, seen: {word: taps}, right: {word: n}, rounds } (made when first used; old saves load). */
+/* Name it: the word for every thing in the 3D world, without three.js (window.POCO_LIFE_NAME_IT; the mode is drawn by
+   world/src/life/name-it.js). Which word a tapped object is, how it reads (the English side learns English; Spanish and
+   Geography learn Mexican Spanish with el/la), checking a typed answer, memory.js items "ni:<lang>:<word>" (and the word
+   board item too), and carrots: English side only, a full round, through the app's lesson rule.
+   State: S.life.nameIt = { on, seen, right, rounds }. */
 (function (root) {
   "use strict";
   const D = root.POCO_NAME_IT_WORDS || (typeof require === "function" ? require("./name-it-words.js") : null);
