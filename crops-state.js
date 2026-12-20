@@ -2,8 +2,7 @@
 (function (root) {
   "use strict";
   const DAY = 86400000;
-  const CAT = () => root.ISLAND_CATALOG || { farms: [], items: [] };
-  const FARMS = () => CAT().farms || [];
+  const FARMS = () => root.ISLAND_CATALOG?.farms || [];
   const farmDef = (key) => FARMS().find((f) => f.key === key);
   const cropDef = (id) => { for (const f of FARMS()) { const c = f.crops.find((x) => x.id === id); if (c) return { ...c, farm: f.key, kind: c.kind || f.kind || "crop" }; } return null; };
   const dnum = (k) => Math.round(Date.parse(k) / DAY);
@@ -32,16 +31,10 @@
   }
 
   function sync(e, date) {
-    const c = state(e, date);
-    let changed = false;
-
-    if (dnum(c.date) - dnum(date) > 1) { c.date = date; return true; }
+    const c = state(e, date), from = dnum(c.date), to = dnum(date);
+    if (from - to > 1) { c.date = date; return true; }
     if (date <= c.date) return false;
-    const from = dnum(c.date), to = dnum(date);
-    for (const f of Object.values(c.farms)) for (const p of f.plots) {
-      if (!p) continue;
-      for (let n = from; n < to; n++) { changed = true; if (step(p, dkey(n))) break; }
-    }
+    for (const f of Object.values(c.farms)) for (const p of f.plots) if (p) for (let n = from; n < to && !step(p, dkey(n)); n++);
     c.date = date;
     return true;
   }
@@ -64,7 +57,7 @@
     return true;
   }
   function sprinkler(e, key, days, date) {
-    const f = state(e, date).farms[key], d = farmDef(key), price = d && d.sprinklers && d.sprinklers[days];
+    const f = state(e, date).farms[key], price = farmDef(key)?.sprinklers?.[days];
     if (!f || !price || f.sprinkler >= days || !pay(e, price)) return false;
     f.sprinkler = days;
     return true;
@@ -87,13 +80,12 @@
     sync(e, date);
     const s = slot(e, id), p = s && s.p, d = p && cropDef(p.crop);
     if (!d || p.dead || isReady(p, d) || covered(p, date)) return false;
-    const span = s.f.sprinkler || 1, until = dkey(dnum(date) + span - 1);
+    const span = s.f.sprinkler || 1;
     if (d.kind === "fish") {
-      const bag = e.farm;
-      if (!bag || (bag.feed || 0) < span) return false;
-      bag.feed -= span;
+      if ((e.farm?.feed || 0) < span) return false;
+      e.farm.feed -= span;
     }
-    p.wet = until;
+    p.wet = dkey(dnum(date) + span - 1);
     p.dry = 0;
     return true;
   }
@@ -103,8 +95,8 @@
     if (!d || p.dead || !isReady(p, d)) return 0;
     const n = (d.yield || 1) + (p.trio ? 1 : 0);
     e.inv[p.crop] = (e.inv[p.crop] || 0) + n;
-    const c = state(e, date);
-    c.harvested[p.crop] = (c.harvested[p.crop] || 0) + n;
+    const h = state(e, date).harvested;
+    h[p.crop] = (h[p.crop] || 0) + n;
     if (d.kind === "tree") { p.grown = Math.max(0, d.days - (d.regrow || d.days)); p.trio = false; }
     else s.f.plots[s.n] = null;
     return n;
@@ -116,15 +108,8 @@
     s.f.plots[s.n] = null;
     return true;
   }
-  function stage(p, d) {
-    if (!p) return "empty";
-    if (p.dead) return "dead";
-    if (isReady(p, d)) return "ready";
-    if (p.dry >= 2) return "wilted";
-    if (p.mature) return "growing";
-    if (p.grown === 0) return "seed";
-    return p.grown * 2 <= d.days ? "sprout" : "growing";
-  }
+  const stage = (p, d) => !p ? "empty" : p.dead ? "dead" : isReady(p, d) ? "ready" : p.dry >= 2 ? "wilted" : p.mature ? "growing"
+    : p.grown === 0 ? "seed" : p.grown * 2 <= d.days ? "sprout" : "growing";
   function view(e, date) {
     const c = state(e, date);
     return FARMS().map((d) => {
@@ -140,9 +125,9 @@
   function plotView(farm, n, p, date) {
     const d = p && cropDef(p.crop);
     return {
-      id: farm + ":" + n, farm, crop: p ? p.crop : null, stage: stage(p, d), kind: d ? d.kind : null,
-      watered: !!(p && covered(p, date)), dry: p ? p.dry : 0, grown: p ? p.grown : 0, days: d ? d.days : 0,
-      ready: !!(p && d && !p.dead && isReady(p, d)), trio: !!(p && p.trio)
+      id: farm + ":" + n, farm, crop: p?.crop || null, stage: stage(p, d), kind: d?.kind || null,
+      watered: !!p && covered(p, date), dry: p?.dry || 0, grown: p?.grown || 0, days: d?.days || 0,
+      ready: !!(d && !p.dead && isReady(p, d)), trio: !!p?.trio
     };
   }
   function status(e, date) {
@@ -156,57 +141,48 @@
     return out;
   }
 
-  function publicView(eco) {
-    const c = eco && eco.crops, out = {};
-    if (!c || !c.farms) return out;
-    for (const [key, f] of Object.entries(c.farms)) {
-      out[key] = f.plots.map((p) => {
-        const d = p && cropDef(p.crop);
-        if (!d || p.dead) return { crop: null, stage: "empty" };
-        const s = stage({ ...p, dry: 0 }, d);
-        return { crop: p.crop, stage: s };
-      });
-    }
-    return out;
-  }
+  const publicView = (eco) => Object.fromEntries(Object.entries(eco?.crops?.farms || {}).map(([key, f]) => [key, f.plots.map((p) => {
+    const d = p && cropDef(p.crop);
+    return !d || p.dead ? { crop: null, stage: "empty" } : { crop: p.crop, stage: stage({ ...p, dry: 0 }, d) };
+  })]));
   const produce = () => FARMS().flatMap((f) => f.crops.map((x) => ({ id: x.id, en: x.en, es: x.es, farm: f.key })));
   const core = { sync, unlock, addPlot, sprinkler, plant, water, harvest, clear, view, status, publicView, stage, cropDef, farmDef, produce };
 
   const hooks = new Set();
   const emit = (ev) => hooks.forEach((fn) => { try { fn(ev); } catch (err) { console.error("crops onChange", err); } });
-  const app = () => root.POCO_APP;
+  const live = () => root.POCO_APP?.S ? root.POCO_APP : null;
   function run(type, fn, info) {
-    const A = app();
-    if (!A || !A.S) return type === "harvest" ? 0 : false;
-
+    const A = live();
+    if (!A) return type === "harvest" ? 0 : false;
     if (["unlock", "plot", "sprinkler", "plant"].includes(type) && root.POCO_JOBS?.locked?.()) return false;
     const e = A.ECO(), r = fn(e, A.today());
     if (r) {
       A.save();
-      if (type === "harvest") { try { root.MISSIONS?.note?.("harvest"); } catch (err) {   } }
+      if (type === "harvest") try { root.MISSIONS?.note?.("harvest"); } catch (err) {}
       emit({ type, ...info, n: typeof r === "number" ? r : 1 });
     }
     return r;
   }
+  const byFarm = (type, fn) => (key, ...a) => run(type, (e, d) => fn(e, key, ...a, d), { farm: key });
+  const at = (id) => ({ farm: split(id).farm, plot: id });
   const API = {
-    farms: () => { const A = app(); return A && A.S ? view(A.ECO(), A.today()) : []; },
-    plot: (id) => { const { farm, n } = split(id); const f = API.farms().find((x) => x.key === farm); return (f && f.plots[n]) || null; },
-    unlock: (key) => run("unlock", (e, d) => unlock(e, key, d), { farm: key }),
-    addPlot: (key) => run("plot", (e, d) => addPlot(e, key, d), { farm: key }),
-    sprinkler: (key, days) => run("sprinkler", (e, d) => sprinkler(e, key, days, d), { farm: key }),
-    plant: (id, crop) => run("plant", (e, d) => plant(e, id, crop, d), { farm: split(id).farm, plot: id, crop }),
-    water: (id) => run("water", (e, d) => water(e, id, d), { farm: split(id).farm, plot: id }),
+    farms: () => { const A = live(); return A ? view(A.ECO(), A.today()) : []; },
+    plot: (id) => { const { farm, n } = split(id); return API.farms().find((x) => x.key === farm)?.plots[n] || null; },
+    unlock: byFarm("unlock", unlock),
+    addPlot: byFarm("plot", addPlot),
+    sprinkler: byFarm("sprinkler", sprinkler),
+    plant: (id, crop) => run("plant", (e, d) => plant(e, id, crop, d), { ...at(id), crop }),
+    water: (id) => run("water", (e, d) => water(e, id, d), at(id)),
     waterAll: (key) => {
       const ids = (API.farms().find((f) => f.key === key)?.plots || []).map((p) => p.id);
       return run("water", (e, d) => ids.filter((id) => water(e, id, d)).length, { farm: key }) || 0;
     },
-    harvest: (id) => { const crop = API.plot(id)?.crop; return run("harvest", (e, d) => harvest(e, id, d), { farm: split(id).farm, plot: id, crop }) || 0; },
-    clear: (id) => run("clear", (e, d) => clear(e, id, d), { farm: split(id).farm, plot: id }),
-    status: () => { const A = app(); return A && A.S ? status(A.ECO(), A.today()) : { thirsty: 0, wilting: 0, ready: 0, dead: 0 }; },
+    harvest: (id) => run("harvest", (e, d) => harvest(e, id, d), { ...at(id), crop: API.plot(id)?.crop }) || 0,
+    clear: (id) => run("clear", (e, d) => clear(e, id, d), at(id)),
+    status: () => { const A = live(); return A ? status(A.ECO(), A.today()) : { thirsty: 0, wilting: 0, ready: 0, dead: 0 }; },
     onChange: (fn) => { hooks.add(fn); return () => hooks.delete(fn); },
     get produce() { return produce(); },
     publicView, core,
-
     sync: (e, date) => { const r = sync(e, date); if (r && e.crops && Object.keys(e.crops.farms).length) emit({ type: "day" }); return r; }
   };
   if (typeof module !== "undefined" && module.exports) module.exports = API;

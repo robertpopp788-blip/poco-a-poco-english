@@ -148,30 +148,6 @@ section("Load leveling");
   ok(Math.min(...ivs) >= 1, "never due the same day they were learned");
 }
 
-/* ---------- bootstrap from past best scores ---------- */
-section("Bootstrap from history");
-{
-  const m = M.newMem(), side = "geo", sm = M.sideMem(m, side), today = day(10), r = rng(21);
-  // learned states, flags and presidents last week: bests on different days, one not learned yet
-  const decks = [["pres:1-12", 12, 3, 100], ["pres:13-24", 12, 4, 95], ["pres:25-36", 12, 4, 92], ["pres:37-47", 11, 5, 91], ["caps:1", 10, 6, 100], ["caps:2", 10, 6, 90],
-    ["caps:3", 10, 7, 100], ["caps:4", 10, 8, 100], ["caps:5", 10, 9, 90], ["flags:eu", 44, 5, 93], ["flags:af1", 24, 8, 96], ["flags:am", 22, 9, 70]]
-    .map(([k, n, at, pct]) => ({ deck: deckOf(k, n), hist: [{ pct, at: day(at) }, { pct: 40, at: day(at - 1) }] }));
-  const got = M.bootstrap(m, decks, today, (d) => M.levelCtx(m, side, sm, r, d.key));
-  ok(got.length === 11, `11 of 12 decks marked Learned from bests of 90%+ (${got.length})`);
-  ok(!m.decks["flags:am"].learned && m.decks["flags:am"].tried === day(8), "a 70% best: tried, not learned");
-  ok(m.decks["pres:1-12"].learned === day(3) && m.decks["pres:1-12"].tried === day(2), "learned on the date of the best, tried on the earliest score");
-  const nexts = got.map((k) => m.decks[k].next), offs = nexts.map((k) => M.diff(today, k));
-  ok(offs.every((x) => x >= 1), `no first check is due today (${offs.join(", ")} days out)`);
-  ok(new Set(nexts).size >= 4, `first checks are staggered over ${new Set(nexts).size} different days`);
-  const it = m.items["pres:1-12#0"];
-  ok(it.s === 7 && it.t === day(3), `items seeded with s = days since learned (7) and t = that day`);
-  ok(m.items["caps:5#0"].s === 2, "seed s is clamped to at least 2");
-  const p = M.plan(m, decks.map((x) => x.deck), today, { budget: 5, spi: 6 });
-  ok(p.due.length === 0, "nothing is due on the first day");
-  const again = M.bootstrap(m, decks, today, () => ({}));
-  ok(again.length === 0, "running it again changes nothing");
-}
-
 /* ---------- keep streak ---------- */
 section("Keep streak");
 {

@@ -49,7 +49,6 @@
     const parts = words(model, lang).map((x) => ({ w: x.raw, plain: x.w, key: !stop.includes(x.w) && x.w.length > 1 }));
     const keys = parts.filter((p) => p.key);
     keys.forEach((p) => (p.hit = mine.some((m) => same(p.plain, m, lang))));
-
     const seen = {}, uniq = keys.filter((p) => !seen[p.plain] && (seen[p.plain] = 1));
     const score = uniq.length ? uniq.filter((p) => p.hit).length / uniq.length : 1;
     const verdict = !mine.length ? "empty" : score >= 0.75 ? "ok" : score >= 0.45 ? "close" : "no";

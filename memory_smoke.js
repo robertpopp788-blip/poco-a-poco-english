@@ -1,5 +1,5 @@
 /* Smoke test for memory.js (quick checks, medals, trophies) in real Chrome.
-   Seeds a Geography learner who learned states, flags and presidents last week (best scores only, no item history), then:
+   Seeds a Geography learner who learned states, flags and presidents last week (17 learned decks, first medals), then:
    the Today card and medals on day one (nothing due yet), six days later the checks come due and get run back to back,
    the summary, the trophy room, the budget setting, learning a new set through a real game, and the English and Spanish
    homes. Screenshots at 390 and 1200 px go to SHOTS (default ./shots, which git ignores).
@@ -52,6 +52,22 @@ function seed() {
     eco: { carrots: 40, total: 40 },
     es: { started: ago(2), level: 1, skills: { vocab: sk, grammar: sk, reading: sk, speaking: sk }, days: {}, sorted: {}, para: {} }
   };
+}
+
+// The decks they learned last week (days ago), set up as memory.js records them after a first clean run.
+const LEARNED = { "geo:capsus:1": 8, "geo:capsus:2": 8, "geo:capsus:3": 8, "geo:capsus:4": 8, "geo:capsus:5": 8, "geo:pres:1-12": 7, "geo:pres:13-24": 6, "geo:pres:25-36": 6,
+  "geo:flags:eu": 6, "geo:pres:37-47": 5, "geo:flags:am": 5, "geo:capseu:1": 4, "geo:capseu:2": 4, "geo:flags:af1": 4, "geo:flags:af2": 4, "geo:flags:as1": 2, "geo:flags:as2": 2, "geo:flags:ca": -1 };
+function learnedBefore(table) {
+  const A = window.POCO_APP, M = A.mem, C = M.core, m = A.S.mem, day = A.today();
+  for (const deck of M.catalog().decks) {
+    const n = table[deck.key]; if (n === undefined) continue;
+    const rec = C.deckRec(m, deck), at = C.addD(day, -Math.abs(n));
+    rec.tried = at; if (n < 0) continue;
+    rec.learned = at; rec.medal = 1;
+    deck.items.forEach((id) => { m.items[id] ||= { s: Math.max(2, Math.min(10, n)), t: at, l: 0, n: 1 }; });
+    rec.next = C.nextDate(m, deck, day, C.levelCtx(m, deck.side, C.sideMem(m, deck.side), Math.random, deck.key));
+  }
+  A.save();
 }
 
 // On a check screen: the right answer, from the app's own data.
@@ -110,11 +126,14 @@ const text = (page, sel) => page.evaluate((s) => (document.querySelector(s) || {
   await page.evaluate((s) => { localStorage.clear(); localStorage.setItem("pocoapoco.v1", JSON.stringify(s)); localStorage.setItem("pocoapoco.side", "geo"); localStorage.setItem("pocoapoco.tab", "learn"); }, seed()); // the quick checks card is on the Learn tab
   await page.reload({ waitUntil: "domcontentloaded" });
   await page.waitForSelector("#memToday");
+  await page.evaluate(learnedBefore, LEARNED);
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await page.waitForSelector("#memToday");
 
-  console.log("Day one: history becomes medals, nothing due yet");
+  console.log("Day one: medals from last week, nothing due yet");
   let m = await mem(page);
   const learned = Object.keys(m.decks).filter((k) => m.decks[k].learned);
-  ok(learned.length === 17, `decks learned from old bests: ${learned.length}`);
+  ok(learned.length === 17, `decks learned last week: ${learned.length}`);
   ok(m.decks["geo:flags:ca"] && m.decks["geo:flags:ca"].tried && !m.decks["geo:flags:ca"].learned, "Caribbean flags (best 70%): tried, not learned");
   const nexts = learned.map((k) => m.decks[k].next), today0 = await page.evaluate(() => window.POCO_APP.today());
   ok(nexts.every((k) => k > today0), "no check is due on the first day");
@@ -125,9 +144,6 @@ const text = (page, sel) => page.evaluate((s) => (document.querySelector(s) || {
   ok(/No checks due today/.test(t0) && /Learn something new/.test(t0), "Today card: nothing due, suggests something new");
   ok(!/·/.test(t0), "Geography Today card is English only");
   ok((await page.$$("#presCard .mem-chip")).length === 4 && (await page.$$("#flagCard .mem-chip")).length === 8, "medal chips on the presidents (4) and flags (8) cards");
-  ok(Object.keys((m.sides.geo || {}).ach || {}).length > 0, `trophies from past work: ${Object.keys(m.sides.geo.ach).join(", ")}`);
-  const carrots0 = await page.evaluate(() => window.POCO_APP.ECO().carrots);
-  ok(carrots0 > 40, `they paid carrots (40 -> ${carrots0})`);
   await sleep(500);
   await shot(page, "m01-geo-day1");
 

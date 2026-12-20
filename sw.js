@@ -1,6 +1,6 @@
 /* Offline cache. Bump VERSION whenever you change any file. */
 const VERSION = "pocoapoco-v82";
-const FILES = ["./", "./index.html", "./styles.css", "./ui-games.css", "./world/shop.css", "./words.js", "./words2.js", "./words3.js", "./data.js", "./paras.js", "./presidents.js", "./flags.js", "./usmap.js", "./euromap.js", "./africamap.js", "./boards.js", "./boards2.js", "./c1.js", "./config.js", "./cloud.js", "./fixes.js", "./world/catalog.js", "./app.js", "./memory.js", "./missions.js", "./life/events.js", "./life/events.css", "./shop.js", "./manifest.json", "./art/parrot.png", "./art/parrot-happy.png", "./art/logo.png", "./icon-192.png", "./icon-512.png"];
+const FILES = ["./", "./index.html", "./styles.css", "./ui-games.css", "./world/shop.css", "./words.js", "./words2.js", "./words3.js", "./data.js", "./paras.js", "./presidents.js", "./flags.js", "./usmap.js", "./euromap.js", "./africamap.js", "./boards.js", "./boards2.js", "./c1.js", "./util.js", "./config.js", "./cloud.js", "./fixes.js", "./world/catalog.js", "./app.js", "./memory.js", "./missions.js", "./life/events.js", "./life/events.css", "./shop.js", "./manifest.json", "./art/parrot.png", "./art/parrot-happy.png", "./art/logo.png", "./icon-192.png", "./icon-512.png"];
 
 FILES.push("./world/src/hunger.js", "./world/pets.js", "./world/companions.glb");
 FILES.push("./life/collect-decor.js", ..."bug_case shell_lamp fossil_bust fish_tank ship_wheel museum_bench owl_statue".split(" ").map(id => "./art/items/life_" + id + ".png"));

@@ -1,10 +1,7 @@
 /* Companion jobs, crew housing, the tavern and weekly taxes (pure state, run by jobs_test.js). */
 (function (root) {
   "use strict";
-  const DAY = 86400000;
-  const dnum = (k) => Math.round(Date.parse(k) / DAY);
-  const dkey = (n) => new Date(n * DAY).toISOString().slice(0, 10);
-  const monday = (k) => { const n = dnum(k); return dkey(n - ((n + 3) % 7)); };
+  const { dnum, dkey, monday } = globalThis.POCO_UTIL || require("./util.js");
   const MAX_DAYS = 60, KEEP_REPORTS = 14, KEEP_BILLS = 52, KEEP_OUTINGS = 10;
 
   const HOUSING = [{ beds: 0 }, { beds: 2, price: 120 }, { beds: 4, price: 150 }, { beds: 6, price: 220 }], BOARD = 1, TAVERN = 200, OPENS = 17;
@@ -19,92 +16,80 @@
     ["taught the crew a card trick.", "le enseñó al equipo un truco de cartas."], ["laughed so hard the juice came out of their nose.", "se rio tanto que le salió el jugo por la nariz."]];
 
   const JOBS = [
-    { id: "farmhand", en: "Farmhand", es: "Granjero", wage: 4, spot: "farm", what: ["Feeds the animals from the feed bag and collects eggs, milk, wool and honey.", "Alimenta a los animales con el saco y recoge huevos, leche, lana y miel."] },
-    { id: "gardener", en: "Gardener", es: "Jardinero", wage: 5, spot: "fields", what: ["Waters every planted plot (feeds the pond fish) and clears dried-up plants.", "Riega cada parcela sembrada (alimenta a los peces) y quita las plantas secas."] },
-    { id: "harvester", en: "Harvester", es: "Cosechador", wage: 6, spot: "fields", what: ["Picks ready crops and plants the same seed again, paying the seed from your carrots.", "Cosecha lo que está listo y vuelve a sembrar la misma semilla con tus zanahorias."] },
-    { id: "fisher", en: "Fisher", es: "Pescador", wage: 5, spot: "dock", what: ["Catches 1 to 3 fish a day for your album.", "Pesca de 1 a 3 peces al día para tu álbum."] },
-    { id: "cook", en: "Cook", es: "Cocinero", wage: 7, spot: "kitchen", what: ["Cooks one recipe you know when the ingredients are there.", "Cocina una receta que conoces si hay ingredientes."] },
-    { id: "accountant", en: "Accountant", es: "Contador", wage: 8, spot: "house", what: ["Files your taxes: a lower rate, and the bill paid on time.", "Hace tus impuestos: una tasa más baja y la cuenta pagada a tiempo."] }
-  ];
+    ["farmhand", "Farmhand", "Granjero", 4, "farm", "Feeds the animals and collects what they make.", "Alimenta a los animales y recoge lo que dan."],
+    ["gardener", "Gardener", "Jardinero", 5, "fields", "Waters the plots and clears dead plants.", "Riega las parcelas y quita las plantas secas."],
+    ["harvester", "Harvester", "Cosechador", 6, "fields", "Picks ripe crops and replants them with your carrots.", "Cosecha y vuelve a sembrar con tus zanahorias."],
+    ["fisher", "Fisher", "Pescador", 5, "dock", "Catches 1 to 3 fish a day.", "Pesca de 1 a 3 peces al día."],
+    ["cook", "Cook", "Cocinero", 7, "kitchen", "Cooks a recipe you know.", "Cocina una receta que conoces."],
+    ["accountant", "Accountant", "Contador", 8, "house", "Pays your taxes on time, at a lower rate.", "Paga tus impuestos a tiempo, con una tasa más baja."]
+  ].map(([id, en, es, wage, spot, wEn, wEs]) => ({ id, en, es, wage, spot, what: [wEn, wEs] }));
   const job = (id) => JOBS.find((j) => j.id === id);
   const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
-
   const ORDER = ["accountant", "harvester", "gardener", "farmhand", "fisher", "cook"];
-
   const FISH = [["goby", 20], ["sardine", 20], ["minnow", 20], ["clownfish", 10], ["puffer", 10], ["parrotfish", 10], ["angel", 3], ["tuna", 3], ["koi", 3], ["moonfish", 1]]
     .map(([id, weight]) => ({ id, weight }));
 
   function rng(seed) { let h = 2166136261; for (const ch of seed) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); return () => { h = Math.imul(h ^ (h >>> 15), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); return ((h ^= h >>> 16) >>> 0) / 4294967296; }; }
 
   const FARM = () => root.POCO_FARM;
-  const CROPS = () => root.POCO_CROPS && root.POCO_CROPS.core;
-  const KITCHEN = () => (root.POCO_KITCHEN && typeof root.POCO_KITCHEN.jobCook === "function" ? root.POCO_KITCHEN : null);
-  const HUNGER = () => root.POCO_HUNGER;
-  const petName = (id) => { const t = root.POCO_PETS && root.POCO_PETS.types && root.POCO_PETS.types.get(id); return t ? [t.en, t.es] : [id, id]; };
+  const CROPS = () => root.POCO_CROPS?.core;
+  const KITCHEN = () => (typeof root.POCO_KITCHEN?.jobCook === "function" ? root.POCO_KITCHEN : null);
+  const petName = (id) => { const t = root.POCO_PETS?.types?.get(id); return t ? [t.en, t.es] : [id, id]; };
+  const has = (e, n) => (e.carrots || 0) >= n;
+  const mor = (w) => w.morale ?? MORALE.start;
+  const workers = (e) => e.jobs?.workers || [];
+  const pens = (e) => Object.keys(e.farm?.pens || {});
+  const farms = (e) => Object.keys(e.crops?.farms || {});
 
   function state(e, date) {
     const j = e.jobs ||= { date, workers: [], reports: [], seen: null };
     j.workers ||= []; j.reports ||= [];
-    if (!j.date) j.date = date;
-    const t = e.tax ||= { week: monday(date), mark: e.total || 0, bills: [] };
-    t.bills ||= [];
+    j.date ||= date;
+    (e.tax ||= { week: monday(date), mark: e.total || 0, bills: [] }).bills ||= [];
     return j;
   }
-  const manager = (e) => (e.pets && e.pets.active && (e.pets.owned || []).some((p) => p.id === e.pets.active) ? e.pets.active : null);
-  const owned = (e, id) => (e.pets && e.pets.owned || []).find((p) => p.id === id);
-  const fed = (e, id, day) => { const p = owned(e, id), H = HUNGER(); return !!p && (!H || H.status(p.through, day).missed === 0); };
-  function property(e) {
-    const crops = Object.keys((e.crops && e.crops.farms) || {}).length;
-    const pens = Object.values((e.farm && e.farm.pens) || {}).length;
-    const land = Math.max(0, ((e.land && e.land.size) || 1) - 1);
-    const crew = (e.jobs && e.jobs.house ? 1 : 0) + (e.jobs && e.jobs.tavern ? 1 : 0);
-    return crops + pens + land + crew;
-  }
+  const owned = (e, id) => (e.pets?.owned || []).find((p) => p.id === id);
+  const manager = (e) => (e.pets?.active && owned(e, e.pets.active) ? e.pets.active : null);
+  const fed = (e, id, day) => { const p = owned(e, id), H = root.POCO_HUNGER; return !!p && (!H || H.status(p.through, day).missed === 0); };
+  const property = (e) => farms(e).length + pens(e).length + Math.max(0, (e.land?.size || 1) - 1) + (e.jobs?.house ? 1 : 0) + (e.jobs?.tavern ? 1 : 0);
   function why(e, jobId) {
-    const J = job(jobId);
-    if (!J) return "unknown";
-    if (((e.jobs && e.jobs.workers) || []).some((w) => w.job === jobId)) return "taken";
-    if (jobId === "fisher" && !(e.inv && e.inv.rod)) return "rod";
-    if (jobId === "farmhand" && !Object.values((e.farm && e.farm.pens) || {}).length) return "animals";
-    if ((jobId === "gardener" || jobId === "harvester") && !Object.keys((e.crops && e.crops.farms) || {}).length) return "fields";
+    if (!job(jobId)) return "unknown";
+    if (workers(e).some((w) => w.job === jobId)) return "taken";
+    if (jobId === "fisher" && !e.inv?.rod) return "rod";
+    if (jobId === "farmhand" && !pens(e).length) return "animals";
+    if ((jobId === "gardener" || jobId === "harvester") && !farms(e).length) return "fields";
     if (jobId === "cook" && !KITCHEN()) return "kitchen";
     return "";
   }
 
-  const level = (e) => (e.jobs && e.jobs.house) || 0;
+  const level = (e) => e.jobs?.house || 0;
+  const beds0 = (e) => HOUSING[level(e)].beds;
 
   function crew(e) {
-    const m = manager(e), ws = ((e.jobs && e.jobs.workers) || []).filter((w) => w.pet !== m).slice().sort((a, b) => (a.since || "").localeCompare(b.since || ""));
+    const m = manager(e), ws = workers(e).filter((w) => w.pet !== m).sort((a, b) => (a.since || "").localeCompare(b.since || ""));
     return (m ? [{ pet: m, role: "manager" }] : []).concat(ws.map((w) => ({ pet: w.pet, role: w.job })));
   }
-  function beds(e, date) {
-    const n = HOUSING[level(e)].beds;
-    return crew(e).map((c, i) => { const bed = i < n ? i : null; return { ...c, bed, outside: bed === null, slept: asleepInBed(e, c.pet, date) }; });
-  }
+  const beds = (e, date) => crew(e).map((c, i) => { const bed = i < beds0(e) ? i : null; return { ...c, bed, outside: bed === null, slept: asleepInBed(e, c.pet, date) }; });
 
   function board(e, d, lines) {
-    const s = e.jobs, inBed = [];
-    crew(e).forEach((c, i) => {
-      if (i >= HOUSING[level(e)].beds) return;
-      if ((e.carrots || 0) < BOARD) return;
-      e.carrots -= BOARD; inBed.push(c.pet);
-    });
-    s.night = { date: d, inBed, fresh: [] };
+    const inBed = [];
+    crew(e).forEach((c, i) => { if (i < beds0(e) && has(e, BOARD)) { e.carrots -= BOARD; inBed.push(c.pet); } });
+    e.jobs.night = { date: d, inBed, fresh: [] };
     const m = manager(e);
     if (m && !inBed.includes(m)) {
       const [en, es] = petName(m);
       lines.push({ pet: m, job: "manager", status: "outside", en: `${en} slept outside without a bed and grumbled about it all morning.`, es: `${es} durmió afuera sin cama y se quejó toda la mañana.` });
     }
   }
-  const asleepInBed = (e, pet, d) => { const n = e.jobs && e.jobs.night; return !!n && n.date === d && (n.inBed.includes(pet) || (n.fresh || []).includes(pet)); };
+  const asleepInBed = (e, pet, d) => { const n = e.jobs?.night; return !!n && n.date === d && (n.inBed.includes(pet) || (n.fresh || []).includes(pet)); };
   const clamp = (v) => Math.max(0, Math.min(100, v));
   const moodOf = (v) => (v < 20 ? "miserable" : v < 40 ? "low" : v >= 85 ? "great" : "ok");
-  const paceOf = (w, tired) => (tired ? 0.5 : 1) * ((w.morale ?? MORALE.start) < 40 ? 0.5 : 1);
+  const paceOf = (w, tired) => (tired ? 0.5 : 1) * (mor(w) < 40 ? 0.5 : 1);
   const part = (list, pace) => list.slice(0, Math.max(list.length ? 1 : 0, Math.ceil(list.length * pace)));
 
   const fee = (b, day) => (b.paid ? b.fee || 0 : day >= b.due ? Math.ceil(b.base / 10) * (Math.floor((dnum(day) - dnum(b.due)) / 7) + 1) : 0);
-  const open = (e) => ((e.tax && e.tax.bills) || []).filter((b) => !b.paid);
-  const accountant = (e) => { const w = (e.jobs && e.jobs.workers || []).find((x) => x.job === "accountant"); return !!w && w.pet !== manager(e); };
+  const open = (e) => (e.tax?.bills || []).filter((b) => !b.paid);
+  const accountant = (e) => { const w = workers(e).find((x) => x.job === "accountant"); return !!w && w.pet !== manager(e); };
 
   function bill(e, week, seenOn) {
     const t = e.tax, acct = accountant(e), earned = Math.max(0, (e.total || 0) - (t.mark || 0)), props = property(e);
@@ -119,7 +104,7 @@
   }
   function pay(e, day, by) {
     const bills = open(e), total = bills.reduce((n, b) => n + b.base + fee(b, day), 0);
-    if (!bills.length || (e.carrots || 0) < total) return false;
+    if (!bills.length || !has(e, total)) return false;
     e.carrots -= total;
     for (const b of bills) { b.fee = fee(b, day); b.paid = day; b.by = by; }
     return true;
@@ -127,34 +112,41 @@
   const locked = (e, day) => open(e).some((b) => day >= b.due);
 
   function work(e, w, day, lines, fresh) {
-    w.morale ??= MORALE.start;
+    w.morale = mor(w);
     const out = w.pet !== manager(e) && !fresh && !asleepInBed(e, w.pet, day);
-    const res = work1(e, w, day, lines, out);
-    const st = w.today && w.today.status;
-    const delta = { worked: MORALE.work, idle: MORALE.idle, unfed: MORALE.unfed, broke: MORALE.broke, off: MORALE.off, unhappy: 0 }[st] || 0;
-    w.morale = clamp(w.morale + delta + (out && st !== "off" ? MORALE.outside : 0));
+    const res = work1(e, w, day, lines, out), st = w.today?.status;
+    w.morale = clamp(w.morale + (st === "worked" ? MORALE.work : MORALE[st] || 0) + (out && st !== "off" ? MORALE.outside : 0));
     return res;
   }
   function work1(e, w, day, lines, out) {
-    const J = job(w.job), [en, es] = petName(w.pet), tiredEn = out ? " Slept outside, so only at half pace." : "", tiredEs = out ? " Durmió afuera, así que a medio ritmo." : "";
-    const line = (status, ten, tes) => { w.today = { date: day, status }; lines.push({ pet: w.pet, job: w.job, status, tired: out, en: `${en} ${ten}${status === "worked" || status === "idle" ? tiredEn : ""}`, es: `${es} ${tes}${status === "worked" || status === "idle" ? tiredEs : ""}` }); };
+    const J = job(w.job), [en, es] = petName(w.pet);
+    const line = (status, ten, tes) => {
+      const t = out && (status === "worked" || status === "idle");
+      w.today = { date: day, status };
+      lines.push({ pet: w.pet, job: w.job, status, tired: out, en: `${en} ${ten}${t ? " Slept outside, so only at half pace." : ""}`, es: `${es} ${tes}${t ? " Durmió afuera, así que a medio ritmo." : ""}` });
+    };
     if (w.pet === manager(e)) return line("manager", "is the Manager today, so no one did the job.", "es quien manda hoy, así que nadie hizo el trabajo.");
     if (w.off === day) return line("off", "had the day off and came back happier.", "tuvo el día libre y regresó más contento.");
     if (!fed(e, w.pet, day)) return line("unfed", "was too hungry to work.", "tenía demasiada hambre para trabajar.");
-    if (w.morale < 20 && rng(day + w.pet + "mood")() < 0.5) return line("unhappy", "was too unhappy to come to work. A day off or a night out would help.", "estaba demasiado triste para trabajar. Un día libre o una salida ayudaría.");
-    if ((e.carrots || 0) < J.wage) return line("broke", `skipped the day: not enough carrots for the wage (${J.wage}).`, `no trabajó: faltaron zanahorias para su pago (${J.wage}).`);
+    if (w.morale < 20 && rng(day + w.pet + "mood")() < 0.5) return line("unhappy", "was too unhappy to work. A day off or a night out would help.", "estaba demasiado triste para trabajar. Un día libre o una salida ayudaría.");
+    if (!has(e, J.wage)) return line("broke", `skipped the day: not enough carrots for the wage (${J.wage}).`, `no trabajó: faltaron zanahorias para su pago (${J.wage}).`);
     e.carrots -= J.wage;
     w.paid = (w.paid || 0) + J.wage;
     const F = FARM(), C = CROPS(), pace = paceOf(w, out), bonus = w.morale >= 85 ? 1 : 0;
+    const plots = (f) => part(C.view(e, day).flatMap((x) => x.plots).filter(f), pace);
     if (w.job === "farmhand") {
       let portions = 0, goods = 0;
-      for (const id of part(Object.keys((e.farm && e.farm.pens) || {}), pace)) { if (F) { portions += F.fill(e, id); const n = F.collect(e, id); goods += n; if (n && bonus) { const key = F.species[id].product; e.inv[key] = (e.inv[key] || 0) + 1; goods++; } } }
+      if (F) for (const id of part(pens(e), pace)) {
+        portions += F.fill(e, id);
+        const n = F.collect(e, id);
+        goods += n;
+        if (n && bonus) { const key = F.species[id].product; e.inv[key] = (e.inv[key] || 0) + 1; goods++; }
+      }
       return line(portions || goods ? "worked" : "idle", `fed the animals (${portions} portions) and collected ${goods} products.`, `alimentó a los animales (${portions} raciones) y recogió ${goods} productos.`);
     }
     if (w.job === "gardener" && C) {
       let watered = 0, cleared = 0;
-      const todo = C.view(e, day).flatMap((f) => f.plots).filter((p) => p.stage === "dead" || (p.crop && !p.watered && !p.ready));
-      for (const p of part(todo, pace)) {
+      for (const p of plots((p) => p.stage === "dead" || (p.crop && !p.watered && !p.ready))) {
         if (p.stage === "dead") { if (C.clear(e, p.id, day)) cleared++; }
         else if (C.water(e, p.id, day)) watered++;
       }
@@ -163,9 +155,9 @@
     }
     if (w.job === "harvester" && C) {
       let picked = 0, replanted = 0;
-      for (const p of part(C.view(e, day).flatMap((f) => f.plots).filter((p) => p.ready), pace)) {
-        const n = C.harvest(e, p.id, day) + (bonus && !picked ? 1 : 0);
-        if (n && bonus && !picked) e.inv[p.crop] = (e.inv[p.crop] || 0) + 1;
+      for (const p of plots((p) => p.ready)) {
+        const extra = bonus && !picked ? 1 : 0, n = C.harvest(e, p.id, day) + extra;
+        if (n && extra) e.inv[p.crop] = (e.inv[p.crop] || 0) + 1;
         picked += n;
         if (n && p.kind !== "tree" && !locked(e, day) && C.plant(e, p.id, p.crop, day)) replanted++;
       }
@@ -173,40 +165,42 @@
       return line("worked", `picked ${picked} and replanted ${plural(replanted, "plot", "plots")}.`, `cosechó ${picked} y volvió a sembrar ${plural(replanted, "parcela", "parcelas")}.`);
     }
     if (w.job === "fisher") {
-      const list = (root.POCO_SHOP && root.POCO_SHOP.fish && root.POCO_SHOP.fish.length) ? root.POCO_SHOP.fish : FISH;
+      const list = root.POCO_SHOP?.fish?.length ? root.POCO_SHOP.fish : FISH;
       const r = rng(day + w.pet), n = Math.max(1, Math.round((1 + Math.floor(r() * 3)) * pace)) + bonus, all = list.reduce((s, f) => s + (f.weight || 1), 0);
       e.fish ||= {};
       for (let i = 0; i < n; i++) { let x = r() * all; const f = list.find((f) => (x -= f.weight || 1) <= 0) || list[0]; e.fish[f.id] = (e.fish[f.id] || 0) + 1; }
       return line("worked", `caught ${n} fish.`, `pescó ${n} ${n === 1 ? "pez" : "peces"}.`);
     }
     if (w.job === "cook") {
-      const K = KITCHEN(), dish = K && K.jobCook(e, day);
+      const dish = KITCHEN()?.jobCook(e, day);
       return dish ? line("worked", `cooked ${dish.en || dish.id}.`, `cocinó ${dish.es || dish.id}.`) : line("idle", "had nothing to cook.", "no tenía qué cocinar.");
     }
     if (w.job === "accountant") {
       const owed = open(e).length;
       if (owed && pay(e, day, "accountant")) return line("worked", "paid the tax bill on time.", "pagó los impuestos a tiempo.");
-      return line(owed ? "broke" : "idle", owed ? "couldn't pay the taxes: not enough carrots." : "kept the books tidy.", owed ? "no pudo pagar los impuestos: faltan zanahorias." : "ordenó las cuentas.");
+      return owed ? line("broke", "couldn't pay the taxes: not enough carrots.", "no pudo pagar los impuestos: faltan zanahorias.") : line("idle", "kept the books tidy.", "ordenó las cuentas.");
     }
     return line("idle", "had nothing to do.", "no tuvo nada que hacer.");
   }
+  const trim = (list, n) => { if (list.length > n) list.splice(0, list.length - n); };
   function addLines(s, day, lines) {
     if (!lines.length) return;
     let r = s.reports.find((x) => x.date === day);
     if (!r) { r = { date: day, lines: [] }; s.reports.push(r); s.reports.sort((a, b) => a.date.localeCompare(b.date)); }
     r.lines.push(...lines);
-    if (s.reports.length > KEEP_REPORTS) s.reports.splice(0, s.reports.length - KEEP_REPORTS);
+    trim(s.reports, KEEP_REPORTS);
   }
 
   function day(e, d, visit) {
-    const F = FARM(), C = CROPS(), s = e.jobs;
+    const F = FARM(), C = CROPS(), s = e.jobs, lines = [];
     if (F && e.farm && d > e.farm.date) F.sync(e, d);
     if (C && e.crops && d > e.crops.date) C.sync(e, d);
     if (monday(d) > e.tax.week) bill(e, monday(d), visit);
-    const lines = [];
     s.workers = s.workers.filter((w) => owned(e, w.pet));
-    if (manager(e)) board(e, d, lines);
-    if (manager(e)) for (const w of s.workers.slice().sort((a, b) => ORDER.indexOf(a.job) - ORDER.indexOf(b.job))) if (!w.last || w.last < d) { w.last = d; work(e, w, d, lines); }
+    if (manager(e)) {
+      board(e, d, lines);
+      for (const w of s.workers.slice().sort((a, b) => ORDER.indexOf(a.job) - ORDER.indexOf(b.job))) if (!w.last || w.last < d) { w.last = d; work(e, w, d, lines); }
+    }
     addLines(s, d, lines);
   }
 
@@ -214,19 +208,17 @@
     const s = state(e, date);
     if (dnum(s.date) - dnum(date) > 1) { s.date = date; s.workers.forEach((w) => { if (w.last > date) w.last = date; }); return true; }
     if (date <= s.date) return false;
-    const from = Math.max(dnum(s.date) + 1, dnum(date) - MAX_DAYS + 1);
-    for (let n = from; n <= dnum(date); n++) day(e, dkey(n), date);
+    for (let n = Math.max(dnum(s.date) + 1, dnum(date) - MAX_DAYS + 1); n <= dnum(date); n++) day(e, dkey(n), date);
     s.date = date;
     return true;
   }
   function hire(e, pet, jobId, date) {
     sync(e, date);
-    const s = e.jobs;
+    const s = e.jobs, lines = [];
     if (!owned(e, pet) || pet === manager(e) || s.workers.some((w) => w.pet === pet) || why(e, jobId)) return false;
     const w = { pet, job: jobId, since: date, last: null, paid: 0, morale: MORALE.start };
     s.workers.push(w);
-    const lines = [];
-    if (s.night && s.night.date === date) (s.night.fresh ||= []).push(pet);
+    if (s.night?.date === date) (s.night.fresh ||= []).push(pet);
     if (manager(e)) { w.last = date; work(e, w, date, lines, true); }
     addLines(s, date, lines);
     return true;
@@ -237,13 +229,13 @@
     s.workers.splice(i, 1);
     return true;
   }
+  const offOf = (w, date) => (w.off && w.off > date ? w.off : null);
   function team(e, date) {
     const s = state(e, date), m = manager(e);
-    const workers = s.workers.map((w) => ({ pet: w.pet, job: w.job, en: job(w.job).en, es: job(w.job).es, wage: job(w.job).wage, since: w.since, paid: w.paid || 0,
-      morale: w.morale ?? MORALE.start, mood: moodOf(w.morale ?? MORALE.start), off: w.off && w.off > date ? w.off : null,
-      today: w.today && w.today.date === date ? w.today.status : "waiting" }));
-    const free = ((e.pets && e.pets.owned) || []).map((p) => p.id).filter((id) => id !== m && !s.workers.some((w) => w.pet === id));
-    return { manager: m, workers, free };
+    const ws = s.workers.map((w) => { const J = job(w.job); return { pet: w.pet, job: w.job, en: J.en, es: J.es, wage: J.wage, since: w.since, paid: w.paid || 0,
+      morale: mor(w), mood: moodOf(mor(w)), off: offOf(w, date), today: w.today?.date === date ? w.today.status : "waiting" }; });
+    const free = (e.pets?.owned || []).map((p) => p.id).filter((id) => id !== m && !s.workers.some((w) => w.pet === id));
+    return { manager: m, workers: ws, free };
   }
   function taxView(e, date) {
     state(e, date);
@@ -255,21 +247,19 @@
   }
   function buyHousing(e, date) {
     const s = state(e, date), next = HOUSING[level(e) + 1];
-    if (!next || locked(e, date) || (e.carrots || 0) < next.price) return false;
-    e.carrots -= next.price; s.house = level(e) + 1;
-    e.inv.bunkhouse = s.house;
+    if (!next || locked(e, date) || !has(e, next.price)) return false;
+    e.carrots -= next.price;
+    e.inv.bunkhouse = s.house = level(e) + 1;
     return true;
   }
   function housing(e, date) {
-    const s = state(e, date), lv = level(e), next = HOUSING[lv + 1];
-    return { level: lv, beds: HOUSING[lv].beds, used: Math.min(HOUSING[lv].beds, crew(e).length), crew: crew(e).length, board: BOARD,
+    const s = state(e, date), lv = level(e), next = HOUSING[lv + 1], n = crew(e).length;
+    return { level: lv, beds: HOUSING[lv].beds, used: Math.min(HOUSING[lv].beds, n), crew: n, board: BOARD,
       nextPrice: next ? next.price : null, nextBeds: next ? next.beds : null, node: lv ? "bunkhouse_" + lv : null, tavern: !!s.tavern, tavernPrice: TAVERN };
   }
   function moraleOf(e, pet, date) {
-    const w = ((e.jobs && e.jobs.workers) || []).find((x) => x.pet === pet);
-    if (!w) return null;
-    const v = w.morale ?? MORALE.start;
-    return { value: v, mood: moodOf(v), pace: paceOf(w, !asleepInBed(e, pet, date) && !(w.since === date)), off: w.off && w.off > date ? w.off : null };
+    const w = workers(e).find((x) => x.pet === pet);
+    return w ? { value: mor(w), mood: moodOf(mor(w)), pace: paceOf(w, !asleepInBed(e, pet, date) && w.since !== date), off: offOf(w, date) } : null;
   }
   function dayOff(e, pet, date) {
     const w = state(e, date).workers.find((x) => x.pet === pet), tomorrow = dkey(dnum(date) + 1);
@@ -277,35 +267,36 @@
     w.off = w.off === tomorrow ? null : tomorrow;
     return true;
   }
-  const isDish = (id) => /^dish_/.test(id) || ["dish", "dishes"].includes(((root.ISLAND_CATALOG && root.ISLAND_CATALOG.items) || []).find((i) => i.id === id)?.cat);
+  const isDish = (id) => /^dish_/.test(id) || ["dish", "dishes"].includes((root.ISLAND_CATALOG?.items || []).find((i) => i.id === id)?.cat);
   function giveDish(e, pet, dish, date) {
     const w = state(e, date).workers.find((x) => x.pet === pet);
     if (!w || w.gift === date || !isDish(dish) || !(e.inv[dish] > 0)) return false;
     e.inv[dish]--; w.gift = date;
-    w.morale = clamp((w.morale ?? MORALE.start) + MORALE.dish);
+    w.morale = clamp(mor(w) + MORALE.dish);
     return true;
   }
   function buyTavern(e, date) {
     const s = state(e, date);
-    if (s.tavern || locked(e, date) || (e.carrots || 0) < TAVERN) return false;
+    if (s.tavern || locked(e, date) || !has(e, TAVERN)) return false;
     e.carrots -= TAVERN; s.tavern = date;
     e.inv.tavern = 1;
     return true;
   }
+  const drinkOf = (id) => DRINKS.find((x) => x.id === id) || DRINKS[0];
   function outingWhy(e, date, hour, drink = "beer") {
-    const s = state(e, date), d = DRINKS.find((x) => x.id === drink) || DRINKS[0];
+    const s = state(e, date);
     if (!s.tavern) return "tavern";
     if (!s.workers.some((w) => w.pet !== manager(e))) return "crew";
-    if (s.outing && s.outing.date === date) return "done";
+    if (s.outing?.date === date) return "done";
     if (hour < OPENS) return "early";
-    if ((e.carrots || 0) < d.price * crew(e).length) return "carrots";
+    if (!has(e, drinkOf(drink).price * crew(e).length)) return "carrots";
     return "";
   }
   function outing(e, date, hour, drink = "beer") {
     if (outingWhy(e, date, hour, drink)) return null;
-    const s = e.jobs, d = DRINKS.find((x) => x.id === drink) || DRINKS[0], people = crew(e), cost = d.price * people.length, r = rng(date + "outing");
+    const s = e.jobs, d = drinkOf(drink), people = crew(e), cost = d.price * people.length, r = rng(date + "outing"), m = manager(e);
     e.carrots -= cost;
-    for (const w of s.workers) if (w.pet !== manager(e)) w.morale = clamp((w.morale ?? MORALE.start) + MORALE.outing);
+    for (const w of s.workers) if (w.pet !== m) w.morale = clamp(mor(w) + MORALE.outing);
     const boss = people.find((c) => c.role === "manager") || people[0], [ben, bes] = petName(boss.pet), t = TOASTS[Math.floor(r() * TOASTS.length)];
     const fun = FUN.slice();
     const lines = people.filter((c) => c !== boss).map((c) => { const [en, es] = petName(c.pet), f = fun.splice(Math.floor(r() * fun.length), 1)[0] || FUN[0]; return { pet: c.pet, en: `${en} ${f[0]}`, es: `${es} ${f[1]}` }; });
@@ -313,7 +304,7 @@
       toast: { pet: boss.pet, en: `${ben} raised a glass: "${t[0]}"`, es: `${bes} levantó el vaso: "${t[1]}"` }, lines };
     s.outing = card;
     (s.outings ||= []).push(card);
-    if (s.outings.length > KEEP_OUTINGS) s.outings.splice(0, s.outings.length - KEEP_OUTINGS);
+    trim(s.outings, KEEP_OUTINGS);
     return card;
   }
   const core = { JOBS, HOUSING, BOARD, TAVERN, OPENS, MORALE, DRINKS, sync, hire, fire, why, team, taxView, pay, locked, bill, fee, property, monday, manager,
@@ -322,52 +313,52 @@
   const hooks = new Set();
   const emit = (ev) => hooks.forEach((fn) => { try { fn(ev); } catch (err) { console.error("jobs onChange", err); } });
   const app = () => root.POCO_APP;
-  const live = () => { const A = app(); return A && A.S ? [A.ECO(), A.today()] : null; };
+  const live = () => { const A = app(); return A?.S ? [A.ECO(), A.today()] : null; };
+  const use = (f, none) => { const x = live(); return x ? f(...x) : none; };
   function run(type, fn) {
-    const x = live();
-    if (!x) return false;
-    const r = fn(x[0], x[1]);
+    const r = use(fn, false);
     if (r) { app().save(); emit({ type }); }
     return r;
   }
+  const note = (kind) => { try { root.MISSIONS?.note?.(kind); } catch (err) { } };
   const API = {
-    jobs: JOBS.map((j) => ({ id: j.id, en: j.en, es: j.es, wage: j.wage, spot: j.spot, icon: "job_" + j.id, what: j.what })),
-    team: () => { const x = live(); return x ? team(...x) : { manager: null, workers: [], free: [] }; },
-    working: () => { const x = live(); return x ? team(...x).workers.filter((w) => w.today === "worked" || w.today === "idle").map((w) => ({ pet: w.pet, job: w.job, spot: job(w.job).spot })) : []; },
-    manager: () => { const x = live(); return x ? manager(x[0]) : null; },
-    why: (jobId) => { const x = live(); return x ? why(x[0], jobId) : "unknown"; },
+    jobs: JOBS.map((j) => ({ ...j, icon: "job_" + j.id })),
+    team: () => use(team, { manager: null, workers: [], free: [] }),
+    working: () => use((e, d) => team(e, d).workers.filter((w) => w.today === "worked" || w.today === "idle").map((w) => ({ pet: w.pet, job: w.job, spot: job(w.job).spot })), []),
+    manager: () => use(manager, null),
+    why: (jobId) => use((e) => why(e, jobId), "unknown"),
     hire: (pet, jobId) => run("hire", (e, d) => hire(e, pet, jobId, d)),
     fire: (pet) => run("fire", (e, d) => fire(e, pet, d)),
-    report: (n = 7) => { const x = live(); return x ? state(...x).reports.slice(-n).reverse() : []; },
+    report: (n = 7) => use((e, d) => state(e, d).reports.slice(-n).reverse(), []),
     seen: () => run("seen", (e, d) => { const s = state(e, d); if (s.seen === d) return false; s.seen = d; return true; }),
-    tax: () => { const x = live(); return x ? taxView(...x) : { bills: [], total: 0, late: false, locked: false, history: [] }; },
+    tax: () => use(taxView, { bills: [], total: 0, late: false, locked: false, history: [] }),
     payTax: () => {
       const late = API.tax().late, r = run("pay", (e, d) => pay(e, d, "you"));
-      if (r && !late) { try { root.MISSIONS?.note?.("tax"); } catch (err) {   } }
+      if (r && !late) note("tax");
       return r;
     },
-    locked: () => { const x = live(); return !!x && locked(...x); },
-    collector: () => { const x = live(); return !!x && (monday(x[1]) === x[1] || open(x[0]).length > 0); },
-    badge: () => { const x = live(); if (!x) return 0; const s = state(...x), r = s.reports.find((y) => y.date === x[1]); return s.seen === x[1] || !r ? 0 : r.lines.length; },
-    taxBadge: () => { const x = live(); return x ? open(x[0]).length : 0; },
+    locked: () => use(locked, false),
+    collector: () => use((e, d) => monday(d) === d || open(e).length > 0, false),
+    badge: () => use((e, d) => { const s = state(e, d), r = s.reports.find((y) => y.date === d); return s.seen === d || !r ? 0 : r.lines.length; }, 0),
+    taxBadge: () => use((e) => open(e).length, 0),
     page: () => root.POCO_SHOP && root.POCO_SHOP.jobs(),
     taxPage: () => root.POCO_SHOP && root.POCO_SHOP.taxes(),
-    housing: () => { const x = live(); return x ? housing(...x) : { level: 0, beds: 0, used: 0, crew: 0, board: BOARD, nextPrice: HOUSING[1].price, node: null, tavern: false, tavernPrice: TAVERN }; },
-    beds: () => { const x = live(); return x ? beds(...x) : []; },
-    buyHousing: () => run("housing", (e, d) => buyHousing(e, d)),
-    morale: (pet) => { const x = live(); return x ? moraleOf(x[0], pet, x[1]) : null; },
+    housing: () => use(housing, { level: 0, beds: 0, used: 0, crew: 0, board: BOARD, nextPrice: HOUSING[1].price, node: null, tavern: false, tavernPrice: TAVERN }),
+    beds: () => use(beds, []),
+    buyHousing: () => run("housing", buyHousing),
+    morale: (pet) => use((e, d) => moraleOf(e, pet, d), null),
     dayOff: (pet) => run("dayoff", (e, d) => dayOff(e, pet, d)),
     giveDish: (pet, dish) => run("dish", (e, d) => giveDish(e, pet, dish, d)),
-    buyTavern: () => run("tavern", (e, d) => buyTavern(e, d)),
+    buyTavern: () => run("tavern", buyTavern),
     drinks: DRINKS.map((d) => ({ ...d })),
-    outingWhy: (drink) => { const x = live(); return x ? outingWhy(x[0], x[1], new Date().getHours(), drink) : "tavern"; },
+    outingWhy: (drink) => use((e, d) => outingWhy(e, d, new Date().getHours(), drink), "tavern"),
     canOuting: (drink) => API.outingWhy(drink) === "",
     outing: (drink) => {
       const card = run("outing", (e, d) => outing(e, d, new Date().getHours(), drink));
-      if (card) { try { root.MISSIONS?.note?.("outing"); } catch (err) {   } }
+      if (card) note("outing");
       return card || null;
     },
-    lastOuting: () => { const x = live(); if (!x) return null; const o = state(...x).outing; return o && o.date === x[1] ? o : null; },
+    lastOuting: () => use((e, d) => { const o = state(e, d).outing; return o?.date === d ? o : null; }, null),
     onChange: (fn) => { hooks.add(fn); return () => hooks.delete(fn); },
     sync: (e, date) => { const had = !!e.jobs, r = sync(e, date); if (r && had) emit({ type: "day" }); return r || !had; },
     core

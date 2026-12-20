@@ -39,7 +39,20 @@ function fakes() {
     window.Date = FakeDate;
   }
 }
-// A learner on all three sides: Geography bests from last week (they become medals), a spare bench and nothing placed.
+// A learner on all three sides: Geography sets learned last week (see LEARNED), a spare bench and nothing placed.
+// The Geography decks learned last week (days ago), set up as memory.js records them after a first clean run.
+const LEARNED = { "geo:capsus:1": 8, "geo:capsus:2": 8, "geo:capsus:3": 8, "geo:capsus:4": 8, "geo:capsus:5": 8, "geo:pres:1-12": 7, "geo:pres:13-24": 6, "geo:flags:eu": 6, "geo:flags:am": 5 };
+function learnedBefore(table) {
+  const A = window.POCO_APP, M = A.mem, C = M.core, m = A.S.mem, day = A.today();
+  for (const deck of M.catalog().decks) {
+    const n = table[deck.key]; if (n === undefined) continue;
+    const rec = C.deckRec(m, deck), at = C.addD(day, -n);
+    rec.tried = rec.learned = at; rec.medal = 1;
+    deck.items.forEach((id) => { m.items[id] ||= { s: Math.max(2, Math.min(10, n)), t: at, l: 0, n: 1 }; });
+    rec.next = C.nextDate(m, deck, day, C.levelCtx(m, deck.side, C.sideMem(m, deck.side), Math.random, deck.key));
+  }
+  A.save();
+}
 function seed() {
   const sk = { ptr: 0, load: 3, good: 0, hist: [] };
   return {
@@ -98,6 +111,11 @@ const bar = (page) => page.evaluate(() => {
   await page.evaluateOnNewDocument(fakes);
   await page.goto(url, { waitUntil: "domcontentloaded" });
   await page.evaluate((s) => { localStorage.clear(); localStorage.setItem("pocoapoco.v1", JSON.stringify(s)); localStorage.setItem("pocoapoco.side", "en"); localStorage.setItem("pocoapoco.me", "girl"); }, seed());
+  await page.evaluate(() => localStorage.setItem("pocoapoco.side", "geo"));
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await page.waitForFunction(() => window.POCO_APP?.mem?.catalog && window.POCO_APP.S);
+  await page.evaluate(learnedBefore, LEARNED);
+  await page.evaluate(() => localStorage.setItem("pocoapoco.side", "en"));
   await page.reload({ waitUntil: "domcontentloaded" });
 
   console.log("The Missions card on the English home");

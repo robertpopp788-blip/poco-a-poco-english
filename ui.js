@@ -1,15 +1,15 @@
 /* App shell: tabs, Learn sections and rings, back (arrow, Escape, browser, swipe), page transitions. */
 (function () {
   "use strict";
-  const ls = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } return null; };
+  const ls = (k, v) => { try { return v === undefined ? localStorage.getItem(k) : localStorage.setItem(k, v); } catch (e) { return null; } };
   const TABS = ["home", "learn", "stats", "settings"];
   const NO_BACK = ["", "home", "side", "onboarding", "placement"];
   let app = { side: () => "", view: () => "", acts: () => ({}), back: () => {}, icon: () => "" };
   let shut = {}; try { shut = JSON.parse(ls("pocoapoco.shut") || "{}") || {}; } catch (e) {   }
   const scrolls = {};
   let inVT = false, skipPop = false, backAt = 0, pushed = false;
-
-  try { if (history.state && history.state.poco) history.replaceState(null, ""); } catch (e) {   }
+  const inner = () => !!history.state?.poco, push = () => { history.pushState({ poco: 1 }, ""); pushed = true; };
+  try { if (inner()) history.replaceState(null, ""); } catch (e) {   }
 
   const tab = (v) => { if (v) ls("pocoapoco.tab", v); return ls("pocoapoco.tab") === "learn" ? "learn" : "today"; };
 
@@ -34,9 +34,8 @@
     ls("pocoapoco.shut", JSON.stringify(shut));
   }
 
-  function leave(v) { if (v === "learn") scrolls[app.side()] = window.scrollY; }
-
-  function restore() { const y = scrolls[app.side()]; if (y) window.scrollTo(0, y); }
+  const leave = (v) => { if (v === "learn") scrolls[app.side()] = scrollY; };
+  const restore = () => { const y = scrolls[app.side()]; if (y) scrollTo(0, y); };
 
   function shown(v) {
     const band = document.querySelector("#app .band"), acts = app.acts();
@@ -45,11 +44,9 @@
       if (k) band.insertAdjacentHTML("afterbegin", `<button class="ph-back" data-act="${k}" aria-label="Back">${app.icon("back", 26)}</button>`);
     }
     try {
-      const inner = history.state && history.state.poco;
-      if (!NO_BACK.includes(v) && !inner) { history.pushState({ poco: 1 }, ""); pushed = true; }
-      else if (NO_BACK.includes(v) && inner) {
-        if (pushed) { skipPop = true; pushed = false; history.back(); } else history.replaceState(null, "");
-      }
+      const no = NO_BACK.includes(v);
+      if (!no && !inner()) push();
+      else if (no && inner()) { if (pushed) { skipPop = true; pushed = false; history.back(); } else history.replaceState(null, ""); }
     } catch (e) {   }
   }
 
@@ -60,11 +57,9 @@
   }
   addEventListener("popstate", () => {
     if (skipPop) { skipPop = false; return; }
-
-    if (history.state && history.state.poco) return;
+    if (inner()) return;
     back();
-
-    try { if (!NO_BACK.includes(app.view()) && !(history.state && history.state.poco)) { history.pushState({ poco: 1 }, ""); pushed = true; } } catch (e) {   }
+    try { if (!NO_BACK.includes(app.view()) && !inner()) push(); } catch (e) {   }
   });
 
   addEventListener("keydown", (e) => {
@@ -80,10 +75,9 @@
     t0 = null;
   }, { passive: true });
   document.addEventListener("click", (e) => {
-    const h = e.target.closest && e.target.closest("[data-ui]");
-    if (!h) return;
-    if (h.dataset.ui === "sec") toggle(h);
-    else if (h.dataset.ui === "jump") { const to = document.getElementById(h.dataset.to); if (to) to.scrollIntoView({ behavior: "smooth", block: "start" }); }
+    const h = e.target.closest?.("[data-ui]");
+    if (h?.dataset.ui === "sec") toggle(h);
+    else if (h?.dataset.ui === "jump") document.getElementById(h.dataset.to)?.scrollIntoView({ behavior: "smooth", block: "start" });
   });
 
   function swap(fn, dir) {

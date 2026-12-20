@@ -17,9 +17,7 @@
   const icon = (id) => `<svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none" stroke-linejoin="round" stroke-linecap="round">${art[id]}</svg>`;
 
   let timer, pending, published;
-  function snapshot(id, eco) {
-    return JSON.stringify([id, app.S.settings.name, eco.placed, eco.indoor, eco.wall, eco.floor, eco.wear, eco.coop, eco.land, eco.total, app.look?.(), window.POCO_CROPS?.publicView(eco)]);
-  }
+  const snapshot = (id, eco) => JSON.stringify([id, app.S.settings.name, eco.placed, eco.indoor, eco.wall, eco.floor, eco.wear, eco.coop, eco.land, eco.total, app.look?.(), window.POCO_CROPS?.publicView(eco)]);
   async function publish(id, eco) {
     clearTimeout(timer);
     pending = null;
@@ -38,9 +36,7 @@
     const version = snapshot(id, eco);
     if (pending === version) return;
     clearTimeout(timer);
-    pending = null;
-    if (version === published) return;
-    pending = version;
+    if ((pending = version === published ? null : version) === null) return;
     timer = setTimeout(() => {
       pending = null;
       if (account() === id && app.S.eco) publish(id, app.S.eco).catch(() => {});
@@ -54,10 +50,8 @@
     schedule();
     try {
       const gifts = await api.inbox();
-      if (gifts.length && account() === id && !document.querySelector(".fr-page")) {
-        app.toast(bi("A gift is waiting in Friends", "Tienes un regalo en Amistades"));
-      }
-    } catch (e) {   }
+      if (gifts.length && account() === id && !document.querySelector(".fr-page")) app.toast(bi("A gift is waiting in Friends", "Tienes un regalo en Amistades"));
+    } catch (e) {}
   }, 1800);
 
   const RT = window.POCO_RT;
@@ -66,21 +60,19 @@
     if (!loc || !loc.w) return { text: bi("Online", "En línea") };
     if (loc.w !== "home") return { text: bi(...isles[loc.w]), to: loc.w };
     const mine = loc.o === account(), theirs = !mine && friends.find((f) => f.user_id === loc.o);
-    const join = { owner: loc.o, inside: loc.in };
-    if (mine) return Object.assign({ text: loc.in ? bi("In your house", "En tu casa") : bi("On your island", "En tu isla") }, join);
-    if (!theirs) return { text: bi("Visiting a friend", "De visita") };
-    if (loc.o === loc.id) return Object.assign({ text: loc.in ? bi("In their house", "En su casa") : bi("On their island", "En su isla") }, join);
-    const name = esc(theirs.name || bi("a friend", "una amistad"));
-    return Object.assign({ text: loc.in ? bi(`In ${name}'s house`, `En la casa de ${name}`) : bi(`On ${name}'s island`, `En la isla de ${name}`) }, join);
+    if (!mine && !theirs) return { text: bi("Visiting a friend", "De visita") };
+    const name = esc(theirs?.name || bi("a friend", "una amistad")), [pre, i, es] = loc.in ? ["In", "house", "casa"] : ["On", "island", "isla"];
+    const text = mine || loc.o === loc.id ? bi(`${pre} ${mine ? "your" : "their"} ${i}`, `En ${mine ? "tu" : "su"} ${es}`) : bi(`${pre} ${name}'s ${i}`, `En la ${es} de ${name}`);
+    return { text, owner: loc.o, inside: loc.in };
   }
+  const whereOf = (f, friends) => where(f.loc && { id: f.id, ...f.loc }, friends);
   function onlineRows(friends) {
     const list = RT && RT.on ? RT.online() : [];
     if (!list.length) return "";
     return `<h2><i class="fr-dot" aria-hidden="true"></i>${bi("Online now", "En línea ahora")}</h2>` + list.map((f) => {
-      const w = where(f.loc && Object.assign({ id: f.id }, f.loc), friends), name = esc(f.name || bi("Friend", "Amistad"));
-      const can = w.to || w.owner;
-      return `<div class="fr-line fr-here"><div><b>${name}</b><span class="small">${w.text}</span></div>
-        ${can ? `<button class="btn small" data-act="join" data-id="${esc(f.id)}">${bi("Join", "Ir")}</button>` : ""}</div>`;
+      const w = whereOf(f, friends);
+      return `<div class="fr-line fr-here"><div><b>${esc(f.name || bi("Friend", "Amistad"))}</b><span class="small">${w.text}</span></div>
+        ${w.to || w.owner ? `<button class="btn small" data-act="join" data-id="${esc(f.id)}">${bi("Join", "Ir")}</button>` : ""}</div>`;
     }).join("");
   }
   async function visitFriend(userId, inside) {
@@ -109,9 +101,9 @@
   }
 
   function available(eco, item) {
-    if (item.cat === "companions" || item.id === "memorial" || item.cat === "land" || item.cat === "fields" || item.cat === "crew" || (item.cat === "farm" && item.id !== "coop")) return false;
-    if (item.id === "coop" && (eco.coop.eggs.length || eco.coop.chickens.length || eco.farm.pens.coop?.ready || eco.farm.pens.coop?.limit > 1)) return false;
-    if (item.finish && eco[item.finish] === item.id) return false;
+    const pen = eco.farm.pens.coop;
+    if (["companions", "land", "fields", "crew"].includes(item.cat) || item.id === "memorial" || (item.cat === "farm" && item.id !== "coop")
+      || (item.id === "coop" && (eco.coop.eggs.length || eco.coop.chickens.length || pen?.ready || pen?.limit > 1)) || (item.finish && eco[item.finish] === item.id)) return false;
     const used = (item.cat === "home" ? eco.indoor : eco.placed).filter((p) => p.id === item.id).length;
     const worn = item.who && eco.wear[item.who]?.[item.slot];
     return eco.inv[item.id] > used + (worn && (worn === item.id || worn === item.color) ? 1 : 0);
@@ -131,11 +123,9 @@
     </article>`;
   }
   function giftRow(g, index, friends) {
-    const who = esc(friends.find((f) => f.user_id === g.from_id)?.name || "");
-    const msg = g.kind === "heart" ? bi(`${who || "A friend"} sent you a heart`, `${who || "Una amistad"} te mandó un corazón`)
-      : bi(`${who || "A friend"} sent you an item`, `${who || "Una amistad"} te mandó un objeto`);
+    const who = esc(friends.find((f) => f.user_id === g.from_id)?.name || ""), heart = g.kind === "heart";
     return `<article class="fr-line fr-gift" data-index="${index}">
-      ${icon(g.kind === "heart" ? "heart" : "gift")}<div>${msg}
+      ${icon(heart ? "heart" : "gift")}<div>${bi(`${who || "A friend"} sent you ${heart ? "a heart" : "an item"}`, `${who || "Una amistad"} te mandó ${heart ? "un corazón" : "un objeto"}`)}
       ${g.note ? `<p class="small">“${esc(g.note)}”</p>` : ""}</div>
       <button class="btn small alt" data-act="open">${bi("Open", "Abrir")}</button>
     </article>`;
@@ -176,33 +166,21 @@
     </div>`;
   }
 
-  function page() { return showFriends(); }
   async function showFriends(host) {
-    const id = account();
-
-    const again = () => showFriends(host);
-    function actions(handlers) {
-      if (!host) return app.setAct(handlers);
-      host.onclick = e => {
-        const b = e.target.closest("[data-act]");
-        if (b && handlers[b.dataset.act]) {
-          e.stopPropagation();
-          handlers[b.dataset.act](b);
-        }
-      };
-    }
-    function show(html) {
-      if (host) host.innerHTML = html;
-      else app.show(html, "friends");
-    }
-    actions({ back: () => app.island({ home: true }) });
-    show(`<div class="fr-page">
+    const id = account(), again = () => showFriends(host), home = () => app.island({ home: true });
+    const actions = (handlers) => host ? host.onclick = (e) => {
+      const b = e.target.closest("[data-act]");
+      if (b && handlers[b.dataset.act]) { e.stopPropagation(); handlers[b.dataset.act](b); }
+    } : app.setAct(handlers);
+    actions({ back: home });
+    const html = `<div class="fr-page">
       <div class="topbar"><button data-act="back" aria-label="${bi("Back", "Volver")}">${icon("back")}</button>
         <h1>${bi("Friends", "Amistades")}</h1><img alt="" src="art/cozy/bunny-happy.png"></div>
       <div id="fr-body">${id ? `<p class="center">${bi("Loading…", "Cargando…")}</p>` :
         `<section class="card center"><p>${bi("You need an account to visit friends and exchange gifts.", "Necesitas una cuenta para visitar a tus amistades e intercambiar regalos.")}</p>
         ${cloud.on ? `<button class="btn" data-act="acct">${bi("Sign in", "Entrar")}</button>` : bi("Accounts are unavailable.", "Las cuentas no están disponibles.")}</section>`}</div>
-    </div>`);
+    </div>`;
+    if (host) host.innerHTML = html; else app.show(html, "friends");
     if (!id) return;
     const root = (host || document).querySelector("#fr-body"), eco = app.ECO();
     const active = () => root.isConnected && account() === id && app.S.eco === eco;
@@ -214,7 +192,7 @@
     } catch (e) {
       if (!root.isConnected) return;
       if (!account()) return again();
-      actions({ back: () => app.island({ home: true }), again });
+      actions({ back: home, again });
       root.innerHTML = `<div class="card center"><p>${bi("Couldn't load your friends.", "No se pudieron cargar tus amistades.")}</p>
         <button class="btn" data-act="again">${bi("Try again", "Intentar de nuevo")}</button></div>`;
       return;
@@ -225,9 +203,9 @@
     window.POCO_CHAT?.badges(root);
     if (RT && RT.on) {
       RT.start();
-      const live = root.querySelector(".fr-online"), off = RT.listen((e) => {
-        if (!active()) { off(); return; }
-        if (e.type === "presence") live.innerHTML = onlineRows(friends);
+      const off = RT.listen((e) => {
+        if (!active()) off();
+        else if (e.type === "presence") root.querySelector(".fr-online").innerHTML = onlineRows(friends);
       });
     }
     let busy = false;
@@ -254,19 +232,16 @@
       } finally { busy = add.disabled = false; }
     };
 
-    const row = (b) => b.closest("article");
-    const friendId = (b) => friends[row(b).dataset.index].user_id;
-
+    const row = (b) => b.closest("article"), friendOf = (b) => friends[row(b).dataset.index], friendId = (b) => friendOf(b).user_id;
     const run = (fn) => async (b) => {
       if (busy || !active()) return;
-      busy = true;
-      b.disabled = true;
+      busy = b.disabled = true;
       try { await fn(b); }
       catch (e) { if (active()) retry(); }
       finally { busy = false; b.disabled = false; }
     };
     actions({
-      back: () => { if (!busy) app.island({ home: true }); },
+      back: () => { if (!busy) home(); },
       copy: async () => {
         try {
           await navigator.clipboard.writeText(code);
@@ -276,19 +251,15 @@
           const selection = window.getSelection();
           selection.selectAllChildren(root.querySelector(".fr-postcard strong"));
           let copied = false;
-          try { copied = document.execCommand("copy"); } catch (err) {   }
+          try { copied = document.execCommand("copy"); } catch (err) {}
           if (copied) selection.removeAllRanges();
           app.toast(copied ? bi("Code copied", "Código copiado") : bi("Hold the code to copy it", "Mantén presionado el código para copiarlo"));
         }
       },
-      chat: (b) => { const f = friends[row(b).dataset.index]; window.POCO_CHAT?.page(f.user_id, f.name); },
-      visit: run(async (b) => {
-        if (active()) await visitFriend(friendId(b));
-      }),
-
+      chat: (b) => { const f = friendOf(b); window.POCO_CHAT?.page(f.user_id, f.name); },
+      visit: run(async (b) => { if (active()) await visitFriend(friendId(b)); }),
       join: run(async (b) => {
-        const f = RT.online().find((x) => x.id === b.dataset.id);
-        const w = f && where(f.loc && Object.assign({ id: f.id }, f.loc), friends);
+        const f = RT.online().find((x) => x.id === b.dataset.id), w = f && whereOf(f, friends);
         if (!w || (!w.to && !w.owner)) { root.querySelector(".fr-online").innerHTML = onlineRows(friends); return; }
         if (w.to) return app.sail(w.to);
         if (w.owner === id) { RT.pending = w.inside ? { owner: id, inside: true } : null; return app.sail("home"); }
@@ -314,17 +285,14 @@
         if (--eco.inv[item.id] === 0) delete eco.inv[item.id];
         app.save();
         if (item.cat === "dish") window.POCO_KITCHEN?.gave?.(item.id);
-        root.querySelectorAll(".fr-picker").forEach((p) => { p.hidden = true; });
-        root.querySelectorAll('[data-act="gift"]').forEach((g) => g.setAttribute("aria-expanded", "false"));
+        root.querySelectorAll(".fr-picker").forEach((p) => { p.hidden = true; p.closest("article").querySelector('[data-act="gift"]').setAttribute("aria-expanded", "false"); });
         app.toast(bi("Gift sent", "Regalo enviado"));
       }),
       open: run(async (b) => {
         const gift = gifts[row(b).dataset.index], item = catalog.find((i) => i.id === gift.item);
         if (gift.kind === "item") {
           if (!item) return app.toast(bi("Update the app to open this gift", "Actualiza la app para abrir este regalo"));
-          if (item.cat !== "basket" && item.cat !== "produce" && item.cat !== "dish" && eco.inv[item.id] >= (item.max || 1)) {
-            return app.toast(bi("You have the maximum. Your gift will wait.", "Ya tienes el máximo. Tu regalo te espera."));
-          }
+          if (!["basket", "produce", "dish"].includes(item.cat) && eco.inv[item.id] >= (item.max || 1)) return app.toast(bi("You have the maximum. Your gift will wait.", "Ya tienes el máximo. Tu regalo te espera."));
         }
         const opened = await api.open(gift.id);
         if (account() !== id || app.S.eco !== eco) return;
@@ -339,5 +307,5 @@
       })
     });
   }
-  window.POCO_FRIENDS = { page, heart, phone: showFriends };
+  window.POCO_FRIENDS = { page: () => showFriends(), heart, phone: showFriends };
 })();
