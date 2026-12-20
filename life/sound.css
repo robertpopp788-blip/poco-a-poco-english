@@ -1,5 +1,0 @@
-/* Island sounds: the three sliders in Settings, Sound and voice (life/sound.js) */
-.life-sound h3 { margin-bottom: 8px; }
-.ls-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(120px, 1.3fr); align-items: center; gap: 12px; min-height: 44px; font-weight: 700; }
-.ls-row input[type=range] { width: 100%; height: 44px; margin: 0; accent-color: var(--primary); cursor: pointer; }
-.ls-note { margin: 6px 0 0; }
