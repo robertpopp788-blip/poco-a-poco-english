@@ -75,8 +75,9 @@ try {
   const wait = (fn, ...a) => page.waitForFunction(fn, {}, ...a);
   const card = () => wait(() => document.querySelector("dialog.life-card[open] .gl-host"));
   const shot = (n) => page.screenshot({ path: `${out}/${n}.png` });
-  const closeCard = async () => { await page.evaluate(() => document.querySelector("dialog.life-card[open]")?.close()); await wait(() => !document.querySelector("dialog.life-card[open]")); };
-  const tapObj = async (expr, dy = .8) => { const [x, y] = await page.evaluate((expr, dy) => screen3(eval(expr), dy), expr, dy); await page.mouse.click(x, y); await page.evaluate(pressAction); };
+  // The dialog's close event, which frees the village for taps again, comes a task after close(): let it run first.
+  const closeCard = async () => { await page.evaluate(() => document.querySelector("dialog.life-card[open]")?.close()); await wait(() => !document.querySelector("dialog.life-card[open]")); await page.evaluate(() => new Promise((r) => setTimeout(r, 50))); };
+  const tapObj = async (expr, dy = .8, key) => { const [x, y] = await page.evaluate((expr, dy) => screen3(eval(expr), dy), expr, dy); await page.mouse.click(x, y); await page.evaluate(pressAction, key); };
   const act = (a) => page.$eval(`dialog.life-card[open] [data-action="${a}"]`, (b) => b.click());
   const answer = async (right) => page.evaluate((right) => {
     const box = document.querySelector("dialog.life-card[open]"), opts = [...box.querySelectorAll("[data-action=pick]")];
@@ -144,7 +145,7 @@ try {
   await shot("flag-raised");
   await closeCard();
   // The companion may settle in front of the base of the pole.
-  await tapObj("__geoLearn.groups.find((g) => g.name === 'geolearn_flagpole')", 3.4);
+  await tapObj("__geoLearn.groups.find((g) => g.name === 'geolearn_flagpole')", 3.4, "geolearn_flagpole");
   await card();
   assert.match(await page.$eval("dialog.life-card[open]", (d) => d.innerText), /Today's flag/);
   await closeCard();
