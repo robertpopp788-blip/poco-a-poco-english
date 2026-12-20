@@ -5,6 +5,7 @@ from pathlib import Path
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from build_glb import export_glb
 from build_items import (bpy, OUT, M, Model, box, sphere, cyl, torus, rod, flower,
                          CREAM, WHITE, ROSE, HONEY, BROWN, GOLD, WOOD, TEAL,
                          LEAF, PINE, SAGE, YELLOW, SIDES, pi, sin)
@@ -177,10 +178,17 @@ book.finish()
 
 # The game repaints these surfaces independently of fixed trim.
 for obj in bpy.context.scene.objects:
-    if obj.name!="boards": bake(obj, M, {"m"+paper})
+    bake(obj, M, {"m"+paper})
+    if obj.name == "boards":
+        # Store the grain relative to the lightest plank. One material can
+        # now be stained by house.paint without tinting the walls or trim.
+        base = M("#f6c28a")
+        rgb = base.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value
+        for c in obj.data.color_attributes.active_color.data:
+            c.color = [v/b for v,b in zip(c.color, rgb)]
+        obj.data.materials[-1] = base
 glb = OUT / "house.glb"
-bpy.ops.export_scene.gltf(filepath=str(glb), export_format="GLB", export_apply=True, export_yup=True, export_texcoords=False, export_vertex_color="ACTIVE",
-                          export_draco_mesh_compression_enable=True, export_draco_mesh_compression_level=6)
+export_glb(glb)
 layout = dict(rect=[-X, -Y, X, Y], door=[-X+1.35, DOOR], colliders=[[-X, DOOR, .73]],
               window=[WINDOW, -Y, 2.08], wallpaper=paper)
 (OUT / "layout_house.json").write_text(json.dumps(layout, indent=2)+"\n", newline="\n")

@@ -9,6 +9,7 @@ from pathlib import Path
 src = Path(__file__).resolve().parents[1]
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(src))
+from build_glb import export_glb
 from village_geo import Block, MILK, LEMON, SUN, MANGO, BERRY, SEA, MINT, BLUE, SIDES, LILAC
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -38,6 +39,7 @@ class Toy(Block):
         self.face(color, *reversed(layers[0]))
 
     def orb(self, x,y,z, w,d,h, color, n=8, rows=4):
+        n, rows = (6, 3) if max(w,d,h) < .14 else (min(n, 12), rows)
         self.rings([[(x+w*cos(t)*cos(a*tau/n), y+d*cos(t)*sin(a*tau/n), z+h*sin(t))
                      for a in range(n)] for j in range(rows+1)
                     for t in [(j/rows-.5)*2.87]], color)
@@ -297,7 +299,5 @@ p.orb(0,0,0,.069,.079,.671,SEA)
 p.orb(0,0,0,.069,.671,.079,SEA)
 p.save("propeller")
 
-bpy.ops.export_scene.gltf(filepath=str(out), export_format="GLB", export_yup=True,
-    export_texcoords=False, export_vertex_color="ACTIVE", export_materials="EXPORT",
-    export_draco_mesh_compression_enable=True, export_draco_mesh_compression_level=6)
+export_glb(out)
 print("BUILT", out, out.stat().st_size, "bytes,", len(bpy.data.objects), "parts")

@@ -9,6 +9,7 @@ import bpy
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from build_glb import export_glb
 from build_items import (Model, box, cyl, sphere, torus, rod, flower, panel, FACE, M,
                          bake, sofa, armchair, bed, floorlamp, plantpot, fishing_rod,
                          aquarium, table, angles)
@@ -405,8 +406,5 @@ for obj in bpy.context.scene.objects:
     bake(obj, M)
 out = Path(__file__).resolve().parents[2] / "life" / "en-shops.glb"
 out.parent.mkdir(exist_ok=True)
-bpy.ops.export_scene.gltf(filepath=str(out), export_format="GLB", export_apply=True,
-                          export_yup=True, export_texcoords=False, export_vertex_color="ACTIVE",
-                          export_draco_mesh_compression_enable=True, export_draco_mesh_compression_level=6,
-                          export_materials="EXPORT", export_cameras=False, export_lights=False)
+export_glb(out)
 print("BUILT", out.name, out.stat().st_size, "bytes")

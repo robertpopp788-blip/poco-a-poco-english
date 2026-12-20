@@ -6,6 +6,7 @@ import bpy
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from build_glb import export_glb
 from build_items import Model, box, cyl, sphere, rod, torus, bake_models, FACE, SIDES, OUT
 
 ink, sea, jade, mint = "#30304e", "#1d5268", "#188586", "#66d6be"
@@ -409,8 +410,5 @@ fossils()
 bake_models()
 glb = OUT / "life" / "collect-3d.glb"
 glb.parent.mkdir(exist_ok=True)
-bpy.ops.export_scene.gltf(filepath=str(glb), export_format="GLB", export_apply=True,
-                          export_yup=True, export_texcoords=False, export_vertex_color="ACTIVE",
-                          export_draco_mesh_compression_enable=True, export_draco_mesh_compression_level=6,
-                          export_materials="EXPORT", export_cameras=False, export_lights=False)
+export_glb(glb)
 print("BUILT", glb.name, glb.stat().st_size, "bytes")
