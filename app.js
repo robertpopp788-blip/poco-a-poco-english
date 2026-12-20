@@ -1035,10 +1035,12 @@
   const rwSide = (best, tag) => `<span class="rwr">${best}${tag}</span>`; // best score and reward, together on the right of a button
   const islandKey = () => (isGeo() ? "islandGeo" : isEs() ? "islandEs" : "island");
   let W3ARRIVE = false; // true right after sailing over on the Ecocat
+  let ISL_LAST = null; // the island open last (its options), so pages opened from its phone can go back to it
   function island(opts) {
     opts = opts || {};
     if (waitSide(() => island(opts)) || waitLife(() => island(opts))) return;
     const personal = !!(opts.home || opts.visit || opts.place);
+    ISL_LAST = opts;
     stopRec();
     if (!personal && !S.settings[islandKey()]) { S.settings[islandKey()] = true; save(); }
     setAct({});
@@ -2167,7 +2169,7 @@
     });
   }
   // The island pages use bilingual labels on the English side.
-  window.POCO_APP = { get S() { return S; }, save, show, setAct, toast, home, island, sail: sailTo, esc, bi: islandText, carrot, ECO, today, farmWarning, cropsWarning, taxWarning, farmStatus: () => FARM().status(ECO().farm), isGeo: () => isGeo() || isEs(), side: () => SIDE, me, look, get view() { return view; }, onSave: window.POCO_APP ? window.POCO_APP.onSave : [] };
+  window.POCO_APP = { get S() { return S; }, save, show, setAct, toast, home, island, sail: sailTo, esc, bi: islandText, carrot, ECO, today, farmWarning, cropsWarning, taxWarning, farmStatus: () => FARM().status(ECO().farm), lastIsland: () => ISL_LAST, isGeo: () => isGeo() || isEs(), side: () => SIDE, me, look, get view() { return view; }, onSave: window.POCO_APP ? window.POCO_APP.onSave : [] };
   // MEMORY HOOK: what memory.js (review checks, medals, achievements) reads and opens
   Object.assign(window.POCO_APP, {
     act: (k, f) => { BASE[k] = f; ACT[k] = f; },
