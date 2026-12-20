@@ -18,15 +18,9 @@
      tour: { rounds, best }, seen: { statue n: 1 }, globe: { spins } }. */
 (function (root) {
   "use strict";
-  const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  const U = root.POCO_LIFE_U || require("./util.js"), { esc, hash, shuffle } = U, seeded = U.rng;
   const ordinal = (n) => n + (["th", "st", "nd", "rd"][(n % 100 >= 11 && n % 100 <= 13) ? 0 : n % 10 < 4 ? n % 10 : 0]);
-  const DAY = 86400000;
-  const dnum = (k) => { const [y, m, d] = k.split("-").map(Number); return Math.round(Date.UTC(y, m - 1, d) / DAY); };
-  const localDay = () => { const d = new Date(), p = (n) => String(n).padStart(2, "0"); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`; };
-  // A small seeded random, so "today's flag" is the same all day and tests are repeatable.
-  function seeded(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
-  const hash = (s) => { let h = 2166136261; for (const c of String(s)) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
-  const shuffle = (a, rnd) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const dnum = (k) => { const [y, m, d] = k.split("-").map(Number); return Math.round(Date.UTC(y, m - 1, d) / 86400000); };
 
   // Capitals with their place on Earth, for the signposts. Distances are measured from Washington, D.C.
   const HOME = { city: "Washington, D.C.", lat: 38.907, lon: -77.037 };
@@ -55,7 +49,7 @@
     return {
       S: () => A().S,
       save: () => A().save && A().save(),
-      today: () => (A().today ? A().today() : localDay()),
+      today: () => (A().today ? A().today() : U.day()),
       data: () => {
         const l = L();
         if (!l.PRES || !l.FLAGS || !l.CAPREG) return null;
@@ -72,12 +66,7 @@
     env = env || appEnv();
     const rnd0 = env.rnd || Math.random;
     const S = () => env.S() || {};
-    function st() {
-      const s = S(), life = s.life = s.life || {}, g = life.geoLearn = life.geoLearn || {};
-      g.flag = g.flag || {}; g.quiz = g.quiz || { streak: 0, best: 0, rounds: 0 }; g.who = g.who || { best: 0, rounds: 0 };
-      g.tour = g.tour || { best: 0, rounds: 0 }; g.seen = g.seen || {}; g.globe = g.globe || { spins: 0 };
-      return g;
-    }
+    const st = () => U.state("geoLearn", { flag: {}, quiz: { streak: 0, best: 0, rounds: 0 }, who: { best: 0, rounds: 0 }, tour: { best: 0, rounds: 0 }, seen: {}, globe: { spins: 0 } }, S());
     const D = () => env.data() || { pres: [], flags: [], flagSets: [], caps: {}, flagPic: (f) => `flags/${f.code}.png` };
     const today = () => env.today();
 

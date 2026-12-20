@@ -283,22 +283,15 @@
   const key = (kind, id) => kind + ":" + id;
 
   /* ---------- app glue: language, state, saving ---------- */
-  const app = () => window.POCO_APP || null;
-  const today = () => { const a = app(); if (a && a.today) return a.today(); const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
-  const bilingual = () => { const a = app(); const s = a && a.side ? a.side() : "en"; return s === "en"; }; // English side shows both languages
-  const two = (en, es) => (bilingual() ? `${en} · ${es}` : en);
+  const U = window.POCO_LIFE_U, app = U.app;
+  const today = () => (app() && app().today ? app().today() : U.day());
+  const two = (en, es) => (U.en() ? `${en} · ${es}` : en); // the English side shows both languages
   const line = (en, es) => ({ en, es, text: two(en, es) });
-  function state() {
-    const a = app(), S = a && a.S;
-    const root = S || (window.__pocoLifeCollectState = window.__pocoLifeCollectState || {}); // without the app (tests), a private object
-    const life = (root.life = root.life || {});
-    const st = (life.collect = life.collect || {});
-    ["bag", "found", "donated", "pieces", "rewards"].forEach((k) => { if (!st[k] || typeof st[k] !== "object") st[k] = {}; });
-    return st;
-  }
-  const save = () => { const a = app(); if (a && a.save) a.save(); };
-  const eco = () => { const a = app(); return (a && a.ECO && a.ECO()) || null; };
-  const emit = (detail) => { try { window.dispatchEvent(new CustomEvent("poco:life-collect", { detail })); } catch (e) { /* old browsers */ } };
+  // Without the app (tests), a private object.
+  const state = () => U.state("collect", { bag: {}, found: {}, donated: {}, pieces: {}, rewards: {} }, (app() && app().S) || (window.__pocoLifeCollectState ||= {}));
+  const save = () => app() && app().save && app().save();
+  const eco = () => (app() && app().ECO && app().ECO()) || null;
+  const emit = (detail) => window.dispatchEvent(new CustomEvent("poco:life-collect", { detail }));
 
   /* ---------- time and season ---------- */
   function phaseOf(time) {

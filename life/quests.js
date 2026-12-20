@@ -17,7 +17,6 @@
                           side's villagers come from POCO_LIFE_NPC.villagers() (island === side), else a default five.
                           Quests not started yet move to registered villagers; started ones stay with whoever asked.
      open(idOrNpc, { onClose })  shows the quest card (an overlay of its own; works in 2D and over the 3D island).
-     page()            -> shows today's quests on this side as a list (2D, no island needed).
      today()           -> [{ id, npc, name, kind, n, state }] for this side.
      answer(questId, value, "tap"|"type") -> { r, right, answer, accent, trouble, last, reward }: one answer, as the card does.
      addTrouble(questId, index) -> true when the missed item went on its Trouble board.
@@ -25,18 +24,11 @@
      onChange(fn)      -> unsubscribe. fn({ type: "new"|"answer"|"done", side, quest }). Also a "poco:quests" window event. */
 (function (root) {
   "use strict";
-  const app = () => root.POCO_APP;
+  const U = root.POCO_LIFE_U, { app, esc, hash, shuffle } = U, T = U.bi, rngOf = U.rng;
   const S = () => (app() ? app().S : null);
   const side = () => app().side();
-  const T = (en, es) => (side() === "en" ? `${en} · ${es}` : en); // English side: both. Geography and Spanish: English.
-  const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const MEM = () => app() && app().mem;
-  const L = () => app().lib || {};
   const NPC = () => root.POCO_LIFE_NPC;
-
-  const hash = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
-  const rngOf = (seed) => { let a = seed >>> 0; return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
-  const shuffle = (a, rng) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
   const MIN = 3, MAX = 5, QMAX = 3, OPTS = 4;
   const GIFT_ODDS = 0.3; // about one quest in three brings a small gift
@@ -52,22 +44,11 @@
   };
   const REG = {}; // side -> ids, from villagers()
   const SHOWN = {}; // quest id -> when its current question appeared (for memory's timing)
-  const listeners = new Set();
+  const events = U.hub("poco:quests", "quests");
 
   /* ---------- state ---------- */
-  function state() {
-    const s = S();
-    if (!s) return null;
-    const life = s.life = s.life || {};
-    const q = life.quests = life.quests || { v: 1, day: null, sides: {}, count: {} };
-    q.sides = q.sides || {}; q.count = q.count || {};
-    return q;
-  }
-  function fire(type, quest) {
-    const ev = { type, side: side(), quest: quest ? quest.id : null };
-    listeners.forEach((fn) => { try { fn(ev); } catch (e) { console.error("quests", e); } });
-    try { root.dispatchEvent(new root.CustomEvent("poco:quests", { detail: ev })); } catch (e) { /* no window events in node */ }
-  }
+  const state = () => U.state("quests", { v: 1, day: null, sides: {}, count: {} });
+  const fire = (type, quest) => events.fire({ type, side: side(), quest: quest ? quest.id : null });
   function roster(sd) {
     if (REG[sd] && REG[sd].length) return REG[sd];
     const N = NPC();
@@ -372,20 +353,8 @@
     if (k === "trouble") { const okd = addTrouble(BOX.dataset.q, +b.dataset.i); b.outerHTML = `<p class="lq-hint">${esc(okd ? T("Added to your Trouble board.", "Agregado a tu Trouble board.") : T("Couldn't add it.", "No se pudo agregar."))}</p>`; return; }
     if (k === "next" && q) return question(q);
     if (k === "end" && q) return end(q);
-    if (k === "go") return open(b.dataset.id);
   }
-  // Today's quests as a list: the 2D way in (and the island's notice board).
-  function page() {
-    const list = today(), sd = side();
-    const kind = { word: T("Words", "Palabras"), cap: "Capitals", pres: "Presidents", flag: "Flags" };
-    const rows = list.map((q) => `<button class="lq-row ${q.state}" data-lq="go" data-id="${esc(q.id)}">${marker(q.state, 24)}<span><b>${esc(q.name)}</b><small>${esc(sd === "es" && q.kind === "word" ? "Spanish words" : kind[q.kind] || "")} · ${esc(T(`${q.n} ${q.n === 1 ? "question" : "questions"}`, `${q.n} ${q.n === 1 ? "pregunta" : "preguntas"}`))}</small></span><em>${esc(q.state === "done" ? T("Done", "Listo") : q.state === "started" ? T("Keep going", "Sigue") : T("Help", "Ayudar"))}</em></button>`).join("");
-    if (onClose) { const f = onClose; onClose = null; try { f(); } catch (e) { console.error(e); } }
-    overlay(`${x()}<h3 class="lq-h">${esc(T("Favours for villagers", "Favores para los vecinos"))}</h3>
-      <p class="lq-sub">${esc(T("Help with what you're learning. New favours every day.", "Ayuda con lo que estás aprendiendo. Hay favores nuevos cada día."))}</p>
-      <div class="lq-list">${rows || `<p class="lq-sub">${esc(T("Nobody needs help yet. Learn a few things first!", "Nadie necesita ayuda todavía. ¡Primero aprende algunas cosas!"))}</p>`}</div>`);
-  }
-
-  const API = { forNpc, villagers, open, close, page, today, answer, addTrouble, marker, onChange: (fn) => { listeners.add(fn); return () => listeners.delete(fn); },
+  const API = { forNpc, villagers, open, close, today, answer, addTrouble, marker, onChange: events.on,
     _: { options, ask, roster, troubleFor, DEFAULT, GIFTS, MIN, MAX, QMAX } };
   if (root) root.POCO_LIFE_QUESTS = API;
 })(typeof window !== "undefined" ? window : null);

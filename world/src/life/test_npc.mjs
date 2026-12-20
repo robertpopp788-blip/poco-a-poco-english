@@ -97,10 +97,14 @@ try {
   step("talk again: " + again.slice(0, 60));
 
   await click('dialog.life-card [data-npc-act="villagers"]');
-  await wait(() => document.querySelector(".npc-page") && !document.querySelector("dialog.life-card[open]"));
-  const row = await page.$eval('.npc-row[data-npc="rosa"]', (r) => r.textContent);
-  assert.match(row, /Rosa[\s\S]*Florist[\s\S]*Spanish Island[\s\S]*April 23[\s\S]*Marigold/);
+  await wait(() => document.querySelector(".lf-villagers") && !document.querySelector("dialog.life-card[open]"));
+  await click('.lf-villagers [data-do="villager"][data-id="rosa"]');
+  await wait(() => document.querySelector("dialog.lf-sheet[open]"));
+  const row = await page.$eval("dialog.lf-sheet", (r) => r.textContent);
+  assert.match(row, /Rosa[\s\S]*Florist[\s\S]*Spanish village[\s\S]*April 23[\s\S]*Marigold/);
   await shot("3-villagers");
+  await page.evaluate(() => document.querySelector('dialog.lf-sheet [data-do="close"]').click());
+  await wait(() => !document.querySelector("dialog.lf-sheet"));
   step("Villagers page: Rosa, her island, birthday and the gift she loved");
 
   // Alone, without the 3D card: its own sheet, and a letter at six hearts.
@@ -110,8 +114,8 @@ try {
   assert.equal(await page.evaluate(() => POCO_LIFE_NPC.mail().length), 1, "a letter from Hazel");
   await shot("4-sheet");
   await click('.npc-sheet [data-npc-act="villagers"]');
-  await wait(() => /Letters/.test(document.querySelector(".npc-page")?.textContent || "") && document.querySelector(".npc-sheet").hidden);
-  assert.ok(await page.$(".npc-row .npc-frame"), "Hazel's photo is framed at four hearts");
+  await wait(() => /Letters/.test(document.querySelector(".lf-villagers")?.textContent || "") && document.querySelector(".npc-sheet").hidden);
+  assert.ok(await page.$('[data-id="hazel"] .npc-frame'), "Hazel's photo is framed at four hearts");
   await shot("5-villagers-letters"); // (a viewport change to desktop would reload the page and clear the test's storage)
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
   step("works alone in its own sheet; a letter and a framed photo on the Villagers page");

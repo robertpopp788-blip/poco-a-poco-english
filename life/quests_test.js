@@ -249,11 +249,6 @@ const npcStub = (w, island, ids) => { const calls = []; w.POCO_LIFE_NPC = { than
     ok(d.querySelector("#lqBox").hidden && closed === 1, "closing hides it and calls onClose (3D can release its pause)");
     Q.open(q.id);
     ok(/Thanks again/.test(card().textContent), "a done quest says thanks again");
-    Q.page();
-    const rows = d.querySelectorAll(".lq-row");
-    ok(rows.length === L.length && rows[0].classList.contains("done") && rows[0].querySelector("svg"), "page(): today's favours, each with its marker, the done one marked");
-    click(w, rows[1]);
-    ok(d.querySelectorAll("#lqBox .lq-opt").length === 4, "tapping a row opens that favour");
   }
 
   console.log("Old saves and odd states");

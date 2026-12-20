@@ -20,7 +20,7 @@ function fresh(side, S) {
   ctx.globalThis = ctx; // world/catalog.js sets globalThis.ISLAND_CATALOG
   vm.runInContext(fs.readFileSync(path.join(ROOT, "world", "catalog.js"), "utf8"), ctx);
   window.ISLAND_CATALOG = ctx.ISLAND_CATALOG;
-  vm.runInContext(fs.readFileSync(path.join(ROOT, "life", "collect.js"), "utf8"), ctx);
+  for (const f of ["util.js", "collect.js"]) vm.runInContext(fs.readFileSync(path.join(ROOT, "life", f), "utf8"), ctx);
   return { C: window.POCO_LIFE_COLLECT, S, events, saves: () => saves, window };
 }
 

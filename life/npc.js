@@ -9,7 +9,7 @@
      register(npc)            -> npc. Call it again any time (it merges). Only id and name are needed:
        { id: "baker_rosa",                         unique, lowercase
          name: "Rosa" | { en, es },                shown as is
-         island: "en" | "geo" | "es" | "home" | ..., where they live (the Villagers page)
+         island: "en" | "geo" | "es" | "home", where they live (Island life's Villagers page, life/ui-pages.js)
          personality: "cheerful" | "shy" | "grumpy" | "curious" | "calm"   picks the default lines (cheerful)
          role: { en, es },                         "Baker" (optional)
          birthday: "MM-DD",                        a birthday line, and gifts count double that day
@@ -34,17 +34,17 @@
      met()                    -> [villager ids you have met]   villager(id) -> the registered villager or null
      discount(shopId)         -> best unlocked discount for that shop, 0..1 (the shops engine applies it)
      mail()                   -> letters [{ from, date, en, es, read }]    readMail() marks them read
-     page()                   -> the Villagers page      open(id) -> talk and show the card in a sheet (no 3D needed)
+     open(id)                 -> talk and show the card in a sheet (no 3D needed)
      onChange(fn)             -> unsubscribe. fn({ type: "meet"|"talk"|"heart"|"gift"|"help"|"thank"|"unlock"|"letter", id, ... })
      In 3D: import { chat } from "./npc.js" (world/src/life/npc.js): chat(ctx, npcGroup, id) = bubble + card.
      create(env)              -> a separate instance on a plain state object (life/npc_test.js) */
 (function (root) {
   "use strict";
+  const U = root.POCO_LIFE_U || require("./util.js");
   const MAX = 100, PER = 10, TALK = 3, HELP = 8;
   const GIFT = { love: 10, like: 6, neutral: 3, dislike: 0 };
   const GIFTABLE = ["dish", "produce", "basket"];
   const giftOk = (it) => !!it && (GIFTABLE.includes(it.cat) || it.gift === true); // shop goods marked gift: true too
-  const ISLANDS = { en: ["English Island", "Isla del inglés"], geo: ["Geography Island", "Isla de geografía"], es: ["Spanish Island", "Isla del español"], home: ["My island", "Mi isla"] };
 
   /* ---------- default lines, by personality. Mexican Spanish. ---------- */
   const L = (en, es) => ({ en, es });
@@ -139,14 +139,7 @@
     let weather = null;
     const today = () => env.today();
     const bi = (en, es) => (env.bi ? env.bi(en, es) : en);
-    const state = () => {
-      const S = env.S();
-      if (!S) return null;
-      const life = S.life ||= {};
-      const n = life.npc ||= {};
-      n.people ||= {}; n.mail ||= []; n.discounts ||= {};
-      return n;
-    };
+    const state = () => U.state("npc", { people: {}, mail: [], discounts: {} }, env.S());
     const person = (id) => {
       const n = state();
       if (!n) return null;
@@ -154,7 +147,7 @@
       p.recent ||= []; p.likes ||= []; p.unlocked ||= [];
       return p;
     };
-    function fire(ev) { for (const fn of [...listeners]) { try { fn(ev); } catch (err) { console.error("npc", err); } } }
+    const fire = (ev) => [...listeners].forEach((fn) => { try { fn(ev); } catch (err) { console.error("npc", err); } });
     const catalog = () => ((root.ISLAND_CATALOG || {}).items || []);
     const item = (id) => catalog().find((it) => it.id === id) || null;
     const nameOf = (x) => (!x ? "" : typeof x === "string" ? x : bi(x.en, x.es));
@@ -163,7 +156,6 @@
       return people.get(id) || { id, name: String(id).replace(/_/g, " ").replace(/^\w/, (c) => c.toUpperCase()), personality: "cheerful", fallback: true };
     }
     function register(npc) {
-      if (!npc) throw new Error("register: an id is needed");
       if (!npc || typeof npc.id !== "string" || !npc.id) throw new Error("register: an id is needed");
       const old = people.get(npc.id) || {};
       const lines = { ...(old.lines || {}) };
@@ -360,13 +352,9 @@
     }
 
     /* ---------- the card (ctx.card, or our own sheet) ---------- */
-    const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+    const esc = U.esc;
     const HEART = (on) => `<svg class="npc-heart${on ? " on" : ""}" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 21C-3 11 6 1 12 8c6-7 15 3 0 13Z"/></svg>`;
-    function portrait(npc, big) {
-      const name = raw(npc.name, "en"), color = npc.color || "#ffb3c7";
-      if (npc.photo && big) return `<img class="npc-photo" src="${esc(npc.photo)}" alt="">`;
-      return `<span class="npc-face${big ? " big" : ""}" style="--npc:${esc(color)}" aria-hidden="true">${esc(name.slice(0, 1).toUpperCase())}</span>`;
-    }
+    const portrait = (npc) => `<span class="npc-face" style="--npc:${esc(npc.color || "#ffb3c7")}" aria-hidden="true">${esc(raw(npc.name, "en").slice(0, 1).toUpperCase())}</span>`;
     function heartRow(id) {
       const h = hearts(id);
       return `<span class="npc-hearts" role="img" aria-label="${esc(bi(`${h} of 10 hearts`, `${h} de 10 corazones`))}">${Array.from({ length: 10 }, (_, i) => HEART(i < h)).join("")}</span>`;
@@ -402,36 +390,6 @@
       return list.map((it) => `<button type="button" data-npc-act="give" data-item="${esc(it.id)}"><img src="art/items/${esc(it.id)}.png" alt="" onerror="this.style.visibility='hidden'"><span>${esc(nameOf(it))}</span><b>${env.eco().inv[it.id]}</b></button>`).join("");
     }
 
-    /* ---------- the Villagers page ---------- */
-    function page() {
-      const app = root.POCO_APP, n = state();
-      if (!app || !n) return;
-      const ids = Object.keys(n.people).filter((id) => n.people[id].met);
-      const rows = ids.map((id) => {
-        const npc = npcOf(id), p = n.people[id];
-        const isl = ISLANDS[npc.island] ? bi(...ISLANDS[npc.island]) : "";
-        const bday = npc.birthday ? new Date(Date.UTC(2000, +npc.birthday.slice(0, 2) - 1, +npc.birthday.slice(3))).toLocaleDateString("en-US", { month: "long", day: "numeric", timeZone: "UTC" }) : "";
-        const fav = p.likes.map((x) => item(x)).filter(Boolean);
-        const photo = p.unlocked.some((k) => k.startsWith("photo:"));
-        return `<article class="card npc-row" data-npc="${esc(id)}">
-          ${photo ? `<div class="npc-frame">${portrait(npc, true)}</div>` : portrait(npc, true)}
-          <div><h3>${esc(nameOf(npc.name))}${npc.role ? ` <small>${esc(nameOf(npc.role))}</small>` : ""}</h3>
-            ${heartRow(id)}
-            <dl>${isl ? `<dt>${esc(bi("Lives on", "Vive en"))}</dt><dd>${esc(isl)}</dd>` : ""}
-              ${bday ? `<dt>${esc(bi("Birthday", "Cumpleaños"))}</dt><dd>${esc(bday)}${birthday(npc) ? ` <b>${esc(bi("Today!", "¡Hoy!"))}</b>` : ""}</dd>` : ""}
-              <dt>${esc(bi("Favorite gifts", "Regalos favoritos"))}</dt><dd>${fav.length ? fav.map((it) => esc(nameOf(it))).join(", ") : esc(bi("Give gifts to find out", "Dale regalos para descubrirlo"))}</dd></dl></div>
-        </article>`;
-      }).join("");
-      const mail = n.mail.slice().reverse().map((m) => `<article class="card npc-letter${m.read ? "" : " unread"}"><b>${esc(nameOf(npcOf(m.from).name))}</b> · <time>${esc(m.date)}</time><p>${esc(bi(m.en, m.es))}</p></article>`).join("");
-      app.setAct({ island: () => app.island({ home: true }), villager: () => {} });
-      app.show(`<main class="shop npc-page">
-        <button class="shop-back" data-act="island">‹ ${esc(bi("Back to my island", "Volver a mi isla"))}</button>
-        <header class="shop-sign"><h1>${esc(bi("Villagers", "Vecinos"))}</h1><div class="small">${esc(bi(`${ids.length} met`, `Conoces a ${ids.length}`))}</div></header>
-        ${rows || `<p class="card center">${esc(bi("Say hello to the people on the islands. Your friends show up here.", "Saluda a la gente de las islas. Aquí aparecen tus amistades."))}</p>`}
-        ${mail ? `<h2>${esc(bi("Letters", "Cartas"))}</h2>${mail}` : ""}
-      </main>`, "villagers");
-      readMail();
-    }
     function readMail() { const n = state(); if (n && n.mail.some((m) => !m.read)) { n.mail.forEach((m) => { m.read = true; }); env.save && env.save(); } }
 
     /* ---------- our own sheet, when there is no 3D ctx.card ---------- */
@@ -462,7 +420,7 @@
       else if (act === "give") { const r = gift(id, b.dataset.item); redraw(r.text); }
       else if (act === "help") { const r = help(id); if (r.ok) redraw(r.text); }
       else if (act === "quest") { if (sheet) sheet.hidden = true; box.closest("dialog")?.close(); root.POCO_LIFE_QUESTS?.open?.(id, {}); }
-      else if (act === "villagers") { if (sheet) sheet.hidden = true; box.closest("dialog")?.close(); page(); }
+      else if (act === "villagers") { if (sheet) sheet.hidden = true; box.closest("dialog")?.close(); root.POCO_LIFE_UI?.open("villagers", document.body.dataset.view === "island" ? { world: "en" } : {}); }
     });
     ROSTER.forEach(register);
     // Shopping with a keeper counts a little, once a day (life/shops.js fires poco:shop).
@@ -471,7 +429,7 @@
       const p = keeper && person(keeper);
       if (!p || p.shopped === today()) return;
       p.shopped = today();
-      if (!p.met) { p.met = today(); }
+      if (!p.met) p.met = today();
       const events = [{ type: "shop", id: keeper, shop }];
       add(npcOf(keeper), p, 2, events);
       emit(events);
@@ -482,7 +440,7 @@
     }
 
     return {
-      register, talk, gift, help, request, hearts, thank, open, page, card, readMail, shopped,
+      register, talk, gift, help, request, hearts, thank, open, card, readMail, shopped,
       points: (id) => { const p = person(id); return p ? p.points : 0; },
       met: () => { const n = state(); return n ? Object.keys(n.people).filter((id) => n.people[id].met) : []; },
       villager: (id) => people.get(id) || null,

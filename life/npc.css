@@ -1,10 +1,9 @@
-/* Villagers (life/npc.js): the talk card, its own sheet when there is no 3D card, and the Villagers page. */
+/* Villagers (life/npc.js): the talk card and its own sheet when there is no 3D card; a framed photo and letters on the Villagers page. */
 .npc-card { --npc-ink: #563846; color: var(--npc-ink); display: grid; gap: 10px; }
 .npc-top { display: flex; align-items: center; gap: 12px; }
 .npc-top b { display: block; font-size: 1.12rem; }
 .npc-top small { display: block; opacity: .75; }
 .npc-face { flex: none; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; background: var(--npc, #ffb3c7); color: #fff; font-weight: 800; font-size: 1.3rem; box-shadow: inset 0 -4px 0 #0000001f; }
-.npc-face.big { width: 72px; height: 72px; font-size: 2rem; }
 .npc-hearts { display: inline-flex; flex-wrap: wrap; gap: 1px; margin-top: 3px; }
 .npc-heart path { fill: #f3dfe6; }
 .npc-heart.on path { fill: #ff5c93; }
@@ -21,14 +20,6 @@
   padding: 18px 16px calc(16px + env(safe-area-inset-bottom)); border-radius: 24px 24px 0 0; background: #fffaf3; box-shadow: 0 -8px 30px #39265740; }
 .npc-sheet[hidden] { display: none; }
 .npc-close { position: absolute; top: 8px; right: 10px; width: 44px; height: 44px; border: 0; border-radius: 50%; background: #f3e7ec; font-size: 1.4rem; cursor: pointer; }
-.npc-page .npc-row { display: flex; gap: 14px; align-items: flex-start; }
-.npc-row h3 { margin: 0 0 2px; }
-.npc-row h3 small { font-weight: 600; opacity: .7; }
-.npc-row > div:not(.npc-frame) { flex: 1; min-width: 0; }
-.npc-row dl { margin: 6px 0 0; font-size: .92rem; }
-.npc-row dt { margin-top: 6px; font-size: .8rem; font-weight: 700; opacity: .75; }
-.npc-row dd { margin: 0; overflow-wrap: normal; }
-.npc-frame { flex: none; width: 72px; padding: 6px 6px 14px; background: #fff; border-radius: 6px; box-shadow: 0 3px 10px #39265730; transform: rotate(-3deg); }
-.npc-photo { display: block; width: 72px; height: 72px; object-fit: cover; border-radius: 4px; }
+.npc-frame { display: inline-block; flex: none; padding: 4px 4px 10px; background: #fff; border-radius: 6px; box-shadow: 0 3px 10px #39265730; transform: rotate(-3deg); }
 .npc-letter.unread { box-shadow: 0 0 0 3px #ffb0cb inset; }
 .npc-letter p { margin: 6px 0 0; line-height: 1.4; }
