@@ -1,16 +1,11 @@
-// Run after build.sh js, from the repo root. Use the shops branch until it is integrated.
+// Run after build.sh js, from the repo root with all island life modules enabled.
 import { createServer } from "node:http";
 import { readFile, mkdir } from "node:fs/promises";
-import { execFileSync } from "node:child_process";
 import { strict as assert } from "node:assert";
 import puppeteer from "puppeteer-core";
 
 const out = ".private/life/es-shops";
 await mkdir(out, {recursive:true});
-const engine = {};
-for (const file of ["life/shops.js","life/shops.css"]) {
-  engine[file] = await readFile(file).catch(() => execFileSync("git",["show","t3/life-shops:"+file]));
-}
 let loads = 0;
 const server = createServer(async (req,res) => {
   const name = new URL(req.url,"http://localhost").pathname.slice(1);
@@ -23,7 +18,7 @@ const server = createServer(async (req,res) => {
   if (name === "world/life/es-shops.glb") loads++;
   try {
     if (!/^[\w/-]+\.\w+$/.test(name)) throw Error();
-    const file = engine[name] || await readFile(name);
+    const file = await readFile(name);
     res.setHeader("Content-Type", ({css:"text/css",js:"text/javascript",wasm:"application/wasm",glb:"model/gltf-binary"})[name.split(".").pop()] || "application/octet-stream");
     res.end(file);
   } catch { res.writeHead(404).end(); }
@@ -47,7 +42,6 @@ try {
   await page.setViewport({width:960,height:830});
   await page.goto("http://127.0.0.1:"+server.address().port+"/");
   await page.evaluate(async()=>{
-    window.__lifeOnly=["esShops","sound"]; // with every area on, the base Mercado card can block the mercado door (see the v81 report)
     window.hour = 12;
     Date.prototype.getHours = () => window.hour;
     const eco = {carrots:123,inv:{},wear:{player:{}}};
@@ -59,7 +53,7 @@ try {
     const { start } = await import("/world/world3d.js");
     window.game = await start(isl,{world:"es",player:"girl",lang:"en",
       info:()=>["grammar","translate","speaking","boards"].map(k=>({k,status:"Ready"})),
-      open(){},save(){},toast(){},fail(e){throw e;}});
+      open(k){window.lesson=k;},save(){},toast(){},fail(e){throw e;}});
     window.ctx = __isl.life;
     window.node = name=>ctx.scene.getObjectByName(name);
   });
@@ -94,8 +88,18 @@ try {
   ]) {
     await approach(id);
     if (id === "panaderia") await shot("street");
-    await tap("door_"+id,0,2.58,1.98);
+    if (id === "mercado") {
+      assert(await page.evaluate(()=>islCard.hidden), "A lesson card obscures the Mercado storefront");
+      await shot("mercado-street");
+      await page.setViewport({width:390,height:780});
+      await settle();
+      await shot("mercado-phone");
+      await tap("door_mercado",0,1.2,1.74);
+    } else {
+      await tap("door_"+id,0,2.58,1.98);
+    }
     await wait(id=>document.querySelector("[data-es-shop]")?.dataset.esShop===id,id);
+    if (id === "mercado") await page.setViewport({width:960,height:830});
     await wait(()=>!document.querySelector("[data-es-shop]").getAnimations().length);
     await settle();
     await shot(id);
@@ -127,6 +131,13 @@ try {
   }
   assert.equal(loads,1);
   assert.equal(await page.evaluate(()=>POCO_APP.ECO().carrots),123);
+  await page.evaluate(()=>ctx.goTo(ctx.buildings.boards.door));
+  await wait(()=>!__isl.t && !islCard.hidden && islCard.dataset.c==="boards");
+  await wait(()=>!islCard.getAnimations().length);
+  await shot("word-market");
+  await page.click('#islCard [data-w="open"][data-k="boards"]');
+  assert.equal(await page.evaluate(()=>window.lesson),"boards");
+  assert.equal(await page.$("[data-es-shop]"),null);
   await approach("panaderia");
   await tap("door_panaderia",0,2.58,2);
   await page.waitForSelector("[data-es-shop]");

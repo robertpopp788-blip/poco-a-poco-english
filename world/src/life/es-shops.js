@@ -11,7 +11,8 @@ const shops = {
     goods: ["roses", "marigolds", "sunflowers", "bouquet"] },
   boutique: { at: [16.48, -3.49, -.12], title: "Boutique", ink: "#793e83",
     goods: ["dresses", "mirror", "fitting", "millinery"] },
-  mercado: { at: [11.17, 3.11, .02], title: "Mercado", ink: "#25528a",
+  // Canal-facing house east of the stalls, outside the Word Market card's range.
+  mercado: { at: [22.54, 10.79, -.31], title: "Mercado del Sol", ink: "#25528a",
     goods: ["oranges", "limes", "spices", "chiles", "star0", "star2"] }
 };
 const sayings = {
@@ -40,7 +41,8 @@ const aliases = { basket0: "bread", basket2: "bread", ember: "oven", bouquet: "s
 const hours = s => s.opens + ":00 – " + s.closes + ":00";
 
 // One batch of shutters per closed shop. Cover the glow baked into the village's window shader.
-function shutters(bakery) {
+function shutters(id) {
+  const blueTrim = id === "panaderia" || id === "mercado";
   const vertices = [];
   function panel(x, z, w, h, side = 0, bottom = .79) {
     const at = (u,v) => side ? [side*z,v,u] : [x+u,v,z];
@@ -49,11 +51,11 @@ function shutters(bakery) {
   }
   for (const s of [-1,1]) {
     panel(s*1.22, 1.65, .78, 1.83);
-    if (bakery) panel(0, 1.98, 1.11, 2.18, s);
+    if (blueTrim) panel(0, 1.98, 1.11, 2.18, s);
   }
-  // The bakery door and valance share the glass paint, down to the doorstep.
-  if (bakery) {
-    panel(0, 1.68, .99, 1.87, 0, .09);
+  // Blue doors and the bakery valance share the village's glass paint.
+  if (blueTrim) panel(0, 1.68, .99, 1.87, 0, .09);
+  if (id === "panaderia") {
     for (let j = 0; j < 11; j += 2) panel(-1.818+j*.364, 2.35, .369, 1.948, 0, 1.805);
   }
   const geometry = new BufferGeometry();
@@ -73,8 +75,8 @@ function storefront(ctx, id, select) {
   const paint = canvas.getContext("2d"), map = new CanvasTexture(canvas);
   map.colorSpace = SRGBColorSpace;
   const sign = new Mesh(new PlaneGeometry(3.38, 1.06), new MeshBasicMaterial({ map }));
-  sign.position.set(0, 2.58, id === "panaderia" ? 2 : 1.75);
-  const dark = shutters(id === "panaderia");
+  const dark = shutters(id);
+  sign.position.set(0, 2.58, id === "mercado" ? 2.08 : id === "panaderia" ? 2 : 1.75);
   const door = new Mesh(new PlaneGeometry(1.35, 2), new MeshBasicMaterial({ visible: false }));
   door.position.set(0,1,1.74);
   facade.add(door, sign, dark);
@@ -89,7 +91,7 @@ function storefront(ctx, id, select) {
     paint.fillStyle = "#fff0c9"; paint.fillRect(0,0,512,160);
     paint.fillStyle = color; paint.fillRect(7,7,498,146);
     paint.fillStyle = "#fff8de"; paint.textAlign = "center";
-    paint.font = "bold 68px Georgia"; paint.fillText(title,256,78);
+    paint.font = "bold 68px Georgia"; paint.fillText(title,256,78,466);
     paint.font = "bold 43px sans-serif"; paint.fillText(state,256,135,460);
     for (const x of [38,474]) {
       paint.save(); paint.translate(x,109); paint.rotate(Math.PI/4);
