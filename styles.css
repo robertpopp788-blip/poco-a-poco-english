@@ -167,9 +167,6 @@ textarea.tr-in { font: inherit; font-size: 1.05rem; min-height: 120px; line-heig
 .tr-mark { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; } .tr-mark .btn { margin: 0; } .passage .gl { border-bottom: 3px dotted var(--reading); cursor: pointer; }
 #toast { position: fixed; left: 50%; bottom: calc(96px + env(safe-area-inset-bottom)); transform: translate(-50%, 20px); background: var(--btn); color: var(--btn-ink); padding: 11px 17px; border-radius: 16px; font-weight: 700; opacity: 0; pointer-events: none; transition: .2s; max-width: 90vw; text-align: center; z-index: 30; }
 #toast.show { opacity: 1; transform: translate(-50%, 0); }
-.grade { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-.grade button { border: 0; background: var(--soft); border-radius: 18px; padding: 10px 4px; font-size: 1.4rem; display: flex; flex-direction: column; align-items: center; gap: 2px; } .grade button span { font-size: .85rem; font-weight: 700; }
-.grade .g0 { background: var(--bad-bg); } .grade .g1 { background: #fff1bf; color: var(--dark); } .grade .g2 { background: var(--good-bg); }
 /* Small corner ornaments leave the full label area and tap target clear. */
 .tiles .tile:not(.gw) { position: relative; }
 .tiles .tile:not(.gw)::after {
@@ -177,12 +174,6 @@ textarea.tr-in { font: inherit; font-size: 1.05rem; min-height: 120px; line-heig
   width: 52px; height: 48px; opacity: .24;
   background: center / contain no-repeat var(--motif);
   --motif: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 52 48'%3E%3Cpath fill='white' d='M25 14C12 1 6 20 20 21 5 28 21 42 25 28 31 42 45 27 31 22 46 18 34 3 25 14ZM7 3l2 5 5 2-5 2-2 5-2-5-5-2 5-2ZM43 29l2 6 6 2-6 2-2 6-2-6-6-2 6-2Z'/%3E%3C/svg%3E");
-}
-.isl-enter.geo { position: relative; }
-.isl-enter.geo::before {
-  content: ""; pointer-events: none; position: absolute; left: 2px; width: 72px; height: 72px;
-  opacity: .85; background: center / contain no-repeat var(--motif);
-  --motif: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 52 48'%3E%3Ccircle cx='27' cy='23' r='14' fill='none' stroke='white' stroke-width='2'/%3E%3Cpath fill='white' d='M27 0l4 19 19 4-19 4-4 19-4-19-19-4 19-4Z'/%3E%3C/svg%3E");
 }
 body.esp .tiles .tile:not(.gw)::after {
   --motif: var(--tal);
@@ -386,10 +377,6 @@ body.esp .wo-ex:empty { display: none; } .wo-ans b small { font-size: .62em; fon
 @media (prefers-color-scheme: dark) { .cm-sea { fill: #1d2a3a; } .cm-bg { fill: #3a3440; stroke: #150a18; } }
 @media (prefers-color-scheme: dark) { .cm-wrap { background: #1d2a3a; } }
 /* ---------- 3D island home (world/world3d.js) ---------- */
-.isl-enter { display: flex; align-items: center; gap: 12px; width: 100%; margin: 0 0 14px; padding: 10px 16px 10px 10px; border: 0; border-radius: 24px; background: linear-gradient(135deg, #bfe6ff, #ffe1ee); box-shadow: var(--puff, 0 6px 16px rgba(0,0,0,.12)); color: var(--dark); font: inherit; text-align: left; cursor: pointer; }
-.isl-enter img { width: 54px; height: 64px; object-fit: contain; filter: drop-shadow(0 3px 2px rgba(90,58,64,.25)); }
-.isl-enter span { flex: 1; display: flex; flex-direction: column; } .isl-enter b { font-size: 1.15rem; } .isl-enter small { opacity: .75; }
-.isl-enter i { font-style: normal; font-weight: 700; background: #fff; color: #e4007c; border-radius: 12px; padding: 4px 10px; }
 .isl { position: fixed; inset: 0; z-index: 30; overflow: hidden; background: linear-gradient(#9fd3ff 0%, #cfe9ff 45%, #dcefff 60%); touch-action: none; user-select: none; -webkit-user-select: none; font-family: inherit; }
 .isl-cv { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .isl-load { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #5a3a40; }
@@ -419,7 +406,6 @@ body.esp .wo-ex:empty { display: none; } .wo-ans b small { font-size: .62em; fon
 .isl-what { margin: 10px 14px 4px; font-size: .92rem; font-weight: 600; } .isl-what small { display: block; font-weight: 400; opacity: .75; }
 .isl-cs { margin: 0 14px 10px; font-size: .85rem; opacity: .85; }
 .isl-sign .btn { width: calc(100% - 28px); margin: 0 14px; }
-.isl-place { position: absolute; top: -12px; right: 14px; background: #fff; border-radius: 10px; padding: 2px 9px; font-size: .75rem; font-weight: 600; box-shadow: 0 2px 6px rgba(60,40,80,.18); }
 .isl-help { position: absolute; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 18px); transform: translateX(-50%); margin: 0; width: max-content; max-width: 90vw; text-align: center; background: rgba(255,255,255,.85); border-radius: 14px; padding: 6px 12px; font-size: .82rem; color: #5a3a40; pointer-events: none; transition: opacity .4s; }
 .isl-help.gone, .isl-sign:not([hidden]) ~ .isl-help { opacity: 0; }
 .isl-ui { z-index: 3; } .isl-sign { z-index: 2; } #islLabels { z-index: 1; }
@@ -428,9 +414,6 @@ body.esp .wo-ex:empty { display: none; } .wo-ans b small { font-size: .62em; fon
 .isl-sign[data-c="pres"] { --c: #dbe4ff; } .isl-sign[data-c="capus"] { --c: #fff0c2; } .isl-sign[data-c="capeu"] { --c: #ece2ff; } .isl-sign[data-c="flags"] { --c: #c8f1ea; } .isl-sign[data-c="looks"] { --c: #ffe0ef; }
 .isl-geo .isl-sign .btn.cta { background: #5b21b6; } .isl-geo .isl-prog b { color: #5b21b6; }
 /* Carry the plaza motifs into the island cards without extra image requests. */
-.isl-enter:not(.esn) { outline: 2px dashed #ffffffb8; outline-offset: -6px; }
-.isl-enter:not(.esn) i { box-shadow: 0 3px 0 #83518024; }
-.isl-enter.geo { background: linear-gradient(135deg, #e6dcff, #fff0c2); }
 /* ---------- Spanish side: "Talavera" look. Cobalt tiles, terracotta, marigold and jade on warm cream ---------- */
 :root {
   /* a talavera tile on cream, and the same flower in white for the blue bands */
@@ -508,13 +491,9 @@ body.esp .wb-cell .cap.full { background: #1b4f9c; }
 body.esp .seg .on { background: var(--accent); color: #1f2b45; }
 body.esp .trend { background: var(--soft); }
 /* the "walk the island" button */
-.isl-enter.esn { background: #fff8ea var(--tal) 0 0 / 30px 30px; position: relative; overflow: hidden; }
-.isl-enter.esn::before { content: ""; position: absolute; inset: 6px; border-radius: 19px; background: linear-gradient(135deg, rgba(255, 253, 248, .97), rgba(255, 244, 214, .95)); }
-.isl-enter.esn > * { position: relative; } .isl-enter.esn .ic { color: #1b4f9c; margin: 0 4px 0 6px; } .isl-enter.esn i { background: #1b4f9c; color: #fff; }
 @media (prefers-color-scheme: dark) {
   body.esp .card, body.esp #tabs { border-color: var(--line); } body.esp .hi { border-color: var(--line); background: rgba(23, 37, 64, .95); } body.esp .hi p { color: var(--ink); }
   body.esp .tipbox { background: #3a3215; color: var(--ink); } body.esp .opt { background: var(--soft); }
-  .isl-enter.esn::before { background: linear-gradient(135deg, rgba(23, 37, 64, .96), rgba(31, 49, 82, .95)); } .isl-enter.esn { color: var(--ink); } .isl-enter.esn .ic { color: #ffc300; }
 }
 
 /* ---------- account screen (v65): one job per screen ---------- */
