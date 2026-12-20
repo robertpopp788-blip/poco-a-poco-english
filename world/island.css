@@ -16,7 +16,6 @@ html:has(.isl) { scrollbar-gutter: auto; } /* ui.css keeps a scrollbar gutter fo
 .isl button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 .isl button:disabled { opacity: .55; cursor: default; }
 .isl-load progress { accent-color: var(--accent); width: min(200px, 65vw); }
-.isl-es .isl-sign[data-c=translate] { --c: #ffc1a2; }
 .isl-es .isl-load::before {
   content: ""; width: 36px; height: 36px; transform: rotate(45deg);
   background: #ffc300; border: 8px solid #1b4f9c; box-shadow: inset 0 0 0 6px #fffaf3;
@@ -39,7 +38,8 @@ html:has(.isl) { scrollbar-gutter: auto; } /* ui.css keeps a scrollbar gutter fo
   width: fit-content; max-width: 100%; min-height: 44px; display: block; margin: 0; padding: 6px 14px;
   text-align: center; font-size: .84rem; line-height: 1.2; align-content: center; overflow-wrap: anywhere;
 }
-.isl .isl-prog:has(.bar) { width: 100%; }
+.isl .isl-prog:has(.bar) { width: 100%; border: 0; pointer-events: auto; font-family: inherit; }
+.isl .isl-prog:enabled:active { background: var(--tint); }
 .isl .isl-prog .bar { background: var(--tint); height: 6px; }
 .isl .isl-prog .bar i { background: var(--accent); }
 .isl-hud:empty { display: none; }
@@ -54,16 +54,52 @@ html:has(.isl) { scrollbar-gutter: auto; } /* ui.css keeps a scrollbar gutter fo
 .isl .isl-lab.boat { background: #164e94; color: white; }
 .isl-es .isl-lab small { display: block; font-size: .72rem; font-weight: 400; color: var(--accent); }
 .isl .isl-bubble, .isl .isl-help { color: var(--ink); box-shadow: var(--lift); }
-.isl .isl-bubble { max-width: min(242px, 63vw); padding: 10px 13px; line-height: 1.32; }
-.isl-es .isl-bubble { max-width: min(230px, 43vw); }
-.isl-bubble::after { translate: var(--tail, 0) 0; }
-.isl-bubble.on { z-index: 1; }
-.isl-bubble.detached::after { display: none; }
+/* The action stays in thumb reach. Leave room for the phone and its alerts. */
+.isl .isl-action {
+  position: absolute; z-index: 3; right: max(4vw, var(--side)); bottom: calc(var(--bottom) + 69px);
+  display: flex; align-items: center; justify-content: center; gap: 10px;
+  min-height: 58px; min-width: 132px; max-width: min(320px, 80vw);
+  font: inherit; font-size: 1.04rem; font-weight: 700; line-height: 1.18; text-wrap: balance;
+  padding: 12px 20px; border-radius: 32px; border: 3px solid #fff6f3;
+  color: white; background: #b52c66; --edge: #82244d;
+  box-shadow: 0 4px 0 var(--edge), 0 8px 18px #34234138, inset 0 3px 0 #ffffff33;
+}
+.isl .isl-action::after {
+  content: ""; width: 8px; height: 8px; border-top: 3px solid; border-right: 3px solid;
+  transform: rotate(45deg); flex: none;
+}
+.isl-geo .isl-action, body:not(.cozy,.esp) .isle .isl-action {
+  background: #532599; border-color: #ffcd32; --edge: #30115f; border-radius: 15px;
+}
+.isl-es .isl-action, .esp .isle .isl-action {
+  background: #16478f var(--tal-w) center / 44px; border-color: #fff3d9; --edge: #103269;
+  border-radius: 18px; box-shadow: 0 4px 0 var(--edge), inset 0 0 0 2px #ffc442, 0 8px 18px #34234138;
+}
+.isl .isl-action:active { translate: 0 3px; box-shadow: 0 1px 0 var(--edge); }
+.isl .isl-bubble {
+  position: absolute; z-index: 2; bottom: calc(var(--bottom) + 70px); left: 50%;
+  width: fit-content; max-width: min(510px, 92vw); transform: translateX(-50%);
+  background: #fffefaf5; border-radius: 16px; white-space: pre-line; pointer-events: none;
+  padding: 9px 14px; text-align: center; font-size: .92rem; font-weight: 600; line-height: 1.28;
+}
+.isl-bubble:not(.on), .isl:has(.isl-action:not([hidden])) .isl-help { display: none; }
+.isl-bubble small { display: block; font-weight: 400; }
+.isl:has(.isl-action:not([hidden])) :is(.isl-bubble, .isle-alerts) { bottom: calc(var(--bottom) + 150px); }
+.isl:has(.isl-bubble.on) .isle-alerts { visibility: hidden; }
+.isl-routes {
+  width: min(430px,92vw); padding: 16px; border: 0; border-radius: 24px;
+  color: var(--ink); background: var(--paper); margin: auto auto var(--bottom);
+}
+.isl-routes[open] { display: grid; gap: 10px; grid-template-columns: 1fr 1fr; }
+.isl-routes form { grid-column: 1/-1; display: flex; justify-content: space-between; align-items: center; }
+.isl-routes .btn { margin: 0; background: var(--accent); color: white; font-size: .96rem; }
+.isl-routes small { color: inherit; display: block; }
+.isl-routes::backdrop { background: #17203955; }
 .isle-bar .isl-help { bottom: calc(var(--bottom) + 70px); max-width: min(90vw, 490px); padding: 7px 14px; background: #fffefaea; }
-.isl-bubble.on.detached ~ .isl-help, .isle-popup .isl-help, .isl:has(.isle-alerts:not(:empty)) .isl-help, body:has(#toast.show) .isl-help { opacity: 0; } /* a toast (event, tournament) sits where the help is: the help waits */
+.isl-bubble.on ~ .isl-help, .isle-popup .isl-help, .isl:has(.isle-alerts:not(:empty)) .isl-help, body:has(#toast.show) .isl-help { opacity: 0; } /* a toast (event, tournament) sits where the help is: the help waits */
 
-/* Editing, fishing and lesson sheets. */
-.isle-drawer, .isle-cast, .isl .isl-sign {
+/* Editing and fishing. */
+.isle-drawer, .isle-cast {
   position: absolute; z-index: 3; left: 50%; bottom: var(--bottom); top: auto;
   transform: translateX(-50%); width: var(--width); max-width: none;
   color: var(--ink); background: var(--paper); border: 2px solid white; border-radius: var(--r-l,26px);
@@ -81,49 +117,9 @@ html:has(.isl) { scrollbar-gutter: auto; } /* ui.css keeps a scrollbar gutter fo
   overscroll-behavior: contain; touch-action: pan-y; display: grid; gap: 8px;
 }
 .isle-tools [data-eco=warning] { background: #ffdfdb; color: #96203b; }
-.isle-popup #islLabels, .isle-sign .mp-layer, .isle-popup .isle-alerts, .isle-popup .isl-bubble, .isle-popup .mp-layer,
+.isle-popup #islLabels, .isle-popup .isle-alerts, .isle-popup .isl-bubble, .isle-popup .mp-layer,
 .isle-edit .isle-tools, .isle-edit .isl-ui > :not(.isl-zoom), .isle-sailing .isle-tools,
-.isle-fishing .isle-tools, .isle-fishing .isl-ui, .isle-edit .isl-help, .isle-sign:not(.isle-popup) .isle-tools,
-.isle-sign .isl-bubble, .isle-sign #islLabels { display: none; }
-
-/* The card takes the bar's place. Keep the important controls together even in landscape. */
-.isl .isl-sign {
-  padding: 14px; width: min(620px, 100% - 2 * var(--side)); max-height: min(45dvh, 360px);
-  overflow: auto; overscroll-behavior: contain; touch-action: pan-y; line-height: 1.24;
-  display: grid; gap: 8px; grid-template-columns: minmax(0, 1fr) auto; align-items: center;
-}
-.isl .isl-sign::after { display: none; }
-.isl .isl-close {
-  position: absolute; top: 6px; right: 6px; border-radius: 50%; background: transparent; color: var(--ink);
-  font: inherit; font-size: 1.6rem; border: none; padding: 0;
-}
-.isl .isl-sign[data-c=cottage] .isl-close { right: 1px; top: 50%; translate: 0 -50%; }
-.isl .isl-close:active { background: var(--tint); }
-.isl .isl-stop { grid-column: 1 / -1; gap: 10px; padding: 0 38px 0 0; background: none; min-height: 36px; }
-.isl .isl-stop b { font-size: 1.12rem; }
-.isl .isl-kicker { display: block; color: var(--accent); font-size: .76rem; font-weight: 600; }
-.isl .isl-stop span { font-size: .82rem; }
-.isl .isl-tic { width: 44px; height: 44px; background: var(--c,var(--tint)); border-radius: 14px; }
-.isl .isl-what, .isl .isl-cs, .isl .isl-tip { margin: 0; font-size: .88rem; }
-.isl .isl-what, .isl .isl-tip { grid-column: 1 / -1; }
-.isl .isl-what small { margin-top: 2px; font-size: .83rem; }
-.isl .isl-tip { font-size: .78rem; color: var(--accent); }
-.isl .isl-sign .btn, .isl-sign [data-w=fish] {
-  width: auto; margin: 0; min-height: 48px; font-size: 1rem; padding: 10px 16px; text-align: center;
-  background: var(--accent); color: #fff; border-radius: 15px; box-shadow: none; justify-content: center;
-}
-.isl .isl-sign .btn small { font-size: .79rem; color: inherit; font-weight: 500; }
-.isl .isl-sign[data-c=cottage] { width: min(325px, 100% - 2 * var(--side)); padding: 8px 46px 8px 8px; }
-.isl .isl-sign[data-c=boat] { grid-template-columns: repeat(2,minmax(0,1fr)); }
-.isl .isl-sign[data-c=boat] > button:not(.isl-close) { align-self: stretch; display: block; padding: 9px 6px; font-size: .93rem; }
-.isl .isl-sign[data-c=boat] .isl-stop { min-height: 42px; }
-.isl .isl-sign[data-c=boat] small { display: block; }
-.isl-sign[data-c=boat] button:last-child:nth-child(odd) { grid-column: 1 / -1; }
-.isl .isl-sign [data-to=en] { background: #ad285f; }
-.isl .isl-sign [data-to=geo] { background: #5a31a5; }
-.isl .isl-sign [data-to=es] { background: #1b4f9c; }
-.isl .isl-sign [data-to=home] { background: #17675a; }
-.isl .isl-sign [data-w=fish] { background: #d8ebff; color: #194573; }
+.isle-fishing .isle-tools, .isle-fishing .isl-ui, .isle-edit .isl-help { display: none; }
 
 /* Editing and fishing */
 .isle-edit .isl-zoom { grid-column: 3; }
@@ -158,7 +154,6 @@ html:has(.isl) { scrollbar-gutter: auto; } /* ui.css keeps a scrollbar gutter fo
   .isl .isl-ui > .isl-btn { padding: 5px; font-size: .78rem; }
   .isl .isl-prog { font-size: .75rem; padding-inline: 6px; }
   .isl .isl-lab { font-size: .78rem; padding-inline: 8px; }
-  .isl .isl-sign .btn { gap: 6px; padding-inline: 10px; }
   .isle-row button { font-size: .8rem; padding: 6px 4px; }
 }
 @media (max-height: 480px) and (min-width: 570px) {
@@ -170,36 +165,15 @@ html:has(.isl) { scrollbar-gutter: auto; } /* ui.css keeps a scrollbar gutter fo
   .isle-stock { margin-top: 4px; }
   .isl .isl-mid { width: max-content; max-width: calc(100vw - 210px - 2 * var(--side)); justify-self: center; display: flex; align-items: start; }
   .isl .isl-prog, .isl .isl-prog:has(.bar) { width: max-content; min-width: 135px; }
-  .isl .isl-sign { width: min(720px, 100% - 2 * var(--side)); gap: 6px 12px; padding: 8px 12px; }
-  .isl .isl-sign[data-c=boat] { grid-template-columns: repeat(3, minmax(0,1fr)); }
-  .isl .isl-sign[data-c=boat]:has([data-w=fish]) { grid-template-columns: repeat(4, minmax(0,1fr)); }
-  .isl .isl-sign[data-c=boat] [data-to]:last-child:nth-child(3) { grid-column: 1 / -1; }
-  .isl-sign[data-c=boat] button:last-child:nth-child(odd) { grid-column: auto; }
-  .isl .isl-sign:not([data-c=boat]):not([data-c=cottage]) { grid-template-columns: minmax(160px, .8fr) 1.4fr auto; padding-right: 50px; }
-  .isl .isl-sign:not([data-c=boat]) .isl-stop { grid-column: 1; }
-  .isl .isl-what { grid-column: 2; grid-row: 1 / span 2; }
-  .isl .isl-sign [data-w=open] { grid-column: 3; grid-row: 1 / span 3; }
-  .isl .isl-sign[data-c=cottage] [data-w=open] { grid-column: 1; grid-row: 1; }
-  .isl .isl-tip { grid-column: 2; grid-row: 3; }
-  .isl .isl-bubble { font-size: .81rem; max-width: 230px; }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .isl-sign:not([hidden]), .isle-drawer { animation: isleRise .24s ease-out; }
+  .isle-drawer { animation: isleRise .24s ease-out; }
   @keyframes isleRise { from { opacity: 0; translate: 0 16px; } }
 }
 @media (prefers-reduced-motion: reduce) {
   .isl *, .isl *::after { animation: none !important; transition: none !important; }
 }
 
-/* The compass shortcut opens the same phone map from a lesson or travel sheet. */
-.isl-compass svg { width: 24px; height: 24px; }
-.isl-sign .isl-compass {
-  display: grid; place-items: center; color: #156261;
-  position: absolute; top: 6px; right: 50px; border: 0; padding: 0;
-  background: var(--tint); border-radius: var(--r-s,14px);
-}
-.isl-sign .isl-compass span { display: none; }
-.isl .isl-stop:has(.isl-compass) { padding-right: 82px; }
 .village-map .village-run {
   display: flex; align-items: center; justify-content: center; width: 100%; margin-top: 8px; border-radius: 15px; font-size: .88rem;
   grid-column: 1 / -1; height: auto; min-height: 48px; flex-direction: row;
@@ -234,8 +208,6 @@ html:has(.isl) { scrollbar-gutter: auto; } /* ui.css keeps a scrollbar gutter fo
 .village-map p { font-size: .86rem; text-align: center; margin: 8px 0; }
 .village-map button:hover { filter: brightness(.94); }
 @media (max-height: 480px) and (min-width: 570px) {
-  .isl .isl-sign:not([data-c=boat]):has(.isl-compass) { padding-right: 96px; }
-  .isl .isl-sign:not([data-c=boat]) .isl-stop:has(.isl-compass) { padding-right: 0; }
   .village-map:not([hidden]) {
     display: grid; grid-template-columns: 43% 1fr;
     grid-template-rows: auto 1fr auto; gap: 4px 16px;
@@ -293,7 +265,7 @@ html:has(.isl) { scrollbar-gutter: auto; } /* ui.css keeps a scrollbar gutter fo
   background: #dc1854; border-radius: 50%; box-shadow: 0 1px 3px #83204d44;
 }
 .care .phone-pull { position: relative; }
-.isle-popup .isle-tools > :not(dialog), .isle-popup .isl-ui, .isle-popup .isl-sign { visibility: hidden; }
+.isle-popup .isle-tools > :not(dialog), .isle-popup .isl-ui, .isle-popup .isl-action { visibility: hidden; }
 .isle-phone {
   --lower: max(var(--bottom), var(--kb, 0px)); --available: calc(100dvh - var(--top) - var(--lower) - 6px);
   position: fixed; inset: auto 0 var(--lower); margin: 0 auto; padding: 4px; background: var(--rim);
@@ -477,7 +449,7 @@ html:has(.isl) { scrollbar-gutter: auto; } /* ui.css keeps a scrollbar gutter fo
   .work-voice { padding: 6px 10px; max-width: 360px; }
 }
 /* The offshore trip uses the island canvas, with a separate, touch-safe HUD. */
-.isl .charter-label, .isl .isl-sign [data-w=charter] { color: white; background: #006864; }
+.isl .charter-label { color: white; background: #006864; }
 .charter-open > :not(.isl-cv,.charter) { display: none !important; }
 .charter {
   position: absolute; inset: 0; z-index: 12; overflow: hidden; user-select: none;
@@ -521,6 +493,3 @@ html:has(.isl) { scrollbar-gutter: auto; } /* ui.css keeps a scrollbar gutter fo
   .charter .sea-card, .charter .sea-controls { width: 37%; left:auto; right:var(--side); translate:none; max-height:86%; }
   .charter .sea-meter, .charter .sea-brand { width:35%; left:var(--side); translate:none; }
 }
-
-.life-action:not(:focus-visible) { clip-path: inset(50%); pointer-events: none !important; }
-.life-action:focus-visible { left: 50% !important; top: 85% !important; }

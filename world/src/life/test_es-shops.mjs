@@ -1,3 +1,4 @@
+import { pressAction } from "../test_action.mjs";
 // Run after build.sh js, from the repo root with all island life modules enabled.
 import { createServer } from "node:http";
 import { readFile, mkdir } from "node:fs/promises";
@@ -67,6 +68,7 @@ try {
       return [rect.left+(1+q.x)*rect.width/2,rect.top+(1-q.y)*rect.height/2];
     },name,x,y,z);
     await page.mouse.click(a,b);
+    if (name.startsWith("door_")) await page.evaluate(pressAction,name);
   };
   const settle = () => page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
   const approach = async id=>{
@@ -76,7 +78,7 @@ try {
       if (!ctx.clear(q.x,q.z)) throw Error("Obstructed street at "+id);
       ctx.player.position.copy(q);
     },id);
-    await wait(id=>[...document.querySelectorAll(".life-tag")].some(b=>!b.hidden && b.textContent.includes(id)), "Enter");
+    await wait(id=>!islAction.hidden && islAction.dataset.k==="door_"+id,id);
     await page.evaluate(()=>new Promise(r=>setTimeout(r,750)));
     await settle();
   };
@@ -90,7 +92,7 @@ try {
     await approach(id);
     if (id === "panaderia") await shot("street");
     if (id === "mercado") {
-      assert(await page.evaluate(()=>islCard.hidden), "A lesson card obscures the Mercado storefront");
+      assert.equal(await page.$("dialog[open]"),null);
       await shot("mercado-street");
       await page.setViewport({width:390,height:780});
       await settle();
@@ -133,10 +135,10 @@ try {
   assert.equal(loads,1);
   assert.equal(await page.evaluate(()=>POCO_APP.ECO().carrots),123);
   await page.evaluate(()=>ctx.goTo(ctx.buildings.boards.door));
-  await wait(()=>!__isl.t && !islCard.hidden && islCard.dataset.c==="boards");
-  await wait(()=>!islCard.getAnimations().length);
+  await wait(()=>!__isl.t && !islAction.hidden && islAction.dataset.k==="boards");
+  await wait(()=>!islAction.getAnimations().length);
   await shot("word-market");
-  await page.click('#islCard [data-w="open"][data-k="boards"]');
+  await page.click('#islAction[data-k="boards"]');
   assert.equal(await page.evaluate(()=>window.lesson),"boards");
   assert.equal(await page.$("[data-es-shop]"),null);
   await approach("panaderia");
@@ -146,7 +148,7 @@ try {
   await page.waitForSelector("dialog.lshop[open]");
   await page.evaluate(()=>{ window.hour=23; });
   await wait(()=>ctx.timeOfDay().isNight && !ctx.paused && !document.querySelector("dialog[open]"));
-  await wait(()=>[...document.querySelectorAll(".life-tag")].some(b=>!b.hidden && b.textContent.includes("Closed")));
+  await wait(()=>!islAction.hidden && islAction.dataset.k==="door_panaderia");
   await settle();
   await shot("closed");
   await tap("door_panaderia",0,2.58,2);

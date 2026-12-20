@@ -71,21 +71,12 @@ try {
     await sleep(1200);
   }
   async function tapName(name) {
-    const tag = await page.waitForFunction(
-      (name) => [...document.querySelectorAll(".life-action")].find((n) => n.textContent === name && !n.hidden),
-      {},
-      name,
-    );
-    await tag.asElement().focus();
+    await page.evaluate(name=>ctx.player.position.copy(npc(name).position).setY(0),name);
+    await wait(name=>!islAction.hidden && islAction.textContent.includes("Talk to "+name),name);
+    await page.focus("#islAction");
     await page.keyboard.press("Enter");
     await wait((name) => talks.at(-1) === name, name);
-    await closeCard();
-  }
-  // A villager's tap opens their card (life/npc.js) or a waiting quest (life/quests.js): see it, then close it.
-  async function closeCard() {
-    await wait(() => !!document.querySelector("dialog[open]") || !!document.querySelector(".lq-wrap, .lq-card"));
-    await page.evaluate(() => { window.POCO_LIFE_QUESTS?.close?.(); document.querySelectorAll("dialog[open]").forEach((d) => d.close()); });
-    await wait(() => !ctx.paused);
+    assert.equal(await page.$("dialog[open]"),null);
   }
   await page.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true });
   await start("08:00");
@@ -114,7 +105,7 @@ try {
   await sleep(450);
   await tapName("Bun");
   await sleep(320);
-  assert.ok(await page.$$eval(".life-bubble", list => list.some(b=>b.textContent.includes("Panadera"))));
+  assert.ok(await page.$$eval("#islBub.on", list => list.some(b=>b.textContent.includes("Panadera"))));
   await shot("bakery");
   const next = await page.evaluate(() => {
     const p = npc("Bun").position.clone();
@@ -123,10 +114,13 @@ try {
     const r = document.querySelector(".isl-cv").getBoundingClientRect();
     return [r.left + (r.width * (1 + p.x)) / 2, r.top + (r.height * (1 - p.y)) / 2];
   });
+  await wait(()=>islAction.textContent.includes("Talk to Bun"));
   await page.touchscreen.tap(...next);
+  await wait(()=>!__isl.t && !islAction.hidden);
+  await page.click("#islAction");
   await wait(() => talks.filter((t) => t === "Bun").length === 2);
-  await wait(() => [...document.querySelectorAll(".life-bubble")].some((b) => b.textContent.includes("Bun · ")));
-  await closeCard();
+  await wait(() => [...document.querySelectorAll("#islBub.on")].some((b) => b.textContent.includes("Bun · ")));
+  assert.equal(await page.$("dialog[open]"),null);
   await page.evaluate(() => ctx.card('<button data-action="okay">OK</button>', { okay: (_, dlg) => dlg.close() }));
   await page.click(".life-card [data-action=okay]");
   await wait(() => !ctx.paused);
@@ -149,7 +143,7 @@ try {
   await page.evaluate(() => POCO_APP.island({ home: true }));
   await wait(() => ctx.signal.aborted && __isl.life?.island === "home");
   assert.equal(await page.evaluate(() => ctx.root.children.some((o) => o.userData.npc)), false);
-  console.log("Morning routines, tags, actual model raycast, cards, cleanup OK");
+  console.log("Morning routines, talk action, actual model raycast, text bar, cleanup OK");
   await page.setViewport({ width: 1000, height: 760, isMobile: false, hasTouch: false });
   await start("14:00");
   await near(21, 0.1);

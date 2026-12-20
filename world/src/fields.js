@@ -243,12 +243,33 @@ export function fields({ scene, eco, visit, map, obstacles, load, reduce, entrie
     if (indoor) {
       const stoves=entries.filter(e => e.def.id==="stove").map(e => e.root);
       if (!window.POCO_KITCHEN?.page || !ray.intersectObjects([...homes,...stoves],true)[0]) return false;
-      window.POCO_KITCHEN.page();
-      return true;
+      return kitchen(ray.intersectObjects([...homes,...stoves],true)[0].point);
     }
     const hit = ray.intersectObjects(batch ? [...homes,batch] : homes,false)[0];
     if (!hit) return false;
     const target=hit.object===batch ? refs[hit.batchId] : hit.object.userData;
+    return field(target);
+  }
+  function kitchen(pos) {
+    return {key:"kitchen",pos,label:api.two("Cook","Cocinar"),run:()=>window.POCO_KITCHEN.page()};
+  }
+  function nearby(add) {
+    if (visit) return;
+    for (const home of homes) add(indoor ? kitchen(home.position) : field(home.userData));
+    for (const p of positions.values()) add(field(p));
+  }
+  function field(target) {
+    const pos=target.plot ? positions.get(target.plot) : sites.get(target.farm);
+    return {key:target.plot || target.farm, pos, range:2.6, penalty:target.plot ? 0 : .75,
+      valid:()=>!!pos && (target.plot ? positions.get(target.plot) : sites.get(target.farm))===pos,
+      label:()=>{
+        const p=target.plot && engine.plot(target.plot);
+        if (p?.ready) return api.two("Harvest","Cosechar");
+        if (p?.crop && !p.watered && p.stage!=="dead") return p.kind==="fish" ? api.two("Feed","Alimentar") : api.two("Water","Regar");
+        return api.two("Fields","Cultivos");
+      },run:()=>tend(target)};
+  }
+  function tend(target) {
     const plot=target.plot && engine.plot(target.plot);
     if (plot?.ready) {
       const n=engine.harvest(plot.id);
@@ -267,5 +288,5 @@ export function fields({ scene, eco, visit, map, obstacles, load, reduce, entrie
     for (const fx of effects) fx.paint.dispose();
     effectGeometry?.dispose();
   }
-  return { layout, tick, pick, dispose, edit(on) { group.visible=!on; } };
+  return { layout, tick, pick, nearby, dispose, edit(on) { group.visible=!on; } };
 }

@@ -168,5 +168,18 @@ export function companions({ player, pet, obstacles, dock, el, esc, eco, api, bB
     if (choices) return say(...choices[Math.floor(Math.random()*choices.length)], 4200);
     say("Welcome home!", "¡Ya estamos en casa!", 3200);
   }
-  return { crew, greet, tick, speed: sad ? .55 : 1 };
+  function careAction(model) {
+    return {key:model.name,pos:model.position,near:1.5,mobile:true,label:api.two("Pet care","Cuidar"),
+      valid:()=>!!model.parent && model.visible,run:()=>api.pets()};
+  }
+  function nearby(add) {
+    crew?.nearby(add);
+    for (const {model} of walkers) if (model.visible) add(careAction(model));
+  }
+  function pick(ray) {
+    const hit=ray.intersectObject(resting,true)[0];
+    const friend=hit && walkers.find(w=>w.model.getObjectById(hit.object.id));
+    return friend && careAction(friend.model);
+  }
+  return { crew, greet, tick, nearby, pick, speed: sad ? .55 : 1 };
 }

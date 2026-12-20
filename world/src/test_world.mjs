@@ -109,19 +109,19 @@ try {
     }
     await page.evaluate(() => run("es", "girl"));
     await page.$eval('[data-k="translate"]', b => b.click());
-    await page.waitForFunction(() => !__isl.t && !islCard.hidden && islCard.dataset.c === "translate");
+    await page.waitForFunction(() => !__isl.t && !islAction.hidden && islAction.dataset.k === "translate");
     await page.screenshot({ path: out + "/translate.png" });
     await page.evaluate(() => run("en", "boy", true, true));
     await page.waitForFunction(() => !__isl.sailing);
     await page.click('[data-k="boat"]');
-    await page.waitForFunction(() => !islCard.hidden && islCard.dataset.c === "boat" && !islCard.getAnimations().length);
+    await page.waitForFunction(() => !islAction.hidden && islAction.dataset.k === "boat" && !islAction.getAnimations().length);
     await page.screenshot({ path: out + "/ecocat.png" });
   } else {
     await checkWorlds(page);
   }
   assert.deepEqual(errors, []);
 } catch (e) {
-  if (page) console.error(await page.evaluate(() => ({ p: window.__isl?.p, t: window.__isl?.t, card: document.querySelector("#islCard")?.innerText })));
+  if (page) console.error(await page.evaluate(() => ({ p: window.__isl?.p, t: window.__isl?.t, card: document.querySelector("#islAction")?.innerText })));
   throw e;
 } finally {
   await browser?.close();
@@ -133,16 +133,13 @@ async function checkWorlds(page) {
   const click = sel => page.$eval(sel, b => b.click());
   const walk = async k => {
     if (await page.$("[data-map-open]")) {
-      if (await page.$("#islCard:not([hidden]) .isl-compass")) await page.click(".isl-compass");
-      else {
-        await page.click(".phone-peek");
-        await wait(() => islandPhone.open && !islandPhone.getAnimations().length);
-        await page.click("[data-map-open]");
-      }
+      await page.click(".phone-peek");
+      await wait(() => islandPhone.open && !islandPhone.getAnimations().length);
+      await page.click("[data-map-open]");
       await wait(() => islandPhone.open && !islandPhone.getAnimations().length);
       await page.click('dialog[open] nav [data-trip="' + k + '"]');
     } else await click('[data-w="go"][data-k="' + k + '"]');
-    await wait(key => !__isl.t && !islCard.hidden && islCard.dataset.c === key, k);
+    await wait(key => !__isl.t && !islAction.hidden && islAction.dataset.k === key, k);
   };
   for (const world of ["en","geo","es"]) {
     await page.evaluate(world => run(world), world);
@@ -159,8 +156,10 @@ async function checkWorlds(page) {
     }, guide);
     assert.ok(point);
     await page.mouse.click(...point);
+    await page.waitForSelector("#islAction[data-k=guide]:not([hidden])");
+    await page.keyboard.press("e");
     await wait(() => islBub.classList.contains("on"));
-    assert.match(await page.$eval("#islBub", b => b.innerText), { en: /estrella/, geo: /Pick a game/, es: /Ajo/ }[world]);
+    assert.match(await page.$eval("#islBub", b => b.innerText), { en: /Let’s go|Vamos|Hi/, geo: /Pick a game/, es: /Ajo/ }[world]);
   }
   for (const [player, route] of [["girl", ["en","es","geo","en"]], ["boy", ["en","geo","es","en"]]]) {
     for (const [i, world] of route.entries()) {
@@ -171,7 +170,7 @@ async function checkWorlds(page) {
         const file = { en: "src/layout", geo: "src/layout_geo", es: "layout_es" }[world];
         const [x,z] = JSON.parse(await readFile("world/" + file + ".json")).dock[1];
         assert.deepEqual(await page.evaluate(() => __isl.p), [x, +(z-.7).toFixed(2)]);
-        assert.ok(await page.evaluate(() => islCard.hidden));
+        assert.equal(await page.$("dialog[open]"),null);
       }
       if (!next) break;
       console.log(world, player, "walking");
@@ -203,20 +202,11 @@ async function checkWorlds(page) {
       const keys = world === "geo" ? ["pres","capus","capeu","flags","looks"] : ["grammar","translate","speaking","boards"];
       for (const k of keys) {
         await walk(k);
-        if (world === "es") {
-          const [label, title] = await page.evaluate(k => [
-            document.querySelector('[data-k="' + k + '"] small').textContent,
-            document.querySelector(".isl-stop div span").textContent
-          ], k);
-          assert.equal(label, title);
-        }
-        if (k === "capeu") {
-          assert.equal(await page.$eval('.isl-lab[data-k="capeu"]', b => b.textContent), "World Capitals");
-          assert.equal(await page.$eval(".isl-stop b", b => b.textContent), "World Capitals");
-          assert.equal(await page.$eval(".isl-stop span", b => b.textContent), "Europe, Africa");
-          assert.equal(await page.$eval(".isl-cs", b => b.textContent), "Ready");
-        }
-        await click('[data-w="open"]');
+        assert.equal(await page.$("dialog[open]"),null);
+        assert.match(await page.$eval("#islAction", b=>b.textContent),/^Play: /);
+        if (world==="es") assert.ok(await page.$('.isl-lab[data-k="'+k+'"] small'));
+        if (k==="capeu") assert.match(await page.$eval("#islAction",b=>b.textContent),/World Capitals/);
+        await click('#islAction');
         assert.equal(await page.evaluate(() => opened), k === "capeu" ? "world" : k);
       }
       // Returning to a saved lesson can start us at that same door. The dock is
@@ -228,7 +218,8 @@ async function checkWorlds(page) {
         return Math.hypot(x-p.x,z-p.z)>2 && Math.hypot(p.x-__isl.p[0],p.z-__isl.p[1])<2.5;
       }, beforeDock);
       assert.deepEqual(await page.evaluate(() => node("guide").position.toArray()), state.guide);
-      assert.deepEqual(await page.$$eval("[data-to]", bs => bs.map(b => b.dataset.to)), ["en","geo","es","home"].filter(k => k !== world));
+      await page.keyboard.press("Space");
+      assert.deepEqual(await page.$eval("[data-to]", bs => bs.map(b => b.dataset.to)), ["en","geo","es","home"].filter(k => k !== world));
       assert.equal(await page.evaluate(() => !!document.querySelector('[data-w="fish"]')), false);
       console.log(world, player, "sailing to", next);
       await click('[data-to="' + next + '"]');

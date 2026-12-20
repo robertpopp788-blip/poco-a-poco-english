@@ -1,3 +1,4 @@
+import { pressAction } from "./test_action.mjs";
 // Run from the repo root. Use --night with the bunkhouse. JOBS_JS and WORLD_JS can point at sibling builds.
 import { createServer } from "node:http";
 import { readFile, mkdir, writeFile } from "node:fs/promises";
@@ -102,7 +103,7 @@ async function run() {
   await wait(()=>islBub.classList.contains("on") && islBub.textContent.includes("report"));
   await wait(()=>node("gardener_tool").visible && node("farmhand_tool").visible);
   await shot("report");
-  await wait(()=>!document.querySelector(".tax-tag").hidden);
+  await wait(()=>node("tax_collector").position.z < 10);
   await shot("monday");
   assert.ok(await page.evaluate(()=>POCO_APP.ECO().placed.some(p=>p.id==="coop")));
   const tap = async (id,y) => {
@@ -113,6 +114,7 @@ async function run() {
     await page.mouse.click(...p);
   };
   await tap("tax_collector",1.28);
+  await page.evaluate(pressAction,"tax_collector");
   await page.waitForSelector(".work-card[open]");
   await new Promise(r=>setTimeout(r,1150));
   await shot("otter-talk");
@@ -126,6 +128,7 @@ async function run() {
     }));
     return true;
   });
+  await page.evaluate(pressAction,"report");
   assert.deepEqual(await page.evaluate(()=>pages),["taxes","jobs"]);
   await page.setViewport({width:390,height:844});
   await wait(()=>innerWidth===390 && Math.abs(camera.aspect-390/844)<.01);
@@ -152,7 +155,7 @@ async function run() {
   assert.ok(await page.evaluate(()=>POCO_JOBS.hire(staff.accountant,"accountant")));
   await wait(()=>node("ledger") && Object.keys(staff).every(k=>node(k+"_tool")));
   assert.ok(await page.evaluate(()=>!node("resting").children.length && !POCO_JOBS.taxBadge() && !document.querySelector("[data-eco=taxes].dot")));
-  await wait(()=>!document.querySelector(".tax-tag").hidden);
+  await wait(()=>node("tax_collector").position.z < 10);
   console.log(await page.evaluate(()=>({draws:renderer.info.render.calls,triangles:renderer.info.render.triangles,
     sites: Object.keys(staff).map(k=>[k,...node("worker_"+k).position.toArray()])})));
   await shot("team");
@@ -173,6 +176,7 @@ async function run() {
       }));
       return true;
     },job);
+    await page.evaluate(pressAction,"worker_"+job);
     await page.waitForSelector(".work-card[open]");
     const title=await page.$eval("#crew-title",b=>b.textContent);
     assert.ok(title.toLowerCase().includes(job),job+" got "+title);
@@ -211,7 +215,7 @@ async function run() {
   console.log("Feed, fire and reassignment OK");
   if (await page.evaluate(()=>typeof realPages.jobs==="function" && typeof realPages.taxes==="function")) {
     await page.evaluate(()=>{ window.POCO_SHOP = realPages; });
-    await click(".tax-tag");
+    await page.evaluate(()=>POCO_JOBS.taxPage());
     await page.waitForSelector(".tax-page");
     await shot("taxes");
     await click('[data-page=jobs]');
@@ -230,6 +234,7 @@ async function run() {
   assert.deepEqual(await page.evaluate(()=>[!!node("tax_collector"),node("crew").children.filter(o=>o.name.startsWith("worker_")).length,POCO_JOBS.working().length]),[false,0,0]);
   await wait(()=>node("off_farmhand"));
   await tap("off_farmhand",.79);
+  await page.evaluate(pressAction);
   await page.waitForSelector(".work-card[open]");
   assert.match(await page.$eval(".work-stats",b=>b.textContent),/Hungry/);
   await click("[data-work=feed]");
@@ -304,7 +309,7 @@ async function nightShift(wait, shot) {
     return [(1+p.x)*innerWidth/2,(1-p.y)*innerHeight/2];
   });
   await page.mouse.click(...target);
-  await page.waitForSelector('[data-k="bunkhouse"]',{visible:true});
+  await page.waitForSelector('#islAction[data-k="bunkhouse"]',{visible:true});
   await page.click('[data-k="bunkhouse"]');
   await wait(() => node("bunkhouse_room")?.visible && !document.querySelector(".isle-changing"));
   await checkBeds();

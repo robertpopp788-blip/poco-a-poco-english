@@ -37,7 +37,7 @@ export async function install(ctx) {
 	const tray=clone("Tray")
 	tray.position.set(6.35,0.03,-5.4)
 	ctx.root.add(tray)
-	ctx.tap(tray,() => talk(people.Bun))
+	ctx.tap(tray,() => talk(people.Bun),two("Talk to Bun","Hablar con Bun"))
 	const homePoint=p => standingPoint(ctx,p).slice(0,2)
 	function talk(c) {
 		const {name,body,lines}=c

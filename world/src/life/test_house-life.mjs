@@ -1,3 +1,4 @@
+import { pressAction } from "../test_action.mjs";
 // From the repo root, after bash world/src/build.sh js. Set NATIVE=1 for a hardware renderer.
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
@@ -41,6 +42,7 @@ try {
     },name,x,y,z);
     console.log("tap",name);
     await page.mouse.click(...coords);
+    await page.evaluate(pressAction);
   };
   await page.evaluateOnNewDocument(()=>{
     localStorage.clear();localStorage.setItem("pocoapoco.test","1");
@@ -73,7 +75,6 @@ try {
   await room("home");
   const enter=async()=>{
     await tap("cottage",0,1.4,1.12);
-    await click('[data-w="open"][data-k="cottage"]');
     await room("house");
   };
   await enter();
@@ -109,7 +110,7 @@ try {
   await tap("kitchen_counter",0,.89,.05);
   assert.deepEqual(await page.evaluate(()=>destinations),["wardrobe","kitchen","kitchen"]);
   await tap("item_clock",0,0,.12);
-  await wait(()=>document.querySelector(".life-layer")?.textContent.includes("Ding dong"));
+  await wait(()=>document.querySelector("#islBub")?.textContent.includes("Ding dong"));
   await page.evaluate(async()=>{
     const image=new Image();
     image.src=__isl.life.api.photo();
@@ -128,7 +129,7 @@ try {
   await shot("toys");
   await tap("house_petbed",0,.24,0);
   await wait(()=>__isl.life.pet.position.y===.28 && __isl.life.pet.position.distanceTo(__isl.life.root.getObjectByName("house_petbed").position)<.29 &&
-    !document.querySelector(".life-bubble"));
+    !document.querySelector("#islBub.on"));
   await shot("pet-bed");await wait(()=>!__isl.life.paused);
   await page.evaluate(()=>window.hour=22);
   await wait(()=>__isl.life.root.getObjectByName("house_curtain").scale.x>.98);
@@ -166,7 +167,7 @@ try {
     await tap("item_"+id,0,.68,0);await page.waitForSelector(".life-card[open] [data-action=tv]");await close();
   }
   await tap("item_desk",0,.79,0);await action("ink");await action("clear");await close();
-  await tap("item_plantpot",0,.51,0);await wait(()=>document.querySelector(".life-layer")?.textContent.includes("fern"));
+  await tap("item_plantpot",0,.51,0);await wait(()=>document.querySelector("#islBub")?.textContent.includes("fern"));
   await tap("item_dresser",0,.72,.24);
   assert.equal(await page.evaluate(()=>destinations.length),4);
   for(const id of ["aquarium","portrait_flower"]) {
@@ -180,7 +181,7 @@ try {
   });
   await wait(()=>__isl.life.root.getObjectByName("tavern"));
   await tap("bunkhouse_1",0,1.65,1);
-  await click('[data-k="bunkhouse"]');await room("bunkhouse");
+  await room("bunkhouse");
   await tap("bed_0",0,.8,0);await action("lullaby");
   await shot("bunkhouse");
   await click('[data-w="outside"]');await room("home");

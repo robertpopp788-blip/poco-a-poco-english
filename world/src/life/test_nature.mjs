@@ -1,3 +1,4 @@
+import { pressAction } from "../test_action.mjs";
 // From the project root, rebuild the JS bundle first. No saved profiles or network weather.
 import assert from "node:assert/strict";
 import { readFile, mkdir } from "node:fs/promises";
@@ -91,17 +92,19 @@ try {
         list.push([origin.getX(i),origin.getY(i),origin.getZ(i)]);
       return list;
     };
-    window.tapAt=([x,y,z])=>{
+    window.tapAt=async ([x,y,z])=>{
       const q=ctx.player.position.clone().set(x,y,z).project(ctx.camera);
       const canvas=ctx.el.querySelector(".isl-cv");
       const rect=canvas.getBoundingClientRect();
       for(const type of ["pointerdown","pointerup"])
         canvas.dispatchEvent(new PointerEvent(type,{clientX:rect.left+(1+q.x)*rect.width/2,clientY:rect.top+(1-q.y)*rect.height/2}));
-      return [...document.querySelectorAll(".life-bubble")].at(-1)?.textContent || ""; // the newest: an earlier bubble may still be showing
+      await window.perform();
+      return [...document.querySelectorAll("#islBub.on")].at(-1)?.textContent || ""; // the newest: an earlier bubble may still be showing
     };
   });
   const open=(name,minutes=720,month=12)=>page.evaluate((...a)=>openIsland(...a),name,minutes,month);
   const shot=async name=>{await page.screenshot({path:out+"/"+name+".png"});console.log(name);};
+  await page.evaluate("window.perform=("+pressAction.toString()+")");
   await open("en");
   assert.ok(await page.evaluate(()=>cell(11).length>0));
   const still=await page.evaluate(async()=>{

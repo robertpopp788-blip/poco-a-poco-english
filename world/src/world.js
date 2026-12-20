@@ -5,6 +5,7 @@
 import { DirectionalLight, Fog, GreaterDepth, Group, HemisphereLight, Mesh, MeshBasicMaterial, MeshLambertMaterial, PCFShadowMap, PerspectiveCamera, Raycaster, Scene, Vector2, Vector3, WebGLRenderer } from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { DRACOLoader } from "three/examples/jsm/loaders/DRACOLoader.js";
+import { actions } from "./actions.js";
 import { scenery, villageMap } from "./village.js";
 import { coast } from "./coast.js";
 import { islandClock } from "./timeOfDay.js";
@@ -24,31 +25,31 @@ const WORLDS = {
   en: {
     file: "island.glb", layout: LAYOUT_EN, pet: "art/cozy/bunny.png", star: true,
     places: {
-      grammar: { name: "Grammar Workshop", es: "el Taller de gramática", tile: ["Grammar", "Gramática"], tall: 4.4, say: ["Let's build some sentences.", "Armemos unas oraciones."], what: ["Build sentences and pick the right word.", "Arma oraciones y elige la palabra correcta."] },
-      translate: { bld: "reading", name: "Translate", es: "Traducir", at: "Translate", toEs: "a Traducir", tile: ["Translate", "Traducir"], tall: 7.0, say: ["Let's translate!", "¡A traducir!"], what: ["Read a short paragraph in English, then write it in Spanish.", "Lee un párrafo corto en inglés y escríbelo en español."] },
-      speaking: { name: "Chat Café", es: "el Café de charla", tile: ["Speaking", "Pronunciación"], tall: 4.2, say: ["Say it out loud!", "¡Dilo en voz alta!"], what: ["Listen, then say the phrase out loud.", "Escucha y luego di la frase en voz alta."] },
-      boards: { name: "Word Market", es: "el Mercado de palabras", tile: ["Word boards", "Tableros de palabras"], tall: 3.6, say: ["Match the words and pictures.", "Une las palabras con los dibujos."], what: ["Match each word to its picture.", "Une cada palabra con su dibujo."] }
+      grammar: { name: "Grammar Workshop", es: "el Taller de gramática", tile: ["Grammar", "Gramática"] },
+      translate: { bld: "reading", name: "Translate", es: "Traducir", at: "Translate", toEs: "a Traducir", tile: ["Translate", "Traducir"] },
+      speaking: { name: "Chat Café", es: "el Café de charla", tile: ["Speaking", "Pronunciación"] },
+      boards: { name: "Word Market", es: "el Mercado de palabras", tile: ["Word boards", "Tableros de palabras"] }
     },
     boat: ["Sail to English Island", "Navega a la isla de Inglés"]
   },
   geo: {
     file: "geo.glb", layout: LAYOUT_GEO, pet: "art/parrot.png", star: false,
     places: {
-      pres: { name: "Presidents' Hall", tile: ["US Presidents"], tall: 4.4, say: ["Who was number 16?"], what: ["Name the presidents in order, on the board."] },
-      capus: { name: "The Capitol", tile: ["US Capitals"], tall: 4.4, say: ["What's the capital of Texas?"], what: ["Type the capital of each state, or tap it on the map."] },
-      capeu: { name: "World Capitals", game: "world", tile: ["World Capitals", "Europe, Africa"], tall: 5, say: ["From Paris to Nairobi, how many capitals do you know?"], what: ["Pick a continent and name each country's capital."] },
-      flags: { name: "Flag Tower", tile: ["Flags"], tall: 5.8, say: ["So many flags!"], what: ["Name the flags of the world, region by region."] },
-      looks: { name: "Twin Flags", tile: ["Look-alike flags"], tall: 3.4, say: ["Can you spot the difference?"], what: ["Tell apart the flags that look almost the same."] }
+      pres: { name: "Presidents' Hall", tile: ["US Presidents"] },
+      capus: { name: "The Capitol", tile: ["US Capitals"] },
+      capeu: { name: "World Capitals", game: "world", tile: ["World Capitals", "Europe, Africa"] },
+      flags: { name: "Flag Tower", tile: ["Flags"] },
+      looks: { name: "Twin Flags", tile: ["Look-alike flags"] }
     },
     boat: ["Sail to Geography Island", "Navega a la isla de Geografía"]
   },
   es: {
     file: "es.glb", layout: LAYOUT_ES, star: true,
     places: {
-      grammar: { name: "Workshop", es: "El Taller", tile: ["Grammar"], tall: 4.3, say: ["Let's put a sentence together."], what: ["Build Spanish sentences and choose the right word."] },
-      translate: { bld: "reading", name: "Translate", es: "Traducir", at: "Translate", tile: ["Translate"], tall: 4.5, say: ["¿Listo? Let's translate!"], what: ["Read a short paragraph in Spanish, then write it in English."] },
-      speaking: { name: "Café", es: "La Cafetería", tile: ["Speaking"], tall: 3.9, say: ["¡Un café, por favor!"], what: ["Listen to Mexican Spanish, then say the phrase out loud."] },
-      boards: { name: "Market", es: "El Mercado", tile: ["Word boards"], tall: 3.5, say: ["How many words do you know?"], what: ["Match Spanish words to pictures on a word board."] }
+      grammar: { name: "Workshop", es: "El Taller", tile: ["Grammar"] },
+      translate: { bld: "reading", name: "Translate", es: "Traducir", at: "Translate", tile: ["Translate"] },
+      speaking: { name: "Café", es: "La Cafetería", tile: ["Speaking"] },
+      boards: { name: "Market", es: "El Mercado", tile: ["Word boards"] }
     },
     boat: ["Sail to Spanish Island", "Navega a la isla de Español"]
   },
@@ -142,12 +143,13 @@ export async function start(el, api) {
   el.classList.toggle("isle", !!eco);
   el.innerHTML = `<div class="isl-ui">
       <button class="isl-btn" data-w="exit" title="Back to the list">‹ ${two("List", "Lista")}</button>
-      <div class="isl-mid"><div class="isl-prog" id="islProg"></div><div class="isl-hud" id="islHud"></div></div>
+      <div class="isl-mid">${Wd.star ? '<button type="button" class="isl-prog" id="islProg"></button>' : '<div class="isl-prog" id="islProg"></div>'}<div class="isl-hud" id="islHud"></div></div>
       <div class="isl-zoom"><button class="isl-btn" data-w="zin" aria-label="Zoom in">+</button><button class="isl-btn" data-w="zout" aria-label="Zoom out">−</button></div>
     </div>
     <div id="islLabels"></div>
-    <div class="isl-bubble" id="islBub"></div>
-    <section class="isl-sign" id="islCard" aria-live="polite" hidden></section>
+    <div class="isl-bubble" id="islBub" role="status"></div>
+    <button type="button" class="isl-action" id="islAction" aria-keyshortcuts="E Enter Space" hidden></button>
+    <dialog class="isl-routes" aria-label="${two("Set sail","Navegar")}"></dialog>
     <p class="isl-help" id="islHelp">${home ? visit ? two("Choose Ecocat to sail", "Elige Ecocat para navegar") : two("Ecocat to sail, La Reina to fish", "Ecocat para navegar, La Reina para pescar") : two("Tap to walk, hold to run", "Toca para caminar, mantén para correr")}</p>
     <div class="isl-fade" id="islFade"></div>`;
 
@@ -233,7 +235,7 @@ export async function start(el, api) {
   boat.traverse((o) => (o.userData.place = "boat"));
   const BOAT0 = new Vector3(LAYOUT.boat[0], 0, LAYOUT.boat[1]);
   const DOCKEND = new Vector3(LAYOUT.dock[1][0], 0, LAYOUT.dock[1][1] - 0.7);
-  let via = null, boatHold = !!arrive; // just got off the boat: no "sail back" sign until you've walked off the dock
+  let via = null;
   const groundMeshes = ["island", "paths", "dock"].map(node).filter(Boolean);
 
   if (home) {
@@ -256,13 +258,13 @@ export async function start(el, api) {
   if (home && !arrive) pet.position.set(spot.x + .75, 0, spot.z - 1.25);
   else pet.position.set(spot.x + 1, 0, spot.z + .8);
   boat.position.copy(BOAT0); boat.rotation.y = Math.PI; // moored, bow toward the island
-  let target = null, goal = null, keys = {}, near = null, zoom = 1, camT = player.position.clone();
+  let target = null, goal = null, keys = {}, zoom = 1, camT = player.position.clone();
   let sailing = arrive ? { dir: -1, t: 0 } : null; // -1 = arriving, 1 = leaving
   const camOff = new Vector3(0, 12.5, 14.5);
 
   // ---------- labels over the buildings ----------
   const $q = (s) => el.querySelector(s);
-  const labels = $q("#islLabels"), prog = $q("#islProg"), hud = $q("#islHud"), bub = $q("#islBub"), card = $q("#islCard"), help = $q("#islHelp"), fade = $q("#islFade");
+  const labels = $q("#islLabels"), prog = $q("#islProg"), hud = $q("#islHud"), bub = $q("#islBub"), button = $q("#islAction"), routes = $q(".isl-routes"), help = $q("#islHelp"), fade = $q("#islFade");
   function drawLabels() {
     signsDirty = true;
     INFO = home ? {} : Object.fromEntries(api.info().map(x => [x.k, x]));
@@ -275,6 +277,10 @@ export async function start(el, api) {
     else if (home) prog.textContent = two("My island", "Mi isla");
     else if (Wd.star) {
       const n = skills.filter((k) => INFO[k] && INFO[k].done).length;
+      const next = nextPlace();
+      prog.disabled = !next;
+      prog.title = next ? two("Walk to "+PLACES[next].name,"Ir a "+PLACES[next].es) : "";
+      prog.onclick = next ? ()=>walkTo(next) : null;
       prog.innerHTML = `<b>${n}</b> ${two(`of ${skills.length} today`, `de ${skills.length} hoy`)}<span class="bar"><i style="width:${Math.round(n / skills.length * 100)}%"></i></span>`;
     } else prog.innerHTML = `<b>Geography Island</b>`;
   }
@@ -308,59 +314,26 @@ export async function start(el, api) {
   }
   const greeting = !sailing && setTimeout(greet, 500);
 
-  // ---------- the sign that pops up outside a building (or the boat) when you get close ----------
+  // The dock has several destinations. Only Set sail opens this list.
   function esc(s) { return String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]); }
-  let dismissed = null;
-  function showCard(k) {
-    tools.close();
-    near = k;
-    card.dataset.c = k;
-    if (k === "bunkhouse") {
-      card.innerHTML = `<button class="btn cta" data-w="open" data-k="bunkhouse">${two("Enter bunkhouse", "Entrar al dormitorio")}</button>`;
-    } else if (k === "cottage") {
-      card.innerHTML = `<button class="btn cta" data-w="open" data-k="cottage">${two("Go inside", "Entrar")}</button>`;
-    } else if (k === "boat") {
+  function chooseRoute() {
       const destinations = Object.entries(WORLDS).filter(([, w]) => visit ? w === WORLDS.home : w !== Wd);
-      card.innerHTML = `<div class="isl-stop"><b>Ecocat</b><span>${two("Where to?", "¿Adónde vamos?")}</span></div>
+      routes.innerHTML = `<form method="dialog"><strong>Ecocat</strong><button class="isl-btn" aria-label="Close">×</button></form>
         ${destinations.map(([to, w]) => `<button class="btn cta" data-w="sail" data-to="${to}">${w.boat[0]}${bilingual ? `<small>${w.boat[1]}</small>` : ""}</button>`).join("")}
         ${charter ? `<button class="btn cta" data-w="charter">La Reina<small>${two("Deep-sea fishing","Pesca de altura")}</small></button>` : ""}
         ${!visit && eco?.inv?.rod ? `<button class="isl-btn" data-w="fish">${two("Fish", "Pescar")}</button>` : ""}`;
-    } else {
-      const P = PLACES[k], T = P.tile, i = INFO[P.game || k] || {};
-      const pic = i.pics && i.pics.length ? `<span class="isl-fan">${i.pics.slice(0, 3).map((s) => `<img src="${s}" alt="">`).join("")}</span>` : english ? `<img class="isl-tic" src="art/cozy/${k === "boards" ? "vocab" : P.bld || k}.png" alt="">` : "";
-      const title = spanish ? P.name : i.title || T[0];
-      const sub = spanish ? P.es : P.game ? T[1] : !bilingual ? "" : i.title ? i.sub : T[1] || i.sub;
-      const place = spanish ? T[0] : P.name;
-      card.innerHTML = `<div class="isl-stop">${pic}<div>${title !== place ? `<small class="isl-kicker">${esc(place)}</small>` : ""}<b>${esc(title)}</b><span>${esc(sub || "")}</span></div></div>
-        <p class="isl-what">${spanish && i.title ? `<b>${esc(i.title)}</b> ` : ""}${P.what[0]}${bilingual && P.what[1] ? `<small>${P.what[1]}</small>` : ""}</p>
-        <p class="isl-cs">${i.done ? two("✓ Done today", "Ya lo hiciste hoy") : esc(i.status || "")}</p>
-        <button class="btn cta" data-w="open" data-k="${k}"><span>${i.done ? two("Play again", "Otra vez") : two("Play", "Jugar")}</span><small>${english && k !== "boards" ? "2 min" : ""}</small></button>
-        <p class="isl-tip">${two(P.say[0], P.say[1])}</p>`;
-      say(P.say[0], P.say[1], 4000);
-    }
-    card.insertAdjacentHTML("afterbegin", `<button type="button" class="isl-close" data-w="dismiss" aria-label="${two("Close", "Cerrar")}">×</button>`);
-    if (atlas) atlas.moveCompass(card.querySelector(".isl-stop"));
-    card.hidden = false; card.scrollTop = 0;
-    el.classList.add("isle-sign");
-  }
-  function hideCard() {
-    if (!near) return;
-    if (atlas) atlas.moveCompass();
-    near = null; card.hidden = true;
-    el.classList.remove("isle-sign");
-  }
-  function dismissCard() {
-    dismissed = near; hideCard(); bub.classList.remove("on");
+      routes.showModal();
   }
   const lodging = () => life?.crew?.evening?.sites;
   const doorOf = (k) => k === "boat" || k === "charter" ? DOCKEND : k === "cottage" ? cottageDoor :
-    k === "bunkhouse" ? lodging().door : k === "outside" ? room.door || roomDoor : bld[k].door;
+    k === "tavern" ? lodging().barDoor : k === "bunkhouse" ? lodging().door : k === "outside" ? room.door || roomDoor : bld[k].door;
 
   // ---------- input ----------
   const ray = new Raycaster(), v2 = new Vector2();
   let path = [];
   let running = false;
-  function navigate(to, k, run = false) {
+  function navigate(to, k, run = false, selecting = false) {
+    if (!selecting) action.cancel();
     running = village && (run || !!k || player.position.distanceToSquared(to) > 100);
     goal = k;
     path = map.route(player.position, to);
@@ -378,34 +351,22 @@ export async function start(el, api) {
     if (sailing || transitioning || fish?.active) return;
     pointerRay(x, y);
     if (ui?.editing) return ui.pick(ray);
-    if (activity?.pick(ray) || activity?.paused) return;
-    // Harvest replaces the farm meshes synchronously. A second tap can arrive
-    // before the next render has updated the new meshes' world transforms.
+    const hitAction=activity?.pick(ray);
+    if (hitAction===true || activity?.paused) return;
+    if (action.select(hitAction)) return;
     if (furniture?.plots) world.updateMatrixWorld();
-    if (guide && guide.root.visible && ray.intersectObject(guide.root, true).length) {
-      if (near) dismissCard();
-      clearTimeout(greeting);
-      return greet(false);
-    }
-    if (!room && life?.crew?.pick(ray)) {
-      clearTimeout(greeting);
-      if (life.crew.card.active) {
-        if (near) dismissCard();
-        target=goal=via=null;
-        keys={};
-        bub.classList.remove("on");
-      }
-      return;
-    }
+    if (guide?.root.visible && ray.intersectObject(guide.root,true).length) return action.select(guideAction);
+    if (!room && action.select(life?.crew?.pick(ray))) return;
+    if (pet.visible && ray.intersectObject(pet,true).length) return action.select(petAction());
+    if (!room && action.select(life?.pick(ray))) return;
     const site = !room && lodging()?.pick(ray);
-    if (site === "bunkhouse") return walkTo(site);
-    if (site === "tavern") return window.POCO_JOBS.page();
-    if (!room && furniture?.pickPen(ray)) return; // Farm care
-    if (furniture?.plots.pick(ray)) return;
-    if (mp?.pick(ray)) return;
+    if (site) return walkTo(site);
+    if (!room && action.select(furniture?.pickPen(ray))) return;
+    if (action.select(furniture?.plots.pick(ray))) return;
+    if (action.select(mp?.pick(ray))) return;
     mp?.unfollow();
     if (room) {
-      if (room.bunks && ray.intersectObject(room.beds,true).length) return window.POCO_JOBS.page();
+      if (room.bunks && ray.intersectObject(room.beds,true).length) return action.select({key:"beds",pos:ray.intersectObject(room.beds,true)[0].point,label:two("Beds","Camas"),run:()=>window.POCO_JOBS.page()});
       const hit = ray.intersectObjects([room.exit, room.boards], true)[0];
       if (hit && room.exit.getObjectById(hit.object.id)) walkTo("outside");
       else if (hit) navigate(hit.point.clone().setY(0), null);
@@ -421,11 +382,7 @@ export async function start(el, api) {
   }
   function walkTo(k) {
     if (sailing || transitioning || fish?.active || ui?.editing) return;
-    mp?.unfollow();
-    if (k === "boat" || k === "charter") boatHold = false;
-    navigate(doorOf(k).clone(), k);
-    dismissed = null;
-    hideCard();
+    action.select(entranceAction(k));
   }
   let down = null, pinch = null;
   let hold, lastTap;
@@ -464,9 +421,12 @@ export async function start(el, api) {
   const clampZ = (z) => room ? Math.min(1.4, Math.max(.46, z)) : Math.min(home ? 3.3 : 3.6, Math.max(home ? .36 : .55, z));
   cv.addEventListener("wheel", (e) => { e.preventDefault(); zoom = clampZ(zoom * Math.exp(Math.max(-50, Math.min(50, e.deltaY)) * 0.004)); }, { passive: false });
   function go(k) {
-    if (k === "boat") return card.querySelector('[data-w="sail"]')?.focus();
-    if (k === "bunkhouse" && near === k) return changeRoom(true,null,true);
-    if (k === "cottage" && near === k) return changeRoom(true);
+    if (k === "boat") return chooseRoute();
+    if (k === "charter") return charter.open();
+    if (k === "bunkhouse") return changeRoom(true,null,true);
+    if (k === "cottage") return changeRoom(true);
+    if (k === "outside") return changeRoom(false);
+    if (k === "tavern") return window.POCO_JOBS.page();
     if (home) return;
     // The globe keeps its original castle door in the layout.
     LAST[api.world] = bld[k].door.clone(); api.open(PLACES[k].game || k);
@@ -475,10 +435,14 @@ export async function start(el, api) {
     if (!el.isConnected || activity?.paused || charter?.active || tools.open || ui?.editing || fish?.active || document.querySelector("dialog[open], .msn-wrap")) return;
     const k = e.key.toLowerCase();
     keys.shift = e.shiftKey;
-    if (k === "escape" && near) return dismissCard();
+    if (k === "escape") return action.cancel();
     if (["arrowup", "arrowdown", "arrowleft", "arrowright", "w", "a", "s", "d"].includes(k)) {
       keys[k] = true; e.preventDefault();
-    } else if (k === "enter" && near && !sailing && !e.target.closest?.("button")) go(near);
+    } else if (["e","enter"," "].includes(k) && !button.hidden && !e.target.closest?.("input,textarea,select,[contenteditable=true]")) {
+      if (k!=="e" && e.target.closest?.("button") && e.target!==button) return;
+      e.preventDefault();
+      if (!e.repeat) action.press();
+    }
   };
   const ku = (e) => { keys[e.key.toLowerCase()] = false; };
   addEventListener("keydown", kd); addEventListener("keyup", ku);
@@ -486,21 +450,20 @@ export async function start(el, api) {
     const b = e.target.closest("[data-w]"); if (!b) return;
     const w = b.dataset.w;
     if (transitioning) return;
-    if (w === "dismiss") dismissCard();
-    else if (w === "outside") changeRoom(false);
+    if (routes.open && routes.contains(b)) routes.close();
+    if (w === "outside") changeRoom(false);
     else if (w === "exit") api.exit();
     else if (w === "go") walkTo(b.dataset.k);
-    else if (w === "open") go(b.dataset.k);
-    else if (w === "charter" && near === "boat") charter?.open();
-    else if (w === "fish" && near === "boat") fish?.cast();
+    else if (w === "charter") charter?.open();
+    else if (w === "fish") fish?.cast();
     else if (w === "sail") setSail(b.dataset.to);
     else if (w === "zin") zoom = clampZ(zoom / 1.25);
     else if (w === "zout") zoom = clampZ(zoom * 1.25);
   });
   function setSail(to) {
-    if (sailing || near !== "boat" || (visit ? to !== "home" : !WORLDS[to] || WORLDS[to] === Wd)) return;
+    if (sailing || player.position.distanceTo(DOCKEND)>2.6 || (visit ? to !== "home" : !WORLDS[to] || WORLDS[to] === Wd)) return;
     fade.style.transition = "";
-    hideCard(); help.classList.add("gone"); target = null; goal = null;
+    action.cancel(); help.classList.add("gone"); target = null; goal = null;
     companion?.stop();
     sailing = { dir: 1, t: 0, to };
     say(english ? "All aboard! Anchors up!" : "All aboard!", "¡Todos a bordo!", 3000);
@@ -560,7 +523,7 @@ export async function start(el, api) {
     }
     function pause() {
       keys = {}; via = target = goal = null;
-      companion.stop(); hideCard(); help.classList.add("gone"); bub.classList.remove("on");
+      companion.stop(); action.cancel(); help.classList.add("gone"); bub.classList.remove("on");
     }
     function resume() {
       if (room && !map.clear(player.position.x, player.position.z)) player.position.copy(roomDoor);
@@ -641,10 +604,6 @@ export async function start(el, api) {
       for (const s of [lawn, inside]) if (s) { s.companion.stop(); s.furniture.rebuild(); }
       inside?.room.paint();
     };
-    if (!visit && api.place && !sailing) {
-      if (catalog.get(api.place)?.cat === "home") changeRoom(true, api.place);
-      else ui.open(api.place);
-    }
   } else if (needsItems) {
     dressUp = clothes.wardrobe({ models: items?.scene, extras: extras?.scene, catalog, petKind }).dress;
     dressUp(player, "player", mine.wear.player);
@@ -655,7 +614,7 @@ export async function start(el, api) {
   function goHome() {
     if (sailing || transitioning || fish?.active) return;
     transitioning = true; keys = {}; target = goal = via = null;
-    hideCard(); help.classList.add("gone"); companion?.stop();
+    action.cancel(); help.classList.add("gone"); companion?.stop();
     const ms = reduce ? 0 : 420;
     fade.style.transition = `opacity ${ms}ms`; fade.style.opacity = 1;
     setTimeout(() => { if (el.isConnected) api.sail("home"); }, ms + 20);
@@ -735,7 +694,7 @@ export async function start(el, api) {
   let lift = 0, talkingZoom = 0, toastAngle = 0;
   function frameSheet(dt) {
     const work = life?.crew?.card;
-    const to = work?.active ? work.dialog.offsetHeight*.45 : near ? Math.max(0, (sh - card.offsetTop - 70) * .5) : 0;
+    const to = work?.active ? work.dialog.offsetHeight*.45 : 0;
     if (lift === to && (!lift || (outdoorCam.view.fullWidth === sw && outdoorCam.view.fullHeight === sh))) return;
     lift = reduce || Math.abs(to - lift) < .5 ? to : lift + (to - lift) * (1 - Math.exp(-10 * dt));
     signsDirty = true;
@@ -753,6 +712,7 @@ export async function start(el, api) {
     if (boat && P2.z > 1) { x = sw; y = sh; }
     x = Math.max(edge, Math.min(sw - edge, x));
     y = Math.max(top + h + 6, Math.min(bottom, y));
+    if (boat && y>sh/2-65) x=sw-edge;
     if (y - h < top) { label.style.visibility = "hidden"; return; }
     for (const other of placed) {
       if (Math.abs(x - other._x) < (w + other.offsetWidth) / 2 + 4 &&
@@ -766,24 +726,11 @@ export async function start(el, api) {
   }
   function project(v, dy, elx) {
     P2.copy(v); P2.y += dy; P2.project(cam);
-    const hint = guide && elx === bub;
-    const vis = hint || (home && elx.dataset.k === "boat") || (P2.z < 1 && Math.abs(P2.x) < 1.2 && Math.abs(P2.y) < 1.2);
+    const vis = (home && elx.dataset.k === "boat") || (P2.z < 1 && Math.abs(P2.x) < 1.2 && Math.abs(P2.y) < 1.2);
     if (elx.style.visibility !== (vis ? "" : "hidden")) elx.style.visibility = vis ? "" : "hidden";
     if (!vis) return;
     let x = ((P2.x + 1) / 2) * sw, y = ((1 - P2.y) / 2) * sh;
     const top = bounds.top;
-    if (hint) {
-      // Keep a distant guide's hint readable at the dock and lesson doors.
-      const detached = P2.z > 1 || x < 20 || x > sw - 20 || y < top + 6 + bub.offsetHeight || y > bounds.bottom;
-      bub.classList.toggle("detached", detached);
-      if (detached) return position(bub, sw / 2, bounds.bottom - 4);
-      const edge = bub.offsetWidth / 2 + 8;
-      // The Café and Market signs are pinned to the edges on Spanish Island.
-      const margin = spanish ? Math.min(74, bub.offsetWidth / 2 - 18) : 0;
-      const center = Math.min(sw - edge - margin, Math.max(edge + margin, x));
-      bub.style.setProperty("--tail", (x - center) + "px");
-      x = center;
-    }
     if (elx.classList.contains("work-voice")) {
       const margin=elx.offsetWidth/2+8;
       x=Math.max(margin,Math.min(sw-margin,x));
@@ -793,16 +740,61 @@ export async function start(el, api) {
     position(elx, x, y);
   }
   const back = new Vector3(), side = new Vector3(), want = new Vector3();
-  // A single registry follows the active scene, including the tavern gathering.
-  // Shops and the museum share one nearby entrance marker with lesson doors and the dock.
-  const entrance = k => k === "charter" ? charter.boat.position : doorOf(k);
-  function nearestEntrance(distance = 5) {
-    let nearest;
-    for (const b of labels.children) {
-      const d = player.position.distanceTo(entrance(b.dataset.k));
-      if (d < distance) { distance = d; nearest = b; }
+  const entranceNames = {
+    cottage:two("Go inside","Entrar"), outside:two("Go outside","Salir"),
+    bunkhouse:two("Enter bunkhouse","Entrar al dormitorio"), tavern:two("Tavern","Taberna"),
+    boat:two("Set sail","Navegar"), charter:two("Deep-sea fishing","Pesca de altura")
+  };
+  function entranceAction(k) {
+    return { key:k, place:k, pos:doorOf(k), door:true, range:k==="boat" ? 2.6 : home ? 1.6 : 3,
+      marker:entranceNames[k], mark:k==="charter" ? charter.boat.position : null,
+      label:entranceNames[k] || two("Play: "+PLACES[k].tile[0],PLACES[k].tile[1] && "Jugar: "+PLACES[k].tile[1]),
+      run:()=>go(k) };
+  }
+  const guideAction = guide && {key:"guide", pos:guide.root.position, label:two("Talk to guide","Hablar con el guía"), run:()=>greet(false)};
+  function petAction() {
+    return !room && life?.crew?.managerAction() || {
+      key:"pet", pos:pet.position, near:1.05, penalty:1.5, mobile:true,
+      label:home && !visit ? two("Pet care","Cuidar") : two("Talk","Hablar"),
+      run:()=>home && !visit ? api.pets() : greet(false)
+    };
+  }
+  const action=actions({
+    button, player, clear:(x,z)=>map.clear(x,z),
+    walk:(p,k)=>navigate(p,k,false,true),
+    stop() {
+      clearTimeout(greeting);
+      bub.classList.remove("on"); help.classList.add("gone");
+      keys={}; target=goal=via=null; mp?.unfollow();
+    },
+    blocked:()=>transitioning || sailing || ui?.editing || fish?.active || charter?.active || tools.open ||
+      activity?.paused || life?.crew?.card.active || document.querySelector("dialog[open],.msn-wrap"),
+    targets(add) {
+      if (room) add(entranceAction("outside"));
+      else {
+        if (home) {
+          add(entranceAction("cottage"));
+          if (lodging()?.door) add(entranceAction("bunkhouse"));
+          if (lodging()?.barDoor) add(entranceAction("tavern"));
+          life?.nearby(add);
+          furniture?.pens(add);
+          if (fish && eco.inv?.rod && onDock(player.position))
+            add({key:"fish",pos:D0point,label:two("Fish","Pescar"),range:2.5,run:fish.cast});
+        } else {
+          for (const k in bld) add(entranceAction(k));
+          if (guideAction) add(guideAction);
+        }
+        add(entranceAction("boat"));
+      }
+      if (!room?.bunks) furniture?.plots.nearby(add);
+      if (pet.visible && !visit) add(petAction());
+      activity?.nearby(add);
     }
-    return nearest;
+  });
+  const D0point=new Vector3(D0[0],0,D0[1]);
+  if (home && !visit && api.place && !sailing) {
+    if (catalog.get(api.place)?.cat === "home") changeRoom(true, api.place);
+    else ui.open(api.place);
   }
   let activity, activeSite, mountLife, lastDoor;
   function syncLife() {
@@ -810,7 +802,7 @@ export async function start(el, api) {
     const offshore=charter?.view, party=!room && life?.crew?.evening?.focus;
     const site=offshore || room || party || world;
     if(site===activeSite) return;
-    activity?.dispose();
+    if (activity) { action.cancel(); activity.dispose(); }
     activeSite=site;
     const island=offshore?"deep-sea":room?room.bunks?"bunkhouse":"house":party?"tavern":home?"home":api.world;
     const layout=offshore?{rect:[-1.5,1,1.5,3.7]}:room?.layout || LAYOUT;
@@ -821,10 +813,15 @@ export async function start(el, api) {
       root:offshore?.deck || room?.root || world, world, player:offshore?.player || player,
       pet:offshore?.captain || pet, furniture:offshore?null:furniture, room, visit, reduce, load, layout, ground,
       tier:room || offshore?null:tier, map:offshore?terrain(layout,colliders):map, colliders, buildings:bld,
-      nearerEntrance: nearestEntrance,
+      speak(text,ms){
+        clearTimeout(greeting); help.classList.add("gone");
+        say(esc(text),"",ms);
+        const id=bubT;
+        return ()=>{ if (id===bubT) bub.classList.remove("on"); };
+      },
       navigate:to=>{ if(!offshore) navigate(to,null); },
       hush(){ clearTimeout(greeting); bub.classList.remove("on"); help.classList.add("gone"); },
-      halt(){ keys={}; target=goal=via=null; mp?.unfollow(); if(near) dismissCard(); },
+      halt(){ keys={}; target=goal=via=null; mp?.unfollow(); action.cancel(); },
       restore(){ if(!offshore) legal(player.position); }
     });
   }
@@ -883,7 +880,7 @@ export async function start(el, api) {
     let moving = false, bl = 0, step = 4.6 * dt;
 
     const speaker = life?.crew?.card.active;
-    const blocked = transitioning || sailing || ui?.editing || fish?.active || !!speaker;
+    const blocked = routes.open || transitioning || sailing || ui?.editing || fish?.active || !!speaker;
     const busy = blocked || activity?.paused;
     let managing = false;
     el.classList.toggle("isle-sailing", !!sailing);
@@ -894,7 +891,7 @@ export async function start(el, api) {
       const mx = (keys.arrowright || keys.d ? 1 : 0) - (keys.arrowleft || keys.a ? 1 : 0), mz = (keys.arrowdown || keys.s ? 1 : 0) - (keys.arrowup || keys.w ? 1 : 0);
       if (village) step = dt * ((atlas.run || (mx || mz ? keys.shift : running)) ? 11 : 6.2);
       if (mx || mz) {
-        target = goal = via = null; mp?.unfollow();
+        target = goal = via = null; action.cancel(); mp?.unfollow();
         fwd.set(mx, 0, mz).normalize();
         if (room && !room.bunks) fwd.applyAxisAngle(player.up, roomAngle);
         moving = true; help.classList.add("gone");
@@ -913,7 +910,7 @@ export async function start(el, api) {
         else if (close) {
           target = null;
           if (goal && !room) {
-            const g = goal === "boat" ? BOAT0 : goal === "charter" ? charter.boat.position : goal === "bunkhouse" ? doorOf(goal) : home ? node("cottage").position : bld[goal].pos;
+            const g = goal === "boat" ? BOAT0 : goal === "charter" ? charter.boat.position : (goal === "bunkhouse" || goal === "tavern") ? doorOf(goal) : home ? node("cottage").position : bld[goal].pos;
             turn(player, Math.atan2(g.x - player.position.x, g.z - player.position.z), 1);
           }
         }
@@ -929,31 +926,7 @@ export async function start(el, api) {
         pBody.position.y = Math.abs(Math.sin(t * 13)) * 0.12; pBody.rotation.z = Math.sin(t * 13) * 0.08;
       } else { pBody.position.y *= 0.8; pBody.rotation.z *= 0.8; pBody.scale.y = 1; }
 
-      // close to a building or the boat: its sign pops up (and stays until you walk a bit further away)
-      const doorDistance = home && player.position.distanceTo(room ? room.door || roomDoor : cottageDoor);
-      if (doorDistance > 1.55 && (room || !lodging()?.door || player.position.distanceTo(lodging().door)>1.1)) doorHold = false;
-      if (room) {
-        if (!target && (goal === "outside" || (!doorHold && doorDistance < .6))) changeRoom(false);
-      } else {
-        let at = null, best = 1e9;
-        if (home && (!doorHold || goal === "cottage")) { at = "cottage"; best = doorDistance; }
-        if (lodging()?.door && (!doorHold || goal === "bunkhouse")) {
-          const d = player.position.distanceTo(lodging().door);
-          if (d < best && d < 1.08) { at = "bunkhouse"; best = d; }
-        }
-        for (const k in bld) { const d = player.position.distanceTo(bld[k].door); if (d < best) { best = d; at = k; } }
-        const db = player.position.distanceTo(DOCKEND);
-        if (db > 3.4) boatHold = false;
-        if (db < best && !boatHold) { best = db; at = "boat"; }
-        if (dismissed && (at !== dismissed || best > (at === "boat" ? 3.4 : at === "cottage" ? 1.7 : 5.2))) dismissed = null;
-        if (moving && near) dismissCard();
-        if (!moving && !target && goal === "charter" && at === "boat" && best < 2.6) {
-          charter.open();
-          return;
-        }
-        if (!moving && !target && at !== dismissed && best < (at === "boat" ? 2.6 : at === "cottage" ? 1.28 : 4.2) && at !== near) showCard(at);
-        else if (near && player.position.distanceTo(doorOf(near)) > (near === "boat" ? 3.4 : near === "cottage" ? 1.7 : 5.2)) hideCard();
-      }
+      if (room && player.position.distanceTo(room.door || roomDoor)>1.55) doorHold=false;
 
       // the companion follows a little behind and to the side, hopping
       const petStep = dt * (life?.speed ?? 1); // PETS
@@ -1031,28 +1004,33 @@ export async function start(el, api) {
     activity?.tick(dt, t, blocked);
     renderer.render(scene, cam);
     // Signs are fixed in world space. Live name tags compete with them for space.
-    const show = !busy && !room && !near;
-    if (lastDoor !== activity?.doorDistance) { lastDoor = activity?.doorDistance; signsDirty = true; }
-    if (!show || hadTags || mp?.hasTags || !signCamera.equals(cam.position)) signsDirty = true;
+    action.update(now, !!target);
+    const door = action.current?.door ? action.current : null;
+    const show = !busy && !!door;
+    if (lastDoor !== door?.key) { lastDoor=door?.key; signsDirty=true; }
+    if (hadTags || mp?.hasTags || !signCamera.equals(cam.position)) signsDirty = true;
     hadTags = mp?.hasTags;
     placed.length = 0;
-    if (!busy && !near && signsDirty) measureHud();
+    if (!busy && signsDirty) measureHud();
     mp?.draw();
 
-    life?.crew?.draw(project, busy || room || near || bub.classList.contains("on"),dt);
+    life?.crew?.draw(project, busy || room || bub.classList.contains("on"),dt);
     if (fish?.active) fish.tick(now, project);
     const display = show ? "" : "none";
     if (labels.style.display !== display) labels.style.display = display;
     if (show && signsDirty) {
       signCamera.copy(cam.position);
       signsDirty = false;
-      const nearest = nearestEntrance(Math.min(5, activity?.doorDistance ?? 5));
+      let nearest = labels.querySelector("[data-k='"+door.key+"']");
+      if (!nearest) {
+        nearest = $q(".life-tag") || document.createElement("button");
+        nearest.className="isl-lab life-tag";
+        nearest.textContent=door.marker;
+        nearest.onclick=()=>action.select(door);
+        labels.append(nearest);
+      }
       for (const b of labels.children) if (b !== nearest) b.style.visibility = "hidden";
-      if (nearest) project(entrance(nearest.dataset.k), 2.5, nearest);
-    }
-    if (!busy && !near && bub.classList.contains("on")) {
-      if (guide) project(guide.root.position, 1.9, bub);
-      else project(pet.position, 2.0 + bBody.position.y, bub);
+      project(door.mark || door.pos, door.height || 3.25, nearest);
     }
   }
   function stop() {

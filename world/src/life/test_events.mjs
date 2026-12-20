@@ -1,3 +1,4 @@
+import { pressAction } from "../test_action.mjs";
 // Island calendar decorations in the real app. Run from the repository root after `bash world/src/build.sh js`:
 //   node world/src/life/test_events.mjs
 // ?date=YYYY-MM-DD and ?time=HH:MM preview a day without touching the system clock. Screenshots: .private/life/events/
@@ -86,7 +87,7 @@ try {
     assert.equal(await ids(), "christmas,fiesta,posadas");
     assert.ok(await page.evaluate(() => !node("events_meteor")), "no sky particles");
     assert.ok(await page.evaluate(() => !!node("events_dancers") && !!node("events_bulbs") && !!node("events_pinata") && !!node("events_tree")));
-    assert.ok(await page.evaluate(() => window.__isl.life && document.querySelector(".life-layer")));
+    assert.ok(await page.evaluate(() => window.__isl.life && document.querySelector("#islBub")));
     await delay(1800);
     await shot("fiesta-2100");
     // a closer look at the plaza: walk the player towards the kiosk
@@ -98,7 +99,7 @@ try {
     for (let i = 0; i < 5; i++) {
       const [x, y, seen] = await screen("events_pinata");
       if (!seen) break;
-      await page.mouse.click(x, y);
+      await page.mouse.click(x, y); await page.evaluate(pressAction);
       await delay(350);
     }
     await shot("posada-pinata");
@@ -110,7 +111,7 @@ try {
     assert.equal(await ids(), "christmas,market");
     assert.ok(await page.evaluate(() => node("events_market").children.length >= 2), "market stalls");
     await shot("market-es");
-    const before = await page.$$eval(".life-bubble", (n) => n.length);
+    const before = await page.$$eval("#islBub.on", (n) => n.length);
     const [x, y, seen] = await screen("events_market");
     void before; void x; void y; void seen;
     console.log("Market day OK");
@@ -125,7 +126,7 @@ try {
     await delay(5000);
     await shot("muertos-ofrenda");
     const [x, y, seen] = await screen("events_ofrenda", 1);
-    if (seen) { await page.mouse.click(x, y); await delay(400); assert.ok(await page.$(".life-bubble:not([hidden])"), "the ofrenda talks"); }
+    if (seen) { await page.mouse.click(x, y); await page.evaluate(pressAction); await delay(400); assert.ok(await page.$("#islBub.on:not([hidden])"), "the ofrenda talks"); }
     console.log("Día de Muertos OK");
   }
 
@@ -138,9 +139,8 @@ try {
     await shot("tournament-dock");
     const [x, y, seen] = await screen("events_board");
     if (seen) {
-      await page.mouse.click(x, y);
+      await page.mouse.click(x, y); await page.evaluate(pressAction);
       await delay(600);
-      if (!(await page.$("dialog.life-card[open]"))) { console.log("  (3D tap missed, using the tag)"); await page.$eval(".life-action", (b) => b.find((x) => /Tournament/.test(x.textContent)).click()); }
       await wait(() => document.querySelector("dialog.life-card[open]"));
       assert.match(await page.$eval("dialog.life-card", (d) => d.innerText), /Fishing tournament · Torneo de pesca/);
       await shot("tournament-board");
@@ -185,8 +185,8 @@ try {
     await shot("birthday-balloons");
     const [x, y] = await screen("cottage", 1.3).catch(() => [0, 0]);
     await page.mouse.click(x || 450, y || 300);
-    await wait(() => !__isl.t && !islCard.hidden && islCard.dataset.c === "cottage");
-    await page.$eval("[data-w=open][data-k=cottage]", (b) => b.click());
+    await wait(() => !__isl.t && !islAction.hidden && islAction.dataset.k === "cottage");
+    await page.$eval("#islAction[data-k=cottage]", (b) => b.click());
     await wait(() => document.querySelector(".isle-room") && window.__events && __events.list.some((x) => x.id === "birthday") && node("events_cake"));
     await delay(2000);
     await shot("birthday-cake");

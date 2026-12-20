@@ -1,5 +1,4 @@
 import { Group, Vector3 } from "three";
-import { tile } from "./phoneArt.js";
 import { collector, equipment, workProps } from "./jobArt.js";
 import { rounds, journey, headTo, turn, stride, pose } from "./jobRounds.js";
 import { afterHours } from "./afterHours.js";
@@ -28,16 +27,6 @@ export function workers({world, api, eco, map, obstacles, dock, pet, makePet, re
     window.POCO_SHOP?.warning?.(el);
   });
   const offFields = window.POCO_CROPS?.onChange(({type}) => { if (["unlock","plot","harvest","day"].includes(type)) changed = true; });
-  const tag = document.createElement("button");
-  tag.type = "button";
-  tag.hidden = true;
-  tag.className = "isl-btn tax-tag life-action";
-  tag.title = api.two("Taxes","Impuestos");
-  tag.setAttribute("aria-label",tag.title);
-  tag.innerHTML = tile("taxes");
-  tag.onclick = () => jobs.taxPage();
-  el.append(tag);
-
   function free(x,z) {
     // The receipt above the visitor needs some room in the camera's sight line.
     const v = visitor?.destination;
@@ -269,8 +258,21 @@ export function workers({world, api, eco, map, obstacles, dock, pet, makePet, re
     const line=["accountant","harvester","gardener","farmhand","fisher","cook"]
       .map(job=>lines?.find(l=>l.job===job && l.status==="worked")).find(Boolean) || lines?.[0];
     if (!line) return false;
-    say(esc(line.en)+" Tap me for the report.",esc(line.es)+" Tócame para ver el informe.",6500);
+    say(esc(line.en)+" Choose View jobs for the report.",esc(line.es)+" Elige Ver trabajos para ver el informe.",6500);
     return true;
+  }
+  function workerAction(w) {
+    return { key:w.root.name, pos:w.root.position, mobile:true, near:1.75,
+      label:w===visitor ? api.two("Taxes","Impuestos") : api.two("Manage "+w.job,"Trabajo"),
+      valid:()=>w.root.visible && !!w.root.parent, run:()=>card.open(w) };
+  }
+  function managerAction() {
+    if (manager || jobs.badge()) return {key:"report",pos:pet.position,near:1.1,mobile:true,
+      label:api.two("View jobs","Ver trabajos"),run:()=>jobs.page()};
+  }
+  function nearby(add) {
+    if (visitor?.root.visible) add(workerAction(visitor));
+    for (const w of people) if (w.root.visible) add(workerAction(w));
   }
   function pick(ray) {
     let best, distance=Infinity;
@@ -280,19 +282,16 @@ export function workers({world, api, eco, map, obstacles, dock, pet, makePet, re
       if (hit && hit.distance<distance) {best=w; distance=hit.distance;}
     }
     const hit=ray.intersectObject(pet,true)[0];
-    if (pet.visible && hit && hit.distance<distance && (manager || jobs.badge())) { jobs.page(); return true; }
-    if (!best) return false;
-    card.open(best);
-    return true;
+    if (pet.visible && hit && hit.distance<distance && managerAction()) return managerAction();
+    return best && workerAction(best);
   }
   function draw(project,hide) {
-    tag.hidden = !!hide || !visitor || !!visitor.path.length;
     card.draw(project);
     evening?.draw(project,hide);
   }
   function stop() {
-    evening?.stop(); off(); offFields?.(); tag.remove(); clear(); card.stop();
+    evening?.stop(); off(); offFields?.(); clear(); card.stop();
   }
   layout();
-  return {card,evening,get managesPet(){return !!evening?.managesPet;},patrol,working,free,tick,report,pick,draw,stop};
+  return {card,evening,managerAction,nearby,get managesPet(){return !!evening?.managesPet;},patrol,working,free,tick,report,pick,draw,stop};
 }

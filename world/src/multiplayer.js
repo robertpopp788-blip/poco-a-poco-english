@@ -283,8 +283,7 @@ export function multiplayer(ctx) {
     if (!hit) return false;
     let o = hit.object;
     while (o && !o.userData.friend) o = o.parent;
-    if (o) follow(o.userData.friend);
-    return !!o;
+    return o && {key:o.name,pos:o.position,mobile:true,label:ctx.api.two("Follow","Seguir"),run:()=>follow(o.userData.friend)};
   }
 
   // ---------- every frame ----------

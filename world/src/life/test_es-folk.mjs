@@ -1,3 +1,4 @@
+import { pressAction } from "../test_action.mjs";
 // From the root after bash world/src/build.sh js. Uses the same Chrome, scene
 // observer and stub API as test_world.mjs. Pass --swift for software WebGL.
 import puppeteer from "puppeteer-core";
@@ -74,6 +75,7 @@ try {
     if (res.status() >= 400) console.error(res.url());
   });
   await page.goto("http://127.0.0.1:" + server.address().port + "/?time=13:18");
+  await page.evaluate("window.perform=("+pressAction.toString()+")");
   await page.evaluate(async () => {
     window.__THREE_DEVTOOLS__ = new EventTarget();
     __THREE_DEVTOOLS__.addEventListener("observe", ({ detail }) => {
@@ -112,13 +114,14 @@ try {
         if (obj("es_horn")?.position.y > 0.8) window.played = true;
       });
       window.move = (x, z) => ctx.player.position.set(x, 0, z);
-      window.tap = (name, x = 0, y = 1, z = 0) => {
+      window.tap = async (name, x = 0, y = 1, z = 0) => {
         const o = obj(name),
           pt = o.localToWorld(ctx.player.position.clone().set(x, y, z)).project(ctx.camera);
         const cv = renderer.domElement,
           r = cv.getBoundingClientRect();
         const coords = { clientX: r.left + (r.width * (1 + pt.x)) / 2, clientY: r.top + (r.height * (1 - pt.y)) / 2 };
         for (const type of ["pointerdown", "pointerup"]) cv.dispatchEvent(new PointerEvent(type, coords));
+        await window.perform();
       };
     };
     await run("es");
@@ -153,19 +156,20 @@ try {
     await page.evaluate(() => ctx.root.children.filter((o) => o.name.startsWith("es_") && o.walk).length),
     14,
   );
-  await page.evaluate(() => {
+  await page.evaluate(async () => {
     move(-0.65, -5.9);
-    tap("es_post", 0, 1.52);
-    tap("es_post", 0, 1.52);
-    tap("es_post", 0, 1.52);
+    await tap("es_post", 0, 1.52);
+    await tap("es_post", 0, 1.52);
+    await tap("es_post", 0, 1.52);
   });
   await wait(() => bubbles().includes("dulces"));
+  await page.evaluate(()=>move(-.65,-5.9));
   await wait(() => ctx.camera.position.x < -0.55);
   await page.evaluate(() => tap("es_trumpet", 0, 0.52));
   await wait(() => bubbles().includes("Inés") && played);
   await photo("mariachi", 0, 1, -7.29, 0.69, 5.5);
-  await page.evaluate(() => {
-    tap("chunk_catedral", 3.31, 6.29, -11.32);
+  await page.evaluate(async () => {
+    await tap("chunk_catedral", 3.31, 6.29, -11.32);
   });
   await wait(() => bubbles().includes("campanas"));
   await page.evaluate(() => tap("chunk_papel", 0.46, 2.47, -5.41));

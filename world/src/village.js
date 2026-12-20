@@ -39,16 +39,6 @@ export function villageMap(tools, layout, places, player, api, travel, nextPlace
   const open = tools.app("map"), dialog = document.createElement("section");
   const title = two("Island map", "Mapa de la isla");
   open.dataset.mapOpen = "";
-  const shortcut = document.createElement("button");
-  shortcut.className = "isl-compass";
-  shortcut.type = "button";
-  shortcut.setAttribute("aria-label", title);
-  shortcut.append(open.querySelector("svg").cloneNode(true));
-  function moveCompass(header) {
-    if (header) header.append(shortcut);
-    else shortcut.remove();
-  }
-
   const run = document.createElement("button");
   run.type = "button";
   run.className = "village-run";
@@ -82,7 +72,7 @@ export function villageMap(tools, layout, places, player, api, travel, nextPlace
   <nav>${keys.map((k,i)=>`<button data-trip="${k}"><i style="--stop:${colors[i]}">${i+1}</i>${names[i]}</button>`).join("")}</nav>`;
   if (layout.coast) dialog.append(run);
   const dot = dialog.querySelector("span");
-  open.onclick = shortcut.onclick = () => {
+  open.onclick = () => {
     dot.style.left = pct(player.position.x);
     dot.style.top = pct(player.position.z);
     for (const b of dialog.querySelectorAll("[data-trip]"))
@@ -96,5 +86,5 @@ export function villageMap(tools, layout, places, player, api, travel, nextPlace
     tools.close();
     travel(b.dataset.trip);
   };
-  return { moveCompass, get run() { return run.getAttribute("aria-pressed") === "true"; } };
+  return { get run() { return run.getAttribute("aria-pressed") === "true"; } };
 }

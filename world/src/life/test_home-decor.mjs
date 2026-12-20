@@ -1,3 +1,4 @@
+import { pressAction } from "../test_action.mjs";
 // Run from the repo root after installing puppeteer-core in world/src.
 import { createServer } from "node:http";
 import { readFile, mkdir } from "node:fs/promises";
@@ -58,17 +59,19 @@ try {
       ctx().furniture.rebuild();
       if(ctx().furniture.entries.length!==e.placed.length) throw Error("placement "+id);
     };
-    window.tap=(obj,y,x=0,z=0)=>{
+    window.tap=async (obj,y,x=0,z=0)=>{
       const {camera,el}=ctx(), canvas=el.querySelector(".isl-cv");
       const p=obj.localToWorld(obj.position.clone().set(x,y,z)).project(camera);
       const rect=canvas.getBoundingClientRect();
       for(const type of ["pointerdown","pointerup"]) canvas.dispatchEvent(new PointerEvent(type,{
         pointerId:9,clientX:rect.left+(p.x+1)*rect.width/2,clientY:rect.top+(1-p.y)*rect.height/2
       }));
+      await window.perform();
     };
     POCO_APP.island({home:true});
   });
   await wait(()=>ctx()?.island==="home" && !ctx().busy);
+  await page.evaluate("window.perform=("+pressAction.toString()+")");
   const place=async (id,dupe=false)=>{
     const n=await page.evaluate(async(id,dupe)=>{
       rebuild(id,dupe);
@@ -155,9 +158,9 @@ try {
   assert.equal(animals.length,7);
   for(const [pen,kind] of animals) {
     await place(pen);
-    await page.evaluate(kind=>{
+    await page.evaluate(async kind=>{
       const pet=ctx().root.getObjectByName("item_"+kind);
-      tap(pet,kind==="chicken"?.33:.44);
+      await tap(pet,kind==="chicken"?.33:.44);
       if(!pet.getObjectByName("petting_heart")) throw Error("Petting "+kind);
     },kind);
     if(kind==="chicken") {await delay(520); await shot("petting");}

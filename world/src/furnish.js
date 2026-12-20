@@ -83,5 +83,5 @@ export function furnish({ scene, models, extras, player, pet, petKind, visit, ow
     farm.tick(t, dt);
     plots.tick(t, dt);
   }
-  return { pickPen: ray => farm.pick(ray, rebuild), plots, entries, itemModel, editing, rebuild, tick, dress };
+  return { pens:add=>farm.nearby(add,rebuild), pickPen: ray => farm.pick(ray, rebuild), plots, entries, itemModel, editing, rebuild, tick, dress };
 }

@@ -48,8 +48,10 @@ try {
   const phase = (id) => wait((id) => document.querySelector(".charter:not([hidden])")?.dataset.phase === id, id);
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const shot = (id) => page.screenshot({ path: out + "/" + id + ".png" });
-  const dock = () =>
-    wait(() => !islCard.hidden && islCard.dataset.c === "boat" && document.querySelector(".charter").hidden);
+  const dock = async () => {
+    await wait(() => !islAction.hidden && islAction.dataset.k === "boat" && document.querySelector(".charter").hidden);
+    await click("#islAction");
+  };
   const wallet = () => page.evaluate(() => POCO_APP.ECO().carrots);
   await page.evaluateOnNewDocument(() => {
     if (window !== window.top || location.protocol !== "http:") return;
@@ -110,7 +112,9 @@ try {
     await wait(() => window.scene?.getObjectByName("la_reina"));
     if (!night) {
       await shot("home");
-      await page.click("[data-k=charter]");
+      await click(".isl-lab[data-k=charter]");
+      await page.waitForSelector("#islAction[data-k=charter]:not([hidden])");
+      await click("#islAction");
       await phase("preview");
       assert.ok(!(await page.$("[data-sea=board]")));
       await act("dock");

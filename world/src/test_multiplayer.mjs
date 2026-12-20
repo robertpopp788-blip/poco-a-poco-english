@@ -250,8 +250,8 @@ try {
   // ---------- the house is its own room ----------
   async function enterHouse(p) {
     await p.tap(0, 1.3, -2.25);
-    await p.wait(() => !__isl.t && !islCard.hidden && islCard.dataset.c === "cottage");
-    await p.click("[data-w=open][data-k=cottage]");
+    await p.wait(() => !__isl.t && !islAction.hidden && islAction.dataset.k === "cottage");
+    await p.click("#islAction[data-k=cottage]");
     await p.wait(() => window.camera?.isOrthographicCamera && document.querySelector(".isle-room") && !document.querySelector(".isle-changing"));
   }
   await enterHouse(a);

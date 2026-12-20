@@ -74,7 +74,7 @@ try {
   await wait(() => document.querySelector("dialog.life-card[open] .npc-card"));
   const first = await page.$eval("dialog.life-card .npc-said", (p) => p.textContent);
   assert.match(first, /I'm Rosa\. Nice to meet you\. · .*Soy Rosa\. Mucho gusto\./, "the shy florist introduces herself, in both languages");
-  assert.ok(await page.evaluate(() => [...document.querySelectorAll(".life-bubble")].some((b) => /Rosa/.test(b.textContent))), "and says it in a bubble");
+  assert.ok(await page.evaluate(() => [...document.querySelectorAll("#islBub.on")].some((b) => /Rosa/.test(b.textContent))), "and says it in the text bar");
   await new Promise((r) => setTimeout(r, 500));
   await shot("1-card");
   step("tap: a bubble over the villager and her card: " + first.slice(0, 60));

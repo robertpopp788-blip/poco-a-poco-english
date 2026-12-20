@@ -393,29 +393,12 @@ body.esp .wo-ex:empty { display: none; } .wo-ans b small { font-size: .62em; fon
 #islLabels { position: absolute; inset: 0; pointer-events: none; }
 .isl-lab { position: absolute; left: 0; top: 0; pointer-events: auto; border: 0; white-space: nowrap; border-radius: 14px; padding: 5px 11px; background: #fff; color: #5a3a40; font: inherit; font-weight: 600; font-size: .85rem; box-shadow: 0 3px 8px rgba(60,40,80,.2); cursor: pointer; }
 .isl-lab.done { background: #e9fbe6; } .isl-lab .ck { font-style: normal; color: #16a34a; margin-right: 4px; }
-.isl-bubble { position: absolute; left: 0; top: 0; max-width: 230px; background: #fff; color: #5a3a40; border-radius: 18px; padding: 8px 12px; font-size: .92rem; font-weight: 600; box-shadow: 0 4px 12px rgba(60,40,80,.22); pointer-events: none; opacity: 0; transition: opacity .25s; }
-.isl-bubble::after { content: ""; position: absolute; left: 50%; bottom: -8px; margin-left: -8px; border: 8px solid transparent; border-bottom: 0; border-top-color: #fff; }
-.isl-bubble.on { opacity: 1; } .isl-bubble small { display: block; font-weight: 400; opacity: .75; font-size: .82rem; }
-.isl-sign { position: absolute; left: 0; top: 0; width: min(82vw, 290px); background: #fffaf3; border: 3px solid #fff; border-radius: 26px; padding: 0 0 12px; box-shadow: 0 10px 26px rgba(60,40,80,.28); color: #5a3a40; overflow: visible; }
-.isl-sign::after { content: ""; position: absolute; left: 50%; bottom: -13px; margin-left: -12px; border: 12px solid transparent; border-bottom: 0; border-top-color: #fffaf3; }
-.isl-sign.pop { animation: islpop .45s cubic-bezier(.3,1.6,.5,1); }
-@keyframes islpop { from { opacity: 0; scale: .5; } }
-.isl-stop { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 23px 23px 18px 18px; background: var(--c, #f5c2d9); }
-.isl-sign[data-c="vocab"] { --c: var(--vocab); } .isl-sign[data-c="grammar"] { --c: var(--grammar); } .isl-sign[data-c="reading"] { --c: var(--reading); } .isl-sign[data-c="translate"] { --c: var(--translate); } .isl-sign[data-c="speaking"] { --c: var(--speaking); } .isl-sign[data-c="boards"] { --c: #f5c2d9; }
-.isl-stop b { display: block; font-size: 1.25rem; line-height: 1.15; } .isl-stop span { font-size: .88rem; }
-.isl-tic { width: 52px; height: 52px; border-radius: 16px; background: rgba(255,255,255,.6); padding: 4px; flex: none; }
-.isl-fan { display: flex; flex: none; } .isl-fan img { width: 38px; height: 38px; border-radius: 10px; border: 2px solid #fff; object-fit: cover; margin-left: -10px; } .isl-fan img:first-child { margin-left: 0; }
-.isl-what { margin: 10px 14px 4px; font-size: .92rem; font-weight: 600; } .isl-what small { display: block; font-weight: 400; opacity: .75; }
-.isl-cs { margin: 0 14px 10px; font-size: .85rem; opacity: .85; }
-.isl-sign .btn { width: calc(100% - 28px); margin: 0 14px; }
 .isl-help { position: absolute; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 18px); transform: translateX(-50%); margin: 0; width: max-content; max-width: 90vw; text-align: center; background: rgba(255,255,255,.85); border-radius: 14px; padding: 6px 12px; font-size: .82rem; color: #5a3a40; pointer-events: none; transition: opacity .4s; }
-.isl-help.gone, .isl-sign:not([hidden]) ~ .isl-help { opacity: 0; }
-.isl-ui { z-index: 3; } .isl-sign { z-index: 2; } #islLabels { z-index: 1; }
+.isl-help.gone { opacity: 0; }
+.isl-ui { z-index: 3; } #islLabels { z-index: 1; }
 .isl-fade { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; z-index: 4; }
-.isl-sign[data-c="boat"] { --c: #cfe3ff; } .isl-lab.boat { background: #1f4fa8; color: #fff; }
-.isl-sign[data-c="pres"] { --c: #dbe4ff; } .isl-sign[data-c="capus"] { --c: #fff0c2; } .isl-sign[data-c="capeu"] { --c: #ece2ff; } .isl-sign[data-c="flags"] { --c: #c8f1ea; } .isl-sign[data-c="looks"] { --c: #ffe0ef; }
-.isl-geo .isl-sign .btn.cta { background: #5b21b6; } .isl-geo .isl-prog b { color: #5b21b6; }
-/* Carry the plaza motifs into the island cards without extra image requests. */
+.isl-lab.boat { background: #1f4fa8; color: #fff; }
+.isl-geo .isl-prog b { color: #5b21b6; }
 /* ---------- Spanish side: "Talavera" look. Cobalt tiles, terracotta, marigold and jade on warm cream ---------- */
 :root {
   /* a talavera tile on cream, and the same flower in white for the blue bands */

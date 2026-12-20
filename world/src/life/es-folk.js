@@ -143,7 +143,7 @@ function festival(ctx,model,add,speak) {
 			anchor.position.copy(hit?.point || chapel.position)
 			anchor.userData.lifeHeight=0.2
 			speak(anchor,T.dingDongThe)
-		})
+		},"Ring bell",{accept:hit=>hit.point.y>=3.8})
 	if (paper)
 		ctx.tap(paper,(hit) => {
 			gust=2.2
@@ -180,7 +180,7 @@ function festival(ctx,model,add,speak) {
 		)
 	}
 	ctx.tap(star,whack,"Piñata", {height: 0.2,range: 3.7})
-	ctx.tap(post,whack)
+	ctx.tap(post,whack,"Piñata")
 	function tick(dt,t) {
 		const next=Math.floor(ctx.timeOfDay().hour)
 		if (next!==hour) {
@@ -426,7 +426,7 @@ export async function install(ctx) {
 		volley()
 		speak(folks.striker,T.whatAGoal)
 	})
-	ctx.tap(board,loteria)
+	ctx.tap(board,loteria,"Lotería")
 	const cartEntries=Object.entries(carts)
 	for (const [id,cart] of cartEntries)
 		ctx.tap(cart,() => {
@@ -457,7 +457,7 @@ export async function install(ctx) {
 			const p=player.position
 			if (distance(p,folks[id].position)<9)folks[id].walk([p.x+0.74,p.z+0.54], {speed: 2.9})
 		} else if (id==="keeper" || id==="striker")volley()
-		else if (id==="caller" || id==="player")loteria()
+
 	}
 
 	const stand=(p,seated) => standingPoint(ctx,p,seated)

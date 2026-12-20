@@ -130,14 +130,14 @@ export async function install(ctx) {
 		stations.set(kind,s)
 		const tag=() => offer(s)
 		const label=kind==="bike" ? two("Bike","Bici"): kind==="cart" ? two(...T.cart): s.name
-		clean.push(ctx.tap(obj,tag,label,{height,range:kind==="zipline"?12:kind==="carousel"?6:8}))
+		clean.push(ctx.tap(obj,tag,label,{height,step:s.start,reach:kind==="kayak"?5:2.65,near:kind==="kayak"?5:1.9}))
 		return s
 	}
 	if (island!=="home") {
 		const bike=stop("bike",-2.3,.05,3.34,-.89,1.5)
 		const rack=model("rack")
 		rack.position.set(-2.8,.05,3); rack.rotation.y=-.89
-		clean.push(ctx.tap(rack,()=>offer(bike)));
+		clean.push(ctx.tap(rack,()=>offer(bike),two("Bike","Bici")));
 		// On the Spanish Island the plaza spot belongs to the piñata (es-folk): the cart waits a little further on.
 		const [cx,cz]=island==="es" ? ([[1.35,4.3],[4.8,3.6],[-0.9,4.7]].find(([x,z])=>ctx.clear(x,z)) || [1.35,4.3]): [2.75,island==="geo"?-.25:1]
 		stop("cart",cx,.05,cz,.45,2.35)
@@ -243,7 +243,7 @@ export async function install(ctx) {
 		if (street(kind) && !guest) {
 			for (const ground of ctx.ground)active.off.push(ctx.tap(ground,hit=>{
 				if (hit)ctx.walk(obj,hit.point,kind==="bike"?12:15)
-			}))
+			},"",{direct:true}))
 		}
 		if (kind==="balloon")neighbours.visible=true
 		controls(s,guest)

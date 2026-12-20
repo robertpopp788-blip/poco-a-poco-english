@@ -33,7 +33,7 @@ try {
     timeout: 120000, protocolTimeout: 180000
   });
   const page = await browser.newPage(), errors = [];
-  page.setDefaultTimeout(90000);
+  page.setDefaultTimeout(15000);
   page.on("pageerror", e => { errors.push(e.message); console.error(e); });
   page.on("console", m => {
     if (m.type() === "error" && !m.text().includes("Failed to load resource")) console.error(m.text());
@@ -87,9 +87,9 @@ try {
       const c = __isl.life;
       const door = c.root.getObjectByName("shopDoor_"+id);
       if (!door) throw Error("No entrance for " + id);
-      c.player.position.copy(door.position);
-      c.player.position.z += 3;
+      c.player.position.copy(door.localToWorld(door.position.clone().set(0,0,1.2)));
     },id);
+    await tick();
     await wait(id => [...document.querySelectorAll(".life-tag")].some(b =>
       !b.hidden && b.textContent.startsWith(POCO_LIFE_SHOPS.view(id).en)), id);
     assert.equal(await page.evaluate(() => [...document.querySelectorAll(".isl-lab,.life-tag")].filter(b => b.checkVisibility({visibilityProperty:true})).length), 1, "one nearby entrance marker");
@@ -104,14 +104,10 @@ try {
         return [(1+v.x)*innerWidth/2, (1-v.y)*innerHeight/2];
       });
       await page.mouse.click(x,y);
-      return;
-    }
-    await page.evaluate(id => {
-      const name = POCO_LIFE_SHOPS.view(id).en;
-      const label = [...document.querySelectorAll(".life-tag")].find(b => b.textContent.startsWith(name));
-      if (!label || label.hidden) throw Error("No sign for " + name);
-      label.click();
-    },id);
+    } else await click(".life-tag");
+    await wait(id=>!islAction.hidden && islAction.dataset.k==="shopDoor_"+id,id);
+    assert.equal(await page.$("dialog[open]"),null);
+    await page.click("#islAction");
   };
   for (const side of ["en","geo"]) {
     await page.setViewport({ width: 970, height: 800 });
@@ -141,16 +137,11 @@ try {
       await tick();
       assert.equal(await page.evaluate(id => inside.getObjectByName(POCO_LIFE_SHOPS.view(id).keeper.id + "_anim").rotation.y, id), restingYaw, "keeper stays still between taps");
       await tap(-2.41,1.53,-2.49);
-      await page.waitForSelector(".life-card[open] .npc-card", {visible:true});
-      const keeper = await page.evaluate(id => POCO_LIFE_SHOPS.view(id).keeper.id,id);
-      assert.equal(await page.$eval(".life-card .npc-card", card => card.dataset.npc), keeper);
-      assert.ok(await page.evaluate(k => POCO_LIFE_NPC.met().includes(k), keeper));
-      const chat = await page.$eval(".life-card .npc-said", p => p.textContent);
-      assert.ok((await line()).includes(chat), await line());
-      assert.equal(chat.includes(" · "),side==="en");
+      const keeper = await page.evaluate(id => POCO_LIFE_SHOPS.view(id).keeper,id);
+      assert.ok(await page.evaluate(k => POCO_LIFE_NPC.met().includes(k), keeper.id));
+      assert.ok((await line()).includes(keeper.name));
+      assert.equal(await page.$(".life-card"),null);
       if (id === "cafe") await shot("keeper");
-      await click(".life-card [data-life-close]");
-      await wait(() => !document.querySelector(".life-card"));
       await tap(-2.55,.58,-1);
       await page.waitForSelector(".lshop[open]");
       assert.ok((await page.$eval(".lshop", d=>d.textContent)).includes(await page.evaluate(id=>POCO_LIFE_SHOPS.view(id).en,id)));

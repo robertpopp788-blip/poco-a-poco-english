@@ -56,7 +56,7 @@ try {
         }
         targets.push([r,id]);
       }
-      const card = document.querySelector("#islCard:not([hidden])");
+      const card = document.querySelector("#islAction:not([hidden])");
       if (card) {
         const p = (scene.getObjectByName("player_girl") || scene.getObjectByName("player_boy")).position.clone().project(camera);
         if ((1 - p.y) * innerHeight / 2 > card.getBoundingClientRect().top - 4) failures.push("covered player");
@@ -131,15 +131,11 @@ try {
     await shots("map");
     await page.click("dialog[open] nav [data-trip=translate]");
   } else await click('.isl-lab[data-k="translate"]');
-  await wait(() => !__isl.t && !islCard.hidden && islCard.dataset.c === "translate");
+  await wait(() => !__isl.t && !islAction.hidden && islAction.dataset.k === "translate");
   await shots("lesson");
-  if (tag !== "before") {
-    await page.click("[data-w=dismiss]");
-    await delay(400);
-    assert.ok(await page.$("#islCard[hidden]"));
-  }
+  assert.equal(await page.$("dialog[open]"),null);
   await click('.isl-lab[data-k="boat"]');
-  await wait(() => !__isl.t && !islCard.hidden && islCard.dataset.c === "boat");
+  await wait(() => !__isl.t && !islAction.hidden && islAction.dataset.k === "boat");
   await shots("boat");
   await page.evaluate(() => __poco.side("es"));
   if (await page.$('[data-act=start][data-l="1"]')) await click('[data-act=start][data-l="1"]');

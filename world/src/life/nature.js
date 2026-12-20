@@ -60,7 +60,7 @@ function picking(ctx,mesh,react) {
 			if(b?.visible && caster.intersectObject(b,true)[0]?.distance<nearest)return
 		hits.push({object:mesh,distance:nearest,point:caster.ray.at(nearest,new Vector3()),target:selected})
 	}
-	ctx.tap(mesh,hit=>react(hit.target))
+	ctx.tap(mesh,hit=>react(hit.target),ctx.two("Explore","Explorar"),{spots:targets,penalty:.6,near:1.2})
 	return targets
 }
 

@@ -1,3 +1,4 @@
+import { pressAction } from "./test_action.mjs";
 // Run from the repo root with world/src dependencies installed.
 import { createServer } from "node:http";
 import { readFile, mkdir } from "node:fs/promises";
@@ -89,11 +90,14 @@ try {
   await shot("small");
   const [x,z,s]=await page.evaluate(()=>{const h=node("farm_garden");return [h.position.x,h.position.z,h.scale.x];});
   await tap(x-.877*s,.48*s,z+.79*s);
+  await page.evaluate(pressAction);
   assert.ok(await page.evaluate(()=>POCO_CROPS.plot("garden:6").watered));
   await tap(x,.54*s,z+.79*s);
+  await page.evaluate(pressAction);
   assert.ok(await page.evaluate(()=>!!POCO_APP.ECO().inv.lettuce));
   console.log("Water and harvest by tapping plots OK");
   await tap(x,1.15*s,z-.81*s);
+  await page.evaluate(pressAction);
   await page.waitForSelector('[data-farm=garden]');
   await page.evaluate(()=> {
     POCO_APP.ECO().land.size=4;
@@ -114,12 +118,13 @@ try {
   await click("[data-w=zout]");
   await frame();
   await tap(0,1.28,-2.3);
-  await wait(()=>!islCard.hidden && islCard.dataset.c==="cottage");
-  await click('[data-w=open][data-k=cottage]');
+  await wait(()=>!islAction.hidden && islAction.dataset.k==="cottage");
+  await click('#islAction[data-k=cottage]');
   await wait(()=>window.camera?.isOrthographicCamera && node("kitchen_counter"));
   await shot("kitchen");
   const [cx,cz]=await page.evaluate(()=>{const h=node("kitchen_counter");return [h.position.x,h.position.z];});
   await tap(cx,1,cz);
+  await page.evaluate(pressAction);
   if (standalone) {
     await wait(()=>window.openedKitchen);
     console.log("Kitchen tap reached test callback");

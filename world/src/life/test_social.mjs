@@ -1,3 +1,4 @@
+import { pressAction } from "../test_action.mjs";
 // Life with friends (world/src/life/social.js) in two browsers, against the local mock in mock_realtime.mjs:
 // moves, the friend card, high five, hug, holding hands, sitting together, catch, fireworks at night,
 // photo mode with a group photo and the album, the guestbook and a letter, blocking, bad messages.
@@ -147,6 +148,7 @@ try {
   const under = await a.page.evaluate((x, y) => { const e = document.elementFromPoint(x, y); return e ? e.tagName + "." + e.className + " " + (e.textContent || "").slice(0, 40) : "nothing"; }, spot[0], spot[1]);
   if (!/^CANVAS/.test(under)) console.log("  (under the tap: " + under + ")");
   await a.page.mouse.click(spot[0], spot[1]);
+  await a.page.evaluate(pressAction);
   await a.wait(() => document.querySelector("dialog.life-card .soc-menu"));
   const acts = await a.page.$$eval(".soc-menu [data-action]", (bs) => bs.map((b) => b.dataset.action));
   assert.deepEqual(acts, ["follow", "hands", "hi5", "hug", "sit", "ball", "disc", "photo"], "no fireworks in the day");
@@ -311,7 +313,7 @@ try {
   await b.page.$eval(".soc-book textarea", (t) => t.form.querySelector("button").click());
   await b.wait(() => /Letter delivered/.test(document.querySelector("#toast")?.textContent || ""));
   await a.wait(() => __soc.unread === 1);
-  assert.match(await a.page.evaluate(() => [...document.querySelectorAll(".life-action")].map((t) => t.textContent).join("|")), /1 letter/);
+  assert.equal(await a.page.evaluate(()=>__soc.unread),1);
   await a.page.evaluate(() => __soc.guestbook());
   await a.wait(() => document.querySelector(".soc-notes li b")?.textContent === "Pebble");
   assert.equal(await a.page.$eval(".soc-notes li span", (s) => s.textContent), "What a <b>lovely</b> island!");
@@ -324,6 +326,7 @@ try {
     const p = box.localToWorld(box.position.clone().set(0, 0.85, 0)).project(c.camera), r = cv.getBoundingClientRect();
     for (const type of ["pointerdown", "pointerup"]) cv.dispatchEvent(new PointerEvent(type, { pointerId: 9, clientX: r.left + (p.x + 1) * r.width / 2, clientY: r.top + (1 - p.y) * r.height / 2 }));
   });
+  await a.page.evaluate(pressAction);
   await a.wait(() => /See you tomorrow/.test(document.querySelector(".soc-notes")?.textContent || ""));
   assert.ok(!(await a.page.$(".village-letter")), "the friend's letter, not today's village letter");
   await a.wait(() => __soc.unread === 0);

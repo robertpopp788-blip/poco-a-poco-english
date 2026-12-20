@@ -16,9 +16,9 @@ export async function checkHouse({ page, setup, ready, wait, click, shot }) {
   const enter = async () => {
     await ready();
     await tap(0, 1.3, -2.25);
-    await wait(() => !__isl.t && !islCard.hidden && islCard.dataset.c === "cottage");
-    assert.match(await page.$eval("#islCard", el => el.innerText), /Go inside · Entrar/);
-    await click('[data-w=open][data-k=cottage]');
+    await wait(() => !__isl.t && !islAction.hidden && islAction.dataset.k === "cottage");
+    assert.match(await page.$eval("#islAction", el => el.innerText), /Go inside · Entrar/);
+    await click('#islAction[data-k=cottage]');
     await inside();
     await settle();
   };
@@ -42,8 +42,10 @@ export async function checkHouse({ page, setup, ready, wait, click, shot }) {
   await outside();
   await enter();
   await tap(-4.65, 1.4, 2.25);
+  await page.waitForSelector("#islAction[data-k=outside]:not([hidden])");
+  await click("#islAction");
   await outside();
-  console.log("Cottage sign, button and door OK");
+  console.log("Cottage action, button and door OK");
   await tool("shop");
   await click("[data-cat=home]");
   assert.equal(await page.$$eval(".shop-card", cards => cards.length), 26);
@@ -143,6 +145,8 @@ export async function checkHouse({ page, setup, ready, wait, click, shot }) {
   await tap(0, 0, 1);
   await wait(() => !__isl.t && !node("storybook").visible);
   await tap(-4.65, 1.4, 2.25);
+  await page.waitForSelector("#islAction[data-k=outside]:not([hidden])");
+  await click("#islAction");
   await outside();
   console.log("Reading and mobile walk to exit OK");
 }

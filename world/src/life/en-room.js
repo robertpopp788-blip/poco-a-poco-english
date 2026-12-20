@@ -53,7 +53,6 @@ export function interior(ctx,kit,shop,leave) {
 		jump=time
 		const chat=window.POCO_LIFE_NPC?.talk(keeper.id)
 		say(keeper.name+" · "+(chat?.text || two(greeting.en,greeting.es)))
-		if (chat?.card)sheet=ctx.card(chat.card)
 	}
 	const browse=() => {sheet=window.POCO_LIFE_SHOPS?.open(id); }
 	find("strong").textContent=two(shop.en,shop.es)

@@ -1,3 +1,4 @@
+import { pressAction } from "../test_action.mjs";
 // From the repo root, after bundling world.js with the life API and loading
 // life/collect.js and life/shops.js in the app. No real account or purchases.
 import assert from "node:assert/strict";
@@ -26,7 +27,7 @@ async function near(name) {
   await evaluate(async name=>{
     const resume=ctx().pause();
     const p=node(name).position;
-    ctx().player.position.set(p.x+(p.x>0?-1.73:1.73),0,p.z+(p.z>24?-.57:.57));
+    ctx().player.position.set(p.x,0,p.z);
     await frames(2);
     resume();
   },name);
@@ -51,7 +52,7 @@ try {
     window.ctx=()=>window.__isl?.life;
     window.node=name=>ctx()?.scene.getObjectByName(name);
     window.frames=async n=>{for(let i=0;i<n;i++) await new Promise(requestAnimationFrame);};
-    window.findTag=label=>[...document.querySelectorAll(".life-action, .life-tag")].find(b=>!b.hidden && b.textContent.split(" · ")[0]===label);
+    window.findTag=label=>[...document.querySelectorAll("#islAction")].find(b=>!b.hidden && b.textContent.includes(label));
   });
   await page.goto("http://127.0.0.1:"+server.address().port+"/index.html?time=12:00",{waitUntil:"domcontentloaded"});
   await evaluate(()=>{
@@ -60,24 +61,23 @@ try {
     POCO_APP.island();
   });
   await wait(()=>node("collect_fossil0"));
-  await page.addStyleTag({content:".isl-bubble{display:none!important}"});
   await evaluate(()=>{window.C=POCO_LIFE_COLLECT;window.balance=POCO_APP.ECO().carrots;});
   assert.deepEqual(await evaluate(()=>C.KINDS),["beach","fossil","fish","deep"]);
   await near("collect_fossil0");
   await tag("Dig");
-  assert.match(await evaluate(()=>document.querySelector(".life-layer").textContent),/shovel.*pala/);
+  assert.match(await evaluate(()=>document.querySelector("#islBub").textContent),/shovel.*pala/);
   await evaluate(()=>{
     // Supply equipment without changing shop balances or opening hours.
     window.POCO_LIFE_SHOPS={has:id=>id==="shovel"};
   });
-  await wait(()=>!document.querySelector(".life-bubble"));
+  await wait(()=>!document.querySelector("#islBub.on"));
   await shot("dig");
   await tag("Dig");
   await wait(()=>node("exhibit_pit")?.visible);
   assert.ok(await evaluate(()=>C.bag().some(item=>item.kind.startsWith("fossil"))));
   await shot("pit");
   await near("collect_beach0");
-  await wait(()=>!document.querySelector(".life-bubble"));
+  await wait(()=>!document.querySelector("#islBub.on"));
   await shot("shore");
   await tag("Pick up");
   await wait(()=>!node("collect_beach0").visible);
@@ -224,9 +224,10 @@ try {
   for (const id of ids) {
     const [x,y,z]=await evaluate(id=>node("tap_"+id).position.toArray(),id);
     await tapAt(x,y,z);
+    await page.evaluate(pressAction);
     await page.waitForFunction(id=>{
       const a=node(id+"_anim");
-      if (document.querySelectorAll(".life-layer .life-bubble").length!==1) return false;
+      if (document.querySelectorAll("#islBub.on").length!==1) return false;
       return a.material.emissive.getHex() || a.rotation.x || a.rotation.y || a.rotation.z ||
         a.scale.x!==1 || a.scale.y!==1 || (id==="life_fish_tank" && Math.abs(a.position.x)>.001);
     },{timeout:4500},id);

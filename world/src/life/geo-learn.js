@@ -242,7 +242,7 @@ export function install(ctx) {
 			sh.on("next",() => {if (i<anchors.length-1) {sh.close(); showStatue(i+1); } })
 			sh.on("who",() => {sh.close(); whoGame(); })
 		}
-		for (const o of [ped,fig])ctx.tap(o,(hit) => {if (!state.busy)showStatue(statueOf(hit)); })
+		for (const o of [ped,fig])ctx.tap(o,(hit) => {if (!state.busy)showStatue(statueOf(hit)); },"View statue",{spots:anchors})
 		const st=P.find([spots[0].x+(WALK[0][0]-WALK[1][0])*.25,spots[0].z+(WALK[0][1]-WALK[1][1])*.25],.8,1.0,5)
 		if (st) {
 			const sg=group("walksign",st.x,st.z,faceStreet(ctx.layout,st.x,st.z))

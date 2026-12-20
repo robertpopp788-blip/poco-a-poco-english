@@ -575,11 +575,11 @@ export function install(ctx) {
 			if(def.id==="campfire" && !ctx.visit)anim.visible=saved===true
 			if((def.id==="lantern" || def.id==="lamp") && !ctx.visit)lamp(entry,saved!==false)
 			const batched=def.anim==="none" && def.id!=="swing"
-			cleanups.push(ctx.tap(root,hit=>use(entry,hit),"",{hidden:batched}))
+			cleanups.push(ctx.tap(root,hit=>use(entry,hit),ctx.two("Use "+def.en,"Usar "+def.es),{hidden:batched}))
 		}
 		for(const node of first?.root.parent?.children || []) {
 			const kind=node.name.slice(5)
-			if(node.name.startsWith("item_") && kinds.has(kind))cleanups.push(ctx.tap(node,()=>petAnimal(node,kind)))
+			if(node.name.startsWith("item_") && kinds.has(kind))cleanups.push(ctx.tap(node,()=>petAnimal(node,kind),ctx.two("Pet "+kind,"Acariciar")))
 		}
 	}
 	bind()

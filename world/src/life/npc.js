@@ -28,15 +28,20 @@ export function timeTopic(ctx) {
 
 export function chat(ctx,who,id, {weather,card=true,quests=true,fallback,prefix="",ms=3500}= {}) {
 	const N=window.POCO_LIFE_NPC
-	const bubble=(text) => (who?.say ? who.say(prefix+text,ms): ctx.say(who,prefix+text,ms))
+	const speak=(text) => (who?.say ? who.say(prefix+text,ms): ctx.say(who,prefix+text,ms))
 	if (!N) {
 		const text=fallback || ctx.two(...T.helloNiceTo)
-		return {id,text,card: "",hearts: 0,quest: null,dismiss: bubble(text)}
+		return {id,text,card: "",hearts: 0,quest: null,dismiss: speak(text)}
 	}
 	const r=N.talk(id, {timeOfDay: timeTopic(ctx),weather})
-	const dismiss=bubble(r.text)
+	const dismiss=speak(r.text)
 	const Q=quests && window.POCO_LIFE_QUESTS,q=Q && Q.forNpc?.(id)
-	if (card && q && q.state!=="done")Q.open(id)
-	else if (card && r.card)ctx.card(r.card)
+	// A second deliberate press opens quests or friendship choices.
+	if (card && who && r.card) {
+		const quest=q && q.state!=="done"
+		const more=who.followUp={label:quest ? ctx.two("View quest","Ver misión") : ctx.two("Friendship","Amistad"),
+			run:()=>quest ? Q.open(id) : ctx.card(r.card)}
+		setTimeout(()=>{if(who.followUp===more)delete who.followUp},ms+3000)
+	}
 	return {...r,quest: q || null,dismiss}
 }

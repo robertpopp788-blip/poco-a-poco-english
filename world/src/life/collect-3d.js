@@ -132,9 +132,9 @@ function outdoors(ctx,catalog,art,root) {
 			e.used=!!log[key]
 			e.untap=ctx.tap(hit,()=>tap(e),kind==="fossil"?two("Dig","Cavar"):two(...T.pickUp),
 				{height:.61,range:2.55})
-			if (e.used && kind==="fossil") {
+			if (e.used) {
 				e.untap()
-				e.untap=ctx.tap(hit,()=>tap(e))
+				e.untap=kind==="fossil"?ctx.tap(hit,()=>tap(e),two("Check hole","Mirar hoyo")):()=>{}
 			}
 		}
 		refresh=false
@@ -188,7 +188,7 @@ function outdoors(ctx,catalog,art,root) {
 		if (!result.ok) {delete log[e.key];return;}
 		e.used=true
 		e.untap()
-		e.untap=e.kind==="fossil"?ctx.tap(e.hit,()=>tap(e)):()=>{}
+		e.untap=e.kind==="fossil"?ctx.tap(e.hit,()=>tap(e),two("Check hole","Mirar hoyo")):()=>{}
 		previous.x=Infinity
 		ctx.save()
 		ctx.say(player,result.text,4200)
@@ -265,7 +265,7 @@ export async function install(ctx) {
 			}
 			walkIn()
 		}
-		ctx.tap(museum,enter,"Museum",{door:true,range:5,height:3})
+		ctx.tap(museum,enter,"Museum",{door:true,step:door,reach:2.35,height:3})
 		ctx.npc(art("curator"),{name:"Alba",id:"owl_curator",at:[-.61,10.43],height:1.51,range:4,
 			yaw:-.4,onTap(npc) {
 				npc.say("I’m Alba. Come see the collection!")

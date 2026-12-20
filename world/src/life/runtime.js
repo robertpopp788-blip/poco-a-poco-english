@@ -5,27 +5,9 @@ import {spots} from "./spots.js"
 const point=(p) => (Array.isArray(p) ? new Vector3(p[0],0,p.at(-1)): new Vector3(p.x,0,p.z))
 export function mountLife(base) {
 	const {scene,camera,player,map,api,el,root,island,reduce}=base
-	const outdoor=["home","en","es","geo"].includes(island)
-	let doorDistance=Infinity
 	const abort=new AbortController(),
 		signal=abort.signal
-	const guide=el.querySelector("#islBub")
-	const handlers=new Map(),
-		ticks=new Set(),
-		cleanup=[],
-		moves=new Map(),
-		tags=new Map()
-	const pauses=new Set(),
-		layer=document.createElement("div"),
-		projection=new Vector3(),
-		origin=new Vector3()
-	layer.className="life-layer"
-	layer.style.cssText="position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:3"
-	if (island==="deep-sea") {
-		layer.style.setProperty("display","block","important")
-		layer.style.zIndex=13
-	}
-	el.append(layer)
+	const handlers=new Map(),ticks=new Set(),cleanup=[],moves=new Map(),pauses=new Set()
 	let dialog,
 		busy=false
 	function pause() {
@@ -65,53 +47,67 @@ export function mountLife(base) {
 		box.showModal()
 		return box
 	}
-	function tag(obj,text,ms,height,fn,range,action=false) {
-		const node=document.createElement(fn ? "button": "div")
-		node.className=action ? "life-action": fn ? "life-tag": "life-bubble"
-		node.style.cssText=
-			"position:absolute;left:0;top:0;transform:translate(-50%,-100%);border:0;border-radius:14px;background:"+
-			(fn
-				? "#14354ee8;color:white;font-size:12px;padding:4px 9px;min-height:26px;pointer-events:auto"
-				: "#fff9e9;color:#16314a;font-size:15px;padding:9px 13px;white-space:pre-line;z-index:2")+
-			";font-weight:700;line-height:1.25;box-shadow:0 2px 6px #10264238;width:max-content;max-width:min(280px,86%);text-align:center"
-		node.textContent=text
-		node.hidden=true
-		if (fn)
-			node.onclick=(e) => {
-				e.stopPropagation()
-				if (!busy)fn(null,obj)
-			}
-		layer.append(node)
-		const remove=() => {
-			node.remove()
-			tags.delete(node)
-		}
-		// Kit meshes keep position 0 with their shape baked in place: anchor the tag on the shape, not on the island's centre.
-		let anchor=null
-		const g=obj.geometry
-		if (g) {
-			if (!g.boundingBox)g.computeBoundingBox()
-			const b=g.boundingBox,cx=(b.min.x+b.max.x)/2,cz=(b.min.z+b.max.z)/2
-			if (!b.isEmpty() && cx*cx+cz*cz>1)anchor=new Vector3(cx,b.min.y,cz)
-		}
-		tags.set(node, {obj,height,range,anchor,end: ms ? performance.now()+ms: Infinity,remove})
-		return remove
-	}
 	function say(obj,text,ms=3000) {
-		base.hush()
-		for (const [node,t] of tags)if (t.obj===obj && node.className==="life-bubble")t.remove()
-		return tag(obj,text,ms,obj.userData?.lifeHeight || 2.35,null,40)
+		return base.speak(text,ms)
 	}
-	function tap(obj,fn,label="",options= {}) {
-		const item= {fn,hidden: options.hidden || options.includeHidden}
+	function tap(obj,fn,label="",options={}) {
+		const {door,step,height,hidden,includeHidden,direct,accept,person,spots}=options
+		const item={fn,hidden:hidden || includeHidden,direct,accept}
 		if (!handlers.has(obj))handlers.set(obj,new Set())
 		const list=handlers.get(obj)
 		list.add(item)
-		const remove=label && tag(obj,label,0,options.height??2,fn,options.range??7,outdoor && !options.door)
+		const valid=()=>list.has(item) && (item.hidden ? !!obj.parent : visible(obj,scene))
+		const key=obj.name || "object"
+		const name=label.split(" · ")[0]
+		const text=person ? api.two("Talk to "+person,"Hablar con "+person)
+			: door ? api.two("Enter "+name,"Entrar a "+name)
+			: label || api.two("Look closer","Examinar")
+		const center=new Vector3(),offset=new Vector3()
+		if (obj.geometry && !spots) {
+			if (!obj.geometry.boundingBox)obj.geometry.computeBoundingBox()
+			obj.geometry.boundingBox.getCenter(offset)
+		}
+		function point() {
+			if (step)return step
+			return root.worldToLocal(center.copy(offset).applyMatrix4(obj.matrixWorld))
+		}
+		item.action={
+			key,door,step,marker:name,height,point,mark:door && obj.position,
+			range:options.reach || (door ? 2.6 : 2.35),
+			near:options.near ?? (door ? 2.6 : person ? 2.2 : 1.65),
+			penalty:options.penalty || 0,mobile:!!person,valid,
+			label:()=>obj.followUp?.label || text,
+			run(hit) {
+				if (obj.followUp) {
+					const next=obj.followUp
+					delete obj.followUp
+					return next.run()
+				}
+				if (!hit)hit={point:root.localToWorld(point().clone()),object:obj}
+				return fn(hit,obj)
+			}
+		}
+		item.spots=spots
 		return () => {
-			if (remove)remove()
 			list.delete(item)
 			if (!list.size)handlers.delete(obj)
+		}
+	}
+	function atHit(a,hit) {
+		const pos=hit.target || root.worldToLocal(hit.point.clone())
+		return {...a,point:a.step || a.mobile ? a.point : null,pos,run:()=>a.run(hit)}
+	}
+	function nearby(add) {
+		if (busy || dialog || pauses.size)return
+		for (const items of handlers.values())for (const item of items) {
+			const a=item.action
+			if (item.direct || !a.valid())continue
+			if (!item.spots) { add(a); continue }
+			for (const [i,s] of item.spots.entries()) {
+				const pos=s.position || s
+				if (Math.abs(pos.x-player.position.x)>2 || Math.abs(pos.z-player.position.z)>2)continue
+				add(atHit(a,{target:pos,instanceId:i,point:new Vector3(pos.x,pos.y,pos.z)}))
+			}
 		}
 	}
 	function pick(ray) {
@@ -124,8 +120,13 @@ export function mountLife(base) {
 			if (hit)hits.push({obj,hit,items})
 		}
 		for (const {obj,hit,items} of hits.sort((a,b) => a.hit.distance-b.hit.distance)) {
-			for (const item of items)
-				if ((item.hidden || visible(hit.object,scene)) && item.fn(hit,obj)!==false)return true
+			for (const item of items) {
+				if (!item.hidden && !visible(hit.object,scene) || item.accept && !item.accept(hit))continue
+				// A running minigame owns its own controls (steering, word finding).
+				if (item.direct || island==="deep-sea") {
+					if (item.fn(hit,obj)!==false)return true
+				} else if (!pauses.size)return atHit(item.action,hit)
+			}
 		}
 		return false
 	}
@@ -162,7 +163,7 @@ export function mountLife(base) {
 					(moves.has(group) ? 0.082*Math.abs(Math.sin(now*9+phase)): 0)
 		})
 		const fn=opts.onTap || opts.tap
-		const untap=fn && tap(group,(hit) => fn(group,hit),opts.label??opts.name,opts)
+		const untap=fn && tap(group,(hit) => fn(group,hit),opts.label??opts.name,{...opts,person:opts.name})
 		group.walk=(to,o) => walk(group,to,o??opts)
 		group.stop=() => moves.delete(group)
 		group.say=(text,ms) => say(group,text,ms)
@@ -279,7 +280,6 @@ export function mountLife(base) {
 			} catch (e) {console.error(name,e); }
 		}
 	}).catch(e => console.error("life scene",island,e))
-	const placed=[],speaking=new Set()
 	function tick(dt,now,blocked=false) {
 		stale=true
 		busy=!!blocked
@@ -331,83 +331,12 @@ export function mountLife(base) {
 				console.error("life tick",e)
 			}
 		}
-		if (layer.hidden!==busy)layer.hidden=busy
-		doorDistance=Infinity
-		if (!tags.size)return
-		camera.updateMatrixWorld()
-		const w=el.clientWidth,
-			h=el.clientHeight,
-			stamp=performance.now()
-		const rect=guide?.classList.contains("on") && guide.getBoundingClientRect()
-		player.getWorldPosition(origin)
-		let door
-		if (outdoor && !busy && !pauses.size) {
-			for (const [node,t] of tags) {
-				if (node.className!=="life-tag" || !visible(t.obj,scene))continue
-				t.obj.getWorldPosition(projection)
-				const d=projection.distanceTo(origin)
-				if (d<5 && d<doorDistance) {door=node;doorDistance=d;}
-			}
-			if (door && base.nearerEntrance?.(doorDistance))door=null
-		}
-		placed.length=0
-		speaking.clear()
-		for (const [node,t] of tags)if (node.className==="life-bubble")speaking.add(t.obj)
-		for (const [node,t] of tags) {
-			if (stamp>=t.end) {
-				t.remove()
-				continue
-			}
-			if (node.className==="life-action") {
-				// Nearby interactions remain keyboard accessible without floating labels.
-				const hidden=busy || !visible(t.obj,scene) || t.obj.getWorldPosition(projection).distanceToSquared(origin)>t.range*t.range
-				if (node.hidden!==hidden)node.hidden=hidden
-				continue
-			}
-			const label=node.className==="life-tag"
-			if (busy || (outdoor && label && node!==door) || !visible(t.obj,scene) || (label && speaking.has(t.obj))) {
-				if (!node.hidden)node.hidden=true
-				continue
-			}
-			if (t.anchor)projection.copy(t.anchor).applyMatrix4(t.obj.matrixWorld)
-			else t.obj.getWorldPosition(projection)
-			if (projection.distanceToSquared(origin)>t.range*t.range) {
-				if (!node.hidden)node.hidden=true
-				continue
-			}
-			projection.y+=t.height
-			projection.project(camera)
-			if (Math.abs(projection.x)>1 || Math.abs(projection.y)>1 || Math.abs(projection.z)>1) {
-				if (!node.hidden)node.hidden=true
-				continue
-			}
-			const margin=label ? 34: Math.min(144,w*0.44)
-			const x=Math.round(Math.max(margin,Math.min(w-margin,((1+projection.x)*w)/2)))
-			const y=Math.round(Math.max(label ? 82: 132,((1-projection.y)*h)/2))
-			if (label) {
-				if (
-					(rect && x>rect.left-32 && x<rect.right+32 && y>rect.top && y<rect.bottom+26) ||
-					placed.some((p) => Math.abs(x-p.x)<53 && Math.abs(y-p.y)<27)
-				) {
-					if (!node.hidden)node.hidden=true
-					continue
-				}
-				placed.push(t)
-			}
-			if (node.hidden)node.hidden=false
-			if (t.x!==x || t.y!==y) {
-				t.x=x
-				t.y=y
-				node.style.transform=`translate(${x}px,${y}px) translate(-50%,-100%)`
-			}
-		}
 	}
 	function dispose() {
 		if (signal.aborted)return
 		abort.abort()
 		dialog?.close()
 		dialog?.remove()
-		layer.remove()
 		for (const fn of cleanup.reverse())
 			try {
 				fn()
@@ -416,7 +345,6 @@ export function mountLife(base) {
 			}
 		handlers.clear()
 		moves.clear()
-		tags.clear()
 		ticks.clear()
 		pauses.clear()
 	}
@@ -425,7 +353,7 @@ export function mountLife(base) {
 		pick,
 		dispose,
 		ctx,
-		get doorDistance() {return doorDistance;},
+		nearby,
 		get paused() {
 			return !!pauses.size
 		},

@@ -228,7 +228,7 @@ export function install(ctx) {
 			const next=buildings.getObjectByName("tavern")
 			if(next===bar)return
 			off?.(); bar=next
-			if(bar)off=ctx.tap(bar,ui.tavern)
+			if(bar)off=ctx.tap(bar,ui.tavern,two("Tavern","Taberna"))
 		}
 		sync()
 		buildings.addEventListener("childadded",sync)
@@ -247,7 +247,19 @@ export function install(ctx) {
 	const entries=bunks?[]:ctx.furniture.entries
 	let clockNight=ctx.timeOfDay().isNight,shut=clockNight,action
 	let lastEntries=[],lastBeds,lamp,counter,unregisterCounter,hush,checkCounter=0
-	const tap=(obj,fn,hidden=false)=>registrations.push(ctx.tap(obj,(hit)=>{action?.stop();return fn(hit);},"",{hidden}))
+	const labels={house_tv:two("Watch TV","Ver tele"),house_vanity:two("Wash","Lavarse"),house_petbed:two("Pet care","Cuidar"),
+		house_music:two("Play music","Tocar música"),window:two("Curtains","Cortinas"),woodwork:two("House","Casa")}
+	const tap=(obj,fn,hidden=false,label=labels[obj.name],reach)=>registrations.push(ctx.tap(obj,(hit)=>{action?.stop();return fn(hit);},label,{hidden,reach,
+		accept:obj.name==="woodwork" ? ({point:p})=>p.y>=1.08 && !(p.x<-4.6 && Math.abs(p.z-2.25)<1.1):null,
+		near:obj.name==="woodwork" || obj.name==="pine_panelling" ? -1 : 1.65}))
+	function forItem(e) {
+		const {id,use,hang,en,es}=e.def
+		const labels={floorlamp:["Switch light","Cambiar luz"],bookshelf:["Read","Leer"],fridge:["Pantry","Despensa"],
+			stove:["Cook","Cocinar"],dresser:["Wardrobe","Armario"],clock:["Check time","Ver la hora"],
+			picture:["Photos","Fotos"],desk:["Draw","Dibujar"],plantpot:["Water","Regar"],sit:["Sit","Sentarse"],sleep:["Nap","Dormir"]}
+		const name=labels[id] || labels[use] || ["Use "+en,"Usar "+es]
+		tap(e.root,()=>useItem(e),true,two(...name),hang ? 3.9 : undefined)
+	}
 	function speaker(obj,en,es) {
 		hush?.()
 		hush=ctx.say(obj,two(en,es),2100)
@@ -382,7 +394,7 @@ export function install(ctx) {
 			}
 		})
 	}
-	function use(e) {
+	function useItem(e) {
 		const {root:obj,def,item}=e
 		if(def.use==="sleep" || def.use==="sit")return rest(obj,def)
 		switch(def.id) {
@@ -494,7 +506,7 @@ export function install(ctx) {
 			})
 		} else {
 			lastEntries=entries.slice()
-			for (const e of entries)tap(e.root,()=>use(e),true)
+			for (const e of entries)forItem(e)
 			syncCounter()
 			addDrapes(-.85,2.44,-3.99,1.48,1.95)
 			tap(root.getObjectByName("window"),hit=>{
@@ -515,7 +527,7 @@ export function install(ctx) {
 		if(next!==counter) {
 			unregisterCounter?.()
 			counter=next
-			unregisterCounter=next && ctx.tap(next,()=>api.kitchen())
+			unregisterCounter=next && ctx.tap(next,()=>api.kitchen(),two("Cook","Cocinar"))
 		}
 	}
 	refresh()

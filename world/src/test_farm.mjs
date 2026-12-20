@@ -1,3 +1,4 @@
+import { pressAction } from "./test_action.mjs";
 // Run from the repo root after installing puppeteer-core in world/src.
 import { createServer } from "node:http";
 import { readFile, mkdir } from "node:fs/promises";
@@ -86,6 +87,7 @@ try {
       return [(1+p.x)*innerWidth/2,(1-p.y)*innerHeight/2];
     });
     await page.mouse.click(x,y);
+    await page.evaluate(pressAction,"hutch");
     await page.waitForSelector(".farm-dialog", { timeout: 4000 });
   };
   await tapPen();

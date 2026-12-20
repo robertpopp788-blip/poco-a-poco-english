@@ -1,3 +1,4 @@
+import { pressAction } from "../test_action.mjs";
 // From repo root after bash world/src/build.sh js. Set SWIFT=1 for SwiftShader.
 import { strict as assert } from "node:assert";
 import { createServer } from "node:http";
@@ -80,7 +81,7 @@ try {
   };
   // Project a point on each mesh and go through the actual canvas hit test.
   const tap = async (id,y=0,expected="bubble") => {
-    const result = await page.evaluate(([id,y,expected])=>{
+    await page.evaluate(([id,y])=>{
       const obj = find(id), cv = document.querySelector(".isl-cv");
       if (!obj?.visible) throw Error("Hidden "+id);
       const point = obj.getWorldPosition(ctx.player.position.clone());
@@ -89,11 +90,13 @@ try {
       if (Math.max(Math.abs(point.x),Math.abs(point.y))>1) throw Error("Offscreen "+id+" "+[point.x,point.y]);
       const box = cv.getBoundingClientRect();
       const init = {bubbles:true,pointerId:19,clientX:box.left+(point.x+1)*box.width/2,clientY:box.top+(1-point.y)*box.height/2};
-      const old = new Set(document.querySelectorAll(".life-bubble"));
       for (const e of ["pointerdown","pointerup"]) cv.dispatchEvent(new PointerEvent(e,init));
+    },[id,y]);
+    await page.evaluate(pressAction);
+    const result=await page.evaluate(expected=>{
       if (expected==="card") return document.querySelector("dialog[open].life-card")?.textContent;
-      return [...document.querySelectorAll(".life-bubble")].find(node=>!old.has(node))?.textContent;
-    },[id,y,expected]);
+      return document.querySelector("#islBub.on")?.textContent;
+    },expected);
     assert.ok(result,"No reaction from "+id);
     console.log(id,result);
     await wait(210);
@@ -125,7 +128,7 @@ try {
   await tap("grill",.62,"card");
   await photo("menu");
   await page.click('[data-action="lime"]');
-  await page.waitForFunction(()=>[...document.querySelectorAll(".life-bubble")].some(e=>/sizzle/.test(e.textContent)));
+  await page.waitForFunction(()=>[...document.querySelectorAll("#islBub.on")].some(e=>/sizzle/.test(e.textContent)));
   await photo("corn");
   await go(6.82,29.6);
   assert.match(await tap("geo_master",1.18),/quay/);

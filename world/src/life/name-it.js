@@ -176,7 +176,7 @@ export function install(ctx) {
 		if (game?.mode==="find")return found(key,hit.point),true
 		showTag(key,hit.point)
 		return true
-	},"", {hidden: true})
+	},"", {hidden: true,direct:true})
 	function nearby(range) {
 		const me=ctx.player.position,out=[]
 		const add=(key,x,z,r=.6) => {

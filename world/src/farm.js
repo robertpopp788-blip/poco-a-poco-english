@@ -58,19 +58,27 @@ export function farmScene({ group, model, map, eco, visit, dye, pastel, ball, re
       h.node.position.y = Math.abs(Math.sin(h.bounce*8))*.37;
     }
   }
-  function pick(ray, rebuild) {
-    if (visit || !window.POCO_SHOP || !pens.length) return false;
-    const hit = ray.intersectObjects(pens.map(e => e.root),true)[0];
-    const entry = hit && pens.find(e => e.root.getObjectById(hit.object.id));
-    if (!entry) return false;
+  function care(entry,rebuild) {
     window.POCO_SHOP.pen(entry.def.id, (id, fed) => {
       if (!fed) rebuild();
       if (fed) for (const h of flock) if (h.id === id) h.bounce = 1.57;
       window.POCO_SHOP.warning(document.querySelector("#isl"));
     });
-    return true;
   }
-  return { add, reset, tick, pick, edit(on) {
+  function action(entry,rebuild) {
+    return {key:entry.def.id,pos:entry.root.position,range:entry.def.r+1.4,
+      label:"Care for "+entry.def.en,valid:()=>pens.includes(entry),run:()=>care(entry,rebuild)};
+  }
+  function nearby(add,rebuild) {
+    if (!visit) for (const entry of pens) add(action(entry,rebuild));
+  }
+  function pick(ray, rebuild) {
+    if (visit || !window.POCO_SHOP || !pens.length) return false;
+    const hit = ray.intersectObjects(pens.map(e => e.root),true)[0];
+    const entry = hit && pens.find(e => e.root.getObjectById(hit.object.id));
+    return entry && action(entry,rebuild);
+  }
+  return { add, reset, tick, pick, nearby, edit(on) {
     editing = on;
     for (const h of flock) h.node.visible = !on;
   } };

@@ -1,3 +1,4 @@
+import { pressAction } from "../test_action.mjs";
 // Geography village learning spots in real Chrome: placement, taps through the real pointer path, the cards, a full
 // Who am I? walk, today's flag going up, the quiz show, the globe, the tour guide and a signpost. Screenshots go to
 // .private/life/geo-learn/. From the repo root, after `bash world/src/build.sh js` (the bundle must include life/index.js):
@@ -75,7 +76,7 @@ try {
   const card = () => wait(() => document.querySelector("dialog.life-card[open] .gl-host"));
   const shot = (n) => page.screenshot({ path: `${out}/${n}.png` });
   const closeCard = async () => { await page.evaluate(() => document.querySelector("dialog.life-card[open]")?.close()); await wait(() => !document.querySelector("dialog.life-card[open]")); };
-  const tapObj = async (expr, dy = .8) => { const [x, y] = await page.evaluate((expr, dy) => screen3(eval(expr), dy), expr, dy); await page.mouse.click(x, y); };
+  const tapObj = async (expr, dy = .8) => { const [x, y] = await page.evaluate((expr, dy) => screen3(eval(expr), dy), expr, dy); await page.mouse.click(x, y); await page.evaluate(pressAction); };
   const act = (a) => page.$eval(`dialog.life-card[open] [data-action="${a}"]`, (b) => b.click());
   const answer = async (right) => page.evaluate((right) => {
     const box = document.querySelector("dialog.life-card[open]"), opts = [...box.querySelectorAll("[data-action=pick]")];

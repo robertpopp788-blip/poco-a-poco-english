@@ -82,7 +82,8 @@ try {
     };
     const board = async () => {
       await click('[data-k="boat"]');
-      await wait(() => !__isl.t && !islCard.hidden && islCard.dataset.c === "boat");
+      await wait(() => !__isl.t && !islAction.hidden && islAction.dataset.k === "boat");
+      await click("#islAction");
     };
     const sail = async to => {
       await page.evaluate(() => { window.oldIsland = __isl; });
@@ -165,7 +166,8 @@ try {
         await click(".isle-bite");
         assert.equal(await page.evaluate(() => Object.values(POCO_APP.ECO().fish)[0]),1);
         console.log("Fishing OK");
-        await wait(() => !islCard.hidden);
+        await wait(() => !islAction.hidden && islAction.dataset.k==="boat");
+        await click("#islAction");
       } else assert.ok(!await page.evaluate(() => / · /.test(isl.innerText)));
       await sail(side);
       assert.equal(await page.evaluate(() => POCO_APP.side()),side);

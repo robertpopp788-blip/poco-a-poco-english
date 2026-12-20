@@ -66,8 +66,8 @@ function storefront(ctx,id,select) {
 		}
 		map.needsUpdate=true
 		untag?.()
-		untag=ctx.tap(facade,() => select(id,step),title+" · "+(last ? ctx.two(...T.enter): state),
-			{door:true,height: 3.9,range: 5.65})
+		untag=ctx.tap(facade,() => select(id,facade),title+" · "+(last ? ctx.two(...T.enter): state),
+			{door:true,step,height:3.9})
 	}
 	return {update,dispose() {
 		untag?.()

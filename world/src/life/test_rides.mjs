@@ -59,10 +59,10 @@ try {
   async function open(p,kind,label) {
     await p.evaluate(kind=>{
       const s=obj("ride_"+kind);
-      __isl.life.player.position.set(s.position.x,0,s.position.z+1.25);
+      __isl.life.player.position.set(s.position.x,0,s.position.z+.15);
     },kind);
-    await wait(p,label=>[...document.querySelectorAll(".life-action")].some(b=>!b.hidden && b.textContent.startsWith(label)),label);
-    await p.evaluate(label=>[...document.querySelectorAll(".life-action")].find(b=>!b.hidden && b.textContent.startsWith(label)).click(),label);
+    await wait(p,label=>!islAction.hidden && islAction.textContent.startsWith(label),label);
+    await p.click("#islAction");
     await p.waitForSelector('[data-ride="'+kind+'"]');
   }
   async function board(p,kind,label) {
