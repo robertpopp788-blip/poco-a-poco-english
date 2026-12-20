@@ -407,7 +407,7 @@
     const left = Math.max(0, p.days - p.grown), dead = p.stage === "dead";
     return `<div class="crop-plot crop-${p.stage}" data-plot="${p.id}">
       ${thumb(`crop_${p.crop}_${dead ? "wilted" : p.stage}`)}<b>${name(f.crops.find((c) => c.id === p.crop))}</b><span class="crop-stage">${label}</span>
-      ${dead || p.ready ? "" : `<small>${bi(`${left} more watered ${left === 1 ? "day" : "days"}`, `Faltan ${left} ${left === 1 ? "día" : "días"} con agua`)}</small>`}
+      ${dead || p.ready ? "" : `<small>${bi(`${left} more watered ${left === 1 ? "day" : "days"}`, `${left === 1 ? "Falta" : "Faltan"} ${left} ${left === 1 ? "día" : "días"} con agua`)}</small>`}
       ${p.trio ? `<small>${bi("Three sisters bonus", "Bono de las tres hermanas")}</small>` : ""}
       ${dead ? `<button data-crop="clear">${bi("Clear the plot", "Limpiar")}</button>`
         : p.ready ? `<button class="crop-pick" data-crop="harvest">${fish ? bi("Catch", "Pescar") : bi("Harvest", "Cosechar")}</button>`
