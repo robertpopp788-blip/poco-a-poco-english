@@ -77,7 +77,7 @@ self.addEventListener("fetch", (e) => {
   if (e.request.method !== "GET") return;
   const url = new URL(e.request.url);
   if (url.origin === location.origin && /\/(pics|flags|art|voice)\//.test(url.pathname)) { e.respondWith(photo(e.request)); return; }
-  if (url.origin === location.origin && (shell.has(url.href) || /\/world\/(?:[\w-]+\.glb|world3d\.js|draco\/[\w-]+\.(?:wasm|js))$/.test(url.pathname))) {
+  if (url.origin === location.origin && (shell.has(url.href) || /\/world\/(?:(?:life\/)?[\w-]+\.glb|world3d\.js|draco\/[\w-]+\.(?:wasm|js))$/.test(url.pathname))) {
     e.respondWith(asset(e)); return;
   }
   e.respondWith(

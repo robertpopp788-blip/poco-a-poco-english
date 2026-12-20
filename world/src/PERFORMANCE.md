@@ -126,3 +126,35 @@ node world/src/perf.mjs hardware native
 ```
 
 The default run uses SwiftShader. Set QUICK=1 to disable network emulation for a rendering-only comparison, or OFFLINE=1 for the extra offline checks. The harness saves stats.json and five screenshots under `.private/perf/<label>/`. It excludes external services, so signed-in network latency and web font loading are outside this measurement.
+
+## Island life (v81 integration)
+
+All twenty life areas on, measured with `node world/src/perf.mjs` (SwiftShader, the settings above) on the same host
+just after main e06adbf. Each cell is main / v81. Dates matter: these runs were on December 19, with the Christmas
+lights and Las Posadas up (events adds 8-9 draws on each island that season).
+
+| SwiftShader | Median ms | p95 ms | Draws | Triangles |
+| --- | ---: | ---: | ---: | ---: |
+| en | 62.8 / 69.5 | 81.1 / 195.8 | 24 / 56 | 97,306 / 135,112 |
+| walking | 66.3 / 80.1 | 71.6 / 85.6 | 44 / 74 | 189,501 / 227,305 |
+| geo | 56.9 / 67.4 | 122.2 / 93.8 | 31 / 72 | 65,417 / 115,699 |
+| es | 65.6 / 82.4 | 73.5 / 107.4 | 35 / 64 | 86,059 / 107,745 |
+| home | 44.5 / 48.1 | 61.1 / 59.4 | 26 / 41 | 70,207 / 80,793 |
+| house | 44 / 47.4 | 72.9 / 76.7 | 33 / 41 | 64,217 / 75,171 |
+
+| Load | main | v81 |
+| --- | ---: | ---: |
+| First English island (ms / bytes) | 7,222 / 1,193,686 | 8,618 / 1,330,172 |
+| Island after reload (ms / bytes) | 955 / 0 | 1,083 / 0 |
+| First Geography island (ms / bytes) | 3,047 / 512,346 | 4,140 / 512,705 |
+| First Spanish island (ms / bytes) | 4,576 / 828,213 | 5,132 / 828,213 |
+| Full sequence bytes | 7,342,818 | 8,807,106 |
+
+Draws each area adds over a bare island (window.__lifeOnly, see world/src/life/runtime.js): en folk +16, geo folk +13,
+es folk +20, events +8-9 (seasonal), geo-learn +10, collect-3d +4-8, rides +3-5, nature +1. The folk models are already
+one mesh a prop and two a villager (body and waving arm), with one material.
+What the runtime does: the areas' GLBs load once the island has drawn and gone idle (they no longer arrive with the
+island), the service worker caches world/life/*.glb like the island models, and life meshes more than 15 m from the
+player stop drawing (layer 31). The rest of the cost is the life code itself: world3d.js grew from 266 KB to 401 KB
+gzipped. Next steps if a phone struggles: split the life code into a chunk loaded after the first frame, and merge each
+village's static props into one mesh with invisible tap boxes.

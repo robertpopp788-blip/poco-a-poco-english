@@ -1,4 +1,4 @@
-import { Group, Vector3 } from "three";
+import { Group, Sphere, Vector3 } from "three";
 import * as features from "./index.js";
 import { spots } from "./spots.js";
 
@@ -175,8 +175,13 @@ export function mountLife(base) {
   }
   const side = window.POCO_APP?.side?.() || api.world,
     lang = api.lang || (api.bilingual ? "bi" : "en");
+  // The areas' models (world/life/*.glb) wait until the island has drawn and gone quiet, so they never compete with
+  // the island's own first frames and downloads.
+  let settle;
+  const settled = new Promise((r) => (settle = r));
   const ctx = {
     ...base,
+    load: base.load && ((path) => settled.then(() => base.load(path))),
     id: island,
     side,
     lang,
@@ -213,6 +218,35 @@ export function mountLife(base) {
     if (result.dispose) cleanup.push(() => result.dispose());
     if (result.tick) onTick((dt, t) => result.tick(dt, t));
   }
+  // Far life: what the areas add to the island (villagers, decorations, critters, rides) stops drawing when it is
+  // far from the player, so the islands keep to the draw budget in PERFORMANCE.md. A mesh is put on layer 31 (not
+  // drawn, not tapped) and back on layer 0 when the player comes near. userData.lifeKeep on an object keeps it and its
+  // children. window.__lifeCull sets the distance (0: off); instanced meshes and big batches always stay.
+  const ownBefore = new Set(root.children), culled = new Set(), sphere = new Sphere(), at = new Vector3();
+  const FAR = { en: 15, geo: 15, es: 15, home: 15 }[island] || 0;
+  let cullWait = 0;
+  function cull(dt) {
+    if ((cullWait -= dt) > 0) return;
+    cullWait = 0.4;
+    const far = typeof window.__lifeCull === "number" ? window.__lifeCull : FAR;
+    if (!far) return uncull();
+    player.getWorldPosition(at);
+    const seen = new Set();
+    const walk = (o) => {
+      if (o === player || o === base.pet || o.userData?.lifeKeep) return;
+      if (o.isMesh && !o.isInstancedMesh && !o.isBatchedMesh && o.geometry) {
+        if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
+        sphere.copy(o.geometry.boundingSphere).applyMatrix4(o.matrixWorld);
+        const hide = sphere.radius < far / 2 && Math.hypot(sphere.center.x - at.x, sphere.center.z - at.z) - sphere.radius > far;
+        if (hide) { seen.add(o); if (!culled.has(o)) { o.layers.disable(0); o.layers.enable(31); culled.add(o); } }
+      }
+      for (const c of o.children) walk(c);
+    };
+    for (const c of root.children) if (!ownBefore.has(c)) walk(c);
+    for (const o of culled) if (!seen.has(o)) { o.layers.enable(0); o.layers.disable(31); culled.delete(o); }
+  }
+  function uncull() { for (const o of culled) { o.layers.enable(0); o.layers.disable(31); } culled.clear(); }
+  cleanup.push(uncull);
   // Tests can keep one area alone on the island: window.__lifeOnly = ["homeDecor", ...] (index.js names).
   const only = Array.isArray(window.__lifeOnly) ? window.__lifeOnly : null;
   for (const [name, feature] of Object.entries(features)) {
@@ -227,6 +261,12 @@ export function mountLife(base) {
   }
   function tick(dt, now, blocked = false) {
     busy = blocked;
+    if (settle) {
+      const go = settle;
+      settle = null;
+      if (window.requestIdleCallback) requestIdleCallback(() => go(), { timeout: 1500 });
+      else setTimeout(go, 600);
+    }
     for (const [obj, m] of moves) {
       let d = dt * m.speed;
       const p = obj.position;
@@ -260,6 +300,7 @@ export function mountLife(base) {
         }
       }
     }
+    if (FAR) cull(dt);
     for (const fn of ticks) {
       try {
         fn(dt, now);
