@@ -219,7 +219,9 @@
     const w = { pet, job: jobId, since: date, last: null, paid: 0, morale: MORALE.start };
     s.workers.push(w);
     if (s.night?.date === date) (s.night.fresh ||= []).push(pet);
-    if (manager(e)) { w.last = date; work(e, w, date, lines, true); }
+    // A hire who is hungry right now waits for tomorrow ("Starts tomorrow") instead of losing the day as "Too hungry".
+    w.last = date;
+    if (manager(e) && fed(e, pet, date)) work(e, w, date, lines, true);
     addLines(s, date, lines);
     return true;
   }

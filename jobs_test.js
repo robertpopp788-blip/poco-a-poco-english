@@ -82,6 +82,18 @@ test("wages each day, with catch-up for missed days (never more than 60), and a 
   assert.ok(10000 - f.carrots - w.paid <= 60 * 2, "and at most 60 nights of board");
 });
 
+test("a hire who is hungry right now starts tomorrow instead of losing the day as too hungry", () => {
+  const e = eco();
+  e.pets.owned.find((p) => p.id === "kitten").through = D(-2);
+  assert.equal(k.hire(e, "kitten", "fisher", D(0)), true);
+  assert.equal(e.carrots, 500, "no wage on the waiting day");
+  assert.equal(k.team(e, D(0)).workers[0].today, "waiting");
+  assert.equal(lines(e, 0).length, 0);
+  e.pets.owned.find((p) => p.id === "kitten").through = D(1);
+  go(e, 1);
+  assert.equal(lines(e, 1)[0].status, "worked");
+});
+
 test("an unfed worker doesn't work and isn't paid", () => {
   const e = eco({ fedTo: 1 });
   k.hire(e, "kitten", "fisher", D(0));
