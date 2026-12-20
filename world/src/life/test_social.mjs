@@ -317,8 +317,15 @@ try {
   assert.equal(await a.page.$eval(".soc-notes li span", (s) => s.textContent), "What a <b>lovely</b> island!");
   await a.shot("a-guestbook");
   await a.page.$eval("dialog.life-card", (d) => d.close());
-  await a.page.evaluate(() => __soc.letters());
+  await a.wait(() => !__isl.life.paused);
+  // A taps the mailbox itself: home-decor's daily letter steps aside for the friend's letter.
+  await a.page.evaluate(() => {
+    const c = __isl.life, box = c.furniture.entries.find((e) => e.item?.id === "mailbox").root, cv = c.el.querySelector(".isl-cv");
+    const p = box.localToWorld(box.position.clone().set(0, 0.85, 0)).project(c.camera), r = cv.getBoundingClientRect();
+    for (const type of ["pointerdown", "pointerup"]) cv.dispatchEvent(new PointerEvent(type, { pointerId: 9, clientX: r.left + (p.x + 1) * r.width / 2, clientY: r.top + (1 - p.y) * r.height / 2 }));
+  });
   await a.wait(() => /See you tomorrow/.test(document.querySelector(".soc-notes")?.textContent || ""));
+  assert.ok(!(await a.page.$(".village-letter")), "the friend's letter, not today's village letter");
   await a.wait(() => __soc.unread === 0);
   await a.page.$eval("dialog.life-card", (d) => d.close());
   assert.equal(mock.life.notes.filter((n) => n.kind === "mail" && !n.read).length, 0, "letters marked read");

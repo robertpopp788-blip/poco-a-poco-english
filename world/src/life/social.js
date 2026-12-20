@@ -589,6 +589,9 @@ export function install(ctx) {
       });
     }
     for (const e of mailboxes) off.push(ctx.tap(e.root, () => mailbox(), "", { hidden: true }));
+    // home-decor.js taps the same mailbox for its daily letter and installs first: it asks here before its own letter.
+    ctx.mailbox = mailbox;
+    off.push(() => { if (ctx.mailbox === mailbox) delete ctx.mailbox; });
     if (!ctx.visit) refreshMail();
   }
   async function refreshMail() {

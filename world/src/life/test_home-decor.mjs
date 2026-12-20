@@ -34,6 +34,7 @@ try {
   await page.setViewport({width:890,height:714});
   await page.evaluateOnNewDocument(()=>{
     localStorage.setItem("pocoapoco.test","1");
+    window.__lifeOnly=["homeDecor","sound"]; // bugs, villagers and rides from the other areas would catch some taps
     navigator.serviceWorker.register=()=>Promise.reject(new Error("Test"));
   });
   await page.goto("http://127.0.0.1:"+server.address().port+"/?time=12:00",{waitUntil:"domcontentloaded"});
@@ -93,7 +94,8 @@ try {
     pond:[.18],banner:[1.44,.15],telescope:[1.09],windmill:[1],
     cherry:[1.84],sunflower:[.73],flowerbed:[.21],carrots:[.21],memorial:[.23]
   };
-  const all=await page.evaluate(()=>ISLAND_CATALOG.items.filter(d=>d.r && !["home","farm"].includes(d.cat)).map(d=>d.id));
+  // The museum keepsakes (life_*) are collect-decor.js pieces, tapped in test_collect-3d.mjs.
+  const all=await page.evaluate(()=>ISLAND_CATALOG.items.filter(d=>d.r && !["home","farm"].includes(d.cat) && !d.id.startsWith("life_")).map(d=>d.id));
   assert.deepEqual(Object.keys(taps).sort(),all.sort());
   for(const [id,point] of Object.entries(taps)) {
     console.log("Tap",id);

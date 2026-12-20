@@ -213,7 +213,10 @@ export function mountLife(base) {
     if (result.dispose) cleanup.push(() => result.dispose());
     if (result.tick) onTick((dt, t) => result.tick(dt, t));
   }
+  // Tests can keep one area alone on the island: window.__lifeOnly = ["homeDecor", ...] (index.js names).
+  const only = Array.isArray(window.__lifeOnly) ? window.__lifeOnly : null;
   for (const [name, feature] of Object.entries(features)) {
+    if (only && !only.includes(name)) continue;
     try {
       const result = feature.install(ctx);
       if (result?.then) result.then((r) => register(name, r)).catch((e) => console.error(name, e));

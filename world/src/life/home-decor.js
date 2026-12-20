@@ -588,7 +588,8 @@ export function install(ctx) {
     ctx.el.querySelector("#islHelp")?.classList.add("gone");
     ctx.el.querySelector("#islBub")?.classList.remove("on");
     const {root,anim,def:{id},item:{uid}}=entry;
-    if(id==="mailbox") {ctx.sound("page");letter(ctx);return;}
+    // Friends' letters and a visitor's note come first (social.js: ctx.mailbox() is true when it opened one); else today's letter.
+    if(id==="mailbox") {if(ctx.mailbox?.()) return; ctx.sound("page");letter(ctx);return;}
     if(id==="telescope") {ctx.sound("zip");telescope(ctx);return;}
     if(id==="lantern" || id==="lamp") {
       const on=entry.lights[0]?.emissive.getHex()===0;
