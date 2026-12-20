@@ -158,9 +158,87 @@ try {
   }
   await page.keyboard.press("Escape");
   await wait(()=>!ctx().paused && ctx().world.visible);
+  console.log("Museum entry, donation, all five filled displays and exit passed");
+
+  const ids=await evaluate(()=>{
+    C.checkRewards(); // replaying the reward check must not duplicate the prizes
+    const inv=POCO_APP.ECO().inv;
+    return C.decorations().map(d=>{
+      const defs=ISLAND_CATALOG.items.filter(it=>it.id===d.item);
+      if (!d.got || inv[d.item]!==1 || defs.length!==1 || defs[0].en!==d.en || defs[0].es!==d.es)
+        throw Error("Missing or duplicate reward "+d.item);
+      return d.item;
+    });
+  });
+  assert.equal(ids.length,7);
+  await page.setViewport({width:1080,height:800,isMobile:true,hasTouch:true});
+  await evaluate(()=>{
+    document.querySelector('[data-w="exit"]').click();
+    __poco.side("en");
+    POCO_SHOP.bag();
+  });
+  await wait(()=>[...document.querySelectorAll('[data-act="place"][data-id^="life_"]')].length>=7);
+  assert.ok(await evaluate(async ids=>{
+    const cards=ids.map(id=>document.querySelector('[data-act="place"][data-id="'+id+'"]').closest("article"));
+    await Promise.all(cards.map(c=>c.querySelector("img").decode()));
+    return cards.every(c=>!c.querySelector("button").disabled);
+  },ids));
+  await shot("reward-bag");
+  await page.click('[data-act="place"][data-id="'+ids[0]+'"]');
+  await wait(()=>ctx()?.island==="home" && ctx().camera.position.y>24 && document.querySelector("[data-eco=place]"));
+  const tapAt=async (x,y,z)=>{
+    const [px,py]=await evaluate((x,y,z)=>{
+      const camera=ctx().camera, q=camera.position.clone().set(x,y,z).project(camera);
+      const r=document.querySelector(".isl-cv").getBoundingClientRect();
+      return [r.left+(1+q.x)*r.width/2,r.top+(1-q.y)*r.height/2];
+    },x,y,z);
+    await page.mouse.click(px,py);
+  };
+  const places=[[-4,-1],[-2.5,-.5],[-1.5,1],[2,-.5],[3.5,-1],[-3,1.5],[3.5,1]];
+  for (const [i,id] of ids.entries()) {
+    if (i) await page.$eval('[data-eco="'+id+'"]',b=>b.click());
+    await page.waitForFunction(id=>node("item_"+id)?.material.transparent,{},id);
+    await evaluate(()=>frames(6));
+    const [x,z]=places[i];
+    await tapAt(x,0,z);
+    assert.equal(await page.$eval('[data-eco="place"]',b=>b.disabled),false,"place "+id);
+    if (i===4) await page.click('[data-eco="rotate"]');
+    if (i===5) await shot("reward-preview");
+    await page.click('[data-eco="place"]');
+    await page.waitForFunction(id=>node("tap_"+id) && !node("item_"+id).material.transparent,{},id);
+  }
+  const rotation=id=>evaluate(id=>POCO_APP.ECO().placed.find(o=>o.id===id).rot,id);
+  assert.equal(await rotation(ids[4]),Math.PI/2);
+  await tapAt(places[4][0],.94,places[4][1]);
+  await page.click('[data-eco="store"]');
+  await wait(()=>!node("tap_life_ship_wheel"));
+  await page.$eval('[data-eco="life_ship_wheel"]',b=>b.click());
+  await tapAt(places[4][0],0,places[4][1]);
+  await page.click('[data-eco="place"]');
+  await page.click('[data-eco="done"]');
+  await evaluate(()=>frames(44));
+  await shot("rewards");
+  assert.equal(await rotation(ids[4]),0);
+  await evaluate(()=>{
+    document.querySelector('[data-w="exit"]').click();
+    POCO_APP.island({home:true});
+  });
+  await page.waitForFunction(ids=>ids.every(id=>node("tap_"+id)),{},ids);
+  await evaluate(()=>frames(16));
+  for (const id of ids) {
+    const [x,y,z]=await evaluate(id=>node("tap_"+id).position.toArray(),id);
+    await tapAt(x,y,z);
+    await page.waitForFunction(id=>{
+      const a=node(id+"_anim");
+      if (document.querySelectorAll(".life-layer .life-bubble").length!==1) return false;
+      return a.material.emissive.getHex() || a.rotation.x || a.rotation.y || a.rotation.z ||
+        a.scale.x!==1 || a.scale.y!==1 || (id==="life_fish_tank" && Math.abs(a.position.x)>.001);
+    },{timeout:4500},id);
+  }
+  await shot("reward-reactions");
   assert.ok(await evaluate(()=>balance===POCO_APP.ECO().carrots));
   assert.deepEqual(errors,[]);
-  console.log("Museum entry, donation, all five filled displays, exit and carrot balance passed");
+  console.log("Seven rewards, bag art, preview, placement, rotation, return, taps and carrot balance passed");
 } catch (e) {
   if (page) await shot("failure").catch(()=>{});
   throw e;

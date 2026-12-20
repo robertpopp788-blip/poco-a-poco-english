@@ -169,6 +169,8 @@ function outdoors(ctx,catalog,art,root) {
   const {player,two,island}=ctx, p=player.position, previous=p.clone();
   const hitShape=new SphereGeometry(1,8,6), invisible=new MeshBasicMaterial({visible:false});
   const batch=batches(root,art), hands=new Group();
+  const furniture=ctx.furniture?.entries;
+  let firstItem=furniture?.[0];
   hands.name="collect_tools";
   root.add(hands);
   let day, phase, entries=[], timer=0, action, approach, refresh=true;
@@ -279,6 +281,12 @@ function outdoors(ctx,catalog,art,root) {
   function tick(dt,t) {
     const speed=dist(previous,p)/Math.max(.001,dt);
     previous.copy(p);
+    // Decorate rebuilds the lawn colliders. Move field sites out from
+    // under newly placed furniture without resetting daily pickups.
+    if (firstItem!==furniture?.[0]) {
+      firstItem=furniture?.[0];
+      refresh=true;
+    }
     if (action) animate(dt);
     timer-=dt;
     if (timer<=0) {
