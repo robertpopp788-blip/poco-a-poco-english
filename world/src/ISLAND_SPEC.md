@@ -54,10 +54,12 @@ S.eco = {
 - `world/src/hunger.js` runs as a plain script before the app. For any animal, call
   `POCO_HUNGER.status(through, today)` with two local YYYY-MM-DD keys. The last paid day
   is inclusive. `reserve` counts future meals, `missed` counts unfed days, `warning`
-  is true on day two and `dead` from day three. `POCO_HUNGER.add(key, days)` shifts
+  is true on day two and `dead` from day three by default. `POCO_HUNGER.add(key, days)` shifts
   calendar dates without daylight-saving drift. The helper never spends carrots.
 - `world/pets.js` settles the private roster on load and before transactions. Adoption
   includes today's meal. Bowl upgrades apply to all pets, with food bought separately.
+  Use `POCO_PETS.mood(pet, today)` for companions. Free starters stay very hungry from
+  day two until fed. They never die, reset their meal date or create a memorial.
   After a loss, `stones` counts memorials awaiting placement on the next home visit.
   Once placed, they can be stored and moved like other outdoor items.
 - `build_companions.py` builds the extra rigs and inventory art after the base characters.

@@ -116,8 +116,8 @@
   const daily = it => bi(`${it.meal} carrots a day`, `${it.meal} zanahorias al día`);
   function careHelp() {
     return `<aside class="card pet-help">${bi(
-      "Each companion arrives fed. Feed every companion daily, even while it rests. After three days without food, it will die.",
-      "Cada compañero llega alimentado. Dale de comer a cada uno a diario, aunque descanse. Tras tres días sin comer, morirá.")}
+      "Each companion arrives fed. Feed them daily, even while they rest. Your free starter always stays with you. A companion you buy will pass away after three days without food.",
+      "Cada compañero llega alimentado. Dales de comer a diario, aunque descansen. Tu compañero inicial siempre se queda contigo. Si un compañero que compraste pasa tres días sin comer, fallecerá.")}
       <p>${bi("One bowl unlocks storage for everyone. Fill each bowl separately in My companions.",
         "Un tazón habilita reservas para todos. Llena cada tazón por separado en Mis compañeros.")}</p></aside>`;
   }
@@ -127,7 +127,8 @@
     const cards = e.pets.owned.map(pet => {
       const { id } = pet, type = petCare.types.get(id), active = e.pets.active === id;
       const { missed, reserve, warning } = petCare.mood(pet, today);
-      const status = warning ? bi("Very hungry! Feed today", "¡Mucha hambre! Dale de comer hoy")
+      const status = warning && petCare.isStarter(pet) ? petCare.starterRequest(bi)
+        : warning ? bi("Very hungry! Feed today", "¡Mucha hambre! Dale de comer hoy")
         : missed ? bi("Hungry", "Tiene hambre") : bi("Fed today", "Ya comió hoy");
       const space = cap - reserve + (missed ? 1 : 0);
       const meal = (label, n) => `<button class="shop-action" data-act="feed" data-id="${id}" data-meals="${n}"

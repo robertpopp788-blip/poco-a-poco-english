@@ -3,6 +3,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 require("../world/catalog.js");
 require("../world/src/hunger.js");
+require("../world/pets.js");
 const S = require("./shops.js");
 const k = S.core;
 const D = (n) => new Date(Date.UTC(2026, 11, 14 + n)).toISOString().slice(0, 10); // D(0) = Monday 2026-12-14, D(6) = Sunday
@@ -148,6 +149,12 @@ test("snacks feed the active companion like a dish; a full bowl refuses; a hungr
   e.pets.owned[0].through = D(-2); // missed two days
   assert.equal(k.feed(e, "pan_concha", D(0)), 1);
   assert.equal(e.pets.owned[0].through, D(0), "fed for today");
+  e.pets.owned.push({ id: "fox", through: D(0) });
+  e.pets.active = "fox";
+  assert.equal(k.feed(e, "pan_concha", D(3)), 0, "a snack cannot revive a bought companion");
+  e.pets.active = "bunny";
+  assert.equal(k.feed(e, "pan_concha", D(30)), 1, "the starter can still eat a snack");
+  assert.equal(e.pets.owned[0].through, D(30));
   assert.equal(e.carrots, 1000, "sharing never costs carrots");
 });
 

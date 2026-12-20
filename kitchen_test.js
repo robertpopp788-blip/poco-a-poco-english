@@ -3,6 +3,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 require("./world/catalog.js");
 require("./world/src/hunger.js");
+require("./world/pets.js");
 globalThis.POCO_FARM = require("./farm-state.js");
 const K = require("./kitchen.js"), C = K.core;
 const M = require("./missions.js");
@@ -72,7 +73,12 @@ test("a dish feeds the companion for days without carrots, up to a week ahead", 
   assert.equal(e.pets.owned[0].through, "2026-12-20");
   e.pets.owned[0].through = "2026-12-10";
   e.inv.dish_tamales = 1;
-  assert.equal(C.share(e, "dish_tamales", D), 0, "too late for a companion that is gone");
+  e.pets.owned.push({ id: "fox", through: "2026-12-10" });
+  e.pets.active = "fox";
+  assert.equal(C.share(e, "dish_tamales", D), 0, "too late for a bought companion that is gone");
+  e.pets.active = "bunny";
+  assert.equal(C.share(e, "dish_tamales", D), 2, "a starter can always eat again");
+  assert.equal(e.pets.owned[0].through, "2026-12-20");
   assert.equal(e.carrots, 100);
 });
 

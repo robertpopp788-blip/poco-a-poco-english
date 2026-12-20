@@ -8,7 +8,10 @@
   ];
   const types = new Map([...starters, ...ISLAND_CATALOG.items.filter(it => it.meal)].map(it => [it.id, it]));
   const find = (eco, id) => eco.pets.owned.find(p => p.id === id);
-  const mood = (pet, today) => status(pet.through, today);
+  // Starter species are never sold. A saved starter keeps its protection across side changes.
+  const isStarter = pet => starters.some(s => s.id === pet.id);
+  const mood = (pet, today) => status(pet.through, today, !isStarter(pet));
+  const starterRequest = bi => bi("I’m hungry. Carrots when you can?", "Tengo hambre. ¿Me das zanahorias cuando puedas?");
   const capacity = eco => eco.inv.bigbowl ? 7 : eco.inv.bowl ? 3 : 0;
 
   // A through-date includes today and all prepaid meals. Never charge the wallet on load.
@@ -64,10 +67,15 @@
     return true;
   }
   function warning(eco, today, bi) {
-    const hungry = eco.pets.owned.find(p => mood(p, today).warning);
-    if (!hungry) return "";
-    const { en, es } = types.get(hungry.id);
-    return bi("Your " + en.toLowerCase() + " is hungry!", "¡Tu " + es.toLowerCase() + " tiene hambre!");
+    // The shared alert should show an urgent last-day warning before a starter's reminder.
+    let remindStarter = false;
+    for (const pet of eco.pets.owned) {
+      if (!mood(pet, today).warning) continue;
+      if (isStarter(pet)) { remindStarter = true; continue; }
+      const { en, es } = types.get(pet.id);
+      return bi("Your " + en.toLowerCase() + " is hungry!", "¡Tu " + es.toLowerCase() + " tiene hambre!");
+    }
+    return remindStarter ? starterRequest(bi) : "";
   }
-  window.POCO_PETS = { sync, adopt, select, feed, capacity, mood, types, find, warning };
+  globalThis.POCO_PETS = { sync, adopt, select, feed, capacity, mood, types, find, warning, isStarter, starterRequest };
 })();
