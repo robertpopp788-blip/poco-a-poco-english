@@ -45,7 +45,7 @@ try {
       window.__sig = (root) => {
         const out = [];
         root.traverse((o) => {
-          if (!o.isMesh) return;
+          if (!o.isMesh || o.userData.isGhost) return; // the hidden-player silhouette is not part of the look
           const names = [];
           for (let p = o; p && p !== root; p = p.parent) if (p.name) names.unshift(p.name);
           if (!names.length || /heart/.test(names[0])) return; // effects and things in hand, not the look

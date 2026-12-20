@@ -212,15 +212,16 @@ export async function start(el, api) {
   // Checked once a second so clothes put on later get one too.
   const ghostMat = new MeshBasicMaterial({ color: 0xb48cc0, depthFunc: GreaterDepth, depthWrite: false, fog: false });
   let ghostAt = -1e9;
+  const ghosted = new WeakSet(); // not in userData: a clone of the player copies userData as JSON
   function ghosts(now) {
     ghostMat.visible = !sailing;
     if (now - ghostAt < 1000) return;
     ghostAt = now;
     pBody.traverse((o) => {
-      if (!o.isMesh || o.userData.ghost || o.userData.isGhost) return;
+      if (!o.isMesh || ghosted.has(o) || o.userData.isGhost) return;
       const g = new Mesh(o.geometry, ghostMat);
       g.userData.isGhost = true; g.raycast = () => {}; g.renderOrder = 1; o.renderOrder = 2;
-      o.userData.ghost = g; o.add(g);
+      ghosted.add(o); o.add(g);
     });
   }
   const bld = {};
