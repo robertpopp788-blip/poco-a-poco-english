@@ -1,69 +1,4 @@
-/* Poco a Poco - companion jobs and taxes on the personal island (world/src/JOBS_SPEC.md).
-   Data: ECO().jobs (workers, reports) and ECO().tax (bills). Carrots still come only from learning: jobs and taxes
-   only spend them. Uses the other engines through their public APIs: POCO_PETS / POCO_HUNGER (who is fed),
-   POCO_FARM (feed and collect), POCO_CROPS.core (water, harvest, replant), eco.fish (fishing), POCO_KITCHEN (cook).
-
-   ===================== API (window.POCO_JOBS) =====================
-   Every call works on the signed-in account (POCO_APP.ECO(), local date POCO_APP.today()), saves and fires onChange.
-     POCO_JOBS.jobs             -> [{ id, en, es, wage, icon, spot }] the six jobs, in board order
-                                   ids: farmhand gardener harvester fisher cook accountant
-                                   spot: where the worker stands on the island: "farm" | "fields" | "dock" | "kitchen" | "house"
-     POCO_JOBS.team()           -> { manager: petId | null, workers: [{ pet, job, en, es, since, today }], free: [petId] }
-                                   today: "worked" | "unfed" | "broke" | "idle" (nothing to do) | "waiting" (hired, not run yet)
-     POCO_JOBS.working()        -> [{ pet, job, spot }] who works today, for the 3D work animations (manager not included)
-     POCO_JOBS.manager()        -> the main companion's id (stands near the house), or null
-     POCO_JOBS.why(jobId)       -> "" when the job can be hired, else an English reason key:
-                                   "taken" | "rod" (fisher needs the rod) | "animals" | "fields" | "kitchen" (cook: POCO_KITCHEN missing)
-     POCO_JOBS.hire(petId, jobId) -> true when hired; the worker starts at once (pays today's wage and works if fed)
-     POCO_JOBS.fire(petId)      -> true when let go
-     POCO_JOBS.report(n = 7)    -> the latest daily reports, newest first: [{ date, lines: [{ pet, job, status, en, es }] }]
-     POCO_JOBS.tax()            -> { bills: open bills [{ week, issued, due, base, fee, total, late }], total, late, locked,
-                                     accountant: bool, rate, perProperty, property, history: [all bills, newest first] }
-     POCO_JOBS.payTax()         -> true when every open bill was paid from the wallet
-     POCO_JOBS.locked()         -> true while a bill is late: the shop can't sell (feed and feeders stay on sale)
-     POCO_JOBS.collector()      -> true when the tax collector visits the home island today (Mondays, or a bill is open)
-     POCO_JOBS.badge()          -> unread report lines for the Companions phone app (0 when read)
-     POCO_JOBS.taxBadge()       -> open bills for the Taxes phone app
-     POCO_JOBS.page()           -> opens the hire/fire board with the Manager's daily report (2D, shop.js)
-     POCO_JOBS.taxPage()        -> opens the tax bill and history (2D, shop.js)
-     POCO_JOBS.housing()        -> { level 0-3, beds 0|2|4|6, used, board (carrots per bed a night), nextPrice | null,
-                                     node: "bunkhouse_<level>" | null, tavern: bool, tavernPrice }
-     POCO_JOBS.beds()           -> [{ pet, role: "manager" | jobId, bed: 0-based index | null, outside: bool, slept: bool }]
-                                   tonight's beds for the crew (manager first, then workers by hire date). bed i = node "bed_<i>"
-                                   inside the bunkhouse; outside: sleeps on the lawn by the bunkhouse (or the cottage when there
-                                   is none). slept: last night was in a bed (board paid), so today is a full-pace day.
-                                   Workers work by day and sleep at night; jobs still run once per local day.
-     POCO_JOBS.buyHousing()     -> true when the bunkhouse is built or upgraded (2 more beds a level)
-     POCO_JOBS.morale(petId)    -> { value 0-100, mood: "miserable" | "low" | "ok" | "great", pace 0.25-1, off: date | null } | null
-     POCO_JOBS.dayOff(petId)    -> true: the worker rests tomorrow (no work, no wage, morale up). Again: cancels it.
-     POCO_JOBS.giveDish(petId, dishId) -> true when a dish from the bag cheered the worker up (once a day each)
-     POCO_JOBS.buyTavern()      -> true when the tavern was bought (once)
-     POCO_JOBS.drinks           -> [{ id: "beer" | "juice" | "agua", en, es, price }] price per head
-     POCO_JOBS.canOuting()      -> true when the crew can go out now: tavern owned, after 17:00 local, not yet today,
-                                   at least one worker, carrots for the round
-     POCO_JOBS.outingWhy()      -> "" or "tavern" | "crew" | "early" | "done" | "carrots" | "locked"
-     POCO_JOBS.outing(drink)    -> the evening's event card or null: { date, drink, heads, cost, crew: [petId],
-                                     toast: { pet, en, es }, lines: [{ pet, en, es }] } (morale +25 for every worker)
-     POCO_JOBS.lastOuting()     -> today's card, or null
-     POCO_JOBS.onChange(fn)     -> unsubscribe function. fn({ type }) type: hire|fire|day|tax|pay|housing|tavern|outing|dayoff|dish
-     POCO_JOBS.sync(e, date)    -> app.js: run the finished days. Call BEFORE POCO_FARM / POCO_CROPS sync: it steps them
-                                   day by day so workers act on each missed day.
-     POCO_JOBS.core             -> the same engine as plain functions on an eco object and a date (jobs_test.js)
-
-   Rules
-   - Any owned companion except the main one (the Manager, no wage) can be hired for one job, one worker per job.
-     Jobs only run while you have a main companion.
-   - Each local day (missed days catch up, at most 60) a worker eats first: an unfed companion (POCO_HUNGER) doesn't work and
-     isn't paid. Then the wage comes from the wallet; if the wallet can't pay, that worker skips the day. No debt ever.
-   - Room and board: the crew (manager and workers) sleeps in the bunkhouse, 1 carrot a bed each night. No bed (or no carrot
-     for it): sleeps outside, tired, works at half pace and grumbles in the report. Nothing dies from it.
-   - Morale 0-100 (new workers 70): a work day -4 (a quiet one -2), hungry -10, unpaid -12, a night outside -5;
-     a day off +15, a dish +12, a night at the tavern +25. Under 40: half pace. Under 20: half the days they don't show up.
-     85 and up: one extra fish, harvest or farm product a day.
-   - Taxes: every Monday the collector brings a bill for the week before: 5% of carrots earned + 2 per property (each farm,
-     animal home, island tier above the first, the bunkhouse and the tavern). With an accountant: 2% + 1 per property, paid automatically when the
-     accountant works. Without one you pay it yourself. Three days after you could first see it, a bill is late:
-     +10% of the bill per started late week, and the shop is closed until everything is paid. Nothing dies from taxes. */
+/* Companion jobs, crew housing, the tavern and weekly taxes (pure state, run by jobs_test.js). */
 (function (root) {
   "use strict";
   const DAY = 86400000;
@@ -71,7 +6,7 @@
   const dkey = (n) => new Date(n * DAY).toISOString().slice(0, 10);
   const monday = (k) => { const n = dnum(k); return dkey(n - ((n + 3) % 7)); };
   const MAX_DAYS = 60, KEEP_REPORTS = 14, KEEP_BILLS = 52, KEEP_OUTINGS = 10;
-  // Room and board, morale and the tavern.
+
   const HOUSING = [{ beds: 0 }, { beds: 2, price: 120 }, { beds: 4, price: 150 }, { beds: 6, price: 220 }], BOARD = 1, TAVERN = 200, OPENS = 17;
   const MORALE = { start: 70, work: -4, idle: -2, unfed: -10, broke: -12, outside: -5, off: 15, dish: 12, outing: 25 };
   const DRINKS = [{ id: "beer", en: "Beer for the crew", es: "Cerveza para el equipo", price: 3 }, { id: "juice", en: "Fresh juice", es: "Jugo fresco", price: 2 },
@@ -93,12 +28,12 @@
   ];
   const job = (id) => JOBS.find((j) => j.id === id);
   const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
-  // The day's order: taxes before wages run the wallet down; picking and replanting before the watering.
+
   const ORDER = ["accountant", "harvester", "gardener", "farmhand", "fisher", "cook"];
-  // Same species and weights as the fishing game (shop.js POCO_SHOP.fish wins when it is loaded).
+
   const FISH = [["goby", 20], ["sardine", 20], ["minnow", 20], ["clownfish", 10], ["puffer", 10], ["parrotfish", 10], ["angel", 3], ["tuna", 3], ["koi", 3], ["moonfish", 1]]
     .map(([id, weight]) => ({ id, weight }));
-  // Deterministic per day and worker, so a reload never changes a catch.
+
   function rng(seed) { let h = 2166136261; for (const ch of seed) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); return () => { h = Math.imul(h ^ (h >>> 15), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); return ((h ^= h >>> 16) >>> 0) / 4294967296; }; }
 
   const FARM = () => root.POCO_FARM;
@@ -107,7 +42,6 @@
   const HUNGER = () => root.POCO_HUNGER;
   const petName = (id) => { const t = root.POCO_PETS && root.POCO_PETS.types && root.POCO_PETS.types.get(id); return t ? [t.en, t.es] : [id, id]; };
 
-  /* ---------------- core: plain functions on an eco object ---------------- */
   function state(e, date) {
     const j = e.jobs ||= { date, workers: [], reports: [], seen: null };
     j.workers ||= []; j.reports ||= [];
@@ -137,9 +71,8 @@
     return "";
   }
 
-  // ---- room and board ----
   const level = (e) => (e.jobs && e.jobs.house) || 0;
-  // The crew in bed order: the manager first, then workers by hire date.
+
   function crew(e) {
     const m = manager(e), ws = ((e.jobs && e.jobs.workers) || []).filter((w) => w.pet !== m).slice().sort((a, b) => (a.since || "").localeCompare(b.since || ""));
     return (m ? [{ pet: m, role: "manager" }] : []).concat(ws.map((w) => ({ pet: w.pet, role: w.job })));
@@ -148,7 +81,7 @@
     const n = HOUSING[level(e)].beds;
     return crew(e).map((c, i) => { const bed = i < n ? i : null; return { ...c, bed, outside: bed === null, slept: asleepInBed(e, c.pet, date) }; });
   }
-  // Each night (at the start of the local day): a bed and board for whoever fits and can be paid for.
+
   function board(e, d, lines) {
     const s = e.jobs, inBed = [];
     crew(e).forEach((c, i) => {
@@ -169,11 +102,10 @@
   const paceOf = (w, tired) => (tired ? 0.5 : 1) * ((w.morale ?? MORALE.start) < 40 ? 0.5 : 1);
   const part = (list, pace) => list.slice(0, Math.max(list.length ? 1 : 0, Math.ceil(list.length * pace)));
 
-  // ---- taxes ----
   const fee = (b, day) => (b.paid ? b.fee || 0 : day >= b.due ? Math.ceil(b.base / 10) * (Math.floor((dnum(day) - dnum(b.due)) / 7) + 1) : 0);
   const open = (e) => ((e.tax && e.tax.bills) || []).filter((b) => !b.paid);
   const accountant = (e) => { const w = (e.jobs && e.jobs.workers || []).find((x) => x.job === "accountant"); return !!w && w.pet !== manager(e); };
-  // A bill for the week before `week` (a Monday). seenOn: the day the player is here to see it (late fees count from then).
+
   function bill(e, week, seenOn) {
     const t = e.tax, acct = accountant(e), earned = Math.max(0, (e.total || 0) - (t.mark || 0)), props = property(e);
     t.mark = e.total || 0; t.week = week;
@@ -194,7 +126,6 @@
   }
   const locked = (e, day) => open(e).some((b) => day >= b.due);
 
-  // ---- one worker, one day ----
   function work(e, w, day, lines, fresh) {
     w.morale ??= MORALE.start;
     const out = w.pet !== manager(e) && !fresh && !asleepInBed(e, w.pet, day);
@@ -266,19 +197,19 @@
     r.lines.push(...lines);
     if (s.reports.length > KEEP_REPORTS) s.reports.splice(0, s.reports.length - KEEP_REPORTS);
   }
-  // One local day: the animals and fields catch up to it first, then the collector, then every worker.
+
   function day(e, d, visit) {
     const F = FARM(), C = CROPS(), s = e.jobs;
     if (F && e.farm && d > e.farm.date) F.sync(e, d);
     if (C && e.crops && d > e.crops.date) C.sync(e, d);
     if (monday(d) > e.tax.week) bill(e, monday(d), visit);
     const lines = [];
-    s.workers = s.workers.filter((w) => owned(e, w.pet)); // a companion who is gone leaves the team
+    s.workers = s.workers.filter((w) => owned(e, w.pet));
     if (manager(e)) board(e, d, lines);
     if (manager(e)) for (const w of s.workers.slice().sort((a, b) => ORDER.indexOf(a.job) - ORDER.indexOf(b.job))) if (!w.last || w.last < d) { w.last = d; work(e, w, d, lines); }
     addLines(s, d, lines);
   }
-  // Settle every day after the last one run, up to and including today. Returns true when anything changed.
+
   function sync(e, date) {
     const s = state(e, date);
     if (dnum(s.date) - dnum(date) > 1) { s.date = date; s.workers.forEach((w) => { if (w.last > date) w.last = date; }); return true; }
@@ -295,7 +226,7 @@
     const w = { pet, job: jobId, since: date, last: null, paid: 0, morale: MORALE.start };
     s.workers.push(w);
     const lines = [];
-    if (s.night && s.night.date === date) (s.night.fresh ||= []).push(pet); // started today: not tired from a night they weren't here
+    if (s.night && s.night.date === date) (s.night.fresh ||= []).push(pet);
     if (manager(e)) { w.last = date; work(e, w, date, lines, true); }
     addLines(s, date, lines);
     return true;
@@ -388,7 +319,6 @@
   const core = { JOBS, HOUSING, BOARD, TAVERN, OPENS, MORALE, DRINKS, sync, hire, fire, why, team, taxView, pay, locked, bill, fee, property, monday, manager,
     beds, housing, buyHousing, morale: moraleOf, dayOff, giveDish, buyTavern, outing, outingWhy };
 
-  /* ---------------- the app layer ---------------- */
   const hooks = new Set();
   const emit = (ev) => hooks.forEach((fn) => { try { fn(ev); } catch (err) { console.error("jobs onChange", err); } });
   const app = () => root.POCO_APP;
@@ -413,7 +343,7 @@
     tax: () => { const x = live(); return x ? taxView(...x) : { bills: [], total: 0, late: false, locked: false, history: [] }; },
     payTax: () => {
       const late = API.tax().late, r = run("pay", (e, d) => pay(e, d, "you"));
-      if (r && !late) { try { root.MISSIONS?.note?.("tax"); } catch (err) { /* missions optional */ } } // MISSION HOOK: paid on time
+      if (r && !late) { try { root.MISSIONS?.note?.("tax"); } catch (err) {   } }
       return r;
     },
     locked: () => { const x = live(); return !!x && locked(...x); },
@@ -434,7 +364,7 @@
     canOuting: (drink) => API.outingWhy(drink) === "",
     outing: (drink) => {
       const card = run("outing", (e, d) => outing(e, d, new Date().getHours(), drink));
-      if (card) { try { root.MISSIONS?.note?.("outing"); } catch (err) { /* missions optional */ } } // MISSION HOOK: treat your crew
+      if (card) { try { root.MISSIONS?.note?.("outing"); } catch (err) {   } }
       return card || null;
     },
     lastOuting: () => { const x = live(); if (!x) return null; const o = state(...x).outing; return o && o.date === x[1] ? o : null; },

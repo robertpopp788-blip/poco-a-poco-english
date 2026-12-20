@@ -1,36 +1,20 @@
-/* Poco a Poco - missions: three small daily missions and three bigger weekly ones, each with a carrot reward.
-   Loaded after memory.js. app.js calls in through window.MISSIONS (see "MISSION HOOKS" in app.js); the 3D world reaches
-   it through the api app.js hands it (carrots, missions, dot, hud, note).
-
-   Picking: the missions fit the open side and the person's real state. memory.js decides the review/learn balance:
-     checks due today come first; when the checks are over the daily budget there is no "learn something new".
-     Island missions only when they can be done: fishing needs the rod, placing needs a spare item, the companion needs
-     something placed it can use, visiting needs a friend (with no friends yet, "add a friend", if signed in).
-   Progress: events (a lesson, a board, 90% on a board, a fish, a placed item, the companion using something, a visit,
-     a new friend) count up; the rest is read from memory.js (checks cleared, decks learned, medals, days kept).
-   Refresh: daily lists at local midnight, weekly lists on Monday. A finished mission stays claimable until then.
-   Claims pay into ECO() outside the daily lesson cap.
-   State: S.mission = { friends: n | null, en|geo|es: { d: { date, list }, w: { start, from, days, list } } },
-     a mission = { id, goal, pay, n, ev?, b?, mb?, done?: date, got?: true } */
+/* Missions: daily and weekly goals that pay carrots, the Missions tab and its toasts. */
 (function (root) {
   "use strict";
 
-  /* ================= core: plain functions (run by missions_test.js in node) ================= */
   const DAY = 86400000;
   const dnum = (k) => { const [y, m, d] = k.split("-").map(Number); return Math.round(Date.UTC(y, m - 1, d) / DAY); };
   const dkey = (n) => new Date(n * DAY).toISOString().slice(0, 10);
   const addD = (k, n) => dkey(dnum(k) + n);
-  const weekStart = (k) => { const n = dnum(k); return dkey(n - ((new Date(n * DAY).getUTCDay() + 6) % 7)); }; // the Monday on or before
+  const weekStart = (k) => { const n = dnum(k); return dkey(n - ((new Date(n * DAY).getUTCDay() + 6) % 7)); };
   const span = (from, to) => { const out = []; for (let n = dnum(from), e = dnum(to); n <= e && out.length < 400; n++) out.push(dkey(n)); return out; };
-  function rngFor(seed) { // mulberry32 from a string, so a day's picks are the same on every reload
+  function rngFor(seed) {
     let h = 1779033703;
     for (let i = 0; i < seed.length; i++) { h = Math.imul(h ^ seed.charCodeAt(i), 3432918353); h = (h << 13) | (h >>> 19); }
     return () => { h |= 0; h = (h + 0x6d2b79f5) | 0; let t = Math.imul(h ^ (h >>> 15), 1 | h); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
   }
   const LEARN_EVENTS = ["lesson", "board", "ace", "best"];
 
-  /* Definitions. t: "d" daily or "w" weekly. ev: the event that counts one (a function of the side when it differs).
-     calc(ctx, m, w): progress read from the person's state. */
   const DEFS = {
     checks: { t: "d", goal: 1, pay: (c) => (c.heavy ? 30 : 20), calc: (c) => (c.kept ? 1 : 0) },
     lessons: { t: "d", goal: 2, pay: () => 15, ev: (c) => (c.side === "geo" ? "board" : "lesson") },
@@ -48,15 +32,14 @@
     medal: { t: "w", goal: 1, pay: () => 90, calc: (c, m) => c.medalsUp(m.mb || {}) },
     lots: { t: "w", goal: (c) => (c.side === "geo" ? 8 : 12), pay: () => 70, ev: (c) => (c.side === "geo" ? "board" : "lesson") },
     fish5: { t: "w", goal: 5, pay: () => 50, ev: () => "fish" },
-    harvest: { t: "d", goal: 1, pay: () => 10, ev: () => "harvest" }, // crops-state.js notes "harvest" for each plot picked
+    harvest: { t: "d", goal: 1, pay: () => 10, ev: () => "harvest" },
     harvest5: { t: "w", goal: 5, pay: () => 50, ev: () => "harvest" },
-    taxes: { t: "d", goal: 1, pay: () => 10, ev: () => "tax" }, // jobs.js notes "tax" when you pay the collector yourself
-    outing: { t: "d", goal: 1, pay: () => 10, ev: () => "outing" }, // jobs.js notes "outing" for a night at the tavern
-    cook: { t: "d", goal: 1, pay: () => 10, ev: () => "cook" }, // kitchen.js notes "cook" for each dish cooked
+    taxes: { t: "d", goal: 1, pay: () => 10, ev: () => "tax" },
+    outing: { t: "d", goal: 1, pay: () => 10, ev: () => "outing" },
+    cook: { t: "d", goal: 1, pay: () => 10, ev: () => "cook" },
     cook3: { t: "w", goal: 3, pay: () => 50, ev: () => "cook" }
   };
 
-  // Today's three: two for learning and one on the island when one fits, else three for learning.
   function pickDaily(c, rng) {
     rng = rng || Math.random;
     const learn = [], rest = rng() < 0.5 ? ["lessons", "ace"] : ["ace", "lessons"];
@@ -79,7 +62,7 @@
     const one = isle.length ? isle[Math.floor(rng() * isle.length)] : null;
     return learn.slice(0, one ? 2 : 3).concat(one ? [one] : []);
   }
-  // The week's three: keeping up first, then a medal or new sets, then a lot of lessons (or fishing now and then).
+
   function pickWeekly(c, rng) {
     rng = rng || Math.random;
     const out = [c.learned ? "keep5" : "days5"], more = [];
@@ -99,23 +82,21 @@
     if (id === "medal") m.mb = c.medals();
     return m;
   }
-  /* A themed mission from another system (life/events.js: one on event days), added as a fourth daily mission. It counts an
-     event like the others; its text, icon and colours travel with it: { id, goal, pay, ev, en, es, tag: [en, es], icon, tint }.
-     Carrots only come from learning, so ev must be a learning event (lesson, board, ace, best). */
+
   function extra(x) {
     const ok = LEARN_EVENTS.includes(x.ev);
     return { id: x.id, goal: x.goal || 1, pay: Math.max(10, Math.min(40, x.pay || 15)), n: 0, ev: ok ? x.ev : "lesson", en: x.en, es: x.es, tag: x.tag, icon: x.icon, tint: x.tint, extra: 1 };
   }
-  // The side's lists, made fresh at midnight and on Monday.
+
   function ensure(st, c, rng) {
     const s = st[c.side] = st[c.side] || {};
     if (!s.d || s.d.date !== c.day) s.d = { date: c.day, list: pickDaily(c, rng || rngFor("d" + c.side + c.day)).map((id) => make(id, c)) };
-    if (!s.d.list.some((m) => m.extra)) { const x = (c.extras || [])[0]; if (x && x.id) s.d.list.push(extra(x)); } // also when the day began before the event was known
+    if (!s.d.list.some((m) => m.extra)) { const x = (c.extras || [])[0]; if (x && x.id) s.d.list.push(extra(x)); }
     const ws = weekStart(c.day);
     if (!s.w || s.w.start !== ws) s.w = { start: ws, from: c.day, days: [], list: pickWeekly(c, rng || rngFor("w" + c.side + ws)).map((id) => make(id, c)) };
     return s;
   }
-  // A mission's progress (0..goal). Never goes down; reaching the goal stamps it done.
+
   function progress(m, c, w) {
     const D = DEFS[m.id];
     let n = m.n || 0;
@@ -125,7 +106,7 @@
     if (n >= m.goal && !m.done) m.done = c.day;
     return n;
   }
-  // One event on this side. Returns the missions it finished (with .changed when anything moved).
+
   function note(st, side, kind, day) {
     const s = st[side], done = [];
     if (!s) return done;
@@ -151,7 +132,7 @@
     const all = d.concat(w);
     return { d, w, done: all.filter((x) => x.m.done).length, dDone: d.filter((x) => x.m.done).length, ready: all.filter((x) => x.m.done && !x.m.got).length };
   }
-  // Pays a finished mission once. Returns the carrots paid (0 if it can't be claimed).
+
   function claim(st, c, which, id, eco) {
     const s = st[c.side], part = s && s[which];
     if (!part || (which === "d" ? part.date !== c.day : part.start !== weekStart(c.day))) return 0;
@@ -160,7 +141,7 @@
     progress(m, c, part);
     if (!m.done) return 0;
     m.got = true;
-    eco.carrots = (eco.carrots || 0) + m.pay; eco.total = (eco.total || 0) + m.pay; // outside the daily lesson cap
+    eco.carrots = (eco.carrots || 0) + m.pay; eco.total = (eco.total || 0) + m.pay;
     return m.pay;
   }
 
@@ -168,18 +149,16 @@
   if (typeof module !== "undefined" && module.exports) module.exports = CORE;
   if (!root || !root.POCO_APP || !root.POCO_APP.lib) return;
 
-  /* ================= the app side: context, panel, home card, trophy-room tab, island pill ================= */
   const app = root.POCO_APP, L = app.lib, esc = app.esc;
   const side = () => app.side();
-  const T = (en, es) => (side() === "en" ? `${en} · ${es}` : en); // Geography and Spanish: English. English side: both.
-  const TT = (en, es) => (side() === "en" ? `${en}<span class="msn-es" lang="es">${es}</span>` : en); // both, Spanish on its own line
+  const T = (en, es) => (side() === "en" ? `${en} · ${es}` : en);
+  const TT = (en, es) => (side() === "en" ? `${en}<span class="msn-es" lang="es">${es}</span>` : en);
   const day = () => app.today();
   const T1 = T;
   const ST = () => { const s = app.S; s.mission = s.mission || {}; if (s.mission.friends === undefined) s.mission.friends = null; return s.mission; };
   const MEDAL_DAYS = [0, 0, 7, 30, 90];
   const account = () => { const c = root.POCO_CLOUD; try { return !!(c && c.on && c.user && c.user() && c.user().id); } catch (e) { return false; } };
 
-  // The person's state, read lazily: memory.js's plan is only worked out when a mission needs it.
   function context() {
     const sd = side(), dy = day(), M = root.MEM, S = app.S, e = app.ECO(), st = ST();
     let plan = null, decks = null;
@@ -207,11 +186,11 @@
         return mine().some((x) => { const r = x.r, lv = r.medal || 0; return r.learned && lv && lv < 4 && r.next && r.next <= weekEnd && CORE.span(r.learned, weekEnd).length - 1 >= MEDAL_DAYS[lv + 1]; });
       },
       rod: !!(e.inv || {}).rod,
-      get tavern() { const j = e.jobs; return !!(j && j.tavern && (j.workers || []).length); }, // a tavern and a crew to treat
-      get taxDue() { const t = root.POCO_JOBS && root.POCO_JOBS.tax(); return !!(t && t.bills.length && !t.late && !t.accountant); }, // a bill to pay on time
-      get cook() { return !!root.POCO_KITCHEN?.canCook?.(e); }, // a known recipe has its ingredients now
+      get tavern() { const j = e.jobs; return !!(j && j.tavern && (j.workers || []).length); },
+      get taxDue() { const t = root.POCO_JOBS && root.POCO_JOBS.tax(); return !!(t && t.bills.length && !t.late && !t.accountant); },
+      get cook() { return !!root.POCO_KITCHEN?.canCook?.(e); },
       get recipes() { return !!(e.kitchen && e.kitchen.known && e.kitchen.known.length); },
-      get crops() { return Object.values((e.crops || {}).farms || {}).some((f) => f.plots.some((p) => p && !p.dead)); }, // something growing on a farm
+      get crops() { return Object.values((e.crops || {}).farms || {}).some((f) => f.plots.some((p) => p && !p.dead)); },
       get spare() { return cat.some((d) => d.r && !d.noPlace && (e.inv[d.id] || 0) > used(d.id)); },
       get usable() { return (e.placed || []).concat(e.indoor || []).some((p) => { const d = cat.find((x) => x.id === p.id); return d && d.use; }); },
       friends: st.friends, account: account(),
@@ -225,7 +204,6 @@
     return { c, st, s: status(st, c) };
   }
 
-  /* ---------- drawings ---------- */
   const PATH = {
     flag: "M5 21V4M5 4h12l-2.5 4.5L17 13H5",
     checks: "M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18zM8 12.2l2.8 2.8 5.2-6",
@@ -256,7 +234,7 @@
   const svg = (k, size, d) => `<svg width="${size || 22}" height="${size || 22}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="${d || PATH[k] || PATH.flag}"/></svg>`;
   const tintOf = (m) => TINT[m.id] || m.tint || ["#ffe3ef", "#9a2558"];
   const carrot = (size) => `<svg class="msn-carrot" viewBox="0 0 28 28" width="${size || 20}" height="${size || 20}" aria-hidden="true"><path d="M17 11Q12 0 17 1Q20 1 19 8Q23 0 26 3Q28 6 21 9Q30 8 26 13L17 12" fill="#429660"/><path d="M3 25Q1 23 10 10C15 3 25 12 19 17Q5 27 3 25" fill="#fa8234" stroke="#d45d21"/><path d="m10 12 3 2m0 5 2 1m-9-2 2 1" stroke="#ffcc81" stroke-width="2" stroke-linecap="round"/></svg>`;
-  // Each mission's colour pair: a soft tile and its ink.
+
   const TINT = { checks: ["#c9f0df", "#1d6b55"], lessons: ["#ffe3ef", "#9a2558"], learn: ["#fff0bf", "#8a5a00"], ace: ["#ffe0d2", "#a13d18"], best: ["#e5deff", "#513a83"],
     fish: ["#d6ecff", "#1d4f7a"], place: ["#c9f0df", "#265c50"], use: ["#ffe3ef", "#a92356"], visit: ["#e5deff", "#513a83"], friend: ["#e5deff", "#513a83"],
     keep5: ["#c9f0df", "#1d6b55"], days5: ["#c9f0df", "#1d6b55"], learn2: ["#fff0bf", "#8a5a00"], medal: ["#ffe9b8", "#8a5a00"], lots: ["#ffe3ef", "#9a2558"], fish5: ["#d6ecff", "#1d4f7a"],
@@ -336,7 +314,6 @@
     return TT(en.join(" · "), es.join(" · "));
   }
 
-  /* ---------- actions ---------- */
   function doClaim(which, id, btn) {
     const x = lists();
     if (!x) return 0;
@@ -367,7 +344,6 @@
     else if (k === "go") go(b.dataset.id);
   }
 
-  /* ---------- the panel (a sheet over any screen, the 3D island included) ---------- */
   let SHEET = null, lastFocus = null, returnToApps = null;
   function close() {
     if (!SHEET) return;
@@ -408,7 +384,6 @@
     sheet.scrollTop = top;
   }
 
-  /* ---------- the Missions card on each 2D home ---------- */
   function card() {
     const x = lists();
     if (!x || !x.s.d.length) return "";
@@ -424,7 +399,6 @@
     if (w && app.S) w.textContent = w.textContent.replace(/^\d+/, String(app.ECO().carrots));
   }
 
-  /* ---------- the trophy room's Missions tab ---------- */
   function tabs(on) {
     return `<div class="msn-tabs" role="tablist"><button role="tab" aria-selected="${on === "trophy"}" data-act="memTrophy">${T("Trophies", "Trofeos")}</button>
       <button role="tab" aria-selected="${on === "missions"}" data-act="msnPage">${svg("flag", 18)}${T("Missions", "Misiones")}${lists() && lists().s.ready ? '<i class="msn-dotc"></i>' : ""}</button></div>`;
@@ -442,7 +416,6 @@
     el.addEventListener("click", (e) => onClick(e, page));
   }
 
-  /* ---------- on the 3D islands: the quick-checks pill near the top ---------- */
   function hud(el) {
     if (!el) return "";
     const draw = () => {
@@ -457,7 +430,6 @@
     return "";
   }
 
-  /* ---------- hooks ---------- */
   let toastT = 0;
   function noteHook(kind) {
     const x = lists();
@@ -473,7 +445,7 @@
   }
   function dot() { const x = lists(); return !!(x && x.s.ready); }
   function friends(n) { if (!app.S) return; const st = ST(); if (st.friends !== n) { st.friends = n; app.save(); } }
-  // Board end screens already report to memory.js: count them here too (all sides, every game).
+
   const M = root.MEM;
   if (M && M.done && !M.done.msn) {
     const done0 = M.done;
@@ -488,19 +460,18 @@
     };
     M.done.msn = true;
   }
-  // The island bar and pill redraw after every save.
+
   let evT = 0;
   app.onSave.push(() => { clearTimeout(evT); evT = setTimeout(() => dispatchEvent(new Event("poco:saved")), 0); });
-  // How many friends: known once the Friends page has loaded, or asked once here when signed in.
+
   setTimeout(() => {
     try {
       const c = root.POCO_CLOUD;
       if (!account() || !c.isl || !c.isl.friends || !app.S) return;
       c.isl.friends().then((l) => friends((l || []).length)).catch(() => {});
-    } catch (e) { /* offline */ }
+    } catch (e) {   }
   }, 2500);
 
-  /* ---------- styles (kept here so the system stays in one file) ---------- */
   const css = document.createElement("style");
   css.textContent = `
 .msn-wrap { position: fixed; inset: 0; z-index: 45; display: flex; align-items: flex-end; justify-content: center; background: #3a1f4a59; padding: 12px 8px calc(env(safe-area-inset-bottom) + 10px); animation: msnFade .18s ease-out; font-family: "Fredoka", "Bricolage Grotesque", system-ui, sans-serif; }
@@ -558,10 +529,9 @@
 `;
   document.head.appendChild(css);
 
-  /* ---------- wiring ---------- */
   app.act("msnOpen", () => open());
   app.act("msnPage", () => page());
   const API = { open, close, card, tabs, page, hud, note: noteHook, dot, friends, status: () => lists(), core: CORE };
   root.MISSIONS = API;
-  if (app.S && app.view === "home" && !document.getElementById("msnCard")) L.go("home"); // app.js drew its first screen before this file loaded
+  if (app.S && app.view === "home" && !document.getElementById("msnCard")) L.go("home");
 })(typeof window !== "undefined" ? window : null);

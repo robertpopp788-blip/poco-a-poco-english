@@ -1,10 +1,4 @@
-/* Friends in real time: Supabase Realtime over its WebSocket (Phoenix channels), written by hand.
-   Every account has one PRIVATE channel, "user:<id>". You are the only one who may write to yours
-   (presence: where you are and how you look; broadcast: your steps, waves, preset phrases and what you
-   say in the island chat), and only your friends may read it (setup_realtime.sql). So only friends ever see you.
-   Private messages are saved by the server (setup_chat.sql) and pushed to "inbox:<id>", which only <id>
-   may read. Nothing else is sent: no progress, no carrots. Hidden app = offline.
-   Without Realtime (offline, not signed in, SQL not applied) the app simply works alone. */
+/* Realtime (Supabase Phoenix socket): presence, island channels and the private inbox. */
 (function () {
   "use strict";
   const CFG = window.POCO_CONFIG || {}, cloud = window.POCO_CLOUD;
@@ -16,10 +10,9 @@
   const SLOT = /^[a-z][a-z0-9_]{0,23}$/;
   const ride = id => typeof id === "string" && SLOT.test(id) ? id : null;
 
-  /* ---------- Phoenix socket ---------- */
   let ws = null, refs = 0, beat = 0, beatRef = null, tries = 0, retryT = 0, wanted = false, tokenT = 0, lastToken = null;
-  const channels = new Map(); // sub-topic -> channel
-  const replies = new Map(); // ref -> callback
+  const channels = new Map();
+  const replies = new Map();
   const ref = () => String(++refs);
   const raw = (msg) => { if (ws && ws.readyState === 1) { ws.send(JSON.stringify(msg)); return true; } return false; };
 
@@ -31,7 +24,7 @@
       tries = 0;
       clearInterval(beat); beatRef = null;
       beat = setInterval(() => {
-        if (beatRef) { sock.close(); return; } // the last heartbeat never came back: start over
+        if (beatRef) { sock.close(); return; }
         beatRef = ref();
         raw({ topic: "phoenix", event: "heartbeat", payload: {}, ref: beatRef });
       }, HEARTBEAT);
@@ -46,13 +39,13 @@
       emit({ type: "presence" }); emit({ type: "status" });
       if (wanted && !document.hidden) { clearTimeout(retryT); retryT = setTimeout(connect, WAIT[Math.min(tries++, WAIT.length - 1)]); }
     };
-    sock.onerror = () => { /* onclose follows */ };
+    sock.onerror = () => {   };
   }
   function disconnect() {
     clearTimeout(retryT); clearInterval(beat);
     const sock = ws; ws = null; replies.clear();
     channels.forEach((c) => { c.state = "closed"; c.presence = {}; });
-    if (sock) { try { sock.close(1000); } catch (e) { /* closed */ } }
+    if (sock) { try { sock.close(1000); } catch (e) {   } }
     emit({ type: "presence" }); emit({ type: "status" });
   }
   function route(m) {
@@ -69,7 +62,7 @@
       case "presence_state": c.presence = clean(p); emit({ type: "presence" }); break;
       case "presence_diff": diff(c, p); emit({ type: "presence" }); break;
       case "broadcast":
-        if (c.sub === inbox()) { if (p.event === "dm") emit({ type: "dm", data: p.payload || {} }); } // a private message, saved by the server
+        if (c.sub === inbox()) { if (p.event === "dm") emit({ type: "dm", data: p.payload || {} }); }
         else if (p.event && c.sub !== mine()) emit({ type: "msg", from: c.id, ev: p.event, data: p.payload || {} });
         break;
       case "phx_error": case "phx_close": c.state = "closed"; c.presence = {}; emit({ type: "presence" }); rejoin(c); break;
@@ -105,7 +98,7 @@
     const r = c.joinRef = ref();
     replies.set(r, (p) => {
       if (channels.get(c.sub) !== c) return;
-      if (p.status !== "ok") { c.state = "denied"; return; } // not friends (anymore) or the SQL isn't applied: stay alone
+      if (p.status !== "ok") { c.state = "denied"; return; }
       c.state = "joined"; c.fails = 0;
       if (c.sub === mine()) track();
       emit({ type: "status" });
@@ -134,7 +127,7 @@
     channels.delete(sub); clearTimeout(c.t);
     if (c.state === "joined") raw({ topic: "realtime:" + sub, event: "phx_leave", payload: {}, ref: ref(), join_ref: c.joinRef });
   }
-  // Keep every channel on the current access token, so a long visit doesn't drop when it expires.
+
   async function refreshToken() {
     const t = await cloud.token().catch(() => null);
     if (!t || t === lastToken) return;
@@ -142,7 +135,6 @@
     channels.forEach((c) => push(c, "access_token", { access_token: t }));
   }
 
-  /* ---------- friends, where they are, what they send ---------- */
   let me = null, friends = new Map(), here = null, look = null, loaded = 0;
   const listeners = new Set();
   const mine = () => "user:" + me, inbox = () => "inbox:" + me;
@@ -163,7 +155,7 @@
     }
     return out;
   }
-  // Read a friend's presence defensively: it comes from another device.
+
   function where(id) {
     const c = channels.get("user:" + id), entry = c && c.state === "joined" && c.presence[id];
     if (!entry || !entry.metas.length) return null;
@@ -186,7 +178,7 @@
       friends = next;
       friends.forEach((f, k) => open("user:" + k));
       emit({ type: "presence" });
-    } catch (e) { /* offline or no island yet: try again on the next start */ }
+    } catch (e) {   }
   }
   function start() {
     const u = ON && cloud.user();
@@ -206,12 +198,12 @@
     channels.clear(); friends = new Map(); me = null; loaded = 0;
   }
   document.addEventListener("visibilitychange", () => {
-    if (document.hidden) disconnect(); // offline while the app is hidden
+    if (document.hidden) disconnect();
     else if (wanted) { tries = 0; connect(); }
   });
   addEventListener("pagehide", () => disconnect());
   addEventListener("online", () => { if (wanted) { tries = 0; connect(); } });
-  // Signing out ends the session for friends at once.
+
   if (ON) { const out = cloud.signOut; cloud.signOut = function () { stop(); return out.apply(this, arguments); }; }
 
   window.POCO_RT = {
@@ -220,9 +212,9 @@
     stop,
     me: () => me,
     connected: () => !!(ws && ws.readyState === 1 && channels.get(mine()) && channels.get(mine()).state === "joined"),
-    // Private messages arrive live (otherwise chat.js polls).
+
     inboxLive: () => !!(ws && ws.readyState === 1 && channels.get(inbox()) && channels.get(inbox()).state === "joined"),
-    // Where you are now: { w: "home"|"en"|"geo"|"es", o: island owner id (home only), in: inside the house } or null.
+
     here(loc, lk) {
       if (!start()) return;
       here = loc && WORLDS.includes(loc.w) ? { w: loc.w, o: loc.w === "home" ? loc.o || me : null, in: !!loc.in, riding: ride(loc.riding) } : null;
@@ -230,18 +222,18 @@
       track();
     },
     where: () => here,
-    // Online friends: [{ id, name, loc }] with loc null while they are in the lists, not on an island.
+
     online() {
       const out = [];
       friends.forEach((f) => { const c = channels.get("user:" + f.id); if (c && c.presence[f.id]) out.push({ id: f.id, name: f.name, loc: where(f.id) }); });
       return out;
     },
     friend: (id) => friends.get(id) || null,
-    // Broadcast on your own channel. Only your friends receive it.
+
     send(ev, data) { const c = channels.get(mine()); return !!(c && push(c, "broadcast", { type: "broadcast", event: ev, payload: data || {} })); },
     listen(fn) { listeners.add(fn); return () => listeners.delete(fn); },
     refresh() { loaded = 0; if (me) loadFriends(); },
-    // For the tests: each channel's state and who is present on it.
+
     debug: () => [...channels.values()].map((c) => [c.sub, c.state, Object.keys(c.presence)])
   };
   if (ON) setTimeout(start, 1500);

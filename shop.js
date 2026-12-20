@@ -1,11 +1,11 @@
-/* Personal island pages. The app owns navigation, state and persistence. */
+/* Personal island pages: shop, bag, wardrobe, companions, farm, fields, kitchen, jobs, taxes, diary, album. */
 (function () {
   "use strict";
   const app = window.POCO_APP, { bi, esc, carrot, ECO } = app;
   const petCare = window.POCO_PETS;
   const { cats, items } = window.ISLAND_CATALOG;
   const item = (id) => items.find((it) => it.id === id);
-  const name = (it) => it.en === it.es ? esc(it.en) : bi(esc(it.en), esc(it.es)); // "Koi", "Milpa": once
+  const name = (it) => it.en === it.es ? esc(it.en) : bi(esc(it.en), esc(it.es));
   const thumb = (id) => `<img class="shop-thumb" src="art/items/${id}.png" alt="" onerror="this.style.visibility='hidden'">`;
   const empty = (en, es) => `<p class="card center">${bi(en, es)}</p>`;
   const pages = {
@@ -36,7 +36,7 @@
   }
 
   function unavailable(it, e) {
-    // Late taxes close the shop. Feed and feeders stay on sale: nothing dies from taxes.
+
     if (window.POCO_JOBS?.locked() && !it.portions && !it.days) return bi("Shop closed: pay your taxes", "Tienda cerrada: paga tus impuestos");
     if (it.meal && petCare.find(e, it.id)) return bi("At home", "En casa");
     if (it.capacity && petCare.capacity(e) >= it.capacity) return bi("Owned", "Ya lo tienes");
@@ -220,7 +220,6 @@
     }).join("") || empty("Your companion’s adventures will appear here", "Aquí verás las aventuras de tu compañero"));
   }
 
-  // Shared with the fishing game. Weight controls how often each species bites.
   const fish = [
     { id: "goby", en: "Pebble goby", es: "Gobio piedrita", rarity: "common", weight: 20 },
     { id: "sardine", en: "Silver sardine", es: "Sardina plateada", rarity: "common", weight: 20 },
@@ -270,8 +269,6 @@
       <div class="shop-grid">${cards}</div>`;
   }
 
-  // A retained fish is portioned on the boat. As with kitchen dishes,
-  // one serving covers a day and the companion can store up to a week.
   function seaMeal() {
     const e=ECO(), p=petCare.find(e,e.pets.active), today=app.today();
     if(!p || !(e.inv.sea_meal>0)) return;
@@ -306,7 +303,6 @@
       ${window.POCO_KITCHEN ? POCO_KITCHEN.album() : ""}`, { seaMeal });
   }
 
-  // The same care card works on the Farm page and over a live island.
   const F = window.POCO_FARM;
   function trophies(cup) {
     const f = app.S?.eco?.farm;
@@ -434,14 +430,13 @@
     }
   }
 
-  /* ---------- The ten farms (crops-state.js): unlock, plots, plant, water, harvest ---------- */
   const CR = () => window.POCO_CROPS;
   const STAGES = {
     empty: ["Empty", "Vacío"], seed: ["Planted", "Sembrado"], sprout: ["Sprouting", "Brotando"], growing: ["Growing", "Creciendo"],
     ready: ["Ready to pick", "Listo para cosechar"], wilted: ["Wilting", "Marchito"], dead: ["Withered", "Seco"]
   };
   const fishWords = { seed: ["New fry", "Alevines"], sprout: ["Little fish", "Pececitos"], ready: ["Ready to catch", "Listos para pescar"] };
-  let choosing = null; // the empty plot whose seed list is open
+  let choosing = null;
   function plotCard(f, p) {
     const fish = f.kind === "fish", tree = f.kind === "tree";
     const label = bi(...((fish && fishWords[p.stage]) || STAGES[p.stage]));
@@ -535,7 +530,6 @@
     if (focus) root.querySelector(`[data-farm="${focus}"]`)?.scrollIntoView({ block: "start" });
   }
 
-  /* ---------- Companion jobs (jobs.js): the Manager's report and the hire/fire board ---------- */
   const JB = () => window.POCO_JOBS;
   const petLabel = (id) => { const t = petCare.types.get(id); return t ? name(t) : esc(id); };
   const petEn = (id) => esc(petCare.types.get(id)?.en || id), petEs = (id) => esc(petCare.types.get(id)?.es || id);
@@ -632,7 +626,7 @@
       if (card) dialog(`<h2>${bi("A night out", "Una noche de fiesta")}</h2>${outingCard(card)}<p>${bi(`${card.heads} at the table · ${card.cost} carrots · everyone’s morale +25`, `${card.heads} en la mesa · ${card.cost} zanahorias · el ánimo de todos +25`)}</p>`);
     });
   }
-  /* ---------- Taxes: the collector's bill and the history ---------- */
+
   function taxes() {
     if (!JB()) return page();
     const draw = () => {
@@ -674,8 +668,6 @@
     });
   }
 
-
-  // The kitchen page is kitchen.js; it shares this frame through open().
   function kitchen() { return window.POCO_KITCHEN ? POCO_KITCHEN.page() : page(); }
   window.POCO_SHOP = { page, pets, wardrobe, bag, diary, album, fish, farm, fields, kitchen, jobs, taxes, pen, memorial, warning, trophies, open };
 })();

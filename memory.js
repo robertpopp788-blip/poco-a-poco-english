@@ -1,36 +1,16 @@
-/* Poco a Poco - memory: how well each thing is remembered, quick checks instead of full replays, a daily review budget,
-   medals and achievements. Loaded after app.js; app.js calls in through POCO_APP.mem (see "MEMORY HOOKS" in app.js).
-
-   The model, per item (a president, a flag, a state capital, a board word):
-     s  stability in days, t  last seen (YYYY-MM-DD), l  lapses, n  right answers in a row
-     recall R = 0.9 ^ (days since t / s). New items start at s = 1.
-     Right on the first try: s grows 1.8-3.0x (fast and unhinted grows most; tapping a picture is easier than typing, so it grows less).
-       The growth is scaled by how far the item had faded (days since / s), so replaying a board the same day adds nothing.
-     Missed: s drops to 1 day and, if it had been learned, lapses go up.
-   A deck is a presidents range, a flag region, a capitals group or a word board.
-     Learned: the first run with 90% or more right on the first try. From then on it is never replayed in full for review:
-     a CHECK asks every item with R < 0.85 plus about 5 strong ones as canaries, at most about 12 questions.
-     Every canary right: the strong items not asked get credit (s x 1.5). A canary missed: the deck wobbles, its next check
-     comes sooner with a bigger sample.
-     Medals: Learned, then Solid (a check passed 7+ days after learning), Locked in (30+), Permanent (90+).
-   Today: due checks, lowest recall first, fill a time budget (3, 5, 10 or 15 minutes, estimated from the person's own
-     seconds per answer). The rest rolls to tomorrow. Check dates get +-20% jitter and a per-day cap so decks learned the
-     same week don't all come due together.
-   Everything lives in S.mem (synced with the rest of S). Each side keeps its own budget, days, streak and trophies,
-   because each side can be a different learner. */
+/* Memory: recall per item, quick checks, daily review budget, medals and trophies (core runs in node for memory_test.js). */
 (function (root) {
   "use strict";
 
-  /* ================= core: plain functions on a mem object (run by memory_test.js in node) ================= */
   const DAY = 86400000;
   const dnum = (k) => { const [y, m, d] = k.split("-").map(Number); return Math.round(Date.UTC(y, m - 1, d) / DAY); };
   const dkey = (n) => new Date(n * DAY).toISOString().slice(0, 10);
   const addD = (k, n) => dkey(dnum(k) + n);
-  const diff = (a, b) => dnum(b) - dnum(a); // days from a to b
+  const diff = (a, b) => dnum(b) - dnum(a);
   const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
-  const TARGET = 0.85; // an item under this recall is "weak" and gets asked in the next check
-  const HOT_R = 0.5, HOT_IV = 3; // a Trouble board item reads as this weak at most, and its deck's next check is at most 3 days away
-  const DUE_K = Math.log(TARGET) / Math.log(0.9); // R hits TARGET after 1.54 x s days
+  const TARGET = 0.85;
+  const HOT_R = 0.5, HOT_IV = 3;
+  const DUE_K = Math.log(TARGET) / Math.log(0.9);
   const CANARIES = 5, CHECK_CAP = 12, LEARN = 0.9, PASS = 0.8, CREDIT = 1.5;
   const MEDAL_DAYS = [0, 0, 7, 30, 90];
 
@@ -48,18 +28,17 @@
   }
   const deckRec = (mem, deck) => (mem.decks[deck.key] = mem.decks[deck.key] || { side: deck.side, medal: 0, wob: 0, checks: 0 });
   const recall = (it, day) => (it ? Math.pow(0.9, Math.max(0, diff(it.t, day)) / it.s) : 0);
-  const dueIn = (it, day) => (it ? dnum(it.t) + DUE_K * it.s - dnum(day) : -1); // days until the item turns weak (negative: already weak)
+  const dueIn = (it, day) => (it ? dnum(it.t) + DUE_K * it.s - dnum(day) : -1);
   const round2 = (x) => Math.round(x * 100) / 100;
 
-  // How much a right answer multiplies s, before it is scaled by how far the item had faded.
   function growth(o) {
-    let g = 2.4; // timing unknown
+    let g = 2.4;
     if (o.ms > 0) g = o.ms <= 4000 ? 3 : o.ms >= 15000 ? 1.8 : 3 - (1.2 * (o.ms - 4000)) / 11000;
     if (o.hint) g = 1.8;
-    if (o.easy) g = 1.8 + (g - 1.8) / 4; // tap the right picture: recognition, not recall
+    if (o.easy) g = 1.8 + (g - 1.8) / 4;
     return g;
   }
-  // One answer. o = { ok, ms, hint, easy, day }
+
   function seen(mem, id, o) {
     let it = mem.items[id];
     const fresh = !it;
@@ -75,13 +54,13 @@
     it.t = o.day;
     return it;
   }
-  // deck.hot(id), if given, marks items the learner put on a Trouble board: they count as weak (recall at most HOT_R).
+
   function deckView(mem, deck, day) {
     const rs = deck.items.map((id) => { const r = recall(mem.items[id], day); return { id, r: deck.hot && deck.hot(id) ? Math.min(r, HOT_R) : r }; });
     const weak = rs.filter((x) => x.r < TARGET).sort((a, b) => a.r - b.r), strong = rs.filter((x) => x.r >= TARGET);
     return { weak, strong, meanR: rs.length ? rs.reduce((a, x) => a + x.r, 0) / rs.length : 1 };
   }
-  // How many weak and canary questions a check of this deck asks.
+
   function checkCounts(mem, deck, day) {
     const v = deckView(mem, deck, day), wob = Math.min(2, (mem.decks[deck.key] || {}).wob || 0);
     const cap = CHECK_CAP + 3 * wob, canWant = CANARIES + 2 * wob;
@@ -91,7 +70,7 @@
     return { v, nWeak, nCan, n: nWeak + nCan };
   }
   function shuffle(a, rng) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
-  // The questions of one check: the weakest items first, then canaries picked at random from the strong ones.
+
   function buildCheck(mem, deck, day, rng) {
     rng = rng || Math.random;
     const c = checkCounts(mem, deck, day);
@@ -99,15 +78,14 @@
       .concat(shuffle(c.v.strong, rng).slice(0, c.nCan).map((x) => ({ id: x.id, canary: true })));
     return shuffle(qs, rng);
   }
-  /* The next check date: when about a quarter of the deck has turned weak. Then +-20% jitter, and the per-day cap:
-     the date moves to the nearest day in the window that still has room. ctx = { rng, cap, load(dateKey) } */
+
   function nextDate(mem, deck, day, ctx) {
     ctx = ctx || {};
     const ds = deck.items.map((id) => dueIn(mem.items[id], day)).sort((a, b) => a - b);
     let iv = Math.max(1, Math.round(ds.length ? ds[Math.floor((ds.length - 1) * 0.25)] : 1));
     const d = mem.decks[deck.key] || {};
     if (d.wob) iv = Math.max(1, Math.min(Math.round(iv / 2), 4 - Math.min(2, d.wob)));
-    if (deck.hot && deck.items.some((id) => deck.hot(id))) iv = Math.min(iv, HOT_IV); // a deck with Trouble board items comes back sooner
+    if (deck.hot && deck.items.some((id) => deck.hot(id))) iv = Math.min(iv, HOT_IV);
     return level(day, Math.min(iv, 180), ctx);
   }
   function level(day, iv, ctx) {
@@ -120,7 +98,7 @@
     for (let x = hi + 1; x <= hi + Math.max(2, Math.ceil(iv * 0.3)); x++) if (load(addD(day, x)) < cap) return addD(day, x);
     return addD(day, span.reduce((b, x) => (load(addD(day, x)) < load(addD(day, b)) ? x : b), base));
   }
-  // A passed check or a good full run: medals go up with time since learning, a wobble clears.
+
   function passed(mem, deck, rec, day, credit) {
     const age = diff(rec.learned, day), lvl = age >= MEDAL_DAYS[4] ? 4 : age >= MEDAL_DAYS[3] ? 3 : age >= MEDAL_DAYS[2] ? 2 : 1;
     const out = { medalUp: lvl > rec.medal ? lvl : 0, comeback: rec.wob > 0 && Math.max(lvl, rec.medal) >= 2 };
@@ -129,7 +107,7 @@
     if (credit) credit.forEach((id) => { const it = mem.items[id]; if (it) it.s = round2(Math.min(3650, it.s * CREDIT)); });
     return out;
   }
-  // results = [{ id, ok, canary }] from one check (each answer already went through seen()).
+
   function finishCheck(mem, deck, results, day, ctx) {
     const rec = deckRec(mem, deck), asked = new Set(results.map((r) => r.id));
     const canFail = results.some((r) => r.canary && !r.ok), right = results.filter((r) => r.ok).length;
@@ -138,13 +116,12 @@
     const strongLeft = deck.items.filter((id) => !asked.has(id) && recall(mem.items[id], day) >= TARGET && !(deck.hot && deck.hot(id)));
     if (canFail) rec.wob = Math.min(3, (rec.wob || 0) + 1);
     else if (acc >= PASS) out = passed(mem, deck, rec, day, strongLeft);
-    else strongLeft.forEach((id) => { const it = mem.items[id]; if (it) it.s = round2(it.s * CREDIT); }); // canaries held: the strong ones still get credit
+    else strongLeft.forEach((id) => { const it = mem.items[id]; if (it) it.s = round2(it.s * CREDIT); });
     rec.checks = (rec.checks || 0) + 1; rec.last = day;
     rec.next = nextDate(mem, deck, day, ctx);
     return Object.assign(out, { passed: !canFail && acc >= PASS, wobble: canFail, acc, right, n: results.length, next: rec.next });
   }
-  /* A normal game run that covered this deck. acc = first-try accuracy on the deck's items, cover = share of the deck asked.
-     Not learned yet: 90%+ makes it Learned. Learned already: a run this good counts as a passed check; a poor one wobbles it. */
+
   function learnRun(mem, deck, o, ctx) {
     const rec = deckRec(mem, deck), day = o.day;
     if (!rec.tried) rec.tried = day;
@@ -161,8 +138,7 @@
     rec.last = day; rec.next = nextDate(mem, deck, day, ctx);
     return out;
   }
-  /* Today's plan for one side. decks = that side's decks. o = { budget (minutes), spi (seconds per answer), lessons (seconds of
-     lesson reviews due) }. Lesson reviews come first (they are part of the daily lessons) but never take more than half the budget. */
+
   function plan(mem, decks, day, o) {
     const budget = (o.budget || 5) * 60, spi = o.spi || 6, lessons = o.lessons || 0;
     const due = [], upcoming = [];
@@ -173,7 +149,7 @@
       const c = checkCounts(mem, deck, day);
       due.push({ deck, n: c.n, est: Math.round(c.n * spi + 4), r: c.v.meanR, late: diff(rec.next, day) });
     });
-    // Riskiest first. Each day a check waits it moves up a little, so one that rolled over is never starved.
+
     due.sort((a, b) => a.r - 0.03 * a.late - (b.r - 0.03 * b.late) || b.late - a.late);
     upcoming.sort((a, b) => (a.next < b.next ? -1 : a.next > b.next ? 1 : 0));
     const room = Math.max(budget * 0.5, budget - lessons), fit = [], rolled = [];
@@ -182,18 +158,16 @@
     const total = due.reduce((a, x) => a + x.est, 0) + lessons;
     return { due, fit, rolled, upcoming, fitSecs: used, totalSecs: total, lessons, budget, heavy: total > budget, light: total <= budget * 0.5 };
   }
-  // Per-day cap of checks, from the budget: a full check is 12 answers.
+
   const dayCap = (sm) => Math.max(2, Math.floor((sm.budget * 60) / (CHECK_CAP * (sm.spi || 6) + 4)));
-  // The leveling context for one side: how many of that side's other decks already have a check on a date.
+
   function levelCtx(mem, side, sm, rng, exceptKey) {
     return {
       rng: rng || Math.random, cap: dayCap(sm),
       load: (k) => Object.keys(mem.decks).filter((dk) => dk !== exceptKey && mem.decks[dk].side === side && mem.decks[dk].next === k).length
     };
   }
-  /* First run: decks with an old best of 90%+ are Learned on that date. Their items get s = days since (2 to 10) and
-     t = that date, so each is at R ~ 0.9 now and the first checks fall 1 to 5 days out, older ones later; then leveling spreads them.
-     entries = [{ deck, hist: [{ pct, at }] }] */
+
   function bootstrap(mem, entries, day, ctxFor) {
     const out = [];
     entries.map((e) => ({ e, ok: e.hist.filter((h) => h.pct >= LEARN * 100 && h.at && h.at <= day).map((h) => h.at).sort()[0] }))
@@ -212,8 +186,7 @@
       });
     return out;
   }
-  /* Days. sm.days[day] = { plan: [deck keys in today's budget], rest (nothing was due), kept (today's budgeted checks done),
-     all (nothing left due at all), act (practiced something), next (earliest check date after the day), sn/sr (seconds new/review) } */
+
   function noteDay(sm, mem, decks, day, p) {
     const r = sm.days[day] = sm.days[day] || {};
     if (!r.plan) { r.plan = p.fit.map((x) => x.deck.key); r.rest = !r.plan.length; }
@@ -234,13 +207,13 @@
     sm.bestKeep = Math.max(sm.bestKeep || 0, keepStreak(sm, day));
     return !!r.kept;
   }
-  // A day not opened is free (doesn't break the streak) if nothing was due that day, judging by the last record before it.
+
   function freeDay(sm, d) {
     for (let i = 1; i <= 90; i++) { const p = sm.days[addD(d, -i)]; if (p) return !!(p.next && p.next > d); }
     return false;
   }
   const keptDay = (r) => !!(r && (r.kept || (r.rest && r.act)));
-  // Days in a row with today's checks cleared. Rest days and free days are skipped, not counted. Today never breaks it.
+
   function keepStreak(sm, day, test) {
     test = test || keptDay;
     let n = test(sm.days[day]) ? 1 : 0, d = day;
@@ -252,14 +225,14 @@
     }
     return n;
   }
-  // Calendar days in a row (ending today) with nothing left overdue. Needs some checking in it, not just quiet days.
+
   function zeroRun(sm, day) {
     let span = 0, checked = 0, d = day;
     for (let i = 0; i < 400; i++, d = addD(d, -1)) {
       const r = sm.days[d];
       if (r && r.kept && r.all) { span++; checked++; continue; }
       if (r ? r.rest && r.all !== false : i > 0 && freeDay(sm, d)) { span++; continue; }
-      if (i === 0) continue; // today, not finished yet
+      if (i === 0) continue;
       break;
     }
     return checked >= 3 ? span : 0;
@@ -269,8 +242,7 @@
     for (let i = 0; i < 7; i++) { const r = sm.days[addD(day, -i)]; if (r) { sn += r.sn || 0; sr += r.sr || 0; } }
     return sn + sr >= 600 && sn / (sn + sr) >= 0.6;
   }
-  /* Achievements, generated from the decks that exist. fams = [{ fam, decks, n (items), title(levelIndex) }],
-     words = { total, label(n, levelIndex) } or null, text = { keep(n), zero, pb(n), quick(n), comeback, balanced } */
+
   function achDefs(fams, words, text) {
     const defs = [];
     const medal = (ctx, d) => ((ctx.mem.decks[d.key] || {}).medal || 0);
@@ -290,7 +262,7 @@
     defs.push({ id: "bal:1", kind: "self", name: text.balanced, pay: 20, prog: (ctx) => [balancedWeek(ctx.sm, ctx.day) || ctx.sm.ach["bal:1"] ? 1 : 0, 1] });
     return defs;
   }
-  // Newly earned achievements: stamped with the date. The caller pays them (once ever, outside the daily carrot cap).
+
   function earn(defs, ctx) {
     const out = [];
     defs.forEach((a) => { if (ctx.sm.ach[a.id]) return; const [x, n] = a.prog(ctx); if (n && x >= n) { ctx.sm.ach[a.id] = ctx.day; out.push(a); } });
@@ -301,10 +273,9 @@
   if (typeof module !== "undefined" && module.exports) module.exports = CORE;
   if (!root || !root.POCO_APP || !root.POCO_APP.lib) return;
 
-  /* ================= the app side: hooks, Today card, checks, medals, trophy room ================= */
   const app = root.POCO_APP, L = app.lib, esc = app.esc;
   const side = () => app.side();
-  const T = (en, es) => (side() === "en" ? `${en} · ${es}` : en); // Geography and Spanish: English UI. English side: both.
+  const T = (en, es) => (side() === "en" ? `${en} · ${es}` : en);
   const S = () => app.S;
   const mem = () => (S().mem = fixMem(S().mem));
   const day = () => app.today();
@@ -313,7 +284,6 @@
   const LEVEL = ["", "Learned", "Solid", "Locked in", "Permanent"], LEVEL_ES = ["", "Aprendido", "Firme", "Asegurado", "Permanente"];
   const lvlWord = (l) => T(LEVEL[l].toLowerCase(), LEVEL_ES[l].toLowerCase());
 
-  /* ---------- drawings: medals and trophies, flat cut paper ---------- */
   const MEDAL_C = [null, ["#d98943", "#a85f24", "#f2b27a"], ["#aebccb", "#6f8193", "#dde5ee"], ["#f5b400", "#b37f00", "#ffdd6e"], ["#2b59ff", "#1a3aa8", "#8fa8ff"]];
   function medal(lvl, size, wob) {
     size = size || 26;
@@ -341,7 +311,6 @@
   }
   const keepIcon = (size) => `<svg class="mem-keepic" width="${size || 20}" height="${size || 20}" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12.8" cy="12.8" r="10" fill="#2a0a2e" opacity=".18"/><circle cx="12" cy="12" r="10" fill="#00a39a"/><path d="M7.4 12.4l3.1 3.1 6.2-6.7" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 
-  /* ---------- the decks of the open side, and every item's question ---------- */
   let CAT = null;
   const FLAG_FAM = { eu: "Europe", af: "Africa", as: "Asia", ca: "the Caribbean", oc: "Oceania", am: "the Americas" };
   function catalog() {
@@ -383,7 +352,7 @@
         });
       }));
     }
-    decks.forEach((d) => { d.hot = (id) => !!(L.isTrouble && L.isTrouble(id)); }); // Trouble board items (app.js TROUBLE_CATS)
+    decks.forEach((d) => { d.hot = (id) => !!(L.isTrouble && L.isTrouble(id)); });
     const byKey = {}; decks.forEach((d) => { byKey[d.key] = d; });
     CAT = { sd, boards, decks, items, byGame, byKey, fams: famsOf(decks, sd) };
     return CAT;
@@ -423,11 +392,10 @@
     });
   }
 
-  /* ---------- toasts, one after another ---------- */
   let TQ = [], tBusy = false, tSide = null;
   function toastQ(html) { if (tSide !== side()) { TQ = []; tSide = side(); } TQ.push(html); if (!tBusy) pump(); }
   function pump() { if (tSide !== side()) TQ = []; const h = TQ.shift(); if (!h) { tBusy = false; return; } tBusy = true; app.toast(`<span class="mem-toast">${h}</span>`); setTimeout(pump, 2800); }
-  // Pay and announce what was just earned. quiet: one toast for all of them (the first run, from history).
+
   function award(quiet) {
     const sm = SM(), got = earn(defs(), { mem: mem(), sm, day: day() });
     if (!got.length) return [];
@@ -439,18 +407,17 @@
     return got;
   }
 
-  /* ---------- hooks from the games ---------- */
   let RUN = { ids: new Map(), at: 0 };
   const runReset = () => { RUN = { ids: new Map(), at: 0 }; };
   function itemId(game, raw) {
     if (game === "pres") return raw;
     if (game === "flags") return "f:" + raw;
-    if (typeof game === "string" && game.startsWith("caps") && L.CAPREG[game.slice(4)]) return L.CAPREG[game.slice(4)].mem + raw; // cu:, ce:, ca:
-    if (game && game.list) return `${side() === "es" ? "ws:" : "we:"}${game.key}:${game.n || 1}:${raw}`; // a word board
+    if (typeof game === "string" && game.startsWith("caps") && L.CAPREG[game.slice(4)]) return L.CAPREG[game.slice(4)].mem + raw;
+    if (game && game.list) return `${side() === "es" ? "ws:" : "we:"}${game.key}:${game.n || 1}:${raw}`;
     return null;
   }
   function dayRec() { const sm = SM(); return (sm.days[day()] = sm.days[day()] || {}); }
-  // MEM.seen(deck or game, item, { ok, ms, hint, easy }): one answer, first try. Only the first answer to an item in a run counts.
+
   function seenHook(game, raw, o) {
     const id = itemId(game, raw), now = Date.now();
     if (!id || !S()) return;
@@ -485,7 +452,7 @@
     }
     return [];
   }
-  // MEM.done(game, best-score key, { pct, secs, prev, better, all }): a game's end screen.
+
   function doneHook(game, key, o) {
     if (!S()) return;
     const ds = decksFor(game, key), m = mem(), sm = SM(), dy = day(), r = dayRec();
@@ -497,7 +464,7 @@
     if (o.all !== false) ds.forEach((d) => {
       const asked = d.items.filter((id) => RUN.ids.has(id)), cover = asked.length / d.items.length;
       let acc = asked.length ? asked.filter((id) => RUN.ids.get(id)).length / asked.length : 0, cv = cover;
-      if (cover < 0.5 && ds.length === 1 && o.pct != null) { acc = o.pct / 100; cv = 1; } // the run's answers weren't seen (an old page): trust its score
+      if (cover < 0.5 && ds.length === 1 && o.pct != null) { acc = o.pct / 100; cv = 1; }
       const res = learnRun(m, d, { acc, cover: cv, day: dy }, ctxFor(d));
       if (res.quick) sm.quick++;
       if (res.comeback) sm.comeback++;
@@ -514,7 +481,6 @@
   const inDaysEs = (k) => { const n = diff(day(), k); return n <= 0 ? "hoy" : n === 1 ? "mañana" : `en ${n} días`; };
   const inDaysT = (k) => T(inDays(k), inDaysEs(k));
 
-  /* ---------- first run on a side: learn from the best scores already saved ---------- */
   function history(d) {
     const s = S(), hist = [], push = (b, test) => Object.keys(b || {}).forEach((k) => { if (test(k)) hist.push(b[k]); });
     const hit = (game) => (k) => decksFor(game, k).includes(d);
@@ -529,14 +495,13 @@
     const m = mem(), sd = side();
     if (m.boot[sd] || !S()) return;
     m.boot[sd] = day();
-    if (sd === "geo") L.FS(); // older saves keep their flag best under a different name until this runs
+    if (sd === "geo") L.FS();
     const got = bootstrap(m, catalog().decks.map((d) => ({ deck: d, hist: history(d) })), day(), ctxFor);
     app.save();
     if (got.length) award(true);
   }
 
-  /* ---------- Today ---------- */
-  const LESSON_SPI = { grammar: 9, translate: 120, speaking: 9 }; // seconds per lesson review
+  const LESSON_SPI = { grammar: 9, translate: 120, speaking: 9 };
   function lessonSecs() {
     if (side() === "geo" || !L.lessonDue) return { n: 0, secs: 0 };
     const due = L.lessonDue();
@@ -578,7 +543,6 @@
       <div class="mem-foot"><button class="link small" data-act="memTrophy">${cup(true, 20)} ${T("Trophy room", "Trofeos")}</button><button class="link small" data-act="memTrophy">${T(`${sm.budget} min a day`, `${sm.budget} min al día`)}</button></div></div>`;
   }
 
-  /* ---------- medals on the game cards ---------- */
   function chipFor(d, long) {
     const r = mem().decks[d.key] || {}, dy = day();
     let st;
@@ -596,7 +560,6 @@
     return `<div class="mem-chips" aria-label="Medals">${ds.map((d) => chipFor(d, ds.length === 1)).join("")}</div>`;
   }
 
-  /* ---------- the checks: every due deck's check, back to back, one question at a time ---------- */
   function startChecks(list) {
     L.stopRec();
     const c = catalog(), m = mem(), dy = day(), t0 = Date.now();
@@ -666,7 +629,7 @@
         msg(r === "accent" && it.accent ? it.accent(v) : r === "close" ? T(`Close enough: <b>${esc(it.answer)}</b>`, `Casi: <b>${esc(it.answer)}</b>`) : T("Right!", "¡Bien!"));
         return resolve(true);
       }
-      if (r !== "no") { msg(esc(r)); inp.select(); return; } // "Which Congo?": not a miss
+      if (r !== "no") { msg(esc(r)); inp.select(); return; }
       tries++;
       if (L.inputMiss) L.inputMiss(inp); else { inp.classList.remove("shake"); void inp.offsetWidth; inp.classList.add("shake"); }
       if (tries >= 3) { msg(T("Here it is. It will come back soon.", "Aquí está. Volverá pronto.")); return resolve(false); }
@@ -693,7 +656,6 @@
       <button class="btn ${p.fit.length ? "alt" : ""}" data-act="home">${T("Back home", "Volver al inicio")}</button><button class="btn ghost" data-act="trophy">${T("Trophy room", "Trofeos")}</button></div>`, "summary");
   }
 
-  /* ---------- trophy room, progress card, budget setting ---------- */
   function achTile(a, on, prog) {
     const [x, n] = prog || [1, 1];
     return `<div class="${on ? "on" : "off"}">${cup(on, 44)}<b>${esc(a.name)}</b><small>${on ? `+${a.pay} ${T("carrots", "zanahorias")}` : n > 1 ? `${x} / ${n}` : T(`${a.pay} carrots`, `${a.pay} zanahorias`)}</small></div>`;
@@ -718,7 +680,7 @@
         : `${T(LEVEL[r.medal], LEVEL_ES[r.medal])}${r.wob ? T(", wobbly", ", tambaleante") : ""} · ${r.next ? (r.next <= dy ? T("check due", "repaso hoy") : T(`next check ${inDays(r.next)}`, `próximo repaso ${inDaysEs(r.next)}`)) : ""}`;
       return `<li class="mem-row">${medal(r.medal || 0, 30, r.wob)}<span class="grow"><b>${esc(d.name)}</b>${d.sub ? ` <span class="small muted">${esc(d.sub)}</span>` : ""}<br><span class="small muted">${st}</span></span></li>`;
     }).join("")}</ul></div>`).join("");
-    // Milestones: the ones earned and the six closest to it, unless all are asked for. Habit and beating yourself: all.
+
     const groups = [["milestone", T("Milestones", "Metas")], ["habit", T("Habit", "Constancia")], ["self", T("Beating yourself", "Superándote")]].map(([k, nm]) => {
       const frac = (a) => { const [x, n] = a.prog(ctx); return n ? x / n : 0; };
       const list = all.filter((a) => a.kind === k).sort((a, b) => !!sm.ach[b.id] - !!sm.ach[a.id] || frac(b) - frac(a) || a.lvl - b.lvl);
@@ -729,7 +691,7 @@
     app.setAct({ back: () => L.go("stats"), home: () => app.home(), all: () => trophy(true) });
     app.show(`<div class="band"><h1>${T("Trophy room", "Trofeos")}</h1><div class="es">${side() === "en" ? "Lo que ya es tuyo" : ""}</div></div>
       <button class="btn ghost small mem-back" data-act="back">‹ ${T("Progress", "Progreso")}</button>
-      ${root.MISSIONS ? root.MISSIONS.tabs("trophy") : "" /* missions.js: Trophies | Missions */}
+      ${root.MISSIONS ? root.MISSIONS.tabs("trophy") : ""  }
       <div class="card row spread center mem-keepcard"><div class="grow"><div class="score">${keep}</div><div class="small muted">${T("days kept", "días al día")}</div></div>
         <div class="grow"><div class="score">${sm.bestKeep || keep}</div><div class="small muted">${T("best", "mejor")}</div></div>
         <div class="grow"><div class="score">${have.length}</div><div class="small muted">${T(`of ${all.length} trophies`, `de ${all.length} trofeos`)}</div></div></div>
@@ -753,7 +715,6 @@
     return `<div class="card"><h3>${T("Daily review time", "Tiempo de repaso al día")}</h3><p class="small muted" style="margin:0 0 8px">${T("How long your quick checks take each day. The rest waits for tomorrow.", "Cuánto duran tus repasos rápidos cada día. Lo demás espera a mañana.")}</p>${budgetSeg()}</div>`;
   }
 
-  /* ---------- styles (kept here so the system stays in one file) ---------- */
   const css = document.createElement("style");
   css.textContent = `
 .mem-today { margin: 0 0 14px; }
@@ -781,14 +742,13 @@
 `;
   document.head.appendChild(css);
 
-  /* ---------- wiring ---------- */
   const act = (k, f) => app.act(k, f);
   act("memChecks", () => { const p = today(); if (p.fit.length) startChecks(p.fit); else app.home(); });
   act("memTrophy", () => trophy());
   act("memLearn", (b) => { const d = catalog().byKey[b.dataset.k]; if (d) d.open(); });
   act("memBudget", (b) => { SM().budget = +b.dataset.m; app.save(); if (app.view === "settings") L.go("settings"); else trophy(); });
-  const API = { seen: seenHook, done: doneHook, todayCard, chips, statsCard, settingsCard, trophy, checks: () => ACTS(), core: CORE, catalog, plan: () => { if (S() && side()) { runReset(); boot(); } return today(); }, medal }; // plan: the Today tab's Continue reads it before any card is drawn
+  const API = { seen: seenHook, done: doneHook, todayCard, chips, statsCard, settingsCard, trophy, checks: () => ACTS(), core: CORE, catalog, plan: () => { if (S() && side()) { runReset(); boot(); } return today(); }, medal };
   function ACTS() { const p = today(); if (p.fit.length) startChecks(p.fit); }
   app.mem = API; root.MEM = API;
-  if (app.S && (app.view === "home" || app.view === "learn" || app.view === "stats")) L.go(app.view); // app.js drew its first screen before this file loaded
+  if (app.S && (app.view === "home" || app.view === "learn" || app.view === "stats")) L.go(app.view);
 })(typeof window !== "undefined" ? window : null);

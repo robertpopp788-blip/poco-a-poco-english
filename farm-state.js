@@ -1,5 +1,4 @@
-/* Local calendar keys come from app.today(). UTC arithmetic on those keys keeps
-   a short or long daylight-saving day worth exactly one meal. */
+/* Farm animals: pens, feeding, produce (pure state, run by farm_test.js). */
 (function (root) {
   "use strict";
   const items = root.ISLAND_CATALOG.items;
@@ -17,8 +16,6 @@
     (f.pens[id] ||= empty()).animals.push(a);
   }
 
-  // Keep the legacy public coop snapshot usable by older visitors. Never
-  // publish names, diary notes, basket contents or hunger on friends' islands.
   function snapshot(e) {
     const pens = e.farm.pens;
     e.coop.chickens = (pens.coop?.animals || []).map(({ color, born }) => ({ color, born }));
@@ -38,11 +35,10 @@
     const f = e.farm;
     for (const id of Object.keys(species)) if (e.inv[id]) f.pens[id] ||= empty();
     if (gift7(f)) changed = true;
-    // A clock once set ahead must not freeze the farm. One day back is a time-zone
-    // change and stays put, so a westward flight never serves the same meal twice.
+
     if (Date.parse(f.date) - Date.parse(date) > 86400000) { f.date = date; snapshot(e); return true; }
     if (date <= f.date) return changed;
-    // At most seven stocked days and three missed meals, even after years away.
+
     for (const [id, p] of Object.entries(f.pens)) {
       for (let t = Date.parse(f.date); p.animals.length && t < Date.parse(date);) {
         t += 86400000;
@@ -62,9 +58,7 @@
     snapshot(e);
     return true;
   }
-  // Chickens from the old coop never had to be fed: once per account, before any
-  // missed days are counted, they get a free 7-day feeder, filled, and are fed.
-  // Farms that already moved over with an earlier build get it on their next sync.
+
   function gift7(f) {
     if (f.gift7) return false;
     f.gift7 = true;

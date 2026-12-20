@@ -1,4 +1,4 @@
-/* Personal island visits and gifts. The account and navigation belong to app.js. */
+/* Friends: codes, requests, gifts and published islands. */
 (function () {
   "use strict";
   const app = window.POCO_APP, cloud = window.POCO_CLOUD, api = cloud.isl;
@@ -16,11 +16,9 @@
   };
   const icon = (id) => `<svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none" stroke-linejoin="round" stroke-linecap="round">${art[id]}</svg>`;
 
-  // Compare only public fields, so ordinary lesson saves and caching the code don't
-  // restart the timer. Check the current account and side again before publishing.
   let timer, pending, published;
   function snapshot(id, eco) {
-    return JSON.stringify([id, app.S.settings.name, eco.placed, eco.indoor, eco.wall, eco.floor, eco.wear, eco.coop, eco.land, eco.total, app.look?.(), window.POCO_CROPS?.publicView(eco)]); // crops: cloud.js publishes them as land.crops
+    return JSON.stringify([id, app.S.settings.name, eco.placed, eco.indoor, eco.wall, eco.floor, eco.wear, eco.coop, eco.land, eco.total, app.look?.(), window.POCO_CROPS?.publicView(eco)]);
   }
   async function publish(id, eco) {
     clearTimeout(timer);
@@ -45,7 +43,7 @@
     pending = version;
     timer = setTimeout(() => {
       pending = null;
-      if (account() === id && app.S.eco) publish(id, app.S.eco).catch(() => {}); // retry on the next save
+      if (account() === id && app.S.eco) publish(id, app.S.eco).catch(() => {});
     }, 5000);
   }
   app.onSave.push(schedule);
@@ -59,10 +57,9 @@
       if (gifts.length && account() === id && !document.querySelector(".fr-page")) {
         app.toast(bi("A gift is waiting in Friends", "Tienes un regalo en Amistades"));
       }
-    } catch (e) { /* offline */ }
+    } catch (e) {   }
   }, 1800);
 
-  /* ---------- who is online now, and where (realtime.js) ---------- */
   const RT = window.POCO_RT;
   const isles = { en: ["On English Island", "En la isla de Inglés"], geo: ["On Geography Island", "En la isla de Geografía"], es: ["On Spanish Island", "En la isla de Español"] };
   function where(loc, friends) {
@@ -89,7 +86,7 @@
   async function visitFriend(userId, inside) {
     const island = await api.visit(userId);
     if (!island) { app.toast(bi("Island not found", "No se encontró la isla")); return false; }
-    window.MISSIONS?.note("visit"); // MISSION HOOK
+    window.MISSIONS?.note("visit");
     if (RT) RT.pending = inside ? { owner: userId, inside: true } : null;
     app.island({ home: true, visit: { id: userId, name: island.name, eco: island.eco, heart: () => window.POCO_FRIENDS.heart(userId) } });
     return true;
@@ -182,7 +179,7 @@
   function page() { return showFriends(); }
   async function showFriends(host) {
     const id = account();
-    // Embedded lists share all of the usual actions. Keep the island's global handlers intact.
+
     const again = () => showFriends(host);
     function actions(handlers) {
       if (!host) return app.setAct(handlers);
@@ -198,7 +195,7 @@
       if (host) host.innerHTML = html;
       else app.show(html, "friends");
     }
-    actions({ back: () => app.island({ home: true }) }); // BASE.acct opens the existing sign-in page.
+    actions({ back: () => app.island({ home: true }) });
     show(`<div class="fr-page">
       <div class="topbar"><button data-act="back" aria-label="${bi("Back", "Volver")}">${icon("back")}</button>
         <h1>${bi("Friends", "Amistades")}</h1><img alt="" src="art/cozy/bunny-happy.png"></div>
@@ -223,9 +220,9 @@
       return;
     }
     if (!active()) return;
-    window.MISSIONS?.friends(friends.length); // MISSION HOOK: "visit a friend" or "add a friend"
+    window.MISSIONS?.friends(friends.length);
     root.innerHTML = render(code, friends, gifts);
-    window.POCO_CHAT?.badges(root); // unread messages per friend (chat.js)
+    window.POCO_CHAT?.badges(root);
     if (RT && RT.on) {
       RT.start();
       const live = root.querySelector(".fr-online"), off = RT.listen((e) => {
@@ -248,7 +245,7 @@
         if (friends.some((f) => f.user_id === friend.user_id)) return app.toast(bi("Already friends", "Ya son amigos"));
         app.toast(bi("Friend added", "Amistad agregada"));
         if (RT) RT.refresh();
-        window.MISSIONS?.note("friend"); // MISSION HOOK
+        window.MISSIONS?.note("friend");
         again();
       } catch (e) {
         if (!active()) return;
@@ -259,7 +256,7 @@
 
     const row = (b) => b.closest("article");
     const friendId = (b) => friends[row(b).dataset.index].user_id;
-    // Keep a second click from spending the same item while awaiting the server.
+
     const run = (fn) => async (b) => {
       if (busy || !active()) return;
       busy = true;
@@ -279,7 +276,7 @@
           const selection = window.getSelection();
           selection.selectAllChildren(root.querySelector(".fr-postcard strong"));
           let copied = false;
-          try { copied = document.execCommand("copy"); } catch (err) { /* keep selected for manual copy */ }
+          try { copied = document.execCommand("copy"); } catch (err) {   }
           if (copied) selection.removeAllRanges();
           app.toast(copied ? bi("Code copied", "Código copiado") : bi("Hold the code to copy it", "Mantén presionado el código para copiarlo"));
         }
@@ -288,7 +285,7 @@
       visit: run(async (b) => {
         if (active()) await visitFriend(friendId(b));
       }),
-      // Sail to a friend who is online right now: their island, their house, or a learning island.
+
       join: run(async (b) => {
         const f = RT.online().find((x) => x.id === b.dataset.id);
         const w = f && where(f.loc && Object.assign({ id: f.id }, f.loc), friends);

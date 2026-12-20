@@ -1,5 +1,4 @@
-/* Accounts + progress sync through Supabase (free tier). Plain fetch, no libraries.
-   Fill in config.js to turn it on. Without it the app just keeps progress on the device. */
+/* Cloud: Supabase sign in and progress sync. */
 (function () {
   "use strict";
   const CFG = window.POCO_CONFIG || {};
@@ -8,17 +7,17 @@
   const base = ON ? CFG.url.replace(/\/+$/, "") : "";
   let sess = null;
   try { sess = JSON.parse(localStorage.getItem(SKEY) || "null"); } catch (e) { sess = null; }
-  // A "reset your password" email link lands here with a short-lived session in the address (#access_token=...&type=recovery).
+
   let recovering = null;
   if (ON && /type=recovery/.test(location.hash) && /access_token=/.test(location.hash)) {
     const h = new URLSearchParams(location.hash.slice(1));
     recovering = { access: h.get("access_token"), refresh: h.get("refresh_token"), exp: Date.now() + (+h.get("expires_in") || 3600) * 1000 - 60000 };
-    try { history.replaceState(null, "", location.pathname + location.search); } catch (e) { /* ignore */ }
+    try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {   }
   }
 
   function keep(s) {
     sess = s;
-    try { if (s) localStorage.setItem(SKEY, JSON.stringify(s)); else localStorage.removeItem(SKEY); } catch (e) { /* ignore */ }
+    try { if (s) localStorage.setItem(SKEY, JSON.stringify(s)); else localStorage.removeItem(SKEY); } catch (e) {   }
   }
   function pack(j) {
     return { access: j.access_token, refresh: j.refresh_token, exp: Date.now() + (j.expires_in || 3600) * 1000 - 60000, id: j.user && j.user.id, email: j.user && j.user.email };
@@ -42,7 +41,6 @@
     }
   }
 
-  /* ---------- push notifications (reminders sent by the server) ---------- */
   const canPush = () => !!(ON && CFG.vapid && window.navigator && navigator.serviceWorker && window.PushManager && window.Notification);
   const b64 = (s) => Uint8Array.from(atob((s + "===".slice((s.length + 3) % 4)).replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
   async function rest(path, o) {
@@ -85,7 +83,7 @@
     try {
       await rest("/rest/v1/protests", { method: "POST", headers: { Prefer: "return=minimal" }, body: JSON.stringify(q.map((x) => Object.assign({ user_id: sess.id }, x))) });
       localStorage.setItem(QKEY, "[]");
-    } catch (e) { /* try again next time */ }
+    } catch (e) {   }
   }
   const protests = {
     log(row) {
@@ -103,7 +101,6 @@
     }
   };
 
-  /* ---------- English islands ---------- */
   async function islandRequest(path, options = {}) {
     if (!ON || !sess) throw new Error("Sign in required");
     return (await rest("/rest/v1/" + path, options)).json();
@@ -111,11 +108,9 @@
   const rpc = (name, args) => islandRequest("rpc/" + name, { method: "POST", body: JSON.stringify(args) });
   const isl = {
     publish(eco, name, look) {
-      // Explicit allowlist. The wallet, diary, inventory and progress stay private.
-      // The public table permits five top-level fields. Keep the cottage and the ten farms with the land,
-      // and who greets visitors (character p, companion pk; app.js look()) with the clothes.
+
       const { placed, coop, total, indoor, wall, floor } = eco;
-      // The ten farms: crops and growth stages only (POCO_CROPS.publicView), never neglect or the harvest.
+
       const crops = (typeof window !== "undefined" && window.POCO_CROPS && window.POCO_CROPS.publicView(eco)) || {};
       const land = { ...eco.land, house: { indoor, wall, floor }, crops };
       const wear = look ? { player: look.wear.player, pet: look.wear.pet, p: look.p, pk: look.pk } : eco.wear;
@@ -138,7 +133,7 @@
       return islandRequest("gifts?select=id,from_id,kind,item,note,created&opened=is.false&order=created.desc&to_id=eq." + sess.id);
     },
     async open(id) {
-      // An empty result means another device already opened this gift.
+
       const rows = await islandRequest("gifts?id=eq." + encodeURIComponent(id) + "&to_id=eq." + sess.id + "&opened=is.false", {
         method: "PATCH", headers: { Prefer: "return=representation" }, body: JSON.stringify({ opened: true })
       });
@@ -146,7 +141,6 @@
     }
   };
 
-  /* ---------- messages between friends (setup_chat.sql) ---------- */
   async function chatCall(path, options = {}) {
     if (!ON || !sess) throw new Error("Sign in required");
     const text = await (await rest("/rest/v1/" + path, options)).text();
@@ -155,7 +149,7 @@
   const uuid = (id) => { if (!/^[0-9a-f-]{36}$/i.test(String(id))) throw new Error("Bad id"); return id; };
   const chat = {
     async send(to, body) { return (await chatCall("rpc/send_message", { method: "POST", body: JSON.stringify({ to: uuid(to), body }) }))[0]; },
-    // Newest first, up to 60, both directions with one friend. RLS keeps everyone else's out.
+
     history(friend, before) {
       const me = sess.id, f = uuid(friend);
       return chatCall(`messages?select=id,sender,receiver,body,created,read,reported&or=(and(sender.eq.${me},receiver.eq.${f}),and(sender.eq.${f},receiver.eq.${me}))` +
@@ -164,7 +158,7 @@
     read(friend) { return chatCall("rpc/chat_read", { method: "POST", body: JSON.stringify({ friend: uuid(friend) }) }); },
     unread() { return chatCall("rpc/chat_unread", { method: "POST", body: "{}" }); },
     report(id) { return chatCall("rpc/chat_report", { method: "POST", body: JSON.stringify({ message: Number(id) }) }); },
-    // Something said live on an island (not stored anywhere else): keep a copy for a person to look at.
+
     reportLive(friend, body, place) {
       return chatCall("chat_reports", { method: "POST", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ reported: uuid(friend), body: String(body).slice(0, 280), place: String(place || "").slice(0, 80) }) });
     },
@@ -175,7 +169,6 @@
     }
   };
 
-  // Overseer (setup_admin.sql): read-only view of every account. The server returns nothing to anyone else.
   const admin = {
     async is() { if (!sess) return false; try { return (await rpc("is_admin", {})) === true; } catch (e) { return false; } },
     list() { return rpc("overseer", {}); }
@@ -196,7 +189,7 @@
       keep(pack(j));
     },
     async signIn(email, password) { keep(pack(await auth("token?grant_type=password", { email, password }))); },
-    // Sends a "reset your password" email; its link opens the app on a "choose a new password" screen.
+
     async recover(email) { await auth("recover?redirect_to=" + encodeURIComponent(location.origin + location.pathname), { email }); },
     recovering: () => !!recovering,
     async setPassword(password) {
@@ -207,7 +200,7 @@
       if (recovering) { keep({ ...recovering, id: j.id, email: j.email }); recovering = null; }
     },
     signOut() { keep(null); },
-    /* same shape the app already uses for the Claude-account doc: get() -> {exists, data()}, set({json, at}) */
+
     doc() {
       const hdr = async () => ({ apikey: CFG.key, Authorization: "Bearer " + (await token()), "Content-Type": "application/json" });
       return {

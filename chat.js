@@ -1,17 +1,11 @@
-/* Chat between friends.
-   - Private messages (Friends > Messages): saved by the server (setup_chat.sql), so they wait for a friend
-     who is offline. They arrive live on the private "inbox:<id>" topic (realtime.js), and the app also polls.
-   - Island chat (world/src/chat.js): what you say shows in a bubble over your head for friends in the same
-     place, and in a small log. It is not saved.
-   All text is shown with textContent, never as HTML. Blocking a friend stops their messages (the server
-   refuses them) and hides what they say on the island. Reporting hides a message and flags it. */
+/* Chat between friends: rules, inbox, conversations, reports and blocks. */
 (function () {
   "use strict";
-  /* ---------- the rules, shared with the island and the tests ---------- */
+
   const MAX = 280;
-  // Control characters and the invisible ones that flip text direction (the server strips the same set).
+
   const STRIP = /[\u0000-\u0008\u000B-\u001F\u007F\u200E\u200F\u202A-\u202E\u2066-\u2069]/g;
-  const size = (s) => Array.from(s).length; // characters, as the server counts them (an emoji is one)
+  const size = (s) => Array.from(s).length;
   function clean(text) {
     if (typeof text !== "string") return { ok: false, text: "", why: "empty" };
     const t = text.replace(STRIP, "").replace(/\s+/g, " ").trim();
@@ -21,7 +15,7 @@
   }
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const ID = /^[0-9a-f-]{36}$/i;
-  // A private message from the server or the live topic, read defensively.
+
   function incoming(m, me) {
     if (!m || typeof m !== "object" || !ID.test(String(m.sender)) || !ID.test(String(m.receiver))) return null;
     const c = clean(m.body);
@@ -38,15 +32,14 @@
   window.POCO_CHAT_RULES = { MAX, clean, esc, incoming, clock, size };
 
   const app = window.POCO_APP, cloud = window.POCO_CLOUD;
-  if (!app || !cloud || !cloud.chat) return; // the tests load only the rules
+  if (!app || !cloud || !cloud.chat) return;
   const api = cloud.chat, RT = window.POCO_RT, bi = app.bi;
   const me = () => (cloud.on && cloud.user()?.id) || null;
 
-  /* ---------- state: blocked friends, unread counts, the island log ---------- */
   const listeners = new Set();
   const emit = () => listeners.forEach((f) => { try { f(); } catch (e) { console.error("chat", e); } });
-  let blocked = new Set(), unread = new Map(), owner = null, open = null; // open = { id, add(msg) } while a Messages view shows
-  const log = []; // island log: { key, from, name, text, at, dm, fresh }, newest last, 50 at most
+  let blocked = new Set(), unread = new Map(), owner = null, open = null;
+  const log = [];
   const KEY = () => "pocoapoco.chat.blocked." + owner;
   function reset() {
     const id = me();
@@ -63,9 +56,9 @@
       const list = await api.blocks();
       if (owner !== id) return;
       blocked = new Set(list); keepBlocks(); emit();
-    } catch (e) { /* offline or setup_chat.sql not applied: keep the copy on this phone */ }
+    } catch (e) {   }
   }
-  function keepBlocks() { try { localStorage.setItem(KEY(), JSON.stringify([...blocked])); } catch (e) { /* ignore */ } }
+  function keepBlocks() { try { localStorage.setItem(KEY(), JSON.stringify([...blocked])); } catch (e) {   } }
   function note(entry) {
     log.push(Object.assign({ key: Math.random().toString(36).slice(2), at: Date.now() }, entry));
     if (log.length > 50) log.splice(0, log.length - 50);
@@ -73,7 +66,6 @@
   }
   const total = () => { let n = 0; unread.forEach((v, k) => { if (!blocked.has(k)) n += v; }); return n; };
 
-  /* ---------- live and polled delivery ---------- */
   let pollT = 0, polling = false;
   async function poll() {
     clearTimeout(pollT);
@@ -90,16 +82,18 @@
           unread = next;
           if (grew || next.size) emit();
         }
-      } catch (e) { /* offline or setup_chat.sql not applied */ }
+      } catch (e) {   }
       polling = false;
       open?.poll();
     }
-    // Live delivery covers most of it: poll slowly when the inbox topic is up, faster when it isn't.
-    pollT = setTimeout(poll, open ? (RT?.inboxLive?.() ? 20000 : 6000) : RT?.inboxLive?.() ? 90000 : 30000);
+
+    if (!RT?.inboxLive?.()) pollT = setTimeout(poll, open ? 6000 : 30000);
   }
   document.addEventListener("visibilitychange", () => { if (!document.hidden) poll(); });
   addEventListener("online", () => poll());
+  let live = false;
   if (RT && RT.on) RT.listen((e) => {
+    if (e.type === "status" || e.type === "presence") { const l = !!RT.inboxLive?.(); if (l !== live) { live = l; poll(); } return; }
     if (e.type !== "dm" || !reset()) return;
     const m = incoming(e.data, owner);
     if (!m || m.receiver !== owner || blocked.has(m.sender)) return;
@@ -110,16 +104,15 @@
   });
   setTimeout(() => { if (me()) poll(); }, 2500);
 
-  /* ---------- block, report ---------- */
   async function block(id, on) {
     if (!reset() || !ID.test(String(id))) return false;
     if (on) blocked.add(id); else blocked.delete(id);
     keepBlocks();
     if (on) { for (let i = log.length - 1; i >= 0; i--) if (log[i].from === id) log.splice(i, 1); unread.delete(id); }
     emit();
-    try { await api.block(id, on); return true; } catch (e) { return false; } // stays on this phone; the server catches up on the next change
+    try { await api.block(id, on); return true; } catch (e) { return false; }
   }
-  // Island talk is not stored: hide the line and send a copy to the reports table.
+
   function reportLive(entry) {
     const i = log.indexOf(entry);
     if (i >= 0) log.splice(i, 1);
@@ -127,7 +120,6 @@
     if (entry && ID.test(String(entry.from))) api.reportLive(entry.from, entry.text, entry.place || "island").catch(() => {});
   }
 
-  /* ---------- the Messages view, one friend ---------- */
   const icons = {
     back: '<path d="M20 12H4m7-7-7 7 7 7"/>',
     send: '<path d="M3 11.5 21 3l-6.5 18-3-7.5zM11.5 13.5 21 3"/>',
@@ -164,7 +156,7 @@
     root.querySelector(".ch-name").textContent = name;
     root.querySelector(".ch-note").textContent = bi(`Only you and ${name} can read these.`, `Solo tú y ${name} pueden leerlos.`);
     const alive = () => root.isConnected && owner === id;
-    const msgs = new Map(); // id -> message (pending ones use negative ids)
+    const msgs = new Map();
     let pend = 0;
     function row(m) {
       const li = document.createElement("li");
@@ -245,7 +237,7 @@
       } catch (err) {
         if (!alive()) return;
         msgs.delete(temp.id);
-        if (!input.value) input.value = c.text; // give the words back
+        if (!input.value) input.value = c.text;
         fail(err);
       }
       pend--; draw();
@@ -267,12 +259,11 @@
         if (!m || m.mine || !confirm(bi("Hide this message and report it?", "¿Ocultar este mensaje y reportarlo?"))) return;
         m.reported = true; draw();
         app.toast(bi(`Reported. You can also block ${esc(name)}.`, `Reportado. También puedes bloquear a ${esc(name)}.`));
-        try { await api.report(m.id); } catch (e) { /* hidden here anyway */ }
+        try { await api.report(m.id); } catch (e) {   }
       }
     });
   }
 
-  /* ---------- the Friends page: unread counts on each friend's Messages button ---------- */
   function paint(root) {
     root.querySelectorAll("[data-chat-count]").forEach((b) => {
       const n = blocked.has(b.dataset.chatCount) ? 0 : unread.get(b.dataset.chatCount) || 0;
@@ -289,7 +280,7 @@
 
   window.POCO_CHAT = {
     page, badges, listen, block, reportLive, note, poll,
-    log, // the island log (world/src/chat.js reads it)
+    log,
     blocked: (id) => blocked.has(id),
     unread: (id) => (id ? (blocked.has(id) ? 0 : unread.get(id) || 0) : total()),
     seen() { let n = 0; for (const e of log) if (e.fresh && !e.dm) { e.fresh = false; n++; } if (n) emit(); },
