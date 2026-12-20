@@ -813,6 +813,7 @@ export async function start(el, api) {
       pet:offshore?.captain || pet, furniture:offshore?null:furniture, room, visit, reduce, load, layout, ground,
       tier:room || offshore?null:tier, map:offshore?terrain(layout,colliders):map, colliders, buildings:bld,
       navigate:to=>{ if(!offshore) navigate(to,null); },
+      hush(){ clearTimeout(greeting); bub.classList.remove("on"); help.classList.add("gone"); },
       halt(){ keys={}; target=goal=via=null; mp?.unfollow(); if(near) dismissCard(); },
       restore(){ if(!offshore) legal(player.position); }
     });
