@@ -363,6 +363,7 @@ body.esp .wo-ex:empty { display: none; } .wo-ans b small { font-size: .62em; fon
 .cm-zoom button { width: 40px; height: 40px; border: 0; background: #2a0a2e; color: #fff; font-size: 1.3rem; font-weight: 800; cursor: pointer; } .cm-zoom button + button { border-top: 1px solid rgba(255, 255, 255, .15); } .cm-zoom button:hover { background: #4a1a50; }
 .cm-tip { position: absolute; left: 50%; top: 10px; transform: translateX(-50%); background: rgba(42, 10, 46, .85); color: #fff; padding: 6px 12px; border-radius: 99px; font-size: .85rem; font-weight: 700; pointer-events: none; transition: opacity .6s; white-space: nowrap; } .cm-tip.gone { opacity: 0; }
 .cm-run { font-weight: 800; font-size: .95rem; color: #fff; background: rgba(255, 255, 255, .18); border-radius: 99px; padding: 0 10px; line-height: 1.9; white-space: nowrap; } .cm-run:empty { display: none; }
+.cm-runrow { display: flex; align-items: center; gap: 8px; } .cm-runrow .cm-run { font-size: .8rem; line-height: 1.6; margin: -2px 0; } /* next to the count: the capital's row keeps room for Skip */
 .cm-run.hot { background: #ffc300; color: #2a0a2e; } .cm-run.bump { animation: cmbump .35s cubic-bezier(.2, 1.6, .4, 1); }
 @keyframes cmbump { 50% { transform: scale(1.25); } }
 .cm-in { animation: cmin .3s ease-out; } @keyframes cmin { from { opacity: 0; transform: translateY(6px); } }

@@ -993,8 +993,8 @@ window.POCO_GEO = function (K) {
     let clean = 0, n = 0, over = false, run = 0, bestRun = 0;
     show(`<div style="--c:#5b21b6"><div class="pb-head" id="pbHead"><div class="pb-headin"><div class="topbar"><button class="x" data-act="quit" aria-label="Close">✕</button>
       <div class="bar"><i id="cmBar" style="width:0%"></i></div><span class="chip">${hard ? "Hard · " : ""}Map${tb ? " · Trouble board" : sel.all ? "" : " · " + sel.name}</span></div>
-      <div class="row spread small"><span class="ex-label" style="margin:0">Tap the capital</span><span class="muted" style="white-space:nowrap" id="cmCount"></span></div>
-      <div class="pb-whorow"><div class="who" id="cmWho"></div><span class="cm-run" id="cmRun"></span><span id="cmFlag"></span><button class="pb-skip" id="cmSkip" data-act="skip">Skip ➜</button></div>
+      <div class="row spread small"><span class="ex-label" style="margin:0">Tap the capital</span><span class="cm-runrow"><span class="cm-run" id="cmRun"></span><span class="muted" style="white-space:nowrap" id="cmCount"></span></span></div>
+      <div class="pb-whorow"><div class="who" id="cmWho"></div><span id="cmFlag"></span><button class="pb-skip" id="cmSkip" data-act="skip">Skip ➜</button></div>
       <div class="small muted" id="cmMsg">&nbsp;</div></div></div><div id="pbSpace"></div>
       <div class="cm-wrap cm-wrap-${R.k}" id="cmWrap" style="--ar:${(MAP.w / MAP.h).toFixed(3)}"><svg class="cm-map cm-${R.k}" id="cmMap" viewBox="0 0 ${MAP.w} ${MAP.h}" role="img" aria-label="Map">${MAP.bg ? `<rect class="cm-sea" x="-2000" y="-2000" width="${MAP.w + 4000}" height="${MAP.h + 4000}"/><path class="cm-bg" d="${MAP.bg}"/>` : ""}
         ${R.list.filter((c) => M[c.st]).map((c) => `<path class="cm-st${list.includes(c) ? "" : " off"}" data-st="${esc(c.st)}" d="${M[c.st].d}"/>`).join("")}
