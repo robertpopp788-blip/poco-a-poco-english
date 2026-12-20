@@ -6,6 +6,7 @@ from pathlib import Path
 sys.dont_write_bytecode = True
 src = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(src))
+from build_glb import export_glb
 from build_items import bpy, M, Model, box, cyl, sphere, rod, torus, flower, bake_models, FACE
 
 ink, cream, peach, gold, wood, white = "#342439", "#ffedc8", "#ff9291", "#ffc143", "#824737", "#fffaf1"
@@ -191,7 +192,5 @@ m.finish()
 bake_models()
 out = src.parent / "life" / "en-folk.glb"
 out.parent.mkdir(exist_ok=True)
-bpy.ops.export_scene.gltf(filepath=str(out),export_format="GLB",export_apply=True,export_yup=True,
-    export_texcoords=False,export_vertex_color="ACTIVE",export_materials="EXPORT",
-    export_draco_mesh_compression_enable=True,export_draco_mesh_compression_level=6)
+export_glb(out)
 print("BUILT",out,out.stat().st_size)

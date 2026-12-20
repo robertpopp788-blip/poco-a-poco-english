@@ -5,6 +5,7 @@ from math import cos, sin, pi, tau, hypot
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from build_glb import export_glb
 from build_items import (bpy, Model, M, OUT, bake, box, cyl, sphere, rod, torus, flower,
                          panel, angles, WHITE, BROWN, WOOD, CREAM, GOLD, PINK, PEACH, SIDES)
 
@@ -204,7 +205,5 @@ for obj in bpy.context.scene.objects:
     bake(obj, M)
 out = OUT / "life" / "rides.glb"
 out.parent.mkdir(exist_ok=True)
-bpy.ops.export_scene.gltf(filepath=str(out), export_format="GLB", export_apply=True, export_yup=True,
-    export_texcoords=False, export_vertex_color="ACTIVE", export_draco_mesh_compression_enable=True,
-    export_draco_mesh_compression_level=6, export_cameras=False, export_lights=False)
+export_glb(out)
 print("BUILT", out.name, out.stat().st_size, "bytes")

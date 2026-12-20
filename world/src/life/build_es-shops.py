@@ -7,6 +7,7 @@ import sys
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from build_glb import export_glb
 from build_items import bpy, OUT, M
 from details import bake
 from village_es import Barrio
@@ -379,7 +380,5 @@ for i, build in enumerate((bakery, florist, boutique, mercado)):
     build()
 glb = OUT / "life" / "es-shops.glb"
 glb.parent.mkdir(exist_ok=True)
-bpy.ops.export_scene.gltf(filepath=str(glb), export_format="GLB", export_apply=True,
-                          export_texcoords=False, export_vertex_color="ACTIVE",
-                          export_draco_mesh_compression_enable=True, export_draco_mesh_compression_level=6)
+export_glb(glb)
 print("BUILT", glb.name, glb.stat().st_size, "bytes")

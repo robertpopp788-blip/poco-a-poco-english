@@ -20,71 +20,12 @@ EN, GEO, ES = SIDE == "en", SIDE == "geo", SIDE == "es"
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
 
-# ---------- materials ----------
-def lin(c):
-    c = c / 255.0
-    return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
+from build_glb import (M, _finish, sphere, cyl, torus, GRASS, GRASS2, SAND, CLIFF, CLIFF2,
+                       CREAM, PINK, PINK2, HOTPINK, BROWN, WOOD, MINT, MINT2, LAV, LAV2,
+                       BLUE, YELLOW, GLOW, PEACH, WHITE, STONE, ROCK, GOLD, CORAL, MATS, box as cube, export_glb)
 
-MATS = {}
-def M(hexc, emit=0.0):
-    key = hexc + ("e" if emit else "")
-    if key in MATS: return MATS[key]
-    h = hexc.lstrip("#")
-    rgb = [lin(int(h[i:i + 2], 16)) for i in (0, 2, 4)]
-    m = bpy.data.materials.new("m" + key)
-    m.use_nodes = True
-    b = m.node_tree.nodes.get("Principled BSDF")
-    b.inputs["Base Color"].default_value = (*rgb, 1)
-    b.inputs["Roughness"].default_value = 0.85
-    if emit:
-        b.inputs["Emission Color"].default_value = (*rgb, 1)
-        b.inputs["Emission Strength"].default_value = emit
-    MATS[key] = m
-    return m
-
-# palette (matches art/cozy/island.jpg)
-GRASS, GRASS2, SAND, CLIFF, CLIFF2 = "#a6dc8c", "#8fd17c", "#f6dcb4", "#f0caa0", "#e2b88e"
-CREAM, PINK, PINK2, HOTPINK, BROWN, WOOD = "#fbf0dc", "#f59bc3", "#f7b3d1", "#ec6fa3", "#a8714c", "#d89a68"
-MINT, MINT2, LAV, LAV2, BLUE, YELLOW, GLOW = "#a8e3cf", "#8fd6bf", "#c4b3f2", "#a996ea", "#9ab8f4", "#ffe9a3", "#ffd86b"
-PEACH, WHITE, STONE, ROCK, GOLD, CORAL = "#ffd6b5", "#fffaf3", "#d9d0e4", "#c9b6e4", "#ffc94d", "#ff9e8a"
-
-# ---------- shape helpers ----------
-def _finish(o, mat, smooth=True, bevel=0.0, seg=2, angle=40):
-    o.data.materials.append(M(mat) if isinstance(mat, str) else mat)
-    if bevel:
-        bpy.context.view_layer.objects.active = o
-        md = o.modifiers.new("b", "BEVEL"); md.width = bevel; md.segments = 1 if bevel<=.031 else seg; md.limit_method = "ANGLE"
-        bpy.ops.object.modifier_apply(modifier=md.name)
-    if smooth:
-        for p in o.data.polygons: p.use_smooth = True
-        try: o.data.set_sharp_from_angle(angle=math.radians(angle))
-        except Exception: pass
-    return o
-
-def sphere(loc, sc, mat, seg=16, rings=10, rot=(0, 0, 0)):
-    radius = max(sc) if isinstance(sc, (tuple,list)) else sc
-    if radius < .18: seg, rings = min(seg, 9), min(rings, 6)
-    elif radius < .3: seg, rings = min(seg, 12), min(rings, 8)
-    bpy.ops.mesh.primitive_uv_sphere_add(segments=seg, ring_count=rings, radius=1, location=loc, rotation=rot)
-    o = bpy.context.active_object; o.scale = sc if isinstance(sc, (tuple, list)) else (sc, sc, sc)
-    return _finish(o, mat, angle=80)
-
-def cyl(loc, r, h, mat, v=24, rot=(0, 0, 0), bevel=0.0, r2=None):
-    if r2 is None:
-        bpy.ops.mesh.primitive_cylinder_add(vertices=v, radius=r, depth=h, location=loc, rotation=rot)
-    else:
-        bpy.ops.mesh.primitive_cone_add(vertices=v, radius1=r, radius2=r2, depth=h, location=loc, rotation=rot)
-    return _finish(bpy.context.active_object, mat, bevel=bevel)
-
-def box(loc, size, mat, rot=(0, 0, 0), bevel=0.06, seg=2):
-    bpy.ops.mesh.primitive_cube_add(size=1, location=loc, rotation=rot)
-    o = bpy.context.active_object; o.scale = size
-    bpy.ops.object.transform_apply(scale=True)
-    return _finish(o, mat, bevel=bevel, seg=seg)
-
-def torus(loc, R, r, mat, rot=(0, 0, 0), ms=24, mn=6):
-    bpy.ops.mesh.primitive_torus_add(major_radius=R, minor_radius=r, major_segments=ms, minor_segments=mn, location=loc, rotation=rot)
-    return _finish(bpy.context.active_object, mat, angle=80)
+def box(loc, size, mat, rot=(0, 0, 0), bevel=.06, seg=2):
+    return cube(loc, size, mat, rot, bevel, seg)
 
 def gable(loc, w, d, h, mat):
     """Triangular roof prism, ridge along X."""
@@ -153,24 +94,13 @@ if ES:
 
 # ---------- the island ----------
 import importlib, types
-village = importlib.import_module("village_" + SIDE) if not HOME and os.path.isfile(os.path.join(HERE, "village_" + SIDE + ".py")) else None
+village = None if HOME else importlib.import_module("village_" + SIDE)
 R_ISLAND = village.RADIUS if village else 13.0
-if not HOME and not village:
-    g = Group()
-    top = cyl((0, 0, -0.25), R_ISLAND, 0.5, GRASS, v=96, bevel=0.22); wobble(top)
-    c1 = cyl((0, 0, -1.6), R_ISLAND - 0.25, 2.4, CLIFF, v=96, r2=R_ISLAND - 1.6); wobble(c1)
-    c2 = cyl((0, 0, -3.6), R_ISLAND - 1.7, 1.8, CLIFF2, v=64, r2=R_ISLAND - 4.5); wobble(c2, (0.05, 0.03), (4, 9))
-    island = g.done("island")
-
-# buildings: key -> position (Blender XY); they face the plaza in the middle
-BLD = {"vocab": (-6.2, 3.6), "grammar": (0.0, 7.6), "reading": (6.4, 3.8), "speaking": (-6.6, -3.9), "boards": (6.6, -4.0)}
+BLD = village.BUILDINGS if village else {}
 FRONT = {"vocab": 2.2, "grammar": 1.5, "reading": 1.7, "speaking": 1.5, "boards": 1.3}  # local distance from center to the door
 if GEO:
-    BLD = {"pres": (-6.2, 3.6), "capus": (0.0, 7.6), "capeu": (6.4, 3.8), "flags": (-6.6, -3.9), "looks": (6.6, -4.0)}
     FRONT = {"pres": 1.75, "capus": 1.7, "capeu": 1.45, "flags": 1.65, "looks": 1.3}
-if village:
-    assert village.BUILDINGS.keys() == BLD.keys()
-    BLD = village.BUILDINGS
+
 def facing(p): return math.atan2(-p[0], p[1])  # rotation that turns local -Y toward the middle
 def door_at(k, extra=1.0):
     p = BLD[k]; a = facing(p); d = FRONT[k] + extra
@@ -562,7 +492,7 @@ def pueblo(key):
                 box((0, 0, z+s*0.21), (w, 3, 0.14), c, (0, 0, a))
             box((-w/2*math.cos(a)+0.1, -w/2*math.sin(a), z), (0.27, 3, 0.54), c, (0, 0, a), bevel=0.11)
         box((0.43, -1.42, 3.36), (0.34, 0.07, 0.94), MARI, rot=(0, 0, 0.2))
-    elif key == "speaking":  # La Cafetería, a café de olla cup on the roof
+    elif key == "speaking":  # La CafeterÃƒÂ­a, a cafÃƒÂ© de olla cup on the roof
         stucco(key, "#ffb6a5", JADE, 2.44)
         for i in range(9):
             x, color = (i-4)*0.43, JADE if i%2 == 0 else WHITE
@@ -605,33 +535,6 @@ if not HOME:
     for k in BLD:
         d = door_at(k); empty("door_" + k, (d[0], d[1], 0))
 
-if not HOME and not village:
-    # ---------- paths: a sandy plaza and winding sandy paths with stepping stones ----------
-    segs = []
-    g = Group()
-    cyl((0, 0, 0.02), 2.8, 0.08, SAND, v=40); top_plaza = None
-    for k in BLD:
-        d = door_at(k, 0.3); L = math.hypot(*d); n = int(L / 0.45)
-        ux, uy = d[0] / L, d[1] / L; px, py = -uy, ux
-        prev = (0, 0)
-        for i in range(n + 1):
-            t = i / n; w = math.sin(t * math.pi * 1.5) * 0.5 * (1 - t)
-            x, y = d[0] * t + px * w, d[1] * t + py * w
-            cyl((x, y, 0.02), 0.72, 0.08, SAND, v=18)
-            if i % 3 == 1 and t > 0.3: cyl((x + px * 0.1, y + py * 0.1, 0.07), 0.24, 0.06, STONE, v=14, bevel=0.02)
-            segs.append((prev, (x, y))); prev = (x, y)
-    prev = (0, 0)  # a path down to the dock
-    for i in range(1, 22):
-        t = i / 21; x, y = 2.0 * t + math.sin(t * 3.0) * 0.6 * (1 - t), -11.0 * t
-        cyl((x, y, 0.02), 0.7, 0.08, SAND, v=18); segs.append((prev, (x, y))); prev = (x, y)
-    for a in range(5):
-        t = a * 2 * math.pi / 5 + 0.3
-        cyl((math.cos(t) * 1.6, math.sin(t) * 1.6, 0.07), 0.3, 0.06, STONE, v=14, bevel=0.02)
-    stone = Paint()
-    stone.trail(segs, SIDE)
-    stone.finish(M)
-    paths = g.done("paths")
-
 def d_seg(p, a, b):
     ax, ay = a; bx, by = b; dx, dy = bx - ax, by - ay; L2 = dx * dx + dy * dy or 1e-9
     t = max(0, min(1, ((p[0] - ax) * dx + (p[1] - ay) * dy) / L2))
@@ -639,17 +542,7 @@ def d_seg(p, a, b):
 
 dock_shift = 13.0 - R_ISLAND
 DOCK = ((2.0, -11.2 + dock_shift), (2.0, -16.2 + dock_shift))
-def free(p, m=0.0):
-    if math.hypot(*p) > R_ISLAND - 1.0 - m: return False
-    if math.hypot(*p) < 3.2 + m: return False
-    for k, b in BLD.items():
-        if math.hypot(p[0] - b[0], p[1] - b[1]) < 3.0 + m: return False
-    for a, b in segs:
-        if d_seg(p, a, b) < 0.95 + m: return False
-    if d_seg(p, DOCK[0], DOCK[1]) < 1.6 + m: return False
-    return True
 
-# ---------- trees, bushes, flowers, rocks ----------
 colliders = []
 def tree(p, col, s=1.0):
     g = Group()
@@ -685,8 +578,6 @@ def tree(p, col, s=1.0):
     colliders.append((p[0], p[1], 0.55 * s))
     return g.done("tree", (p[0], p[1], 0), random.uniform(0, 6.28))
 
-TREES = [(-10.3, 4.6, PINK), (-3.2, 10.2, MINT), (3.4, 10.4, PINK), (10.2, 6.4, MINT), (10.6, 0.6, PINK), (-10.6, -0.4, MINT),
-         (-9.6, -7.6, PINK), (9.2, -8.6, MINT), (-4.6, -10.4, MINT), (-2.8, 5.0, PINK), (3.0, 4.9, MINT), (-3.6, -6.4, PINK), (4.4, -7.2, PINK)]
 def palm(p, s=1.0):
     g = Group()
     for i in range(6):  # a gently bent trunk
@@ -705,228 +596,6 @@ def palm(p, s=1.0):
     for i in range(3): sphere((tx + 0.12 * math.cos(i * 2.1), 0.12 * math.sin(i * 2.1), 2.95 * s), 0.13 * s, "#8a5a2b")
     colliders.append((p[0], p[1], 0.45 * s))
     return g.done("tree", (p[0], p[1], 0), random.uniform(0, 6.28))
-def cactus(p, s=1.0):
-    g = Group()
-    cyl((0, 0, 0.75 * s), 0.28 * s, 1.5 * s, "#4fb26a", v=12, bevel=0.1)
-    sphere((0, 0, 1.5 * s), 0.28 * s, "#4fb26a")
-    for sd in (-1, 1):
-        cyl((sd * 0.45 * s, 0, 0.95 * s), 0.16 * s, 0.6 * s, "#4fb26a", v=10, bevel=0.06)
-        cyl((sd * 0.3 * s, 0, 0.7 * s), 0.14 * s, 0.4 * s, "#4fb26a", v=10, rot=(0, math.pi / 2, 0))
-        sphere((sd * 0.45 * s, 0, 1.25 * s), 0.16 * s, "#4fb26a")
-    for i in range(6):
-        a = i*math.pi/3
-        sphere((.144*s*math.cos(a),.144*s*math.sin(a),1.774*s),.102*s,PINK,8,5)
-        for j in range(3):
-            sphere((.274*s*math.cos(a),.274*s*math.sin(a),(.36+.446*j+.15*(i%2))*s),.038*s,YELLOW,6,4)
-    sphere((0, 0, 1.8 * s), 0.12 * s, GOLD)
-    colliders.append((p[0], p[1], 0.45 * s))
-    return g.done("tree", (p[0], p[1], 0), random.uniform(0, 6.28))
-def papel(a, b):
-    # Each cut-paper panel has three open diamonds and a scalloped hem.
-    dx, dy = b[0]-a[0], b[1]-a[1]
-    length = math.hypot(dx, dy)
-    n = round(length/0.82)
-    def point(t, z=0):
-        return (a[0]+t*dx, a[1]+t*dy, 3.74-3.2*t*(1-t)+z)
-    cord([point(i/20) for i in range(21)], 0.022, BROWN)
-    for i in range(n):
-        verts, faces = [], []
-        for j in range(3):
-            # Outer and inner rings, going clockwise from the top.
-            for u, z in [(0, 0), (1, 0), (1, -0.24), (1, -0.47), (0, -0.55), (-1, -0.47), (-1, -0.24), (-1, 0),
-                         (0, -0.11), (0.32, -0.17), (0.63, -0.24), (0.32, -0.31), (0, -0.37), (-0.32, -0.31), (-0.63, -0.24), (-0.32, -0.17)]:
-                verts.append(point((i+0.5+(j-1+u/2)*0.28)/n, z))
-            for k in range(8):
-                p, q = 16*j+k, 16*j+(k+1)%8
-                faces.append((p, q, q+8, p+8))
-        mesh = bpy.data.meshes.new("paper")
-        mesh.from_pydata(verts, [], faces)
-        panel = bpy.data.objects.new("paper", mesh)
-        bpy.context.collection.objects.link(panel)
-        _finish(panel, [FUCHSIA, MARI, JADE, TALAVERA, CLAY][i%5], smooth=False)
-        bpy.context.view_layer.objects.active = panel
-        mod = panel.modifiers.new("paper", "SOLIDIFY")
-        mod.thickness = 0.015
-        bpy.ops.object.modifier_apply(modifier=mod.name)
-
-def plaza():
-    g = Group()
-    for i in range(24):
-        a = i*math.pi/12
-        box((2.37*math.sin(a), 2.37*math.cos(a), 0.071), (0.32, 0.32, 0.05),
-            TALAVERA if i%2 else WHITE, (0, 0, math.pi/4-a), bevel=0.02)
-    for z, r, c in [(0.14, 1.49, CLAY), (0.3, 1.37, WHITE), (0.4, 1.32, TALAVERA)]:
-        cyl((0, 0, z), r, 0.18, c, 8, bevel=0.04)
-    for i in range(8):
-        a = math.pi*(i+0.5)/4
-        x, y = 1.14*math.sin(a), 1.14*math.cos(a)
-        cyl((x, y, 1.35), 0.075, 1.8, JADE, 10)
-        for z in (0.66, 2.06): cyl((x, y, z), 0.13, 0.36, MARI, 8, bevel=0.04)
-        sphere((x, y, 1.88), 0.125, WHITE, 10, 6)
-    cyl((0, 0, 2.22), 1.6, 0.22, WHITE, 8, bevel=0.045)
-    cyl((0, 0, 2.64), 1.71, 0.74, TALAVERA, 8, r2=0.36)
-    for i in range(8):
-        a = (i+0.5)*math.pi/4
-        cord([(r*math.sin(a), r*math.cos(a), z) for r,z in [(0.33, 3.04), (1.7, 2.28)]], 0.04, JADE)
-    cyl((0, 0, 3.11), 0.34, 0.26, JADE, 8)
-    sphere((0, 0, 3.33), 0.2, MARI)
-    # Glazed decorative diamonds on all eight facets.
-    paint = Paint()
-    for i in range(8):
-        a = (i+.5)*math.pi/4
-        def tile(u, t, lift=0):
-            d = (1.71-1.35*t)*math.cos(math.pi/8)+.016+lift
-            return (d*math.cos(a)-u*math.sin(a),d*math.sin(a)+u*math.cos(a),2.27+.74*t)
-        for w,c in [(.225,WHITE),(.124,MARI)]:
-            paint.face(c,*(tile(u,t,.012 if c==MARI else 0)
-                           for u,t in [(0,.42-w), (w,.42), (0,.42+w), (-w,.42)]))
-        for j in [-1,0,1]:
-            x,y,_ = tile(j*.36,.04)
-            sphere((x,y,2.22),.079,[MARI,JADE,FUCHSIA][j],8,5)
-    paint.finish(M)
-    g.done("kiosco")
-    colliders.append((0, 0, 1.49))
-
-    g = Group()  # open belfry with a hanging brass bell
-    box((0, 0, 1.86), (1.9, 1.9, 3.72), CREAM, bevel=0.1)
-    for z in (0.26, 3.55, 5.33):
-        box((0, 0, z), (2.18, 2.18, 0.28), CLAY)
-        box((0, 0, z+0.19), (2.32, 2.32, 0.12), WHITE)
-    round_window(0, -0.97, 2.55)
-    for x in (-0.75, 0.75):
-        for y in (-0.75, 0.75):
-            box((x, y, 4.5), (0.39, 0.39, 1.52), CREAM)
-            sphere((x, y, 5.68), 0.16, MARI)
-    cyl((0, 0, 4.96), 0.07, 0.65, BROWN)
-    cyl((0, 0, 4.55), 0.46, 0.67, MARI, r2=0.22, bevel=0.09)
-    torus((0, 0, 4.23), 0.43, 0.08, GOLD)
-    sphere((0, 0, 4.12), 0.13, CLAY)
-    sphere((0, 0, 5.55), (0.98, 0.98, 1.13), TALAVERA)
-    for i in range(12):
-        a = i*math.pi/6
-        cord([(math.cos(a)*.99*math.cos(j*.19), math.sin(a)*.99*math.cos(j*.19),
-               5.55+1.14*math.sin(j*.19)) for j in range(9)],.027,JADE if i%2 else WHITE)
-    tiles(-.966,1.71,TALAVERA,5)
-    sphere((0, 0, 6.73), 0.21, MARI)
-    g.done("campanario", (-4, 8.6, 0), 0.24)
-    colliders.append((-4, 8.6, 1.18))
-
-    g = Group()
-    for s in (-1, 1):
-        points = [(s*1.9, 5.6), (s*4.45, 1.42), (s*4.45, -1.42), (s*2.84, -5.05)]
-        for x, y in points:
-            cyl((x, y, 1.88), 0.048, 3.76, WOOD, 8)
-            sphere((x, y, 3.8), 0.11, MARI, 10, 6)
-        for a, b in zip(points, points[1:]): papel(a, b)
-    g.done("papel_picado")
-
-def plant(kind, x, y, scale):
-    g = Group()
-    if kind == "agave":
-        for row in range(2):
-            for j in range(8):
-                a = j*math.pi/4+row*0.39
-                r = 0.39-row*0.2
-                cyl((r*math.cos(a), r*math.sin(a), 0.32+row*0.18), 0.195, 1.17,
-                    ["#168986", "#47b498"][row], 6, (0, 0.98-row*0.56, a), r2=0.01)
-    elif kind == "nopal":
-        for px, z, a in [(0, 0.54, 0), (-0.45, 1.04, -0.67), (0.38, 1.18, 0.51), (0.53, 1.91, -0.14)]:
-            sphere((px, 0, z), (0.32, 0.16, 0.53), JADE, 14, 8, (0, a, 0))
-            for u, v in [(-0.12, 0.11), (0.08, 0.16), (0, -0.12)]:
-                sphere((px+u, -0.14, z+v), 0.028, "#c3df6b", 6, 4)
-        for px, z in [(-0.8, 1.47), (-0.58, 1.58), (0.42, 2.48), (0.65, 2.42)]:
-            sphere((px, 0, z), (0.11, 0.1, 0.14), FUCHSIA, 10, 6)
-    else:  # jacaranda, spreading branches and clusters of violet blossoms
-        cyl((0, 0, 1.11), 0.23, 2.22, BROWN, 10, r2=0.13)
-        for i in range(6):
-            a = i*math.pi/3
-            u, v = math.cos(a), math.sin(a)
-            cyl((0.45*u, 0.45*v, 1.79), 0.12, 1.52, BROWN, 8, (0, 0.72, a), r2=0.06)
-            sphere((0.88*u, 0.88*v, 2.46+i%2*0.29), (0.86, 0.87, 0.68), ["#a06be1", "#b780e9"][i%2], 14, 8)
-            sphere((1.39*u, 1.39*v, 2.75+i%2*0.27), 0.36, "#ca9afa", 10, 6)
-            sphere((1.14*u, 1.14*v, 0.055), (0.18, 0.12, 0.06), PINK, 8, 5)
-        sphere((0, 0, 3.04), (1.3, 1.17, 0.97), "#c28ef6", 16, 10)
-    obj = g.done(kind, (x, y, 0), random.uniform(-0.48, 0.48))
-    obj.scale = (scale,)*3
-    colliders.append((x, y, 0.57*scale))
-
-if not HOME and not village:
-    if ES:
-        plaza()
-        for i, (x, y, _) in enumerate(TREES):
-            if i == 1: continue  # room for the bell tower
-            kind = "jacaranda" if i in (0, 2, 3, 5, 7, 8) else "nopal" if i in (4, 6, 10, 11) else "agave"
-            plant(kind, x, y, random.uniform(0.85, 1.06))
-        for x, y in [(-8, -7.7), (7.8, 8.1), (-7.6, 8.2), (-1.7, -9.8), (8.8, -0.4)]:
-            plant("agave", x, y, 0.85)
-    elif GEO:
-        trees = [(palm if i % 3 else cactus)((x, y), random.uniform(0.85, 1.1)) for i, (x, y, c) in enumerate(TREES)]
-    else:
-        trees = [tree((x, y), c, random.uniform(0.85, 1.1)) for x, y, c in TREES]
-
-    g = Group()
-    placed = 0
-    for i in range(900):
-        p = (random.uniform(-12, 12), random.uniform(-12, 12))
-        rr = math.hypot(*p)
-        if rr < R_ISLAND - 2.6 or not free(p): continue
-        if any(math.hypot(p[0] - t[0], p[1] - t[1]) < 1.3 for t in TREES): continue
-        s = random.uniform(0.35, 0.6); col = random.choice([GRASS2, MINT2, "#9ad48a"])
-        for j in range(3):
-            sphere((p[0] + (j - 1) * s * 0.8, p[1] + random.uniform(-0.2, 0.2), s * 0.55), (s, s, s * 0.8), col, seg=10, rings=6)
-        placed += 1
-        if placed > 26: break
-    # Small wildflower banks grow around the plaza. Keep them below knee height.
-    bank = Paint()
-    for x,y in [(-2.37,2.21),(2.45,2.16),(-1.13,-3.81),(2.37,-3.77)]:
-        for j in range(6):
-            a = j*math.pi/3
-            bank.meadow(x+.387*math.cos(a),y+.316*math.sin(a),.244 if j%2 else .182,
-                        [PINK,GOLD,WHITE][j//2] if j%2 else None)
-        if EN:
-            for u,h in [(-.17,.287),(.132,.408)]:
-                cyl((x+u,y,h*.442),.065,h*.91,CREAM,8)
-                sphere((x+u,y,h),(.193,.193,.117),HOTPINK if u<0 else CORAL,10,6)
-                for k in range(4):
-                    sphere((x+u+.105*math.sin(k*1.57),y+.105*math.cos(k*1.57),h+.086),.03,WHITE,7,4)
-        elif GEO:
-            for u in [-.14,.16]:
-                sphere((x+u,y,.122),(.268,.228,.245),ROCK,9,6)
-    bank.finish(M)
-    bushes = g.done("bushes")
-
-    g = Group()
-    FL = [MARI, WHITE, FUCHSIA, CLAY, MARI] if ES else [PINK2, WHITE, LAV, CORAL, "#ffb3d1"]
-    petals = Paint()
-    nf = 0
-    for i in range(3000):
-        p = (random.uniform(-12, 12), random.uniform(-12, 12))
-        if not free(p, -0.4): continue
-        c = random.choice(FL); s = random.uniform(0.11, 0.16)
-        petals.meadow(*p, s*1.67, c)
-        if nf%3==0: petals.meadow(p[0]+.31,p[1]-.14,s*.98,WHITE)
-        nf += 1
-        if nf > 70: break
-    petals.finish(M)
-    flowers = g.done("flowers")
-
-    g = Group()
-    blades = Paint()
-    ng = 0
-    for i in range(3000):
-        p = (random.uniform(-12, 12), random.uniform(-12, 12))
-        if not free(p, -0.5): continue
-        blades.meadow(*p,.18+.05*math.sin(ng))
-        blades.meadow(p[0]-.31,p[1]-.22,.113)
-        ng += 1
-        if ng > 60: break
-    blades.finish(M)
-    tufts = g.done("tufts")
-
-    g = Group()
-    for (x, y, s) in [(11.4, -4.6, 0.8), (12.0, -3.6, 0.55), (-11.6, 2.4, 0.7), (-12.2, 3.4, 0.45), (0.4, -12.4, 0.6), (4.0, -12.3, 0.7), (-7.0, 10.6, 0.6)]:
-        sphere((x, y, -0.15), (s * 1.2, s, s * 0.8), ROCK, seg=14, rings=10)
-    rocks = g.done("rocks")
 
 # ---------- dock ----------
 g = Group()
@@ -1387,12 +1056,6 @@ elif village:
     extra_layout = village.build(types.SimpleNamespace(**globals())) or {}
 
 # ---------- export ----------
-def export_model(glb, extras=False):
-    bpy.ops.export_scene.gltf(filepath=glb, export_format="GLB", export_apply=True, export_yup=True, export_texcoords=False, export_vertex_color="ACTIVE",
-                          export_draco_mesh_compression_enable=(os.environ.get("NODRACO") != "1"), export_draco_mesh_compression_level=6,
-                          export_materials="EXPORT", export_cameras=False, export_lights=False, export_extras=extras)
-
-glb = os.path.join(OUT, "island.glb" if EN else SIDE + ".glb")
 def patch_nodes(glb, characters=False):
     # Blender doesn't export hide_render to glTF. Add the optional visibility
     # extension to the JSON chunk, keeping the compressed mesh data intact.
@@ -1419,8 +1082,9 @@ def patch_nodes(glb, characters=False):
 # Bake the paint into the island meshes. glTF splits every material slot
 # into a separate draw. Keep each building's bounds, pivot and picking intact.
 # Keep glowing windows in their own material.
+glb = os.path.join(OUT, "island.glb" if EN else SIDE + ".glb")
 for obj in scene.objects: bake(obj, M)
-export_model(glb, HOME)
+export_glb(glb, HOME)
 if HOME: patch_nodes(glb)
 def three(p): return [round(p[0], 2), round(-p[1], 2)]
 layout = home_layout if HOME else {
@@ -1519,6 +1183,6 @@ if HOME:
     # scarf need distinct colours after export for wardrobe recolouring.
     for obj in bpy.context.scene.objects: bake(obj, M, {"m"+DRESS, "m"+TEAL, "m"+SCARF})
     glb = os.path.join(OUT, "characters.glb")
-    export_model(glb)
+    export_glb(glb)
     patch_nodes(glb, characters=True)
     print("BUILT", glb, os.path.getsize(glb), "bytes")

@@ -8,6 +8,7 @@ from mathutils import Vector
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from build_glb import export_glb, M as material
 from village_es import Barrio, BLUE, CLAY, MILK, JADE, SUN, PLUM, PINK, WOOD, AZUL
 from details import bake
 
@@ -16,18 +17,6 @@ OUT = Path(__file__).resolve().parents[2] / "life" / "es-folk.glb"
 OUT.parent.mkdir(exist_ok=True)
 INK, DARK, SNOW, GOLD, RED, MINT = "#302035", "#532d28", "#fffdf6", "#ffb731", "#ce174e", "#7add92"
 SKIN = ["#cb7850", "#eba471", "#ffbc87", "#a85538"]
-MATS = {}
-
-
-def material(c):
-    if c not in MATS:
-        m = bpy.data.materials.new(c)
-        m.use_nodes = True
-        rgb = [int(c[i:i+2],16)/255 for i in (1,3,5)]
-        m.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (
-            *(u/12.92 if u <= .04045 else ((u+.055)/1.055)**2.4 for u in rgb), 1)
-        MATS[c] = m
-    return MATS[c]
 
 
 class Folk(Barrio):
@@ -326,8 +315,5 @@ for i,(coat,ears,collar) in enumerate([("#db8441",DARK,JADE),(MILK,INK,PINK),("#
     p.bar((.122,.362,.456),(.181,.37,.485),.056,MILK)
     p.save("dog"+str(i))
 
-bpy.ops.export_scene.gltf(filepath=str(OUT), export_format="GLB", export_apply=True, export_yup=True,
-                          export_texcoords=False, export_vertex_color="ACTIVE", export_materials="EXPORT",
-                          export_draco_mesh_compression_enable=True, export_draco_mesh_compression_level=6,
-                          export_cameras=False, export_lights=False)
+export_glb(OUT)
 print("BUILT", OUT.name, OUT.stat().st_size, "bytes", len(bpy.data.objects), "meshes")

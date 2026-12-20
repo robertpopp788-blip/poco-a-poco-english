@@ -8,6 +8,7 @@ import bpy
 from mathutils import Matrix, Vector
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from build_glb import export_glb
 from build_items import (Model, scene, OUT, ICONS, M, bake, studio, portrait, sphere, cyl, box,
                          rod, torus, angles, flower, ribbon, panel, FACE, SIDES, WHITE, CREAM,
                          WOOD, HONEY, BROWN, COCOA, PINK, HOTPINK, BERRY, GOLD, ORANGE, GLOW,
@@ -497,10 +498,7 @@ def export(name, keys):
             shared[originals[obj]]=obj.data
         obj.select_set(True)
     glb=OUT/(name+".glb")
-    bpy.ops.export_scene.gltf(filepath=str(glb), export_format="GLB", export_apply=True, export_yup=True,
-                             use_selection=True, export_texcoords=False, export_vertex_color="ACTIVE",
-                             export_draco_mesh_compression_enable=True, export_draco_mesh_compression_level=6,
-                             export_materials="EXPORT", export_cameras=False, export_lights=False)
+    export_glb(glb, selection=True)
     for obj, mesh in originals.items(): obj.data=mesh
     print("BUILT", glb, glb.stat().st_size, "bytes", len(keys), "nodes")
 

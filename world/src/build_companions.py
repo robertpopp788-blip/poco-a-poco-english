@@ -5,6 +5,7 @@ from math import sin, cos, pi, tau
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from build_glb import export_glb
 from build_items import (Vector, M, bpy, scene, OUT, ICONS, Model, bake_models, sphere as ball, cyl, torus, rod,
                          flower, panel, portrait, studio, SIDES, WHITE, CREAM, GOLD, ORANGE)
 
@@ -315,9 +316,7 @@ def build():
     models["memorial"] = model.finish()
     glb = OUT / "companions.glb"
     originals = bake_models()
-    bpy.ops.export_scene.gltf(filepath=str(glb), export_format="GLB", export_apply=True, export_extras=True,
-                              export_texcoords=False, export_vertex_color="ACTIVE",
-                              export_draco_mesh_compression_enable=True, export_draco_mesh_compression_level=6)
+    export_glb(glb, extras=True)
     for obj, mesh in originals.items(): obj.data = mesh
     for name, color in [("bowl", TEAL), ("bigbowl", LILAC)]:
         model = Model(name)
