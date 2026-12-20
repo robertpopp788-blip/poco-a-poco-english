@@ -5,3 +5,4 @@ export {};
 export * as esFolk from "./es-folk.js";
 export * as geoFolk from "./geo-folk.js";
 export * as homeDecor from "./home-decor.js";
+export * as nature from "./nature.js";
