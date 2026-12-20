@@ -3155,8 +3155,9 @@
     const es = isEs() && !!window.ES_CONTENT;
     C = es ? window.ES_CONTENT : window.CONTENT;
     prep(C); geoData();
-    if (es) BOARDS = BOARDS_ES = BOARDS_ES || boardSet(true);
-    else BOARDS = BOARDS_EN = BOARDS_EN || (window.WORD_BOARDS ? boardSet(false) : null) || {};
+    // Keep a side's boards only once its files are there, so a side opened before they load still gets them later.
+    if (es) BOARDS = (BOARDS_ES = BOARDS_ES || (window.ES_BOARDS ? boardSet(true) : null)) || {};
+    else BOARDS = (BOARDS_EN = BOARDS_EN || (window.WORD_BOARDS ? boardSet(false) : null)) || {};
     if (S && S.skills) fixState();
   }
   function fixState() { fixProg(S, window.CONTENT); if (S.es) fixProg(S.es, window.ES_CONTENT); }
