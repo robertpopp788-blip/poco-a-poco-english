@@ -128,11 +128,17 @@ export function install(ctx) {
 			return cropSizes?.get(range.vertexCount+":"+range.indexCount) || null
 		} catch (e) {return null; }
 	}
-	const props=(SPOTS[island] || []).map(([k,x,z,r]) => ({key: N.fromProp(SPOTS.kinds[k]),x,z,r})).filter(p => p.key)
+	const props=(SPOTS[island] || []).map(([k,x,z,r]) => ({key: N.fromProp(SPOTS.kinds[k]),kind: SPOTS.kinds[k],x,z,r})).filter(p => p.key)
+	// A tap high up (above 1.6 m) is never on something low, and a tree's crown reaches about a metre past its trunk:
+	// a crown hit counts for the tree, even with a string of flags or a bench under it.
+	const CROWN=new Set(["tree","palm","pine","blossom"]),LOW=new Set(["agave","bench","bush","flowers","rock","duck","pond","pool","canal","lake","rowboat"])
 	function propAt(p) {
+		const high=p.y>1.6
 		let best=null,score=1.25
 		for (const s of props) {
-			const d=Math.hypot(s.x-p.x,s.z-p.z)/(s.r+.45)
+			if (high && LOW.has(s.kind))continue
+			const crown=high && CROWN.has(s.kind)
+			const d=Math.hypot(s.x-p.x,s.z-p.z)/(s.r+(crown ? 1.2: .45))*(crown ? .6: 1)
 			if (d<score) {score=d; best=s; }
 		}
 		return best?.key || null
@@ -398,9 +404,14 @@ export function install(ctx) {
 			P.copy(tagAt); P.y+=.5; P.project(ctx.camera)
 			if (Math.abs(P.x)>1.1 || Math.abs(P.y)>1.1 || P.z>1) {tagEl.style.visibility="hidden"; return; }
 			tagEl.style.visibility=""
-			const w=el.clientWidth,h=el.clientHeight,half=tagEl.offsetWidth/2+8
+			const w=el.clientWidth,h=el.clientHeight,half=tagEl.offsetWidth/2+8,tall=tagEl.offsetHeight
+			let top=(1-P.y)/2*h-6
+			// No room above (a treetop near the top of the screen): the card hangs under the thing, from its foot, not over it.
+			const below=top-tall<70
+			if (below) {P.copy(tagAt); P.y=0; P.project(ctx.camera); top=Math.min(h-tall-150,(1-P.y)/2*h+14); }
+			tagEl.classList.toggle("ni-below",below)
 			tagEl.style.left=Math.round(Math.max(half,Math.min(w-half,(P.x+1)/2*w)))+"px"
-			tagEl.style.top=Math.round(Math.max(tagEl.offsetHeight+70,(1-P.y)/2*h-6))+"px"
+			tagEl.style.top=Math.round(Math.max(below ? 70: tall+70,top))+"px"
 		},
 		dispose() {
 			resize.disconnect()
