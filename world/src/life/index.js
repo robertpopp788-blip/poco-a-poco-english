@@ -6,8 +6,7 @@ const loaders = {
   home: () => import("./scene-home.js"),
   house: () => import("./scene-house.js"),
   bunkhouse: () => import("./scene-crew.js"),
-  tavern: () => import("./scene-crew.js"),
-  "deep-sea": () => import("./scene-sea.js")
+  tavern: () => import("./scene-crew.js")
 };
 
 export function loadScene(id) {

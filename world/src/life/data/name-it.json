@@ -1,0 +1,73 @@
+{
+  "T": {
+    "turnOffName": ["Turn off Name it","Apagar Nómbralo"],
+    "nameEverythingYou": ["Name everything you see","Nombra todo lo que ves"],
+    "whatSThis": ["What's this?","¿Qué es esto?"],
+    "hearIt": ["Hear it","Escuchar"],
+    "hint": ["Hint","Pista"],
+    "skip": ["Skip","Saltar"],
+    "stop": ["Stop","Parar"],
+    "tapAnythingTo": ["Tap anything to hear its word","Toca cualquier cosa para oír su nombre"],
+    "findIt": ["Find it","Encuéntralo"],
+    "myWords": ["My words","Mis palabras"],
+    "onYourWord": ["On your word boards","En tus tableros"],
+    "fromYourLessons": ["From your lessons","De tus lecciones"],
+    "sayItAgain": ["Say it again","Dilo otra vez"],
+    "walkSomewhereWith": ["Walk somewhere with more things around, then try again.","Camina a un lugar con más cosas y vuelve a intentarlo."],
+    "typeItsName": ["Type its name in English.","Escribe su nombre en inglés."],
+    "yourAnswer": ["Your answer","Tu respuesta"],
+    "check": ["Check","Revisar"],
+    "iDonT": ["I don't know","No sé"],
+    "typeAnAnswer": ["Type an answer first.","Escribe una respuesta primero."],
+    "soCloseCheck": ["So close! Check the spelling.","¡Casi! Revisa cómo se escribe."],
+    "notThatOne": ["Not that one. Try once more.","No es esa. Inténtalo otra vez."],
+    "next": ["Next","Siguiente"],
+    "roundDone": ["Round done","Ronda terminada"],
+    "playAgain": ["Play again","Otra vez"],
+    "done": ["Done","Listo"],
+    "tapThingsOn": ["Tap things on the island to collect their words.","Toca cosas en la isla para juntar sus palabras."]
+  },
+  "views": {
+    "style": "\n.ni-btn{position:absolute;right:10px;z-index:4;display:flex;align-items:center;gap:6px;border:0;border-radius:20px;padding:7px 12px;\n  background:#fffefaef;color:#2a0a2e;font:700 .84rem/1.1 inherit;box-shadow:0 2px 8px #2a0a2e2e;cursor:pointer}\n.ni-btn svg{width:18px;height:18px;flex:none}\n.ni-btn span{display:grid;text-align:left}.ni-btn small{font-size:.7rem;font-weight:600;opacity:.85}\n.ni-btn[aria-pressed=true]{background:#00837d;color:#fff}\n.ni-bar{position:absolute;left:50%;transform:translateX(-50%);z-index:4;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;\n  gap:5px;width:max-content;max-width:min(94%,520px);padding:6px 8px;border-radius:18px;background:#fffefaf2;color:#2a0a2e;\n  box-shadow:0 2px 10px #2a0a2e2e;font-size:.8rem;line-height:1.2;text-align:center}\n.ni-bar[hidden],.ni-btn[hidden],.ni-tag[hidden]{display:none}\n.ni-bar button{border:0;border-radius:14px;padding:6px 10px;background:#ffc300;color:#2a0a2e;font:700 .82rem/1 inherit;cursor:pointer}\n.ni-bar button.ni-alt{background:#eef6f5}\n.ni-bar .ni-goal{flex-basis:100%;font-size:.95rem}\n.ni-bar .ni-goal b{font-size:1.15rem}\n.ni-layer{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:3}\n.ni-tag{position:absolute;left:0;top:0;transform:translate(-50%,-100%);display:grid;justify-items:center;gap:1px;pointer-events:none;\n  min-width:86px;max-width:min(280px,84%);padding:7px 12px 9px;border:3px solid #00837d;border-radius:18px;background:#fffdf6;color:#2a0a2e;\n  box-shadow:0 3px 12px #2a0a2e33;text-align:center;line-height:1.15}\n.ni-tag:after{content:\"\";position:absolute;left:50%;bottom:-9px;margin-left:-8px;border:8px solid transparent;border-bottom:0;border-top-color:inherit}\n.ni-tag.ni-m{border-color:#2b59ff}.ni-tag.ni-f{border-color:#e4007c}\n.ni-tag b{font-size:1.32rem}\n.ni-tag small{font-size:.86rem;color:#5b4a60}\n.ni-tag i{font-style:normal;font-size:.7rem;font-weight:700;letter-spacing:.03em;text-transform:uppercase;color:#00837d}\n.ni-tag .ni-g{font-size:.7rem;font-weight:700;color:#fff;background:#2b59ff;border-radius:8px;padding:1px 6px}\n.ni-tag.ni-f .ni-g{background:#e4007c}\n.ni-tag .ni-w{display:flex;align-items:center;gap:7px}\n.ni-say{flex:none;width:30px;height:30px;padding:0;display:grid;place-items:center;border:0;border-radius:50%;pointer-events:auto;\n  background:#ffc300;color:#2a0a2e;box-shadow:0 2px 6px #2a0a2e33;cursor:pointer}\n.ni-say svg{width:17px;height:17px}\n.life-card .ni-q{display:grid;gap:10px}\n.life-card .ni-q input{font:inherit;font-size:1.15rem;padding:10px 12px;border:2px solid #c9b8cc;border-radius:14px;width:100%;box-sizing:border-box}\n.life-card .ni-q .ni-row{display:flex;gap:8px;flex-wrap:wrap}\n.life-card .ni-q button{border:0;border-radius:14px;padding:9px 14px;font:700 .95rem/1 inherit;background:#ffc300;color:#2a0a2e;cursor:pointer}\n.life-card .ni-q button.ni-alt{background:#eef6f5}\n.life-card .ni-q .ni-ok{color:#0b7a4b;font-weight:700}.life-card .ni-q .ni-no{color:#b0124f;font-weight:700}\n.life-card .ni-q .ni-ans b{font-size:1.2rem}\n.life-card .ni-list{list-style:none;padding:0;margin:0;columns:2;gap:14px}\n.life-card .ni-list li{break-inside:avoid;margin:0 0 6px}\n.life-card .ni-list .ni-m{color:#2b59ff}.life-card .ni-list .ni-f{color:#e4007c}\n.life-card .ni-list i{font-style:normal;font-size:.75rem;color:#00837d}\n",
+    "tag": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 12V4h8l10 10-8 8L3 12z\"/><circle cx=\"7.5\" cy=\"8.5\" r=\"1.5\"/></svg>",
+    "sound": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 9v6h4l5 4V5L8 9H4z\"/><path d=\"M16.5 8.5a5 5 0 010 7M19 6a8.5 8.5 0 010 12\"/></svg>",
+    "goal": [
+      "<span class=\"ni-goal\">",
+      "",
+      "</span>\n        <span>",
+      " / ",
+      "</span>",
+      "\n        ",
+      "\n        <button type=\"button\" class=\"ni-alt\" data-ni=\"skip\">",
+      "</button>\n        <button type=\"button\" class=\"ni-alt\" data-ni=\"stop\">",
+      "</button>"
+    ],
+    "prompt": [
+      "<span class=\"ni-goal\">",
+      "</span>\n      <button type=\"button\" data-ni=\"find\">",
+      "</button>\n      <button type=\"button\" data-ni=\"quiz\">",
+      "</button>\n      <button type=\"button\" class=\"ni-alt\" data-ni=\"list\">",
+      "</button>"
+    ],
+    "quiz": [
+      "<div class=\"ni-q\">\n        <b style=\"font-size:1.15rem\">",
+      "</b>\n        <span>",
+      "</span>\n        <input type=\"text\" autocomplete=\"off\" autocapitalize=\"off\" spellcheck=\"false\" lang=\"",
+      "\" aria-label=\"",
+      "\">\n        <p class=\"ni-fb\" aria-live=\"polite\"></p>\n        <div class=\"ni-row\"><button type=\"button\" data-action=\"check\">",
+      "</button>\n          <button type=\"button\" class=\"ni-alt\" data-action=\"hint\">",
+      "</button>\n          <button type=\"button\" class=\"ni-alt\" data-action=\"pass\">",
+      "</button></div>\n        <small>",
+      " / ",
+      "</small></div>"
+    ],
+    "answer": [
+      "<div class=\"ni-q\"><b style=\"font-size:1.15rem\">",
+      "</b>\n      <span>",
+      "</span>\n      ",
+      "\n      <div class=\"ni-row\"><button type=\"button\" data-action=\"again\">",
+      "</button>\n      <button type=\"button\" class=\"ni-alt\" data-life-close>",
+      "</button></div></div>"
+    ]
+  }
+}

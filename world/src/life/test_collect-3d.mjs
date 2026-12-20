@@ -47,7 +47,7 @@ try {
   await page.setViewport({width:390,height:844,isMobile:true,hasTouch:true});
   await page.evaluateOnNewDocument(()=>{
     localStorage.setItem("pocoapoco.test","1");
-    window.__lifeOnly=["collect3d","collectDecor","sound"]; // other areas talk too, and the checks count speech bubbles
+    window.__lifeOnly=["collect3d","collectDecor"]; // other areas talk too, and the checks count speech bubbles
     window.ctx=()=>window.__isl?.life;
     window.node=name=>ctx()?.scene.getObjectByName(name);
     window.frames=async n=>{for(let i=0;i<n;i++) await new Promise(requestAnimationFrame);};
@@ -121,6 +121,21 @@ try {
     POCO_APP.island();
   });
   await wait(()=>ctx()?.island==="geo" && node("museum"));
+  assert.ok(await evaluate(()=>{
+    const {map,buildings,layout}=ctx();
+    const start=buildings.capus.door, [x,end]=layout.dock[1], z=end-.7;
+    const path=map.route(start,start.clone().set(x,0,z));
+    let a=start;
+    while(path.length){
+      const b=path.pop(), n=Math.ceil(a.distanceTo(b)/.1);
+      for(let i=1;i<=n;i++){
+        const p=a.clone().lerp(b,i/n);
+        if(!map.clear(p.x,p.z))return false;
+      }
+      a=b;
+    }
+    return Math.hypot(a.x-x,a.z-z)<.4;
+  }),"The Capitol-to-dock route should clear the museum after its model loads");
   await evaluate(()=>frames(40));
   await tag("Museum");
   await page.waitForSelector("dialog[data-nautilus]");

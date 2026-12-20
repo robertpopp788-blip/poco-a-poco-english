@@ -1,0 +1,18 @@
+{
+  "SMALL_FOSSIL": {
+    "ammonite": ["spiral",15318920],
+    "trilobite": ["beetle",14200445],
+    "megalodon_tooth": ["gem",16773071],
+    "amber": ["gem",16754470],
+    "fern": ["branch",8041829],
+    "petrified_wood": ["branch",14194020],
+    "coprolite": ["pearl",13147765]
+  },
+  "views": {
+    "gallery": [
+      "\n    <style>\n      dialog[data-nautilus]::backdrop { background:transparent }\n      .isl:has(dialog[data-nautilus][open]) > :not(.isl-cv):not(dialog) {visibility:hidden!important}\n      [data-nautilus] section {position:absolute;left:50%;transform:translateX(-50%);width:min(94%,460px);text-align:center;background:#fff7e6;color:#1c3953;border:2px solid #ffd786;box-sizing:border-box;border-radius:24px;padding:10px;box-shadow:0 4px 16px #19263938}\n      [data-nautilus] button { ",
+      ";margin:3px;min-height:42px }\n      [data-nautilus] nav {display:flex;align-items:center;justify-content:space-between}\n      [data-nautilus] p {font-size:15px;line-height:1.3;margin:5px}\n      [data-nautilus] [data-list] {max-height:28vh;overflow:auto}\n    </style>\n    <section style=\"top:max(10px,env(safe-area-inset-top))\">\n      <nav><button data-dir=\"-1\" aria-label=\"Previous hall\">‹</button>\n      <strong data-title></strong><button data-dir=\"1\" aria-label=\"Next hall\">›</button></nav>\n      <small>Tap the floor to walk or an exhibit to look closer.</small>\n    </section>\n    <section style=\"bottom:max(12px,env(safe-area-inset-bottom))\">\n      <p data-note aria-live=\"polite\">I’m Alba, the owl curator. What did you find?</p>\n      <div data-list></div>\n      <button data-give>Donate</button><button data-show>Exhibits</button><button data-life-close>Leave</button>\n    </section>"
+    ],
+    "overlay": "position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;box-sizing:border-box;background:transparent;border:0;margin:0;padding:0;overflow:hidden;font:inherit"
+  }
+}

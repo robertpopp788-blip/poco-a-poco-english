@@ -1,0 +1,11 @@
+{
+  "reactions": {
+    "life_bug_case": ["Flutter, flutter!","¡Aletea, aletea!"],
+    "life_shell_lamp": ["A little glow from the sea.","Un brillito del mar."],
+    "life_fossil_bust": ["Even a fossil can nod.","Hasta un fósil puede decir que sí."],
+    "life_fish_tank": ["Catch that bubble!","¡Atrapa esa burbuja!"],
+    "life_ship_wheel": ["Full speed ahead!","¡A toda máquina!"],
+    "life_museum_bench": ["A soft spot to rest.","Un lugar suavecito para descansar."],
+    "life_owl_statue": ["Alba is keeping watch.","Alba está de guardia."]
+  }
+}
