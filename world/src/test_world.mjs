@@ -160,7 +160,7 @@ async function checkWorlds(page) {
     assert.ok(point);
     await page.mouse.click(...point);
     await wait(() => islBub.classList.contains("on"));
-    assert.match(await page.$eval("#islBub", b => b.innerText), { en: /estrella/, geo: /Pick a game/, es: /Ajo/ }[world]);
+    assert.match(await page.$eval("#islBub", b => b.innerText), { en: /Let.s go to .*Vamos/s, geo: /Pick a game/, es: /Ajo/ }[world]);
   }
   for (const [player, route] of [["girl", ["en","es","geo","en"]], ["boy", ["en","geo","es","en"]]]) {
     for (const [i, world] of route.entries()) {
