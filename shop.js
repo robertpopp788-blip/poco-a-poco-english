@@ -6,7 +6,8 @@
   const { cats, items } = window.ISLAND_CATALOG;
   const item = (id) => items.find((it) => it.id === id);
   const name = (it) => it.en === it.es ? esc(it.en) : bi(esc(it.en), esc(it.es));
-  const thumb = (id) => `<img class="shop-thumb" src="art/items/${id}.png" alt="" onerror="this.style.visibility='hidden'">`;
+  // Island-life goods (it.life) have no drawing yet: don't ask the server for one.
+  const thumb = (id) => (items.find((it) => it.id === id) || {}).life ? `<span class="shop-thumb"></span>` : `<img class="shop-thumb" src="art/items/${id}.png" alt="" onerror="this.style.visibility='hidden'">`;
   const empty = (en, es) => `<p class="card center">${bi(en, es)}</p>`;
   const cost = (n) => `<span class="farm-cost">${carrot}${n}</span>`;
   const off = (x) => x ? "disabled" : "";
@@ -24,11 +25,15 @@
   };
   const go = (k, cls = "") => `<button ${cls}data-act="section" data-page="${k}">${bi(...pages[k])}</button>`;
 
+  // Back goes to the island these pages were opened from (its phone), else to her own island.
+  let from = null;
   function open(view, content, actions) {
-    app.setAct({ island: () => app.island({ home: true }), section: (b) => window.POCO_SHOP[b.dataset.page](), ...actions });
+    if (app.view === "island") { const l = app.lastIsland && app.lastIsland(); from = l && !(l.home || l.place || l.visit) ? l : null; }
+    else if (app.view !== "shop") from = null;
+    app.setAct({ island: () => app.island(from || { home: true }), section: (b) => window.POCO_SHOP[b.dataset.page](), ...actions });
     app.show(`<main class="shop">
       <div class="shop-links">
-        <button class="shop-back" data-act="island">‹ ${bi("My island", "Mi isla")}</button>
+        <button class="shop-back" data-act="island">‹ ${from ? bi("Island", "Isla") : bi("My island", "Mi isla")}</button>
         <details><summary>${bi("More", "Más")}</summary><nav class="shop-nav">${Object.keys(pages).filter((k) => k !== view).map((k) => go(k)).join("")}</nav></details>
       </div>
       <header class="shop-sign">
@@ -66,8 +71,8 @@
     return it.price > e.carrots ? more(it.price - e.carrots) : "";
   }
 
-  function page() {
-    let category = "cozy";
+  function page(cat) {
+    let category = typeof cat === "string" && cats.some((c) => c.id === cat) ? cat : "cozy";
     const cards = (bought) => {
       const e = ECO();
       return (category === "farm" ? `<p class="card farm-guide">${guide()}</p>` : category === "companions" ? careHelp() : "") + items.filter((it) => it.cat === category).map((it) => {
@@ -333,7 +338,7 @@
   function farm() {
     const e = ECO();
     open("farm", `<p class="card">${guide()}</p><div class="farm-list">${Object.keys(F.species).filter((id) => e.inv[id]).map((id) => care(e, id)).join("") ||
-      empty("Buy an animal home in the Farm shop first.", "Compra una casita en la tienda de la granja.")}</div>${basket(e)}`);
+      `<div class="card center">${bi("Buy an animal home in the Farm shop first.", "Compra una casita en la tienda de la granja.")}<button class="shop-action" style="margin-top:10px" data-act="farmShop">${bi("Farm shop", "Tienda de la granja")}</button></div>`}</div>${basket(e)}`, { farmShop: () => page("farm") });
     const list = document.querySelector(".farm-list");
     bindCare(list, (id) => {
       for (const pen of [...list.children]) if (pen.dataset.pen && pen.dataset.pen !== id) pen.outerHTML = care(e, pen.dataset.pen);

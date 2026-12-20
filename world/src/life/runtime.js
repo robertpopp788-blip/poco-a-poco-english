@@ -86,7 +86,15 @@ export function mountLife(base) {
 			node.remove()
 			tags.delete(node)
 		}
-		tags.set(node, {obj,height,range,end: ms ? performance.now()+ms: Infinity,remove})
+		// Kit meshes keep position 0 with their shape baked in place: anchor the tag on the shape, not on the island's centre.
+		let anchor=null
+		const g=obj.geometry
+		if (g) {
+			if (!g.boundingBox)g.computeBoundingBox()
+			const b=g.boundingBox,cx=(b.min.x+b.max.x)/2,cz=(b.min.z+b.max.z)/2
+			if (!b.isEmpty() && cx*cx+cz*cz>1)anchor=new Vector3(cx,b.min.y,cz)
+		}
+		tags.set(node, {obj,height,range,anchor,end: ms ? performance.now()+ms: Infinity,remove})
 		return remove
 	}
 	function say(obj,text,ms=3000) {
@@ -361,7 +369,8 @@ export function mountLife(base) {
 				if (!node.hidden)node.hidden=true
 				continue
 			}
-			t.obj.getWorldPosition(projection)
+			if (t.anchor)projection.copy(t.anchor).applyMatrix4(t.obj.matrixWorld)
+			else t.obj.getWorldPosition(projection)
 			if (projection.distanceToSquared(origin)>t.range*t.range) {
 				if (!node.hidden)node.hidden=true
 				continue

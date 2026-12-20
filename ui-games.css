@@ -89,7 +89,7 @@ body.esp .gx-best.new { background: #ffc300; }
 .gx-body .eco-reward { box-shadow: 0 6px 18px rgba(42, 10, 46, .14); border-radius: 20px; }
 .gx-btns { display: grid; grid-template-columns: 1fr 1.35fr; gap: 10px; align-items: stretch; }
 .gx-btns.one { grid-template-columns: 1fr; }
-.gx-btns .btn { margin: 0; min-height: 54px; display: flex; align-items: center; justify-content: center; padding: 12px 14px; font-size: 1.02rem; line-height: 1.15; }
+.gx-btns .btn { margin: 0; min-height: 54px; display: flex; align-items: center; justify-content: center; gap: .3em; padding: 12px 14px; font-size: 1.02rem; line-height: 1.15; }
 body.cozy .gx-btns .btn, body.esp .gx-btns .btn { margin-bottom: 5px; }
 .gx-btns:first-child { margin-top: 24px; }
 .gx-missed { background: var(--card); border: 2px solid var(--line); border-radius: var(--radius); padding: 14px 16px; }

@@ -462,7 +462,7 @@
 .msn-pop{position:fixed;z-index:60;transform:translate(-50%,-50%);pointer-events:none;display:inline-flex;align-items:center;gap:3px;font:700 1.3rem "Fredoka",system-ui,sans-serif;color:#d45d21;text-shadow:0 2px 0 #fff;animation:msnRise 1.2s ease-out forwards}
 @keyframes msnRise{to{transform:translate(-50%,-150%);opacity:0}}
 @media (prefers-reduced-motion:reduce){.msn-wrap,.msn-sheet,.msn-claim,.msn-pop{animation:none}}
-#toast{z-index:50}.msn-toast{display:inline-flex;align-items:center;gap:10px;text-align:left}
+#toast{z-index:50}.msn-toast{display:inline-flex;align-items:center;gap:10px;text-align:left}.msn-toast .msn-carrot{flex:none}
 .msn-card{margin:0 0 14px}.msn-ch h3{margin:0}.msn-ch p{margin:2px 0 0;font-size:.9rem;color:var(--muted)}
 .msn-mini{margin:10px 0 12px;gap:6px}
 .msn-mini li{gap:9px;font-size:.92rem}.msn-mini em{font-style:normal;font-weight:700;font-size:.85rem;color:var(--muted);white-space:nowrap}

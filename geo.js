@@ -365,7 +365,7 @@ window.POCO_GEO = function (K) {
       const again = twice && pool.some((x) => x.name === p.name && filled[x.n]);
       return `${esc(p.name)}${twice ? `<div class="small muted">${again ? "(his other term)" : "(he served twice: either term)"}</div>` : ""}`;
     };
-    const head = () => `<div class="row spread small"><span class="ex-label" style="margin:0">Where is · ¿Dónde está?</span><span class="gx-meta">${run.html()}<span class="muted gx-count" style="white-space:nowrap">${gxCount(i, pool.length, firstTry)}</span></span></div>
+    const head = () => `<div class="row spread small"><span class="ex-label" style="margin:0">Where is</span><span class="gx-meta">${run.html()}<span class="muted gx-count" style="white-space:nowrap">${gxCount(i, pool.length, firstTry)}</span></span></div>
       <div class="pb-whorow"><div class="who" id="pbWho">${askText()}</div>${pool.length - i > 1 ? `<button class="pb-skip" data-act="skip" aria-label="Skip">Skip ➜</button>` : ""}</div>
       <div class="small muted" id="pbMsg">&nbsp;</div>`;
     // The header (close, progress, the name to find, skip) is pinned to the top of the screen while the board scrolls under it.
@@ -463,7 +463,7 @@ window.POCO_GEO = function (K) {
     const twiceNote = (p) => (PRES.some((x) => x !== p && x.name === p.name) ? " (a name can come twice)" : "");
     const ask = () => {
       const p = pool[i]; inputClear(inp);
-      $("#ptLabel").textContent = `Who was ${ordinal(p.n)}? · ¿Quién fue el ${p.n}º?`;
+      $("#ptLabel").textContent = `Who was ${ordinal(p.n)}?`;
       $("#ptCount").innerHTML = gxCount(i, pool.length, clean);
       $("#pbBar").style.width = Math.round((i / pool.length) * 100) + "%";
       document.querySelectorAll(".pb-cell.hint").forEach((c) => c.classList.remove("hint"));
