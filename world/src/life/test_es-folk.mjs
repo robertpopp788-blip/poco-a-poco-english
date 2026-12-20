@@ -121,7 +121,7 @@ try {
           r = cv.getBoundingClientRect();
         const coords = { clientX: r.left + (r.width * (1 + pt.x)) / 2, clientY: r.top + (r.height * (1 - pt.y)) / 2 };
         for (const type of ["pointerdown", "pointerup"]) cv.dispatchEvent(new PointerEvent(type, coords));
-        await window.perform();
+        await window.perform(name==="es_corn_cart" ? name : null);
       };
     };
     await run("es");
@@ -175,14 +175,16 @@ try {
   await page.evaluate(() => tap("chunk_papel", 0.46, 2.47, -5.41));
   await wait(() => bubbles().includes("papel picado") && obj("chunk_papel").geometry.attributes.position.version > 0);
   await page.evaluate(() => {
-    move(10, 10.1);
+    move(11.2, 8.65);
   });
-  await wait(() => ctx.camera.position.x > 8);
+  await wait(() => ctx.camera.position.x > 11.1 && obj("es_corn_cart").visible);
   await photo("elotes", 11.26, 1, 7.46, 1.7, 4.82);
   await page.evaluate(() => tap("es_corn_cart", 0, 0.54));
   await wait(() => document.querySelector('[data-action="serve0"]'));
   await page.click('[data-action="serve0"]');
   await wait(() => !ctx.paused && bubbles().includes("Provechito"));
+  await page.evaluate(()=>move(6,6));
+  await wait(()=>Math.abs(ctx.camera.position.x-6)<.06);
   await page.evaluate(() => tap("es_loteria", 0, 0.495));
   await wait(() => document.querySelector('[data-action="pick0"]'));
   await page.click('[data-action="pick1"]');

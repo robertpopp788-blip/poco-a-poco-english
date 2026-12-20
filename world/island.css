@@ -85,7 +85,9 @@ html:has(.isl) { scrollbar-gutter: auto; } /* ui.css keeps a scrollbar gutter fo
 .isl-bubble:not(.on), .isl:has(.isl-action:not([hidden])) .isl-help { display: none; }
 .isl-bubble small { display: block; font-weight: 400; }
 .isl:has(.isl-action:not([hidden])) :is(.isl-bubble, .isle-alerts) { bottom: calc(var(--bottom) + 150px); }
-.isl:has(.isl-bubble.on) .isle-alerts { visibility: hidden; }
+.isl:has(.isl-bubble.on) .isle-alerts, body:has(.isl-bubble.on) #toast:has(.ev-toast) { visibility: hidden; }
+body:has(.isl-action:not([hidden])) #toast { bottom: calc(178px + env(safe-area-inset-bottom)); }
+body:has(.isl-action:not([hidden])) #toast .ev-toast { font-size: .88rem; line-height: 1.25; }
 .isl-routes {
   width: min(430px,92vw); padding: 16px; border: 0; border-radius: 24px;
   color: var(--ink); background: var(--paper); margin: auto auto var(--bottom);

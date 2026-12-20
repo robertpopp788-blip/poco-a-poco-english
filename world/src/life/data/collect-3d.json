@@ -25,11 +25,5 @@
     "buyAShovel": ["Buy a shovel at the hardware store on English Island.","Compra una pala en la ferretería de la isla de Inglés."],
     "pickUp": ["Pick up","Recoger"],
     "thisHoleFills": ["This hole fills in tomorrow.","Este hoyo se tapa mañana."]
-  },
-  "views": {
-    "curator": [
-      "<strong>Alba · Museum curator</strong><p>Bring me beach finds, complete fossils and fish. Every donation gets its own spot.</p>\n          <button data-action=\"visit\" style=\"",
-      "\">Walk in</button>"
-    ]
   }
 }

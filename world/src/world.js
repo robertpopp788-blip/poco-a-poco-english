@@ -383,6 +383,7 @@ export async function start(el, api) {
   }
   function walkTo(k) {
     if (sailing || transitioning || fish?.active || ui?.editing) return;
+    if (document.activeElement?.matches('#islProg,.isl-lab')) document.activeElement.blur();
     action.select(entranceAction(k));
   }
   let down = null, pinch = null;

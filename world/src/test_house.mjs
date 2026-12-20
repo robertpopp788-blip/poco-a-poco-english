@@ -48,7 +48,7 @@ export async function checkHouse({ page, setup, ready, wait, click, shot }) {
   console.log("Cottage action, button and door OK");
   await tool("shop");
   await click("[data-cat=home]");
-  assert.equal(await page.$$eval(".shop-card", cards => cards.length), 26);
+  assert.equal(await page.$$eval(".shop-card", cards => cards.length), 31);
   for (const id of ["sofa", "picture", "clock", "wall_mint", "floor_birch"]) {
     await click('[data-act=buy][data-id=' + id + ']');
   }

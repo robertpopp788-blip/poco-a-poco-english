@@ -191,7 +191,7 @@ try {
     await delay(2000);
     await shot("birthday-cake");
     const [cx, cy, seen] = await screen("events_cake", .2);
-    if (seen) { await page.mouse.click(cx, cy); await delay(500); await shot("birthday-cake-blown"); }
+    if (seen) { await page.mouse.click(cx, cy); await page.evaluate(pressAction); await delay(500); await shot("birthday-cake-blown"); }
     console.log("Birthday OK");
   }
 

@@ -3,7 +3,7 @@ const {shops,T}=dataTable
 export {shops}
 import {shopLife} from "./shop-life.js"
 import {
-	BufferGeometry,CanvasTexture,DoubleSide,Float32BufferAttribute,Group,
+	BoxGeometry,BufferGeometry,CanvasTexture,DoubleSide,Float32BufferAttribute,Group,
 	Mesh,MeshBasicMaterial,PlaneGeometry,SRGBColorSpace,Vector3
 } from "three"
 export const hours=s => s.opens+":00 – "+s.closes+":00";
@@ -43,8 +43,8 @@ function storefront(ctx,id,select) {
 	const sign=new Mesh(new PlaneGeometry(3.38,1.06),new MeshBasicMaterial({map}))
 	const dark=shutters(id)
 	sign.position.set(0,2.58,id==="mercado" ? 2.08: id==="panaderia" ? 2: 1.75)
-	const door=new Mesh(new PlaneGeometry(1.35,2),new MeshBasicMaterial({visible: false}))
-	door.position.set(0,1,1.74)
+	const door=new Mesh(new BoxGeometry(3.9,3.55,3.48),new MeshBasicMaterial({visible: false}))
+	door.position.set(0,1.775,0)
 	facade.add(door,sign,dark)
 	ctx.root.add(facade)
 	let last,untag

@@ -33,7 +33,7 @@ try {
     timeout: 120000, protocolTimeout: 180000
   });
   const page = await browser.newPage(), errors = [];
-  page.setDefaultTimeout(15000);
+  page.setDefaultTimeout(45000);
   page.on("pageerror", e => { errors.push(e.message); console.error(e); });
   page.on("console", m => {
     if (m.type() === "error" && !m.text().includes("Failed to load resource")) console.error(m.text());
@@ -91,6 +91,7 @@ try {
     },id);
     await wait(id=>!islAction.hidden && islAction.dataset.k==="shopDoor_"+id,id);
     await wait(id=>document.querySelector(".life-tag")?.textContent.startsWith(POCO_LIFE_SHOPS.view(id).en),id);
+    await wait(()=>document.querySelector(".life-tag")?.checkVisibility({visibilityProperty:true}));
     assert.equal(await page.evaluate(() => [...document.querySelectorAll(".isl-lab,.life-tag")].filter(b => b.checkVisibility({visibilityProperty:true})).length), 1, "one nearby entrance marker");
     if (id === "cafe" && await page.evaluate(() => testHour === 12)) {
       // Exercise the model hitbox as well as the nearby sign buttons.

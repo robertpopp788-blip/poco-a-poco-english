@@ -115,6 +115,10 @@ try {
     }
     return Math.hypot(a.x-x,a.z-z)<.4;
   }),"The Capitol-to-dock route should clear the museum after its model loads");
+  await near("owl_curator");
+  await tag("Talk to Alba");
+  await wait(()=>islBub.classList.contains("on") && islBub.textContent.includes("Alba"));
+  assert.equal(await page.$("dialog[open]"),null);
   await evaluate(()=>ctx().player.position.set(-1.8,0,11.08));
   await evaluate(()=>frames(40));
   await tag("Museum");

@@ -258,7 +258,7 @@ export function install(ctx) {
 			stove:["Cook","Cocinar"],dresser:["Wardrobe","Armario"],clock:["Check time","Ver la hora"],
 			picture:["Photos","Fotos"],desk:["Draw","Dibujar"],plantpot:["Water","Regar"],sit:["Sit","Sentarse"],sleep:["Nap","Dormir"]}
 		const name=labels[id] || labels[use] || ["Use "+en,"Usar "+es]
-		tap(e.root,()=>useItem(e),true,two(...name),hang ? 3.9 : undefined)
+		tap(e.root,()=>useItem(e),true,two(...name),hang ? 3.9 : 3.2)
 	}
 	function speaker(obj,en,es) {
 		hush?.()

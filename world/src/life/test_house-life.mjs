@@ -127,6 +127,7 @@ try {
   await tap("item_toybox",0,.61,0);
   await wait(()=>__isl.life.root.getObjectByName("toy_ball"));
   await shot("toys");
+  await wait(()=>!__isl.life.paused);
   await tap("house_petbed",0,.24,0);
   await wait(()=>__isl.life.pet.position.y===.28 && __isl.life.pet.position.distanceTo(__isl.life.root.getObjectByName("house_petbed").position)<.29 &&
     !document.querySelector("#islBub.on"));
@@ -162,6 +163,7 @@ try {
   const required=await page.evaluate(()=>ISLAND_CATALOG.items.filter(it=>it.cat==="home" && it.r).map(it=>it.id));
   assert.deepEqual(required.filter(id=>!layouts.includes(id)),[]);
   await wait(()=>__isl.life.root.getObjectByName("item_skybed")?.matrixWorld.elements[12]<-3);
+  await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r()))));
   await tap("item_skybed",0,.83,0);await action("wake");await wait(()=>!__isl.life.paused);
   for(const id of ["armchair","beanbag"]) {
     await tap("item_"+id,0,.68,0);await page.waitForSelector(".life-card[open] [data-action=tv]");await close();

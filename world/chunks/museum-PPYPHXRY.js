@@ -1,4 +1,4 @@
-import{a as lt,b as m,c as O,d as dt,e as ct}from"./chunk-BRJGPWE6.js";import"./chunk-SAPF4AJP.js";import{e as rt}from"./chunk-6PYLUCW2.js";import{E as B,K as it,Sa as st,V as at}from"./chunk-UJUM2OCM.js";var ht={SMALL_FOSSIL:{ammonite:["spiral",15318920],trilobite:["trilobite",14200445],megalodon_tooth:["gem",16773071],amber:["gem",16754470],fern:["branch",8041829],petrified_wood:["branch",14194020],coprolite:["pearl",13147765]},views:{gallery:[`
+import{a as lt,b as m,c as O,d as dt,e as ct}from"./chunk-26XXSUTD.js";import"./chunk-SAPF4AJP.js";import{e as rt}from"./chunk-6PYLUCW2.js";import{E as B,K as it,Sa as st,V as at}from"./chunk-UJUM2OCM.js";var ht={SMALL_FOSSIL:{ammonite:["spiral",15318920],trilobite:["trilobite",14200445],megalodon_tooth:["gem",16773071],amber:["gem",16754470],fern:["branch",8041829],petrified_wood:["branch",14194020],coprolite:["pearl",13147765]},views:{gallery:[`
     <style>
       dialog[data-nautilus]::backdrop { background:transparent }
       .isl:has(dialog[data-nautilus][open]) > :not(.isl-cv):not(dialog) {visibility:hidden!important}

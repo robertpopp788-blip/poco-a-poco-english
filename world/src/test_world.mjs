@@ -219,7 +219,7 @@ async function checkWorlds(page) {
       }, beforeDock);
       assert.deepEqual(await page.evaluate(() => node("guide").position.toArray()), state.guide);
       await page.keyboard.press("Space");
-      assert.deepEqual(await page.$eval("[data-to]", bs => bs.map(b => b.dataset.to)), ["en","geo","es","home"].filter(k => k !== world));
+      assert.deepEqual(await page.$$eval("[data-to]", bs => bs.map(b => b.dataset.to)), ["en","geo","es","home"].filter(k => k !== world));
       assert.equal(await page.evaluate(() => !!document.querySelector('[data-w="fish"]')), false);
       console.log(world, player, "sailing to", next);
       await click('[data-to="' + next + '"]');

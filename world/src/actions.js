@@ -3,7 +3,7 @@ import { Vector3 } from "three";
 // Targets describe an action, never perform it during hit testing. The same
 // descriptor is used for walking up, selecting by ray and pressing a key.
 export function actions({button, player, clear, walk, stop, blocked, targets}) {
-  let selected, current, lastScan = 0, retry = 0, best;
+  let selected, arrived, current, lastScan = 0, retry = 0, best;
   const here = player.position;
   function distance(a) {
     const p = a.point ? a.point() : a.pos;
@@ -25,11 +25,11 @@ export function actions({button, player, clear, walk, stop, blocked, targets}) {
   }
   function show(a) {
     current=a;
-    if (!a) { button.hidden=true; return; }
+    if (!a) { if (!button.hidden) button.hidden=true; return; }
     const label = typeof a.label==="function" ? a.label() : a.label;
     if (button.textContent!==label) button.textContent=label;
     if (button.dataset.k!==a.key) button.dataset.k=a.key;
-    button.hidden=false;
+    if (button.hidden) button.hidden=false;
   }
   function cancel() {
     selected=null;
@@ -40,10 +40,11 @@ export function actions({button, player, clear, walk, stop, blocked, targets}) {
     if (!a) return false;
     stop();
     selected=a;
+    arrived=false;
     show(null);
     retry=performance.now()+850;
     if (distance(a) > (a.door ? .48 : a.range || 2.35)) approach(a);
-    else show(a);
+    else { arrived=true; show(a); }
     return true;
   }
   function consider(a) {
@@ -57,7 +58,8 @@ export function actions({button, player, clear, walk, stop, blocked, targets}) {
     if (selected?.valid && !selected.valid()) cancel();
     if (walking) { show(null); return; }
     if (selected) {
-      if (distance(selected) <= (selected.range || 2.35)) return show(selected);
+      if (distance(selected) <= (selected.range || 2.35)) { arrived=true; return show(selected); }
+      if (arrived) return cancel();
       // A villager may have moved while the player walked to them.
       if (selected.mobile && now>retry) {
         retry=now+850;
@@ -81,5 +83,5 @@ export function actions({button, player, clear, walk, stop, blocked, targets}) {
     a.run();
   }
   button.onclick=press;
-  return { select, cancel, update, press, get current(){return current;}, get selected(){return selected;} };
+  return { select, cancel, update, press, get current(){return current;} };
 }

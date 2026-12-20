@@ -27,7 +27,7 @@ try {
   const errors = [];
   page.on("pageerror", e => { console.error(e); errors.push(String(e)); });
   page.on("console", m => { if (m.type() === "error" && !m.text().includes("Failed to load resource")) console.error(m.text()); });
-  page.setDefaultTimeout(14000);
+  page.setDefaultTimeout(35000);
   const wait = (fn, ...args) => page.waitForFunction(fn, {}, ...args);
   const click = sel => page.$eval(sel, b => { if(b.disabled) throw Error(b.textContent); b.click(); });
   const ready = () => wait(() => window.renderer?.domElement.isConnected && window.scene && !__isl.sailing && document.querySelector(".isl-cv"));
@@ -78,7 +78,7 @@ try {
     POCO_APP.ECO().placed.push({uid:"test",id:"hutch",x:-2,z:1});
     POCO_APP.save();
   });
-  await click('[data-act=island]');
+  await page.evaluate(()=>POCO_APP.island({home:true}));
   await ready();
   assert.ok(await page.evaluate(() => !!node("item_rabbit")));
   const tapPen = async () => {

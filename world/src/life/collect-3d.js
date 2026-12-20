@@ -1,7 +1,6 @@
 import dataTable from "./data/collect-3d.json"
-const {BEACH,T,views}=dataTable
+const {BEACH,T}=dataTable
 export {BEACH}
-import {view} from "./helpers.js"
 import {villageRoutes} from "../routes.js"
 import {
 	Color,Group,InstancedMesh,Mesh,MeshBasicMaterial,MeshLambertMaterial,
@@ -268,10 +267,9 @@ export async function install(ctx) {
 		ctx.tap(museum,enter,"Museum",{door:true,step:door,reach:2.35,height:3})
 		ctx.npc(art("curator"),{name:"Alba",id:"owl_curator",at:[-.61,10.43],height:1.51,range:4,
 			yaw:-.4,onTap(npc) {
-				npc.say("I’m Alba. Come see the collection!")
-				if (dist(ctx.player.position,door)>2.35) {enter();return;}
-				ctx.card(view(views.curator,buttonStyle),
-					{visit:(_,box)=>{box.addEventListener("close",enter,{once:true});box.close();}})
+				npc.say("I’m Alba. Bring me beach finds, complete fossils and fish. Every donation gets its own spot.",5500)
+				const visit=npc.followUp={label:"Enter Museum",run:enter}
+				setTimeout(()=>{if(npc.followUp===visit)delete npc.followUp},7000)
 			}})
 	}
 	const field=outdoors(ctx,catalog,art,root)

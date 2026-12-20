@@ -76,7 +76,7 @@ export function mountLife(base) {
 		item.action={
 			key,door,step,marker:options.closed ? name+" · "+api.two("Closed","Cerrado") : name,height,point,mark:door && obj.position,
 			range:options.reach || (door ? 2.6 : 2.35),
-			near:options.near ?? (door ? 2.6 : person ? 2.2 : 1.65),
+			near:options.near ?? (door ? options.reach || 2.6 : person ? 2.2 : 1.65),
 			penalty:options.penalty ?? (door ? -.55 : person || label ? 0 : 1.4),mobile:!!person,valid,
 			label:()=>obj.followUp?.label || text,
 			run(hit) {

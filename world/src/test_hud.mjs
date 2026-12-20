@@ -17,7 +17,7 @@ const server = createServer(async (req, res) => {
 await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
 const browser = await puppeteer.launch({
   executablePath: process.env.CHROME || "C:/Program Files/Google/Chrome/Application/chrome.exe",
-  args: ["--enable-unsafe-swiftshader", "--use-angle=swiftshader", "--ignore-gpu-blocklist"]
+  args: process.env.NATIVE ? [] : ["--enable-unsafe-swiftshader", "--use-angle=swiftshader", "--ignore-gpu-blocklist"]
 });
 try {
   const page = await browser.newPage(), errors = [];
@@ -26,6 +26,7 @@ try {
   await page.evaluateOnNewDocument(() => {
     localStorage.setItem("pocoapoco.test","1");
     navigator.serviceWorker.register = () => Promise.reject(new Error("Test"));
+    window.__lifeOnly = []; // Exercise the built-in phone camera. test_social covers the group camera.
     window.__THREE_DEVTOOLS__ = new EventTarget();
     __THREE_DEVTOOLS__.addEventListener("observe", ({detail}) => {
       if (!detail.isWebGLRenderer) return;
@@ -103,7 +104,7 @@ try {
     await shots("apps");
     await page.evaluate(() => {
       window.originalCrops = window.POCO_CROPS;
-      window.POCO_CROPS = {status: () => ({ready: 2})};
+      window.POCO_CROPS = {...window.originalCrops, status: () => ({ready: 2})};
       dispatchEvent(new Event("poco:saved"));
     });
     assert.ok(await page.$(".phone-peek.care"));

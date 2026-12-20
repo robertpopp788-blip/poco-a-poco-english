@@ -24,8 +24,8 @@ export function install(ctx) {
 		door.position.copy(center).addScaledVector(forward,ctx.island==="en" ? 1.66: 1.44)
 		door.rotation.y=angle
 		const hit=new Mesh(box,glass),lamp=new Mesh(box,new MeshBasicMaterial())
-		hit.scale.set(2.7,2.6,1.8)
-		hit.position.y=1.3
+		hit.scale.set(3.7,3.6,3.6)
+		hit.position.set(0,1.8,-1.05)
 		lamp.scale.set(.56,.17,.08)
 		if (ctx.island==="en")lamp.position.set(0,1.93,.81)
 		else lamp.position.set(0,1.77,.04)
