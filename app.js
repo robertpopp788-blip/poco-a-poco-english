@@ -2034,7 +2034,7 @@
         <p class="small muted" style="margin:8px 0 0">${bi("Each side keeps its own progress.", "Cada lado guarda su propio progreso.")}</p></div>
       </section>
       <button class="btn ghost set-erase" data-act="reset">Erase everything</button>
-      <p class="small muted center">Version 87</p>`, "settings");
+      <p class="small muted center">Version 88</p>`, "settings");
     $("#sname").addEventListener("change", ACT.name);
     if ($("#ses")) $("#ses").addEventListener("change", (e) => ACT.es(e.target));
     $("#ssd").addEventListener("change", (e) => ACT.sound(e.target));
