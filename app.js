@@ -1217,6 +1217,9 @@
   const micUI = (hint, alt) => `<div id="res"></div><button class="big-mic" id="mic" data-act="mic" aria-label="Speak">${icon("speaking", 28)}</button>
       <p class="center small muted" id="mst">${hint}</p>${alt ? `<p class="center">${alt}</p>` : ""}`;
   const offMic = () => { const m = $("#mic"); if (m) { m.dataset.off = "1"; m.hidden = true; } stopRec(); };
+  // "Mic not working? Rate yourself": swap the mic for two buttons so she really rates herself.
+  const selfRow = (yes, no) => { offMic(); const l = $('#app .link[data-act="self"]'); const st = $("#mst"); if (st) st.hidden = true;
+    if (l) l.parentElement.outerHTML = `<div class="row"><button class="btn" data-act="self" data-ok="1">${yes}</button><button class="btn alt" data-act="self" data-ok="0">${no}</button></div>`; };
   /* true if every word of `answer` appears in what was heard */
   function heardAll(answer, txt) {
     const t = wordsT(answer), hit = alignWords(t, wordsT(txt));
@@ -1414,7 +1417,7 @@
       finished = true; offMic(); resolve(q, ok);
       fb(ok, ok ? pick(PRAISE) : "Keep practicing this one", note || "", "Continue");
     };
-    const self = `<button class="link small" data-act="self" data-ok="1">Mic not working? Rate yourself</button>`;
+    const self = `<button class="link small" data-act="self">Mic not working? Rate yourself</button>`;
     setAct({});
     if (!SR) {
       show(shell(`${header}<p class="muted small">Your browser can't listen to you (try Chrome or Safari). Say it out loud, then tell me how it went.</p>
@@ -1426,7 +1429,7 @@
     show(shell(header + micUI("Tap the mic and say the sentence", self)), "block");
     if (autoplay) setTimeout(() => say(it.text), 250);
     ACT.showtxt = () => { $("#tgt").textContent = it.text; };
-    ACT.self = () => { stopRec(); if (!finished) finish(true); };
+    ACT.self = (b) => { stopRec(); if (finished) return; if (!b.dataset.ok) return selfRow("I said it", "Need more practice"); b.parentElement.remove(); finish(b.dataset.ok === "1"); };
     wireMic((txt, st) => {
       attempts++;
       const sp = $("#sprow"); if (sp) sp.hidden = false; // after a try, she can listen to compare
@@ -1461,9 +1464,9 @@
       ACT.self = (b) => finish(b.dataset.ok === "1");
       return;
     }
-    show(shell(header + micUI("Tap the mic, talk, then tap again to stop", `<button class="link small" data-act="self" data-ok="1">Mic not working? Rate yourself</button>`)), "block");
+    show(shell(header + micUI("Tap the mic, talk, then tap again to stop", `<button class="link small" data-act="self">Mic not working? Rate yourself</button>`)), "block");
     $("#res").className = "card"; $("#res").hidden = true;
-    ACT.self = () => { stopRec(); if (!finished) finish(true); };
+    ACT.self = (b) => { stopRec(); if (finished) return; if (!b.dataset.ok) return selfRow("I did it", "Not yet"); b.parentElement.remove(); finish(b.dataset.ok === "1"); };
     wireMic((txt) => {
       const n = wordsT(txt).length;
       finish(n >= it.min, `You said <b>${n}</b> words (goal ${it.min}).<br><span class="muted">“${esc(txt)}”</span>`);
