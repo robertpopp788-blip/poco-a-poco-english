@@ -120,7 +120,7 @@
     const status = (g) => ({ status: t(`${g.filter((x) => x.open).length} open now`, `${g.filter((x) => x.open).length} abiertas`) });
     return `<div class="card lf-card lf-summary">${icon("clock", 26)}<div><b>${t(`${n} of ${all.length} open now`, `${n} de ${all.length} abiertas ahora`)}</b><small class="muted">${now.getHours()}:${String(now.getMinutes()).padStart(2, "0")} · ${t("Shops keep island time: your phone's clock.", "Las tiendas siguen la hora de tu teléfono.")}</small></div></div>
       ${byIsland("shop", all.sort((a, b) => b.open - a.open), (x) => ({ title: esc(x.en), es: esc(x.es), art: tile("shops"), dim: !x.open, do: "shop", id: x.id,
-        sub: `${x.open ? pill(t("Open now", "Abierto"), "open") : pill(t("Closed", "Cerrado"), "closed")}<span>${esc(x.keeper.name)} · ${ampm(x.opens)} – ${ampm(x.closes)}</span>` }), status)}`;
+        sub: `${x.open ? pill(t("Open now", "Abierto"), "open") : pill(x.why === "sunday" ? t("Closed Sundays", "Cierra los domingos") : x.why === "dayoff" ? t("Day off", "Día de descanso") : x.why === "taxes" ? t("Closed: pay taxes", "Cerrado: impuestos") : t("Closed", "Cerrado"), "closed")}<span>${esc(x.keeper.name)} · ${ampm(x.opens)} – ${ampm(x.closes)}</span>` }), status)}`;
   }
 
   /* ---------- the Collection: the museum book (life/collect.js) ---------- */
