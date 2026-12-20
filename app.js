@@ -759,8 +759,8 @@
       </div>
       <div class="card">
         <label class="f" for="nm" style="margin-top:0">What's your name? <span class="es">¿Cómo te llamas?</span></label>
-        <input id="nm" type="text" autocomplete="given-name" placeholder="Your name" value="${S ? esc(S.settings.name) : ""}">
-        <button class="btn" style="margin-top:16px" data-act="check">Find my level (2 min)</button>
+        <input id="nm" type="text" autocomplete="given-name" placeholder="Your name · Tu nombre" value="${S ? esc(S.settings.name) : ""}">
+        <button class="btn" style="margin-top:16px" data-act="check">Find my level · Ver mi nivel (2&nbsp;min)</button>
         <p class="small muted center" style="margin:6px 0 0">A quick check so it starts at the right place. <span class="es">Una prueba rápida para empezar en tu nivel.</span></p>
       </div>
       ${signInLine()}
@@ -831,7 +831,7 @@
         <div class="card" style="margin-top:12px"><ul class="list">${lines}</ul>
           <p class="small muted" style="margin-top:8px">${placed === 1 && scores[1] < PASS ? "We'll start with the basics and move fast if it's easy. · Empezamos con lo básico y avanzamos rápido si es fácil." : "Everything adapts as you go. · Todo se ajusta mientras avanzas."}</p></div>
         <button class="btn" style="margin-top:14px" data-act="ok">Start here · Empezar aquí →</button>
-        <div class="row" style="margin-top:10px;justify-content:center">${[1, 2, 3].filter((l) => l !== placed).map((l) => `<button class="btn ghost small" data-act="other" data-l="${l}">Start at ${C.levels[l].split(" · ")[0]} instead</button>`).join("")}</div>`, "placement");
+        <div class="row" style="margin-top:10px;justify-content:center">${[1, 2, 3].filter((l) => l !== placed).map((l) => `<button class="btn ghost small" data-act="other" data-l="${l}">Start at ${C.levels[l].split(" · ")[0]} · Empezar en ${C.levels[l].split(" · ")[0]}</button>`).join("")}</div>`, "placement");
     };
     step();
   }
