@@ -771,7 +771,8 @@ export async function start(el, api) {
       keys={}; target=goal=via=null; mp?.unfollow();
     },
     blocked:()=>transitioning || sailing || ui?.editing || fish?.active || charter?.active || tools.open ||
-      activity?.paused || life?.crew?.card.active || document.querySelector("dialog[open],.msn-wrap"),
+      // Name it turns taps into naming, and its bar covers the button's spot.
+      activity?.paused || life?.crew?.card.active || document.querySelector("dialog[open],.msn-wrap,.ni-bar:not([hidden])"),
     targets(add) {
       if (room) add(entranceAction("outside"));
       else {
