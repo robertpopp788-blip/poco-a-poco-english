@@ -573,8 +573,8 @@ export async function install(ctx) {
 		}
 		for (const [id,cart] of cartEntries) {
 			const vendor=folks[id]
-			cart.visible=vendor.visible
-			if (!cart.visible || !ctx.inView(vendor.position,3))continue
+			cart.visible=vendor.visible && ctx.inView(vendor.position,3)
+			if (!cart.visible)continue
 			cart.position.copy(vendor.position)
 			cart.rotation.y=vendor.rotation.y
 			cart.translateX(0.999)

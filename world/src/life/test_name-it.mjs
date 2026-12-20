@@ -60,7 +60,8 @@ async function open(side, home) {
     });
   }, side);
   await page.setViewport({ width: 430, height: 880, deviceScaleFactor: 1 });
-  await page.goto("http://127.0.0.1:" + server.address().port, { waitUntil: "domcontentloaded" });
+  // Keep the plaza tap on bare ground, clear of holiday stalls and night events.
+  await page.goto("http://127.0.0.1:" + server.address().port + "/?date=2026-03-10&time=12:00", { waitUntil: "domcontentloaded" });
   await wait(() => window.POCO_APP?.S);
   await page.evaluate(home => { POCO_APP.S.settings.name = "Test"; POCO_APP.island(home ? { home: true } : undefined); }, home);
   await wait(() => window.__isl?.life && document.querySelector(".ni-btn") && window.camera);
