@@ -27,7 +27,8 @@ function load(side, state, before) {
   const errs = [];
   w.addEventListener("error", (e) => errs.push(e.message));
   if (before) before(w);
-  scripts.forEach((f) => { try { w.eval(fs.readFileSync(path.join(ROOT, f), "utf8")); } catch (e) { errs.push(f + ": " + e.message); } });
+  const stub = !!w.POCO_LIFE_NPC; // a stand-in villager API set in before() wins over life/npc.js
+  scripts.filter((f) => !(stub && f === "life/npc.js")).forEach((f) => { try { w.eval(fs.readFileSync(path.join(ROOT, f), "utf8")); } catch (e) { errs.push(f + ": " + e.message); } });
   QOF.set(w.POCO_APP, w.POCO_LIFE_QUESTS);
   return { w, d: w.document, Q: w.POCO_LIFE_QUESTS, A: w.POCO_APP, errs, saved: () => JSON.parse(w.localStorage.getItem("pocoapoco.v1")) };
 }

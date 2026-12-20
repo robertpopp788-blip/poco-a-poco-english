@@ -42,11 +42,13 @@
   const GIFT_ODDS = 0.3; // about one quest in three brings a small gift
   const GIFTS = ["sunflower", "flowerbed", "lantern", "bench"]; // cheap things to place on the island (world/catalog.js)
   const POINTS = 5, POINTS_ALL = 10; // friendship points (10 make a heart): for helping, and for getting every answer right
-  // Villagers when no island has registered any yet (the 2D page still works).
+  // The real villagers of each island (world/src/life/en-folk.js, es-folk.js, geo-folk.js), so quests wait for people you can
+  // walk up to before the island has loaded. Shop keepers stay behind their counters and don't hand out quests; busy hands
+  // (the trajinera's boatman, the lotería table, the food carts) neither. [id, name]: the names are their own, in both languages.
   const DEFAULT = {
-    en: [["baker", "The baker", "La panadera"], ["librarian", "The librarian", "El bibliotecario"], ["fisher", "The fisher", "La pescadora"], ["gardener", "The gardener", "El jardinero"], ["mail", "The mail carrier", "La cartera"]],
-    es: [["cook", "The cook", "La cocinera"], ["shopkeeper", "The shopkeeper", "El tendero"], ["painter", "The painter", "La pintora"], ["musician", "The musician", "El músico"], ["teacher", "The teacher", "La maestra"]],
-    geo: [["sailor", "The sailor", ""], ["mapmaker", "The map maker", ""], ["traveller", "The traveller", ""], ["historian", "The historian", ""], ["postmaster", "The postmaster", ""]]
+    en: [["en-bun", "Bun"], ["en-dash", "Dash"], ["en-skiff", "Skiff"], ["en-pearl", "Pearl"], ["en-oak", "Oak"], ["en-lyric", "Lyric"], ["en-fern", "Fern"], ["en-kite", "Kite"], ["en-wick", "Wick"], ["en-dab", "Dab"], ["en-pip", "Pip"], ["en-dot", "Dot"]],
+    es: [["es_guitar", "Nico"], ["es_trumpet", "Inés"], ["es_violin", "Toño"], ["es_keeper", "Lalo"], ["es_striker", "Pili"], ["es_knitter", "Doña Licha"], ["es_singer", "Doña Cata"]],
+    geo: [["geo_snap", "Click"], ["geo_map", "Fold"], ["geo_chef", "Pop"], ["geo_music", "Waltz"], ["geo_loom", "Twill"], ["geo_spice", "Zest"], ["geo_master", "Knot"], ["geo_keeper", "Flint"]]
   };
   const REG = {}; // side -> ids, from villagers()
   const SHOWN = {}; // quest id -> when its current question appeared (for memory's timing)
@@ -69,14 +71,15 @@
   function roster(sd) {
     if (REG[sd] && REG[sd].length) return REG[sd];
     const N = NPC();
-    const vs = N && typeof N.villagers === "function" ? N.villagers().filter((v) => v && v.island === sd).map((v) => v.id) : [];
+    const busy = ["es_boatman", "es_caller", "es_player", "es_elote", "es_tamal"];
+    const vs = N && typeof N.villagers === "function" ? N.villagers().filter((v) => v && v.island === sd && !v.shop && !busy.includes(v.id)).map((v) => v.id) : [];
     return vs.length ? vs : DEFAULT[sd].map((v) => v[0]);
   }
   function npcName(id) {
     const N = NPC(), v = N && typeof N.villager === "function" ? N.villager(id) : null;
     if (v && v.name) return typeof v.name === "string" ? v.name : T(v.name.en, v.name.es || v.name.en);
     const d = (DEFAULT[side()] || []).concat(DEFAULT.en, DEFAULT.es, DEFAULT.geo).find((x) => x[0] === id);
-    if (d) return d[2] ? T(d[1], d[2]) : d[1];
+    if (d) return d[2] ? T(d[1], d[2]) : d[1]; // villagers' names are the same in both languages
     return String(id).replace(/[_-]+/g, " ").replace(/^\w/, (c) => c.toUpperCase());
   }
   // Today's quests on this side: made once a day (and saved), so the same favours wait however often the island opens.

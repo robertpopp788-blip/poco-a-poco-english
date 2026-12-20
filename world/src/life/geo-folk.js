@@ -1,6 +1,7 @@
 // Geography Island's residents and visitors. XZ positions follow village_geo.py
 // (Blender south is positive Z here). The five game doors stay free.
 import { Group, CircleGeometry, InstancedMesh, MeshBasicMaterial, Matrix4 } from "three";
+import { chat, questMarkers } from "./npc.js";
 
 const people = {
   snap: {
@@ -34,7 +35,7 @@ const people = {
     lines: ["Two flags up means the quay is open for the day.", "Pull the rope with me. Ready? Heave!", "I learned my knots on a shoelace."]
   },
   keeper: {
-    name: "Wick", role: "Lighthouse keeper", at: [-8.18,28.65], yaw: .48, prop: "lantern",
+    name: "Flint", role: "Lighthouse keeper", at: [-8.18,28.65], yaw: .48, prop: "lantern",
     lines: ["I polish the glass until I see two of me.", "The foghorn has a very low voice. I sing along.", "I count the boats out, then I count them home."]
   }
 };
@@ -87,16 +88,12 @@ export async function install(ctx) {
     if (key === "keeper") prop.position.set(.39,.388,.31);
     friends?.register({ id, name:p.name, role:{en:p.role}, island:"geo",
       personality:p.stops ? "curious" : key === "keeper" ? "calm" : "cheerful",
-      lines:{intro:[p.lines[0]], greeting:p.lines.slice(1)} });
+      lines:{intro:[p.lines[0]], greeting:p.lines.slice(1),
+        night: key === "master" ? ["Flags down for the night. The light will guide you in."] : key === "keeper" ? ["Two flashes, then a pause. That's our light!"] : []} });
     const npc = ctx.npc(body, { id, name:p.name, at:p.at, yaw:p.yaw, height:1.97, range:3.35,
       onTap: (actor,hit) => {
         const f = folk[key];
         react(f);
-        const chat = friends?.talk(id);
-        if (!hit && chat?.card) {
-          ctx.card(chat.card);
-          return;
-        }
         let line = p.lines[f.line++ % p.lines.length];
         if (key === "master") {
           tug = 1;
@@ -104,12 +101,16 @@ export async function install(ctx) {
         }
         if (key === "keeper" && !daytime) line = "Two flashes, then a pause. That's our light!";
         if (key === "chef") heat = 1;
-        speak(actor,line);
+        // Hearts, gifts, the villager card or a waiting quest (life/npc.js, life/quests.js); their own line without it.
+        if (!friends) return speak(actor,line);
+        dismiss?.();
+        dismiss = chat(ctx, actor, id, { fallback: line }).dismiss;
       }
     });
     const f = folk[key] = { npc, body, prop, p, key, line:0, beat:0, step:0, wait:key === "map" ? 14 : 10 };
     passengers.push(f);
   }
+  questMarkers(ctx, Object.values(folk).map((f) => ({ id: "geo_" + f.key, object: f.npc, height: 2.05 })));
 
   function react(f) {
     interrupt();

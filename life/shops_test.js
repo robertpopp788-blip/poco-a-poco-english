@@ -156,7 +156,7 @@ test("old saves load: the shop state is made lazily and restocks by date", () =>
   const v = k.view(life, e, "mercado", D(0), 8, false);
   assert.equal(v.open, true);
   assert.equal(v.visits, 0);
-  assert.equal(v.keeper.name, "Don Chuy");
+  assert.equal(v.keeper.name, "Don Memo");
   assert.ok(v.greeting.en && v.greeting.es);
   assert.ok(life.shops && life.shops.day === D(0));
   life.shops.sold = { mercado: { chile: 12 } };

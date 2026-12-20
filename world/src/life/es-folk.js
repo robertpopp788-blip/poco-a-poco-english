@@ -8,6 +8,7 @@ import {
   Object3D,
   Color,
 } from "three";
+import { chat, questMarkers } from "./npc.js";
 
 // Keys match the separately painted meshes. The first four lines follow the
 // civil clock. Further taps cycle through that neighbour's own stories.
@@ -658,6 +659,7 @@ export async function install(ctx) {
     });
   }
 
+  const BUSY = ["boatman", "caller", "player", "elote", "tamal"];
   function greet(id, who = folks[id]) {
     const [name, ...lines] = neighbors[id],
       count = turns[id] || 0;
@@ -666,13 +668,12 @@ export async function install(ctx) {
     // out of the rotation so nobody serves breakfast on a moonlit stroll.
     const turn = count % (lines.length - 3);
     const line = lines[turn === 0 ? period : turn + 3];
-    const reaction =
-      roles[id] && friendship?.talk("es_" + id, { timeOfDay: ["morning", "afternoon", "evening", "night"][period] });
-    if (reaction?.card && count % 3 === 2 && !["boatman", "caller", "player", "elote", "tamal"].includes(id))
-      ctx.card(reaction.card);
     jumps[id] = now + 0.58;
-    ctx.say(who, name + " · " + text(line), 3850);
     if (replies[id]) reply = { at: now + 2.75, pair: replies[id] };
+    // Villagers talk through the shared friendship system (life/npc.js): hearts, gifts, their card, or a waiting quest.
+    // Busy hands (the boatman, the lotería table, the food carts) keep their own card and only chat.
+    if (roles[id] && friendship) return chat(ctx, who, "es_" + id, { prefix: name + " · ", ms: 3850, fallback: text(line), card: !BUSY.includes(id) }).text;
+    ctx.say(who, name + " · " + text(line), 3850);
     return text(line);
   }
 
@@ -792,6 +793,7 @@ export async function install(ctx) {
     npc.position.y = seated(id) ? 0.118 : 0.047;
     folks[id] = npc;
   }
+  questMarkers(ctx, people.filter((id) => roles[id] && !BUSY.includes(id)).map((id) => ({ id: "es_" + id, object: folks[id], height: kids.includes(id) ? 1.15 : seated(id) ? 1.45 : 1.6 })));
   // One batch of contact shadows. No second pass through the shadow camera.
   const disks = add(
     new InstancedMesh(

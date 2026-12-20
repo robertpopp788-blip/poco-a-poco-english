@@ -1,5 +1,6 @@
 import { MeshLambertMaterial, Vector3 } from "three";
 import { stories } from "./en-lines.js";
+import { chat, questMarkers } from "./npc.js";
 
 // Village coordinates, in walking order. Each column is a morning, afternoon
 // or after-dark round. The clock, rather than elapsed play time, sets the shift.
@@ -217,8 +218,10 @@ export async function install(ctx) {
     const line = lines[c.count === 0 ? period + 1 : 4 + ((c.count - 1) % 3)];
     c.count = (c.count + 1) % 4;
     const job = two(...lines[0]);
-    talking = body.say(name + " · " + job + "\n" + two(...line), 4300);
-    ctx.sound(name === "Lyric" ? "guitar" : "hello");
+    // Friendship, gifts and quests (life/npc.js, life/quests.js): the line comes from the shared villager system, which
+    // knows this neighbour's own story lines (registered below); a waiting quest opens its card.
+    talking = chat(ctx, body, c.id, { prefix: name + " · " + job + "\n", ms: 4300, fallback: two(...line) }).dismiss;
+    if (name === "Lyric") ctx.sound("guitar");
     if (c.seated) c.feed = time;
     if (!c.seated && name !== "Skiff" && name !== "Bun") {
       follower = c;
@@ -249,7 +252,13 @@ export async function install(ctx) {
       near: false,
       wait: kid ? 1.5 : name === "Dash" ? 2 : name === "Bun" ? 8 : 11 + Math.random() * 8,
     });
-    const id = "en-" + name.toLowerCase();
+    const id = (c.id = "en-" + name.toLowerCase());
+    const pair = ([en, es]) => ({ en, es });
+    window.POCO_LIFE_NPC?.register({
+      id, name, island: "en", role: pair(lines[0]),
+      personality: kid ? "cheerful" : seated ? "calm" : name === "Dash" ? "curious" : "cheerful",
+      lines: { morning: [pair(lines[1])], afternoon: [pair(lines[2])], evening: [pair(lines[3])], night: [pair(lines[3])], greeting: lines.slice(4).map(pair) },
+    });
     const body = (c.body = ctx.npc(model, {
       id,
       name,
@@ -263,6 +272,7 @@ export async function install(ctx) {
     if (seated) body.position.y = 0.278;
     body.rotation.y = name === "Skiff" ? 1.12 : seated ? (name === "Oak" ? -0.19 : 0.19) : 0;
   }
+  questMarkers(ctx, Object.values(people).map((c) => ({ id: c.id, object: c.body, height: 2.1 })));
   for (let i = 0; i < 3; i++) {
     const bird = clone("Crumb");
     birds.push(bird);

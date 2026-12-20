@@ -78,6 +78,13 @@ try {
     );
     await tag.asElement().click();
     await wait((name) => talks.at(-1) === name, name);
+    await closeCard();
+  }
+  // A villager's tap opens their card (life/npc.js) or a waiting quest (life/quests.js): see it, then close it.
+  async function closeCard() {
+    await wait(() => !!document.querySelector("dialog[open]") || !!document.querySelector(".lq-wrap, .lq-card"));
+    await page.evaluate(() => { window.POCO_LIFE_QUESTS?.close?.(); document.querySelectorAll("dialog[open]").forEach((d) => d.close()); });
+    await wait(() => !ctx.paused);
   }
   await page.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true });
   await start("08:00");
@@ -117,7 +124,8 @@ try {
   });
   await page.touchscreen.tap(...next);
   await wait(() => talks.filter((t) => t === "Bun").length === 2);
-  await wait(() => [...document.querySelectorAll(".life-bubble")].some((b) => b.textContent.includes("shells")));
+  await wait(() => [...document.querySelectorAll(".life-bubble")].some((b) => b.textContent.includes("Bun · ")));
+  await closeCard();
   await page.evaluate(() => ctx.card('<button data-action="okay">OK</button>', { okay: (_, dlg) => dlg.close() }));
   await page.click(".life-card [data-action=okay]");
   await wait(() => !ctx.paused);
