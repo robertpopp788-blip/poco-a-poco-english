@@ -1201,8 +1201,11 @@
     };
     const inp = $("#ans"); if (inp) setTimeout(() => inp.focus({ preventScroll: true }), 50);
   }
+  // Words close enough that either answer is fair: never offer one as the wrong choice for the other.
+  const CLOSE = [["manager", "boss"]];
+  const close = (a, b) => CLOSE.some((g) => g.includes(a) && g.includes(b));
   function others(it, key, n) {
-    const pool = shuffle(C.vocab.filter((x) => x.id !== it.id && x[key] !== it[key]));
+    const pool = shuffle(C.vocab.filter((x) => x.id !== it.id && x[key] !== it[key] && !close(x.en, it.en)));
     const same = pool.filter((x) => x.lvl === it.lvl);
     return same.concat(pool.filter((x) => x.lvl !== it.lvl)).slice(0, n).map((x) => x[key]);
   }
