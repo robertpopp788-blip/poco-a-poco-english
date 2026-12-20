@@ -2,27 +2,18 @@
 // start(el, api): api.world "en"|"geo"|"es"|"home", api.player "girl"|"boy",
 // api.info() -> [{k, done, status, title, sub, pics}], api.open(k), api.exit(),
 // api.sail(to), api.arrive (true = arrive by boat), api.name, api.fail(e)
-import { DirectionalLight, Fog, Group, HemisphereLight, MeshLambertMaterial, NoToneMapping, PCFSoftShadowMap, PerspectiveCamera, Raycaster, SRGBColorSpace, Scene, Vector2, Vector3, WebGLRenderer } from "three";
+import { DirectionalLight, Fog, Group, HemisphereLight, MeshLambertMaterial, PCFShadowMap, PerspectiveCamera, Raycaster, Scene, Vector2, Vector3, WebGLRenderer } from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { DRACOLoader } from "three/examples/jsm/loaders/DRACOLoader.js";
-import { mountLife } from "./life/runtime.js";
 import { scenery, villageMap } from "./village.js";
 import { coast } from "./coast.js";
 import { islandClock } from "./timeOfDay.js";
 import { daylight } from "./daylight.js";
-import { bedtime, sleepEffects } from "./bedtime.js";
 import { quality } from "./quality.js";
 import { house, cottageDoor, roomDoor, roomAngle } from "./house.js";
 import { terrain } from "./terrain.js";
-import { furnish, wardrobe } from "./furnish.js";
-import { islandUI } from "./islandUI.js";
 import { islandBar } from "./phone.js";
-import { companions, islandGuide, rig } from "./companions.js"; // PETS
-import { bunny } from "./bunny.js";
-import { deepSea } from "./deepSea.js";
-import { fishing } from "./fishing.js";
-import { multiplayer } from "./multiplayer.js";
-import { readLook, islandLook, avatar } from "./look.js";
+import { islandGuide, rig, readLook, islandLook, avatar } from "./look.js";
 import LAYOUT_EN from "./layout.json";
 import LAYOUT_GEO from "./layout_geo.json";
 import LAYOUT_ES from "../layout_es.json";
@@ -75,7 +66,7 @@ const LAST = {}; // where you stood when you went into a building, per island
 let decoder;
 function load(file, progress) {
   if (CACHE[file]) return CACHE[file];
-  const draco = decoder ||= new DRACOLoader().setDecoderPath(BASE + "draco/");
+  const draco = decoder ||= new DRACOLoader().setDecoderPath(BASE + "draco/").preload();
   const loader = new GLTFLoader().setDRACOLoader(draco);
   return CACHE[file] = loader.loadAsync(BASE + file, progress).then(({ scene }) => ({ scene })).catch(error => {
     delete CACHE[file];
@@ -85,19 +76,19 @@ function load(file, progress) {
 }
 
 export function supported() {
-  try { const c = document.createElement("canvas"); return !!(c.getContext("webgl2") || c.getContext("webgl")); } catch (e) { return false; }
+  try { const c = document.createElement("canvas"); return !!c.getContext("webgl2"); } catch (e) { return false; }
 }
 
 export async function start(el, api) {
   const visit = api.visit;
   const Wd = visit ? WORLDS.home : WORLDS[api.world] || WORLDS.en;
   const PLACES = Wd.places, LAYOUT = Wd.layout;
-  const village = !!LAYOUT.coast;
+  const home = Wd === WORLDS.home, village = !home;
   const english = Wd === WORLDS.en, spanish = Wd === WORLDS.es;
   // How I look (app.js look()), drawn the same way here, in friends' snapshots and in presence (look.js).
   const mine = readLook(api.look, { p: ["girl", "boy"].includes(api.player) ? api.player : english ? "girl" : "boy", pk: api.eco?.pets?.active || api.pet || "bunny", wear: api.eco?.wear });
   const who = mine.p;
-  const home = Wd === WORLDS.home, bilingual = api.lang ? api.lang === "bi" : english;
+  const bilingual = api.lang ? api.lang === "bi" : english;
   const two = (en, es) => (bilingual && es ? `${en} · ${es}` : en);
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
   el.classList.toggle("isl-es", spanish);
@@ -137,11 +128,13 @@ export async function start(el, api) {
     };
     return load(file, e => { if (e.total) update(.85 * e.loaded / e.total); }).finally(() => update(1));
   }
-  let gltf, characters, items, extras, life;
+  let gltf, characters, items, extras, life, residence, clothes;
   try {
-    [gltf, characters, items, extras] = await Promise.all([
+    [gltf, characters, items, extras, residence, clothes] = await Promise.all([
       model(Wd.file), model("characters.glb"), needsItems && model("items.glb").catch(() => null),
-      needsPets ? model("companions.glb") : live && model("companions.glb").catch(() => null)
+      needsPets ? model("companions.glb") : live && model("companions.glb").catch(() => null),
+      home && import("./home.js"),
+      !home && needsItems && import("./wardrobe.js")
     ]);
   } catch (e) { api.fail(e); return; }
   if (!el.isConnected) return;
@@ -155,24 +148,22 @@ export async function start(el, api) {
     <div id="islLabels"></div>
     <div class="isl-bubble" id="islBub"></div>
     <section class="isl-sign" id="islCard" aria-live="polite" hidden></section>
-    <p class="isl-help" id="islHelp">${home ? visit ? two("Choose Ecocat to sail", "Elige Ecocat para navegar") : two("Ecocat to sail, La Reina to fish", "Ecocat para navegar, La Reina para pescar") : village ? two("Tap to walk, hold to run", "Toca para caminar, mantén para correr") : two("Tap the ground to walk, or tap a building", "Toca el suelo para caminar, o toca un edificio")}</p>
+    <p class="isl-help" id="islHelp">${home ? visit ? two("Choose Ecocat to sail", "Elige Ecocat para navegar") : two("Ecocat to sail, La Reina to fish", "Ecocat para navegar, La Reina para pescar") : two("Tap to walk, hold to run", "Toca para caminar, mantén para correr")}</p>
     <div class="isl-fade" id="islFade"></div>`;
 
   // ---------- renderer, scene, camera ----------
   const renderer = new WebGLRenderer({ antialias: true, alpha: true });
   const updateQuality = quality(renderer);
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = PCFSoftShadowMap;
-  renderer.outputColorSpace = SRGBColorSpace;
-  renderer.toneMapping = NoToneMapping;
+  renderer.shadowMap.type = PCFShadowMap;
   const cv = renderer.domElement; cv.className = "isl-cv";
   el.prepend(cv);
   const scene = new Scene();
   const style = home ? "home" : spanish ? "es" : english ? "en" : "geo";
-  const radius = home ? tier.radius : LAYOUT.coast || 13;
+  const radius = home ? tier.radius : LAYOUT.coast;
   const { sea, clock, haze, bounce, dark } = coast(style, radius, LAYOUT.buildings?.grammar?.pos);
-  const dreams = sleepEffects(scene,reduce);
-  api.sleepEffect = dreams.sleepEffect;
+  const dreams = home ? residence.sleepEffects(scene, reduce) : null;
+  if (dreams) api.sleepEffect = dreams.sleepEffect;
   scene.add(sea);
   scene.fog = new Fog(haze, 36, 90);
   const outdoorCam = new PerspectiveCamera(36, 1, 0.5, 300);
@@ -208,7 +199,7 @@ export async function start(el, api) {
   world.traverse(shade);
   scene.add(world);
   const light = daylight({ style, layout:LAYOUT, radius, scene, world, sky, sun, haze, bounce, dark, tide:clock, el });
-  if (owned) api.bedtime = bedtime(api,pet,reduce);
+  if (owned) api.bedtime = residence.bedtime(api,pet,reduce);
   const sceneryStep = village && scenery(world, sun, reduce);
   const marker = node("marker"), boat = node("boat");
   const earL = pet.getObjectByName("pet_earL"), earR = pet.getObjectByName("pet_earR"), arm = pet.getObjectByName("pet_arm"), pBody = node(player.name + "_body");
@@ -243,15 +234,11 @@ export async function start(el, api) {
     });
   }
   // ---------- state ----------
-  const info = () => home ? {} : Object.fromEntries(api.info().map(x => [x.k, x]));
-  let INFO = info();
-  const skills = ["grammar", "translate", "speaking"]; // today's lessons. The Word House building is scenery now.
-  const nextPlace = () => {
-    if (Wd.star) for (const k of skills) if (INFO[k] && !INFO[k].done) return k;
-    return null;
-  };
-  const lastSpot = arrive ? DOCKEND.clone() : LAST[api.world];
-  const spot = lastSpot ? lastSpot.clone() : new Vector3(home ? .65 : 0, 0, home ? 1.2 : 2.6);
+  let INFO, suggested, signsDirty, hadTags;
+  const skills = ["grammar", "translate", "speaking"];
+  const nextPlace = () => Wd.star && skills.find(k => INFO[k] && !INFO[k].done);
+  const lastSpot = arrive ? DOCKEND : LAST[api.world];
+  const spot = lastSpot || new Vector3(home ? .65 : 0, 0, home ? 1.2 : 2.6);
   player.position.copy(spot); player.rotation.y = lastSpot ? Math.atan2(-spot.x, -spot.z) : 0;
   if (home && !arrive) pet.position.set(spot.x + .75, 0, spot.z - 1.25);
   else pet.position.set(spot.x + 1, 0, spot.z + .8);
@@ -264,7 +251,9 @@ export async function start(el, api) {
   const $q = (s) => el.querySelector(s);
   const labels = $q("#islLabels"), prog = $q("#islProg"), hud = $q("#islHud"), bub = $q("#islBub"), card = $q("#islCard"), help = $q("#islHelp"), fade = $q("#islFade");
   function drawLabels() {
-    INFO = info();
+    signsDirty = true;
+    INFO = home ? {} : Object.fromEntries(api.info().map(x => [x.k, x]));
+    suggested = Wd.star && (nextPlace() || (INFO.boards && "boards"));
     labels.innerHTML = Object.keys(PLACES).map((k) => `<button class="isl-lab ${INFO[k] && INFO[k].done ? "done" : ""}" data-w="go" data-k="${k}">${INFO[k] && INFO[k].done ? '<i class="ck">✓</i>' : ""}${PLACES[k].name}${spanish ? `<small lang="es">${PLACES[k].es}</small>` : ""}</button>`).join("")
       + (home && !visit ? `<button class="isl-lab charter-label" data-w="go" data-k="charter">La Reina</button>` : "")
       + `<button class="isl-lab boat" data-w="go" data-k="boat">Ecocat</button>`;
@@ -460,7 +449,7 @@ export async function start(el, api) {
     ray.setFromCamera(v2,activity.ctx.camera);
     activity.pick(ray);
   });
-  const clampZ = (z) => room ? Math.min(1.4, Math.max(.46, z)) : Math.min(home ? 3.3 : village ? 3.6 : 1.6, Math.max(home ? .36 : .55, z));
+  const clampZ = (z) => room ? Math.min(1.4, Math.max(.46, z)) : Math.min(home ? 3.3 : 3.6, Math.max(home ? .36 : .55, z));
   cv.addEventListener("wheel", (e) => { e.preventDefault(); zoom = clampZ(zoom * Math.exp(Math.max(-50, Math.min(50, e.deltaY)) * 0.004)); }, { passive: false });
   function go(k) {
     if (k === "boat") return card.querySelector('[data-w="sail"]')?.focus();
@@ -506,7 +495,7 @@ export async function start(el, api) {
   }
 
   // ---------- movement ----------
-  let obst = Object.values(bld).map((b) => ({ x: b.pos.x, z: b.pos.z, r: village ? Math.min(b.r + .35, b.pos.distanceTo(b.door) - .08) : b.r + .35 })).concat((home ? tier.colliders : LAYOUT.trees).map(([x, z, r]) => ({ x, z, r: r + 0.3 })));
+  let obst = Object.values(bld).map((b) => ({ x: b.pos.x, z: b.pos.z, r: Math.min(b.r + .35, b.pos.distanceTo(b.door) - .08) })).concat((home ? tier.colliders : LAYOUT.trees).map(([x, z, r]) => ({ x, z, r: r + 0.3 })));
   if (village && LAYOUT.buildings.vocab) {
     const { pos, r } = LAYOUT.buildings.vocab;
     obst.push({ x: pos[0], z: pos[1], r });
@@ -527,18 +516,19 @@ export async function start(el, api) {
   function turn(obj, ang, k) { let d = ang - obj.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); obj.rotation.y += d * Math.min(1, k); }
 
   let map = terrain(LAYOUT, obst, tier);
-  let ui, furniture, companion, fish, charter, changeRoom, dressUp, redecorate, mp;
+  let lawn, ui, furniture, companion, fish, charter, changeRoom, dressUp, redecorate, mp;
   const gardens = [];
   let doorHold = false;
-  const catalog = new Map((window.ISLAND_CATALOG?.items || []).map(d => [d.id, d]));
+  const catalog = needsItems && new Map((window.ISLAND_CATALOG?.items || []).map(d => [d.id, d]));
   if (eco) {
+    const { furnish, bunny, islandUI, deepSea, fishing } = residence;
     function space(root, map, obst, room = null) {
       const furniture = furnish({ scene: root, models: items?.scene, extras: extras?.scene, player, pet, petKind, visit, own: { wear: mine.wear }, eco, map, obstacles: obst, catalog, reduce, load, api });
       gardens.push(furniture.plots);
       const companion = bunny({ player, pet, book: room?.book, arm, earL, earR, bBody, api, visit, eco, furniture, map, reduce, turn });
       return { room, map, obst, furniture, companion };
     }
-    const lawn = space(world, map, obst);
+    lawn = space(world, map, obst);
     ({ furniture, companion } = lawn);
     dressUp = lawn.furniture.dress;
     if (visit) {
@@ -556,7 +546,6 @@ export async function start(el, api) {
       api.save();
       api.toast(two("Some items went back into My things", "Algunos objetos volvieron a Mis cosas"));
     }
-    if (owned) life = companions({ player, pet, obstacles: obst, dock: DOCKEND, el, esc, eco, api, bBody, earL, earR, arm, map, furniture, world, characters, extras, shade, reduce }); // PETS
     function pause() {
       keys = {}; via = target = goal = null;
       companion.stop(); hideCard(); help.classList.add("gone"); bub.classList.remove("on");
@@ -645,7 +634,7 @@ export async function start(el, api) {
       else ui.open(api.place);
     }
   } else if (needsItems) {
-    dressUp = wardrobe({ models: items?.scene, extras: extras?.scene, catalog, petKind }).dress;
+    dressUp = clothes.wardrobe({ models: items?.scene, extras: extras?.scene, catalog, petKind }).dress;
     dressUp(player, "player", mine.wear.player);
     dressUp(pet, "pet", mine.wear.pet);
   }
@@ -662,15 +651,8 @@ export async function start(el, api) {
   const tools = ui ? ui.tools : islandBar({ el, api, home: goHome });
   const atlas = !visit && villageMap(tools, home ? { ...LAYOUT, radius: tier.radius } : LAYOUT,
     PLACES, player, api, k => room ? changeRoom(false) : walkTo(k), nextPlace);
-  tools.dialog.addEventListener("close", () => { keys = {}; });
+  tools.dialog.addEventListener("close", wake);
   if (!visit) api.hud?.(hud);
-
-  // Friends on the same island, live (realtime.js). Alone if Realtime is off or unreachable.
-  try {
-    mp = multiplayer({ el, api, tools, scene, world, characters, extras, guide, shade, player, pet, petKind, who, look: mine, home, visit, reduce, turn, project, dress: dressUp, redecorate,
-      navigate: (to) => navigate(to, null), room: () => room, enterHouse: () => changeRoom?.(true),
-      busy: () => !!(transitioning || sailing || ui?.editing || fish?.active || charter?.active) });
-  } catch (e) { console.error("multiplayer", e); }
 
   // ---------- the boat trip ----------
   const SEAT_P = new Vector3(-0.45, -0.13, 1.25), SEAT_B = new Vector3(0.5, -0.13, 1.5);
@@ -706,13 +688,13 @@ export async function start(el, api) {
   }
 
   // ---------- loop ----------
-  let last = performance.now(), t = 0, alive = true, bIdle = 0, sw = 0, sh = 0;
+  let last, t = 0, alive = true, bIdle = 0, sw = 0, sh = 0;
   function resize() {
     const w = el.clientWidth || innerWidth, h = el.clientHeight || innerHeight;
     if (w === sw && h === sh) return;
     sw = w; sh = h;
     renderer.setSize(w, h, false); outdoorCam.aspect = w / h; outdoorCam.updateProjectionMatrix();
-    const distance = home ? Math.max(1.15, Math.min(2.3, h / w * 1.17)) * (1 + .045 * (tier.radius - 7)) : village ? Math.min(1.7, Math.max(1.1, h/w)) : spanish ? Math.min(2.25, Math.max(1.3, h / w)) : w < h ? 1.55 : 1;
+    const distance = home ? Math.max(1.15, Math.min(2.3, h / w * 1.17)) * (1 + .045 * (tier.radius - 7)) : Math.min(1.7, Math.max(1.1, h/w));
     camOff.set(0, 12.5, 14.5).multiplyScalar(distance);
   }
   resize();
@@ -721,6 +703,9 @@ export async function start(el, api) {
   const P2 = new Vector3(), header = $q(".isl-ui");
   const alerts = tools.bar.querySelector(".isle-alerts");
   const bounds = { left: 0, top: 0, bottom: 0 };
+  const signCamera = new Vector3();
+  const hudSize = new ResizeObserver(() => { signsDirty = true; });
+  for (const node of [el, header, tools.bar, alerts, help]) if (node) hudSize.observe(node);
   function measureHud() {
     bounds.left = header.firstElementChild.offsetLeft;
     bounds.top = header.offsetHeight;
@@ -741,6 +726,7 @@ export async function start(el, api) {
     const to = work?.active ? work.dialog.offsetHeight*.45 : near ? Math.max(0, (sh - card.offsetTop - 70) * .5) : 0;
     if (lift === to && (!lift || (outdoorCam.view.fullWidth === sw && outdoorCam.view.fullHeight === sh))) return;
     lift = reduce || Math.abs(to - lift) < .5 ? to : lift + (to - lift) * (1 - Math.exp(-10 * dt));
+    signsDirty = true;
     if (lift) outdoorCam.setViewOffset(sw, sh, 0, lift, sw, sh);
     else outdoorCam.clearViewOffset();
   }
@@ -769,7 +755,7 @@ export async function start(el, api) {
   function project(v, dy, elx) {
     P2.copy(v); P2.y += dy; P2.project(cam);
     const hint = guide && elx === bub;
-    const vis = hint || (!village && elx.dataset.k === "boat") || (P2.z < 1 && Math.abs(P2.x) < 1.2 && Math.abs(P2.y) < 1.2);
+    const vis = hint || (home && elx.dataset.k === "boat") || (P2.z < 1 && Math.abs(P2.x) < 1.2 && Math.abs(P2.y) < 1.2);
     if (elx.style.visibility !== (vis ? "" : "hidden")) elx.style.visibility = vis ? "" : "hidden";
     if (!vis) return;
     let x = ((P2.x + 1) / 2) * sw, y = ((1 - P2.y) / 2) * sh;
@@ -796,8 +782,9 @@ export async function start(el, api) {
   }
   const back = new Vector3(), side = new Vector3(), want = new Vector3();
   // A single registry follows the active scene, including the tavern gathering.
-  let activity, activeSite;
+  let activity, activeSite, mountLife;
   function syncLife() {
+    if (!mountLife) return;
     const offshore=charter?.view, party=!room && life?.crew?.evening?.focus;
     const site=offshore || room || party || world;
     if(site===activeSite) return;
@@ -818,25 +805,62 @@ export async function start(el, api) {
       restore(){ if(!offshore) legal(player.position); }
     });
   }
+  // Defer secondary actors until the canvas has painted. A slow import may
+  // finish after leaving the island or stepping into a room.
+  function populate() {
+    if (!alive || !cv.isConnected) return;
+    if (document.hidden) { painted = false; return; }
+    function install(chunk, init) {
+      chunk.then(mod => { if (alive && cv.isConnected) init(mod); })
+        .catch(e => console.error("Island activities", e));
+    }
+    if (owned) install(import("./companions.js"), mod => {
+      life = mod.companions({ player, pet, obstacles: lawn.obst, dock: DOCKEND, el, esc, eco, api, bBody, earL, earR, arm, map: lawn.map, furniture: lawn.furniture, world, characters, extras, shade, reduce });
+    });
+    if (live) install(import("./multiplayer.js"), mod => {
+      mp = mod.multiplayer({ el, api, esc, tools, scene, world, characters, extras, guide, shade, player, pet, petKind, who, look: mine, home, visit, reduce, turn, project, dress: dressUp, redecorate,
+        navigate: (to) => navigate(to, null), room: () => room, enterHouse: () => changeRoom?.(true),
+        busy: () => !!(transitioning || sailing || ui?.editing || fish?.active || charter?.active) });
+    });
+    install(import("./life/runtime.js"), mod => { mountLife = mod.mountLife; syncLife(); });
+  }
+
+  let raf, painted = false;
+  function wake() {
+    cancelAnimationFrame(raf);
+    keys = {};
+    last = performance.now();
+    if (alive && !document.hidden && !tools.open) raf = requestAnimationFrame(frame);
+  }
   function frame(now) {
     if (!alive) return;
     if (!cv.isConnected) return stop();
-    const seconds = Math.min(0.5, (now - last) / 1000);
+    if (document.hidden || tools.open) return;
+    if (!painted) {
+      painted = true;
+      // Give input and the first paint priority over parsing optional modules.
+      requestAnimationFrame(() => {
+        if (window.requestIdleCallback) requestIdleCallback(populate, { timeout: 250 });
+        else setTimeout(populate);
+      });
+    }
+    raf = requestAnimationFrame(frame);
+    const seconds = Math.max(0, Math.min(0.5, (now - last) / 1000));
     const dt = Math.min(village && !sailing ? .09 : eco ? 0.06 : 0.05, seconds); last = now; t += dt;
     localClock.refresh(now);
     syncLife();
     if (charter?.active) {
       updateQuality(now, seconds, false);
-      activity.tick(dt,t);
+      activity?.tick(dt,t);
       charter.tick(renderer, sw, sh, seconds);
-      requestAnimationFrame(frame);
       return;
     }
     api.bedtime?.refresh(t,dt,map,furniture,!transitioning && !sailing && !ui.editing && !fish?.active,life?.crew?.managesPet);
     let moving = false, bl = 0, step = 4.6 * dt;
 
     const speaker = life?.crew?.card.active;
-    const busy = transitioning || sailing || ui?.editing || fish?.active || tools.open || !!speaker || activity.paused;
+    const blocked = transitioning || sailing || ui?.editing || fish?.active || !!speaker;
+    const busy = blocked || activity?.paused;
     let managing = false;
     el.classList.toggle("isle-sailing", !!sailing);
     if (sailing) { sailStep(dt); pBody.position.y *= 0.8; bBody.position.y *= 0.8; }
@@ -900,7 +924,6 @@ export async function start(el, api) {
         if (moving && near) dismissCard();
         if (!moving && !target && goal === "charter" && at === "boat" && best < 2.6) {
           charter.open();
-          requestAnimationFrame(frame);
           return;
         }
         if (!moving && !target && at !== dismissed && best < (at === "boat" ? 2.6 : at === "cottage" ? 1.28 : 4.2) && at !== near) showCard(at);
@@ -942,16 +965,16 @@ export async function start(el, api) {
     life?.tick(t, busy || managing || companion.active, bIdle > 0, ui.editing, dt, !!room); // PETS
 
     // star over the suggested building
-    const nk = nextPlace() || (INFO.boards ? "boards" : null);
-    if (nk && Wd.star) {
-      const pos = bld[nk].pos;
-      // Keep the guide above the inner roof edge in a narrow portrait view.
-      marker.position.set(pos.x * (!village && spanish && sw < sh ? 0.84 : 1), PLACES[nk].tall + 1.9 + Math.sin(t * 2.5) * 0.2, pos.z);
+    if (suggested) {
+      const pos = bld[suggested].pos;
+      marker.position.set(pos.x, PLACES[suggested].tall + 1.9 + Math.sin(t * 2.5) * 0.2, pos.z);
       marker.rotation.y = t * 1.8;
     }
-    clouds.forEach((c, i) => (c.position.x = c.userData.x0 + Math.sin(t * 0.05 + i * 2) * 4));
-    if (!room && !reduce) clock.value = t;
-    if (!sailing) { boat.position.y = Math.sin(t * 1.6) * 0.04; boat.rotation.z = Math.sin(t * 1.3) * 0.015; }
+    if (!room) {
+      for (let i = 0; i < clouds.length; i++) clouds[i].position.x = clouds[i].userData.x0 + Math.sin(t * .05 + i * 2) * 4;
+      if (!reduce) clock.value = t;
+      if (!sailing) { boat.position.y = Math.sin(t * 1.6) * .04; boat.rotation.z = Math.sin(t * 1.3) * .015; }
+    }
 
     tools.motion(moving);
     // camera follows smoothly
@@ -972,7 +995,8 @@ export async function start(el, api) {
       if (party) want.y = .78;
       talkingZoom += ((party || speaker ? 1 : 0)-talkingZoom)*(reduce ? 1 : 1-Math.exp(-6*dt));
       if (!party && !speaker && companion?.active && !reduce) want.lerp(pet.position, 0.75).setY(0);
-      camT.lerp(want, speaker ? (reduce ? 1 : 1-Math.exp(-8*dt)) : village ? 1 - Math.exp(-6*dt) : Math.min(1, dt * 3));
+      if (camT.distanceToSquared(want) < 1e-6) camT.copy(want);
+      else camT.lerp(want, speaker ? (reduce ? 1 : 1-Math.exp(-8*dt)) : village ? 1 - Math.exp(-6*dt) : Math.min(1, dt * 3));
       const distance = party ? party.scale.x*Math.max(9.85, 12.9*sh/sw) : 10;
       const focusZoom = talkingZoom>.001 ? zoom+(distance/camOff.length()-zoom)*talkingZoom : zoom;
       cam.position.copy(camT).addScaledVector(camOff, focusZoom);
@@ -992,17 +1016,24 @@ export async function start(el, api) {
     frameSheet(dt);
     updateQuality(now, seconds, busy || moving || bl > .25 || companion?.active);
     mp?.tick(dt);
-    dreams.draw(cam);
-    activity.tick(dt,t,transitioning || sailing || ui?.editing || fish?.active || tools.open || !!speaker);
+    dreams?.draw(cam);
+    activity?.tick(dt, t, blocked);
     renderer.render(scene, cam);
+    // Signs are fixed in world space. Live name tags compete with them for space.
+    const show = !busy && !room && !near;
+    if (!show || hadTags || mp?.hasTags || !signCamera.equals(cam.position)) signsDirty = true;
+    hadTags = mp?.hasTags;
     placed.length = 0;
-    if (!busy && !near) measureHud();
+    if (!busy && !near && signsDirty) measureHud();
     mp?.draw();
 
     life?.crew?.draw(project, busy || room || near || bub.classList.contains("on"),dt);
     if (fish?.active) fish.tick(now, project);
-    labels.style.display = busy || room ? "none" : "";
-    if (!busy && !room && !near) {
+    const display = busy || room ? "none" : "";
+    if (labels.style.display !== display) labels.style.display = display;
+    if (show && signsDirty) {
+      signCamera.copy(cam.position);
+      signsDirty = false;
       project(BOAT0, 7.2, labels.lastElementChild);
       for (const b of labels.children) {
         const k = b.dataset.k;
@@ -1014,10 +1045,14 @@ export async function start(el, api) {
       if (guide) project(guide.root.position, 1.9, bub);
       else project(pet.position, 2.0 + bBody.position.y, bub);
     }
-    requestAnimationFrame(frame);
   }
   function stop() {
+    if (!alive) return;
     alive = false;
+    cancelAnimationFrame(raf);
+    document.removeEventListener("visibilitychange", wake);
+    detached.disconnect();
+    hudSize.disconnect();
     sizes.disconnect(); removeEventListener("keydown", kd); removeEventListener("keyup", ku);
     clearTimeout(greeting); clearTimeout(bubT); clearTimeout(hold);
     activity?.dispose();
@@ -1030,8 +1065,11 @@ export async function start(el, api) {
     scene.remove(world); // keep the loaded model for next time
     renderer.dispose(); renderer.forceContextLoss();
   }
-  syncLife();
-  window.__isl = { get life() { return activity.ctx; }, get p() { return [player.position.x, player.position.z].map((v) => +v.toFixed(2)); }, get t() { return target && [target.x, target.z]; }, get via() { return via && [via.x, via.z]; }, get goal() { return goal; }, get sailing() { return !!sailing; } }; // for the tests
-  requestAnimationFrame(frame);
+  window.__isl = { get life() { return activity?.ctx; }, get p() { return [player.position.x, player.position.z].map((v) => +v.toFixed(2)); }, get t() { return target && [target.x, target.z]; }, get via() { return via && [via.x, via.z]; }, get goal() { return goal; }, get sailing() { return !!sailing; } }; // for the tests
+  // Leaving via the phone can remove the canvas while no frame is pending.
+  const detached = new MutationObserver(() => { if (!cv.isConnected) stop(); });
+  detached.observe(el.parentNode, {childList:true});
+  document.addEventListener("visibilitychange", wake);
+  wake();
   return { refresh: drawLabels, stop, timeOfDay:localClock.read };
 }
