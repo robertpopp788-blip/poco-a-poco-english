@@ -110,7 +110,8 @@ try {
     await wait(() => window.scene?.getObjectByName("la_reina"));
     if (!night) {
       await shot("home");
-      await page.click("[data-k=charter]");
+      // Only the nearest entrance shows its label (67a83cf), so the La Reina label is hidden from the cottage.
+      await click("[data-k=charter]");
       await phase("preview");
       assert.ok(!(await page.$("[data-sea=board]")));
       await act("dock");
