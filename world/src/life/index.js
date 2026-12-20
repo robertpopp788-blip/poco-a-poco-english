@@ -8,3 +8,4 @@ export * as homeDecor from "./home-decor.js";
 export * as nature from "./nature.js";
 export * as houseLife from "./house-life.js";
 export * as npcTalk from "./npc.js";
+export * as social from "./social.js";

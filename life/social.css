@@ -1,0 +1,127 @@
+/* Life with friends: the Moves button and panel, friends' questions, the friend card, the guestbook,
+   photo mode and the photo album (world/src/life/social.js, life/social.js). */
+
+/* ---------- the Moves button: beside the island bar, above the Wave button when friends are here ---------- */
+.isle-tools .soc-open {
+  position: absolute; top: 2px; left: calc(100% + 6px); width: 46px; height: 46px; padding: 0;
+  border: 2px solid white; border-radius: 50%; background: #fff1f7; color: #a0245e; box-shadow: var(--lift, 0 5px 18px #39265735);
+  display: grid; place-items: center; cursor: pointer; font: inherit;
+}
+.isl > .soc-open { position: absolute; right: 12px; bottom: 92px; width: 46px; height: 46px; border-radius: 50%; border: 2px solid white; background: #fff1f7; color: #a0245e; z-index: 4; }
+.isle-tools:has(.mp-dock:not([hidden])) .soc-open { top: -50px; }
+.isle-tools .soc-open[aria-expanded="true"] { background: #ffd6e8; }
+.soc-open:active { transform: translateY(2px); }
+.isle-sailing .soc-open, .isle-changing .soc-open { visibility: hidden; }
+
+/* ---------- the panel ---------- */
+.soc-panel {
+  position: absolute; z-index: 8; right: max(10px, env(safe-area-inset-right)); bottom: calc(92px + env(safe-area-inset-bottom));
+  width: min(352px, calc(100% - 20px)); max-height: min(470px, calc(100% - 150px)); overflow: auto; overscroll-behavior: contain;
+  background: #fffaf3; color: #56344a; border-radius: 22px; padding: 10px 12px 12px; box-shadow: 0 8px 30px #39265740; border: 3px solid white;
+}
+.soc-panel[hidden] { display: none; }
+.soc-panel header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+.soc-panel header b { font-size: 1.05rem; }
+.soc-x { width: 34px; height: 34px; border: 0; border-radius: 50%; background: #ffe3ef; color: #902653; font: inherit; font-size: 1.3rem; line-height: 1; cursor: pointer; }
+.soc-moves { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.soc-moves button, .soc-more button {
+  border: 0; border-radius: 14px; background: #f3ecff; color: #4b3a8f; font: inherit; font-size: .74rem; font-weight: 600; line-height: 1.15;
+  min-height: 62px; padding: 6px 3px; display: grid; justify-items: center; align-content: center; gap: 3px; cursor: pointer;
+}
+.soc-moves button:nth-child(3n+2) { background: #e7f8ef; color: #1f5a45; }
+.soc-moves button:nth-child(3n) { background: #ffe9f2; color: #902653; }
+.soc-moves button:active, .soc-more button:active, .soc-act:active { transform: translateY(2px); }
+.soc-more { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px; }
+.soc-more button { grid-auto-flow: column; justify-content: center; min-height: 46px; font-size: .85rem; background: #eaf6ff; color: #1f4c72; gap: 6px; }
+.soc-more button:disabled { opacity: .5; cursor: default; }
+.soc-who { margin-top: 10px; }
+.soc-who b { display: block; font-size: .85rem; margin-bottom: 4px; }
+.soc-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.soc-chips button { border: 0; border-radius: 999px; background: #ddfff0; color: #185d49; font: inherit; font-weight: 700; padding: 7px 12px; cursor: pointer; }
+
+/* ---------- questions from friends and what you're doing together ---------- */
+.soc-pills { position: absolute; z-index: 9; left: 50%; translate: -50% 0; top: calc(64px + env(safe-area-inset-top)); width: max-content; max-width: calc(100% - 20px); pointer-events: none; }
+.soc-pill {
+  pointer-events: auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 8px;
+  background: #fffaf3; color: #56344a; border: 3px solid white; border-radius: 20px; padding: 7px 8px 7px 14px; box-shadow: 0 6px 22px #39265738;
+  font-weight: 700; font-size: .92rem; animation: soc-in .25s ease-out;
+}
+.soc-pill.ask { background: #fff1f7; }
+.soc-pill button { border: 0; border-radius: 14px; background: #e4007c; color: white; font: inherit; font-size: .88rem; font-weight: 700; padding: 7px 12px; cursor: pointer; }
+.soc-pill button + button { background: #f1e6ee; color: #6b4a5e; }
+@keyframes soc-in { from { opacity: 0; translate: 0 -8px; } }
+
+/* ---------- the friend card and the guestbook (inside the island's life card) ---------- */
+.soc-card h3 { margin: 2px 0 10px; font-size: 1.2rem; }
+.soc-acts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
+.soc-act {
+  border: 0; border-radius: 16px; background: #f3ecff; color: #4b3a8f; font: inherit; font-size: .82rem; font-weight: 700; line-height: 1.15;
+  min-height: 74px; padding: 8px 4px; display: grid; justify-items: center; align-content: center; gap: 4px; cursor: pointer;
+}
+.soc-act:nth-child(3n+2) { background: #e7f8ef; color: #1f5a45; }
+.soc-act:nth-child(3n) { background: #ffe9f2; color: #902653; }
+.soc-sub { margin: -4px 0 10px; color: #6b5a66; font-size: .92rem; }
+.soc-notes { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 6px; max-height: 40vh; overflow: auto; }
+.soc-notes li { display: flex; gap: 8px; align-items: baseline; background: #fff3e6; border-radius: 14px; padding: 8px 10px; overflow-wrap: anywhere; }
+.soc-notes li b { flex: none; color: #a0245e; }
+.soc-notes li span { flex: 1; }
+.soc-notes .soc-empty { background: none; color: #7d6a76; justify-content: center; }
+.soc-rm { flex: none; width: 26px; height: 26px; border: 0; border-radius: 50%; background: #f1e6ee; color: #6b4a5e; cursor: pointer; font: inherit; line-height: 1; }
+.soc-write { display: flex; gap: 8px; margin-bottom: 10px; align-items: flex-end; }
+.soc-write input, .soc-write textarea { flex: 1; min-width: 0; font: inherit; font-size: 16px; border: 2px solid #f0dcd2; border-radius: 14px; padding: 9px 11px; background: white; color: #3c2a36; resize: vertical; }
+.soc-write .btn { flex: none; width: auto; margin: 0; }
+.soc-book > .btn { width: 100%; }
+
+/* ---------- photo mode: only the island and the camera controls ---------- */
+.isl.soc-photo > :not(.isl-cv):not(.soc-cam) { visibility: hidden !important; }
+.soc-cam { position: absolute; inset: 0; z-index: 20; pointer-events: none; display: flex; flex-direction: column; justify-content: space-between; color: #3c2a36; }
+.soc-cam > * { pointer-events: auto; }
+.soc-cam-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: max(10px, env(safe-area-inset-top)) 12px 0; }
+.soc-cam-top b { background: #fffaf3e8; border-radius: 999px; padding: 7px 14px; font-size: .95rem; }
+.soc-cam button { font: inherit; cursor: pointer; border: 0; }
+.soc-cam-x, .soc-cam-zoom button { width: 42px; height: 42px; border-radius: 50%; background: #fffaf3; color: #56344a; font-size: 1.4rem; line-height: 1; box-shadow: 0 3px 12px #39265733; }
+.soc-cam-zoom { display: flex; gap: 6px; }
+.soc-cam-sheet { margin: 0 auto max(10px, env(safe-area-inset-bottom)); width: min(560px, calc(100% - 16px)); background: #fffaf3ee; border-radius: 24px; padding: 10px; box-shadow: 0 6px 26px #39265738; display: grid; gap: 8px; }
+.soc-cam-row { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+.soc-cam-poses button { flex: none; width: 46px; height: 46px; border-radius: 14px; background: #f3ecff; color: #4b3a8f; display: grid; place-items: center; }
+.soc-cam-filters button { flex: none; width: 74px; display: grid; justify-items: center; align-content: start; gap: 3px; text-align: center; line-height: 1.15; overflow-wrap: anywhere; background: none; color: #56344a; font-size: .74rem; font-weight: 700; padding: 2px; border-radius: 12px; }
+.soc-cam-filters i { width: 46px; height: 34px; border-radius: 10px; background: linear-gradient(135deg, #8fd6bf 0 35%, #ffd86b 35% 55%, #f59bc3 55% 75%, #9ab8f4 75%); border: 3px solid transparent; }
+.soc-cam-filters [aria-checked="true"] i { border-color: #e4007c; }
+.soc-cam-go { display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap; }
+.soc-cam-opt { border-radius: 14px !important; background: #eaf6ff; color: #1f4c72; font-weight: 700; font-size: .88rem; padding: 10px 12px; }
+.soc-cam-opt[aria-pressed="true"] { background: #1f4c72; color: white; }
+.soc-cam-snap { width: 66px; height: 66px; border-radius: 50% !important; background: #e4007c; color: white; display: grid; place-items: center; box-shadow: 0 0 0 4px white, 0 4px 16px #39265744; }
+.soc-cam-count { position: absolute; inset: 0; display: grid; place-items: center; font-size: 7rem; font-weight: 800; color: white; text-shadow: 0 4px 24px #39265780; pointer-events: none; }
+.soc-cam.counting .soc-cam-sheet { opacity: .4; pointer-events: none; }
+.soc-cam.flash::after { content: ""; position: absolute; inset: 0; background: white; animation: soc-flash .26s ease-out forwards; pointer-events: none; }
+@keyframes soc-flash { from { opacity: .9; } to { opacity: 0; } }
+.soc-cam-done, .soc-cam-album {
+  position: absolute; inset: auto 0 0; margin: 0 auto max(10px, env(safe-area-inset-bottom)); width: min(560px, calc(100% - 16px)); max-height: calc(100% - 80px); overflow: auto;
+  background: #fffaf3; border-radius: 24px; padding: 12px; box-shadow: 0 6px 26px #39265744; text-align: center;
+}
+.soc-cam-done img { width: 100%; max-height: 52vh; object-fit: contain; border-radius: 12px; }
+.soc-cam-done p { margin: 6px 0 8px; font-weight: 700; }
+.soc-row { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+.soc-row .btn { width: auto; margin: 0; }
+
+/* ---------- the album (in photo mode and as a page) ---------- */
+.soc-album h2 { margin: 2px 0 10px; font-size: 1.15rem; }
+.soc-shots { list-style: none; margin: 0 0 10px; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
+.soc-shots button { width: 100%; border: 0; padding: 4px 4px 6px; background: white; border-radius: 10px; box-shadow: 0 2px 8px #39265726; display: grid; gap: 4px; cursor: pointer; font: inherit; font-size: .74rem; color: #6b5a66; }
+.soc-shots img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 6px; }
+.soc-big { width: 100%; max-height: 56vh; object-fit: contain; border-radius: 10px; }
+.soc-cap { margin: 6px 0 10px; color: #6b5a66; font-size: .9rem; }
+.soc-empty { color: #7d6a76; }
+
+@media (max-width: 440px) {
+  .soc-acts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .soc-moves button { min-height: 56px; font-size: .7rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .soc-pill { animation: none; }
+  .soc-cam.flash::after { animation-duration: .01s; }
+}
+@media (prefers-color-scheme: dark) {
+  .soc-panel, .soc-pill, .soc-cam-sheet, .soc-cam-done, .soc-cam-album { background: #2c2230; color: #f6e9f0; border-color: #3d3042; }
+  .soc-notes li { background: #3a2e3f; }
+}

@@ -20,6 +20,7 @@ FILES.push("./life/ui-life.js", "./life/ui-life.css", "./life/ui-pages.js"); // 
 // The Spanish side (es/content.js builds ES_CONTENT from the others)
 FILES.push("./es/vocab.js", "./es/boards.js", "./es/boards_lo.js", "./es/boards_hi.js", "./es/grammar.js", "./es/speaking.js", "./es/reading.js", "./es/paras.js", "./es/content.js");
 FILES.push("./life/npc.js", "./life/npc.css"); // villagers: dialogue and friendship
+FILES.push("./life/social.js", "./life/social.css", "./world/life/social.glb"); // life with friends: moves, photos, guestbook
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(VERSION).then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: "reload" })))).then(() => self.skipWaiting()));

@@ -22,6 +22,7 @@ export async function startMock({ users, friends, log = () => {} }) {
   const pals = (id) => friends.filter((p) => p.includes(id)).map((p) => (p[0] === id ? p[1] : p[0]));
   const stats = { joins: [], denied: [], broadcasts: {}, tracks: 0, dms: 0 };
   const chat = { messages: [], blocks: new Set(), reports: [], live: true, next: 1 };
+  const life = { notes: [], next: 1 }; // setup_life_social.sql: guestbook lines and mailbox letters
   const STRIP = /[\u0000-\u0008\u000B-\u001F\u007F\u200E\u200F\u202A-\u202E\u2066-\u2069]/g;
   let port = 0;
 
@@ -86,6 +87,35 @@ export async function startMock({ users, friends, log = () => {} }) {
         if (req.method === "GET") return json([...chat.blocks].filter((k) => k.startsWith(user.id + "|")).map((k) => ({ blocked_id: k.split("|")[1] })));
         if (req.method === "POST") { if (args.user_id !== user.id) return json({ message: "row-level security" }, 403); chat.blocks.add(user.id + "|" + args.blocked_id); return json(undefined, 201); }
         if (req.method === "DELETE") { chat.blocks.delete(user.id + "|" + (url.searchParams.get("blocked_id") || "").replace(/^eq\./, "")); return json(undefined, 204); }
+      }
+      if (path === "/rest/v1/life_notes") {
+        const q = (k) => (url.searchParams.get(k) || "").replace(/^eq\./, "");
+        const blocked = (by, who) => chat.blocks.has(by + "|" + who);
+        const readable = (n) => n.owner === user.id || n.author === user.id || (n.kind === "guest" && pals(user.id).includes(n.owner) && !blocked(user.id, n.author));
+        if (req.method === "GET") {
+          const lim = Math.min(60, +url.searchParams.get("limit") || 60);
+          return json(life.notes.filter((n) => readable(n) && (!q("owner") || n.owner === q("owner")) && (!q("kind") || n.kind === q("kind")) && (!q("read") || String(n.read) === q("read")))
+            .sort((x, y) => y.id - x.id).slice(0, lim));
+        }
+        if (req.method === "POST") {
+          if ("author" in args || "read" in args) return json({ code: "42501", message: "permission denied for table life_notes" }, 401);
+          if (!["guest", "mail"].includes(args.kind) || !pals(user.id).includes(args.owner) || blocked(args.owner, user.id)) return json({ code: "42501", message: "new row violates row-level security policy" }, 403);
+          const text = String(args.body || "").replace(STRIP, "").replace(/\s+/g, " ").trim();
+          if (!text || [...text].length > (args.kind === "guest" ? 120 : 280)) return json({ code: "PT400", message: text ? "Note too long" : "Empty note" }, 400);
+          if (life.notes.filter((n) => n.author === user.id && Date.now() - Date.parse(n.created) < 600000).length >= 10) return json({ code: "PT429", message: "Too many notes, wait a little" }, 429);
+          const n = { id: life.next++, owner: args.owner, author: user.id, kind: args.kind, body: text, created: new Date().toISOString(), read: false };
+          life.notes.push(n);
+          return json([n], 201);
+        }
+        if (req.method === "PATCH") {
+          for (const n of life.notes) if (n.owner === user.id && n.owner === q("owner") && (!q("kind") || n.kind === q("kind"))) n.read = !!args.read;
+          return json(undefined, 204);
+        }
+        if (req.method === "DELETE") {
+          const id = +q("id");
+          life.notes = life.notes.filter((n) => !(n.id === id && (n.owner === user.id || n.author === user.id)));
+          return json(undefined, 204);
+        }
       }
       if (path === "/rest/v1/islands") {
         const id = (url.searchParams.get("user_id") || "").replace(/^eq\./, "");
@@ -199,7 +229,7 @@ export async function startMock({ users, friends, log = () => {} }) {
   port = server.address().port;
   log("mock Supabase on " + port);
   return {
-    port, stats, users: byId, chat,
+    port, stats, users: byId, chat, life,
     online: (topic) => state("realtime:" + topic),
     // Realtime down (every socket dropped, new ones refused) or back up. REST keeps working.
     realtime(on) { up = on; if (!on) for (const c of wss.clients) c.terminate(); },
