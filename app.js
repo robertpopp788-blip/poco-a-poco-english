@@ -3055,7 +3055,7 @@
     const weakHtml = weak.slice(0, 6).map(({ k, it, s }) =>
       `<li>${META[k].icon} ${k === "grammar" ? esc(it.full) : k === "translate" ? esc(it.title) : esc(it.text)} <span class="muted small">(${s.wrong} miss${s.wrong === 1 ? "" : "es"})</span></li>`).join("");
     setAct({});
-    show(`${band("Progress", "Tu progreso")}${memo("statsCard")}
+    show(`${band("Progress", "Tu progreso")}${memo("statsCard")}${window.POCO_LIFE_UI?.trophyCard ? POCO_LIFE_UI.trophyCard() : ""}
       ${streakRow(P().days)}
       <div class="card"><div class="hart">${art("calendar")}<b>Last 14 days</b></div><div class="dots" style="margin-top:8px">${days.join("")}</div><div class="small muted" style="margin-top:6px">${isEs() ? "Dark = all 3 mini-sessions done · light = some" : "Bright pink = all 3 mini-sessions done · light pink = some"}</div></div>
       ${rows}
@@ -3128,7 +3128,7 @@
       <div class="row">${[["from", bi("Awake from", "Desde"), [5, 6, 7, 8, 9, 10, 11, 12], 9], ["to", bi("Until", "Hasta"), [18, 19, 20, 21, 22, 23], 21]].map(([k, label, hs, d]) => `<div class="grow"><label class="f" for="s${k}">${label}</label><select id="s${k}" data-k="${k}">${hs.map((h) => `<option value="${h}" ${(st[k] || d) === h ? "selected" : ""}>${pad(h)}:00</option>`).join("")}</select></div>`).join("")}</div>
       <p class="small muted">Reminders at ${st.times.join(", ")}. Nothing while you sleep.</p>`;
     show(`${band("Me", bi("Settings, account and friends", "Ajustes, cuenta y amistades"))}
-      <nav class="set-jump" aria-label="Sections">${[["you", "You"], ["learning", "Learning"], ["voice", "Sound and voice"], ["reminders", "Reminders"], ["island", "My island"], ["account", "Account"], ["sides", "Other sides"]].map(([k, t]) => `<button class="chip" data-ui="jump" data-to="set-${k}">${t}</button>`).join("")}</nav>
+      <nav class="set-jump" aria-label="Sections">${[["you", "You"], ["learning", "Learning"], ["voice", "Sound and voice"], ["reminders", "Reminders"], ["island", "My island"], ...(window.POCO_LIFE_UI?.meSection ? [["life", "Island life"]] : []), ["account", "Account"], ["sides", "Other sides"]].map(([k, t]) => `<button class="chip" data-ui="jump" data-to="set-${k}">${t}</button>`).join("")}</nav>
       <section class="set-sec" id="set-you" data-sec="you"><h2 class="set-h">${icon("me")}You${isGeo() ? "" : ` <small class="es">· Tú</small>`}</h2>
       <div class="card"><label class="f" for="sname" style="margin-top:0">Name</label><input id="sname" type="text" value="${esc(st.name)}" placeholder="Your name"></div>
       <div class="card"><h3>${bi("Your character", "Tu personaje")}</h3><p class="small muted" style="margin:0 0 8px">${bi("Who walks around the islands.", "Quién pasea por las islas.")}</p>
@@ -3175,6 +3175,7 @@
           .filter(([a, , , , p]) => (a === "friends" ? window.POCO_FRIENDS : a === "myIsland" ? !W3FAIL : window.POCO_SHOP && (!p || window.POCO_SHOP[p])))
           .map(([a, ic, en, es, p]) => `<button class="btn alt set-row" data-act="${a}"${p ? ` data-p="${p}"` : ""}>${icon(ic)}<span>${bi(en, es)}</span></button>`).join("")}</div>
       </section>
+      ${window.POCO_LIFE_UI?.meSection ? POCO_LIFE_UI.meSection() : ""}
       <section class="set-sec" id="set-account" data-sec="account"><h2 class="set-h">${icon("cloud")}Account${isGeo() ? "" : ` <small class="es">· Cuenta</small>`}</h2>
       ${window.POCO_CLOUD && window.POCO_CLOUD.on ? `<div class="card"><h3 class="hart">${art("cloud")}${bi("Account", "Cuenta")}</h3>${window.POCO_CLOUD.user() ? `<p class="small">Signed in as <b>${esc(window.POCO_CLOUD.user().email || "")}</b></p>` : `<p class="small muted">Sign in to keep your progress on every phone.</p>`}<button class="btn alt small" data-act="acct">${window.POCO_CLOUD.user() ? "Manage account" : "Sign in / Create account"}</button>${window.__admin ? `<button class="btn small" style="margin-top:8px" data-act="overseer">Overseer: see every account</button>` : ""}</div>` : ""}
       <div class="card"><h3>Backup</h3><p class="small muted">Progress lives on this device. Copy a backup if you change phones.</p>
@@ -3332,6 +3333,7 @@
       CAPREG, CS, capSize, capPlay, isTrouble: trIsMem, get boards() { return BOARDS; }, P, wbPlay, wbOne, checkTyped, deaccent, checkEs, esAnswers, accentMsg,
       lessonDue: () => SKILLS.map((k) => [k, Math.min(dueItems(k).length, DUE_CAP[k])]), say, sayWord, beep, stopRec, geoRound, go }
   });
+  Object.defineProperty(window.POCO_APP, "view", { get: () => view, enumerable: true, configurable: true }); // Object.assign above copied the getter's value once; keep it live
   window.__poco = { side(v) { setSide(v); home(); }, get BOARDS() { return BOARDS; }, get wb() { return wbNow(); }, presHeard, presTyped, PRES, flagHeard, flagTyped, FLAGS, FLAG_SETS, CAPS, EUCAPS, AFCAPS, CAPREG, geoGame, get S() { return S; }, get R() { return R; }, get C() { return C; }, checkEs, carrots: { payCarrots, lessonReward, geoReward, geoThings, upForGrabs, wbThing, wbDone, rwTag, FIRST_MAX },
     trouble: { GRAD, CATS: TROUBLE_CATS, ids: trIds, has: trHas, run: trRun, ready: trReady, add: trAdd, remove: trRemove, seen: trSeen, isMem: trIsMem, page: trPage } }; // handy for debugging
 })();
