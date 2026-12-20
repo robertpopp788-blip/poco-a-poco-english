@@ -453,8 +453,14 @@ function canal(ctx, model, add, speak, greet) {
     const text = greet("boatman", skipper);
     ctx.card(
       `<h3>Chuy · Trajinera</h3><p>${text}</p>
-      <button class="isl-btn" data-action="ride">Dar un paseo · Take a ride</button>`,
+      <button class="isl-btn" data-action="ride">Dar un paseo · Take a ride</button>
+      <button class="isl-btn" data-action="tour">${ctx.two("The long tour on the boat with your name", "El paseo largo en la trajinera con tu nombre")}</button>`,
       {
+        // One boat system: the named trajinera's long tour belongs to rides.js; Chuy hands it over.
+        tour(_, dialog) {
+          dialog.close();
+          dispatchEvent(new CustomEvent("poco:ride", { detail: { kind: "trajinera" } }));
+        },
         ride(_, dialog) {
           const release = ctx.pause();
           ride = {

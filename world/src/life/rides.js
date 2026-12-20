@@ -197,6 +197,8 @@ export async function install(ctx) {
     if (oldBoat) oldBoat.removeFromParent();
     const s = stop("trajinera",-6.9,.068,canalZ(-6.9),0,3,V(-5,0,14.3));
     clean.push(sign(s.obj,api.name));
+    // One boat system: Chuy the boatman (es-folk) offers this named tour from his own card.
+    addEventListener("poco:ride", (e) => { const t = stations.get(e.detail?.kind); if (t && !active) offer(t); }, { signal });
   } else if (island === "geo") {
     stop("balloon",8,.06,0,0,3,V(6.6,0,0));
   } else {
