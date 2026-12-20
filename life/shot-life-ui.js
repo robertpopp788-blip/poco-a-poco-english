@@ -19,8 +19,8 @@ const fails = [], W = (ms) => new Promise((r) => setTimeout(r, ms));
 const ok = (c, m) => { if (!c) fails.push(m); console.log((c ? "  ok   " : "  FAIL ") + m); };
 
 const seed = (side) => ({ side, state: { v: 1, started: "2026-01-01", level: 1, settings: { name: "Ana", es: true, sound: false, every: 3, times: ["09:00"] }, skills: {}, items: {}, days: {}, sorted: {}, para: {}, eco: { carrots: 64, total: 64 },
-  life: { collect: { bag: { "bug:ladybug": 2, "beach:scallop": 1 }, found: { "bug:ladybug": "2026-12-01", "beach:scallop": "2026-12-01", "bug:honeybee": "2026-12-02", "fossil:ammonite": "2026-12-03" },
-    donated: { "bug:honeybee": "2026-12-02", "fossil:ammonite": "2026-12-03" }, pieces: { trex: ["skull", "tail"] }, rewards: { "t:first": "2026-12-02", "title:junior": "2026-12-02" }, title: "junior" } } } });
+  life: { collect: { bag: { "beach:pearl": 2, "beach:scallop": 1 }, found: { "beach:pearl": "2026-12-01", "beach:scallop": "2026-12-01", "beach:conch": "2026-12-02", "fossil:ammonite": "2026-12-03" },
+    donated: { "beach:conch": "2026-12-02", "fossil:ammonite": "2026-12-03" }, pieces: { trex: ["skull", "tail"] }, rewards: { "t:first": "2026-12-02", "title:junior": "2026-12-02" }, title: "junior" } } } });
 (async () => {
   await new Promise((r) => srv.listen(0, r));
   const URL = `http://localhost:${srv.address().port}/index.html`;
@@ -50,7 +50,7 @@ const seed = (side) => ({ side, state: { v: 1, started: "2026-01-01", level: 1, 
       ok(await p.evaluate(() => document.querySelectorAll('#set-life [data-act="life"]').length === 6), `${tag} Me lists all six pages`);
       await p.evaluate(() => document.getElementById("set-life").scrollIntoView({ block: "center" })); await W(200); await shot(p, "0me");
       // A row with a sheet: [row, the sheet it opens].
-      const SHEETS = { villagers: ['[data-do="villager"][data-id="rosa"]', ".lf-sheet[open] .lf-sh-in"], shops: ['[data-do="shop"][data-id="cafe"]', "dialog.lshop[open]"], museum: ['[data-do="item"][data-kind="bug"][data-id="ladybug"]', ".lf-sheet[open] .lf-sh-in"],
+      const SHEETS = { villagers: ['[data-do="villager"][data-id="rosa"]', ".lf-sheet[open] .lf-sh-in"], shops: ['[data-do="shop"][data-id="cafe"]', "dialog.lshop[open]"], museum: ['[data-do="item"][data-kind="beach"][data-id="pearl"]', ".lf-sheet[open] .lf-sh-in"],
         events: ['.ev-day.today', ""], quests: ["", ""], album: ["", ""] };
       for (const [k, [s, sh]] of Object.entries(SHEETS)) {
         await click(p, '[data-nav="settings"]'); await W(200);

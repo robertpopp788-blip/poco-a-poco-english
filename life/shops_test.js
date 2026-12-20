@@ -27,7 +27,7 @@ test("ten shops on three islands, every good exists in the catalog once, bilingu
   }
   for (const g of k.GOODS) assert.ok(g.en && g.es && !EMOJI.test(g.en + g.es), g.id);
   // tools and maps unlock mechanics other areas build; wear and finishes reuse the wardrobe and house flows
-  assert.deepEqual(k.GOODS.filter((g) => g.cat === "tool").map((g) => g.unlocks), ["water_all", "golden_fishing", "dig", "bugs", "fix", "paint"]);
+  assert.deepEqual(k.GOODS.filter((g) => g.cat === "tool").map((g) => g.unlocks), ["water_all", "golden_fishing", "dig", "fix", "paint"]);
   assert.ok(k.GOODS.filter((g) => g.slot || g.finish).every((g) => !g.noPlace && (g.color || "").startsWith("#")));
   assert.ok(k.GOODS.filter((g) => !g.slot && !g.finish).every((g) => g.noPlace), "new things with no 3D model yet stay in the bag");
   assert.ok(!k.GOODS.some((g) => g.cat === "dish"), "dishes are never sold");
@@ -59,8 +59,10 @@ test("buying spends carrots only, adds to the bag, and checks carrots, owned too
   assert.equal(e.inv.shovel, 1);
   assert.equal(e.total, 500, "earned carrots never change: shops only spend");
   assert.equal(k.buy(life, e, "hardware", "shovel", D(0), 10, false).why, "owned", "one shovel is enough");
-  assert.equal(k.buy(life, e, "hardware", "bug_net", D(0), 10, false).why, "carrots");
+  assert.equal(k.buy(life, e, "hardware", "watering_can_big", D(0), 10, false).why, "carrots");
   assert.equal(e.carrots, 50, "a refused buy costs nothing");
+  assert.ok(k.buy(life, e, "cafe", "honey", D(0), 10, false).ok);
+  assert.equal(e.inv.honey, 1, "honey remains available for the kitchen");
   e.carrots = 1000;
   assert.equal(k.line(life, e, "hardware", "golden_rod", D(0), 10, false).why, "needs", "the golden rod needs the fishing rod");
   assert.ok(k.buy(life, e, "hardware", "rod", D(0), 10, false).ok);
@@ -194,7 +196,7 @@ test("app layer: open, buy, feed and events through POCO_APP (no DOM)", () => {
     assert.equal(S.feed("cafe_lemonade"), 1);
     assert.deepEqual(events, ["buy:cafe:cafe_lemonade", "feed:null:cafe_lemonade"]);
     assert.equal(S.open("cafe"), null, "no document: no sheet");
-    assert.equal(S.tools().length, 6);
+    assert.equal(S.tools().length, 5);
     POCO_APP.S.life.shops.visits.hardware = 0;
     globalThis.POCO_JOBS = { locked: () => true };
     assert.equal(S.isOpen("cafe"), false);

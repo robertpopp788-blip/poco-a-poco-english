@@ -2,9 +2,9 @@ import dataTable from "./data/events.json"
 const {goods,LINES,T,views}=dataTable
 import {view} from "./helpers.js"
 import {
-	AdditiveBlending,Box3,DataTexture,RGBAFormat,BufferAttribute,BufferGeometry,CircleGeometry,Color,CylinderGeometry,
-	Group,InstancedMesh,Mesh,MeshBasicMaterial,MeshLambertMaterial,Object3D,
-	Points,PointsMaterial,Raycaster,SphereGeometry,Vector3,DoubleSide
+	AdditiveBlending,Box3,CircleGeometry,Color,
+	Group,InstancedMesh,DoubleSide,MeshBasicMaterial,MeshLambertMaterial,Object3D,
+	Raycaster,SphereGeometry,Vector3
 } from "three"
 import {escapeHtml as esc} from "./helpers.js"
 import {kit as makeKit,sagAt} from "./props.js"
@@ -19,59 +19,6 @@ function person(k,x,z,o= {}) {
 	else if (o.hat==="cap") {k.ball(.175*s,o.hatc || "#2b59ff",x,y+1.0*s,z, {seg: 8,s: [1,.55,1]}); k.box(.16*s,.03*s,.14*s,o.hatc || "#2b59ff",x,y+.99*s,z+.17*s); }
 	else k.ball(.18*s,o.hair || "#3a2418",x,y+1.0*s,z-.02*s, {seg: 8,s: [1,.7,1]})
 	return k
-}
-
-let sparkTex=null
-function spark() {
-	if (sparkTex)return sparkTex
-	const n=32,d=new Uint8Array(n*n*4)
-	for (let y=0; y<n; y++)for (let x=0; x<n; x++) {
-		const r=Math.hypot(x-n/2+.5,y-n/2+.5)/(n/2),a=Math.max(0,1-r)**1.6,i=(y*n+x)*4
-		d[i]=d[i+1]=d[i+2]=255; d[i+3]=Math.round(a*255)
-	}
-	sparkTex=new DataTexture(d,n,n,RGBAFormat)
-	sparkTex.needsUpdate=true
-	return sparkTex
-}
-function fireworks(ctx,centre,colors,height) {
-	const N=6,P=56,pos=new Float32Array(N*P*3),clr=new Float32Array(N*P*3)
-	const g=new BufferGeometry()
-	g.setAttribute("position",new BufferAttribute(pos,3))
-	g.setAttribute("color",new BufferAttribute(clr,3))
-	const m=new Points(g,new PointsMaterial({size: 1.5,map: spark(),alphaTest: .02,vertexColors: true,transparent: true,depthWrite: false,blending: AdditiveBlending,sizeAttenuation: true,toneMapped: false}))
-	m.frustumCulled=false
-	m.renderOrder=5
-	m.name="events_fireworks"
-	const shells=[...Array(N)].map((_,i) => ({t: -i*.55,dur: 2.1,o: new Vector3(),v: [],c: new Color()}))
-	const palette=(colors && colors.length ? colors: ["#ff4f9a","#ffd23f","#3ee0c8","#8f7bff","#ff8a3d","#ffffff"]).map((c) => new Color(c))
-	let on=false
-	function launch(s) {
-		s.t=0; s.dur=1.8+Math.random()*.8
-		const c=typeof centre==="function" ? centre(): centre
-		s.o.set(c.x+(Math.random()-.5)*8,(typeof centre==="function" ? c.y: height)+Math.random()*2.5,c.z+(Math.random()-.5)*5)
-		s.c.copy(palette[Math.floor(Math.random()*palette.length)])
-		s.v=[...Array(P)].map(() => new Vector3().randomDirection().multiplyScalar(2.2+Math.random()*1.6))
-	}
-	function tick(dt) {
-		if (!on && shells.every((s) => s.t<0 || s.t>=s.dur)) {m.visible=false; return; }
-		m.visible=true
-		shells.forEach((s,i) => {
-			s.t+=dt
-			if (s.t>=s.dur && on)launch(s)
-			const live=s.t>=0 && s.t<s.dur,u=live ? s.t/s.dur: 1,fade=live ? (1-u)*(1-u): 0
-			for (let j=0; j<P; j++) {
-				const k=(i*P+j)*3,v=s.v[j]
-				if (!v || !live) {clr[k]=clr[k+1]=clr[k+2]=0; continue; }
-				const e=1-Math.exp(-3*s.t)
-				pos[k]=s.o.x+v.x*e; pos[k+1]=s.o.y+v.y*e-1.1*s.t*s.t; pos[k+2]=s.o.z+v.z*e
-				const w=(j%7===0 ? 1.4: 1.15)*fade+(j%7===0 ? .4*(1-u): 0)
-				clr[k]=s.c.r*w; clr[k+1]=s.c.g*w; clr[k+2]=s.c.b*w
-			}
-		})
-		g.attributes.position.needsUpdate=g.attributes.color.needsUpdate=true
-	}
-	m.visible=false
-	return {obj: m,tick,set(v) {if (v && !on)shells.forEach((s,i) => {s.t=-i*.45; s.dur=0; }); on=v; },get on() {return on; },burst() {const s=shells.find((x) => x.t<0 || x.t>=x.dur) || shells[0]; launch(s); } }
 }
 
 export function install(ctx) {
@@ -113,14 +60,8 @@ export function install(ctx) {
 	}
 
 	const pick=(a) => a[Math.floor(Math.random()*a.length)]
-	const fwd=new Vector3()
-	function skyAhead() {
-		ctx.camera.getWorldDirection(fwd); fwd.y=0; fwd.normalize()
-		const p=ctx.player.position
-		return new Vector3(p.x+fwd.x*8,groundY(p.x,p.z)+3.6,p.z+fwd.z*8)
-	}
 	const decor=new Map()
-	let fw=null,fwUid="",lastCheck=-1,list=[]
+	let lastCheck=-1,list=[]
 	const B= {}
 	B.market=() => {
 		const g=new Group(),cols=[["#ff6b8b","#fff3e0"],["#3ec7b5","#fff3e0"],["#ffb703","#fff3e0"],["#7b6cff","#fff3e0"]]
@@ -154,7 +95,7 @@ export function install(ctx) {
 		})
 		return {group: g,dispose: () => vendors.forEach((v) => v.dispose())}
 	}
-	function lights(g,centre,top,n,len,colors,tw=true) {
+	function lights(g,centre,top,n,len,colors) {
 		const bulbs=[],k=kit()
 		for (let i=0; i<n; i++) {
 			const a=(i/n)*Math.PI*2+.3,end=new Vector3(centre.x+Math.sin(a)*len,2.5,centre.z+Math.cos(a)*len)
@@ -170,16 +111,10 @@ export function install(ctx) {
 		bulbs.forEach((p,i) => {tmp.position.copy(p); tmp.updateMatrix(); m.setMatrixAt(i,tmp.matrix); m.setColorAt(i,col.set(colors[i%colors.length])); })
 		m.name="events_bulbs"
 		g.add(m)
-		const base=bulbs.map((_,i) => new Color(colors[i%colors.length]))
-		return (t) => {
-			if (!tw || reduce)return
-			for (let i=0; i<bulbs.length; i++) {const f=.55+.45*Math.max(0,Math.sin(t*2.3+i*1.7)); m.setColorAt(i,col.copy(base[i]).multiplyScalar(f)); }
-			m.instanceColor.needsUpdate=true
-		}
 	}
-
 	B.fiesta=() => {
-		const g=new Group(),twinkle=lights(g,plazaC,3.4,8,8.5,["#ff4f9a","#ffd23f","#3ee0c8","#ff8a3d","#8f7bff"])
+		const g=new Group()
+		lights(g,plazaC,3.4,8,8.5,["#ff4f9a","#ffd23f","#3ee0c8","#ff8a3d","#8f7bff"])
 		const bk=kit(),bx=-3.1,bz=2.4;
 		[[-.7,"#1d3557","sombrero","#e9c46a"],[0,"#9b2226","sombrero","#e9c46a"],[.7,"#1d3557","sombrero","#e9c46a"]].forEach(([dx,c,h,hc],i) => {
 			person(bk,dx,0, {body: c,skin: SKIN[i+1],hat: h,hatc: hc})
@@ -216,7 +151,7 @@ export function install(ctx) {
 		ctx.tap(skirts,() => {tempo=2.6; ctx.say(band,two(...T.olFasterFaster),2600); })
 		return {
 			group: g,
-			tick(dt,t) {twinkle(t); if (!reduce) {spin+=dt*.35*tempo; tempo=Math.max(1,tempo-dt*.3); } place(t); },
+			tick(dt,t) {if (!reduce && tempo>1) {spin+=dt*.35*tempo; tempo=Math.max(1,tempo-dt*.6); place(t); } },
 			dispose: () => band.dispose()
 		}
 	}
@@ -239,8 +174,6 @@ export function install(ctx) {
 		const pm=pk.mesh(); star.add(pm)
 		star.position.set(px,y+2.5,pz); star.name="events_pinata"
 		g.add(star)
-		const conf=fireworks(ctx,star.position,cones,star.position.y)
-		conf.obj.material.size=.2; conf.obj.name="events_confetti"; g.add(conf.obj)
 		let swing=0,vel=0
 		const st=S(),today=E.now ? keyOfDate(E.now()): ""
 		let hits=st.pinata===today ? 5: 0
@@ -249,12 +182,12 @@ export function install(ctx) {
 			if (hits>=5)return false
 			hits++; vel+=2.6*(Math.random()<.5 ? -1: 1)
 			if (hits>=5) {
-				star.visible=false; conf.burst(); conf.burst()
+				star.visible=false
 				const s=S(); s.pinata=today; ctx.save && ctx.save()
 				ctx.say(ctx.player,two(...T.candyForEveryone),3200)
 			} else ctx.say(star,two(...LINES[hits-1]),1800)
 		},two(...T.piAta), {height: .8,range: 8})
-		return {group: g,tick(dt) {vel+=-swing*9*dt; vel*=Math.exp(-1.3*dt); swing+=vel*dt; star.rotation.z=swing*.6; star.position.x=px+Math.sin(swing)*.25; if (!reduce)pm.rotation.z+=dt*.4; conf.tick(dt); } }
+		return {group: g,tick(dt) {if (reduce || Math.abs(vel)+Math.abs(swing)<.001)return; vel+=-swing*9*dt; vel*=Math.exp(-1.3*dt); swing+=vel*dt; star.rotation.z=swing*.6; star.position.x=px+Math.sin(swing)*.25; } }
 	}
 	B.christmas=(x) => {
 		const g=new Group(),k=kit(),glowC=["#ff3b3b","#ffd23f","#3ee06b","#4fa3ff","#ffffff"]
@@ -278,10 +211,10 @@ export function install(ctx) {
 		const gm=glow.mesh(true)
 		g.add(tree,gm)
 		let twinkleT=0
-		const tw=!inside && island!=="home" ? lights(g,plazaC,3.4,6,7.5,glowC): null
+		if (!inside && island!=="home")lights(g,plazaC,3.4,6,7.5,glowC)
 		ctx.tap(tree,() => {twinkleT=2; ctx.say(tree,two(...pick(x.say && x.say.length ? x.say: [["Happy holidays!","¡Felices fiestas!"]])),3000); },"", {range: 8})
 		tree.userData.lifeHeight=3.2*s
-		return {group: g,tick(dt,t) {if (tw)tw(t); if (twinkleT>0) {twinkleT-=dt; gm.visible=Math.sin(t*18)>-.3; } else gm.visible=true; } }
+		return {group: g,tick(dt,t) {if (twinkleT>0) {twinkleT-=dt; gm.visible=Math.sin(t*18)>-.3; } else gm.visible=true; } }
 	}
 	function firstClear(cands) {for (const [x,z] of cands)if (clear(x,z))return new Vector3(x,0,z); return null; }
 
@@ -336,7 +269,7 @@ export function install(ctx) {
 	B.grito=(x) => B.nation(x)
 	B.newyear=() => {
 		const g=new Group()
-		if (island!=="house") {const tw=lights(g,island==="home" ? new Vector3(0,0,2): plazaC,island==="home" ? 2.6: 3.4,island==="home" ? 4: 6,island==="home" ? 3.6: 7.5,["#ffd23f","#fff2b3","#ffffff","#c9a2ff"]); return {group: g,tick: (dt,t) => tw(t)}; }
+		if (island!=="house") {lights(g,island==="home" ? new Vector3(0,0,2): plazaC,island==="home" ? 2.6: 3.4,island==="home" ? 4: 6,island==="home" ? 3.6: 7.5,["#ffd23f","#fff2b3","#ffffff","#c9a2ff"]); return {group: g}; }
 		return {group: g}
 	}
 	B.friendship=() => {
@@ -347,7 +280,7 @@ export function install(ctx) {
 		const m=k.mesh(); g.add(m)
 		ctx.tap(m,() => {ctx.say(m,two(...T.happyFriendshipDay),3000); },"", {range: 7})
 		m.userData.lifeHeight=2.4
-		return {group: g,tick: (dt,t) => {if (!reduce)m.position.y=Math.sin(t*1.3)*.06; } }
+		return {group: g}
 	}
 	function heart(k,x,y,z,c) {k.ball(.12,c,x-.07,y,z, {seg: 6}); k.ball(.12,c,x+.07,y,z, {seg: 6}); k.cone(.17,.22,c,x,y-.13,z, {rx: Math.PI,seg: 6}); }
 
@@ -429,7 +362,7 @@ export function install(ctx) {
 			else {balls.forEach((x) => (x.b.visible=true)); ctx.say(bal,two(...T.moreBalloonsThe),2600); }
 		},"", {range: 7})
 		bal.userData.lifeHeight=2.6
-		return {group: g,tick: (dt,t) => {if (!reduce)balls.forEach(({b,top,a}) => {b.position.x=top.x+Math.sin(t*1.1+a)*.06; b.position.y=top.y+Math.sin(t*1.7+a)*.05; }); } }
+		return {group: g}
 	}
 	B.fullmoon=() => {
 		if (island==="house")return null
@@ -444,26 +377,6 @@ export function install(ctx) {
 		shore.forEach((p,i) => {const q=p.clone().multiplyScalar(1.025+((i*3)%4)*.008); tmp.position.set(q.x,groundY(q.x,q.z)+.04,q.z); tmp.rotation.set(0,0,0); tmp.scale.setScalar(.6+((i*7)%5)*.2); tmp.updateMatrix(); dots.setMatrixAt(i,tmp.matrix); })
 		dots.count=shore.length; dots.name="events_glowsand"
 		g.add(dots)
-		const MOTHS=3,mk=kit()
-		mk.plane(.22,.16,"#d8fff4",-.1,0,0, {rx: -Math.PI/2,rz: .4}); mk.plane(.22,.16,"#d8fff4",.1,0,0, {rx: -Math.PI/2,rz: -.4}); mk.box(.04,.04,.14,"#9ff2ff",0,0,0)
-		const mothGeo=mk.geometry()
-		const moths=[]
-		const near=shore.length ? shore: [new Vector3(3,0,3)]
-		for (let i=0; i<MOTHS; i++) {
-			const p=near[Math.floor(((i+1)/(MOTHS+1))*near.length)] || near[0],home=p.clone().multiplyScalar(.93)
-			const m=new Mesh(mothGeo,new MeshBasicMaterial({vertexColors: true,side: DoubleSide,toneMapped: false}))
-			m.position.set(home.x,groundY(home.x,home.z)+1.1,home.z); m.name="events_moth"
-			g.add(m)
-			const o= {m,home: m.position.clone(),seed: i*2.1,caught: false}
-			moths.push(o)
-			ctx.tap(m,() => {
-				if (o.caught)return false
-				o.caught=true; m.visible=false
-				const s=S(); s.moths=(s.moths || 0)+1; ctx.save && ctx.save()
-				try {window.POCO_LIFE_COLLECT && window.POCO_LIFE_COLLECT.add && window.POCO_LIFE_COLLECT.add("moon-moth", {island}); } catch {}
-				ctx.say(ctx.player,two(`A moon moth! (${s.moths} caught)`,`¡Una polilla lunar! (${s.moths} atrapadas)`),3000)
-			},"", {range: 8})
-		}
 		return {
 			group: g,
 			dispose: () => moon.remove(),
@@ -473,36 +386,6 @@ export function install(ctx) {
 				moon.style.top=Math.round(Math.max(.122,Math.min(.29,95/h))*h)+"px"
 				moon.style.opacity=dark>.55 ? 1: 0; moon.style.pointerEvents=dark>.55 ? "auto": "none"
 				moon.hidden=!!ctx.busy
-				dots.material.opacity=reduce ? .45: .38+.2*Math.sin(t*1.4)
-				for (const o of moths)if (!o.caught) {
-					o.m.position.set(o.home.x+Math.sin(t*.7+o.seed)*1.2,o.home.y+(reduce ? 0: Math.sin(t*2.3+o.seed)*.25),o.home.z+Math.cos(t*.5+o.seed)*1.2)
-					o.m.rotation.y=t*.7+o.seed; o.m.scale.x=reduce ? 1: .6+.4*Math.abs(Math.sin(t*14+o.seed))
-				}
-			}
-		}
-	}
-	B.meteors=() => {
-		if (island==="house")return null
-		const g=new Group(),N=5,mat=new MeshBasicMaterial({color: "#e8f0ff",transparent: true,opacity: .9,blending: AdditiveBlending,depthWrite: false,toneMapped: false,fog: false})
-		const geo=new CylinderGeometry(.02,.12,6,5,1,true).rotateZ(Math.PI/2).translate(3,0,0)
-		const v=new Vector3(),list2=[...Array(N)].map((_,i) => {const m=new Mesh(geo,mat.clone()); m.visible=false; m.name="events_meteor"; g.add(m); return {m,t: -i*1.7-Math.random()*2,dur: .8}; })
-		return {
-			group: g,
-			tick(dt) {
-				ctx.camera.getWorldDirection(v); v.y=0; v.normalize()
-				const c=root.worldToLocal(ctx.camera.position.clone()),side=new Vector3(-v.z,0,v.x)
-				for (const s of list2) {
-					s.t+=dt*(reduce ? .4: 1)
-					if (s.t>s.dur+2+Math.random()*4) {
-						s.t=0; s.dur=.7+Math.random()*.5
-						const off=(Math.random()-.5)*50
-						s.m.position.set(c.x+v.x*45+side.x*off,18+Math.random()*10,c.z+v.z*45+side.z*off)
-						s.m.rotation.set(0,Math.atan2(-side.z,side.x)+(Math.random()-.5)*.6,-.5-Math.random()*.3)
-					}
-					const live=s.t>=0 && s.t<s.dur
-					s.m.visible=live
-					if (live) {s.m.translateX(-dt*26); s.m.material.opacity=.9*(1-s.t/s.dur); }
-				}
 			}
 		}
 	}
@@ -519,14 +402,6 @@ export function install(ctx) {
 			decor.set(x.uid,d || {group: null})
 			if (d && d.group) {d.group.name="events_"+x.id; here.add(d.group); }
 		}
-		const show=island!=="house" && next.find((x) => x.fireworksNow)
-		if (show && (!fw || fwUid!==show.uid)) {
-			dropFw()
-			fw=fireworks(ctx,skyAhead,show.colors)
-			fwUid=show.uid
-			here.add(fw.obj)
-		}
-		if (fw)fw.set(!!show)
 	}
 	function drop(uid,d) {
 		decor.delete(uid)
@@ -534,23 +409,20 @@ export function install(ctx) {
 		try {d.dispose && d.dispose(); } catch (e) {console.error(e); }
 		if (d.group) {d.group.removeFromParent(); freeAll(d.group); }
 	}
-	function dropFw() {if (fw) {fw.obj.removeFromParent(); freeAll(fw.obj); fw=null; fwUid=""; } }
 	function freeAll(o) {o.traverse((m) => {if (m.geometry)m.geometry.dispose(); if (m.material && !m.material.userData.shared)m.material.dispose(); if (m.dispose && m.isInstancedMesh)m.dispose(); }); }
 
 	sync()
 	setTimeout(() => {if (!ctx.signal.aborted && list.length)try {E.announce && E.announce(island); } catch {} },1800)
 	addEventListener("poco:time-of-day",() => {lastCheck=-99; }, {signal: ctx.signal})
 	window.__events= {
-		get list() {return list; },get decor() {return [...decor.keys()]; },get fireworks() {return !!fw && fw.on; },group: here,burst: () => fw && fw.burst()}
+		get list() {return list; },get decor() {return [...decor.keys()]; },group: here}
 	return {
 		tick(dt,now) {
 			if (now-lastCheck>5) {lastCheck=now; sync(); }
 			for (const d of decor.values())if (d?.tick)d.tick(dt,now)
-			if (fw)fw.tick(dt)
 		},
 		dispose() {
 			for (const [uid,d] of [...decor])drop(uid,d)
-			dropFw()
 			here.removeFromParent()
 			if (window.__events && window.__events.group===here)delete window.__events
 		}

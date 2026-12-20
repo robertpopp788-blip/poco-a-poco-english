@@ -499,17 +499,18 @@ export function install(ctx) {
 			if (h.t>=.5)state.hop=null
 		}
 		const ring=walk.userData.ring
-		if (ring && ring.visible) {ring.rotation.y+=dt*1.5; ring.position.y=red ? 0: .02+Math.sin(now*4)*.02; if (performance.now()>ring.userData.until)ring.visible=false; }
+		if (ring && ring.visible) {ring.position.y=.02; if (performance.now()>ring.userData.until)ring.visible=false; }
 		if (flag && flag.parent.visible && ctx.inView(flag.parent.position,6)) {
 			if (state.flagT<1) {state.flagT=Math.min(1,state.flagT+dt/(red ? .2: 2.6)); const k=state.flagT,ease=k*k*(3-2*k); flag.position.y=state.flagFrom+(state.flagTo-state.flagFrom)*ease; }
-			if (!red) {
-				const pos=flag.geometry.attributes.position,base=flag.userData.base,amp=(flag.userData.boost>performance.now() ? .16: .07)
+			if (!red && flag.userData.boost) {
+				const pos=flag.geometry.attributes.position,base=flag.userData.base,amp=(flag.userData.boost>performance.now() ? .16: 0)
+				if (!amp)flag.userData.boost=0
 				for (let i=0; i<pos.count; i++) {const x=base[i*3]-.07; pos.array[i*3+2]=Math.sin(x*5-now*4.2)*amp*x; }
 				pos.needsUpdate=true
 			}
 		}
-		if (globe && globe.parent.parent.visible && ctx.inView(globe.parent.parent.position,4)) {
-			state.spin=Math.max(.25,state.spin*Math.exp(-dt*1.6))
+		if (state.spin && globe && globe.parent.parent.visible && ctx.inView(globe.parent.parent.position,4)) {
+			state.spin=state.spin<.02 ? 0: state.spin*Math.exp(-dt*1.6)
 			if (!red)globe.rotation.y+=dt*state.spin
 		}
 		if (buzzer && state.buzz) {

@@ -3,7 +3,6 @@
 (() => {
   const items = window.ISLAND_CATALOG.items;
   const rewards = [
-    ["bug_case", "Bug display case", "Vitrina de insectos", .64],
     ["shell_lamp", "Seashell lamp", "Lámpara de conchas", .49],
     ["fossil_bust", "Dinosaur skull bust", "Busto de cráneo de dinosaurio", .55],
     ["fish_tank", "Little aquarium", "Acuario chiquito", .74],

@@ -142,7 +142,8 @@ try {
   await new Promise((r) => setTimeout(r, 400));
   await shot("flag-raised");
   await closeCard();
-  await tapObj("__geoLearn.groups.find((g) => g.name === 'geolearn_flagpole')", 1.5);
+  // The companion may settle in front of the base of the pole.
+  await tapObj("__geoLearn.groups.find((g) => g.name === 'geolearn_flagpole')", 3.4);
   await card();
   assert.match(await page.$eval("dialog.life-card[open]", (d) => d.innerText), /Today's flag/);
   await closeCard();

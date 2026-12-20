@@ -125,18 +125,5 @@
     "Wick": [[[-10,22.88],[-6,23],[2,27.5]],[[-9.1,22.87],[-6,23],[2,27.5]],[[-1.2,2.76],[0,10],[2,17],[-6,23],[-10,22.87]]],
     "Dab": [[[-9.49,-8.56],[-13,-9]],[[16.45,-3.46],[14,-7.38]],[[-3.37,-5.08],[0,-4],[-1,-2]]]
   },
-  "chats": [
-    ["Pearl","Oak",["Did you bring the seeds?","¿Trajiste las semillas?"],["Check your other pocket, dear.","Busca en tu otra bolsa, cariño."]],
-    ["Pip","Dot",["Tag! You’re it!","¡Ahora tú las traes!"],["Only if you catch me!","¡Solo si me atrapas!"]],
-    ["Dash","Bun",["Any mail for me? Just kidding!","¿Hay correo para mí? ¡Es broma!"],["Just a roll with your name on it.","Solo un pan con tu nombre."]],
-    [
-      "Lyric",
-      "Dash",
-      ["One more song before you go?","¿Otra canción antes de que te vayas?"],
-      ["Play the one about the missing stamp!","¡Toca la de la estampilla perdida!"]
-    ],
-    ["Skiff","Wick",["How many boats are out?","¿Cuántos barcos faltan?"],["One little blue sail left.","Solo falta una velita azul."]],
-    ["Dab","Lyric",["Could you play something blue?","¿Podrías tocar algo azul?"],["Sky blue or deep sea blue?","¿Azul cielo o azul marino?"]]
-  ],
   "T": {"coo":["Coo!","¡Currú!"]}
 }

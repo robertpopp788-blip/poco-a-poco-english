@@ -12,26 +12,21 @@ export function rig(kind, characters, extras) {
 }
 
 // A low cushion distinguishes the guide even when the player owns the same starter.
-export function islandGuide(kind, characters, reduce) {
+export function islandGuide(kind, characters) {
   const root = new Group(), sitter = rig(kind, characters);
   root.name = "guide";
   root.position.set(-3.24, 0, .1); // Grass between the two west paths, beside the plaza.
   const obstacle = { x: root.position.x, z: root.position.z, r: 1.28 };
   const left = sitter.getObjectByName("pet_earL"), right = sitter.getObjectByName("pet_earR");
-  const arm = sitter.getObjectByName("pet_arm");
   sitter.position.y = .15;
   sitter.rotation.set(-.15, .32, 0, "YXZ");
   const cushion = new Mesh(new SphereGeometry(1, 24, 12), new MeshBasicMaterial({ color: 0xffb64a }));
   cushion.scale.set(.83, .15, .74);
   cushion.position.y = .06;
   root.add(cushion, sitter);
-  function tick(t, talking) {
-    const wave = reduce ? 0 : Math.sin(t * 3);
-    sitter.scale.y = .91 + .018 * wave;
-    left.rotation.z = .11 + .08 * wave;
-    right.rotation.z = -left.rotation.z;
-    arm.rotation.z = talking && !reduce ? Math.sin(t * 9) * .35 : 0;
-  }
+  sitter.scale.y = .91;
+  left.rotation.z = .11;
+  right.rotation.z = -.11;
   // Trailing companions interpolate between legal points and can cut corners.
   function avoid(p) {
     const dx = p.x - obstacle.x, dz = p.z - obstacle.z, d = Math.hypot(dx, dz);
@@ -40,7 +35,7 @@ export function islandGuide(kind, characters, reduce) {
       p.z = obstacle.z + dz / (d || 1) * obstacle.r;
     }
   }
-  return { root, obstacle, tick, avoid };
+  return { root, obstacle, avoid };
 }
 
 const ID = /^[a-z][a-z0-9_]{0,23}$/;

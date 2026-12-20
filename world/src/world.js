@@ -161,9 +161,7 @@ export async function start(el, api) {
   const scene = new Scene();
   const style = home ? "home" : spanish ? "es" : english ? "en" : "geo";
   const radius = home ? tier.radius : LAYOUT.coast;
-  const { sea, clock, haze, bounce, dark } = coast(style, radius, LAYOUT.buildings?.grammar?.pos);
-  const dreams = home ? residence.sleepEffects(scene, reduce) : null;
-  if (dreams) api.sleepEffect = dreams.sleepEffect;
+  const { sea, clock, haze, bounce, dark } = coast(style, radius);
   scene.add(sea);
   scene.fog = new Fog(haze, 36, 90);
   const outdoorCam = new PerspectiveCamera(36, 1, 0.5, 300);
@@ -184,7 +182,7 @@ export async function start(el, api) {
   const pet = rig(petKind, characters, extras);
   pet.name = "pet";
   world.add(player, pet);
-  const guide = guideKind && islandGuide(guideKind, characters, reduce);
+  const guide = guideKind && islandGuide(guideKind, characters);
   if (guide) world.add(guide.root);
   const node = (n) => world.getObjectByName(n);
   const paints = new Map();
@@ -198,9 +196,9 @@ export async function start(el, api) {
   }
   world.traverse(shade);
   scene.add(world);
-  const light = daylight({ style, layout:LAYOUT, radius, scene, world, sky, sun, haze, bounce, dark, tide:clock, el });
-  if (owned) api.bedtime = residence.bedtime(api,pet,reduce);
-  const sceneryStep = village && scenery(world, sun, reduce);
+  const light = daylight({ style, layout:LAYOUT, scene, world, sky, sun, haze, bounce, dark, el });
+  if (owned) api.bedtime = residence.bedtime(api,pet);
+  const sceneryStep = village && scenery(world, sun);
   const marker = node("marker"), boat = node("boat");
   const earL = pet.getObjectByName("pet_earL"), earR = pet.getObjectByName("pet_earR"), arm = pet.getObjectByName("pet_arm"), pBody = node(player.name + "_body");
   // Hop as one, with ears, wings or gills still free to turn about their own pivots.
@@ -208,9 +206,7 @@ export async function start(el, api) {
   bBody.add(...pet.children.slice());
   pet.add(bBody);
   pet.rotation.order = "YXZ";
-  marker.visible = Wd.star && !visit;
-  const clouds = ["cloud1", "cloud2", "cloud3", "cloud4"].map(node).filter(Boolean);
-  clouds.forEach((c) => (c.userData.x0 = c.userData.x0 ?? c.position.x));
+  marker.visible = false;
   const bld = {};
   Object.keys(PLACES).forEach((k) => {
     const B = PLACES[k].bld || k, b = node("bld_" + B), L = LAYOUT.buildings[B]; // Translate uses the old reading building
@@ -234,7 +230,7 @@ export async function start(el, api) {
     });
   }
   // ---------- state ----------
-  let INFO, suggested, signsDirty, hadTags;
+  let INFO, signsDirty, hadTags;
   const skills = ["grammar", "translate", "speaking"];
   const nextPlace = () => Wd.star && skills.find(k => INFO[k] && !INFO[k].done);
   const lastSpot = arrive ? DOCKEND : LAST[api.world];
@@ -253,7 +249,6 @@ export async function start(el, api) {
   function drawLabels() {
     signsDirty = true;
     INFO = home ? {} : Object.fromEntries(api.info().map(x => [x.k, x]));
-    suggested = Wd.star && (nextPlace() || (INFO.boards && "boards"));
     labels.innerHTML = Object.keys(PLACES).map((k) => `<button class="isl-lab ${INFO[k] && INFO[k].done ? "done" : ""}" data-w="go" data-k="${k}">${INFO[k] && INFO[k].done ? '<i class="ck">✓</i>' : ""}${PLACES[k].name}${spanish ? `<small lang="es">${PLACES[k].es}</small>` : ""}</button>`).join("")
       + (home && !visit ? `<button class="isl-lab charter-label" data-w="go" data-k="charter">La Reina</button>` : "")
       + `<button class="isl-lab boat" data-w="go" data-k="boat">Ecocat</button>`;
@@ -287,11 +282,11 @@ export async function start(el, api) {
     if (spanish) {
       if (arrival) return say("¡Hola! I'm Ajo. Welcome to Spanish Island.");
       if (!k) return say("¡Muy bien! You finished all three today. The Market is still open!");
-      return say(`¡Hola${nm}! I'm Ajo. Follow the star to ${at(k)}.`);
+      return say(`¡Hola${nm}! I'm Ajo. Let’s go to ${at(k)}.`);
     }
     if (arrival) say("Land ho! Welcome to English Island.", "¡Tierra a la vista! ¡Llegamos a la isla de Inglés!");
     else if (!k) say(`You did all 3 today${nm}! Bravo!`, "¡Hiciste las 3 hoy! El Mercado de palabras sigue abierto.");
-    else if (!lastSpot) say(`Hi${nm}! Let's go to ${at(k)}. Follow the star!`, `¡Hola! Vamos ${toEs(k)}. ¡Sigue la estrella!`, 7000);
+    else if (!lastSpot) say(`Hi${nm}! Let's go to ${at(k)}.`, `¡Hola! Vamos ${toEs(k)}.`, 7000);
     else say(`Welcome back! Next: ${at(k)}.`, `¡Hola otra vez! Ahora vamos ${toEs(k)}.`);
   }
   const greeting = !sailing && setTimeout(greet, 500);
@@ -688,7 +683,7 @@ export async function start(el, api) {
   }
 
   // ---------- loop ----------
-  let last, t = 0, alive = true, bIdle = 0, sw = 0, sh = 0;
+  let last, t = 0, alive = true, sw = 0, sh = 0;
   function resize() {
     const w = el.clientWidth || innerWidth, h = el.clientHeight || innerHeight;
     if (w === sw && h === sh) return;
@@ -782,7 +777,17 @@ export async function start(el, api) {
   }
   const back = new Vector3(), side = new Vector3(), want = new Vector3();
   // A single registry follows the active scene, including the tavern gathering.
-  let activity, activeSite, mountLife;
+  // Shops and the museum share one nearby entrance marker with lesson doors and the dock.
+  const entrance = k => k === "charter" ? charter.boat.position : doorOf(k);
+  function nearestEntrance(distance = 5) {
+    let nearest;
+    for (const b of labels.children) {
+      const d = player.position.distanceTo(entrance(b.dataset.k));
+      if (d < distance) { distance = d; nearest = b; }
+    }
+    return nearest;
+  }
+  let activity, activeSite, mountLife, lastDoor;
   function syncLife() {
     if (!mountLife) return;
     const offshore=charter?.view, party=!room && life?.crew?.evening?.focus;
@@ -799,6 +804,7 @@ export async function start(el, api) {
       root:offshore?.deck || room?.root || world, world, player:offshore?.player || player,
       pet:offshore?.captain || pet, furniture:offshore?null:furniture, room, visit, reduce, load, layout, ground,
       tier:room || offshore?null:tier, map:offshore?terrain(layout,colliders):map, colliders, buildings:bld,
+      nearerEntrance: nearestEntrance,
       navigate:to=>{ if(!offshore) navigate(to,null); },
       hush(){ clearTimeout(greeting); bub.classList.remove("on"); help.classList.add("gone"); },
       halt(){ keys={}; target=goal=via=null; mp?.unfollow(); if(near) dismissCard(); },
@@ -855,7 +861,7 @@ export async function start(el, api) {
       charter.tick(renderer, sw, sh, seconds);
       return;
     }
-    api.bedtime?.refresh(t,dt,map,furniture,!transitioning && !sailing && !ui.editing && !fish?.active,life?.crew?.managesPet);
+    api.bedtime?.refresh(dt,map,furniture,!transitioning && !sailing && !ui.editing && !fish?.active,life?.crew?.managesPet);
     let moving = false, bl = 0, step = 4.6 * dt;
 
     const speaker = life?.crew?.card.active;
@@ -902,7 +908,7 @@ export async function start(el, api) {
         turn(player, Math.atan2(fwd.x, fwd.z), dt * 12);
         if (stuck && target) target = via = null;
         pBody.position.y = Math.abs(Math.sin(t * 13)) * 0.12; pBody.rotation.z = Math.sin(t * 13) * 0.08;
-      } else { pBody.position.y *= 0.8; pBody.rotation.z *= 0.8; pBody.scale.y = 1 + Math.sin(t * 2.4) * 0.012; }
+      } else { pBody.position.y *= 0.8; pBody.rotation.z *= 0.8; pBody.scale.y = 1; }
 
       // close to a building or the boat: its sign pops up (and stays until you walk a bit further away)
       const doorDistance = home && player.position.distanceTo(room ? room.door || roomDoor : cottageDoor);
@@ -947,34 +953,21 @@ export async function start(el, api) {
           turn(pet, Math.atan2(bd.x, bd.z), dt * 10);
           bBody.position.y = reduce ? 0 : Math.abs(Math.sin(t * 11)) * 0.28;
           earL.rotation.x = earR.rotation.x = -0.35 + Math.abs(Math.sin(t * 11)) * 0.3;
-          bIdle = 0;
+
         } else {
-          bIdle += dt;
+
           const lookAt = (room && doorHold) || bub.classList.contains("on") ? cam.position : player.position;
           turn(pet, Math.atan2(lookAt.x - pet.position.x, lookAt.z - pet.position.z), dt * 4);
-          const ph = bIdle % 4; // a little happy hop now and then, and an ear twitch
-          bBody.position.y = !reduce && bIdle > 1 && ph < 0.35 ? Math.sin((ph / 0.35) * Math.PI) * 0.2 : bBody.position.y * 0.8;
+          bBody.position.y = 0;
           earL.rotation.x = earR.rotation.x *= 0.9;
-          earL.rotation.z = 0.12 + (ph > 2 && ph < 2.3 ? Math.sin((ph - 2) * 21) * 0.3 : 0); earR.rotation.z = -0.12;
+          earL.rotation.z = 0.12; earR.rotation.z = -0.12;
         }
       }
     }
-    if (guide) guide.tick(t, bub.classList.contains("on"));
-    else if (!companion?.active) arm.rotation.z = bub.classList.contains("on") && !reduce ? Math.sin(t * 9) * 0.35 : arm.rotation.z * 0.9; // waves while talking
+    if (!guide && !companion?.active) arm.rotation.z = 0;
+    life?.tick(t, busy || managing || companion.active, ui.editing, dt, !!room); // PETS
 
-    life?.tick(t, busy || managing || companion.active, bIdle > 0, ui.editing, dt, !!room); // PETS
-
-    // star over the suggested building
-    if (suggested) {
-      const pos = bld[suggested].pos;
-      marker.position.set(pos.x, PLACES[suggested].tall + 1.9 + Math.sin(t * 2.5) * 0.2, pos.z);
-      marker.rotation.y = t * 1.8;
-    }
-    if (!room) {
-      for (let i = 0; i < clouds.length; i++) clouds[i].position.x = clouds[i].userData.x0 + Math.sin(t * .05 + i * 2) * 4;
-      if (!reduce) clock.value = t;
-      if (!sailing) { boat.position.y = Math.sin(t * 1.6) * .04; boat.rotation.z = Math.sin(t * 1.3) * .015; }
-    }
+    if (!room && !reduce) clock.value = t;
 
     tools.motion(moving);
     // camera follows smoothly
@@ -1008,7 +1001,7 @@ export async function start(el, api) {
     }
     if (!room) cam.lookAt(camT.x, camT.y + 0.6, camT.z);
     if (village) {
-      sceneryStep(camT, zoom, t, sailing, api.timeOfDay().isNight);
+      sceneryStep(camT, zoom, sailing, api.timeOfDay().isNight);
       scene.fog.near = camOff.length() * zoom + 8;
       scene.fog.far = scene.fog.near + 43;
     }
@@ -1016,11 +1009,11 @@ export async function start(el, api) {
     frameSheet(dt);
     updateQuality(now, seconds, busy || moving || bl > .25 || companion?.active);
     mp?.tick(dt);
-    dreams?.draw(cam);
     activity?.tick(dt, t, blocked);
     renderer.render(scene, cam);
     // Signs are fixed in world space. Live name tags compete with them for space.
     const show = !busy && !room && !near;
+    if (lastDoor !== activity?.doorDistance) { lastDoor = activity?.doorDistance; signsDirty = true; }
     if (!show || hadTags || mp?.hasTags || !signCamera.equals(cam.position)) signsDirty = true;
     hadTags = mp?.hasTags;
     placed.length = 0;
@@ -1029,17 +1022,14 @@ export async function start(el, api) {
 
     life?.crew?.draw(project, busy || room || near || bub.classList.contains("on"),dt);
     if (fish?.active) fish.tick(now, project);
-    const display = busy || room ? "none" : "";
+    const display = show ? "" : "none";
     if (labels.style.display !== display) labels.style.display = display;
     if (show && signsDirty) {
       signCamera.copy(cam.position);
       signsDirty = false;
-      project(BOAT0, 7.2, labels.lastElementChild);
-      for (const b of labels.children) {
-        const k = b.dataset.k;
-        if (k === "charter") project(charter.boat.position, 8.6, b);
-        else if (k !== "boat") project(bld[k].pos, PLACES[k].tall + 0.5, b);
-      }
+      const nearest = nearestEntrance(Math.min(5, activity?.doorDistance ?? 5));
+      for (const b of labels.children) if (b !== nearest) b.style.visibility = "hidden";
+      if (nearest) project(entrance(nearest.dataset.k), 2.5, nearest);
     }
     if (!busy && !near && bub.classList.contains("on")) {
       if (guide) project(guide.root.position, 1.9, bub);

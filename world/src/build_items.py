@@ -638,21 +638,6 @@ def duck(m):
         sphere((.038*s, -.136, .764), (.041, .05, .079), GLOW, rot=(-.4, s*.44, 0))
 
 
-def bee(m):
-    sphere((0, .047, .254), (.23, .321, .223), GOLD)
-    for y in (.025, .211):
-        cyl((0, y, .254), .232 if y < .1 else .201, .087, INK, rot=FACE, bevel=.018)
-    sphere((0, -.189, .274), (.237, .214, .211), GOLD)
-    face(-.374, .272, .109)
-    for s in SIDES:
-        rod((s*.09, -.2, .423), (s*.155, -.19, .565), .014, INK)
-        sphere((s*.155, -.19, .565), .041, INK)
-    m.moving((0, .07, .399))
-    for s in SIDES:
-        sphere((s*.164,.196,.474),(.143,.078,.047),"#a8e5f3",rot=(0,-s*.49,0))
-        sphere((s*.182, .07, .514), (.209, .101, .061), "#d4faff", rot=(0, -s*.64, 0))
-
-
 def shed(col, trim, w, h, back, barn=False):
     box((0, back, h/2), (2*w, .91, h), col, bevel=.055)
     y = back-.46
@@ -722,20 +707,6 @@ def duckhouse(m):
     for x, y in ((-.623, -.542), (.671, -.314), (.275, -.811)):
         cyl((x, y, .147), .211, .043, SAGE)
         flower(x, y, .231, .124, PINK)
-
-
-def hive(m):
-    for s in SIDES:
-        box((s*.32, .15, .295), (.14, .683, .59), WOOD)
-    box((0, .15, .442), (1.177, 1.114, .114), BROWN)
-    for i in range(5):
-        cyl((0, .15, .581+i*.174), .589-.018*i*i, .234, GOLD if i%2 else GLOW, bevel=.083)
-    sphere((0, .15, 1.35), .146, GOLD)
-    cyl((0, -.414, .722), .133, .14, COCOA, rot=FACE)
-    flower(.231, -.32, .987, .137)
-    for s in SIDES:
-        flower(s*.485, -.435, .226, .181, PINK)
-        rod((s*.485, -.435, 0), (s*.485, -.435, .226), .031, LEAF)
 
 
 def trough(big):
@@ -1296,7 +1267,7 @@ def build():
              sunflower, flowerbed, carrots, cherry, pond, windmill, coop, chicken, bed, skybed, sofa,
              armchair, table, floorlamp, bookshelf, plantpot, desk, rug, pondrug, picture, portrait_flower,
              clock, fridge, stove, aquarium, beanbag, dresser, toybox,
-             duck, rabbit, sheep, goat, pig, cow, bee, duckhouse, hutch, sheeppen, goatpen, pigsty, barn, hive, feed, feeder, silo]
+             duck, rabbit, sheep, goat, pig, cow, duckhouse, hutch, sheeppen, goatpen, pigsty, barn, feed, feeder, silo]
     wear = [sunhat, crown, beanie, bow, glasses, backpack, pbow, ptophat, pglasses, pbag]
     for func in items + wear:
         name = func.__name__

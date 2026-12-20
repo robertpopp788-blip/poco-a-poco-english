@@ -219,17 +219,6 @@ function effects(entry,group) {
 				anim.rotation.y=.34*Math.cos(t*3)
 			}
 		}
-		case "sunflower": case "flowerbed": {
-			const wings=[-1,1].map(s=>paint(group,"butterfly",({oval})=>{
-				oval(0xff8652,s*.092,.071,0,.119,.083,.03,s*.62)
-				oval(0xffcf44,s*.088,-.046,0,.081,.056,.03)
-				oval(0x47335c,0,.007,0,.022,.087,.03)
-			}))
-			return t=>wings.forEach((m,i)=>{
-				m.position.set(Math.cos(t*3)*.34,(id==="flowerbed"?.77:1.36)+.19*Math.sin(t*4),.25*Math.sin(t*3))
-				m.rotation.y=(i?1:-1)*(.76+.65*Math.sin(22*t))
-			})
-		}
 		case "cherry": case "carrots": case "memorial": {
 			const petals=paint(group,"petals",({oval})=>{
 				for(let i=0;i<22;i++) {
@@ -341,7 +330,7 @@ function ride(ctx,entry,end) {
 	const yaw=root.rotation.y,up=new Vector3(0,1,0)
 	function local(x,y,z) {return new Vector3(x,y,z).applyAxisAngle(up,yaw).add(root.position);}
 	const around=id==="slide" ? Math.PI: 0
-	let stopWalk,unbend,wake,at,joined=false
+	let stopWalk,unbend,at,joined=false
 	const join=["bench","picnic","chair","hottub"].includes(id)
 	if(!reduce) {
 		let target
@@ -368,7 +357,6 @@ function ride(ctx,entry,end) {
 		at=savePose(player)
 		if(body) {body.position.y=0;body.rotation.z=0;}
 		if(!["hammock","trampoline","hottub"].includes(id))unbend=sit(player)
-		if(id==="hammock")wake=ctx.api.sleepEffect?.(player,1.21)
 		joined=join && pet.visible && !ctx.timeOfDay().isNight
 		return true
 	}
@@ -385,7 +373,6 @@ function ride(ctx,entry,end) {
 				x=.61; y=.681; z=.034
 				pitch=-.32; roll=1.31+.037*wave
 				if(anim)anim.rotation.x=.084*wave
-				wake?.tick(t)
 				break
 			case "swing": {
 				const a=wave*.57,pivot=entry.y
@@ -424,7 +411,7 @@ function ride(ctx,entry,end) {
 		}
 	}
 	return {active,pose,dispose(){
-		stopWalk?.(); wake?.dispose(); unbend?.(); rest?.()
+		stopWalk?.(); unbend?.(); rest?.()
 		exit.remove();
 		(at || before)()
 		if(joined)petBefore()
@@ -463,7 +450,7 @@ function telescope(ctx) {
 }
 
 const durations={slide:2.17,trampoline:3.91,hammock:5,swing:4.89,kite:4,piano:1.65,umbrella:1.32}
-const kinds=new Set(["chicken","duck","rabbit","sheep","goat","pig","cow","bee"])
+const kinds=new Set(["chicken","duck","rabbit","sheep","goat","pig","cow"])
 const toneNames=["C","D","E","F","G","A","B"]
 const solfege=["Do","Re","Mi","Fa","Sol","La","Si"]
 export function install(ctx) {

@@ -56,8 +56,8 @@ export function bunny({ player, pet, book, arm, earL, earR, bBody, api, visit, e
     api.save(); api.toast(api.two("New diary page", "Nueva página del diario"));
   }
   function pose(s) {
-    const { def, root, anim, rx } = active;
-    const wave = reduce ? 0 : Math.sin(s * 4), hop = Math.abs(wave), yaw = root.rotation.y;
+    const { def, root } = active;
+    const yaw = root.rotation.y;
     let x = 0, y = 0, z = 0, angle = yaw;
     arm.rotation.z = pet.rotation.x = pet.rotation.z = 0;
     switch (def.use) {
@@ -70,35 +70,24 @@ export function bunny({ player, pet, book, arm, earL, earR, bBody, api, visit, e
       case "sleep":
         if (map.rect) {
           y = 1.13; z = .49; angle += Math.PI/2;
-          pet.scale.y = scale.y * .76; pet.rotation.z = -1.43 + wave * .025;
+          pet.scale.y = scale.y * .76; pet.rotation.z = -1.43;
           break;
         }
-        x = 0.6; y = 0.58; pet.scale.y = scale.y * 0.8; pet.rotation.z = 1.25 + wave * 0.025;
+        x = 0.6; y = 0.58; pet.scale.y = scale.y * 0.8; pet.rotation.z = 1.25;
         break;
       case "read":
-        z = 1.32; pet.rotation.x = .15 + wave*.05; arm.rotation.z = -1.4 + wave*.12;
+        z = 1.32; pet.rotation.x = .15; arm.rotation.z = -1.4;
         book.visible = s > 0;
-        book.rotation.z = wave*.055;
         break;
-      case "swing": {
-        const a = wave * 0.47, pivot = anim?.position.y || 2;
-        if (anim) anim.rotation.x = rx + a;
-        y = pivot - (pivot - 0.55) * Math.cos(a); z = -(pivot - 0.55) * Math.sin(a);
-        pet.rotation.x = a; pet.scale.y = scale.y * 0.81;
-        break;
-      }
-      case "bounce": y = 0.48 + 1.65 * (1 - (1 - hop) ** 2); arm.rotation.z = hop; break;
-      case "slide": {
-        const p = reduce ? 0.5 : Math.min(1, s / 2.7);
-        z = -0.65 + 1.95 * p; y = 1.36 * (1 - p); pet.rotation.x = -0.22;
-        break;
-      }
-      case "splash": y = (def.id === "pond" ? 0 : 0.48) + hop * 0.27; arm.rotation.z = wave * 0.7; break;
-      case "dance": z = def.r + 0.42; angle += reduce ? 0 : s * 2; y = hop * 0.19; pet.rotation.z = wave * 0.18; break;
-      case "play": z = def.r + 0.48; angle += Math.PI + wave * 0.5; y = hop * 0.38; arm.rotation.z = hop; break;
-      case "look": z = def.r + 0.51; angle += Math.PI; pet.rotation.x = -0.22; pet.rotation.z = wave * 0.12; break;
-      case "paint": z = def.r + 0.36; angle += Math.PI; arm.rotation.z = wave * 0.85; break;
-      case "eat": z = def.r + 0.15; angle += Math.PI; pet.rotation.x = 0.62 + hop * 0.18; break;
+      case "swing": y = .55; pet.scale.y = scale.y * .81; break;
+      case "bounce": y = .48; break;
+      case "slide": z = .325; y = .68; pet.rotation.x = -.22; break;
+      case "splash": y = def.id === "pond" ? 0 : .48; break;
+      case "dance": z = def.r + .42; break;
+      case "play": z = def.r + .48; angle += Math.PI; break;
+      case "look": z = def.r + .51; angle += Math.PI; pet.rotation.x = -.22; break;
+      case "paint": z = def.r + .36; angle += Math.PI; arm.rotation.z = .65; break;
+      case "eat": z = def.r + .15; angle += Math.PI; pet.rotation.x = .62; break;
     }
     position.set(x, y, z).applyAxisAngle(up, yaw).add(root.position);
     return angle;

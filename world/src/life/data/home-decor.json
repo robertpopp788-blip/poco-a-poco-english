@@ -1,6 +1,6 @@
 {
   "wishes": [
-    ["I wish for a sky full of fireflies.","Ojalá el cielo se llene de luciérnagas."],
+    ["I wish for a sky full of stars.","Ojalá el cielo se llene de estrellas."],
     ["I wish for a visit from a friend.","Ojalá venga a verme una amistad."],
     ["I wish for rain for every little seed.","Ojalá llueva para todas las semillitas."]
   ],
@@ -66,7 +66,7 @@
     "cherry": ["A shower of blossoms!","¡Lluvia de flores!"],
     "carrots": ["Look at those leafy tops!","¡Mira esas hojitas!"],
     "sunflower": ["A visitor for the sunflower!","¡Una visita para el girasol!"],
-    "flowerbed": ["A butterfly among the flowers!","¡Una mariposa entre las flores!"],
+    "flowerbed": ["Fresh flowers!","¡Flores frescas!"],
     "memorial": ["A quiet moment to remember.","Un momento para recordar."]
   },
   "palettes": [

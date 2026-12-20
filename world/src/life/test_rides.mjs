@@ -61,8 +61,8 @@ try {
       const s=obj("ride_"+kind);
       __isl.life.player.position.set(s.position.x,0,s.position.z+1.25);
     },kind);
-    await wait(p,label=>[...document.querySelectorAll(".life-tag")].some(b=>!b.hidden && b.textContent.startsWith(label)),label);
-    await p.evaluate(label=>[...document.querySelectorAll(".life-tag")].find(b=>!b.hidden && b.textContent.startsWith(label)).click(),label);
+    await wait(p,label=>[...document.querySelectorAll(".life-action")].some(b=>!b.hidden && b.textContent.startsWith(label)),label);
+    await p.evaluate(label=>[...document.querySelectorAll(".life-action")].find(b=>!b.hidden && b.textContent.startsWith(label)).click(),label);
     await p.waitForSelector('[data-ride="'+kind+'"]');
   }
   async function board(p,kind,label) {

@@ -38,7 +38,7 @@ globalThis.ISLAND_CATALOG = {
   /* The ten farms (world/src/FARMS_SPEC.md), run by crops-state.js. Unlock price, starting plots, most plots, price of
      one more plot, sprinklers (one watering covers 3 or 7 days). Crops: seed/sapling/fry price, days to grow, harvest.
      kind: crop (dies on the 3rd dry day), tree (stops fruiting, fruits again `regrow` days after a harvest), fish (fed,
-     not watered, from the animal feed bag). Produce ids are inventory ids and kitchen.js ingredients; never sold. */
+     not watered, from the animal feed bag). Produce ids are inventory ids and kitchen.js ingredients. */
   farms: [
     { key: "garden", en: "Vegetable garden", es: "Huerto", price: 150, plots: 4, maxPlots: 9, plotPrice: 25, sprinklers: { 3: 25, 7: 60 }, kind: "crop", crops: [
       { id: "tomato", en: "Tomato", es: "Jitomate", seed: 3, days: 2, yield: 3 },
@@ -174,8 +174,6 @@ globalThis.ISLAND_CATALOG = {
     { id: "pig", en: "Piglet", es: "Cerdito", cat: "farm", price: 45, max: 3, noPlace: true, needs: "pigsty", animal: "pig", product: "truffle" },
     { id: "barn", en: "Little barn", es: "Establo", cat: "farm", price: 260, r: 1.25, use: "look", anim: "none", max: 1 },
     { id: "cow", en: "Calf", es: "Ternerita", cat: "farm", price: 85, max: 1, noPlace: true, needs: "barn", animal: "cow", product: "milk" },
-    { id: "hive", en: "Beehive", es: "Colmena", cat: "farm", price: 100, r: .91, use: "look", anim: "none", max: 1 },
-    { id: "bee", en: "Little bee", es: "Abejita", cat: "farm", price: 20, max: 5, noPlace: true, needs: "hive", animal: "bee", product: "honey" },
     // Basket items can be gifted, never bought, hatched or sold.
     { id: "freshegg", en: "Fresh egg", es: "Huevo fresco", cat: "basket", noPlace: true },
     { id: "fluff", en: "Rabbit fluff", es: "Pelusa de conejo", cat: "basket", noPlace: true },

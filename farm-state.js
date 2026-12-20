@@ -30,6 +30,8 @@
       snapshot(e);
     }
     const f = e.farm;
+    for (const id in f.pens) if (!species[id]) { delete f.pens[id]; changed = true; }
+    if (changed) snapshot(e);
     for (const id in species) if (e.inv[id]) f.pens[id] ||= empty();
     if (gift7(f)) changed = true;
     if (Date.parse(f.date) - Date.parse(date) > 86400000) { f.date = date; snapshot(e); return true; }

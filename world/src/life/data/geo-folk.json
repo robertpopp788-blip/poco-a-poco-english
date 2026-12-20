@@ -79,12 +79,6 @@
       "night": "Two flashes, then a pause. That's our light!"
     }
   },
-  "exchanges": [
-    ["snap","map","Which way is north?","Turn your picture upside down!"],
-    ["spice","loom","Can you weave a sunset?","Only if you lend me some of that gold."],
-    ["loom","spice","I need a name for this red.","How about cinnamon sunrise?"],
-    ["map","chef","Is that a street on my map?","That's a streak of butter!"]
-  ],
   "views": {
     "corn": "<h2>Pop’s corn cart</h2><p>Hot off the grill! How would you like your sample?</p>\n      <button class=\"btn cta\" data-action=\"lime\">Lime and salt</button>\n      <button class=\"btn\" data-action=\"chilli\">Smoky chilli</button>"
   }

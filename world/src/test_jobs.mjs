@@ -280,13 +280,13 @@ async function nightShift(wait, shot) {
   await phase(22, "night", true);
   await wait(() => window.lastPhase === "night");
   assert.deepEqual(await ids(), sleeping, "night did not restart the walk home");
-  if (clock) await wait(() => node("sleep_zzz")?.visible);
+  if (clock) await wait(() => POCO_JOBS.beds().some(({pet}) => node("crew_"+pet)?.userData.action === "sleep"));
   await shot("porch");
   await phase(7, "dawn", false);
   await awake();
   await wait(() => node("worker_fisher")?.userData.laps > 0 && node("pet").userData.checks > 0);
   assert.deepEqual(await totals(), before, "shift changes must not run the daily jobs twice");
-  assert.ok(await page.evaluate(() => !node("sleep_zzz")?.visible && Object.keys(staff).every(k => node("worker_"+k).visible)));
+  assert.ok(await page.evaluate(() => !POCO_JOBS.beds().some(({pet}) => node("crew_"+pet)?.userData.action === "sleep") && Object.keys(staff).every(k => node("worker_"+k).visible)));
   await shot("dawn");
 
   // Enter an already-dark island with room for the manager and the first hire.
@@ -311,7 +311,7 @@ async function nightShift(wait, shot) {
   await wait(() => node("bunkhouse_room")?.visible && !document.querySelector(".isle-changing"));
   await checkBeds();
   assert.deepEqual(await page.evaluate(() => POCO_JOBS.beds().map(c => c.bed)), [0,1,null,null,null,null,null]);
-  if (clock) await wait(() => node("sleep_zzz")?.visible);
+  if (clock) await wait(() => POCO_JOBS.beds().some(({pet}) => node("crew_"+pet)?.userData.action === "sleep"));
   await shot("beds");
   await phase(7, "dawn", false);
   await awake();

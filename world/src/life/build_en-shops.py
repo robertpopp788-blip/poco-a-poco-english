@@ -221,17 +221,6 @@ def tools(m):
         box(((i-1)*.104-.95, -.31, .76+i*.15), (1.25, .285, .148), [MINT, GOLD, ROSE][i])
 
 
-def net(m):
-    cyl((0, 0, .87), .046, 1.74, OAK)
-    cyl((0, 0, .33), .081, .64, SEA)
-    torus((0, 0, 2), .414, .051, ROSE, FACE)
-    for i in range(-2, 3):
-        u = i*.135
-        v = (.414**2-u*u)**.5
-        rod((u, 0, 2-v), (u, 0, 2+v), .016, MILK)
-        rod((-v, 0, 2+u), (v, 0, 2+u), .016, MILK)
-
-
 def shovel(m):
     cyl((0, 0, 1.18), .065, 1.58, OAK)
     torus((0, 0, 2.03), .19, .062, SEA, FACE)
@@ -397,7 +386,7 @@ for kind, fur, cloth in [('hazel', OAK, ROSE), ('gus', "#ad6038", SEA), ('mabel'
                          ('pip', "#e99646", ROSE), ('marco', MILK, BLUE), ('ines', "#884950", GOLD)]:
     part(kind, keeper, kind, fur, cloth)
 for draw in [exit_door, counter, plantpot, espresso, pastry, stool, table, tools, cans,
-             shovel, net, armchair, sofa, bed, floorlamp, aquarium, toys, cushion, treats,
+             shovel, armchair, sofa, bed, floorlamp, aquarium, toys, cushion, treats,
              perch, globe, chart, pedestal, flags, landmarks, charts, atlas]:
     part(draw.__name__, draw)
 part("rod", lambda m: fishing_rod())

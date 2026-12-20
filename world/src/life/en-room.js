@@ -130,9 +130,9 @@ export function interior(ctx,kit,shop,leave) {
 	bar(-2.58,-1.44,.83,.81)
 	add(keeper.id,-2.41,-2.49,.78,talk,.18,.32)
 	animate(keeper.id+"_anim",(o,base,t) => {
-		o.rotation.y=.19*Math.sin(t*1.35)
-		o.rotation.z=.066*Math.sin(t*2.3)
-		o.position.y=base.y+.032*Math.sin(t*3)+.18*Math.max(0,1-(t-jump)*2)
+
+
+		o.position.y=base.y+.18*Math.max(0,1-(t-jump)*2)
 	})
 	add("plantpot",-3.65,.26,.66,label(...T.aNewLeaf))
 	picks.set(guest,() => rest ? stand(): talk())
@@ -148,9 +148,11 @@ export function interior(ctx,kit,shop,leave) {
 		}
 		function animatePuff(puff,i) {
 			const steam=t => {
+				puff.visible=time-brew<2
+				if (!puff.visible)return
 				const phase=(t*.65+i*.2)%1
 				puff.position.set(.05+(i%2 ? -.36: .36)+.12*Math.sin(phase*6),2.51+phase*.83,-2.52)
-				puff.scale.setScalar((time-brew<2 ? 1.8: 1)*Math.sin(phase*Math.PI))
+				puff.scale.setScalar(1.8*Math.sin(phase*Math.PI))
 			}
 			steam(0)
 			if (!reduce)animations.push(steam)
@@ -168,7 +170,6 @@ export function interior(ctx,kit,shop,leave) {
 		bar(1.39,-2.88,1.34,.91)
 		for (const x of [1.77,2.58]) {
 			add("shovel",x-.5,-2.53,.45,label(...T.shovel,"shovel"))
-			add("net",x+.1,-2.31,.48,label(...T.bugNet,"bug_net"))
 		}
 		add("cans",-1.03,1.55,0,label(...T.wateringCans,"watering_can_big"))
 		bar(-1.03,1.55,1,.88)
@@ -184,7 +185,7 @@ export function interior(ctx,kit,shop,leave) {
 		for (const z of [-1.38,-.68,.02])obstacles.push({x: 3.11,z,r: 1.22})
 		add("armchair",-1.49,1.17,1.04,sit(-1.48,1.39,.43))
 		add("floorlamp",1.18,1.89,.65,label(...T.readingLight,"floorlamp"))
-		animate("floorlamp_anim",(o,_,t) => {o.rotation.z=.06*Math.sin(t*2); })
+
 	} else if (id==="petshop") {
 		const words=[["Bird","Pájaro"],["Apple","Manzana"],["Dog","Perro"],["Happy","Feliz"]]
 		let word=0,repeat=-10
@@ -201,15 +202,11 @@ export function interior(ctx,kit,shop,leave) {
 			clip.play().catch(()=>{})
 		})
 		animate("perch_anim",(o,base,t) => {
-			o.rotation.z=.14*Math.sin(t*3)
+
 			o.position.y=base.y+(t-repeat<1.5 ? .23*Math.abs(Math.sin(t*8)): 0)
 		})
 		const fish=add("aquarium",.5,-2.21,1.36,label(...T.twoLittleFish))
 		fish.scale.setScalar(1.5)
-		animate("aquarium_anim",(o,base,t) => {
-			o.position.x=base.x+.18*Math.sin(t*1.82)
-			o.position.y=base.y+.064*Math.cos(t*3)
-		})
 		add("treats",-1.25,1.63,0,label(...T.crunchyTreats,"treat_crunchy"))
 		bar(-1.25,1.63,.71,.84)
 		add("toys",1.15,1.18,.95,label(...T.playFetch,"toy_ball"))
@@ -220,7 +217,7 @@ export function interior(ctx,kit,shop,leave) {
 			const turn=() => {spin+=Math.PI; say("A spin around the world!"); }
 			add("pedestal",x,z,.93,turn)
 			const ball=add("globe",x,z,0,turn,.81).getObjectByName("globe_anim")
-			if (!reduce)animations.push(t => {ball.rotation.y+=(spin+.28*t-ball.rotation.y)*.08; })
+			if (!reduce)animations.push(t => {ball.rotation.y+=(spin-ball.rotation.y)*.08; })
 		}
 		if (id==="souvenirs") {
 			add("flags",1.23,-3,0,label("France, Italy and Belgium"),1.06)
@@ -241,7 +238,7 @@ export function interior(ctx,kit,shop,leave) {
 				pin.position.set(chart.position.x+lon/72,1.75+lat/72,chart.position.z+.26)
 				say(capital+" · Capital of "+country)
 			})
-			animate("puff",(o,_,t) => o.scale.setScalar(1+.26*Math.sin(t*5)))
+
 			globe(-1.41,1.17)
 			add("charts",2.52,.53,0,label(...T.anXMarks,"map_treasure"))
 			bar(2.52,.53,.84,.91)

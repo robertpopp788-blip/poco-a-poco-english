@@ -81,10 +81,10 @@ try {
   const step = (name) => !only || only === name;
 
   if (step("fiesta")) {
-    // Friday 18 Dec 2026 at 21:05: the fiesta with fireworks, plus posadas and the Christmas lights
+    // Friday 18 Dec 2026 at 21:05: the fiesta, plus posadas and the Christmas lights
     await visit("date=2026-12-18&time=21:05", "es", "es");
     assert.equal(await ids(), "christmas,fiesta,posadas");
-    assert.ok(await page.evaluate(() => __events.fireworks), "fireworks at 9 pm");
+    assert.ok(await page.evaluate(() => !node("events_meteor")), "no sky particles");
     assert.ok(await page.evaluate(() => !!node("events_dancers") && !!node("events_bulbs") && !!node("events_pinata") && !!node("events_tree")));
     assert.ok(await page.evaluate(() => window.__isl.life && document.querySelector(".life-layer")));
     await delay(1800);
@@ -93,9 +93,6 @@ try {
     await page.evaluate(() => __isl.life.goTo([0, 6.5]));
     await wait(() => !__isl.t, {}).catch(() => {});
     await delay(4000);
-    await page.evaluate(() => __events.burst());
-    await delay(700);
-    console.log("  fireworks:", await page.evaluate(() => { const f = node("events_fireworks"), p = f.geometry.attributes.position.array, c = f.geometry.attributes.color.array; let lit = 0, y = 0; for (let i = 0; i < c.length; i += 3) if (c[i] + c[i + 1] + c[i + 2] > .1) { lit++; y += p[i + 1]; } return { visible: f.visible, lit, y: lit && +(y / lit).toFixed(1), player: __isl.p }; }));
     await shot("fiesta-plaza");
     // tap the piñata five times: it bursts, candy for everyone
     for (let i = 0; i < 5; i++) {
@@ -105,7 +102,7 @@ try {
       await delay(350);
     }
     await shot("posada-pinata");
-    console.log("Fiesta, fireworks, band, dancers, piñata OK");
+    console.log("Fiesta, band, dancers, piñata OK");
   }
 
   if (step("market")) {
@@ -143,7 +140,7 @@ try {
     if (seen) {
       await page.mouse.click(x, y);
       await delay(600);
-      if (!(await page.$("dialog.life-card[open]"))) { console.log("  (3D tap missed, using the tag)"); await page.$$eval(".life-tag", (b) => b.find((x) => /Tournament/.test(x.textContent)).click()); }
+      if (!(await page.$("dialog.life-card[open]"))) { console.log("  (3D tap missed, using the tag)"); await page.$eval(".life-action", (b) => b.find((x) => /Tournament/.test(x.textContent)).click()); }
       await wait(() => document.querySelector("dialog.life-card[open]"));
       assert.match(await page.$eval("dialog.life-card", (d) => d.innerText), /Fishing tournament · Torneo de pesca/);
       await shot("tournament-board");
@@ -173,7 +170,7 @@ try {
   if (step("fullmoon")) {
     await visit("date=2026-12-23&time=22:00", "en", "home");
     assert.ok((await ids()).includes("fullmoon"));
-    assert.ok(await page.evaluate(() => !!node("events_glowsand") && !!node("events_moth")));
+    assert.ok(await page.evaluate(() => !!node("events_glowsand")));
     assert.ok(await page.$(".events-moon"), "a full moon over the crescent");
     await delay(1500);
     await shot("fullmoon-home");
@@ -201,7 +198,7 @@ try {
   if (step("nation")) {
     await visit("date=2027-07-04&time=21:10", "geo", "geo");
     assert.ok((await ids()).includes("nation"));
-    assert.ok(await page.evaluate(() => !!node("events_bunting") && __events.fireworks));
+    assert.ok(await page.evaluate(() => !!node("events_bunting")));
     await delay(2000);
     await shot("geo-july4");
     console.log("Independence Day OK");

@@ -1,36 +1,4 @@
 {
-  "BUG": {
-    "ladybug": ["beetle",16728897,0.89],
-    "monarch": ["fly",16749357,1.21],
-    "firefly": ["fuzz",15466306,0.78],
-    "honeybee": ["fuzz",16760868,0.88],
-    "bumblebee": ["fuzz",16753689,1.17],
-    "grasshopper": ["hopper",9493317,1.11],
-    "cricket": ["hopper",11629129,0.92],
-    "cicada": ["dart",9293467,0.78],
-    "dragonfly": ["dart",5954303,1.1],
-    "mantis": ["hopper",4704375,1.26],
-    "june_beetle": ["beetle",5554826,1.04],
-    "dung_beetle": ["beetle",6912926,1],
-    "hercules_beetle": ["beetle",14989637,1.41],
-    "stag_beetle": ["beetle",11102027,1.28],
-    "luna_moth": ["fly",10746762,1.11],
-    "atlas_moth": ["fly",13195835,1.43],
-    "swallowtail": ["fly",16771410,1.04],
-    "blue_morpho": ["fly",4167167,1.27],
-    "leafcutter_ant": ["ant",14378060,0.8],
-    "pill_bug": ["beetle",10064825,0.8],
-    "walking_stick": ["stick",10187320,1.27],
-    "water_strider": ["stick",5343374,1],
-    "paper_wasp": ["fuzz",16768105,0.96],
-    "centipede": ["centipede",15433785,1.07],
-    "scorpion": ["scorpion",16095544,1.18],
-    "tarantula": ["spider",10249286,1.24],
-    "orb_weaver": ["spider",15116861,0.87],
-    "snow_flea": ["hopper",8371693,0.77],
-    "winter_moth": ["fly",16772567,0.97],
-    "hissing_cockroach": ["beetle",11751214,1.13]
-  },
   "BEACH": {
     "scallop": ["fan",16744574],
     "sand_dollar": ["fan",16772029],
@@ -54,24 +22,13 @@
     "purple_snail": ["spiral",12877304]
   },
   "T": {
-    "buyABug": ["Buy a bug net at the hardware store on English Island.","Compra una red en la ferretería de la isla de Inglés."],
     "buyAShovel": ["Buy a shovel at the hardware store on English Island.","Compra una pala en la ferretería de la isla de Inglés."],
-    "swingInThe": ["Swing in the green zone","Lanza la red en la zona verde"],
-    "swing": ["Swing!","¡Ya!"],
     "pickUp": ["Pick up","Recoger"],
-    "itGotAway": ["It got away! Walk slowly and try again.","¡Se escapó! Camina despacio e inténtalo otra vez."],
-    "thisHoleFills": ["This hole fills in tomorrow.","Este hoyo se tapa mañana."],
-    "walkDonT": ["Walk, don’t run. You might scare it!","Camina sin correr para no espantarlo."]
+    "thisHoleFills": ["This hole fills in tomorrow.","Este hoyo se tapa mañana."]
   },
   "views": {
-    "net": [
-      "<strong>",
-      "</strong>\n    <div style=\"height:18px;margin:20px 6px;background:linear-gradient(90deg,#fbc469 32%,#42bc8c 32% 68%,#fbc469 68%);border-radius:12px;position:relative\">\n      <span style=\"position:absolute;width:7px;height:30px;top:-6px;border-radius:6px;background:#192c46;box-shadow:0 0 0 2px white;transform:translateX(-50%)\"></span>\n    </div><button data-action=\"swing\" style=\"",
-      ";width:100%\">",
-      "</button>"
-    ],
     "curator": [
-      "<strong>Alba · Museum curator</strong><p>Bring me bugs, beach finds, complete fossils and fish. Every donation gets its own spot.</p>\n          <button data-action=\"visit\" style=\"",
+      "<strong>Alba · Museum curator</strong><p>Bring me beach finds, complete fossils and fish. Every donation gets its own spot.</p>\n          <button data-action=\"visit\" style=\"",
       "\">Walk in</button>"
     ]
   }

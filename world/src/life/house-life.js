@@ -300,16 +300,14 @@ export function install(ctx) {
 				{tv:()=>ui.tv(),radio:()=>ui.radio(),read:()=>ui.story()})
 		} else {
 			const box=show(two(...T.aLittleNap),row(button("wake",two(...T.wakeUp))),{wake:(_,b)=>b.close()})
-			const fx=api.sleepEffect(player,1.05)
 			const fade=document.createElement("div")
 			fade.style.cssText="position:absolute;inset:0;pointer-events:none;z-index:2;background:#241a59;opacity:.2"
 			ctx.el.append(fade)
 			if(!reduce)fade.animate([{opacity:0},{opacity:.58},{opacity:0}],{duration:3400})
 			const start=performance.now(),off=ctx.onTick((dt,t)=>{
-				fx.tick(t)
 				if(performance.now()-start>3500)box.close()
 			})
-			box.addEventListener("close",()=>{off();fx.dispose();fade.remove();},{once:true})
+			box.addEventListener("close",()=>{off();fade.remove();},{once:true})
 		}
 	}
 	function burst(at,color) {
@@ -341,7 +339,6 @@ export function install(ctx) {
 		const ball=!sleep && paint(art,"toy_ball",({oval,loop})=>{
 			oval(rose,0,0,0,.17);loop(gold,0,0,0,.168,.028,Math.PI/2)
 		})
-		const fx=sleep && api.sleepEffect(pet,1.02)
 		const cancel=reduce ? null: ctx.walk(pet,end,{speed:4})
 		let landing,landedAt
 		const hidden=ctx.room.book?.visible
@@ -359,15 +356,15 @@ export function install(ctx) {
 					pet.position.y+=.28*progress+.66*Math.sin(Math.PI*progress)
 					return
 				}
-				pet.position.y=.28;pet.scale.y=.68+(reduce?0:.02*Math.sin(t*3))
-				pet.rotation.set(.18,.45,-.28,"YXZ");fx.tick(t)
+				pet.position.y=.28;pet.scale.y=.68
+				pet.rotation.set(.18,.45,-.28,"YXZ")
 			} else {
 				pet.rotation.set(.05,.59,reduce?0:.12*Math.sin(t*8),"YXZ")
 				pet.position.y=reduce?0:.32*Math.abs(Math.cos(t*4))
 			}
 			if(ball)ball.position.set(pet.position.x+.31,.54+(reduce?.26:.88*Math.abs(Math.sin(t*4))),pet.position.z+.32)
 		},()=>{
-			cancel?.();if(fx)fx.dispose()
+			cancel?.()
 			if(hidden && pet.parent===root)ctx.room.book.visible=true
 			if(ball){ball.removeFromParent();ball.geometry.dispose();ball.material.dispose();}
 		})

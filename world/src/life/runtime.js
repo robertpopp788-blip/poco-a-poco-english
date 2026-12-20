@@ -5,6 +5,8 @@ import {spots} from "./spots.js"
 const point=(p) => (Array.isArray(p) ? new Vector3(p[0],0,p.at(-1)): new Vector3(p.x,0,p.z))
 export function mountLife(base) {
 	const {scene,camera,player,map,api,el,root,island,reduce}=base
+	const outdoor=["home","en","es","geo"].includes(island)
+	let doorDistance=Infinity
 	const abort=new AbortController(),
 		signal=abort.signal
 	const guide=el.querySelector("#islBub")
@@ -63,9 +65,9 @@ export function mountLife(base) {
 		box.showModal()
 		return box
 	}
-	function tag(obj,text,ms,height,fn,range) {
+	function tag(obj,text,ms,height,fn,range,action=false) {
 		const node=document.createElement(fn ? "button": "div")
-		node.className=fn ? "life-tag": "life-bubble"
+		node.className=action ? "life-action": fn ? "life-tag": "life-bubble"
 		node.style.cssText=
 			"position:absolute;left:0;top:0;transform:translate(-50%,-100%);border:0;border-radius:14px;background:"+
 			(fn
@@ -97,7 +99,7 @@ export function mountLife(base) {
 		if (!handlers.has(obj))handlers.set(obj,new Set())
 		const list=handlers.get(obj)
 		list.add(item)
-		const remove=label && tag(obj,label,0,options.height??2,fn,options.range??7)
+		const remove=label && tag(obj,label,0,options.height??2,fn,options.range??7,outdoor && !options.door)
 		return () => {
 			if (remove)remove()
 			list.delete(item)
@@ -149,7 +151,7 @@ export function mountLife(base) {
 			if (!reduce && group.visible && group.position.distanceToSquared(player.position)<225 && inView(group.position,3))
 				model.position.y=
 					y+
-					(moves.has(group) ? 0.082*Math.abs(Math.sin(now*9+phase)): 0.022*Math.sin(now*2.7+phase))
+					(moves.has(group) ? 0.082*Math.abs(Math.sin(now*9+phase)): 0)
 		})
 		const fn=opts.onTap || opts.tap
 		const untap=fn && tap(group,(hit) => fn(group,hit),opts.label??opts.name,opts)
@@ -322,6 +324,7 @@ export function mountLife(base) {
 			}
 		}
 		if (layer.hidden!==busy)layer.hidden=busy
+		doorDistance=Infinity
 		if (!tags.size)return
 		camera.updateMatrixWorld()
 		const w=el.clientWidth,
@@ -329,6 +332,16 @@ export function mountLife(base) {
 			stamp=performance.now()
 		const rect=guide?.classList.contains("on") && guide.getBoundingClientRect()
 		player.getWorldPosition(origin)
+		let door
+		if (outdoor && !busy && !pauses.size) {
+			for (const [node,t] of tags) {
+				if (node.className!=="life-tag" || !visible(t.obj,scene))continue
+				t.obj.getWorldPosition(projection)
+				const d=projection.distanceTo(origin)
+				if (d<5 && d<doorDistance) {door=node;doorDistance=d;}
+			}
+			if (door && base.nearerEntrance?.(doorDistance))door=null
+		}
 		placed.length=0
 		speaking.clear()
 		for (const [node,t] of tags)if (node.className==="life-bubble")speaking.add(t.obj)
@@ -337,8 +350,14 @@ export function mountLife(base) {
 				t.remove()
 				continue
 			}
+			if (node.className==="life-action") {
+				// Nearby interactions remain keyboard accessible without floating labels.
+				const hidden=busy || !visible(t.obj,scene) || t.obj.getWorldPosition(projection).distanceToSquared(origin)>t.range*t.range
+				if (node.hidden!==hidden)node.hidden=hidden
+				continue
+			}
 			const label=node.className==="life-tag"
-			if (busy || !visible(t.obj,scene) || (label && speaking.has(t.obj))) {
+			if (busy || (outdoor && label && node!==door) || !visible(t.obj,scene) || (label && speaking.has(t.obj))) {
 				if (!node.hidden)node.hidden=true
 				continue
 			}
@@ -397,6 +416,7 @@ export function mountLife(base) {
 		pick,
 		dispose,
 		ctx,
+		get doorDistance() {return doorDistance;},
 		get paused() {
 			return !!pauses.size
 		},

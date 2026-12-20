@@ -120,25 +120,22 @@ def hall():
     for j in range(-3, 4):
         box((j*.91, .384, .388), (.157, .049, .157), gold, (0, pi/4, 0))
     m.finish()
-    for name, bg, edge, foliage in [("tank", "#2185ac", mint, "#52e2c4"), ("garden", "#437f60", lime, "#83cf5e")]:
-        m = Model(name)
-        box((0, 3.18, 1.944), (6.54, .13, 2.54), bg)
-        box((0, 1.737, .709), (6.5, 2.64, .05), edge)
-        for s in SIDES:
-            box((s*3.236, 1.737, 1.96), (.079, 2.65, 2.57), edge)
-            box((s*3.236, .45, 1.96), (.11, .11, 2.57), cream)
-        for y in [.45, 3.056]:
-            box((0, y, 3.209), (6.57, .12, .144), cream)
-        for j in range(-5, 6):
-            for side in SIDES:
-                puff(j*.57+side*.118, 2.87, .953, .134, .091, .29+.175*cos(j*8+side), foliage, .37*side)
-            puff(j*.57, 2.63, .78, .24, .19, .136, sea if j % 2 else cream)
-            if name == "tank":
-                for i in range(3):
-                    torus((j*.55+.13*sin(i+j), 3, 1.46+.44*i+.22*sin(j)), .053, .012, blue, FACE, 8, 4)
-            else:
-                puff(j*.57, 2.74, 1.16, .1, .075, .105, rose if j % 2 else gold)
-        m.finish()
+    bg, edge, foliage = "#2185ac", mint, "#52e2c4"
+    m = Model("tank")
+    box((0, 3.18, 1.944), (6.54, .13, 2.54), bg)
+    box((0, 1.737, .709), (6.5, 2.64, .05), edge)
+    for s in SIDES:
+        box((s*3.236, 1.737, 1.96), (.079, 2.65, 2.57), edge)
+        box((s*3.236, .45, 1.96), (.11, .11, 2.57), cream)
+    for y in [.45, 3.056]:
+        box((0, y, 3.209), (6.57, .12, .144), cream)
+    for j in range(-5, 6):
+        for side in SIDES:
+            puff(j*.57+side*.118, 2.87, .953, .134, .091, .29+.175*cos(j*8+side), foliage, .37*side)
+        puff(j*.57, 2.63, .78, .24, .19, .136, sea if j % 2 else cream)
+        for i in range(3):
+            torus((j*.55+.13*sin(i+j), 3, 1.46+.44*i+.22*sin(j)), .053, .012, blue, FACE, 8, 4)
+    m.finish()
     m = Model("shelves")
     for i in range(3):
         box((0, 1.31+i*.78, .745+i*.669), (6.24, .84, .118), ivory)
@@ -147,21 +144,6 @@ def hall():
 
 
 def field():
-    m = Model("bloom")
-    for s in SIDES:
-        puff(.096*s, 0, .091, .16, .071, .058, leaf, -.38*s)
-    cyl((0, 0, .161), .023, .31, leaf, 5)
-    for j in range(7):
-        a = j*tau/7
-        puff(.134*cos(a), .134*sin(a), .298, .09, .086, .054, ivory if j % 2 else cream)
-    puff(0, 0, .331, .115, .115, .074, gold)
-    m.finish()
-
-    m = Model("stone")
-    puff(0, 0, .094, .368, .294, .23, "#ac95ab")
-    puff(-.234, -.214, .062, .168, .139, .11, "#ddc5c6")
-    m.finish()
-
     m = Model("split")
     puff(0, 0, .023, .506, .452, .049, "#ebbb70")
     for j in range(5):
@@ -178,90 +160,24 @@ def field():
     torus((0, 0, .098), .421, .058, "#db9b5e", ms=11, mn=5)
     m.finish()
 
-    m = Model("glint")
-    for a in [0, pi/2, pi, 3*pi/2]:
-        rod((0, 0, 0), (.132*cos(a), 0, .16*sin(a)), .043, ivory if a else cream, 0, 4)
+    m = Model("spade")
+    cyl((0, 0, .478), .037, 1.12, cream, 8)
+    cyl((0, 0, .059), .046, .309, clay, 8)
+    torus((0, 0, 0), .116, .029, clay, FACE)
+    box((0, 0, 1.096), (.394, .067, .35), sea, bevel=.032)
+    puff(0, 0, 1.209, .196, .039, .26, blue)
+    box((0, -.041, 1.054), (.046, .04, .299), mint)
     m.finish()
-
-    # Tools have the origin at the grip. Local +Z points down the shaft.
-    for tool in ["scoop", "spade"]:
-        m = Model(tool)
-        cyl((0, 0, .478), .037, 1.12, cream, 8)
-        cyl((0, 0, .059), .046, .309, clay, 8)
-        if tool == "scoop":
-            torus((0, 0, 1.398), .411, .036, rose, FACE)
-            tip = (0, .46, 1.398)
-            for j in range(10):
-                a = j*tau/10
-                rod((.41*cos(a), 0, 1.398+.41*sin(a)), tip, .012, ivory, v=4)
-            torus((0, .195, 1.398), .24, .016, ivory, FACE, 10, 4)
-        else:
-            torus((0, 0, 0), .116, .029, clay, FACE)
-            box((0, 0, 1.096), (.394, .067, .35), sea, bevel=.032)
-            puff(0, 0, 1.209, .196, .039, .26, blue)
-            box((0, -.041, 1.054), (.046, .04, .299), mint)
-        m.finish()
 
 
 def animals():
-    # Pale surfaces take per-instance colour. The wing hinge is local Y.
-    for style in ["fly", "dart", "beetle", "hopper", "fuzz", "spider", "ant", "stick", "scorpion", "centipede"]:
-        m = Model(style)
-        if style in ["spider", "ant", "scorpion", "stick", "centipede"]:
-            n = 8 if style == "centipede" else 4 if style == "spider" else 3
-            for i in range(n):
-                y = -.095+i*(.36 if n == 8 else .23)/(n-1)
-                r = .03 if style == "stick" else .064 if n == 8 or i != n-1 else .116
-                puff(0, y, .088, r, r*1.16, r, white)
-                for s in SIDES:
-                    end = s*(.15 if n == 8 else .217)
-                    rod((0, y, .09), (end, y+y*.58, .008), .016, white, v=4)
-            if style == "scorpion":
-                for j in range(6):
-                    puff(0, .139+.124*sin(j*.55), .226-.124*cos(j*.55), .056, .067, .062, white)
-                for s in SIDES:
-                    puff(s*.157, -.192, .086, .06, .086, .055, white)
-        elif style == "beetle":
-            puff(0, .024, .083, .139, .175, .109, white)
-            for s in SIDES:
-                for j in range(2):
-                    puff(s*.073, -.023+.107*j, .167, .026, .026, .019, ink)
-            rod((0, -.084, .166), (0, .131, .179), .012, ink, v=4)
-        elif style == "fuzz":
-            puff(0, .032, .081, .105, .165, .109, white)
-            for y in [-.031, .069]:
-                torus((0, y, .081), .093, .019, ink, FACE, 9, 4)
-            for s in SIDES:
-                puff(s*.124, .024, .184, .113, .071, .036, ivory, -.36*s)
-        elif style == "hopper":
-            puff(0, .027, .101, .065, .18, .076, white)
-            for s in SIDES:
-                rod((s*.053, -.06, .069), (s*.116, .08, .198), .037, white, v=5)
-                rod((s*.116, .08, .198), (s*.175, .229, .014), .017, wood, v=4)
-        else:
-            puff(0, .084 if style == "dart" else 0, .079, .039, .268 if style == "dart" else .161, .043, ink)
-        puff(0, -.121, .092, .078, .074, .075, ink if style != "hopper" else white)
-        for s in SIDES:
-            rod((s*.03, -.147, .125), (s*.106, -.219, .211), .012, ink, v=4)
-            puff(s*.044, -.174, .132, .018, .017, .019, ivory)
-            if style in ["beetle", "hopper", "fuzz"]:
-                for j in range(3):
-                    rod((s*.05, j*.081-.069, .075), (s*.171, j*.114-.087, .003), .014, ink, v=4)
-        m.finish()
-    for style in ["wing", "blade"]:
-        m = Model(style)
-        if style == "wing":
-            for y, w, d in [(-.073, .153, .137), (.096, .111, .091)]:
-                x = w*.93
-                puff(x, y, 0, w*1.08, d*1.08, .022, ink)
-                puff(x, y, 0, w*.93, d*.88, .031, white)
-                puff(x*1.34, y, .03, .042, .04, .012, ink)
-                puff(x*1.34, y, .043, .02, .019, .007, cream)
-        else:
-            for y in [-.073, .055]:
-                puff(.169, y, 0, .183, .057, .022, white)
-                puff(.289, y, .021, .036, .029, .008, ink)
-        m.finish()
+    m = Model("trilobite")
+    puff(0, -.12, .05, .15, .09, .06, white)
+    for j in range(6):
+        puff(0, -.05+j*.044, .05, .145-.014*j, .027, .048, white)
+    puff(0, .045, .083, .04, .147, .032, white)
+    m.finish()
+
     for style in ["fish", "roundfish", "billfish", "stripe"]:
         m = Model(style)
         tall = style == "roundfish"

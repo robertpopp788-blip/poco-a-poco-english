@@ -195,7 +195,6 @@ function festival(ctx,model,add,speak) {
 			}
 			bell?.move(13*t,Math.max(0,timer)*0.29)
 		}
-		// Nature handles idle wind on the GPU. Deform this mesh only during a tap gust.
 		if (flags && gust>0) {
 			gust=Math.max(0,gust-dt)
 			if (!gust || t>wind) {
@@ -209,8 +208,8 @@ function festival(ctx,model,add,speak) {
 		}
 		if ((distance(star.position,player.position)<14 && ctx.inView(star.position)) || swing || burst) {
 			swing=Math.max(0,swing-dt)
-			star.rotation.z=0.075*Math.sin(t*2)+0.66*swing*Math.sin((1-swing)*13)
-			star.rotation.y=0.22*Math.sin(t*1.7)+swing*2
+			star.rotation.z=0.66*swing*Math.sin((1-swing)*13)
+			star.rotation.y=swing*2
 			if (burst>0) {
 				burst=Math.max(0,burst-dt)
 				star.scale.setScalar(Math.max(0.01,1-burst*2.8))
@@ -334,7 +333,7 @@ function canal(ctx,model,add,speak,greet) {
 		if (!skipper.visible)return
 		skipper.position.set(-1.81,0.261,0.02).applyQuaternion(b.quaternion).add(b.position)
 		skipper.rotation.y=b.rotation.y+0.55
-		skipper.rotation.z=ctx.reduce ? 0: 0.047*Math.sin(t*3)
+		skipper.rotation.z=0
 	}
 	return {tick,dispose: finish}
 }
@@ -372,7 +371,6 @@ export async function install(ctx) {
 	let now=0,
 		period=periods(ctx.timeOfDay().hour),
 		reply,
-		banter=11,
 		walkPack=4,
 		circuit=0
 	const friendship=window.POCO_LIFE_NPC
@@ -487,7 +485,7 @@ export async function install(ctx) {
 		npc.position.y=seated(id) ? 0.118: 0.047
 		folks[id]=npc
 	}
-	resident.markers();
+
 	// One batch of contact shadows. No second pass through the shadow camera.
 	const disks=add(
 		new InstancedMesh(
@@ -564,9 +562,7 @@ export async function install(ctx) {
 			body.rotation.y+=Math.sin(yaw-body.rotation.y)*Math.min(1,dt*5)
 			body.rotation.z=jump
 				? 0.16*Math.sin(jump*12)
-				: dog
-					? 0.088*Math.sin(t*8)
-					: npc.walking
+				: npc.walking
 						? 0.058*Math.sin(t*9)
 						: 0
 			if (jump)body.position.y+=Math.sin(jump*5.33)*(seated(id) ? 0.052: 0.18)
@@ -597,10 +593,10 @@ export async function install(ctx) {
 		ball.visible=a.visible && !a.walking && !b.walking
 		if (ball.visible) {
 			const active=kick>t
-			const f=reduce ? 0.5: 0.5+0.372*Math.cos(active ? (kick-t)*8.38: t*1.87)
+			const f=reduce || !active ? 0.5: 0.5+0.372*Math.cos((kick-t)*8.38)
 			ball.position.lerpVectors(a.position,b.position,f)
 			ball.position.z+=0.218
-			ball.position.y=0.26+(active && !reduce ? 0.86: 0.19)*(1-((f-0.5)/0.372)**2)
+			ball.position.y=0.26+(active && !reduce ? 0.86: 0)*(1-((f-0.5)/0.372)**2)
 			ball.rotation.z=-f*10
 			contact(ball,0.214,0.136)
 		}
@@ -620,14 +616,6 @@ export async function install(ctx) {
 			const [id,line]=reply.pair
 			if (distance(folks[id].position,p)<8)speak(folks[id],line)
 			reply=null
-		}
-		if (t>banter && !reply) {
-			banter=t+24
-			const near=people.find((id) => replies[id] && distance(p,folks[id].position)<4.8)
-			if (near) {
-				speak(folks[near],neighbors[near][1+period])
-				reply= {at: t+3,pair: replies[near]}
-			}
 		}
 	}
 	tick(0,0)

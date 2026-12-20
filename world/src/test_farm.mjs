@@ -140,7 +140,7 @@ try {
     const buy = (id, pen) => F.buy(e, ISLAND_CATALOG.items.find(it => it.id === id), pen);
     for (const [id,x,z,n] of [
       ["barn",-5.5,-2,1], ["coop",5.5,-2,3], ["hutch",-2.5,0,2], ["duckhouse",3.5,.5,2],
-      ["sheeppen",-4,3.5,2], ["goatpen",6.5,2,2], ["pigsty",-.5,4,2], ["hive",4.5,4.5,3]
+      ["sheeppen",-4,3.5,2], ["goatpen",6.5,2,2], ["pigsty",-.5,4,2]
     ]) {
       buy(id);
       e.placed.push({uid:id,id,x,z});

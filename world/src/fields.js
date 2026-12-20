@@ -54,9 +54,9 @@ export function fields({ scene, eco, visit, map, obstacles, load, reduce, entrie
   const indoor = !!map.rect, engine = window.POCO_CROPS;
   const group = new Group(), transform = new Object3D();
   const material = new MeshLambertMaterial({ vertexColors:true });
-  const positions = new Map(), fish = [], effects = [], homes = [];
+  const positions = new Map(), effects = [], homes = [];
   let models, batch, refs, loading, disposed = false;
-  let effectGeometry, nextSteam=0;
+  let effectGeometry;
   scene.add(group);
 
   function current() {
@@ -74,7 +74,7 @@ export function fields({ scene, eco, visit, map, obstacles, load, reduce, entrie
   }
   function clear() {
     for (const home of homes) home.removeFromParent();
-    homes.length = fish.length = 0;
+    homes.length = 0;
     positions.clear();
     if (batch) { batch.removeFromParent(); batch.dispose(); batch = null; }
   }
@@ -125,7 +125,7 @@ export function fields({ scene, eco, visit, map, obstacles, load, reduce, entrie
         if (plot.crop) {
           const stage = plot.stage==="dead" ? "wilted" : plot.stage;
           const k = plot.stage==="dead" ? .53 : rows===3 ? .79 : .96;
-          register("crop_"+plot.crop+"_"+stage,{ ...p, scale:k*scale, swims:pond && stage!=="wilted", phase:i*2 });
+          register("crop_"+plot.crop+"_"+stage,{ ...p, scale:k*scale });
         }
       });
       if (f.sprinkler>1) register("sprinkler"+f.sprinkler, { x:x+1.227*scale,z:z+.56*scale,y:.266*scale,scale,farm:f.key });
@@ -141,7 +141,6 @@ export function fields({ scene, eco, visit, map, obstacles, load, reduce, entrie
       p.instance = batch.addInstance(p.gid);
       batch.setMatrixAt(p.instance,matrix(p));
       if (p.wet) batch.setColorAt(p.instance,new Color(.61,.66,.73));
-      if (p.swims) fish.push(p);
     }
     group.add(batch);
   }
@@ -157,7 +156,7 @@ export function fields({ scene, eco, visit, map, obstacles, load, reduce, entrie
       const site = spots[i];
       if (!site) continue;
       sites.set(f.key,site);
-      const { x,z,scale,r } = site;
+      const { x,z,r } = site;
       obstacles.push({x,z,r:r*.78+.22, footprint:r, field:true});
     }
     if (models) return draw();
@@ -193,20 +192,6 @@ export function fields({ scene, eco, visit, map, obstacles, load, reduce, entrie
   }
   function tick(t,dt) {
     if (reduce || !group.visible) return;
-    if (indoor && homes.length && t>=nextSteam) {
-      nextSteam = t + 1.85;
-      const { x,z,scale } = sites.get("kitchen");
-      burst({x:x+.32*scale,y:1.34*scale,z:z+.08*scale,scale:scale*.68},"cook");
-    }
-    for (const p of fish) {
-      const a = t*1.75+p.phase;
-      const m = matrix(p);
-      transform.rotation.y = .41*Math.sin(a);
-      transform.position.x += p.scale*.162*Math.cos(a);
-      transform.position.z += p.scale*.11*Math.sin(a);
-      transform.updateMatrix();
-      batch.setMatrixAt(p.instance,m);
-    }
     for (let i=effects.length-1;i>=0;i--) {
       const fx=effects[i], u=fx.time+=dt;
       if (u>=1) {

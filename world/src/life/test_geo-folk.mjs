@@ -108,10 +108,9 @@ try {
   assert.match(await tap("geo_snap",1.17),/fountain/);
   await photo("tourists");
   await page.waitForFunction(()=>find("geo_snap").walking);
-  await page.waitForFunction(()=>Math.abs(find("airmail").position.x)<2.5);
-  assert.match(await tap("airmail"),/Air mail/);
-  await photo("flyover");
   await go(-11,-11);
+  assert.match(await tap("airmail"),/Air mail/);
+  await photo("airmail");
   assert.match(await tap("statue",1.45),/bronze/);
   await photo("pool");
   await go(3.2,-9.4);

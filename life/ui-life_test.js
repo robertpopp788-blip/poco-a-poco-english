@@ -14,8 +14,8 @@ const seed = () => ({
   v: 1, started: "2026-01-01", level: 1, settings: { name: "", es: true, sound: false, every: 3, times: ["09:00"] },
   skills: { vocab: { ...sk }, grammar: { ...sk }, reading: { ...sk }, speaking: { ...sk } }, items: {}, days: {}, sorted: {}, para: {},
   eco: { carrots: 40, total: 40 },
-  life: { collect: { bag: { "bug:ladybug": 2, "beach:scallop": 1 }, found: { "bug:ladybug": "2026-12-01", "beach:scallop": "2026-12-01", "bug:honeybee": "2026-12-02" },
-    donated: { "bug:honeybee": "2026-12-02" }, pieces: { trex: ["skull", "tail"] }, rewards: { "t:first": "2026-12-02", "title:junior": "2026-12-02" }, title: "junior" } }
+  life: { collect: { bag: { "beach:pearl": 2, "beach:scallop": 1 }, found: { "beach:pearl": "2026-12-01", "beach:scallop": "2026-12-01", "beach:conch": "2026-12-02" },
+    donated: { "beach:conch": "2026-12-02" }, pieces: { trex: ["skull", "tail"] }, rewards: { "t:first": "2026-12-02", "title:junior": "2026-12-02" }, title: "junior" } }
 });
 const COLLECT = fs.existsSync(path.join(ROOT, "life", "collect.js"));
 // mods: true = the real life modules, false = none of them.
@@ -114,14 +114,14 @@ async function load(side, mods) {
       ok($('.lf-page [data-photo="ph1"] img'), "album: the saved photo shows");
       if (COLLECT) {
         L.open("museum");
-        ok(d.querySelectorAll(".lf-page .lr-sec").length === 5, "collection: a section for each museum hall");
-        ok($('.lf-cell[data-kind="bug"][data-id="ladybug"]:not(.unknown)') && $(".lf-cell.unknown .lf-shape.sil"), "collection: found things show, the rest are silhouettes");
-        ok($('.lf-cell[data-kind="bug"][data-id="honeybee"].donated'), "collection: the donated bee is marked");
+        ok(d.querySelectorAll(".lf-page .lr-sec").length === 4, "collection: a section for each museum hall");
+        ok($('.lf-cell[data-kind="beach"][data-id="pearl"]:not(.unknown)') && $(".lf-cell.unknown .lf-shape.sil"), "collection: found things show, the rest are silhouettes");
+        ok($('.lf-cell[data-kind="beach"][data-id="conch"].donated'), "collection: the donated conch is marked");
         ok(/2 of 4 pieces|2 de 4 piezas/.test($('.lf-cell[data-kind="fossil"][data-id="trex"]').textContent), "collection: a half-dug T. rex shows its pieces");
-        click($('.lf-cell[data-kind="bug"][data-id="ladybug"]')); await wait(10);
-        ok(/Did you know/.test($("dialog.lf-sheet").textContent) && /fifty aphids/.test($("dialog.lf-sheet").textContent), "collection: a find opens its fun fact");
+        click($('.lf-cell[data-kind="beach"][data-id="pearl"]')); await wait(10);
+        ok(/Did you know/.test($("dialog.lf-sheet").textContent) && /An oyster/.test($("dialog.lf-sheet").textContent), "collection: a find opens its fun fact");
         click($('dialog.lf-sheet [data-do="donate"]')); await wait(10);
-        ok(/Alba/.test($("dialog.lf-sheet .lf-say").textContent) && w.POCO_LIFE_COLLECT.donated("bug", "ladybug"), "collection: giving it to the museum brings the curator's thanks");
+        ok(/Alba/.test($("dialog.lf-sheet .lf-say").textContent) && w.POCO_LIFE_COLLECT.donated("beach", "pearl"), "collection: giving it to the museum brings the curator's thanks");
         await shut();
         click($('.lf-page [data-do="sub"][data-id="titles"]')); await wait(10);
         ok($('.lf-page [data-do="title"][data-id="junior"] .lf-radio.on'), "collection: the worn title is chosen");

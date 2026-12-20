@@ -311,7 +311,7 @@ try {
   await b.page.$eval(".soc-book textarea", (t) => t.form.querySelector("button").click());
   await b.wait(() => /Letter delivered/.test(document.querySelector("#toast")?.textContent || ""));
   await a.wait(() => __soc.unread === 1);
-  assert.match(await a.page.evaluate(() => [...document.querySelectorAll(".life-tag")].map((t) => t.textContent).join("|")), /1 letter/);
+  assert.match(await a.page.evaluate(() => [...document.querySelectorAll(".life-action")].map((t) => t.textContent).join("|")), /1 letter/);
   await a.page.evaluate(() => __soc.guestbook());
   await a.wait(() => document.querySelector(".soc-notes li b")?.textContent === "Pebble");
   assert.equal(await a.page.$eval(".soc-notes li span", (s) => s.textContent), "What a <b>lovely</b> island!");

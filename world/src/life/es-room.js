@@ -195,19 +195,10 @@ export function interior(ctx,template,info,leave) {
 				}
 			}
 			if (reduce)return
-			const bob=.034*Math.sin(t*3.2)
-			host.position.y=.11+bob+(effect>0 ? .12*Math.max(0,Math.sin(effect*8)): 0)
-			host.rotation.y=.17*Math.sin(t*1.7)+at.x*.14
-			if (parts.ember) {
-				embers.emissiveIntensity=.88+.22*Math.sin(t*9)
-				parts.ember.scale.y=1+.16*Math.sin(t*14)
-			}
-			if (parts.star0) {
-				parts.star0.rotation.z=.09*Math.sin(t*1.6)
-				parts.star2.rotation.z=-.08*Math.cos(t*1.6)
-			}
+			host.position.y=.11+(effect>0 ? .12*Math.max(0,Math.sin(effect*8)): 0)
+			host.rotation.y=at.x*.14
 			if (swing && effect>0)swing.rotation.z=Math.sin(effect*7)*effect*(swing.name.startsWith("star") ? .21: .025)
-			if (held)held.position.y=(id==="floreria" ? -.03: .68)+bob
+			if (held)held.position.y=(id==="floreria" ? -.03: .68)
 		},
 		dispose() {
 			if (sheet?.open)sheet.close()

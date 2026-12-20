@@ -149,7 +149,7 @@ try {
   await shot("care");
   console.log("Shop, selection and bowl stocking OK");
   await island("kitten");
-  await page.waitForFunction(()=>document.querySelector(".isl-bubble.on") && node("happy-heart")?.visible);
+  await page.waitForFunction(()=>document.querySelector(".isl-bubble.on") && node("resting")?.children.length);
   assert.equal(await page.evaluate(()=>node("resting").children.length),2);
   assert.ok(await page.evaluate(()=>["wear_pbow","wear_pglasses","wear_pbag","wear_scarf"].every(n=>node(n))));
   await shot("island");

@@ -26,24 +26,6 @@ def plinth(r, h):
     box((0, -r*.72, h*.55), (r*.9, .055, .117), brass)
 
 
-def bug_case(m):
-    box((0, 0, .089), (1.12, .51, .178), sea, bevel=.048)
-    box((0, .084, .724), (1.05, .181, 1.15), wood, bevel=.065)
-    box((0, -.017, .735), (.935, .07, 1.02), cream)
-    box((0, -.066, .736), (.84, .05, .924), sea)
-    for s in SIDES:
-        for t in SIDES:
-            puff(s*.483, -.015, .734+t*.511, .035, .034, .035, brass)
-        rod((0, -.157, .843), (s*.094, -.157, .993), .014, milk, v=5)
-    m.moving((0, -.148, .737))
-    for s in SIDES:
-        for z, w, color in [(.853, .176, peach), (.613, .132, brass)]:
-            puff(s*w, -.15, z, w, .053, w*1.11, ink, s*.45)
-            puff(s*w, -.177, z, w*.84, .051, w*.91, color, s*.45)
-            puff(s*w*1.27, -.228, z+.029, .042, .015, .043, milk)
-    puff(0, -.227, .737, .051, .045, .179, ink)
-
-
 def shell_lamp(m):
     plinth(.323, .26)
     cyl((0, 0, .466), .067, .41, brass, 10)
@@ -144,7 +126,7 @@ def owl_statue(m):
 
 
 models = {}
-for draw in [bug_case, shell_lamp, fossil_bust, fish_tank, ship_wheel, museum_bench, owl_statue]:
+for draw in [shell_lamp, fossil_bust, fish_tank, ship_wheel, museum_bench, owl_statue]:
     name = "life_" + draw.__name__
     model = Model("item_" + name)
     draw(model)

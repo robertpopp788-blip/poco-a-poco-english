@@ -1,5 +1,5 @@
 import dataTable from "./data/en-folk.json"
-const {stories,routes,chats,T}=dataTable
+const {stories,routes,T}=dataTable
 import {standingPoint} from "./helpers.js"
 import {Vector3} from "three"
 import {chat,village,schedule} from "./npc.js"
@@ -29,9 +29,6 @@ export async function install(ctx) {
 	}
 	let period=shift(ctx.timeOfDay()),
 		time=0,
-		nextChat=6,
-		reply,
-		chatIndex=0,
 		talking,
 		follower
 	const people= {},
@@ -45,8 +42,6 @@ export async function install(ctx) {
 	function talk(c) {
 		const {name,body,lines}=c
 		if (talking)talking()
-		reply=null
-		nextChat=time+7
 		c.wave=time+1.8
 		c.wait=time+4
 		body.stop()
@@ -81,7 +76,6 @@ export async function install(ctx) {
 			count: 0,
 			wave: 0,
 			feed: -10,
-			near: false,
 			wait: kid ? 1.5: name==="Dash" ? 2: name==="Bun" ? 8: 11+Math.random()*8,
 		})
 		const id=(c.id="en-"+name.toLowerCase())
@@ -98,7 +92,7 @@ export async function install(ctx) {
 		if (seated)body.position.y=0.278
 		body.rotation.y=name==="Skiff" ? 1.12: seated ? (name==="Oak" ? -0.19: 0.19): 0
 	}
-	resident.markers()
+
 	for (let i=0; i<3; i++) {
 		const bird=clone("Crumb")
 		birds.push(bird)
@@ -107,31 +101,6 @@ export async function install(ctx) {
 			people.Pearl.feed=time
 			ctx.say(bird,two(...T.coo),1450)
 		})
-	}
-	function chatter() {
-		if (reply && time>=reply.when) {
-			talking=reply.body.say(two(...reply.line),2450)
-			reply=null
-		}
-		if (time<nextChat || ctx.busy || ctx.paused)return
-		nextChat=time+1
-		for (let i=0; i<chats.length; i++) {
-			const index=(chatIndex+i)%chats.length,
-				[one,twoName,question,answer]=chats[index]
-			const a=people[one],
-				b=people[twoName]
-			if (distance(a.body,player)>5 || distance(a.body,b.body)>4.3)continue
-			for (const c of [a,b]) {
-				c.body.stop()
-				c.wait=time+5.5
-				if (!c.seated)c.body.rotation.y=face(c.body,c===a ? b.body: a.body)
-			}
-			talking=a.body.say(two(...question),2400)
-			reply= {body: b.body,line: answer,when: time+2.55}
-			nextChat=time+26
-			chatIndex=index+1
-			break
-		}
 	}
 	function changeShift(next) {
 		period=next
@@ -151,10 +120,6 @@ export async function install(ctx) {
 		const {body,name,kid,seated,model,arm}=c
 		const d=distance(body,player)
 		body.visible=d<15
-		if (body.visible && d<3 && !c.near && !ctx.busy) {
-			c.wave=time+1.34
-			c.near=true
-		} else if (d>4.5)c.near=false
 		if (follower===c && (time>c.until || d>9)) {
 			follower=null
 			body.stop()
@@ -183,20 +148,16 @@ export async function install(ctx) {
 			})
 		}
 		if (reduce || !ctx.inView(body.position,3))return
-		const beat=Math.sin(time*3+c.index)
 		const wave=c.wave>time
 		if (wave && !seated && name!=="Skiff" && !body.walking)body.rotation.y=face(body,player)
 		if (name==="Skiff" && !body.walking && !wave)body.rotation.y+=(1.12-body.rotation.y)*0.09
-		if (seated && time-c.feed>6 && d<7)c.feed=time
 		const toss=seated ? Math.max(0,1-Math.abs(time-c.feed-0.56)*1.9): 0
 		arm.rotation.z=wave
 			? 1.83+0.4*Math.sin(time*13)
-			: name==="Lyric"
-				? -0.55+0.26*Math.sin(time*11)
-				: 0.085*beat
+			: name==="Lyric" ? -.55: 0
 		arm.rotation.x=toss*-1.27+(body.walking ? 0.44*Math.sin(time*9): -0.11)
-		model.rotation.z=body.walking ? 0.046*Math.sin(time*9): name==="Lyric" ? 0.075*beat: 0.024*beat
-		model.rotation.x=name==="Fern" && !body.walking ? 0.18+0.14*beat: name==="Skiff" ? 0.06*beat: 0
+		model.rotation.z=body.walking ? 0.046*Math.sin(time*9): 0
+		model.rotation.x=name==="Fern" && !body.walking ? 0.18: 0
 		if (seated)model.position.y=0
 	}
 	let chaser=people.Pip,tagAfter=2
@@ -204,7 +165,6 @@ export async function install(ctx) {
 		if (period===2 || time<tagAfter || follower?.kid)return
 		const runner=chaser===people.Pip ? people.Dot: people.Pip
 		if (distance(chaser.body,runner.body)>1.03 || !chaser.body.walking)return
-		chaser.wave=time+0.65
 		chaser=runner
 		chaser.body.stop()
 		chaser.index=(chaser.index+chaser.path.length-1)%chaser.path.length
@@ -226,21 +186,11 @@ export async function install(ctx) {
 			for (const c of residents)update(c)
 			tag()
 			const p=people.Pearl.body.position
-			const feed=time-Math.max(people.Pearl.feed,people.Oak.feed)
 			for (const [i,bird] of birds.entries()) {
 				bird.visible=people.Pearl.body.visible
-				if (!bird.visible || !ctx.inView(p,4))continue
-				const a=reduce ? 0: time*4+i,
-					hop=reduce ? 0: Math.max(0,Math.sin(a))**6
-				const approach=reduce ? 0: Math.max(0,1-Math.abs(feed-2)*0.44)
-				bird.position.set(
-					p.x-0.35+i*0.88+0.13*Math.sin(a*0.27),
-					0.046+0.133*hop,
-					p.z+1.81-approach*0.71+0.29*Math.sin(a*0.31),
-				)
-				bird.rotation.set(reduce ? 0: 0.55*Math.max(0,Math.cos(a*2)),Math.PI+(i-1)*0.43,0)
+				bird.position.set(p.x-.35+i*.88,.046,p.z+1.81)
+				bird.rotation.y=Math.PI+(i-1)*.43
 			}
-			chatter()
 		},
 		dispose() {
 			for (const node of [tray,...birds])node.removeFromParent()

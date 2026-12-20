@@ -87,7 +87,6 @@ export async function install(ctx) {
 				b.time=Math.max(0,b.time-dt)
 				const a=b.anim,phase=(1-b.time)*Math.PI,arc=Math.sin(phase)
 				switch(b.id) {
-					case "life_bug_case": a.scale.x=1-.35*arc*Math.sin(phase*5)**2; break
 					case "life_shell_lamp": a.scale.setScalar(1+arc*.12); break
 					case "life_fossil_bust": a.rotation.x=.32*arc*Math.sin(phase*4); break
 					case "life_fish_tank":

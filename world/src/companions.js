@@ -1,4 +1,4 @@
-import { DoubleSide, Group, Mesh, MeshBasicMaterial, Shape, ShapeGeometry, SphereGeometry } from "three";
+import { Group, Mesh, MeshBasicMaterial, SphereGeometry } from "three";
 
 import { rig } from "./look.js";
 import { workers } from "./workers.js";
@@ -100,24 +100,12 @@ function worried(body, kind) {
   }
 }
 
-function heart(body) {
-  const path = new Shape();
-  path.moveTo(0, -.1);
-  path.bezierCurveTo(-.22,.04,-.075,.17,0,.065);
-  path.bezierCurveTo(.075,.17,.22,.04,0,-.1);
-  const mesh = new Mesh(new ShapeGeometry(path, 8), new MeshBasicMaterial({color:0xff307a, side:DoubleSide}));
-  mesh.name = "happy-heart";
-  body.add(mesh);
-  return mesh;
-}
-
 export function companions({ player, pet, obstacles, dock, el, esc, eco, api, bBody, earL, earR, arm, map, furniture, world, characters, extras, shade, reduce }) {
   const care = window.POCO_PETS, { active, owned } = eco.pets;
   memorials(eco, map, furniture, api);
   const hungry = p => care.mood(p, api.today()).missed > 0;
   const current = care.find(eco, active), sad = hungry(current);
   if (sad) worried(bBody, active);
-  const love = !sad && heart(bBody);
   const resting = new Group();
   resting.name = "resting";
   world.add(resting);
@@ -147,10 +135,7 @@ export function companions({ player, pet, obstacles, dock, el, esc, eco, api, bB
     }
   }
   settle();
-  const flying = ["duckling","penguin","dragon","starjelly","parrot"].includes(active);
-  const spring = ["frog","bunny","hamster","puppy"].includes(active);
-  const pace = flying ? 5 : spring ? 3.8 : 2.6;
-  function tick(t, busy, idle, editing, dt, indoors) {
+  function tick(t, busy, editing, dt, indoors) {
     if (crew?.tick(t,dt,editing,indoors) || (!editing && !resting.visible)) settle();
     resting.visible = !editing;
     walkers.forEach(({model, sad, center}, i) => {
@@ -162,14 +147,10 @@ export function companions({ player, pet, obstacles, dock, el, esc, eco, api, bB
         }
         if (api.bedtime.rest(model,i+1)) return;
       }
-      const phase = reduce ? 0 : t*(sad ? .35 : .68) + i*2;
-      const step = reduce ? 0 : Math.abs(Math.sin(phase*10));
-      model.position.set(center[0]+.34*Math.sin(phase), step*(sad ? .022 : .071), center[1]+.16*Math.cos(phase));
-      model.rotation.y = Math.cos(phase)*1.23;
+      model.position.set(center[0],0,center[1]);
       model.rotation.x = sad ? .18 : 0;
     });
     bBody.rotation.z = bBody.rotation.x = 0;
-    if (love) love.visible = false;
     if (busy || api.bedtime?.main) return;
     if (sad) {
       bBody.rotation.x = .17;
@@ -177,20 +158,6 @@ export function companions({ player, pet, obstacles, dock, el, esc, eco, api, bB
       earL.rotation.x = earR.rotation.x = -.57;
       arm.rotation.z = -.97;
       return;
-    }
-    const phase = (t+1)%6, wave = Math.sin(phase*Math.PI*2);
-    const happy = phase < 2;
-    if (idle && !reduce) {
-      bBody.rotation.z = happy ? wave*.113 : Math.sin(t*pace)*.044;
-      if (active === "starjelly") bBody.position.y = .15+.12*Math.sin(t*pace);
-      else if (happy) bBody.position.y = Math.abs(wave)*(spring ? .31 : .104);
-      earL.rotation.z = -(earR.rotation.z = (flying ? .38 : .14)*Math.sin(t*pace*(happy ? 2 : 1)));
-      if (happy) arm.rotation.z = .15 + wave*.62;
-    }
-    if (happy || reduce) {
-      love.visible = true;
-      love.position.set(.51, 1.33+(reduce ? 0 : phase*.19), .18);
-      love.scale.setScalar(reduce ? .85 : Math.sin(phase*Math.PI/2));
     }
   }
   function greet(say) {

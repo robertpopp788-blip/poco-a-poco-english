@@ -1,13 +1,13 @@
-/* Collections and the museum (window.POCO_LIFE_COLLECT), logic only: the 3D net, beachcombing, digging and the museum
-   building live in world/src/life, the book in life/ui-pages.js. Kinds: bug (30), beach (20), fossil (15, dug up in pieces),
+/* Collections and the museum (window.POCO_LIFE_COLLECT), logic only: 3D beachcombing, digging and the museum
+   building live in world/src/life, the book in life/ui-pages.js. Kinds: beach (20), fossil (15, dug up in pieces),
    fish (POCO_SHOP.fish) and deep (ISLAND_CATALOG.offshore), which keep living in S.eco.fish.
    spawnTable(island, time, { season, date }) and roll() pick what shows up; catch(kind, id) fills the bag; donate(kind, id)
    gives one to the museum, and Alba the curator answers with a real fact. Trophies give titles and decorations, never carrots.
    State: S.life.collect = { bag, found, donated, pieces, rewards, title }. Event "poco:life-collect" { type: catch|donate|reward }. */
 (function () {
   "use strict";
-  const KINDS = ["bug", "beach", "fossil", "fish", "deep"];
-  const ISLANDS = ["en", "es", "geo", "home"]; // outdoor islands with bugs, beaches and dig spots
+  const KINDS = ["beach", "fossil", "fish", "deep"];
+  const ISLANDS = ["en", "es", "geo", "home"]; // outdoor islands with beaches and dig spots
   const PHASES = ["dawn", "day", "golden", "dusk", "night"];
   const SEASONS = ["spring", "summer", "autumn", "winter"];
   const RARITY = { common: 12, uncommon: 6, rare: 3, legendary: 1 }; // same odds as the fish shop
@@ -19,100 +19,6 @@
   const SEA = { sp: "spring", su: "summer", au: "autumn", wi: "winter" };
   const seasons = (s) => (s === "all" ? SEASONS.slice() : s.split(" ").map((k) => SEA[k]));
   const where = (o) => Object.fromEntries(Object.entries(o).map(([isl, s]) => [isl, seasons(s)]));
-
-  /* ---------- bugs: [id, en, es, rarity, times, {island: seasons}, factEn, factEs] ---------- */
-  const BUGS = [
-    ["ladybug", "Ladybug", "Catarina", "common", "D", { en: "sp su au", home: "sp su au", es: "all" },
-      "A ladybug can eat about fifty aphids a day, so gardeners are always happy to see one.",
-      "Una catarina puede comer unos cincuenta pulgones al día; por eso a los jardineros les encanta verla."],
-    ["monarch", "Monarch butterfly", "Mariposa monarca", "rare", "D", { es: "au wi", home: "su au", en: "su" },
-      "Every autumn, millions of monarchs fly up to four thousand kilometers to spend the winter in the forests of Michoacán, Mexico.",
-      "Cada otoño, millones de monarcas vuelan hasta cuatro mil kilómetros para pasar el invierno en los bosques de Michoacán."],
-    ["firefly", "Firefly", "Luciérnaga", "uncommon", "N", { en: "su", home: "su", es: "sp su" },
-      "Fireflies make cold light: almost all of their energy becomes light, and hardly any becomes heat.",
-      "Las luciérnagas hacen luz fría: casi toda su energía se vuelve luz y casi nada se vuelve calor."],
-    ["honeybee", "Honeybee", "Abeja", "common", "D", { en: "sp su au", home: "sp su au", es: "all", geo: "all" },
-      "A honeybee makes only about a twelfth of a teaspoon of honey in its whole life.",
-      "Una abeja hace apenas una doceava parte de una cucharadita de miel en toda su vida."],
-    ["bumblebee", "Bumblebee", "Abejorro", "common", "D", { en: "sp su", home: "sp su" },
-      "Bumblebees shiver their flight muscles to warm up, so they can fly on chilly mornings.",
-      "Los abejorros hacen temblar sus músculos de vuelo para calentarse y así volar en mañanas frías."],
-    ["grasshopper", "Grasshopper", "Chapulín", "common", "D", { es: "su au", home: "su au", geo: "su au", en: "su" },
-      "In Oaxaca, people have eaten toasted chapulines with lime and chile for thousands of years.",
-      "En Oaxaca se comen chapulines tostados con limón y chile desde hace miles de años."],
-    ["cricket", "Cricket", "Grillo", "common", "N", { en: "su au", es: "sp su au", home: "su au", geo: "all" },
-      "You can guess the temperature by counting a cricket's chirps: the warmer the night, the faster it sings.",
-      "Puedes adivinar la temperatura contando los cantos de un grillo: entre más calor, más rápido canta."],
-    ["cicada", "Cicada", "Chicharra", "uncommon", "D", { es: "su", geo: "su", home: "su" },
-      "Some cicadas live underground for seventeen years before they come out to sing.",
-      "Algunas chicharras viven bajo tierra diecisiete años antes de salir a cantar."],
-    ["dragonfly", "Dragonfly", "Libélula", "uncommon", "D", { en: "sp su au", es: "all", home: "sp su au", geo: "sp su au" },
-      "Dragonflies catch more than nine out of ten insects they chase, which makes them some of the best hunters on Earth.",
-      "Las libélulas atrapan más de nueve de cada diez insectos que persiguen; son de los mejores cazadores del planeta."],
-    ["mantis", "Praying mantis", "Campamocha", "uncommon", "D", { es: "su au", home: "su au", geo: "su au" },
-      "A praying mantis can turn its head almost all the way around to look over its shoulder.",
-      "Una campamocha puede girar la cabeza casi por completo para mirar por encima del hombro."],
-    ["june_beetle", "June beetle", "Mayate", "common", "N", { es: "sp su", en: "sp su", home: "sp su" },
-      "June beetles fly toward lights at night and often bump into windows with a loud thud.",
-      "Los mayates vuelan hacia las luces en la noche y muchas veces chocan con las ventanas."],
-    ["dung_beetle", "Dung beetle", "Escarabajo pelotero", "uncommon", "A", { geo: "sp su au", es: "su au" },
-      "Some dung beetles use the Milky Way to roll their balls in a straight line at night.",
-      "Algunos escarabajos peloteros usan la Vía Láctea para rodar sus bolitas en línea recta de noche."],
-    ["hercules_beetle", "Hercules beetle", "Escarabajo hércules", "legendary", "N", { es: "su", geo: "su au" },
-      "A Hercules beetle can grow up to seventeen centimeters long, longer than your hand.",
-      "Un escarabajo hércules puede medir hasta diecisiete centímetros, más que tu mano."],
-    ["stag_beetle", "Stag beetle", "Ciervo volante", "rare", "T", { en: "su", home: "su" },
-      "Stag beetle larvae can live inside old, rotting wood for up to seven years.",
-      "Las larvas del ciervo volante pueden vivir dentro de madera vieja hasta siete años."],
-    ["luna_moth", "Luna moth", "Polilla luna", "rare", "N", { en: "sp su", home: "sp su" },
-      "Adult luna moths have no mouth: they live for about a week and never eat at all.",
-      "La polilla luna adulta no tiene boca: vive más o menos una semana y nunca come."],
-    ["atlas_moth", "Atlas moth", "Polilla atlas", "legendary", "N", { geo: "all" },
-      "The tips of an atlas moth's wings look like snake heads, which scares hungry birds away.",
-      "Las puntas de las alas de la polilla atlas parecen cabezas de serpiente y asustan a los pájaros."],
-    ["swallowtail", "Swallowtail butterfly", "Mariposa cola de golondrina", "uncommon", "D", { en: "sp su", es: "sp su au", home: "sp su" },
-      "Young swallowtail caterpillars look like bird droppings, so nobody wants to eat them.",
-      "De chiquitas, las orugas de esta mariposa parecen popó de pájaro, así que nadie se las quiere comer."],
-    ["blue_morpho", "Blue morpho", "Morfo azul", "rare", "D", { geo: "all", es: "all" },
-      "A blue morpho's wings have no blue color in them: tiny scales bend the light, so we see bright blue.",
-      "Las alas del morfo azul no tienen pigmento azul: unas escamitas doblan la luz y por eso las vemos azules."],
-    ["leafcutter_ant", "Leafcutter ant", "Hormiga arriera", "common", "A", { es: "all", geo: "all" },
-      "Leafcutter ants don't eat the leaves they carry: they use them to grow a fungus garden, and they eat the fungus.",
-      "Las hormigas arrieras no se comen las hojas: con ellas cultivan un hongo, y se comen el hongo."],
-    ["pill_bug", "Pill bug", "Cochinilla", "common", "A", { en: "all", home: "all", es: "all" },
-      "Pill bugs aren't insects at all: they are related to crabs and shrimp.",
-      "Las cochinillas no son insectos: son parientes de los cangrejos y los camarones."],
-    ["walking_stick", "Walking stick", "Insecto palo", "rare", "A", { geo: "su au", es: "su au", home: "su" },
-      "A walking stick sways gently like a twig in the wind, so predators don't notice it.",
-      "El insecto palo se mece como una ramita con el viento para que nadie lo note."],
-    ["water_strider", "Water strider", "Zapatero", "common", "D", { en: "sp su au", es: "sp su au", home: "sp su au", geo: "su" },
-      "Water striders walk on water thanks to tiny water-repelling hairs on their legs.",
-      "Los zapateros caminan sobre el agua gracias a unos pelitos en las patas que repelen el agua."],
-    ["paper_wasp", "Paper wasp", "Avispa papelera", "uncommon", "D", { en: "sp su", es: "sp su au", home: "sp su", geo: "sp su" },
-      "Paper wasps chew wood into a paste and use it to build their paper nests.",
-      "Las avispas papeleras mastican madera, hacen una pasta y con ella construyen sus nidos de papel."],
-    ["centipede", "Centipede", "Ciempiés", "uncommon", "N", { es: "all", geo: "all", home: "all", en: "sp su au" },
-      "No centipede has exactly one hundred legs: they always have an odd number of pairs.",
-      "Ningún ciempiés tiene exactamente cien patas: siempre tiene un número impar de pares."],
-    ["scorpion", "Scorpion", "Alacrán", "rare", "N", { es: "sp su au", geo: "all" },
-      "Scorpions glow blue-green under ultraviolet light, and scientists still aren't sure why.",
-      "Los alacranes brillan de color verde azulado con luz ultravioleta, y los científicos todavía no saben bien por qué."],
-    ["tarantula", "Tarantula", "Tarántula", "rare", "N", { es: "su au", geo: "su au" },
-      "A tarantula can flick tiny itchy hairs off its belly to keep enemies away.",
-      "Una tarántula puede lanzar pelitos que dan comezón para alejar a sus enemigos."],
-    ["orb_weaver", "Orb weaver spider", "Araña tejedora", "common", "A", { en: "su au", home: "sp su au", es: "all", geo: "all" },
-      "Many orb weavers eat their old web every night and spin a brand-new one.",
-      "Muchas arañas tejedoras se comen su telaraña vieja cada noche y tejen una nueva."],
-    ["snow_flea", "Snow flea", "Pulga de nieve", "uncommon", "D", { en: "wi", home: "wi" },
-      "Snow fleas are tiny springtails that make their own antifreeze, so they can hop around on snow.",
-      "Las pulgas de nieve son colémbolos diminutos que fabrican su propio anticongelante para brincar sobre la nieve."],
-    ["winter_moth", "Winter moth", "Polilla de invierno", "uncommon", "N", { en: "au wi", home: "au wi" },
-      "Female winter moths have no wings: they climb up tree trunks in the coldest weeks of the year.",
-      "Las hembras de la polilla de invierno no tienen alas: suben por los troncos en las semanas más frías del año."],
-    ["hissing_cockroach", "Hissing cockroach", "Cucaracha silbadora", "uncommon", "N", { geo: "all" },
-      "Madagascar hissing cockroaches hiss by pushing air out of the little holes they breathe through.",
-      "Las cucarachas silbadoras de Madagascar silban sacando aire por los agujeritos con los que respiran."]
-  ].map(([id, en, es, rarity, t, at, fen, fes]) => ({ kind: "bug", id, en, es, rarity, times: TIMES[t], at: where(at), fact: { en: fen, es: fes } }));
 
   /* ---------- beach finds: [id, en, es, rarity, times, {island: seasons}, factEn, factEs] ---------- */
   const BEACH = [
@@ -191,9 +97,9 @@
     ["megalodon_tooth", "Megalodon tooth", "Diente de megalodón", "uncommon", "whole", "es geo home",
       "One megalodon tooth can be bigger than your hand, and the shark was about as long as a bus.",
       "Un diente de megalodón puede ser más grande que tu mano, y el tiburón medía más o menos lo que un camión."],
-    ["amber", "Amber with an insect", "Ámbar con insecto", "rare", "whole", "es geo",
-      "Chiapas, in Mexico, is famous for amber that holds insects trapped more than twenty million years ago.",
-      "Chiapas es famoso por su ámbar, que guarda insectos atrapados hace más de veinte millones de años."],
+    ["amber", "Amber", "Ámbar", "rare", "whole", "es geo",
+      "Chiapas, in Mexico, is famous for amber formed from ancient tree resin.",
+      "Chiapas es famoso por su ámbar, formado por la resina de árboles antiguos."],
     ["fern", "Fern fossil", "Helecho fósil", "common", "whole", "en geo home",
       "Ferns grew on Earth long before the first dinosaurs, and many still look almost the same today.",
       "Los helechos existían mucho antes de los primeros dinosaurios, y muchos se ven casi igual hoy."],
@@ -264,7 +170,7 @@
     return src.map((f) => ({ kind, id: f.id, en: f.en, es: f.es, rarity: RARITY[f.rarity] ? f.rarity : "common", fact: fishFact(f.id) }));
   }
 
-  const LISTS = { bug: BUGS, beach: BEACH, fossil: FOSSILS };
+  const LISTS = { beach: BEACH, fossil: FOSSILS };
   const catalog = (kind) => (LISTS[kind] ? LISTS[kind].slice() : kind === "fish" || kind === "deep" ? fishList(kind) : []);
   const info = (kind, id) => catalog(kind).find((x) => x.id === id) || null;
   const key = (kind, id) => kind + ":" + id;
@@ -294,7 +200,7 @@
   }
 
   /* ---------- finding things ---------- */
-  const SPAWN_KINDS = { bug: BUGS, beach: BEACH, fossil: FOSSILS };
+  const SPAWN_KINDS = { beach: BEACH, fossil: FOSSILS };
   function spawnTable(island, time, opts) {
     opts = opts || {};
     const phase = phaseOf(time), season = opts.season && SEASONS.includes(opts.season) ? opts.season : seasonOf(opts.date);
@@ -341,7 +247,7 @@
     if (isNew) st.found[k] = today();
     save();
     const res = { ok: true, kind, id: fid, item: it, isNew, count: st.bag[k],
-      text: kind === "bug" ? two(`You caught ${an(it.en)}!`, `¡Atrapaste: ${it.es}!`) : two(`You found ${an(it.en)}!`, `¡Encontraste: ${it.es}!`) };
+      text: two(`You found ${an(it.en)}!`, `¡Encontraste: ${it.es}!`) };
     emit({ type: "catch", kind, id: fid, isNew });
     return res;
   }
@@ -349,15 +255,15 @@
   // How many you have in the bag (fish: how many you have caught).
   function count(kind, id) {
     if (kind === "fish" || kind === "deep") { const e = eco(); return (e && e.fish && e.fish[id]) || 0; }
-    return state().bag[key(kind, id)] || 0;
+    return LISTS[kind] && state().bag[key(kind, id)] || 0;
   }
   const has = (kind, id) => count(kind, id) > 0;
-  const donated = (kind, id) => !!state().donated[key(kind, id)];
-  const found = (kind, id) => (kind === "fish" || kind === "deep" ? has(kind, id) : !!state().found[key(kind, id)]);
+  const donated = (kind, id) => KINDS.includes(kind) && !!state().donated[key(kind, id)];
+  const found = (kind, id) => (kind === "fish" || kind === "deep" ? has(kind, id) : KINDS.includes(kind) && !!state().found[key(kind, id)]);
   const pieces = (id) => { const it = info("fossil", id); return it ? { have: (state().pieces[id] || []).slice(), of: it.pieces.slice(), names: Object.fromEntries(it.pieces.map((p) => [p, { en: PIECE[p][0], es: PIECE[p][1] }])) } : null; };
   function bag() { // what the collection bag holds, for the 2D pages: [{kind, id, en, es, rarity, n, donated}]
     const st = state(), out = [];
-    for (const kind of ["bug", "beach", "fossil"]) for (const it of LISTS[kind]) { const n = st.bag[key(kind, it.id)] || 0; if (n) out.push({ kind, id: it.id, en: it.en, es: it.es, rarity: it.rarity, n, donated: donated(kind, it.id) }); }
+    for (const kind of ["beach", "fossil"]) for (const it of LISTS[kind]) { const n = st.bag[key(kind, it.id)] || 0; if (n) out.push({ kind, id: it.id, en: it.en, es: it.es, rarity: it.rarity, n, donated: donated(kind, it.id) }); }
     for (const it of FOSSILS) { const p = st.pieces[it.id]; if (p && p.length) out.push({ kind: "fossil-piece", id: it.id, en: it.en, es: it.es, rarity: it.rarity, n: p.length, of: it.pieces.length, pieces: p.slice() }); }
     return out;
   }
@@ -374,7 +280,7 @@
     ["Careful, careful... There. The {en} has a home now.", "Con cuidado, con cuidado... Listo. Ahora esto tiene casa: {es}."],
     ["Let me fluff my feathers and find the perfect spot for this {en}.", "Déjame acomodarme las plumas y buscarle el lugar perfecto: {es}."]
   ];
-  const an = (en) => (/^[aeiou]/i.test(en) ? "an " : "a ") + en; // "an Atlas moth", "a T. rex"
+  const an = (en) => (/^[aeiou]/i.test(en) ? "an " : "a ") + en; // "an oyster", "a T. rex"
   const fill = (s, it) => s.replace("{A en}", an(it.en).replace(/^a/, "A")).replace("{a en}", an(it.en)).replace("{en}", it.en).replace("{es}", it.es);
   function curatorSays(kind, id, why) {
     const it = info(kind, id);
@@ -386,7 +292,7 @@
       : kind === "fossil" && (state().pieces[id] || []).length
         ? line(`Bring me all the pieces of the ${it.en} and we'll put it together.`, `Tráeme todas las piezas de ${it.es} y lo armamos.`)
         : line(`I don't see ${an(it.en)} in your bag yet.`, `Todavía no veo eso en tu bolsa: ${it.es}.`);
-    const n = Object.keys(state().donated).length, o = OPEN[(n + id.length) % OPEN.length];
+    const n = ndon(), o = OPEN[(n + id.length) % OPEN.length];
     return line(`${fill(o[0], it)} Did you know? ${it.fact.en}`, `${fill(o[1], it)} ¿Sabías que...? ${it.fact.es}`);
   }
   function donate(kind, id) {
@@ -410,20 +316,20 @@
         items: list.map((x) => ({ id: x.id, en: x.en, es: x.es, rarity: x.rarity, donated: donated(kind, x.id), found: found(kind, x.id), have: count(kind, x.id) })) };
     });
   }
-  const HALL = { bug: { en: "Bug hall", es: "Sala de insectos" }, beach: { en: "Shore hall", es: "Sala de la playa" }, fossil: { en: "Fossil hall", es: "Sala de fósiles" },
+  const HALL = { beach: { en: "Shore hall", es: "Sala de la playa" }, fossil: { en: "Fossil hall", es: "Sala de fósiles" },
     fish: { en: "Aquarium", es: "Acuario" }, deep: { en: "Deep-sea hall", es: "Sala de alta mar" } };
 
   /* ---------- rewards: trophies, titles, decorations (never carrots) ---------- */
-  const ndon = (kind) => Object.keys(state().donated).filter((k) => !kind || k.startsWith(kind + ":")).length;
+  const ndon = (kind) => Object.keys(state().donated).filter((k) => kind ? k.startsWith(kind + ":") : KINDS.includes(k.split(":")[0])).length;
   const all = (kind) => { const n = catalog(kind).length; return n > 0 && catalog(kind).every((x) => donated(kind, x.id)); };
   const TITLES = {
     junior: { en: "Junior curator", es: "Curador junior" }, collector: { en: "Collector", es: "Coleccionista" },
-    bug_expert: { en: "Bug expert", es: "Experto en insectos" }, beachcomber: { en: "Beachcomber", es: "Buscador de tesoros de playa" },
+    beachcomber: { en: "Beachcomber", es: "Buscador de tesoros de playa" },
     paleontologist: { en: "Paleontologist", es: "Paleontólogo" }, angler: { en: "Master angler", es: "Gran pescador" },
     captain: { en: "Deep-sea captain", es: "Capitán de alta mar" }, grand: { en: "Grand curator", es: "Gran curador" }
   };
   const DECOR = {
-    bug_case: { en: "Bug display case", es: "Vitrina de insectos" }, shell_lamp: { en: "Seashell lamp", es: "Lámpara de conchas" },
+    shell_lamp: { en: "Seashell lamp", es: "Lámpara de conchas" },
     fossil_bust: { en: "Dinosaur skull bust", es: "Busto de cráneo de dinosaurio" }, fish_tank: { en: "Little aquarium", es: "Acuario chiquito" },
     ship_wheel: { en: "Ship's wheel", es: "Timón de barco" }, museum_bench: { en: "Museum bench", es: "Banca de museo" },
     owl_statue: { en: "Owl statue", es: "Estatua de búho" }
@@ -433,7 +339,6 @@
     ["first", "First donation", "Primera donación", "Give the museum its first piece.", "Dale al museo su primera pieza.", () => ndon() >= 1, () => [Math.min(1, ndon()), 1], { title: "junior" }],
     ["ten", "Ten in the museum", "Diez en el museo", "Donate ten things.", "Dona diez cosas.", () => ndon() >= 10, () => [Math.min(10, ndon()), 10], { decor: "museum_bench" }],
     ["forty", "Forty in the museum", "Cuarenta en el museo", "Donate forty things.", "Dona cuarenta cosas.", () => ndon() >= 40, () => [Math.min(40, ndon()), 40], { title: "collector" }],
-    ["bugs", "Every bug", "Todos los insectos", "Fill the bug hall.", "Llena la sala de insectos.", () => all("bug"), () => [ndon("bug"), BUGS.length], { title: "bug_expert", decor: "bug_case" }],
     ["beach", "Every beach find", "Todos los tesoros de playa", "Fill the shore hall.", "Llena la sala de la playa.", () => all("beach"), () => [ndon("beach"), BEACH.length], { title: "beachcomber", decor: "shell_lamp" }],
     ["fossils", "Every fossil", "Todos los fósiles", "Fill the fossil hall.", "Llena la sala de fósiles.", () => all("fossil"), () => [ndon("fossil"), FOSSILS.length], { title: "paleontologist", decor: "fossil_bust" }],
     ["fish", "Every fish", "Todos los peces", "Fill the aquarium.", "Llena el acuario.", () => all("fish"), () => [ndon("fish"), catalog("fish").length], { title: "angler", decor: "fish_tank" }],
@@ -467,7 +372,7 @@
     const st = state();
     if (id === undefined) { const t = st.title && TITLES[st.title]; return t ? Object.assign({ id: st.title, text: two(t.en, t.es) }, t) : null; }
     if (id === null) { delete st.title; save(); return null; }
-    if (!st.rewards["title:" + id]) return false;
+    if (!TITLES[id] || !st.rewards["title:" + id]) return false;
     st.title = id; save(); return title();
   }
 

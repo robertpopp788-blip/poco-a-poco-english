@@ -1,7 +1,7 @@
 import dataTable from "./data/name-it.json"
 const {T,views}=dataTable
 import {view} from "./helpers.js"
-import {DoubleSide,Mesh,MeshBasicMaterial,Object3D,OctahedronGeometry,RingGeometry,Vector3} from "three"
+import {DoubleSide,Mesh,MeshBasicMaterial,Object3D,RingGeometry,Vector3} from "three"
 import SPOTS from "./name-it-spots.json"
 const NEAR=14,QUIZ_NEAR=9,SKIP=new Set(["sea","cloud","island","star","ground","prop","grass","sand"])
 const css=views.style
@@ -92,7 +92,7 @@ export function install(ctx) {
 	const probe=new Object3D()
 	probe.name="name_it_probe";
 	(ctx.root || scene).add(probe)
-	const mine=o => o===probe || o===ring || o===gem
+	const mine=o => o===probe || o===ring
 	let casting=false
 	probe.raycast=(ray,out) => {
 		if (!on || casting || ctx.busy)return
@@ -194,22 +194,22 @@ export function install(ctx) {
 		return out
 	}
 
-	let ring=null,gem=null,mark=null
+	let ring=null
 	function markAt(spot) {
 		if (!ring) {
 			ring=new Mesh(new RingGeometry(.82,1,40),new MeshBasicMaterial({color: 0xffc300,transparent: true,opacity: .9,side: DoubleSide,depthWrite: false}))
 			ring.rotation.x=-Math.PI/2; ring.renderOrder=2
-			gem=new Mesh(new OctahedronGeometry(.24),new MeshBasicMaterial({color: 0xe4007c}))
-			ring.name=gem.name="name_it_marker";
-			(ctx.root || scene).add(ring,gem)
+
+			ring.name="name_it_marker";
+			(ctx.root || scene).add(ring)
 		}
-		mark=spot
-		ring.visible=gem.visible=!!spot
+
+		ring.visible=!!spot
 		if (!spot)return
 		const r=Math.min(3.2,spot.r+.35)
 		ring.scale.setScalar(r)
 		ring.position.set(spot.x,.07,spot.z)
-		gem.position.set(spot.x,Math.min(6,1.6+spot.r*1.6),spot.z)
+
 	}
 
 	let game=null
@@ -386,18 +386,13 @@ export function install(ctx) {
 	window.__nameIt= {get on() {return on; },get shown() {return shown; },nearby,
 		get game() {return game && {mode: game.mode,key: game.key,n: game.n,x: game.spot.x,z: game.spot.z,r: game.spot.r}; } }
 	return {
-		tick(dt,now) {
+		tick() {
 			const busy=ctx.busy
 			if (btn.hidden!==busy) {
 				btn.hidden=layer.hidden=busy
 				bar.hidden=busy || !on
 			}
 			if (busy)return
-			if (mark && ring && ctx.inView(ring.position,6)) {
-				const s=1+.08*Math.sin(now*5)
-				ring.scale.setScalar(Math.min(3.2,mark.r+.35)*s)
-				gem.rotation.y=now*2; gem.position.y=Math.min(6,1.6+mark.r*1.6)+.15*Math.sin(now*3)
-			}
 			if (!tagAt || tagEl.hidden)return
 			if (performance.now()>tagEnd && !(game && shown===game.key && game.busy))return hideTag()
 			P.copy(tagAt); P.y+=.5; P.project(ctx.camera)
@@ -412,7 +407,7 @@ export function install(ctx) {
 			untap?.()
 			btn.remove(); bar.remove(); layer.remove()
 			probe.removeFromParent()
-			if (ring) {ring.removeFromParent(); gem.removeFromParent(); ring.geometry.dispose(); ring.material.dispose(); gem.geometry.dispose(); gem.material.dispose(); }
+			if (ring) {ring.removeFromParent(); ring.geometry.dispose(); ring.material.dispose(); }
 			window.speechSynthesis?.cancel?.()
 			if (window.__nameIt?.nearby===nearby)delete window.__nameIt
 		}

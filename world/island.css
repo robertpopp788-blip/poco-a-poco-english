@@ -521,3 +521,6 @@ html:has(.isl) { scrollbar-gutter: auto; } /* ui.css keeps a scrollbar gutter fo
   .charter .sea-card, .charter .sea-controls { width: 37%; left:auto; right:var(--side); translate:none; max-height:86%; }
   .charter .sea-meter, .charter .sea-brand { width:35%; left:var(--side); translate:none; }
 }
+
+.life-action:not(:focus-visible) { clip-path: inset(50%); pointer-events: none !important; }
+.life-action:focus-visible { left: 50% !important; top: 85% !important; }

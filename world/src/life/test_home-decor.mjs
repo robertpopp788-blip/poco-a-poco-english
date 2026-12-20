@@ -34,7 +34,7 @@ try {
   await page.setViewport({width:890,height:714});
   await page.evaluateOnNewDocument(()=>{
     localStorage.setItem("pocoapoco.test","1");
-    window.__lifeOnly=["homeDecor","sound"]; // bugs, villagers and rides from the other areas would catch some taps
+    window.__lifeOnly=["homeDecor","sound"]; // villagers and rides from the other areas would catch some taps
     navigator.serviceWorker.register=()=>Promise.reject(new Error("Test"));
   });
   await page.goto("http://127.0.0.1:"+server.address().port+"/?time=12:00",{waitUntil:"domcontentloaded"});
@@ -152,12 +152,12 @@ try {
     for(const d of types) e.farm.pens[d.needs].animals=[{name:d.animal,hunger:0,color:"white"}];
     return types.map(d=>[d.needs,d.animal]);
   });
-  assert.equal(animals.length,8);
+  assert.equal(animals.length,7);
   for(const [pen,kind] of animals) {
     await place(pen);
     await page.evaluate(kind=>{
       const pet=ctx().root.getObjectByName("item_"+kind);
-      tap(pet,kind==="chicken"?.33:kind==="bee"?.18:.44);
+      tap(pet,kind==="chicken"?.33:.44);
       if(!pet.getObjectByName("petting_heart")) throw Error("Petting "+kind);
     },kind);
     if(kind==="chicken") {await delay(520); await shot("petting");}

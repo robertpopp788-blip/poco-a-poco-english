@@ -72,11 +72,12 @@ try {
   }
   async function tapName(name) {
     const tag = await page.waitForFunction(
-      (name) => [...document.querySelectorAll(".life-tag")].find((n) => n.textContent === name && !n.hidden),
+      (name) => [...document.querySelectorAll(".life-action")].find((n) => n.textContent === name && !n.hidden),
       {},
       name,
     );
-    await tag.asElement().click();
+    await tag.asElement().focus();
+    await page.keyboard.press("Enter");
     await wait((name) => talks.at(-1) === name, name);
     await closeCard();
   }

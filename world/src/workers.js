@@ -31,7 +31,7 @@ export function workers({world, api, eco, map, obstacles, dock, pet, makePet, re
   const tag = document.createElement("button");
   tag.type = "button";
   tag.hidden = true;
-  tag.className = "isl-btn tax-tag";
+  tag.className = "isl-btn tax-tag life-action";
   tag.title = api.two("Taxes","Impuestos");
   tag.setAttribute("aria-label",tag.title);
   tag.innerHTML = tile("taxes");
@@ -176,7 +176,7 @@ export function workers({world, api, eco, map, obstacles, dock, pet, makePet, re
     if (reduce) { pet.position.copy(m.anchor); return true; }
     if (m.wait>0) {
       m.wait-=dt;
-      bBody.position.y=.025*Math.abs(Math.sin(t*4));
+      bBody.position.y=0;
       if (m.target) {
         const pos=m.target.root.position;
         turn(pet,Math.atan2(pos.x-pet.position.x,pos.z-pet.position.z),dt);
@@ -229,10 +229,10 @@ export function workers({world, api, eco, map, obstacles, dock, pet, makePet, re
       const talking=card.active===visitor;
       const walking=!talking && stride(visitor,dt,3.3);
       if (talking) turn(visitor.root,0,dt);
-      visitor.body.position.y = walking ? .116*Math.abs(Math.sin(visitor.gait)) : .015*Math.sin(t*3);
-      visitor.body.rotation.z = (walking ? .071 : .023)*Math.sin(walking ? visitor.gait : t*2);
-      visitor.bill.rotation.z = -.21+.24*Math.sin(t*4);
-      visitor.bill.position.y = .63+.071*Math.sin(t*4);
+      visitor.body.position.y = walking ? .116*Math.abs(Math.sin(visitor.gait)) : 0;
+      visitor.body.rotation.z = walking ? .071*Math.sin(visitor.gait) : 0;
+      visitor.bill.rotation.z = -.21;
+      visitor.bill.position.y = .63;
     }
     // A tall noticeboard or well roof can sit directly between a speaker
     // and the conversation camera. Keep the worker's face clear until close.
@@ -303,7 +303,6 @@ export function workers({world, api, eco, map, obstacles, dock, pet, makePet, re
   }
   function draw(project,hide,dt) {
     tag.hidden = !!hide || !visitor || !!visitor.path.length;
-    if (!tag.hidden) project(visitor.root.position,2.08,tag);
     card.draw(project,hide,dt);
     evening?.draw(project,hide);
   }

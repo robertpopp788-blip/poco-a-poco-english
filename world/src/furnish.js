@@ -77,19 +77,7 @@ export function furnish({ scene, models, extras, player, pet, petKind, visit, ow
   function tick(t, dt) {
     const night = api.timeOfDay?.().darkness || 0;
     for (const e of entries) {
-      const a = e.anim;
-      if (!a) continue;
-      const phase = t + e.item.x;
-      if (!reduce) switch (e.def.anim) {
-        case "sway": a.rotation.z = e.rz + Math.sin(phase * 2) * 0.07; break;
-        case "spin":
-          if (e.def.id === "telescope") a.rotation.y = t * 0.55;
-          else a.rotation.z = e.rz + t * 0.85;
-          break;
-        case "bob": a.position.y = e.y + Math.sin(phase * 2.4) * 0.055; break;
-        case "flicker": a.scale.y = e.sy * (1 + Math.sin(phase * 14) * 0.1); break;
-      }
-      for (const m of e.lights) m.emissiveIntensity = .4 + 1.4*night + (reduce ? 0 : Math.sin(phase * (e.def.anim === "glow" ? 2 : 14)) * .25);
+      for (const m of e.lights) m.emissiveIntensity = .4 + 1.4*night;
     }
     if (reduce) return;
     farm.tick(t, dt);

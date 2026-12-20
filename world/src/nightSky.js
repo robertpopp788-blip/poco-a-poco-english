@@ -1,14 +1,14 @@
 import { BufferGeometry, Float32BufferAttribute, Mesh, ShaderMaterial, Vector2 } from "three";
 
-// One translucent draw. Light pools sit on the ground. Bulbs and fireflies
+// One translucent draw. Light pools sit on the ground. Bulbs
 // are depth-tested billboards, and the sky fades in above the distant roofs.
-export function nightSky(style, layout, radius, tide, dark) {
+export function nightSky(style, layout, dark) {
   const pos = [], data = [], uv = [], indices = [];
-  function quad(type, x, y, z, size, seed = 0) {
+  function quad(type, x, y, z, size) {
     const v = pos.length / 3;
     for (let i = 0; i < 4; i++) {
       pos.push(x, y, z);
-      data.push(type, size, seed);
+      data.push(type, size);
       uv.push(i === 0 || i === 3 ? -1 : 1, i < 2 ? -1 : 1);
     }
     indices.push(v,v+1,v+2,v,v+2,v+3);
@@ -29,7 +29,7 @@ export function nightSky(style, layout, radius, tide, dark) {
   function string(x,y,dx,dy,n,height) {
     for (let i=0;i<=n;i++) {
       const u=i/n;
-      quad(2,x+dx*u,height(u),-y-dy*u,.38,i);
+      quad(2,x+dx*u,height(u),-y-dy*u,.38);
     }
   }
   if (style === "es") {
@@ -50,39 +50,28 @@ export function nightSky(style, layout, radius, tide, dark) {
       string(x-dx/2,y-dy/2,dx,dy,Math.round(w/.59),u=>3.57-.626*Math.sin(Math.PI*u));
     }
   }
-  // A few nearby fireflies even on the large islands. The rest follow the coast.
-  for (let i=0;i<Math.ceil(radius*4);i++) {
-    const a=i*2.4, r=2.3+(radius-2.7)*(i%31)/31;
-    quad(3,r*Math.cos(a),.62+.38*Math.sin(i),r*Math.sin(a),.172,i*1.9);
-  }
   quad(4,0,0,0,0);
-  for (let i=0;i<39;i++) quad(5,(i*.618)%1,(i*17%39)/39*.172,0,i%5===0?4:1.75,i);
+  for (let i=0;i<39;i++) quad(5,(i*.618)%1,(i*17%39)/39*.172,0,i%5===0?4:1.75);
   quad(6,.78,.122,0,39);
   const geometry = new BufferGeometry();
   geometry.setAttribute("position",new Float32BufferAttribute(pos,3));
   geometry.setAttribute("uv",new Float32BufferAttribute(uv,2));
-  geometry.setAttribute("fx",new Float32BufferAttribute(data,3));
+  geometry.setAttribute("fx",new Float32BufferAttribute(data,2));
   geometry.setIndex(indices);
-  const uniforms = { tide, dark, viewport:{value:new Vector2()}, warmth:{value:0}, morning:{value:0}, indoors:{value:0} };
+  const uniforms = { dark, viewport:{value:new Vector2()}, warmth:{value:0}, morning:{value:0}, indoors:{value:0} };
   const material = new ShaderMaterial({
     transparent:true, depthWrite:false, uniforms,
     vertexShader: `
-      attribute vec3 fx;
-      uniform float tide, dark, indoors;
+      attribute vec2 fx;
+      uniform float dark, indoors;
       uniform vec2 viewport;
       varying vec2 p;
-      varying float mode, pulse;
+      varying float mode;
       void main() {
         mode=fx.x;
         p=uv;
-        float seed=fx.z;
-        pulse=.78+.22*sin(tide*1.7+seed);
         if (mode<3.5) {
           vec3 a=position;
-          if(mode>2.5) {
-            a+=vec3(.61*sin(tide*.61+seed),.31*cos(tide*1.27+seed),.47*cos(tide*.67+seed));
-            pulse=pow(.5+.5*sin(2.*tide+seed),2.);
-          }
           bool pool=mode==1.;
           if(pool) a.xz+=uv*fx.y;
           vec4 v=modelViewMatrix*vec4(a,1.);
@@ -101,7 +90,7 @@ export function nightSky(style, layout, radius, tide, dark) {
     fragmentShader: `
       uniform float dark, warmth, morning;
       varying vec2 p;
-      varying float mode, pulse;
+      varying float mode;
       void main() {
         float d=length(p), a=max(0.,1.-d);
         vec3 gold=vec3(1.,.69,.24);
@@ -111,8 +100,8 @@ export function nightSky(style, layout, radius, tide, dark) {
           if(mode==1.) opacity*=.52*a*a;
           else {
             float core=1.-smoothstep(.116,.22,d);
-            col=mix(mode>2.5?vec3(.78,1.,.3):gold,vec3(1.,.99,.75),core);
-            opacity*=(core+.74*a*a)*(mode<.5 ? 1. : pulse);
+            col=mix(gold,vec3(1.,.99,.75),core);
+            opacity*=(core+.74*a*a);
           }
         } else if(mode<4.5) {
           vec3 horizon=mix(vec3(1.,.44,.21),vec3(1.,.64,.76),morning);
@@ -120,7 +109,7 @@ export function nightSky(style, layout, radius, tide, dark) {
           opacity=(.83*dark+.36*warmth)*pow(.5+.5*p.y,1.65);
         } else if(mode<5.5) {
           col=vec3(1.,.96,.81);
-          opacity*=dark*pulse*(1.-smoothstep(.27,.94,abs(p.x)+abs(p.y)));
+          opacity*=dark*(1.-smoothstep(.27,.94,abs(p.x)+abs(p.y)));
         } else {
           float shape=(1.-smoothstep(.392,.419,d))*smoothstep(.36,.39,length(p-vec2(.16,.13)));
           float moon=smoothstep(.56,.99,dark);

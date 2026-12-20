@@ -38,9 +38,9 @@ function windows(world, style, dark) {
   }
 }
 
-export function daylight({ style, layout, radius, scene, world, sky, sun, haze, bounce, dark, tide, el }) {
+export function daylight({ style, layout, scene, world, sky, sun, haze, bounce, dark, el }) {
   const [mist, moon, dawn, gold] = palettes[style].map(c => new Color(c));
-  const skyFx = nightSky(style,layout,radius,tide,dark);
+  const skyFx = nightSky(style,layout,dark);
   scene.add(skyFx);
   const uniforms = skyFx.material.uniforms;
   const windowsLit = new Set();

@@ -3,14 +3,14 @@ const {SMALL_FOSSIL,views}=dataTable
 import {view} from "./helpers.js"
 import {Group,Plane,Raycaster,Vector3} from "three"
 import {BEACH,batches,buttonStyle,clamp,white} from "./collect-3d.js";
-// The five adjoining rooms share the island camera and renderer. A modal
+// The four adjoining rooms share the island camera and renderer. A modal
 // captures input while the island avatar stays parked at the entrance.
 export function visitMuseum(ctx,catalog,art,onLeave) {
 	const {camera,scene,world}=ctx,rooms=new Group(),visitor=ctx.player.clone(),owl=art("curator")
 	const saved={visible:world.visible,position:camera.position.clone(),rotation:camera.rotation.clone()}
-	const kinds=["bug","beach","fossil","fish","deep"]
-	const names=["Bug terrarium","Shell gallery","Fossil hall","Aquarium","Deep-sea hall"]
-	const fixtures=["garden","shelves","shelves","tank","tank"]
+	const kinds=["beach","fossil","fish","deep"]
+	const names=["Shell gallery","Fossil hall","Aquarium","Deep-sea hall"]
+	const fixtures=["shelves","shelves","tank","tank"]
 	const stride=7.5,last=stride*(names.length-1)
 	const batch=batches(rooms,art)
 	const panel=ctx.card(view(views.gallery,buttonStyle))
@@ -46,6 +46,7 @@ export function visitMuseum(ctx,catalog,art,onLeave) {
 		halls=catalog.museum()
 		for(const h of halls)h.display=h.items.filter(item=>item.donated)
 		header()
+		displayCases()
 	}
 	refresh()
 	function describe(kind,item) {
@@ -78,7 +79,7 @@ export function visitMuseum(ctx,catalog,art,onLeave) {
 			}
 		}
 		if (!list.children.length)note.textContent=donating
-			?"Bring a new catch, a beach find or a complete fossil. We also accept fish."
+			?"Bring a beach find, a complete fossil or a fish."
 			:"This case is waiting for its first donation."
 	}
 	function go(i) {
@@ -122,7 +123,7 @@ export function visitMuseum(ctx,catalog,art,onLeave) {
 			z=clamp(hit.z,.54,3.3)
 		}
 	})
-	function exhibit(h,i,t) {
+	function exhibit(h,i) {
 		const {kind,display}=h,n=display.length
 		const cols=kind==="fossil"?5:Math.max(1,Math.ceil(n/3))
 		const rows=Math.ceil(n/cols)
@@ -132,11 +133,7 @@ export function visitMuseum(ctx,catalog,art,onLeave) {
 			const width=Math.min(6.08/cols,kind==="fossil"?2.6:1.7)
 			let x=i*stride+width*(column-(Math.min(cols,n-row*cols)-1)/2)
 			let y=1.85+(row-(rows-1)*.5)*.695,depth=-1.35
-			if (kind==="bug") {
-				x+=.066*Math.sin(t*1.6+j)
-				y+=.084*Math.cos(2*t+j)
-				batch.insect(item.id,x,y,depth,.42*Math.sin(j),t+j,Math.min(1.72,width*1.22),.81)
-			} else if (kind==="beach") {
+			if (kind==="beach") {
 				y=.88+.67*row
 				depth=-1.26-.78*row
 				batch.draw(...BEACH[item.id],x,y,depth,1.32,0,item.id==="bottle"?0:.83)
@@ -157,11 +154,9 @@ export function visitMuseum(ctx,catalog,art,onLeave) {
 					if (flying)batch.draw("fossil_wings",0xfff6dd,x,y,depth,s)
 				}
 			} else {
-				x+=.24*Math.sin(t*1.12+j)
-				y+=.1*Math.sin(2*t+j)
 				const model=/marlin|sailfish|swordfish/.test(item.id)?"billfish"
 					: /angel|puffer|moonfish/.test(item.id)?"roundfish":/clownfish|koi|mahi|wahoo/.test(item.id)?"stripe":"fish"
-				batch.draw(model,colors[j%colors.length],x,y,depth,Math.min(1.48,width*1.04),.25*Math.cos(t+j))
+				batch.draw(model,colors[j%colors.length],x,y,depth,Math.min(1.48,width*1.04),.25*Math.cos(j))
 			}
 			markers.push({item,kind,pos:new Vector3(x,48+y+(kind==="fossil"?.29:0),depth),radius:Math.min(.54,width*.48)})
 		})
@@ -185,16 +180,17 @@ export function visitMuseum(ctx,catalog,art,onLeave) {
 		const current=clamp(Math.round(p.x/stride),0,names.length-1)
 		if (index!==current) {index=current;header();}
 		owl.position.x=p.x-2.25
-		owl.position.y=ctx.reduce?0:.038*Math.sin(t*3)
 		owl.rotation.y=.46
 		focus+=(p.x-focus)*(ctx.reduce?1:Math.min(1,dt*12))
 		const distance=clamp(11.2/Math.min(1,camera.aspect),10,22)
 		camera.position.set(focus,49.28+distance*.316,distance*.949)
 		camera.lookAt(focus,49.28,0)
 		camera.updateMatrixWorld()
+	}
+	function displayCases() {
 		batch.begin()
 		markers.length=0
-		for (let i=0;i<halls.length;i++)if (Math.abs(i*stride-focus)<11)exhibit(halls[i],i,ctx.reduce?0:t)
+		for (let i=0;i<halls.length;i++)exhibit(halls[i],i)
 		batch.end()
 	}
 	function leave() {

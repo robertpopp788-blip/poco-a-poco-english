@@ -2,7 +2,7 @@ import { Box3, Vector3 } from "three";
 
 // A single draw per painted neighbourhood. Once at load, calculate bounds
 // even for Blender batches whose object origin is the middle of the island.
-export function scenery(world, sun, reduce) {
+export function scenery(world, sun) {
   const batches = [], center = new Vector3(), size = new Vector3();
   for (const node of world.children) {
     const idle = node.name.startsWith("idle_"), detail = node.name.startsWith("detail_");
@@ -11,30 +11,25 @@ export function scenery(world, sun, reduce) {
     box.getCenter(center);
     const meshes = [];
     node.traverse(o => { if (o.castShadow) meshes.push(o); });
-    batches.push({ node, idle, y: node.position.y, yaw: node.rotation.y, meshes,
+    batches.push({ node, meshes,
       x: center.x, z: center.z, radius: box.getSize(size).length() / 2,
       range: detail ? 12 : idle ? 17 : 32 });
   }
-  const active = [];
+
   let lastX, lastZ, lastZoom, lastTrip, lastNight;
-  return (p, zoom, t, sailing, night) => {
+  return (p, zoom, sailing, night) => {
     if (p.x !== lastX || p.z !== lastZ || zoom !== lastZoom || sailing !== lastTrip || night !== lastNight) {
       lastX = p.x; lastZ = p.z; lastZoom = zoom; lastTrip = sailing; lastNight = night;
       sun.target.position.set(Math.round(p.x / 4) * 4, 0, Math.round(p.z / 4) * 4);
-      active.length = 0;
+
       for (const b of batches) {
         const d = Math.hypot(b.x - p.x, b.z - p.z) - b.radius;
         b.node.visible = (d < b.range * Math.max(1, zoom) || !!sailing && b.node.name === "boat")
           && !(night && b.node.name.startsWith("idle_gull"));
         if (!b.node.visible) continue;
         for (const m of b.meshes) m.castShadow = d < 16;
-        if (b.idle && !reduce) active.push(b);
+
       }
-    }
-    for (const b of active) {
-      const phase = t * 2 + b.x;
-      b.node.position.y = b.y + .105 * Math.max(0, Math.sin(phase)) ** 5;
-      b.node.rotation.y = b.yaw + .28 * Math.sin(phase * .6);
     }
   };
 }

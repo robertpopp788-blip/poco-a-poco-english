@@ -92,6 +92,7 @@ try {
     },id);
     await wait(id => [...document.querySelectorAll(".life-tag")].some(b =>
       !b.hidden && b.textContent.startsWith(POCO_LIFE_SHOPS.view(id).en)), id);
+    assert.equal(await page.evaluate(() => [...document.querySelectorAll(".isl-lab,.life-tag")].filter(b => b.checkVisibility({visibilityProperty:true})).length), 1, "one nearby entrance marker");
     if (id === "cafe" && await page.evaluate(() => testHour === 12)) {
       // Exercise the model hitbox as well as the nearby sign buttons.
       await wait(() => Math.abs(__isl.life.camera.position.x-__isl.life.player.position.x) < .05);
@@ -136,9 +137,9 @@ try {
       const stats = await page.evaluate(() => draws);
       console.log(id, stats);
       assert.ok(stats.calls < 50 && stats.triangles < 120000);
-      const nod = await page.evaluate(id => inside.getObjectByName(POCO_LIFE_SHOPS.view(id).keeper.id + "_anim").rotation.y, id);
+      const restingYaw = await page.evaluate(id => inside.getObjectByName(POCO_LIFE_SHOPS.view(id).keeper.id + "_anim").rotation.y, id);
       await tick();
-      assert.notEqual(await page.evaluate(id => inside.getObjectByName(POCO_LIFE_SHOPS.view(id).keeper.id + "_anim").rotation.y, id), nod);
+      assert.equal(await page.evaluate(id => inside.getObjectByName(POCO_LIFE_SHOPS.view(id).keeper.id + "_anim").rotation.y, id), restingYaw, "keeper stays still between taps");
       await tap(-2.41,1.53,-2.49);
       await page.waitForSelector(".life-card[open] .npc-card", {visible:true});
       const keeper = await page.evaluate(id => POCO_LIFE_SHOPS.view(id).keeper.id,id);

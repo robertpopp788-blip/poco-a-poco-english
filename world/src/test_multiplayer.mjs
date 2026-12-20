@@ -34,7 +34,7 @@ try {
     page.on("pageerror", (e) => { console.error(user.name, e); throw e; });
     page.on("console", (m) => { if (m.type() === "error" && !/Failed to load resource|fonts/.test(m.text())) console.error(user.name + ": " + m.text()); });
     await page.evaluateOnNewDocument((user, who) => {
-      window.__lifeOnly = ["social", "sound"]; // a bug or a villager would answer some ground taps (world/src/life/runtime.js)
+      window.__lifeOnly = ["social", "sound"]; // a villager would answer some ground taps (world/src/life/runtime.js)
       if (!localStorage.getItem("pocoapoco.session")) {
         localStorage.setItem("pocoapoco.test", "1");
         localStorage.setItem("pocoapoco.me", who);

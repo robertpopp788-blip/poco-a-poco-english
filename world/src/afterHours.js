@@ -28,7 +28,6 @@ export function afterHours(options) {
   const setPhase=p=>{group.userData.phase=phase=p; elapsed=0;};
   function clear() {
     for(const a of actors) {
-      a.fx?.dispose();
       a.root.removeFromParent();
       release(a.root);
     }
@@ -181,7 +180,6 @@ export function afterHours(options) {
     sleepMask(model,roster[a.i].pet);
     model.position.set(.033,a.outside?.134:.664,.306);
     model.rotation.set(-1.247,.06,a.i%2 ? .22 : -.22,"YXZ");
-    a.fx=api.sleepEffect?.(root,a.outside ? .98 : 1.51);
   }
   function celebrate(a,t) {
     const {root,model,mug,i}=a;
@@ -200,15 +198,10 @@ export function afterHours(options) {
   }
   function tick(t,dt,indoors) {
     if(dirty) prepare();
-    if(phase==="day") return;
+    if(phase==="day" || phase==="sleep") return;
     if(indoors && card) return;
     elapsed+=dt;
-    if(phase==="sleep") {
-      for(const a of actors) if(a.outside!==indoors) {
-        if(!reduce) a.model.position.y=(a.outside?.134:.664)+.014*Math.sin(t*2.37+a.i);
-        a.fx?.tick(t);
-      }
-    } else if(phase==="walkOut" || phase==="walkHome") {
+    if(phase==="walkOut" || phase==="walkHome") {
       const out=phase==="walkOut";
       let walking=false;
       for(const a of actors) {

@@ -58,7 +58,7 @@
   const SOON = {
     villagers: ["Villagers are moving in. Walk around the villages to meet them.", "Los vecinos se están mudando. Pasea por los pueblos para conocerlos."],
     shops: ["The shops are getting ready to open.", "Las tiendas se preparan para abrir."],
-    museum: ["Bugs, shells, fossils and fish you find will fill this book.", "Los bichos, conchas, fósiles y peces que encuentres llenarán este libro."],
+    museum: ["Shells, fossils and fish you find will fill this book.", "Las conchas, fósiles y peces que encuentres llenarán este libro."],
     events: ["Fiestas, markets and birthdays will show on a calendar here.", "Aquí verás en un calendario las fiestas, los mercados y los cumpleaños."],
     quests: ["Villagers will ask for your help with learning quests.", "Los vecinos te pedirán ayuda con encargos para aprender."],
     album: ["Take photos with the Camera on your island phone. They'll be kept here.", "Toma fotos con la cámara de tu teléfono en la isla. Aquí se guardan."]
@@ -126,14 +126,13 @@
   /* ---------- the Collection: the museum book (life/collect.js) ---------- */
   // Painted shapes for each kind; a find not made yet is the same shape as a silhouette.
   const SHAPES = {
-    bug: ["#ff8a7a", '<ellipse cx="24" cy="27" rx="11" ry="13"/><circle cx="24" cy="12" r="5.5"/><path d="M24 14v26M13 22l-7-4m7 10H5m8 6-7 5m29-17 7-4m-7 10h8m-8 6 7 5M21 8l-4-5m10 5 4-5" fill="none"/>'],
     beach: ["#ffc58a", '<path d="M24 41 7 19c4-9 30-9 34 0Z"/><path d="M24 41 15 17m9 24V15m0 26 9-24" fill="none"/><path d="M19 41h10l-5 4Z"/>'],
     fossil: ["#e7d3b0", '<circle cx="24" cy="25" r="16"/><path d="M24 25a4 4 0 1 1 4 4 8 8 0 1 1-8-8 12 12 0 1 1 12 12" fill="none"/>'],
     fish: ["#7cc8ff", '<path d="M14 14Q30 6 38 21L46 14Q48 24 46 33L38 27Q24 44 4 25Q7 18 14 14Z"/><circle cx="12" cy="22" r="2.5" fill="#5a3a40" stroke="none"/>'],
     deep: ["#9d8cff", '<path d="M8 24a16 14 0 0 1 32 0v4H8Z"/><path d="M12 28c0 6-3 8-3 12m9-12c0 6 2 9 0 13m6-13v14m6-14c-2 6 0 9 0 13m6-13c0 6 3 8 3 12" fill="none"/><circle cx="19" cy="20" r="2" fill="#5a3a40" stroke="none"/><circle cx="29" cy="20" r="2" fill="#5a3a40" stroke="none"/>']
   };
-  const shape = (kind, lit, size = 52) => { const s = SHAPES[kind] || SHAPES.bug; return `<svg class="lf-shape${lit ? "" : " sil"}" viewBox="0 0 48 48" width="${size}" height="${size}" aria-hidden="true" fill="${lit ? s[0] : "currentColor"}" stroke="${lit ? "#5a3a40" : "currentColor"}" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round">${s[1]}</svg>`; };
-  const KIND_IC = { bug: "bug", beach: "shell", fossil: "fossil", fish: "fish", deep: "deep" };
+  const shape = (kind, lit, size = 52) => { const s = SHAPES[kind] || SHAPES.beach; return `<svg class="lf-shape${lit ? "" : " sil"}" viewBox="0 0 48 48" width="${size}" height="${size}" aria-hidden="true" fill="${lit ? s[0] : "currentColor"}" stroke="${lit ? "#5a3a40" : "currentColor"}" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round">${s[1]}</svg>`; };
+  const KIND_IC = { beach: "shell", fossil: "fossil", fish: "fish", deep: "deep" };
   const SUBS = [["museum", "Museum", "Museo"], ["bag", "Bag", "Bolsa"], ["trophies", "Trophies", "Trofeos"], ["titles", "Titles", "Títulos"], ["decor", "Decorations", "Decoraciones"]];
   let sub = "museum";
   const rarity = (C, r) => (r ? pill(esc(C.rarityName(r)), "r-" + r) : "");
@@ -194,7 +193,7 @@
       const piece = x.kind === "fossil-piece", kind = piece ? "fossil" : x.kind;
       return { title: tx(x), art: shape(kind, !piece, 40), do: "item", data: { kind }, id: x.id, right: piece ? "" : `<b class="lf-n">×${x.n}</b>`,
         sub: `${rarity(C, x.rarity)}${piece ? `<span>${t(`${x.n} of ${x.of} pieces`, `${x.n} de ${x.of} piezas`)}</span>` : x.donated ? pill(t("One is in the museum", "Uno está en el museo"), "done") : ""}` };
-    }), { empty: ["Your collection bag is empty. Catch bugs, comb the beach and dig for fossils on the islands.", "Tu bolsa de colección está vacía. Atrapa bichos, busca en la playa y excava fósiles en las islas."], emptyIcon: "museum" });
+    }), { empty: ["Your collection bag is empty. Comb the beach and dig for fossils on the islands.", "Tu bolsa de colección está vacía. Busca en la playa y excava fósiles en las islas."], emptyIcon: "museum" });
   }
   function trophyTab(C) {
     return list(C.trophies().map((x) => ({

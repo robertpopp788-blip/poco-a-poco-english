@@ -39,7 +39,7 @@ export function install(ctx) {
 			unregister?.()
 			lamp.material.color.set(open ? 0xffdd69: 0x694568)
 			const label=two(shop.en,shop.es)+" · "+(open ? two(...T.enter): two(...T.closed))
-			unregister=ctx.tap(door,() => life.select(shop.id,at,door),label, {height: 3,range: 7.5})
+			unregister=ctx.tap(door,() => life.select(shop.id,at,door),label, {door:true,height: 3,range: 7.5})
 		}
 		doors.set(shop.id, {update,dispose() {
 			unregister()

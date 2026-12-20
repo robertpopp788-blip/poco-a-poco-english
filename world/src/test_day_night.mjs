@@ -83,11 +83,11 @@ try {
   const originalScale = await page.evaluate(()=>node("pet").scale.y);
   assert.equal(await page.evaluate(()=>node("evening").visible), false);
   await page.evaluate(()=>{hour=22;});
-  await page.waitForFunction(()=>phases.at(-1)==="night" && node("sleep_zzz")?.visible);
+  await page.waitForFunction(scale=>phases.at(-1)==="night" && node("pet").scale.y < scale,{},originalScale);
   assert.ok(await page.evaluate(()=>node("pet").scale.y) < originalScale);
   assert.ok(await page.evaluate(()=>node("pet").position.z<-.6 && node("evening").visible));
   await page.evaluate(()=>{hour=dawnHour;});
-  await page.waitForFunction(()=>phases.at(-1)==="dawn" && !node("sleep_zzz").visible);
+  await page.waitForFunction(()=>phases.at(-1)==="dawn");
   assert.equal(await page.evaluate(()=>node("pet").scale.y), originalScale);
   assert.deepEqual(await page.evaluate(()=>phases), ["day","night","dawn"]);
   assert.deepEqual(errors,[]);

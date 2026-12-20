@@ -168,3 +168,14 @@ test("pen requirements, max counts, price and non-purchasable produce", () => {
   assert.equal(buy(e, "feed"), false);
   assert.equal(e.carrots, 5);
 });
+
+test("retired pens do not affect active animals or produce on old saves", () => {
+  const e = start();
+  e.farm.pens.hive = { animals: [{ hunger: 2 }], limit: 1, stock: 0, ready: 1 };
+  e.inv.honey = 3;
+  assert.equal(farm.sync(e, "2026-03-08"), true);
+  assert.equal(e.inv.honey, 3);
+  assert.equal(e.farm.pens.hive, undefined);
+  assert.equal(e.farm.pens.hutch.animals.length, 1);
+  assert.equal(e.farm.losses.length, 0);
+});
