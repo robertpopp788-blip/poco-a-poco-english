@@ -51,6 +51,8 @@ export function fishing({ el, scene, player, eco, api, reduce, pause, resume }) 
     api.note?.("fish"); // missions: "catch a fish"
     api.save(); end(two(`Caught! ${f.en}`, `¡Atrapado! ${f.es}`));
   }
+  // Time to tap after the "!" shows: long enough for a phone tap that lands a moment late.
+  const BITE_MS = 1800;
   const miss = () => end(two("It got away!", "¡Se escapó!"));
   function cast() {
     if (!panel.hidden || !eco.inv?.rod) return;
@@ -63,10 +65,10 @@ export function fishing({ el, scene, player, eco, api, reduce, pause, resume }) 
     timer = setTimeout(() => {
       if (!el.isConnected) return stop();
       alert.hidden = false;
-      deadline = performance.now() + 1000;
+      deadline = performance.now() + BITE_MS;
       panel.innerHTML = `<button>${two("Catch!", "¡Atrapa!")}</button>`;
       panel.querySelector("button").onclick = reel;
-      timer = setTimeout(miss, 1000);
+      timer = setTimeout(miss, BITE_MS);
     }, 2000 + Math.random() * 4000);
   }
   alert.onclick = reel;
