@@ -10,6 +10,7 @@ FILES.push("./friends.js", "./realtime.js", "./world/multiplayer.css", "./world/
 FILES.push("./farm-state.js", ..."coop chicken egg duck rabbit sheep goat pig cow bee duckhouse hutch sheeppen goatpen pigsty barn hive feed feeder silo freshegg wool fluff milk truffle honey".split(" ").map(id => "./art/items/" + id + ".png"));
 FILES.push("./crops-state.js", "./jobs.js"); // the ten farms (art for crops and produce comes with the farm design)
 FILES.push("./kitchen.js", ..."salsa guacamole tamales pozole hot_chocolate cafe_de_olla fruit_cup pumpkin_pie mushroom_soup berry_jam bouquet elote nopal_salad chiles_rellenos flan honey_bread mango_smoothie corn_tortillas berry_pie herb_tea".split(" ").map(id => "./art/items/dish_" + id + ".png")); // the kitchen
+FILES.push("./life/shops.js", "./life/shops.css"); // village shops (life swarm)
 FILES.push(..."job_gardener job_harvester job_farmhand job_cook job_accountant job_fisher tax_collector".split(" ").map(id => "./art/items/" + id + ".png"));
 FILES.push("./translate.js"); // the Translate lesson's checker
 FILES.push("./ui.js", "./ui.css"); // the app shell: tabs, back, Learn's sections
