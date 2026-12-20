@@ -165,21 +165,38 @@ async function run() {
   await page.setViewport({width:390,height:844});
   await wait(()=>Math.abs(camera.aspect-390/844)<.01);
   async function talkTo(job) {
+    // A worker on the move can slip out from under one tap, or another walker can step in front: tap again, closing a wrong card first.
+    for (let attempt=0; attempt<8; attempt++) {
+      await tapWorker(job);
+      // The tap walks over and offers the worker on the action button; a missed tap offers something else, or nothing.
+      const offered=await page.waitForFunction(()=>!__isl.t && !islAction.hidden && islAction.dataset.k,{timeout:8000}).then(h=>h.jsonValue(),()=>null);
+      if (offered!=="worker_"+job) { console.log("  (tap offered "+offered+", not the "+job+", again)"); continue; }
+      await page.evaluate(pressAction,"worker_"+job);
+      if (await page.waitForSelector(".work-card[open]",{timeout:4000}).then(()=>true,()=>false)) {
+        const title=await page.$eval("#crew-title",b=>b.textContent);
+        if (title.toLowerCase().includes(job)) return;
+        console.log("  (tapped "+title+" instead of the "+job+", again)");
+        await click("[data-work=close]");
+        await new Promise(r=>setTimeout(r,800));
+      }
+    }
+    assert.fail("couldn't open the "+job+"'s card");
+  }
+  async function tapWorker(job) {
     // Project and tap in the same frame, even on a slow software renderer.
-    await wait(job=>{
+    return page.waitForFunction(job=>{
       const w=node("worker_"+job),v=w.position.clone().setY(.76).project(camera);
       if (Math.abs(v.x)>.92 || Math.abs(v.y)>.91) return false;
       if (node("pet").position.distanceTo(w.position)<1.1 || Object.keys(staff).some(k=>k!==job && node("worker_"+k)?.position.distanceTo(w.position)<1)) return false;
+      // The otter walks the same paths: tap only when it isn't standing in front of the worker on screen.
+      const otter=node("tax_collector");
+      if (otter) { const o=otter.position.clone().setY(.76).project(camera); if (o.z<v.z && Math.abs(o.x-v.x)<.18 && Math.abs(o.y-v.y)<.3) return false; }
       const cv=renderer.domElement;
       for (const type of ["pointerdown","pointerup"]) cv.dispatchEvent(new PointerEvent(type,{
         pointerId:33,clientX:(1+v.x)*innerWidth/2,clientY:(1-v.y)*innerHeight/2
       }));
       return true;
-    },job);
-    await page.evaluate(pressAction,"worker_"+job);
-    await page.waitForSelector(".work-card[open]");
-    const title=await page.$eval("#crew-title",b=>b.textContent);
-    assert.ok(title.toLowerCase().includes(job),job+" got "+title);
+    },{},job).then(()=>true);
   }
   for (const job of workers) {
     await talkTo(job);
