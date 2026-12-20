@@ -58,9 +58,7 @@ kbd.gx-key { display: none; margin-left: 10px; padding: 1px 7px; border-radius: 
   kbd.gx-key { display: inline-block; }
   .gx-play .opts .opt { position: relative; padding-left: 46px; }
   .gx-play .opts .opt::before { counter-increment: gxo; content: counter(gxo); position: absolute; left: 13px; top: 50%; transform: translateY(-50%); width: 22px; height: 22px; display: grid; place-items: center; border-radius: 7px; font-size: .78rem; font-weight: 800; color: var(--muted); border: 2px solid var(--line); background: var(--card); }
-  .gx-play .opts.gx-nonum .opt { padding-left: 16px; } .gx-play .opts.gx-nonum .opt::before { display: none; }
 }
-.gx-kbfocus { outline: 3px solid var(--primary); outline-offset: 2px; }
 
 /* ---------- the end card ---------- */
 .fin.gx-end { background: none; color: inherit; margin: calc(-1 * var(--top)) 0 0; padding: 0; border-radius: 0; }
