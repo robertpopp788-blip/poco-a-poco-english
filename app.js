@@ -148,7 +148,7 @@
       payCarrots, stopRec, setAct, home, show, band, streak, UI, memo, icon, cloudLine, switchLine, checksStep, FIRST_MAX, esc, today, parrot, todayGo, wallet, mis,
       island, save, $, normT, lev, checkTyped, SR, deaccent, TTS_OK, INTERVALS, addDays, pick, shuffle, runner, sayBtn, PRAISE, say, optionSet, mcUI, wireMC, typedUI,
       wireType, startRec, geoRound, endCard, missCard, endFx, gxCount, pinHead, yay, nope, flash, triesLeft, result, faceOf, mmss, inputClear, kick, inputMiss, onEnter,
-      rwTag, rwSide, diffSeg, toast, typeRound, confetti, streakRow, art,
+      rwTag, rwSide, diffSeg, toast, typeRound, confetti, streakRow, art, fb,
       get S() { return S; }, get ACT() { return ACT; }, get fbAt() { return fbAt; }, side: () => SIDE,
       get RUN() { return RUN; }, set RUN(v) { RUN = v; }, get REC() { return REC; }, set REC(v) { REC = v; } });
     return GEO || NOGEO;
