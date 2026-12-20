@@ -210,6 +210,7 @@ textarea { min-height: 90px; font-size: .8rem; font-family: ui-monospace, monosp
 @keyframes hintpulse { 0%, 100% { box-shadow: 0 0 0 3px var(--bg), 0 0 0 7px var(--ink); } 50% { box-shadow: 0 0 0 1px var(--bg), 0 0 0 4px var(--ink); } }
 /* presidents */
 .pb-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 12px; }
+@media (min-width: 720px) { .pb-grid { grid-template-columns: repeat(4, 1fr); } } /* desktop: a 12-board fits on the screen without scrolling mid-round */
 .pb-cell { aspect-ratio: 4 / 5; position: relative; overflow: hidden; border: 0; border-radius: 18px; padding: 0; background: var(--accent); color: var(--dark); display: flex; flex-direction: column; align-items: center; justify-content: center; }
 .pb-cell:nth-child(4n+2) { background: var(--grammar); color: #fff; } .pb-cell:nth-child(4n+3) { background: var(--speaking); } .pb-cell:nth-child(4n) { background: var(--pink); color: #fff; }
 .pb-cell b { font-size: 2.6rem; font-weight: 800; letter-spacing: -.03em; line-height: 1; }
