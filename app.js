@@ -148,7 +148,7 @@
       payCarrots, stopRec, setAct, home, show, band, streak, UI, memo, icon, cloudLine, switchLine, checksStep, FIRST_MAX, esc, today, parrot, todayGo, wallet, mis,
       island, save, $, normT, lev, checkTyped, SR, deaccent, TTS_OK, INTERVALS, addDays, pick, shuffle, runner, sayBtn, PRAISE, say, optionSet, mcUI, wireMC, typedUI,
       wireType, startRec, geoRound, endCard, missCard, endFx, gxCount, pinHead, yay, nope, flash, triesLeft, result, faceOf, mmss, inputClear, kick, inputMiss, onEnter,
-      rwTag, rwSide, diffSeg, toast, typeRound, confetti, streakRow, art, fb,
+      rwTag, rwSide, diffSeg, toast, typeRound, confetti, streakRow, art, fb, cue: (ok, n) => gm("cue", ok, n),
       get S() { return S; }, get ACT() { return ACT; }, get fbAt() { return fbAt; }, side: () => SIDE,
       get RUN() { return RUN; }, set RUN(v) { RUN = v; }, get REC() { return REC; }, set REC(v) { REC = v; } });
     return GEO || NOGEO;
@@ -472,9 +472,23 @@
   let pageFade;
   const TABV = ["home", "learn", "stats", "settings"]; // pages with the tab bar; home is the Today tab
   const atHome = () => view === "home" || view === "learn";
+  // GAME MUSIC HOOK (life/sound.js, loaded after the first screen): a quiet beat while a game is on screen ("block"), a cue on
+  // each answer (yay, nope), a flourish at the end card ("summary", endFx), and quiet again when you leave.
+  function gm(k, a, b) {
+    const g = window.POCO_LIFE_SOUND && POCO_LIFE_SOUND.game;
+    if (g) return g[k](a, b);
+    if (k === "start" && window.POCO_LOAD) POCO_LOAD.need("after").then(() => { if (view === "block") gm("start", SIDE); }, () => {});
+  }
+  function gameScreen(was, now) {
+    if (now === "block" && was !== "block") gm("start", SIDE);
+    else if (now === "summary" && was !== "summary") setTimeout(() => gm("finish"), 0); // endFx (right after) gives the score first
+    else if (now !== "block" && now !== "summary" && (was === "block" || was === "summary")) gm("stop");
+  }
   function show(html, v) {
     UI.leave(view);
+    const was = view;
     view = v || view;
+    gameScreen(was, view);
     appEl.innerHTML = html;
     document.documentElement.style.scrollPaddingTop = "";
     // Restart the entrance without forcing layout of the page we just built.
@@ -1594,8 +1608,8 @@
     el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls);
   }
   function buzz(p) { try { if (S && S.settings.buzz !== false && navigator.vibrate) navigator.vibrate(p); } catch (e) { /* ignore */ } }
-  function yay(el) { kick(el, "gx-ok"); buzz(14); }
-  function nope(el) { kick(el, "gx-no"); buzz([30, 50, 30]); }
+  function yay(el, streak) { kick(el, "gx-ok"); buzz(14); gm("cue", true, streak); }
+  function nope(el) { kick(el, "gx-no"); buzz([30, 50, 30]); gm("cue", false); }
   function runner(id) {
     let n = 0, best = 0, fresh = false; // fresh: a hit not yet shown with its bump (the header may be redrawn first)
     id = id || "gxRun";
@@ -1647,6 +1661,7 @@
   // After an end card is on screen: Enter or Space presses the main button; a great round gets confetti and a buzz.
   function endFx(pct, better) {
     const b = appEl.querySelector(".gx-btns .gx-main"); if (b) b.focus({ preventScroll: true });
+    gm("finish", pct);
     if (pct >= 90 || better) { buzz([20, 40, 20]); if (!calm()) confetti(pct === 100 ? 110 : 60); }
   }
   const missCard = (title, body, act, n) => `<div class="gx-missed"><div class="gx-mhead"><h3>${title}</h3>${act && n ? `<button class="btn alt small" data-act="${act}">Practice ${n === 1 ? "it" : `these ${n}`}</button>` : ""}</div>${body}</div>`;
@@ -2164,7 +2179,9 @@
     });
   }
   // The island pages use bilingual labels on the English side.
-  window.POCO_APP = { get S() { return S; }, save, show, setAct, toast, home, island, sail: sailTo, esc, bi: islandText, carrot, ECO, today, farmWarning, cropsWarning, taxWarning, farmStatus: () => FARM().status(ECO().farm), isGeo: () => isGeo() || isEs(), side: () => SIDE, me, look, get view() { return view; }, onSave: window.POCO_APP ? window.POCO_APP.onSave : [] };
+  window.POCO_APP = { get S() { return S; }, save, show, cue: (ok, n) => gm("cue", ok, n),
+    talking: () => (REC ? "mic" : (TTS_OK && speechSynthesis.speaking) || (player && !player.paused) ? "talk" : ""), // the game beat makes room
+    setAct, toast, home, island, sail: sailTo, esc, bi: islandText, carrot, ECO, today, farmWarning, cropsWarning, taxWarning, farmStatus: () => FARM().status(ECO().farm), isGeo: () => isGeo() || isEs(), side: () => SIDE, me, look, get view() { return view; }, onSave: window.POCO_APP ? window.POCO_APP.onSave : [] };
   // MEMORY HOOK: what memory.js (review checks, medals, achievements) reads and opens
   Object.assign(window.POCO_APP, {
     act: (k, f) => { BASE[k] = f; ACT[k] = f; },

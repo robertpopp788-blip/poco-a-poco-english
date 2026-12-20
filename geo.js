@@ -3,7 +3,7 @@
    window.POCO_GEO(core) gets app.js's helpers and returns this side's API. */
 window.POCO_GEO = function (K) {
   "use strict";
-  const { payCarrots, stopRec, setAct, home, show, band, streak, UI, memo, icon, cloudLine, switchLine, checksStep, FIRST_MAX, esc, today, parrot, todayGo, wallet, mis, island, save, $, normT, lev, checkTyped, SR, deaccent, TTS_OK, INTERVALS, addDays, pick, shuffle, runner, sayBtn, PRAISE, say, optionSet, mcUI, wireMC, typedUI, wireType, startRec, geoRound, endCard, missCard, endFx, gxCount, pinHead, yay, nope, flash, triesLeft, result, faceOf, mmss, inputClear, kick, inputMiss, onEnter, rwTag, rwSide, diffSeg, toast, typeRound, confetti, streakRow, art, fb } = K;
+  const { payCarrots, stopRec, setAct, home, show, band, streak, UI, memo, icon, cloudLine, switchLine, checksStep, FIRST_MAX, esc, today, parrot, todayGo, wallet, mis, island, save, $, normT, lev, checkTyped, SR, deaccent, TTS_OK, INTERVALS, addDays, pick, shuffle, runner, sayBtn, PRAISE, say, optionSet, mcUI, wireMC, typedUI, wireType, startRec, geoRound, endCard, missCard, endFx, gxCount, pinHead, yay, nope, flash, triesLeft, result, faceOf, mmss, inputClear, kick, inputMiss, onEnter, rwTag, rwSide, diffSeg, toast, typeRound, confetti, streakRow, art, fb, cue } = K;
 
   // Days with a finished presidents or flags round. Older rounds are recovered from the dates saved with them.
   function geoDays() {
@@ -1067,7 +1067,7 @@ window.POCO_GEO = function (K) {
       const best = near(e.clientX, e.clientY); if (!best) return;
       const q = queue[0];
       if (best !== q.c) {
-        q.tries++; run = 0; showRun();
+        q.tries++; run = 0; showRun(); cue(false);
         const d = dot(best.st); d.classList.remove("no"); void d.getBBox(); d.classList.add("no"); setTimeout(() => d.classList.remove("no"), 600); ring(best, "bad");
         const h = $("#pbHead"); h.classList.remove("cm-shake"); void h.offsetWidth; h.classList.add("cm-shake");
         if (q.tries >= 3) glow(); else msg(`That's ${esc(best.cap)}, ${esc(best.st)}. ${triesLeft(3 - q.tries)}`);
@@ -1077,7 +1077,7 @@ window.POCO_GEO = function (K) {
       memo("seen", "caps" + R.k, q.c.st, { ok, easy: true }); // MEMORY HOOK
       if (tb) trSeen(key, q.c.st, ok);
       const d = dot(q.c.st); d.classList.remove("hint", "hov"); d.classList.add(ok ? "ok" : "help", "pop"); shape(q.c.st).classList.add(ok ? "ok" : "help");
-      ring(q.c, ok ? "good" : "meh"); if (ok) plus(q.c, run >= 3 ? `+1 ×${run}` : "+1");
+      ring(q.c, ok ? "good" : "meh"); cue(true, ok ? run : 1); if (ok) plus(q.c, run >= 3 ? `+1 ×${run}` : "+1");
       showRun();
       if (ok && run > 0 && run % 10 === 0) { confetti(50); msg(`<b>${run} in a row!</b> On fire`); }
       else msg(ok ? `${["Right!", "Nice!", "Yes!", "Got it!", "Boom!"][Math.floor(Math.random() * 5)]} ${esc(q.c.cap)}, ${esc(q.c.st)}` : `${esc(q.c.cap)}, ${esc(q.c.st)}`);

@@ -1,6 +1,7 @@
 /* Island music (life/sound.js) in jsdom with a strict fake WebAudio (it fails on values the real one refuses).
    Checks: play() and note() are safe no-ops, quiet until a tap, the radio, the music volume in S.life.sound,
-   Sounds off / mute / hidden, the island screen bringing the band, the Settings slider.
+   Sounds off / mute / hidden, the island screen bringing the band, the Settings slider; the learning games' beat, the answer
+   sounds (rising with a streak), the end flourish, making room for speech and the mic, the radio coming back, the two switches.
    Run: node life/sound_test.js   (needs jsdom, from NODE_PATH or dev/node_modules; exits 1 on any failure) */
 "use strict";
 const fs = require("fs"), path = require("path");
@@ -31,7 +32,8 @@ class Ctx {
   suspend() { this.state = "suspended"; return Promise.resolve(); }
   createGain() { const n = new Node(); n.gain = new Param(1); return n; }
   createOscillator() { const n = new Src(); n.frequency = new Param(440); n.detune = new Param(0); return n; }
-  createBiquadFilter() { const n = new Node(); n.frequency = new Param(350); return n; }
+  createBiquadFilter() { const n = new Node(); n.frequency = new Param(350); n.Q = new Param(1); return n; }
+  createBufferSource() { return new Src(); }
   createConvolver() { return new Node(); }
   createBuffer(ch, len) { const d = Array.from({ length: ch }, () => new Float32Array(len)); return { getChannelData: (i) => d[i] }; }
 }
@@ -43,7 +45,8 @@ class Ctx {
   let saves = 0, hidden = false;
   Object.defineProperty(d, "hidden", { get: () => hidden });
   const S = { settings: { sound: true } }; // an old save, no S.life
-  w.POCO_APP = { S, save: () => saves++, side: () => "en" };
+  let talk = "";
+  w.POCO_APP = { S, save: () => saves++, side: () => "en", talking: () => talk };
   const errs = []; w.addEventListener("error", (e) => errs.push(e.message));
   w.eval(fs.readFileSync(path.join(__dirname, "sound.js"), "utf8"));
   const L = w.POCO_LIFE_SOUND, M = L.music;
@@ -89,6 +92,45 @@ class Ctx {
   ok(r && d.querySelectorAll("#lifeSound").length === 1 && /Música/.test(d.getElementById("lifeSound").textContent), "one Music slider under Sounds, in English and Spanish");
   r.value = "70"; r.dispatchEvent(new w.Event("input"));
   ok(S.life.sound.music === 0.7, "moving it sets the music volume");
+  const gs = d.getElementById("lsGame"), cs = d.getElementById("lsCue");
+  ok(gs && cs && gs.checked && cs.checked && /Música en los juegos/.test(gs.parentElement.textContent), "two switches, Game music and Answer sounds, both on");
+
+  console.log("Learning games");
+  const G = L.game, st0 = () => G.state();
+  ok(G.cue(true, 1) === false && G.finish(100) === false, "no answer sound or flourish with no game open");
+  d.getElementById("app").innerHTML = `<div id="isl"></div>`; await wait(10);
+  M.play("fiesta"); ok(M.now().id === "fiesta", "(the island radio is on: Fiesta)");
+  d.getElementById("app").innerHTML = `<div class="gx-play"></div>`; G.start("es"); await wait(10);
+  ok(st0().on && st0().music && st0().side === "es" && M.now() === null, "a game opens: its beat takes over from the radio (Spanish side)");
+  let n0 = notes; await wait(500);
+  ok(notes > n0, "the beat plays (" + (notes - n0) + " notes in half a second)");
+  n0 = notes; ok(G.cue(true, 1) === true && st0().cues === 1 && notes - n0 === 4, "a right answer: a cue (two notes, each with a soft octave)");
+  n0 = notes; G.cue(true, 5); ok(notes - n0 === 6, "five in a row: a third note on top");
+  n0 = notes; ok(G.cue(false) === true && st0().misses === 1 && notes - n0 === 1, "a wrong answer: one very soft tap");
+  talk = "talk"; await wait(150); ok(st0().ducked === 0.2, "the app speaks a word: the beat dips");
+  talk = "mic"; await wait(150); ok(st0().ducked === 0, "the mic listens: the beat goes quiet");
+  talk = ""; await wait(150); ok(st0().ducked === 1, "done talking: back up");
+  cs.checked = false; cs.dispatchEvent(new w.Event("change", { bubbles: true }));
+  ok(S.settings.answerSounds === false && G.cue(true, 1) === false, "Answer sounds off: saved, no cue");
+  cs.checked = true; cs.dispatchEvent(new w.Event("change", { bubbles: true })); ok(S.settings.answerSounds === true, "and back on");
+  gs.checked = false; gs.dispatchEvent(new w.Event("change", { bubbles: true }));
+  ok(S.settings.gameMusic === false && !st0().music && st0().on, "Game music off in the middle of a game: the beat stops at once");
+  ok(G.cue(true, 2) === true, "the answer sounds still play without the beat");
+  gs.checked = true; gs.dispatchEvent(new w.Event("change", { bubbles: true })); ok(st0().music, "Game music back on: the beat comes back");
+  S.settings.sound = false; ok(G.cue(true, 1) === false, "Sounds off (Settings): no cue either"); S.settings.sound = true;
+  hidden = true; d.dispatchEvent(new w.Event("visibilitychange")); await wait(10);
+  ok(G.cue(true, 1) === false && L.muted(), "app hidden: quiet");
+  hidden = false; d.dispatchEvent(new w.Event("visibilitychange")); await wait(10);
+  n0 = notes; ok(G.finish(95) === true && st0().finished && notes - n0 >= 9, "the round ends: a flourish (a bigger one for 90% and up)");
+  ok(G.finish(95) === false, "only once a round");
+  await wait(2400); ok(!st0().music && st0().on, "then the beat fades out and stops");
+  G.start("en"); ok(st0().music && !st0().finished, "Again: a new round, the beat again");
+  d.getElementById("app").innerHTML = `<div id="isl"></div>`; G.stop(); await wait(10);
+  ok(!st0().on && !st0().music && M.now() && M.now().id === "fiesta", "leaving the game for the island: the radio comes back (Fiesta)");
+  d.getElementById("app").innerHTML = `<div></div>`; await wait(10);
+  G.start("geo"); ok(st0().side === "geo" && st0().music, "Geography has its own beat");
+  G.stop(); ok(!st0().music && M.now() === null, "leaving to a page that is not the island: silence");
+  G.start("xx"); ok(st0().side === "en", "an unknown side gets the English beat"); G.stop();
   ok(!bad.length && !errs.length, "no refused values, no errors" + (bad.length || errs.length ? ": " + bad.concat(errs).slice(0, 4).join(" | ") : ""));
 
   console.log(`\n${passes} passed, ${fails} failed`);

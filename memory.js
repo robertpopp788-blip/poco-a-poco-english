@@ -549,6 +549,7 @@
       const b = blocks[bi_], q = b.qs[qi], it = c.items[q.id];
       pause = true;
       const first = ok && tries === 0;
+      if (ok && app.cue) app.cue(true); // GAME MUSIC HOOK: the answer sound (life/sound.js)
       seen(m, q.id, { ok: first, ms: firstMs || Date.now() - shownAt, day: dy });
       if (first) pace(firstMs);
       b.res.push({ id: q.id, ok: first, canary: q.canary });
@@ -575,7 +576,7 @@
         return resolve(true);
       }
       if (r !== "no") { msg(esc(r)); inp.select(); return; }
-      tries++;
+      tries++; if (app.cue) app.cue(false);
       if (L.inputMiss) L.inputMiss(inp); else { inp.classList.remove("shake"); void inp.offsetWidth; inp.classList.add("shake"); }
       if (tries >= 3) { msg(HERE()); return resolve(false); }
       msg(`${T("Not quite", "Casi")}. ${T(`Starts with “${esc(it.hint.slice(0, tries))}”`, `Empieza con “${esc(it.hint.slice(0, tries))}”`)}`);
