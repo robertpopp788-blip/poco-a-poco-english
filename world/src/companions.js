@@ -152,7 +152,7 @@ export function companions({ player, pet, obstacles, dock, el, esc, eco, api, bB
   const care = window.POCO_PETS, { active, owned } = eco.pets;
   memorials(eco, map, furniture, api);
   const hungry = p => care.mood(p, api.today()).missed > 0;
-  const sad = hungry(care.find(eco, active));
+  const current = care.find(eco, active), sad = hungry(current);
   if (sad) worried(bBody, active);
   const love = !sad && heart(bBody);
   const resting = new Group();
@@ -231,6 +231,7 @@ export function companions({ player, pet, obstacles, dock, el, esc, eco, api, bB
     }
   }
   function greet(say) {
+    if (sad && care.isStarter(current) && care.mood(current, api.today()).warning) return care.starterRequest(say);
     if (sad) return say("I’m hungry. Carrots, please!", "Tengo hambre. ¡Zanahorias, por favor!");
     if (crew?.report(say)) return;
     const choices = lines[active];

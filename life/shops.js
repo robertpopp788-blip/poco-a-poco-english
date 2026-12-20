@@ -290,15 +290,15 @@
   const MAX_DAYS = 7;
   function plate(eco, iid, date) {
     const it = item(iid), H = root.POCO_HUNGER, P = eco.pets, pet = P && P.owned && P.owned.find((p) => p.id === P.active);
-    if (!it || !it.feeds || !(owned(eco, iid) > 0) || !pet || !H) return 0;
-    const st = H.status(pet.through, date);
+    if (!it || !it.feeds || !(owned(eco, iid) > 0) || !pet || !H || !root.POCO_PETS) return 0;
+    const st = root.POCO_PETS.mood(pet, date);
     if (st.dead) return 0;
     return Math.max(0, Math.min(it.feeds, MAX_DAYS - st.reserve + (st.missed ? 1 : 0)));
   }
   function feed(eco, iid, date) {
     const days = plate(eco, iid, date);
     if (!days) return 0;
-    const H = root.POCO_HUNGER, it = item(iid), pet = eco.pets.owned.find((p) => p.id === eco.pets.active), st = H.status(pet.through, date);
+    const H = root.POCO_HUNGER, it = item(iid), pet = eco.pets.owned.find((p) => p.id === eco.pets.active), st = root.POCO_PETS.mood(pet, date);
     pet.through = H.add(st.missed ? date : pet.through, days - (st.missed ? 1 : 0));
     if (!--eco.inv[iid]) delete eco.inv[iid];
     if (pet.lastMeal !== date) {

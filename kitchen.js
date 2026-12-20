@@ -74,8 +74,8 @@
   // How many days a dish would feed the active companion now (0: it can't).
   function plate(e, id, date) {
     const d = dish(id), P = e.pets, pet = P && P.owned && P.owned.find((p) => p.id === P.active);
-    if (!d || !d.feeds || !(e.inv[d.id] > 0) || !pet || !H()) return 0;
-    const st = H().status(pet.through, date);
+    if (!d || !d.feeds || !(e.inv[d.id] > 0) || !pet || !H() || !root.POCO_PETS) return 0;
+    const st = root.POCO_PETS.mood(pet, date);
     if (st.dead) return 0;
     return Math.max(0, Math.min(d.feeds, MAX_DAYS - st.reserve + (st.missed ? 1 : 0)));
   }
@@ -83,7 +83,7 @@
   function share(e, id, date) {
     const d = dish(id), days = plate(e, id, date);
     if (!days) return 0;
-    const pet = e.pets.owned.find((p) => p.id === e.pets.active), st = H().status(pet.through, date);
+    const pet = e.pets.owned.find((p) => p.id === e.pets.active), st = root.POCO_PETS.mood(pet, date);
     pet.through = H().add(st.missed ? date : pet.through, days - (st.missed ? 1 : 0));
     take(e, d);
     if (pet.lastMeal !== date) {

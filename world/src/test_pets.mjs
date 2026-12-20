@@ -120,7 +120,7 @@ try {
     await page.waitForSelector("[data-eco=pets]");
   };
   await page.setViewport({width: 960, height: 800});
-  await page.goto(url, {waitUntil:"domcontentloaded"});
+  await page.goto(url + "/?time=12:00", {waitUntil:"domcontentloaded"});
   await click('.side[data-v="en"]');
   if (await page.$("#nm")) await click('[data-act="start"][data-l="1"]');
   await page.waitForSelector(".eco-wallet");
@@ -235,8 +235,28 @@ try {
   await page.waitForFunction(()=>!app.getAnimations().length);
   await shot("diary");
   await reload(12);
-  assert.deepEqual(await page.evaluate(()=>POCO_APP.ECO().pets.owned.map(p=>p.id)),["bunny"]);
-  console.log("Memorial, surviving companion and free starter OK");
+  // The farm rabbit has also run out of feed. Close its separate notice first.
+  await click(".farm-dialog form button");
+  await page.waitForSelector(".farm-dialog", {hidden:true});
+  assert.deepEqual(await page.evaluate(()=>{
+    const e = POCO_APP.ECO();
+    return [e.pets.active, e.pets.owned.map(p=>p.id), POCO_PETS.mood(e.pets.owned[0],POCO_APP.today()).missed,
+      e.inv.memorial, e.diary.filter(d=>d.id==="memorial").map(d=>d.pet)];
+  }), ["bunny",["bunny"],5,2,["kitten","dragon"]]);
+  const reminder = "I’m hungry. Carrots when you can? · Tengo hambre. ¿Me das zanahorias cuando puedas?";
+  for (const side of ["geo","es","en"]) {
+    await page.evaluate(s=>__poco.side(s),side);
+    if (await page.$("#nm")) await click('[data-act="start"][data-l="1"]');
+    assert.equal(await page.$eval(".pet-warning",b=>b.textContent),side==="en" ? reminder : "I’m hungry. Carrots when you can?");
+  }
+  await click(".pet-warning");
+  assert.equal(await page.$eval("[data-pet=bunny] .pet-low",b=>b.textContent),reminder);
+  await page.waitForFunction(()=>!app.getAnimations().length);
+  await shot("starter-hungry");
+  await click("[data-act=feed][data-id=bunny][data-meals='1']");
+  assert.equal(await page.evaluate(()=>POCO_APP.ECO().pets.owned[0].through===POCO_APP.today()),true);
+  assert.ok(!await page.$("[data-pet=bunny] .pet-low"));
+  console.log("Memorials for bought companions only, original hungry starter and feeding after five missed days OK");
   assert.deepEqual(errors, []);
 } finally {
   await browser?.close();
