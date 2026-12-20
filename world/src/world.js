@@ -151,7 +151,7 @@ export async function start(el, api) {
     <div class="isl-bubble" id="islBub" role="status"></div>
     <button type="button" class="isl-action" id="islAction" aria-keyshortcuts="E Enter Space" hidden></button>
     <dialog class="isl-routes" aria-label="${two("Set sail","Navegar")}"></dialog>
-    <p class="isl-help" id="islHelp">${home ? visit ? two("Choose Ecocat to sail", "Elige Ecocat para navegar") : two("Ecocat to sail, La Reina to fish", "Ecocat para navegar, La Reina para pescar") : two("Tap to walk, hold to run", "Toca para caminar, mantén para correr")}</p>
+    <p class="isl-help" id="islHelp">${home ? visit ? two("Choose Ecocat to sail", "Elige Ecocat para navegar") : two("Tap to walk, Ecocat to sail", "Toca para caminar, Ecocat para navegar") : two("Tap to walk, hold to run", "Toca para caminar, mantén para correr")}</p>
     <div class="isl-fade" id="islFade"></div>`;
 
   // ---------- renderer, scene, camera ----------
