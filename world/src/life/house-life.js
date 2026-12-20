@@ -248,7 +248,7 @@ export function install(ctx) {
 	let clockNight=ctx.timeOfDay().isNight,shut=clockNight,action
 	let lastEntries=[],lastBeds,lamp,counter,unregisterCounter,hush,checkCounter=0
 	const labels={house_tv:two("Watch TV","Ver tele"),house_vanity:two("Wash","Lavarse"),house_petbed:two("Pet care","Cuidar"),
-		house_music:two("Play music","Tocar música"),window:two("Curtains","Cortinas"),woodwork:two("House","Casa")}
+		house_music:two("Play music","Tocar música"),window:two("Curtains","Cortinas"),house_curtain:two("Curtains","Cortinas"),woodwork:two("House","Casa")}
 	const tap=(obj,fn,hidden=false,label=labels[obj.name],reach)=>registrations.push(ctx.tap(obj,(hit)=>{action?.stop();return fn(hit);},label,{hidden,reach,
 		accept:obj.name==="woodwork" ? ({point:p})=>p.y>=1.08 && !(p.x<-4.6 && Math.abs(p.z-2.25)<1.1):null,
 		near:obj.name==="woodwork" || obj.name==="pine_panelling" ? -1 : 1.65}))
