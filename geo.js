@@ -3,7 +3,7 @@
    window.POCO_GEO(core) gets app.js's helpers and returns this side's API. */
 window.POCO_GEO = function (K) {
   "use strict";
-  const { payCarrots, stopRec, setAct, home, show, band, streak, UI, memo, icon, cloudLine, switchLine, checksStep, FIRST_MAX, esc, today, parrot, todayGo, wallet, mis, island, save, $, normT, lev, checkTyped, SR, deaccent, TTS_OK, INTERVALS, addDays, pick, shuffle, runner, sayBtn, PRAISE, say, optionSet, mcUI, wireMC, typedUI, wireType, startRec, geoRound, endCard, missCard, endFx, gxCount, pinHead, yay, nope, flash, triesLeft, result, faceOf, mmss, inputClear, kick, inputMiss, onEnter, rwTag, rwSide, diffSeg, toast, typeRound, confetti, streakRow, art } = K;
+  const { payCarrots, stopRec, setAct, home, show, band, streak, UI, memo, icon, cloudLine, switchLine, checksStep, FIRST_MAX, esc, today, parrot, todayGo, wallet, mis, island, save, $, normT, lev, checkTyped, SR, deaccent, TTS_OK, INTERVALS, addDays, pick, shuffle, runner, sayBtn, PRAISE, say, optionSet, mcUI, wireMC, typedUI, wireType, startRec, geoRound, endCard, missCard, endFx, gxCount, pinHead, yay, nope, flash, triesLeft, result, faceOf, mmss, inputClear, kick, inputMiss, onEnter, rwTag, rwSide, diffSeg, toast, typeRound, confetti, streakRow, art, fb } = K;
 
   // Days with a finished presidents or flags round. Older rounds are recovered from the dates saved with them.
   function geoDays() {
