@@ -20,6 +20,7 @@ FILES.push("./life/quests.js", "./life/quests.css"); // learning quests from vil
 FILES.push("./life/collect.js"); // life: collections and the museum
 FILES.push("./chat.js", "./world/chat.css"); // chat between friends
 FILES.push("./life/ui-life.js", "./life/ui-life.css", "./life/ui-pages.js"); // island life: shared sheets, lists, hearts, prices; its pages
+FILES.push("./life/name-it-words.js", "./life/name-it.js"); // Name it: words for the things on the islands
 // The Spanish side (es/content.js builds ES_CONTENT from the others)
 FILES.push("./es/vocab.js", "./es/boards.js", "./es/boards_lo.js", "./es/boards_hi.js", "./es/grammar.js", "./es/speaking.js", "./es/reading.js", "./es/paras.js", "./es/content.js");
 FILES.push("./life/npc.js", "./life/npc.css"); // villagers: dialogue and friendship

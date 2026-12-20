@@ -2,6 +2,7 @@
 // export * as example from "./example.js";
 export * as enFolk from "./en-folk.js";
 export * as sound from "./sound.js";
+export * as nameIt from "./name-it.js";
 export {};
 export * as esFolk from "./es-folk.js";
 export * as geoFolk from "./geo-folk.js";
