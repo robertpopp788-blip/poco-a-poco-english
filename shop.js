@@ -147,10 +147,16 @@
         <button class="shop-action pet-select" data-act="selectPet" data-id="${id}" ${off(active)}>${active ? bi("Active", "Activo") : bi("Follow me", "Sígueme")}</button>
       </article>`;
     }).join("");
-    const update = (b, action) => { const y = scrollY; if (action(ECO(), b.dataset.id)) app.save(); pets(); window.scrollTo(0, y); };
+    const update = (b, action, note) => { const y = scrollY; if (action(ECO(), b.dataset.id)) { app.save(); app.toast(note(petCare.types.get(b.dataset.id))); } pets(); window.scrollTo(0, y); };
+    const fedNote = (missed, meals) => (t) => meals > 1 ? bi("Bowl filled!", "¡Tazón lleno!")
+      : missed ? bi(`Yum! ${esc(t.en)} is fed for today.`, `¡Qué rico! ${esc(t.es)} ya comió hoy.`)
+      : bi("1 day stored in the bowl.", "1 día guardado en el tazón.");
     open("pets", `<div class="shop-grid">${cards}${careHelp()}</div>`, {
-      selectPet: (b) => update(b, petCare.select),
-      feed: (b) => update(b, (eco, id) => petCare.feed(eco, id, app.today(), Number(b.dataset.meals)))
+      selectPet: (b) => update(b, petCare.select, (t) => bi(`${esc(t.en)} is following you now.`, `${esc(t.es)} te sigue ahora.`)),
+      feed: (b) => {
+        const meals = Number(b.dataset.meals), { missed } = petCare.mood(petCare.find(ECO(), b.dataset.id), app.today());
+        update(b, (eco, id) => petCare.feed(eco, id, app.today(), meals), fedNote(missed, meals));
+      }
     });
   }
 
