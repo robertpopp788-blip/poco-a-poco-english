@@ -163,6 +163,16 @@ class Ctx {
   ok(/Música/.test(d.getElementById("lifeSound").textContent), "in English and Spanish on the English side");
   r[0].value = "70"; r[0].dispatchEvent(new w.Event("input"));
   ok(S.life.sound.music === 0.7, "moving a slider sets the volume");
+  // Every name an island area asks for (ctx.sound("x"), sound("x") in world/src/life and life/) is a sound or an alias.
+  const used = new Set(), root = path.join(__dirname, "..");
+  for (const dir of ["world/src/life", "life"]) for (const f of fs.readdirSync(path.join(root, dir))) {
+    if (!/\.js$/.test(f) || /_test\.js$/.test(f) || (dir === "life" && f === "sound.js")) continue;
+    const src = fs.readFileSync(path.join(root, dir, f), "utf8");
+    for (const m of src.matchAll(/\b(?:ctx\.sound|sound|POCO_LIFE_SOUND\??\.play)\??\.?\(([^;{]*?)\)/g))
+      for (const s of m[1].matchAll(/(?<![=!]==?\s*)["']([a-z][a-z0-9_]+)["']/g)) used.add(s[1]);
+  }
+  const missing = [...used].filter((n) => !L.has(n));
+  ok(used.size > 20 && !missing.length, `every sound name the areas use is there (${used.size} names)` + (missing.length ? ": missing " + missing.join(", ") : ""));
   ok(!bad.length && !errs.length, "no errors at all" + (errs.length ? ": " + errs.join(" | ") : ""));
 
   console.log(`\n${passes} passed, ${fails} failed`);

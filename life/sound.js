@@ -330,7 +330,10 @@
   const ALIAS = { bark: "dog_bark", dog: "dog_bark", meow: "cat_meow", cat: "cat_meow", moo: "cow", baa: "sheep", oink: "pig", quack: "duck", cluck: "chicken",
     neigh: "horse", ribbit: "frog", buzz: "bee", chirp: "bird", gull: "seagull", hoot: "owl", bunny: "rabbit", cash: "register", money: "coins", buy: "purchase",
     firework: "fireworks", clap: "applause", bounce: "trampoline", fire: "campfire", hi: "hello", door: "door_open", fish: "fish_catch", reel: "fishing_reel",
-    cast: "fishing_cast", water: "water_pour", wind: "wind_gust", photo: "camera", note: "piano", win: "success", yay: "cheer" };
+    cast: "fishing_cast", water: "water_pour", wind: "wind_gust", photo: "camera", note: "piano", win: "success", yay: "cheer",
+    // names the island areas use (world/src/life/*.js): events, folk, geo-learn, name-it, social
+    happy: "sparkle", soft: "chime", music: "music_box", guitar: "pluck", right: "ding", wrong: "error", done: "success", spin: "swoosh",
+    ping: "ding", tick: "clock" };
   const unknown = new Set();
   function play(name, o) {
     o = o || {};
