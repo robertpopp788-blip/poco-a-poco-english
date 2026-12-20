@@ -28,19 +28,22 @@
      gift(id, itemId)         -> { ok, reaction: "love"|"like"|"neutral"|"dislike"|"again"|"none", text, hearts }
                                  takes one from ECO().inv; one gift per villager a day
      help(id)                 -> { ok, text, hearts } brings what they asked for (takes it from ECO().inv)
+     thank(id, points = 8)    -> hearts. Friendship from elsewhere: a finished learning quest, an event (at most 20)
      request(id)              -> { item, n, en, es } or null: what they are waiting for
      hearts(id)               -> 0..10      points(id) -> 0..100 (10 points a heart)
      met()                    -> [villager ids you have met]   villager(id) -> the registered villager or null
      discount(shopId)         -> best unlocked discount for that shop, 0..1 (the shops engine applies it)
      mail()                   -> letters [{ from, date, en, es, read }]    readMail() marks them read
      page()                   -> the Villagers page      open(id) -> talk and show the card in a sheet (no 3D needed)
-     onChange(fn)             -> unsubscribe. fn({ type: "meet"|"talk"|"heart"|"gift"|"help"|"request"|"unlock"|"letter", id, ... })
+     onChange(fn)             -> unsubscribe. fn({ type: "meet"|"talk"|"heart"|"gift"|"help"|"thank"|"unlock"|"letter", id, ... })
+     In 3D: import { chat } from "./npc.js" (world/src/life/npc.js): chat(ctx, npcGroup, id) = bubble + card.
      create(env)              -> a separate instance on a plain state object (life/npc_test.js) */
 (function (root) {
   "use strict";
   const MAX = 100, PER = 10, TALK = 3, HELP = 8;
   const GIFT = { love: 10, like: 6, neutral: 3, dislike: 0 };
   const GIFTABLE = ["dish", "produce", "basket"];
+  const giftOk = (it) => !!it && (GIFTABLE.includes(it.cat) || it.gift === true); // shop goods marked gift: true too
   const ISLANDS = { en: ["English Island", "Isla del inglés"], geo: ["Geography Island", "Isla de geografía"], es: ["Spanish Island", "Isla del español"], home: ["My island", "Mi isla"] };
 
   /* ---------- default lines, by personality. Mexican Spanish. ---------- */
@@ -94,6 +97,40 @@
   };
   const DEFAULT_UNLOCKS = [{ hearts: 2, kind: "lines", set: "hearts2" }, { hearts: 4, kind: "photo" }, { hearts: 4, kind: "lines", set: "hearts4" },
     { hearts: 6, kind: "letter" }, { hearts: 6, kind: "lines", set: "hearts6" }, { hearts: 8, kind: "lines", set: "hearts8" }, { hearts: 10, kind: "lines", set: "hearts10" }];
+  /* The shop keepers (life/shops.js, Opus B2): registered here so the discounts and birthdays work everywhere.
+     Folk modules register the same ids again to add their own lines and looks (register merges). */
+  const ROSTER = [
+    { id: "hazel", name: "Hazel", island: "en", shop: "cafe", personality: "cheerful", birthday: "03-14", color: "#c98a5a", role: L("Baker", "Panadera"),
+      loves: ["dish_berry_pie", "dish_honey_bread"], likes: ["strawberry", "blueberry", "honey", "dish"], dislikes: ["chile"],
+      lines: { greeting: [L("Fresh from the oven! Well, almost. Hello, {player}!", "¡Recién salido del horno! Bueno, casi. ¡Hola, {player}!"), L("I'm trying a new muffin. Want to be my taster?", "Estoy probando un panquecito nuevo. ¿Quieres ser mi catador?")] } },
+    { id: "gus", name: "Gus", island: "en", shop: "hardware", personality: "grumpy", birthday: "07-02", color: "#8a5a3c", role: L("Handyman", "Carpintero"),
+      loves: ["dish_corn_tortillas"], likes: ["apple", "corn", "beans"], dislikes: ["bouquet", "dish_bouquet"],
+      lines: { greeting: [L("Measure twice, cut once. Hello.", "Mide dos veces, corta una. Hola."), L("If it's broken, I fix it. If it's not, I fix it anyway.", "Si está roto, lo arreglo. Si no, lo arreglo igual.")] } },
+    { id: "mabel", name: "Mabel", island: "en", shop: "furniture", personality: "calm", birthday: "10-21", color: "#d9c7a0", role: L("Upholsterer", "Tapicera"),
+      loves: ["wool", "fluff"], likes: ["tulip", "dish_herb_tea", "dish_flan"],
+      lines: { greeting: [L("Every chair has a story. Sit, and it'll tell you.", "Cada silla tiene una historia. Siéntate y te la cuenta.")] } },
+    { id: "pip", name: "Pip", island: "en", shop: "petshop", personality: "cheerful", birthday: "05-30", color: "#f0a548", role: L("Pet shop keeper", "Dueño de la tienda de mascotas"),
+      loves: ["dish_pumpkin_pie"], likes: ["pumpkin", "freshegg", "milk"],
+      lines: { greeting: [L("Woof! I mean, hello! How is your companion today?", "¡Guau! Digo, ¡hola! ¿Cómo está tu compañero hoy?")] } },
+    { id: "lupita", name: L("Doña Lupita", "Doña Lupita"), island: "es", shop: "panaderia", personality: "calm", birthday: "12-12", color: "#e0866a", role: L("Baker", "Panadera"),
+      loves: ["dish_hot_chocolate", "dish_tamales"], likes: ["corn", "cacao_pod", "vanilla", "dish"], dislikes: ["koi"],
+      lines: { greeting: [L("Come in, come in! The conchas are still warm.", "¡Pásale, pásale! Las conchas todavía están calientitas.")] } },
+    { id: "rosa", name: "Rosa", island: "es", shop: "floreria", personality: "shy", birthday: "04-23", color: "#ef6f9a", role: L("Florist", "Florista"),
+      loves: ["marigold", "dish_bouquet"], likes: ["tulip", "sunflower_cut", "produce"],
+      lines: { greeting: [L("These marigolds opened this morning. Aren't they pretty?", "Estos cempasúchiles abrieron hoy en la mañana. ¿Verdad que están bonitos?")] } },
+    { id: "valeria", name: "Valeria", island: "es", shop: "boutique", personality: "curious", birthday: "09-08", color: "#9b6fd6", role: L("Dressmaker", "Modista"),
+      loves: ["wool"], likes: ["fluff", "tulip", "dish_mango_smoothie"],
+      lines: { greeting: [L("Ooh, who made your outfit? Let me see the stitches!", "¡Uy! ¿Quién te hizo esa ropa? ¡Déjame ver las puntadas!")] } },
+    { id: "chuy", name: L("Don Chuy", "Don Chuy"), island: "es", shop: "mercado", personality: "cheerful", birthday: "08-15", color: "#6aa84f", role: L("Market vendor", "Vendedor del mercado"),
+      loves: ["dish_elote", "dish_pozole"], likes: ["produce", "chile", "tomatillo"],
+      lines: { greeting: [L("Hey there! Fresh fruit, the best on the island!", "¡Güerito! ¡Fruta fresca, la mejor de la isla!")] } },
+    { id: "marco", name: "Marco", island: "geo", shop: "souvenirs", personality: "curious", birthday: "06-21", color: "#7fb3d5", role: L("Traveling stork", "Cigüeña viajera"),
+      loves: ["dish_cafe_de_olla"], likes: ["coffee_cherry", "mango", "orange"],
+      lines: { greeting: [L("I just flew in from the other side of the map! Ask me anything.", "¡Acabo de llegar volando del otro lado del mapa! Pregúntame lo que quieras.")] } },
+    { id: "ines", name: "Inés", island: "geo", shop: "maps", personality: "calm", birthday: "11-03", color: "#8d7b68", role: L("Cartographer", "Cartógrafa"),
+      loves: ["dish_herb_tea"], likes: ["honey", "blueberry"],
+      lines: { greeting: [L("Every map is a promise of a trip. Hello, traveler.", "Cada mapa es la promesa de un viaje. Hola, viajero.")] } }
+  ];
   const LETTER = L("Dear {player}, thank you for being such a good friend. Come visit me soon! Love, {npc}", "Querido {player}: gracias por ser tan buen amigo. ¡Ven a verme pronto! Con cariño, {npc}");
 
   /* ---------- one instance: a registry and a state reached through env ---------- */
@@ -126,9 +163,12 @@
       return people.get(id) || { id, name: String(id).replace(/_/g, " ").replace(/^\w/, (c) => c.toUpperCase()), personality: "cheerful", fallback: true };
     }
     function register(npc) {
+      if (!npc) throw new Error("register: an id is needed");
       if (!npc || typeof npc.id !== "string" || !npc.id) throw new Error("register: an id is needed");
       const old = people.get(npc.id) || {};
-      const merged = { ...old, ...npc, lines: { ...(old.lines || {}), ...(npc.lines || {}) } };
+      const lines = { ...(old.lines || {}) };
+      for (const [k, v] of Object.entries(npc.lines || {})) lines[k] = [...(lines[k] || []), ...v]; // add, never replace
+      const merged = { ...old, ...npc, lines };
       people.set(npc.id, merged);
       return merged;
     }
@@ -227,7 +267,7 @@
     /* ---------- requests: something to bring them ---------- */
     function wants(npc) {
       if (npc.requests && npc.requests.length) return npc.requests;
-      return [...(npc.loves || []), ...(npc.likes || [])].filter((id) => item(id) && GIFTABLE.includes(item(id).cat)).map((id) => ({ item: id, n: item(id).cat === "dish" ? 1 : 2 }));
+      return [...(npc.loves || []), ...(npc.likes || [])].filter((id) => giftOk(item(id))).map((id) => ({ item: id, n: item(id).cat === "dish" ? 1 : 2 }));
     }
     function request(id) {
       const npc = npcOf(id), p = person(id);
@@ -252,6 +292,17 @@
       const text = say(pick(npc, p, "thanks"), vars(npc));
       emit(events);
       return { ok: true, text, hearts: hearts(id) };
+    }
+
+    // Friendship from elsewhere (a finished learning quest, an event). Never carrots.
+    function thank(id, n = HELP) {
+      const npc = npcOf(id), p = person(id);
+      if (!p || !(n > 0)) return hearts(id);
+      if (!p.met) p.met = today();
+      const events = [{ type: "thank", id, points: Math.min(20, n) }];
+      add(npc, p, Math.min(20, n), events);
+      emit(events);
+      return hearts(id);
     }
 
     /* ---------- talking ---------- */
@@ -292,7 +343,7 @@
     }
     function gift(id, itemId) {
       const npc = npcOf(id), p = person(id), e = env.eco && env.eco(), it = item(itemId);
-      if (!p || !e || !it || !(e.inv[itemId] > 0) || !GIFTABLE.includes(it.cat)) return { ok: false, reaction: "none", text: "", hearts: hearts(id) };
+      if (!p || !e || !it || !(e.inv[itemId] > 0) || !giftOk(it)) return { ok: false, reaction: "none", text: "", hearts: hearts(id) };
       const day = today();
       if (p.gifted === day) return { ok: false, reaction: "again", text: bi("One gift a day is plenty. Thank you!", "Un regalo al día es más que suficiente. ¡Gracias!"), hearts: hearts(id) };
       if (!p.met) p.met = day;
@@ -323,17 +374,20 @@
     function giftable() {
       const e = env.eco && env.eco();
       if (!e) return [];
-      return catalog().filter((it) => GIFTABLE.includes(it.cat) && e.inv[it.id] > 0);
+      return catalog().filter((it) => giftOk(it) && e.inv[it.id] > 0);
     }
     function card(id, text) {
       const npc = npcOf(id), p = person(id), r = request(id), e = env.eco && env.eco();
       const canHelp = r && e && (e.inv[r.item] || 0) >= r.n;
+      let q = null; // a learning quest from this villager (life/quests.js, Opus R1)
+      try { q = root.POCO_LIFE_QUESTS && root.POCO_LIFE_QUESTS.forNpc ? root.POCO_LIFE_QUESTS.forNpc(id) : null; } catch (err) { q = null; }
       const role = npc.role ? `<small>${esc(nameOf(npc.role))}</small>` : "";
       return `<div class="npc-card" data-npc="${esc(id)}">
         <div class="npc-top">${portrait(npc)}<div><b>${esc(nameOf(npc.name))}</b>${role}${heartRow(id)}</div></div>
         ${text ? `<p class="npc-said">${esc(text)}</p>` : ""}
         ${r ? `<p class="npc-want">${esc(bi(`Wants: ${r.n} ${r.en}`, `Quiere: ${r.n} de ${r.es}`))}</p>` : ""}
         <div class="npc-acts">
+          ${q && q.state !== "done" ? `<button type="button" class="npc-quest" data-npc-act="quest">${esc(q.state === "started" ? bi("Continue the quest", "Seguir la misión") : bi("A quest for you", "Una misión para ti"))}${q.title ? ": " + esc(nameOf(q.title)) : ""}</button>` : ""}
           <button type="button" data-npc-act="talk">${esc(bi("Talk", "Platicar"))}</button>
           <button type="button" data-npc-act="gifts" ${p && p.gifted === today() ? "disabled" : ""}>${esc(p && p.gifted === today() ? bi("Gift given today", "Ya le diste un regalo hoy") : bi("Give a gift", "Dar un regalo"))}</button>
           ${r ? `<button type="button" data-npc-act="help" ${canHelp ? "" : "disabled"}>${esc(canHelp ? bi(`Give ${r.n} ${r.en}`, `Dar ${r.n} de ${r.es}`) : bi("You don't have it yet", "Todavía no lo tienes"))}</button>` : ""}
@@ -407,14 +461,28 @@
       else if (act === "gifts") { const g = box.querySelector(".npc-gifts"); g.hidden = !g.hidden; if (!g.hidden) g.innerHTML = gifts(id); }
       else if (act === "give") { const r = gift(id, b.dataset.item); redraw(r.text); }
       else if (act === "help") { const r = help(id); if (r.ok) redraw(r.text); }
-      else if (act === "villagers") { if (sheet) sheet.hidden = true; page(); }
+      else if (act === "quest") { if (sheet) sheet.hidden = true; box.closest("dialog")?.close(); root.POCO_LIFE_QUESTS?.open?.(id, {}); }
+      else if (act === "villagers") { if (sheet) sheet.hidden = true; box.closest("dialog")?.close(); page(); }
     });
+    ROSTER.forEach(register);
+    // Shopping with a keeper counts a little, once a day (life/shops.js fires poco:shop).
+    function shopped(shop) {
+      const keeper = root.POCO_LIFE_SHOPS?.view?.(shop)?.keeper?.id || ROSTER.find((r) => r.shop === shop)?.id;
+      const p = keeper && person(keeper);
+      if (!p || p.shopped === today()) return;
+      p.shopped = today();
+      if (!p.met) { p.met = today(); }
+      const events = [{ type: "shop", id: keeper, shop }];
+      add(npcOf(keeper), p, 2, events);
+      emit(events);
+    }
     if (typeof addEventListener === "function") {
+      addEventListener("poco:shop", (ev) => { const d = ev.detail || {}; if (d.type === "buy" && d.shop) shopped(d.shop); });
       addEventListener("poco:weather", (ev) => { const d = ev.detail; weather = typeof d === "string" ? d : d && d.weather || null; });
     }
 
     return {
-      register, talk, gift, help, request, hearts, open, page, card, readMail,
+      register, talk, gift, help, request, hearts, thank, open, page, card, readMail, shopped,
       points: (id) => { const p = person(id); return p ? p.points : 0; },
       met: () => { const n = state(); return n ? Object.keys(n.people).filter((id) => n.people[id].met) : []; },
       villager: (id) => people.get(id) || null,
