@@ -386,6 +386,6 @@
   }
 
   const API = { forNpc, villagers, open, close, page, today, answer, addTrouble, marker, onChange: (fn) => { listeners.add(fn); return () => listeners.delete(fn); },
-    _: { options, ask, roster, troubleFor, GIFTS, MIN, MAX, QMAX } };
+    _: { options, ask, roster, troubleFor, DEFAULT, GIFTS, MIN, MAX, QMAX } };
   if (root) root.POCO_LIFE_QUESTS = API;
 })(typeof window !== "undefined" ? window : null);

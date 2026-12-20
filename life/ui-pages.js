@@ -40,7 +40,7 @@
     events: ["list", "upcoming", "all", "events"], quests: ["list", "all", "quests"], album: ["photos", "list", "all"] };
   const provided = {};
   const provide = (k, impl) => { provided[k] = impl; };
-  const mod = (k) => provided[k] || MODS[k].map((n) => window[n]).find(Boolean) || null;
+  let mod = (k) => provided[k] || MODS[k].map((n) => window[n]).find(Boolean) || null; // the adapters below replace it
   // The page's rows, or null when its module isn't here.
   function rows(k, ...args) {
     const m = mod(k);
@@ -479,11 +479,102 @@
       body: `<img class="lf-big" src="${esc(srcOf(x))}" alt="">`,
       actions: acts,
       on: {
-        save: () => { const a = document.createElement("a"); a.href = srcOf(x); a.download = "poco-island-photo.png"; document.body.append(a); a.click(); a.remove(); },
+        save: () => { if (has("album", ["download"])) return call("album", ["download"], x.id); const a = document.createElement("a"); a.href = srcOf(x); a.download = "poco-island-photo.png"; document.body.append(a); a.click(); a.remove(); },
         del: (b, s) => { if (!confirm(t("Delete this photo?", "¿Borrar esta foto?"))) return; call("album", ["remove", "delete"], x.id); s.close(); refresh(); }
       }
     });
   }
+
+
+  /* ---------- adapters: the real life modules, read into the page shapes above ----------
+     Each is used only when its real module is here (a stand-in in the shape above, or POCO_LIFE_UI.provide(), wins). */
+  const two2 = (x) => (!x ? ["", ""] : typeof x === "string" ? [x, ""] : [x.en || "", x.es || ""]);
+  const catItem = (id) => { try { return (window.ISLAND_CATALOG.items || []).find((it) => it.id === id) || null; } catch (e) { return null; } };
+  const LIKE_CATS = { produce: ["Fruit and vegetables", "Frutas y verduras"], dish: ["Home cooking", "Comida casera"], flower: ["Flowers", "Flores"], fish: ["Fish", "Pescado"] };
+  const ADAPT = {
+    villagers(N) {
+      if (!N || typeof N.list === "function" || typeof N.villagers !== "function" || typeof N.register !== "function") return null;
+      const people = () => { try { return app.S.life.npc.people || {}; } catch (e) { return {}; } };
+      const shape = (v) => {
+        const p = people()[v.id] || {}, [en, es] = two2(v.name), [role, roleEs] = two2(v.role);
+        const likes = (p.likes || []).map((id) => { const it = catItem(id); return it ? { en: it.en, es: it.es } : LIKE_CATS[id] ? { en: LIKE_CATS[id][0], es: LIKE_CATS[id][1] } : null; }).filter(Boolean);
+        return { id: v.id, name: en, nameEs: es, role, roleEs, island: v.island || "home", hearts: (N.hearts(v.id) || 0) / 2, maxHearts: 5,
+          birthday: v.birthday, likes, img: v.photo && (N.hearts(v.id) || 0) >= 4 ? v.photo : "", talkedToday: p.talked === app.today() };
+      };
+      return {
+        list() {
+          const reg = N.villagers(), seen = new Set(reg.map((v) => v.id)), out = reg.map(shape);
+          // Folk you met on an island that hasn't loaded yet this visit: their names from the quests' villager list.
+          const Q = window.POCO_LIFE_QUESTS, folk = (Q && Q._ && Q._.DEFAULT) || {};
+          for (const isl of Object.keys(folk)) for (const [id, name] of folk[isl]) if (!seen.has(id) && people()[id] && people()[id].met) out.push(shape({ id, name, island: isl }));
+          return out;
+        }
+      };
+    },
+    shops(M) {
+      if (!M || typeof M.view !== "function" || typeof M.list !== "function") return null;
+      const shape = (s) => ({ id: s.id, name: s.en, es: s.es, island: s.island, keeper: s.keeper ? two2(s.keeper.name || s.keeper)[0] : "",
+        hours: s.hours ? [s.hours.opens, s.hours.closes] : s.opens != null ? [s.opens, s.closes] : null, open: !!s.open });
+      return {
+        list: () => M.list().map(shape),
+        isOpen: (id) => M.isOpen(id),
+        stock: (id) => { const v = M.view(id); return v && v.stock ? v.stock.map((it) => ({ id: it.id, name: it.en, es: it.es, price: it.price, owned: !!it.owned && it.why === "owned", soldOut: !!it.soldOut })) : []; },
+        buy: (s, i) => { const r = M.buy(s, i); return !!(r && r.ok); }
+      };
+    },
+    events(E) {
+      if (!E || typeof E.list === "function" || !E.core || typeof E.core.on !== "function") return null;
+      const C = E.core;
+      return {
+        list(from, to) {
+          const o = { pets: typeof E.pets === "function" ? E.pets() : [], side: app.side() }, today = isoOf(new Date()), out = [];
+          let prev = new Set();
+          for (let k = from; k < to; k = C.addDays(k, 1)) {
+            const occ = C.on(k, o), ids = new Set(occ.map((x) => x.id));
+            // A run of days (Christmas lights, Las Posadas) shows on its first day, and today when it is on.
+            for (const x of occ) {
+              if (prev.has(x.id) && k !== today) continue;
+              const [en, es] = two2(Array.isArray(x.title) ? { en: x.title[0], es: x.title[1] } : x.title), [ab, abEs] = Array.isArray(x.about) ? x.about : ["", ""];
+              const isl = (x.islands || []).filter((i) => i !== "house");
+              out.push({ id: x.uid || x.id + ":" + k, name: en, es, date: k, time: x.from > 0 && x.from < 24 ? hhmm(x.from) : "", about: ab, aboutEs: abEs, island: isl.length === 1 ? isl[0] : "" });
+            }
+            prev = ids;
+          }
+          return out;
+        }
+      };
+    },
+    quests(Q) {
+      if (!Q || typeof Q.list === "function" || typeof Q.today !== "function" || typeof Q.forNpc !== "function") return null;
+      const KIND = { word: ["Words", "Palabras"], cap: ["Capitals", "Capitales"], pres: ["Presidents", "Presidentes"], flag: ["Flags", "Banderas"] };
+      return {
+        list: () => Q.today().map((q) => {
+          const k = KIND[q.kind] || KIND.word;
+          return { id: q.id, title: `${k[0]}: ${q.n} ${q.n === 1 ? "question" : "questions"}`, es: `${k[1]}: ${q.n} ${q.n === 1 ? "pregunta" : "preguntas"}`, from: q.name,
+            status: q.state === "done" ? "done" : q.state === "started" ? "active" : "available",
+            about: t("Answer from memory to help. Tap Go to open the favour.", "Responde de memoria para ayudar. Toca Ir para abrir el favor.") };
+        }),
+        go: (id) => Q.open(id)
+      };
+    },
+    album(P) {
+      const A = P && P.album;
+      if (!A || typeof P.photos === "function" || typeof A.list !== "function") return null;
+      return {
+        photos: () => A.list().map((p) => ({ id: p.id, url: p.thumb, date: p.at, caption: p.place || "", with: p.with || [] })),
+        remove: (id) => A.remove(id), download: (id) => A.download(id)
+      };
+    }
+  };
+  const adapted = {};
+  const realMod = (k) => MODS[k].map((n) => window[n]).find(Boolean) || null;
+  mod = (k) => {
+    if (provided[k]) return provided[k];
+    const m = realMod(k);
+    if (!m || !ADAPT[k]) return m;
+    if (!adapted[k] || adapted[k].src !== m) adapted[k] = { src: m, a: ADAPT[k](m) };
+    return adapted[k].a || m;
+  };
 
   const RENDER = { villagers, shops, museum, events, quests, album };
 

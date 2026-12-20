@@ -32,9 +32,11 @@ const MODS = (w) => {
   w.POCO_LIFE_SOCIAL = { photos: () => [{ id: "p1", url: "art/parrot.png", date: iso(today), caption: "On the dock", with: ["Ana"] }] };
 };
 const COLLECT = fs.existsSync(path.join(ROOT, "life", "collect.js"));
+// mods: true = the stand-ins above, "real" = the real life modules, false = neither.
+const REAL = /^life\/(npc|shops|events|quests|social)\.js$/;
 async function load(side, mods) {
   const html = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
-  const scripts = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map((m) => m[1]).filter((f) => !/^(config|cloud|friends|realtime)\.js$/.test(f) && (mods || f !== "life/collect.js"));
+  const scripts = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map((m) => m[1]).filter((f) => !/^(config|cloud|friends|realtime)\.js$/.test(f) && (mods || f !== "life/collect.js") && (mods === "real" || !REAL.test(f)));
   // The museum book reads Opus G's life/collect.js: the real one, when this checkout has it.
   if (mods && COLLECT && !scripts.includes("life/collect.js")) scripts.splice(scripts.indexOf("life/ui-life.js"), 0, "life/collect.js");
   const dom = new JSDOM(html.replace(/<script[^>]*><\/script>/g, ""), { url: "http://localhost/", runScripts: "outside-only", pretendToBeVisual: true });
@@ -45,7 +47,10 @@ async function load(side, mods) {
   w.addEventListener("error", (e) => errs.push(e.message));
   w.localStorage.setItem("pocoapoco.side", side);
   w.localStorage.setItem("pocoapoco.v1", JSON.stringify(seed()));
-  if (mods) MODS(w);
+  if (mods === "real") w.localStorage.setItem("pocoapoco.v1", JSON.stringify(Object.assign(seed(), { life: {
+    social: { album: [{ id: "ph1", at: Date.now(), place: "Dock", with: ["Bun"], thumb: "data:image/jpeg;base64,AAAA" }] },
+    npc: { people: { "en-bun": { met: "2026-12-01", points: 25, talked: null, likes: ["apple"] } } } } })));
+  else if (mods) MODS(w);
   for (const f of scripts) { try { w.eval(fs.readFileSync(path.join(ROOT, f), "utf8")); } catch (e) { errs.push(f + ": " + e.message); } }
   await wait(30);
   return { w, d: w.document, errs, $: (s) => w.document.querySelector(s), click: (el) => el.dispatchEvent(new w.MouseEvent("click", { bubbles: true })) };
@@ -159,6 +164,29 @@ async function load(side, mods) {
       click($('#set-life [data-act="life"][data-p="quests"]')); await wait(10);
       ok(w.document.body.dataset.view === "life" && /Ten fruits/.test($(".lf-page").textContent), "Me: its buttons open the pages");
       ok(!errs.length, "no errors with modules" + (errs.length ? ": " + errs.join(" | ") : ""));
+    }
+    {
+      // The real modules (npc, shops, events, quests, social) read into the pages: no page is empty when there is data.
+      const { w, d, $, click, errs } = await load("en", "real");
+      const L = w.POCO_LIFE_UI;
+      L.open("villagers");
+      ok(d.querySelectorAll(".lf-page .lf-row").length >= 10 && !$(".lf-page .lf-empty"), "real villagers: the shop keepers are listed");
+      ok($('.lf-page [data-do="villager"][data-id="en-bun"] .lf-heart'), "real villagers: Bun, met on the island, with her hearts");
+      click($('.lf-page [data-do="villager"][data-id="en-bun"]')); await wait(10);
+      ok($("dialog.lf-sheet") && /apple/i.test($("dialog.lf-sheet").textContent), "real villagers: her sheet lists what she likes");
+      L.closeAll(); await wait(250);
+      L.open("shops");
+      ok(d.querySelectorAll(".lf-page .lf-row").length === 10 && !/object Object/.test($(".lf-page").textContent), "real shops: ten shops with their keepers");
+      click($('.lf-page [data-do="shop"][data-id="cafe"]')); await wait(10);
+      ok($("dialog.lf-sheet .lf-price") && $('dialog.lf-sheet [data-do="buy"]'), "real shops: the cafe sheet lists goods and prices");
+      L.closeAll(); await wait(250);
+      L.open("events");
+      ok($(".lf-cal .lf-cal-d.has"), "real events: the calendar marks the month's events");
+      L.open("quests");
+      ok($(".lf-page .band"), "real quests: the page opens");
+      L.open("album");
+      ok($(".lf-page .lf-photos img"), "real album: the saved photo shows");
+      ok(!errs.length, "no errors with the real modules" + (errs.length ? ": " + errs.join(" | ") : ""));
     }
   }
   console.log(`\n${passes} passed, ${fails} failed`);
