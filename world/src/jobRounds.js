@@ -140,115 +140,61 @@ export function stride(w,dt,speed) {
   return true;
 }
 
-const pulse = p=>Math.sin(Math.PI*p);
 function show(mesh,x,y,z) {
   mesh.visible = true;
   mesh.position.set(x,y,z);
   return mesh;
 }
 
-function fishing(w,action,p,t) {
-  const {parts,tool} = w;
-  const cast = action==="cast", caught = action==="reel", carry = !cast && !caught && action!=="wait";
-  const lift = caught ? Math.min(1,p*1.47) : 0;
-  // Swing the rod forward, paying out line from its tip, then wind it back up.
-  const pitch = carry ? -.89 : cast ? -.93*(1-p)+.23*pulse(p) : -.49*lift+.033*Math.sin(t*5);
-  tool.position.set(.23,.499,.274);
-  tool.rotation.x = pitch;
-  if (carry) {
-    if (w.stop.action==="deliver") show(parts.fish,-.2,.36,.39).rotation.set(.45,1.5,.22);
-    return;
-  }
-  const y = .499+.96*Math.cos(pitch)-1.28*Math.sin(pitch);
-  const z = .274+.96*Math.sin(pitch)+1.28*Math.cos(pitch);
-  const line = (y+.895)*(cast ? p*p : 1-lift)+.076;
-  show(parts.line,.23,y,z).scale.y=line;
-  show(parts.float,.23,y-line,z);
-  if (caught) {
-    const fish = show(parts.fish,.23,y-line-.193,z);
-    fish.rotation.set(Math.sin(p*18)*.9,0,p*6.28);
-    if (p<.4) {
-      const spray = show(parts.spray,.23,-.91+pulse(p/.4)*.38,z-.29);
-      spray.rotation.y=p*7;
-    }
-  }
-}
-
-// One logical pose per action. Props are made once on hire, never spawned per frame.
-export function pose(w,action,t) {
+// Only walking needs a new pose each frame. Keep tools still at each station.
+export function pose(w,action) {
+  const walk = action==="walk", talk = action==="talk";
+  if (!walk && w.lastPose===action) return;
+  w.lastPose = action;
   const {job,model,tool,parts,arm} = w;
-  const walk = action==="walk", talk = action==="talk", p = Math.min(1,w.elapsed/w.stop.seconds);
-  const rhythm = walk ? Math.sin(w.gait) : Math.sin(t*3.7);
-  const hop = walk ? .164*Math.abs(rhythm) : .018*(1+rhythm);
-  const bend = ["water","gather","pick","refill","unload","deliver"].includes(action) ? pulse(p) : 0;
+  const rhythm = walk ? Math.sin(w.gait) : 0;
+  const hop = .164*Math.abs(rhythm);
+  const bend = ["water","gather","pick","refill","unload","deliver"].includes(action) ? 1 : 0;
   model.position.y = hop;
-  model.rotation.z = (walk ? .106 : .042)*rhythm;
-  model.rotation.x = w.off ? .15 : .37*bend;
-  model.scale.y = 1-.24*bend;
-  arm.rotation.z = talk ? .42+.37*Math.sin(t*11) : -.43 + .21*rhythm;
+  model.rotation.z = .106*rhythm;
+  model.rotation.x = w.off ? .15 : .28*bend;
+  model.scale.y = 1-.16*bend;
+  arm.rotation.z = talk ? .42 : -.43 + .21*rhythm;
   if (!tool) return;
   for (const mesh of w.effects) mesh.visible = false;
   tool.visible = !talk || job==="cook";
   tool.rotation.set(0,0,0);
   tool.position.set(.21,.421+hop-.1*bend,.38);
   if (talk && job!=="cook") return;
-  if (job==="fisher") return fishing(w,action,p,t);
-  if (job==="gardener") {
-    tool.rotation.order = "YXZ";
-    tool.rotation.y = -1.19;
-    tool.rotation.z = (action==="refill" ? .69 : -1.09)*bend;
-    if (action==="water" && bend>.43) {
-      const spray = show(parts.spray,.39,.18+.036*Math.sin(t*21),.686);
-      spray.scale.set(1,1,.71+.32*bend);
+  if (job==="fisher") {
+    tool.position.set(.23,.499+hop,.274);
+    if (["cast","wait","reel"].includes(action)) {
+      show(parts.line,.23,1.459,1.554).scale.y=2.354;
+      show(parts.float,.23,-.895,1.554);
+    } else {
+      tool.rotation.x = -.89;
+      if (w.stop.action==="deliver") show(parts.fish,-.2,.36+hop,.39).rotation.set(.45,1.5,.22);
     }
+  } else if (job==="gardener") {
+    tool.rotation.set(0,-1.19,(action==="refill" ? .69 : -1.09)*bend,"YXZ");
   } else if (job==="farmhand") {
-    const basket = action==="gather" || w.stop.action==="deliver";
-    tool.visible = !basket;
-    if (basket) show(parts.basket,0,.366+hop-.12*bend,.441);
-    if (action==="scatter") {
-      const u = (p*3)%1;
-      tool.rotation.z = -.86*pulse(u);
-      tool.position.y += .182*pulse(u);
-      show(parts.spray,.21-.36*u,.34+.24*pulse(u)-.17*u,.511+.66*u).rotation.y = (u-.5)*1.33;
-    }
+    tool.visible = action!=="gather" && w.stop.action!=="deliver";
+    if (!tool.visible) show(parts.basket,0,.366+hop-.12*bend,.441);
   } else if (job==="harvester") {
     tool.position.set(-.086,.37+hop-.084*bend,.422);
-    tool.rotation.z = rhythm*.135;
   } else if (job==="cook") {
     tool.position.set(0,.36+hop,.26);
-    tool.rotation.z = model.rotation.z;
-    if (action==="prep") {
-      arm.rotation.z = -.93+.55*Math.sin(t*13);
-      model.rotation.x = .14+.09*rhythm;
-      show(parts.pancake,0,.61+.074*Math.abs(Math.sin(t*7)),.66);
-    }
+    if (action==="prep") show(parts.pancake,0,.61,.66);
     if (action==="flip") {
-      const u = (p*2)%1, toss = Math.max(0,Math.sin(u*2*Math.PI));
-      const pan = show(parts.pan,0,.696+.14*toss,.676);
-      pan.rotation.x = -.38*Math.sin(u*2*Math.PI);
-      show(parts.pancake,0,pan.position.y+.07+.81*toss,.69).rotation.x = u<.5 ? u*4*Math.PI : 0;
-      const steam = show(parts.steam,.212+.064*rhythm,.74+(t*.77%1)*.33,.677);
-      steam.scale.setScalar(.52+.35*rhythm);
+      show(parts.pan,0,.696,.676);
+      show(parts.pancake,0,.766,.69);
     }
   } else if (job==="accountant") {
-    if (action==="write") {
-      tool.position.set(.074+.111*Math.sin(t*4),.566+.018*Math.sin(t*24),.566+.088*Math.sin(t*7));
-      model.rotation.x = .132+.072*rhythm;
-    } else if (action==="stamp") {
+    if (action==="write") tool.position.set(.074,.566,.566);
+    if (action==="stamp") {
       tool.visible = false;
-      const press = Math.abs(Math.cos(p*2*Math.PI));
-      show(parts.stamp,.11,.542+.36*press,.55);
-      model.rotation.x = .22*(1-press);
-      arm.rotation.z = -.65+.63*press;
-    } else if (action==="check") {
-      model.rotation.x = -.17+.16*rhythm;
-      tool.rotation.z = .65*rhythm;
+      show(parts.stamp,.11,.542,.55);
     }
   }
-  if (action==="gather" || action==="pick" || action==="unload") {
-    const unload = action==="unload";
-    const u = unload ? 1-p : p;
-    const item = show(parts.produce,.24*pulse(p),.33+.69*pulse(p)+.15*u,1.17-.77*u);
-    item.rotation.z = p*3.7;
-  }
+  if (action==="gather" || action==="pick" || action==="unload") show(parts.produce,.24,1.02,.785);
 }

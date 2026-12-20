@@ -181,15 +181,6 @@ export function workProps(root,job) {
     mesh.visible = mesh.castShadow = false;
     return mesh;
   }
-  if (job === "gardener" || job === "farmhand" || job === "fisher") {
-    const feed = job === "farmhand";
-    make("spray",({oval})=>{
-      for (let i=0;i<8;i++) {
-        const p=i/8;
-        oval(feed ? gold : 0x60dafa,Math.sin(i*4)*.052,.16+1.12*p-1.42*p*p,.81*p,.036,feed ? .036 : .056,.036);
-      }
-    });
-  }
   if (job === "farmhand" || job === "harvester") {
     if (job === "farmhand") make("basket",({tub,loop,oval})=>{
       loop(wood,0,.084,0,.223,.025);
@@ -223,9 +214,6 @@ export function workProps(root,job) {
     make("pancake",({tub,oval})=>{
       tub(gold,0,0,0,.181,.044); oval(cream,0,.024,0,.056,.016,.056);
     });
-    make("steam",({oval})=>{
-      for (let i=0;i<4;i++) oval(paper,Math.sin(i*5)*.128,i*.118,0,.046+i*.009);
-    });
   }
   if (job === "accountant") make("stamp",({box,oval})=>{
     box(coral,0,0,0,.193,.062,.152);
@@ -236,10 +224,6 @@ export function workProps(root,job) {
       box(wood,0,0,0,.407,.48,.04); box(paper,0,0,.03,.353,.429,.028);
       box(gold,0,.203,.064,.192,.067,.064);
       for (const y of [-.124,-.072]) box(navy,0,y,.051,.21,.018,.013);
-    });
-    make("tick",({box})=>{
-      box(teal,-.046,.013,0,.048,.112,.028,.78);
-      box(teal,.039,.047,0,.048,.21,.028,-.72);
     });
   }
   return parts;

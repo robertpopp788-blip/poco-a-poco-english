@@ -156,9 +156,7 @@ async function run() {
   console.log(await page.evaluate(()=>({draws:renderer.info.render.calls,triangles:renderer.info.render.triangles,
     sites: Object.keys(staff).map(k=>[k,...node("worker_"+k).position.toArray()])})));
   await shot("team");
-  await wait(()=>document.querySelector(".work-voice[data-chat=first]:not([hidden])"));
-  await shot("banter");
-  await wait(()=>document.querySelector(".work-voice[data-chat=reply]"));
+  assert.equal(await page.$(".work-voice:not([hidden])"),null);
   await wait(()=>node("pet").userData.checks>0);
   const workers = await page.evaluate(()=>Object.keys(staff));
   await page.setViewport({width:390,height:844});
@@ -195,7 +193,7 @@ async function run() {
   }
   await page.setViewport({width:1050,height:790});
   await wait(()=>Object.keys(staff).every(k=>node("worker_"+k).userData.laps>0));
-  console.log("All six rounds completed, including patrol and banter");
+  console.log("All six rounds completed, including patrol and worker conversations");
   await page.evaluate(()=>POCO_JOBS.seen());
   await talkTo("cook");
   await click("[data-work=feed]");

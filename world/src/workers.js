@@ -21,7 +21,7 @@ export function workers({world, api, eco, map, obstacles, dock, pet, makePet, re
   const card = jobCard({el,eco,api,esc,jobs});
   const evening = jobs.beds && afterHours({world,api,jobs,eco,pet,people,map,makePet,reduce,el,esc,obstacles,
     collector:()=>visitor?.destination});
-  let manager, visitor, changed = true, chatIn=7, hadSpeaker=false;
+  let manager, visitor, changed = true, hadSpeaker=false;
   const off = jobs.onChange(({type}) => {
     if (type === "seen") return;
     changed = true;
@@ -154,7 +154,7 @@ export function workers({world, api, eco, map, obstacles, dock, pet, makePet, re
     for (const w of people) {
       headTo(w,map,0);
       w.root.rotation.y=w.facing;
-      pose(w,w.root.userData.action,0);
+      pose(w,w.root.userData.action);
     }
     if (visitor) {
       const from=previous || dock;
@@ -185,9 +185,6 @@ export function workers({world, api, eco, map, obstacles, dock, pet, makePet, re
         m.kit.rotation.copy(pet.rotation);
         m.parts.clipboard.visible=true;
         m.parts.clipboard.position.set(.205,.48,.419);
-        m.parts.tick.visible=m.wait<1.21;
-        m.parts.tick.position.set(.205,.512,.499);
-        m.parts.tick.scale.setScalar(Math.min(1,(1.22-m.wait)*6));
       }
       return true;
     }
@@ -224,7 +221,6 @@ export function workers({world, api, eco, map, obstacles, dock, pet, makePet, re
       for(const w of people) w.root.visible=!evening.active;
     }
     if (editing || indoors) return update;
-    if (reduce) t=0;
     if (visitor) {
       const talking=card.active===visitor;
       const walking=!talking && stride(visitor,dt,3.3);
@@ -242,37 +238,25 @@ export function workers({world, api, eco, map, obstacles, dock, pet, makePet, re
     }
     hadSpeaker=!!speaker;
     if(evening?.active) return update;
-    chatIn-=dt;
     for (let i=0; i<people.length; i++) {
-      const w=people[i], other=card.pair?.includes(w) && card.pair[card.pair[0]===w ? 1 : 0];
+      const w=people[i];
       if (speaker && w!==card.active && w.root.position.distanceToSquared(speaker)<1.6) continue;
-      if (w===card.active || other) {
-        const pos=other && other.root.position;
-        turn(w.root,pos ? Math.atan2(pos.x-w.root.position.x,pos.z-w.root.position.z) : 0,dt);
-        pose(w,"talk",t);
+      if (w===card.active) {
+        turn(w.root,0,dt);
+        pose(w,"talk");
         continue;
       }
       if (reduce || w.root.position.distanceToSquared(player.position)>18*18) continue;
       if (stride(w,dt,2.14+i*.087)) {
-        pose(w,"walk",t);
+        pose(w,"walk");
       } else {
         w.root.userData.action=w.stop.action;
         w.elapsed+=dt;
-        pose(w,w.stop.action,t);
+        pose(w,w.stop.action);
         if (!w.off && w.elapsed>=w.stop.seconds) {
           const next=(w.index+1)%w.stops.length;
           if (!next) w.root.userData.laps++;
           headTo(w,map,next);
-        }
-      }
-      if (chatIn<=0 && !card.active && !card.pair && w.root.position.distanceToSquared(player.position)<64) {
-        for (let j=0;j<i;j++) {
-          const d=w.root.position.distanceToSquared(people[j].root.position);
-          if (d>.85 && d<5.76 && !w.off && !people[j].off) {
-            card.banter(w,people[j]);
-            chatIn=22;
-            break;
-          }
         }
       }
     }
@@ -301,9 +285,9 @@ export function workers({world, api, eco, map, obstacles, dock, pet, makePet, re
     card.open(best);
     return true;
   }
-  function draw(project,hide,dt) {
+  function draw(project,hide) {
     tag.hidden = !!hide || !visitor || !!visitor.path.length;
-    card.draw(project,hide,dt);
+    card.draw(project);
     evening?.draw(project,hide);
   }
   function stop() {

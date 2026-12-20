@@ -71,13 +71,6 @@ const lines = {
     ["Please thank your accountant for me.", "Dale las gracias a tu contador de mi parte."]]
 };
 
-export const chats = [
-  [["How’s your round going?", "¿Cómo va tu recorrido?"],["Nearly there! And yours?", "¡Ya casi acabo! ¿Y tú?"]],
-  [["Race you home later?", "¿Al rato echamos carreritas?"],["Last one back does the dishes!", "¡Quien llegue al final lava los platos!"]],
-  [["Save me a spot in the shade.", "Guárdame un lugar a la sombra."],["Right under the pink tree!", "¡Debajo del árbol rosa!"]],
-  [["Did you hear that gull?", "¿Oíste esa gaviota?"],["I thought that was you!", "¡Pensé que eras tú!"]]
-];
-
 export function mood(w,eco,api) {
   if (w.job==="collector") {
     const tax = window.POCO_JOBS.tax();

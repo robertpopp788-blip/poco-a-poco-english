@@ -1,4 +1,4 @@
-import { mood, saying, chats } from "./jobTalk.js";
+import { mood, saying } from "./jobTalk.js";
 
 const labels = {
   happy:["Happy","Feliz"], hungry:["Hungry","Con hambre"], tired:["Tired","Con sueño"],
@@ -15,7 +15,7 @@ export function jobCard({el,eco,api,esc,jobs}) {
   bubble.setAttribute("role","status");
   bubble.hidden = true;
   el.append(dialog,bubble);
-  let active, pair, delay=0, exchange=0;
+  let active;
   const say = ([en,es]) => {
     bubble.innerHTML = esc(en)+(bilingual ? "<small lang=es>"+esc(es)+"</small>" : "");
     bubble.hidden=false;
@@ -51,7 +51,6 @@ export function jobCard({el,eco,api,esc,jobs}) {
   }
   function open(w) {
     active=w;
-    pair=null; delete bubble.dataset.chat;
     render();
     say(saying(w,eco,api));
     el.classList.add("talking-to-crew");
@@ -109,34 +108,15 @@ export function jobCard({el,eco,api,esc,jobs}) {
     }
   };
 
-  // One shared bubble for short exchanges, with a cooldown between encounters.
-  function banter(a,b) {
-    pair=[a,b]; delay=4.8;
-    exchange=(exchange+1)%chats.length;
-    bubble.dataset.chat="first";
-    say(chats[exchange][0]);
-  }
-  function draw(project,hide,dt) {
-    if (!active && !pair) return;
-    if (pair) {
-      delay-=dt;
-      if (delay<=0 || hide) {
-        pair=null; bubble.hidden=true; delete bubble.dataset.chat;
-        return;
-      }
-      if (delay<2.4 && bubble.dataset.chat==="first") {
-        bubble.dataset.chat="reply";
-        say(chats[exchange][1]);
-      }
-    }
-    const speaker=active || pair[delay<2.4 ? 1 : 0];
+  function draw(project) {
+    const speaker=active;
+    if (!speaker) return;
     project(speaker.root.position,speaker.job==="collector" ? 2.15 : 1.62,bubble);
   }
   function reset() {
-    pair=null; delete bubble.dataset.chat;
     if (active) close();
     bubble.hidden=true;
   }
-  return {open,reset,draw,banter,dialog,get active(){return active;},get pair(){return pair;},
+  return {open,reset,draw,dialog,get active(){return active;},
     stop(){reset(); dialog.remove(); bubble.remove();}};
 }
