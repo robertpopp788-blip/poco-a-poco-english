@@ -1,3 +1,3 @@
 // Add one namespace export per feature. Keep names unique. See README.md.
 // export * as example from "./example.js";
-export {};
+export * as enFolk from "./en-folk.js";
