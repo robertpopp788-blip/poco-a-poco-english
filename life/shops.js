@@ -365,7 +365,7 @@
       ${v.open ? `<ul class="lshop-goods">${goods}</ul>${share}` : `<ul class="lshop-goods closed">${goods}</ul>`}`;
   }
   let sheet = null;
-  function close() { if (sheet && sheet.open) sheet.close(); sheet = null; }
+  function close() { if (sheet) { if (sheet.open) sheet.close(); sheet.remove(); } sheet = null; } // gone now, not on the close event
   function open(id) {
     if (!shop(id) || typeof document === "undefined") return null;
     const x = live();

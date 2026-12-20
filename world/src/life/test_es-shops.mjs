@@ -47,6 +47,7 @@ try {
   await page.setViewport({width:960,height:830});
   await page.goto("http://127.0.0.1:"+server.address().port+"/");
   await page.evaluate(async()=>{
+    window.__lifeOnly=["esShops","sound"]; // with every area on, the base Mercado card can block the mercado door (see the v81 report)
     window.hour = 12;
     Date.prototype.getHours = () => window.hour;
     const eco = {carrots:123,inv:{},wear:{player:{}}};

@@ -47,6 +47,7 @@ try {
   await page.setViewport({width:390,height:844,isMobile:true,hasTouch:true});
   await page.evaluateOnNewDocument(()=>{
     localStorage.setItem("pocoapoco.test","1");
+    window.__lifeOnly=["collect3d","collectDecor","sound"]; // other areas talk too, and the checks count speech bubbles
     window.ctx=()=>window.__isl?.life;
     window.node=name=>ctx()?.scene.getObjectByName(name);
     window.frames=async n=>{for(let i=0;i<n;i++) await new Promise(requestAnimationFrame);};

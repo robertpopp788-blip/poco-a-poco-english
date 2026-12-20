@@ -44,6 +44,7 @@ try {
   };
   await page.evaluateOnNewDocument(()=>{
     localStorage.clear();localStorage.setItem("pocoapoco.test","1");
+    window.__lifeOnly=["houseLife","sound"]; // the lawn critters, rides and the guestbook stand would catch some taps
     navigator.serviceWorker.register=()=>Promise.reject(Error("Test"));
     const NativeDate=Date;
     window.hour=12;

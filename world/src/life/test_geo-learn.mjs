@@ -27,8 +27,9 @@ const page0 = `<!doctype html><meta charset="utf-8"><link rel="stylesheet" href=
   const S = { life: {}, mem: { items: {} }, eco: { carrots: 0 } };
   window.POCO_APP = { S, save() {}, today: () => "2026-12-19", side: () => "geo",
     lib: { PRES, FLAGS: [].concat(...FLAG_SETS.map((g) => g.list)), FLAG_SETS, CAPREG, flagPic: (f) => "flags/" + f.code + ".png", geoRound: () => LOG.rounds++ },
-    mem: { seen: (g, raw, o) => LOG.seen.push([g, raw, o.ok, !!o.easy]) } };
-  window.__poco = { carrots: { payCarrots: (t, how) => { const first = !LOG.paid.includes(t); LOG.paid.push(t); return '<div class="eco-reward"><b>' + (first ? "+1 carrot for practising (once a day)" : "Already got today's carrot for this") + "</b></div>"; } },
+    mem: { seen: (g, raw, o) => LOG.seen.push([g, raw, o.ok, !!o.easy]) },
+    pay: { practice: (t) => { const first = !LOG.paid.includes(t); LOG.paid.push(t); return '<div class="eco-reward"><b>' + (first ? "+1 carrot for practising (once a day)" : "Already got today's carrot for this") + "</b></div>"; } } };
+  window.__poco = {
     trouble: { CATS: { "caps:us": 1, "caps:eu": 1, "caps:af": 1 }, has: () => false, add: (k, ids) => { LOG.trouble.push([k, ids]); return ids.length; } } };
 </script><script src="/life/geo-learn.js"></script>`;
 const server = createServer(async (req, res) => {

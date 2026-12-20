@@ -43,6 +43,7 @@ try {
   await page.setViewport({width:390,height:844,isMobile:true,hasTouch:true,deviceScaleFactor:2});
   await page.evaluateOnNewDocument(()=>{
     localStorage.setItem("pocoapoco.test","1");
+    window.__lifeOnly=["nature","sound"]; // a market day or a villager nearby would answer some of these taps
     const Wall=Date;
     window.month=4;
     window.Date=class extends Wall {
@@ -95,7 +96,7 @@ try {
       const rect=canvas.getBoundingClientRect();
       for(const type of ["pointerdown","pointerup"])
         canvas.dispatchEvent(new PointerEvent(type,{clientX:rect.left+(1+q.x)*rect.width/2,clientY:rect.top+(1-q.y)*rect.height/2}));
-      return document.querySelector(".life-bubble")?.textContent || "";
+      return [...document.querySelectorAll(".life-bubble")].at(-1)?.textContent || ""; // the newest: an earlier bubble may still be showing
     };
   });
   const open=(name,minutes=720,month=12)=>page.evaluate((...a)=>openIsland(...a),name,minutes,month);
