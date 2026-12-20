@@ -51,7 +51,7 @@ const seed = (side) => ({ side, state: { v: 1, started: "2026-01-01", level: 1, 
       await p.evaluate(() => document.getElementById("set-life").scrollIntoView({ block: "center" })); await W(200); await shot(p, "0me");
       // A row with a sheet: [row, the sheet it opens].
       const SHEETS = { villagers: ['[data-do="villager"][data-id="rosa"]', ".lf-sheet[open] .lf-sh-in"], shops: ['[data-do="shop"][data-id="cafe"]', "dialog.lshop[open]"], museum: ['[data-do="item"][data-kind="bug"][data-id="ladybug"]', ".lf-sheet[open] .lf-sh-in"],
-        events: ['.ev-day.today', ""], quests: ["", ""], album: ['[data-photo]', ""] };
+        events: ['.ev-day.today', ""], quests: ["", ""], album: ["", ""] };
       for (const [k, [s, sh]] of Object.entries(SHEETS)) {
         await click(p, '[data-nav="settings"]'); await W(200);
         await click(p, `#set-life [data-p="${k}"]`); await W(300);

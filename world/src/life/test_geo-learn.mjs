@@ -31,7 +31,7 @@ const page0 = `<!doctype html><meta charset="utf-8"><link rel="stylesheet" href=
     pay: { practice: (t) => { const first = !LOG.paid.includes(t); LOG.paid.push(t); return '<div class="eco-reward"><b>' + (first ? "+1 carrot for practising (once a day)" : "Already got today's carrot for this") + "</b></div>"; } } };
   window.__poco = {
     trouble: { CATS: { "caps:us": 1, "caps:eu": 1, "caps:af": 1 }, has: () => false, add: (k, ids) => { LOG.trouble.push([k, ids]); return ids.length; } } };
-</script><script src="/life/geo-learn.js"></script>`;
+</script><script src="/life/util.js"></script><script src="/life/geo-learn.js"></script>`;
 const server = createServer(async (req, res) => {
   const url = decodeURIComponent(req.url.split("?")[0]);
   if (url === "/") { res.setHeader("Content-Type", "text/html"); return res.end(page0); }

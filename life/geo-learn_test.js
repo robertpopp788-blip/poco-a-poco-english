@@ -29,7 +29,7 @@ console.log("Loading");
 const { w, G, A, P, errs, scripts } = load("geo");
 ok(!errs.length, "the app loads with geo-learn" + (errs.length ? ": " + errs.join(" | ") : ""));
 ok(scripts.includes("life/geo-learn.js") && scripts.indexOf("life/geo-learn.js") > scripts.indexOf("memory.js"), "index.html loads it after memory.js");
-ok(/life\/geo-learn\.js/.test(fs.readFileSync(path.join(ROOT, "sw.js"), "utf8")) && /life\/geo-learn\.css/.test(fs.readFileSync(path.join(ROOT, "sw.js"), "utf8")), "sw.js caches the script and the css");
+{ const idx = fs.readFileSync(path.join(ROOT, "index.html"), "utf8"); ok(idx.includes('<script src="life/geo-learn.js"></script>') && idx.includes('href="life/geo-learn.css"'), "index.html lists the script and the css (sw.js caches what index.html lists)"); }
 ok(G && G.count() === w.PRESIDENTS.length && G.count() >= 45, `one statue per president (${G && G.count()})`);
 const S = () => A.S;
 

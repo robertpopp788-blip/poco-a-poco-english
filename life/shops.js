@@ -296,7 +296,7 @@
   const run = (fn) => { const app = APP(); return app && app.S ? fn({ life: (app.S.life ||= {}), eco: app.ECO(), date: app.today(), hour: new Date().getHours(), late: !!root.POCO_JOBS?.locked?.() }) : null; };
 
   /* ---------- the shop sheet ---------- */
-  const T = (en, es) => APP().bi(en, es), esc = U.esc;
+  const T = (en, es) => (APP().bi ? APP().bi(en, es) : en), esc = U.esc;
   const ampm = (h) => (h === 0 ? "12 am" : h < 12 ? h + " am" : h === 12 ? "12 pm" : h - 12 + " pm");
   const DAYS = [["Sundays", "domingos"], ["Mondays", "lunes"]];
   const WHY = {
@@ -336,7 +336,7 @@
   // o.look: seen from a list (the Shops page), so it is not a visit.
   function open(id, o = {}) {
     if (!shop(id) || typeof document === "undefined" || !run(() => 1)) return null;
-    if (!o.look && run((x) => visit(x.life, x.eco, id, x.date, x.hour, x.late))) { APP().save(); fire("visit", id); }
+    if (!o.look && run((x) => visit(x.life, x.eco, id, x.date, x.hour, x.late))) { APP().save?.(); fire("visit", id); }
     close();
     const d = document.createElement("dialog");
     d.className = "lshop";
@@ -348,11 +348,11 @@
       if (!b || b.disabled) return;
       if (b.dataset.shopBuy) {
         const r = API.buy(id, b.dataset.shopBuy);
-        if (r.ok) APP().toast(T(`You bought ${item(b.dataset.shopBuy).en.toLowerCase()}!`, `¡Compraste ${item(b.dataset.shopBuy).es.toLowerCase()}!`));
+        if (r.ok) APP().toast?.(T(`You bought ${item(b.dataset.shopBuy).en.toLowerCase()}!`, `¡Compraste ${item(b.dataset.shopBuy).es.toLowerCase()}!`));
       } else {
         const n = API.feed(b.dataset.shopFeed);
-        if (n) APP().toast(T(`Yum! Fed for ${n === 1 ? "a day" : n + " days"}.`, `¡Qué rico! Comida para ${n === 1 ? "un día" : n + " días"}.`));
-        else APP().toast(T("Your companion's bowl is already full.", "El tazón de tu compañero ya está lleno."));
+        if (n) APP().toast?.(T(`Yum! Fed for ${n === 1 ? "a day" : n + " days"}.`, `¡Qué rico! Comida para ${n === 1 ? "un día" : n + " días"}.`));
+        else APP().toast?.(T("Your companion's bowl is already full.", "El tazón de tu compañero ya está lleno."));
       }
       draw();
     });
@@ -372,10 +372,10 @@
     why: (id, iid) => run((x) => { const l = line(x.life, x.eco, id, iid, x.date, x.hour, x.late); return l ? l.why : "unknown"; }) ?? "unknown",
     buy(id, iid) {
       const r = run((x) => buy(x.life, x.eco, id, iid, x.date, x.hour, x.late)) || { ok: false, why: "unknown", price: 0 };
-      if (r.ok) { APP().save(); fire("buy", id, iid); root.MISSIONS?.note?.("shop"); } // a mission: buy in a village shop
+      if (r.ok) { APP().save?.(); fire("buy", id, iid); root.MISSIONS?.note?.("shop"); } // a mission: buy in a village shop
       return r;
     },
-    feed(iid) { const n = run((x) => feed(x.eco, iid, x.date)) || 0; if (n) { APP().save(); fire("feed", null, iid); } return n; },
+    feed(iid) { const n = run((x) => feed(x.eco, iid, x.date)) || 0; if (n) { APP().save?.(); fire("feed", null, iid); } return n; },
     has: (iid) => !!run((x) => owned(x.eco, iid) > 0),
     tools: () => run((x) => tools(x.eco)) || tools({}),
     visits: (id) => run((x) => visits(x.life, id)) || 0,

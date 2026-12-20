@@ -94,8 +94,8 @@ section("Memory and carrots in the real app");
       ok(!errs.length, side + ": the app loads" + (errs.length ? ": " + errs.join(" | ") : ""));
       return w;
     };
-    const sw = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8");
-    ok(sw.includes('"./life/name-it-words.js", "./life/name-it.js"'), "sw.js caches both files");
+    const idx = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
+    ok(idx.includes('<script src="life/name-it-words.js"></script>') && idx.includes('<script src="life/name-it.js"></script>'), "index.html lists both files (sw.js caches what index.html lists)");
 
     const w = load("en"), L = w.POCO_LIFE_NAME_IT, S = () => w.POCO_APP.S, eco = () => w.POCO_APP.ECO();
     ok(L && L.link("tree", "en").board === false && L.link("window", "en").board && L.link("house", "en").lesson, "links: window is a board word, house a lesson word");
