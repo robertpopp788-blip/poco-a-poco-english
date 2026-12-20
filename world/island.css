@@ -60,7 +60,7 @@ html:has(.isl) { scrollbar-gutter: auto; } /* ui.css keeps a scrollbar gutter fo
 .isl-bubble.on { z-index: 1; }
 .isl-bubble.detached::after { display: none; }
 .isle-bar .isl-help { bottom: calc(var(--bottom) + 70px); max-width: min(90vw, 490px); padding: 7px 14px; background: #fffefaea; }
-.isl-bubble.on.detached ~ .isl-help, .isle-popup .isl-help, .isl:has(.isle-alerts:not(:empty)) .isl-help { opacity: 0; }
+.isl-bubble.on.detached ~ .isl-help, .isle-popup .isl-help, .isl:has(.isle-alerts:not(:empty)) .isl-help, body:has(#toast.show) .isl-help { opacity: 0; } /* a toast (event, tournament) sits where the help is: the help waits */
 
 /* Editing, fishing and lesson sheets. */
 .isle-drawer, .isle-cast, .isl .isl-sign {
