@@ -18,7 +18,7 @@
   const AC = window.AudioContext || window.webkitAudioContext;
   const DEF = { music: 0.45, effects: 0.8, ambient: 0.55 };
   const LOUD = new Set(["fireworks", "firework_launch", "thunder", "ship_horn", "horn", "car_horn", "cheer", "applause", "fanfare", "church_bell", "whistle"]);
-  let ac = null, master = null, bus = null, verb = null, noise = null, forced = false, hidden = !!document.hidden, voices = 0;
+  let meter = null, ac = null, master = null, bus = null, verb = null, noise = null, forced = false, hidden = !!document.hidden, voices = 0;
   const lastAt = {};
   const app = () => window.POCO_APP;
   const st = () => { const a = app(); return a && a.S; };
@@ -49,6 +49,7 @@
     master = ac.createGain(); master.gain.value = 0;
     const comp = ac.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 4;
     master.connect(comp); comp.connect(ac.destination);
+    if (ac.createAnalyser) { meter = ac.createAnalyser(); meter.fftSize = 2048; comp.connect(meter); } // for the tests: is anything coming out?
     bus = {};
     ["music", "effects", "ambient"].forEach((k) => { bus[k] = ac.createGain(); bus[k].connect(master); });
     bus.walls = ac.createBiquadFilter(); bus.walls.type = "lowpass"; bus.walls.frequency.value = 20000; bus.walls.connect(bus.ambient);
@@ -56,6 +57,22 @@
     noise = { white: noiseBuf("white"), pink: noiseBuf("pink"), brown: noiseBuf("brown") };
     levels();
     return ac;
+  }
+  // For the tests: render one named sound offline and measure it (peak, rms, how long it rings). No speakers needed.
+  async function measure(name, secs) {
+    const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext, fn = SFX[name] || SFX[ALIAS[name]];
+    if (!OAC || !fn) return null;
+    const sr = 22050, off = new OAC(1, Math.ceil(sr * (secs || 4)), sr), keep = [ac, bus, verb, noise];
+    try {
+      ac = off; noise = { white: noiseBuf("white"), pink: noiseBuf("pink"), brown: noiseBuf("brown") };
+      const out = off.createGain(); out.gain.value = TRIM[SFX[name] ? name : ALIAS[name]] || 1; out.connect(off.destination);
+      bus = { effects: out, music: out, ambient: out, walls: out }; verb = off.createConvolver(); verb.buffer = impulse(1.8); verb.connect(out);
+      fn(out, 0.01, {});
+    } finally { [ac, bus, verb, noise] = keep; }
+    const d = (await off.startRendering()).getChannelData(0);
+    let peak = 0, sum = 0, last = 0;
+    for (let i = 0; i < d.length; i++) { const a = Math.abs(d[i]); if (a > peak) peak = a; sum += a * a; if (a > 0.002) last = i; }
+    return { peak: +peak.toFixed(3), rms: +Math.sqrt(sum / Math.max(1, last)).toFixed(4), secs: +(last / sr).toFixed(2) };
   }
   function noiseBuf(kind) {
     const n = ac.sampleRate * 2, b = ac.createBuffer(1, n, ac.sampleRate), d = b.getChannelData(0);
@@ -304,6 +321,11 @@
     return !!walkOn;
   }
 
+  // level trims, measured (life/sound_test.js and world/src/life/test_sound.mjs render each one), so they sit together
+  const TRIM = { squeak: 8, hello: 7, bye: 7, talk: 6, swing: 6, creak: 6, door_open: 2.5, zip: 4, write: 4, bee: 4, yawn: 4, chicken: 5, seagull: 3,
+    goat: 3.5, clock: 2, alarm: 2.5, cat_meow: 3.5, rooster: 3, duck: 3.5, horse: 3, sheep: 3, bird: 2, rabbit: 2.5, pet: 2.5, water_pour: 2.5,
+    music_box: 2, frog: 2, bike_bell: 2, saw: 2, cheer: 2.5, bubbles: 2, coins: 1.6, rustle: 2, coin: 1.5, applause: 2, levelup: 2, sparkle: 2,
+    dog_bark: 1.8, eat: 1.6, cricket: 3, chop: 0.6, snap: 0.6, owl: 1.5, error: 1.3, page: 1.3, whistle: 1.3, firework_launch: 1.5 };
   // other names people reach for
   const ALIAS = { bark: "dog_bark", dog: "dog_bark", meow: "cat_meow", cat: "cat_meow", moo: "cow", baa: "sheep", oink: "pig", quack: "duck", cluck: "chicken",
     neigh: "horse", ribbit: "frog", buzz: "bee", chirp: "bird", gull: "seagull", hoot: "owl", bunny: "rabbit", cash: "register", money: "coins", buy: "purchase",
@@ -318,10 +340,11 @@
       if (!unknown.has(name)) { unknown.add(name); console.info("POCO_LIFE_SOUND: no sound named", name, "- playing pop"); }
       f = SFX.pop; o = Object.assign({}, o, { vol: (o.vol == null ? 1 : o.vol) * 0.6 });
     }
-    const now = performance.now(); if (now - (lastAt[name] || 0) < 45 || voices > 160) return false; // no pile-ups
+    const now = performance.now(); if (now - (lastAt[name] || 0) < 45 || voices > 260) return false; // no pile-ups
     lastAt[name] = now;
     try {
-      const g = ac.createGain(); g.gain.value = (o.vol == null ? 1 : o.vol) * (calm() && LOUD.has(name) ? 0.45 : 1);
+      const key = SFX[name] ? name : ALIAS[name] || "pop";
+      const g = ac.createGain(); g.gain.value = (o.vol == null ? 1 : o.vol) * (TRIM[key] || 1) * (calm() && LOUD.has(key) ? 0.45 : 1);
       g.connect(o.pan ? pan(bus.effects, o.pan) : bus.effects);
       f(g, ac.currentTime + 0.01, o);
       setTimeout(() => { try { g.disconnect(); } catch (e) { /* ignore */ } }, 8000);
@@ -337,7 +360,9 @@
     es: { waves: 0.6, wind: 0.25, market: 0.6, birds: 1, gulls: 0.3, crickets: 1, frogs: 0.5, bell: 1 },
     home: { waves: 0.9, wind: 0.3, birds: 0.9, gulls: 0.4, crickets: 0.9, frogs: 0.7 },
     farm: { waves: 0.4, wind: 0.5, birds: 1, crickets: 1, frogs: 0.8, farm: 1 },
-    house: { waves: 0.35, wind: 0.2, birds: 0.4, crickets: 0.5, clock: 1, inside: 1 }
+    house: { waves: 0.35, wind: 0.2, birds: 0.4, crickets: 0.5, clock: 1, inside: 1 },
+    tavern: { waves: 0.3, wind: 0.1, market: 1.2, crickets: 0.4, inside: 1 },
+    sea: { waves: 1.3, wind: 0.8, gulls: 1, horns: 0.4 }
   };
   const amb = (function () {
     let isl = null, inside = false, near = {}, tod = { isNight: false, phase: "day" }, nodes = null, timer = 0, auto = false;
@@ -347,7 +372,7 @@
       const night = tod.isNight, dawn = tod.phase === "dawn", dusk = tod.phase === "dusk" || tod.phase === "golden";
       if (k === "birds" || k === "gulls") v *= night ? 0 : dawn ? 1.6 : 1;
       if (k === "crickets" || k === "frogs") v *= night ? 1 : dusk ? 0.4 : 0;
-      if (k === "market") v *= night ? 0.12 : 1;
+      if (k === "market" && isl !== "tavern") v *= night ? 0.12 : 1; // the tavern is busiest at night
       if (k === "waves") v *= night ? 0.8 : 1;
       return v;
     };
@@ -429,7 +454,7 @@
     { id: "talavera", name: "Talavera Marimba", es: "Marimba de Talavera", bpm: 112, beats: 6, key: 55, chords: [[0, 4, 7], [5, 9, 12], [7, 11, 14], [0, 4, 7], [9, 12, 16], [5, 9, 12], [2, 5, 9], [7, 11, 14]], scale: [0, 2, 4, 5, 7, 9, 11], inst: "marimba" },
     { id: "lullaby", name: "Night Music Box", es: "Caja de música", bpm: 66, beats: 6, key: 64, chords: [[0, 4, 7], [5, 9, 12], [7, 11, 14], [0, 4, 7]], scale: [0, 2, 4, 7, 9], inst: "box" }
   ];
-  const ISLAND_STATION = { en: "cozy", geo: "fiesta", es: "talavera", home: "cozy", farm: "cozy", house: "cozy" };
+  const ISLAND_STATION = { en: "cozy", geo: "fiesta", es: "talavera", home: "cozy", farm: "cozy", house: "cozy", tavern: "fiesta", sea: "cozy" };
   const mus = (function () {
     let cur = null, pinned = false, timer = 0, next = 0, stepN = 0, motif = null;
     const INST = {
@@ -545,7 +570,7 @@
   function settingsHtml() {
     const p = prefs(), row = (k, en, es) => `<label class="ls-row"><span>${bi(en, es)}</span><input type="range" min="0" max="100" step="5" data-ls="${k}" value="${Math.round(p[k] * 100)}" aria-label="${en}"></label>`;
     return `<div class="card life-sound" id="lifeSound"><h3>${bi("Island sounds", "Sonidos de la isla")}</h3>
-      ${row("music", "Music", "Música")}${row("effects", "Effects", "Efectos")}${row("ambient", "Nature and town", "Naturaleza y pueblo")}
+      ${row("music", "Music", "Música")}${row("effects", "Effects", "Efectos")}${row("ambient", "Nature", "Naturaleza")}
       <p class="small muted ls-note">${bi("Made by the app as you play. Quiet when the app is in the background.", "Los hace la app mientras juegas. Silencio cuando la app está en segundo plano.")}</p></div>`;
   }
   function mount(host) {
@@ -591,7 +616,8 @@
     settingsHtml, mount,
     stations: () => mus.stations(),
     get island() { return amb.island; },
-    _test: { BEDS, STATIONS, want: (k) => amb.want(k), ctx: () => ac }
+    _test: { BEDS, STATIONS, want: (k) => amb.want(k), ctx: () => ac, measure,
+      level() { if (!meter || !meter.getFloatTimeDomainData) return 0; const d = new Float32Array(meter.fftSize); meter.getFloatTimeDomainData(d); let s = 0; for (const x of d) s += x * x; return Math.sqrt(s / d.length); } }
   };
   window.POCO_LIFE_SOUND = api;
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", watchApp); else watchApp();
