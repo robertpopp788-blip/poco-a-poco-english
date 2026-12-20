@@ -1,5 +1,5 @@
 /* Offline cache. Bump VERSION whenever you change any file. */
-const VERSION = "pocoapoco-v82";
+const VERSION = "pocoapoco-v83";
 const FILES = ["./", "./index.html", "./styles.css", "./ui-games.css", "./world/shop.css", "./words.js", "./words2.js", "./words3.js", "./data.js", "./paras.js", "./presidents.js", "./flags.js", "./usmap.js", "./euromap.js", "./africamap.js", "./boards.js", "./boards2.js", "./c1.js", "./config.js", "./cloud.js", "./fixes.js", "./world/catalog.js", "./app.js", "./memory.js", "./missions.js", "./life/events.js", "./life/events.css", "./shop.js", "./manifest.json", "./art/parrot.png", "./art/parrot-happy.png", "./art/logo.png", "./icon-192.png", "./icon-512.png"];
 
 FILES.push("./world/src/hunger.js", "./world/pets.js", "./world/companions.glb");
