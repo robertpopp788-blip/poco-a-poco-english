@@ -13,7 +13,7 @@ const server = createServer(async (req,res) => {
     res.setHeader("Content-Type","text/html");
     return res.end(`<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="/styles.css">
       <link rel="stylesheet" href="/world/island.css"><link rel="stylesheet" href="/life/shops.css">
-      <script src="/world/catalog.js"></script><script src="/life/shops.js"></script><body class="esp"><div class="isl" id="isl"></div>`);
+      <script src="/world/catalog.js"></script><script src="/life/util.js"></script><script src="/life/shops.js"></script><body class="esp"><div class="isl" id="isl"></div>`);
   }
   if (name === "world/life/es-shops.glb") loads++;
   try {

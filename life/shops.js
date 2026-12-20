@@ -1,33 +1,19 @@
-/* Village shops (life swarm, world/src/LIFE_SPEC.md): a generic shop engine, the stock of ten shops and their buy sheet.
-   Carrots are only ever SPENT here. Goods go into ECO().inv (the bag, the wardrobe, the kitchen, the companion's bowl).
-
-   API for the 3D shops (Astra S1/S2), the 2D pages (Opus E), NPCs (Opus N1) and the rest of the swarm:
-     POCO_LIFE_SHOPS.open(shopId)        -> shows the shop sheet (also when closed: the keeper says when it opens). Counts a
-                                           visit (once a local day, only while open). Returns the <dialog> or null.
-     POCO_LIFE_SHOPS.close()             -> closes the sheet
-     POCO_LIFE_SHOPS.list(island?)       -> [{ id, island, en, es, keeper: { id, name, en, es }, open, why, opens, closes, hours }]
-                                           island: "en" (English village), "es" (Spanish village), "geo" (Geography village)
-     POCO_LIFE_SHOPS.view(shopId)        -> { ...list entry, visits, friend: 0 | 10 | 15 (% off), greeting: { en, es },
-                                           stock: [{ id, en, es, cat, price, base, off, special, left: n | null, soldOut, why, owned }] }
-     POCO_LIFE_SHOPS.why(shopId, itemId) -> "" or "unknown" | "closed" | "sunday" | "taxes" | "soldout" | "owned" | "carrots"
-     POCO_LIFE_SHOPS.buy(shopId, itemId) -> { ok, why, price } (spends carrots, adds the item, saves)
-     POCO_LIFE_SHOPS.feed(itemId)        -> days fed: a snack or treat shared with the active companion (0: can't)
-     POCO_LIFE_SHOPS.has(itemId)         -> true when the player owns it (tools: "watering_can_big", "golden_rod",
-                                           "shovel", "bug_net"; maps: "treasure_map", ...): other areas build the mechanics
-     POCO_LIFE_SHOPS.tools()             -> [{ id, en, es, unlocks, owned }] the hardware store's tools
-     POCO_LIFE_SHOPS.isOpen(shopId)      -> bool, right now (local time, weekday, taxes)
-     POCO_LIFE_SHOPS.onChange(fn)        -> fn({ type: "visit" | "buy" | "feed", shop, item }) ; also window event "poco:shop"
-     POCO_LIFE_SHOPS.core                -> the pure engine for tests: (life, eco, date "YYYY-MM-DD", hour 0-23) arguments
-   Rules:
-   - Opening hours are local time; some shops close on Sundays. All shops close while taxes are late (POCO_JOBS.locked()).
-   - Daily specials: two goods from the shop's pool, picked by a seed of the date and the shop, 25% off, three of each.
-   - Limited stock: some goods sell a few a day (fresh bread); the count resets at local midnight.
-   - Friend discount: after 5 days with a visit, 10% off; after 12 days, 15% off (never below 1 carrot). Villager friendship
-     (POCO_LIFE_NPC.discount(shopId), 0..0.5) can unlock more; the better of the two applies.
-   - Discounts add up to at most 40% off. Snacks feed the active companion one or two days; dishes are never sold here.
-   State: S.life.shops = { visits: { shopId: days }, last: { shopId: date }, day: date, sold: { shopId: { itemId: n } } }. */
+/* Village shops (life swarm): a shop engine, the stock of ten shops and their sheet. Carrots are only ever SPENT here;
+   goods go into ECO().inv. window.POCO_LIFE_SHOPS:
+     open(shopId, { look, onClose }) the shop sheet (also when closed). Counts a visit (once a local day, while open) unless look.
+     close()  list(island?) -> [{ id, island, en, es, keeper, open, why, opens, closes, hours }]
+     view(shopId) -> list entry + { visits, friend (% off), greeting, stock: [{ id, en, es, cat, price, base, off, special, left, soldOut, why, owned }] }
+     why(shopId, itemId) -> "" | "unknown" | "closed" | "sunday" | "dayoff" | "taxes" | "soldout" | "owned" | "needs" | "carrots"
+     buy(shopId, itemId) -> { ok, why, price }   feed(itemId) -> days fed (a snack shared with the active companion)
+     has(itemId)  tools()  isOpen(shopId)  visits(shopId)  onChange(fn) ({ type: "visit"|"buy"|"feed", shop, item }; also "poco:shop")
+     core: the pure engine for tests, on (life, eco, date "YYYY-MM-DD", hour 0-23).
+   Rules: local hours, some shops close on Sundays, all close while taxes are late (POCO_JOBS.locked()). Two daily specials
+   (25% off, three each), some goods sell a few a day. Friend discount 10% after 5 visit days, 15% after 12; a villager's
+   discount (POCO_LIFE_NPC.discount) counts when better. At most 40% off, never below 1 carrot.
+   State: S.life.shops = { visits: { shopId: days }, last: { shopId: date }, day, sold: { shopId: { itemId: n } } }. */
 (function () {
   const root = typeof window !== "undefined" ? window : globalThis;
+  const U = root.POCO_LIFE_U || require("./util.js");
   const CAT = () => root.ISLAND_CATALOG;
 
   /* ---------- new goods (added to ISLAND_CATALOG.items at load; ids are new and noPlace unless they reuse a model) ----------
@@ -194,8 +180,6 @@
   /* ---------- dates and seeds ---------- */
   const dnum = (key) => Date.parse(key + "T00:00:00Z") / 86400000;
   const weekday = (key) => new Date(dnum(key) * 86400000).getUTCDay();
-  function seed(str) { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
-  function rng(str) { let a = seed(str); return () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
   const SPECIAL_OFF = 0.25, SPECIAL_LEFT = 3, FRIEND = [[12, 15], [5, 10]], MAX_OFF = 40; // % off at most, special and friend together
 
   /* ---------- the pure engine ---------- */
@@ -208,13 +192,9 @@
   function specials(id, date) {
     const sh = shop(id);
     if (!sh || !sh.pool || !sh.pool.length) return [];
-    const r = rng(date + ":" + id), pool = sh.pool.filter(([iid]) => !sh.stock.some(([sid]) => sid === iid)).slice();
-    const fallback = sh.pool.slice(), from = pool.length >= 2 ? pool : fallback, out = [];
-    const want = Math.min(2, from.length);
-    while (out.length < want) {
-      const [iid, price] = from.splice(Math.floor(r() * from.length), 1)[0];
-      out.push({ id: iid, base: price });
-    }
+    const r = U.rng(date + ":" + id), pool = sh.pool.filter(([iid]) => !sh.stock.some(([sid]) => sid === iid));
+    const from = pool.length >= 2 ? pool : sh.pool.slice(), out = [];
+    while (out.length < 2 && from.length) { const [iid, base] = from.splice(Math.floor(r() * from.length), 1)[0]; out.push({ id: iid, base }); }
     return out;
   }
   function hours(id) { const sh = shop(id); return sh ? { opens: sh.hours[0], closes: sh.hours[1], closed: sh.closed.slice() } : null; }
@@ -232,7 +212,6 @@
   const npcOff = (id) => { try { const d = Number(root.POCO_LIFE_NPC?.discount?.(id)) || 0; return Math.round(Math.max(0, Math.min(0.5, d)) * 100); } catch (err) { return 0; } };
   const friendOff = (life, id) => { const v = visits(life, id); const f = FRIEND.find(([n]) => v >= n); return Math.max(f ? f[1] : 0, npcOff(id)); };
   const owned = (eco, iid) => (eco.inv && eco.inv[iid]) || 0;
-  const maxOf = (it) => (it.finish || it.slot) ? (it.max || 1) : (it.max || 1);
   // One line of the shop's stock for today.
   function line(life, eco, id, iid, date, hour, taxesLate) {
     const sh = shop(id), it = item(iid);
@@ -247,7 +226,7 @@
     let why = closedWhy(eco, id, date, hour, taxesLate);
     if (!why && left === 0) why = "soldout";
     if (!why && it.needs && !owned(eco, it.needs)) why = "needs";
-    if (!why && owned(eco, iid) >= maxOf(it)) why = "owned";
+    if (!why && owned(eco, iid) >= (it.max || 1)) why = "owned";
     if (!why && (eco.carrots || 0) < price) why = "carrots";
     return { id: iid, en: it.en, es: it.es, cat: it.cat, price, base, off: offPct, special: !!sp, left, soldOut: left === 0, why, owned: owned(eco, iid),
       feeds: it.feeds || 0, unlocks: it.unlocks || null, gift: !!it.gift, needs: it.needs || null };
@@ -261,7 +240,7 @@
   function view(life, eco, id, date, hour, taxesLate) {
     const sh = shop(id);
     if (!sh) return null;
-    const why = closedWhy(eco, id, date, hour, taxesLate), hello = sh.hello[seed(date + id) % sh.hello.length];
+    const why = closedWhy(eco, id, date, hour, taxesLate), hello = sh.hello[U.hash(date + id) % sh.hello.length];
     return { id: sh.id, island: sh.island, en: sh.en, es: sh.es, keeper: { ...sh.keeper }, opens: sh.hours[0], closes: sh.hours[1], closedDays: sh.closed.slice(),
       open: !why, why, visits: visits(life, id), friend: friendOff(life, id), greeting: { en: hello[0], es: hello[1] },
       stock: stock(life, eco, id, date, hour, taxesLate) };
@@ -311,25 +290,13 @@
   const core = { SHOPS, GOODS, shop, item, specials, hours, closedWhy, visits, friendOff, line, stock, view, visit, buy, plate, feed, tools, weekday, state, addGoods, SPECIAL_OFF, SPECIAL_LEFT, FRIEND, MAX_OFF };
 
   /* ---------- app layer ---------- */
-  const listeners = [];
-  function fire(type, id, iid) {
-    const ev = { type, shop: id, item: iid || null };
-    for (const fn of listeners) { try { fn(ev); } catch (err) { console.error(err); } }
-    try { root.dispatchEvent?.(new CustomEvent("poco:shop", { detail: ev })); } catch (err) { /* no DOM */ }
-  }
+  const events = U.hub("poco:shop", "shops");
+  const fire = (type, id, iid) => events.fire({ type, shop: id, item: iid || null });
   const APP = () => root.POCO_APP;
-  function live() {
-    const app = APP();
-    if (!app || !app.S) return null;
-    const S = app.S;
-    S.life ||= {};
-    return { life: S.life, eco: app.ECO(), date: app.today(), hour: new Date().getHours(), late: !!(root.POCO_JOBS && root.POCO_JOBS.locked && root.POCO_JOBS.locked()) };
-  }
-  const run = (fn) => { const x = live(); return x ? fn(x) : null; };
+  const run = (fn) => { const app = APP(); return app && app.S ? fn({ life: (app.S.life ||= {}), eco: app.ECO(), date: app.today(), hour: new Date().getHours(), late: !!root.POCO_JOBS?.locked?.() }) : null; };
 
   /* ---------- the shop sheet ---------- */
-  const T = (en, es) => (APP() && APP().bi ? APP().bi(en, es) : en);
-  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  const T = (en, es) => (APP().bi ? APP().bi(en, es) : en), esc = U.esc;
   const ampm = (h) => (h === 0 ? "12 am" : h < 12 ? h + " am" : h === 12 ? "12 pm" : h - 12 + " pm");
   const DAYS = [["Sundays", "domingos"], ["Mondays", "lunes"]];
   const WHY = {
@@ -340,7 +307,7 @@
   };
   const BTN = { soldout: ["Sold out", "Agotado"], owned: ["You have it", "Ya lo tienes"], carrots: ["Not enough carrots", "Faltan zanahorias"],
     needs: ["Needs the fishing rod", "Necesitas la caña"], closed: ["Closed", "Cerrado"], sunday: ["Closed", "Cerrado"], dayoff: ["Closed", "Cerrado"], taxes: ["Closed", "Cerrado"] };
-  const carrotIcon = () => (APP() && APP().carrot) || "";
+  const carrotIcon = () => APP().carrot || "";
   // Art comes later for most new goods: until then a lettered tile in the category's colour stands in.
   const thumb = (id) => { const it = item(id) || {}; return `<span class="lshop-art" data-cat="${esc(it.cat || "")}" data-l="${esc((it.en || id).charAt(0))}"><img src="art/items/${id}.png" alt="" onerror="this.remove()"></span>`; };
   function sheetHTML(v, eco) {
@@ -366,19 +333,15 @@
   }
   let sheet = null;
   function close() { if (sheet) { if (sheet.open) sheet.close(); sheet.remove(); } sheet = null; } // gone now, not on the close event
-  function open(id) {
-    if (!shop(id) || typeof document === "undefined") return null;
-    const x = live();
-    if (!x) return null;
-    if (visit(x.life, x.eco, id, x.date, x.hour, x.late)) { APP().save?.(); fire("visit", id); }
+  // o.look: seen from a list (the Shops page), so it is not a visit.
+  function open(id, o = {}) {
+    if (!shop(id) || typeof document === "undefined" || !run(() => 1)) return null;
+    if (!o.look && run((x) => visit(x.life, x.eco, id, x.date, x.hour, x.late))) { APP().save?.(); fire("visit", id); }
     close();
     const d = document.createElement("dialog");
     d.className = "lshop";
     d.setAttribute("aria-label", T(shop(id).en, shop(id).es));
-    const draw = () => {
-      const y = live();
-      d.innerHTML = `<form method="dialog" class="lshop-close"><button aria-label="${T("Close", "Cerrar")}">×</button></form>${sheetHTML(view(y.life, y.eco, id, y.date, y.hour, y.late), y.eco)}`;
-    };
+    const draw = () => { d.innerHTML = `<form method="dialog" class="lshop-close"><button aria-label="${T("Close", "Cerrar")}">×</button></form>${run((y) => sheetHTML(view(y.life, y.eco, id, y.date, y.hour, y.late), y.eco))}`; };
     draw();
     d.addEventListener("click", (ev) => {
       const b = ev.target.closest("button[data-shop-buy], button[data-shop-feed]");
@@ -393,7 +356,7 @@
       }
       draw();
     });
-    d.addEventListener("close", () => { d.remove(); if (sheet === d) sheet = null; });
+    d.addEventListener("close", () => { d.remove(); if (sheet === d) sheet = null; if (o.onClose) o.onClose(); });
     document.body.append(d);
     d.showModal();
     sheet = d;
@@ -409,14 +372,14 @@
     why: (id, iid) => run((x) => { const l = line(x.life, x.eco, id, iid, x.date, x.hour, x.late); return l ? l.why : "unknown"; }) ?? "unknown",
     buy(id, iid) {
       const r = run((x) => buy(x.life, x.eco, id, iid, x.date, x.hour, x.late)) || { ok: false, why: "unknown", price: 0 };
-      if (r.ok) { APP().save?.(); fire("buy", id, iid); try { root.MISSIONS?.note?.("shop"); } catch (err) { /* missions optional */ } } // MISSION HOOK: bought in a village shop
+      if (r.ok) { APP().save?.(); fire("buy", id, iid); root.MISSIONS?.note?.("shop"); } // a mission: buy in a village shop
       return r;
     },
     feed(iid) { const n = run((x) => feed(x.eco, iid, x.date)) || 0; if (n) { APP().save?.(); fire("feed", null, iid); } return n; },
     has: (iid) => !!run((x) => owned(x.eco, iid) > 0),
     tools: () => run((x) => tools(x.eco)) || tools({}),
     visits: (id) => run((x) => visits(x.life, id)) || 0,
-    onChange(fn) { listeners.push(fn); return () => { const i = listeners.indexOf(fn); if (i >= 0) listeners.splice(i, 1); }; }
+    onChange: events.on
   };
   root.POCO_LIFE_SHOPS = API;
   if (typeof module !== "undefined") module.exports = API;

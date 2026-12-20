@@ -1,22 +1,9 @@
-/* Poco a Poco, life swarm: COLLECTIONS and the MUSEUM (logic only; the 3D net, beachcombing, digging and museum
-   building come from world/src/life on the island side, and the 2D pages from their own owner).
-
-   window.POCO_LIFE_COLLECT
-     Catalogs:  bugs (30), beach finds (20), fossils (15, dug up in pieces), plus the existing pier fish (POCO_SHOP.fish)
-                and deep-sea catches (ISLAND_CATALOG.offshore), which keep living in S.eco.fish.
-     Kinds:     "bug", "beach", "fossil", "fish", "deep".
-     Finding:   spawnTable(island, time, {season, date}) -> what can show up now; roll(kind, island, time) picks one.
-                catch(kind, id) puts it in the collection bag (fossils: one piece at a time; a full set becomes the fossil).
-     Museum:    donate(kind, id) gives ONE of each to the museum. The curator, Alba (an original barn owl with round reading
-                glasses), answers every donation with a real fun fact. Fish and deep-sea catches are donated
-                from what you have caught (the fish album keeps its counts).
-     Rewards:   decorations, titles and trophies for milestones and finished collections. No carrots: carrots only come
-                from learning (world/src/LIFE_SPEC.md, rule 6). Nothing here is ever sold.
-     State:     S.life.collect, created lazily (old saves load as they are):
-                { bag: {"bug:monarch": 2}, found: {"bug:monarch": "2026-12-19"}, donated: {"fossil:trex": "2026-12-19"},
-                  pieces: {trex: ["skull", "tail"]}, rewards: {"t:first": "2026-12-19"}, title: "junior" }
-     Events:    window "poco:life-collect" with detail { type: "catch" | "donate" | "reward", kind, id, ... }.
-   Text is bilingual (English · Spanish) on the English side and English only on the Geography and Spanish sides. */
+/* Collections and the museum (window.POCO_LIFE_COLLECT), logic only: the 3D net, beachcombing, digging and the museum
+   building live in world/src/life, the book in life/ui-pages.js. Kinds: bug (30), beach (20), fossil (15, dug up in pieces),
+   fish (POCO_SHOP.fish) and deep (ISLAND_CATALOG.offshore), which keep living in S.eco.fish.
+   spawnTable(island, time, { season, date }) and roll() pick what shows up; catch(kind, id) fills the bag; donate(kind, id)
+   gives one to the museum, and Alba the curator answers with a real fact. Trophies give titles and decorations, never carrots.
+   State: S.life.collect = { bag, found, donated, pieces, rewards, title }. Event "poco:life-collect" { type: catch|donate|reward }. */
 (function () {
   "use strict";
   const KINDS = ["bug", "beach", "fossil", "fish", "deep"];
@@ -283,22 +270,15 @@
   const key = (kind, id) => kind + ":" + id;
 
   /* ---------- app glue: language, state, saving ---------- */
-  const app = () => window.POCO_APP || null;
-  const today = () => { const a = app(); if (a && a.today) return a.today(); const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
-  const bilingual = () => { const a = app(); const s = a && a.side ? a.side() : "en"; return s === "en"; }; // English side shows both languages
-  const two = (en, es) => (bilingual() ? `${en} · ${es}` : en);
+  const U = window.POCO_LIFE_U, app = U.app;
+  const today = () => (app() && app().today ? app().today() : U.day());
+  const two = (en, es) => (U.en() ? `${en} · ${es}` : en); // the English side shows both languages
   const line = (en, es) => ({ en, es, text: two(en, es) });
-  function state() {
-    const a = app(), S = a && a.S;
-    const root = S || (window.__pocoLifeCollectState = window.__pocoLifeCollectState || {}); // without the app (tests), a private object
-    const life = (root.life = root.life || {});
-    const st = (life.collect = life.collect || {});
-    ["bag", "found", "donated", "pieces", "rewards"].forEach((k) => { if (!st[k] || typeof st[k] !== "object") st[k] = {}; });
-    return st;
-  }
-  const save = () => { const a = app(); if (a && a.save) a.save(); };
-  const eco = () => { const a = app(); return (a && a.ECO && a.ECO()) || null; };
-  const emit = (detail) => { try { window.dispatchEvent(new CustomEvent("poco:life-collect", { detail })); } catch (e) { /* old browsers */ } };
+  // Without the app (tests), a private object.
+  const state = () => U.state("collect", { bag: {}, found: {}, donated: {}, pieces: {}, rewards: {} }, (app() && app().S) || (window.__pocoLifeCollectState ||= {}));
+  const save = () => app() && app().save && app().save();
+  const eco = () => (app() && app().ECO && app().ECO()) || null;
+  const emit = (detail) => window.dispatchEvent(new CustomEvent("poco:life-collect", { detail }));
 
   /* ---------- time and season ---------- */
   function phaseOf(time) {

@@ -20,7 +20,7 @@ function fresh(side, S) {
   ctx.globalThis = ctx; // world/catalog.js sets globalThis.ISLAND_CATALOG
   vm.runInContext(fs.readFileSync(path.join(ROOT, "world", "catalog.js"), "utf8"), ctx);
   window.ISLAND_CATALOG = ctx.ISLAND_CATALOG;
-  vm.runInContext(fs.readFileSync(path.join(ROOT, "life", "collect.js"), "utf8"), ctx);
+  for (const f of ["util.js", "collect.js"]) vm.runInContext(fs.readFileSync(path.join(ROOT, "life", f), "utf8"), ctx);
   return { C: window.POCO_LIFE_COLLECT, S, events, saves: () => saves, window };
 }
 
@@ -173,7 +173,7 @@ console.log("Languages");
     const html = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
     const scripts = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map((m) => m[1]).filter((f) => !/^(config|cloud|friends|realtime)\.js$/.test(f));
     ok(scripts.includes("life/collect.js"), "index.html loads life/collect.js");
-    ok(/"\.\/life\/collect\.js"/.test(fs.readFileSync(path.join(ROOT, "sw.js"), "utf8")), "sw.js caches it");
+    ok(html.includes('<script src="life/collect.js"></script>'), "index.html lists it (sw.js caches what index.html lists)");
     const dom = new JSDOM(html.replace(/<script[^>]*><\/script>/g, ""), { url: "http://localhost/", runScripts: "outside-only", pretendToBeVisual: true });
     const w = dom.window, errs = [];
     w.HTMLElement.prototype.scrollIntoView = () => {}; w.scrollTo = () => {}; w.confirm = () => true;

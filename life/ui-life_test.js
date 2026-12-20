@@ -1,5 +1,5 @@
-/* Island life UI (life/ui-life.js, life/ui-pages.js), checked on the real app in jsdom: the shared pieces (hearts, price,
-   list, sheet) and the life pages with stand-in modules and without them.
+/* Island life UI (life/ui-life.js, life/ui-pages.js), checked on the real app in jsdom: the shared pieces (hearts, list,
+   sheet) and the life pages with the real life modules and without them.
    Run: node life/ui-life_test.js   (needs jsdom, from NODE_PATH or dev/node_modules; exits 1 on any failure) */
 "use strict";
 const fs = require("fs"), path = require("path");
@@ -17,28 +17,12 @@ const seed = () => ({
   life: { collect: { bag: { "bug:ladybug": 2, "beach:scallop": 1 }, found: { "bug:ladybug": "2026-12-01", "beach:scallop": "2026-12-01", "bug:honeybee": "2026-12-02" },
     donated: { "bug:honeybee": "2026-12-02" }, pieces: { trex: ["skull", "tail"] }, rewards: { "t:first": "2026-12-02", "title:junior": "2026-12-02" }, title: "junior" } }
 });
-// Stand-ins shaped like the contract in life/ui-pages.js.
-const today = new Date(), iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-const MODS = (w) => {
-  w.POCO_LIFE_NPC = { list: () => [
-    { id: "rosa", name: "Rosa", role: "Baker", roleEs: "Panadera", island: "en", hearts: 3.5, likes: ["bread", "music"], birthday: "03-14" },
-    { id: "tomas", name: "Tomás", role: "Fisher", roleEs: "Pescador", island: "es", friendship: 40 }] };
-  w.POCO_LIFE_SHOPS = { list: () => [
-    { id: "bakery", name: "Bakery", es: "Panadería", island: "en", keeper: "Rosa", hours: [0, 24], stock: [{ id: "roll", name: "Sweet roll", es: "Concha", price: 12 }, { id: "cake", name: "Cake", es: "Pastel", price: 90 }] },
-    { id: "night", name: "Night market", es: "Tianguis nocturno", island: "es", hours: "25:00-26:00" }],
-    bought: [], buy(s, i) { this.bought.push(s + ":" + i); return true; } };
-  w.POCO_LIFE_EVENTS = { list: () => [{ id: "fair", name: "Spring fair", es: "Feria", date: iso(today), time: "18:00", where: "Plaza" }] };
-  w.POCO_LIFE_QUESTS = { list: () => [{ id: "q1", title: "Ten fruits", es: "Diez frutas", from: "Rosa", status: "ready", progress: [10, 10], reward: 15 }, { id: "q2", title: "Colors", status: "available", reward: 5 }] };
-  w.POCO_LIFE_SOCIAL = { photos: () => [{ id: "p1", url: "art/parrot.png", date: iso(today), caption: "On the dock", with: ["Ana"] }] };
-};
 const COLLECT = fs.existsSync(path.join(ROOT, "life", "collect.js"));
-// mods: true = the stand-ins above, "real" = the real life modules, false = neither.
-const REAL = /^life\/(npc|shops|events|quests|social)\.js$/;
+// mods: true = the real life modules, false = none of them.
+const REAL = /^life\/(npc|shops|events|quests|social|collect)\.js$/;
 async function load(side, mods) {
   const html = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
-  const scripts = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map((m) => m[1]).filter((f) => !/^(config|cloud|friends|realtime)\.js$/.test(f) && (mods || f !== "life/collect.js") && (mods === "real" || !REAL.test(f)));
-  // The museum book reads Opus G's life/collect.js: the real one, when this checkout has it.
-  if (mods && COLLECT && !scripts.includes("life/collect.js")) scripts.splice(scripts.indexOf("life/ui-life.js"), 0, "life/collect.js");
+  const scripts = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map((m) => m[1]).filter((f) => !/^(config|cloud|friends|realtime)\.js$/.test(f) && (mods || !REAL.test(f)));
   const dom = new JSDOM(html.replace(/<script[^>]*><\/script>/g, ""), { url: "http://localhost/", runScripts: "outside-only", pretendToBeVisual: true });
   const w = dom.window, errs = [];
   w.HTMLElement.prototype.scrollIntoView = () => {}; w.scrollTo = () => {}; w.confirm = () => true;
@@ -47,13 +31,15 @@ async function load(side, mods) {
   w.addEventListener("error", (e) => errs.push(e.message));
   w.localStorage.setItem("pocoapoco.side", side);
   w.localStorage.setItem("pocoapoco.v1", JSON.stringify(seed()));
-  if (mods === "real") w.localStorage.setItem("pocoapoco.v1", JSON.stringify(Object.assign(seed(), { life: {
+  if (mods) { const S = seed(); Object.assign(S.life, {
     social: { album: [{ id: "ph1", at: Date.now(), place: "Dock", with: ["Bun"], thumb: "data:image/jpeg;base64,AAAA" }] },
-    npc: { people: { "en-bun": { met: "2026-12-01", points: 25, talked: null, likes: ["apple"] } } } } })));
-  else if (mods) MODS(w);
+    npc: { people: { "en-bun": { met: "2026-12-01", points: 25, talked: null, likes: ["apple"] } }, mail: [{ from: "hazel", date: "2026-12-01", en: "Dear friend", es: "Querida amistad", read: false }] } });
+    w.localStorage.setItem("pocoapoco.v1", JSON.stringify(S)); }
   for (const f of scripts) { try { w.eval(fs.readFileSync(path.join(ROOT, f), "utf8")); } catch (e) { errs.push(f + ": " + e.message); } }
   await wait(30);
-  return { w, d: w.document, errs, $: (s) => w.document.querySelector(s), click: (el) => el.dispatchEvent(new w.MouseEvent("click", { bubbles: true })) };
+  const click = (el) => el.dispatchEvent(new w.MouseEvent("click", { bubbles: true }));
+  const shut = async () => { for (const x of w.document.querySelectorAll("dialog.lf-sheet [data-do=close]")) click(x); await wait(250); };
+  return { w, d: w.document, errs, $: (s) => w.document.querySelector(s), click, shut };
 }
 
 (async () => {
@@ -61,15 +47,12 @@ async function load(side, mods) {
   {
     const { w, d, errs } = await load("en");
     const L = w.POCO_LIFE_UI;
-    ok(L && ["sheet", "list", "hearts", "price"].every((k) => typeof L[k] === "function"), "POCO_LIFE_UI has sheet, list, hearts, price");
+    ok(L && ["sheet", "list", "hearts"].every((k) => typeof L[k] === "function"), "POCO_LIFE_UI has sheet, list, hearts");
     const div = d.createElement("div");
     div.innerHTML = L.hearts(2.5, 5);
     ok(div.querySelectorAll(".lf-heart.full").length === 2 && div.querySelectorAll(".lf-heart.half").length === 1 && div.querySelectorAll(".lf-heart.empty").length === 2, "hearts(2.5): two full, one half, two empty");
     ok(/2.5 of 5 hearts · 2.5 de 5 corazones/.test(div.querySelector(".lf-hearts").getAttribute("aria-label")), "hearts read aloud in both languages on the English side");
     div.innerHTML = L.hearts(9, 3); ok(div.querySelectorAll(".lf-heart.full").length === 3, "hearts clamp to max");
-    div.innerHTML = L.price(12); ok(div.querySelector(".lf-price b").textContent === "12" && !div.querySelector(".short"), "price(12) with 40 carrots is affordable");
-    div.innerHTML = L.price(90); ok(!!div.querySelector(".lf-price.short"), "price(90) with 40 carrots is marked short");
-    div.innerHTML = L.price(0); ok(/Free/.test(div.textContent), "price(0) says Free");
     div.innerHTML = L.list([{ title: "Rosa", es: "Rosa", sub: "Baker", do: "pick", id: "rosa", data: { w: "en" } }, { title: "Plain" }]);
     const row = div.querySelector("button.lf-row");
     ok(row && row.dataset.do === "pick" && row.dataset.id === "rosa" && row.dataset.w === "en" && div.querySelectorAll("li").length === 2, "list rows: buttons carry do, id and data");
@@ -109,27 +92,26 @@ async function load(side, mods) {
       ok(!errs.length, "no errors without modules" + (errs.length ? ": " + errs.join(" | ") : ""));
     }
     {
-      const { w, d, $, click, errs } = await load("en", true);
+      const { w, d, $, click, shut, errs } = await load("en", true);
       const L = w.POCO_LIFE_UI;
       L.open("villagers");
-      ok(d.querySelectorAll(".lf-page .lf-row").length === 2 && /Rosa/.test($(".lf-page").textContent), "villagers: one row each");
-      ok($(".lf-page .lf-heart.half"), "villagers: Rosa shows three and a half hearts");
-      click($('.lf-page [data-do="villager"][data-id="rosa"]')); await wait(10);
-      ok($("dialog.lf-sheet") && /bread/.test($("dialog.lf-sheet").textContent), "villagers: a row opens her sheet with what she likes");
-      L.closeAll(); await wait(250);
+      ok(d.querySelectorAll(".lf-page .lf-row").length >= 10 && !$(".lf-page .lf-empty"), "villagers: the shop keepers are listed");
+      ok($('.lf-page [data-do="villager"][data-id="en-bun"] .lf-heart'), "villagers: Bun, met on the island, with her hearts");
+      ok(/Letters[\s\S]*Dear friend/.test($(".lf-page").textContent) && w.POCO_LIFE_NPC.mail()[0].read, "villagers: letters show, and are read");
+      click($('.lf-page [data-do="villager"][data-id="en-bun"]')); await wait(10);
+      ok($("dialog.lf-sheet") && /apple/i.test($("dialog.lf-sheet").textContent), "villagers: her sheet lists what she likes");
+      await shut();
       L.open("shops");
-      ok(/Open now/.test($(".lf-page").textContent) && /Closed/.test($(".lf-page").textContent), "shops: open and closed by their hours");
-      click($('.lf-page [data-do="shop"][data-id="bakery"]')); await wait(10);
-      ok($("dialog.lf-sheet .lf-price"), "shops: the sheet lists prices");
-      const buy = $('dialog.lf-sheet [data-do="buy"][data-item="roll"]');
-      ok(buy && !buy.disabled && $('dialog.lf-sheet [data-do="buy"][data-item="cake"]').disabled, "shops: buy is off for what she can't afford");
-      click(buy); ok(w.POCO_LIFE_SHOPS.bought[0] === "bakery:roll", "shops: buy goes to the shops engine");
-      L.closeAll(); await wait(250);
+      ok(d.querySelectorAll(".lf-page .lf-row").length === 10 && /Hazel/.test($(".lf-page").textContent), "shops: ten shops with their keepers");
+      click($('.lf-page [data-do="shop"][data-id="cafe"]')); await wait(10);
+      ok($("dialog.lshop[open] [data-shop-buy]") && !w.POCO_LIFE_SHOPS.visits("cafe"), "shops: a row opens the shop's sheet, and looking is not a visit");
+      w.POCO_LIFE_SHOPS.close();
       L.open("events");
-      ok($(".lf-cal .today.has"), "events: today's event marks the calendar");
-      ok(/Spring fair/.test($(".lf-page").textContent), "events: the event is listed");
+      ok($(".lf-page .ev-grid .ev-day") && /Coming up/.test($(".lf-page").textContent), "events: the island calendar");
       L.open("quests");
-      ok(/Ready to hand in|Listo para entregar/.test($(".lf-page").textContent) && /Ten fruits/.test($(".lf-page").textContent), "quests: grouped, the ready one first");
+      ok($(".lf-page .band"), "quests: the page opens");
+      L.open("album");
+      ok($('.lf-page [data-photo="ph1"] img'), "album: the saved photo shows");
       if (COLLECT) {
         L.open("museum");
         ok(d.querySelectorAll(".lf-page .lr-sec").length === 5, "collection: a section for each museum hall");
@@ -140,7 +122,7 @@ async function load(side, mods) {
         ok(/Did you know/.test($("dialog.lf-sheet").textContent) && /fifty aphids/.test($("dialog.lf-sheet").textContent), "collection: a find opens its fun fact");
         click($('dialog.lf-sheet [data-do="donate"]')); await wait(10);
         ok(/Alba/.test($("dialog.lf-sheet .lf-say").textContent) && w.POCO_LIFE_COLLECT.donated("bug", "ladybug"), "collection: giving it to the museum brings the curator's thanks");
-        L.closeAll(); await wait(250);
+        await shut();
         click($('.lf-page [data-do="sub"][data-id="titles"]')); await wait(10);
         ok($('.lf-page [data-do="title"][data-id="junior"] .lf-radio.on'), "collection: the worn title is chosen");
         click($('.lf-page [data-do="title"][data-id="none"]')); await wait(10);
@@ -150,42 +132,14 @@ async function load(side, mods) {
         click($('.lf-page [data-do="sub"][data-id="bag"]')); await wait(10);
         ok(/Scallop/.test($(".lf-page").textContent), "collection: the bag lists what she carries");
         w.POCO_APP.lib.go("stats"); await wait(10);
-        ok($(".lf-trophy-card"), "Trophies: a card into the collection");
+        ok($(".lf-trophy-card"), "Progress: a card into the collection");
         click($(".lf-trophy-card")); await wait(10); click($(".ph-back")); await wait(10);
-        ok(w.document.body.dataset.view === "stats", "back from the collection goes to Trophies");
-      } else console.log("  (collection checks skipped: life/collect.js is not in this checkout)");
-      L.open("album");
-      ok($(".lf-page .lf-photos img"), "album: photos show");
-      ok(L.badge && L.badge() === true, "badge: a quest ready or an event today lights the phone");
+        ok(w.document.body.dataset.view === "stats", "back from the collection goes to Progress");
+      }
       w.POCO_APP.lib.go("settings"); click($('#set-life [data-act="life"][data-p="villagers"]')); await wait(10);
       ok(w.document.body.dataset.view === "life", "Me: Villagers opens"); click($(".ph-back")); await wait(10);
       ok(w.document.body.dataset.view === "settings", "back from a page opened from Me goes to Me");
-      ok($("#set-life") && $('#set-life [data-act="life"][data-p="shops"]'), "Me: an Island life section with every page");
-      click($('#set-life [data-act="life"][data-p="quests"]')); await wait(10);
-      ok(w.document.body.dataset.view === "life" && /Ten fruits/.test($(".lf-page").textContent), "Me: its buttons open the pages");
-      ok(!errs.length, "no errors with modules" + (errs.length ? ": " + errs.join(" | ") : ""));
-    }
-    {
-      // The real modules (npc, shops, events, quests, social) read into the pages: no page is empty when there is data.
-      const { w, d, $, click, errs } = await load("en", "real");
-      const L = w.POCO_LIFE_UI;
-      L.open("villagers");
-      ok(d.querySelectorAll(".lf-page .lf-row").length >= 10 && !$(".lf-page .lf-empty"), "real villagers: the shop keepers are listed");
-      ok($('.lf-page [data-do="villager"][data-id="en-bun"] .lf-heart'), "real villagers: Bun, met on the island, with her hearts");
-      click($('.lf-page [data-do="villager"][data-id="en-bun"]')); await wait(10);
-      ok($("dialog.lf-sheet") && /apple/i.test($("dialog.lf-sheet").textContent), "real villagers: her sheet lists what she likes");
-      L.closeAll(); await wait(250);
-      L.open("shops");
-      ok(d.querySelectorAll(".lf-page .lf-row").length === 10 && !/object Object/.test($(".lf-page").textContent), "real shops: ten shops with their keepers");
-      click($('.lf-page [data-do="shop"][data-id="cafe"]')); await wait(10);
-      ok($("dialog.lf-sheet .lf-price") && $('dialog.lf-sheet [data-do="buy"]'), "real shops: the cafe sheet lists goods and prices");
-      L.closeAll(); await wait(250);
-      L.open("events");
-      ok($(".lf-cal .lf-cal-d.has"), "real events: the calendar marks the month's events");
-      L.open("quests");
-      ok($(".lf-page .band"), "real quests: the page opens");
-      L.open("album");
-      ok($(".lf-page .lf-photos img"), "real album: the saved photo shows");
+      ok($("#set-life") && $('#set-life [data-act="life"][data-p="shops"] small'), "Me: an Island life section with every page and its status");
       ok(!errs.length, "no errors with the real modules" + (errs.length ? ": " + errs.join(" | ") : ""));
     }
   }

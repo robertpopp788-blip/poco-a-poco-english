@@ -1,10 +1,6 @@
 /* Island calendar (life/events.js). Uses the app's theme variables, so it follows cozy, geo, esp and dark mode. */
 .ev-page { padding-bottom: 28px; }
-.ev-head { margin: 2px 0 14px; }
-.ev-head h1 { margin: 6px 0 2px; font-size: 1.5rem; line-height: 1.15; }
-.ev-head h1 .es, .ev-es { display: block; font-size: .78em; font-weight: 600; color: var(--muted); }
-.ev-head p { margin: 0; color: var(--muted); font-size: .92rem; }
-.ev-back { background: var(--soft); color: var(--ink); border: 0; border-radius: 999px; padding: 7px 14px; font: inherit; font-weight: 700; cursor: pointer; }
+.ev-es { display: block; font-size: .78em; font-weight: 600; color: var(--muted); }
 .ev-card h3 { margin: 0 0 10px; font-size: 1.05rem; }
 .ev-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
 .ev-row { display: flex; gap: 11px; align-items: flex-start; }

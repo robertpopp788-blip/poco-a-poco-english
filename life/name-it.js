@@ -1,19 +1,13 @@
-/* Poco a Poco - Name it: every thing in the 3D world has a word (world/src/life/name-it.js draws the mode on the islands).
-   This file is the part without three.js, so node can test it (life/name-it_test.js):
-   - which word a tapped object is (its node name, a catalog id, a lesson building, a village prop),
-   - how the word reads for the learner: the English side learns English (Spanish under it), the Spanish and Geography
-     sides learn Mexican Spanish, with el/la (English under it),
-   - checking a typed answer (article and accents are forgiven, but said),
-   - memory: every answer is a memory.js item "ni:<lang>:<word>", and a word that is also on a word board feeds that board
-     item too (MEM.seen), like the boards do,
-   - carrots: only the English side pays, only at the end of a round of questions, through the app's own lesson rule
-     (new words: lesson pay; nothing new: 1 carrot once a day for "lesson:nameit"). Tapping and listening pay nothing.
-   State: S.life.nameIt = { on, seen: {word: taps}, right: {word: n}, rounds } (made when first used; old saves load). */
+/* Name it: the word for every thing in the 3D world, without three.js (window.POCO_LIFE_NAME_IT; the mode is drawn by
+   world/src/life/name-it.js). Which word a tapped object is, how it reads (the English side learns English; Spanish and
+   Geography learn Mexican Spanish with el/la), checking a typed answer, memory.js items "ni:<lang>:<word>" (and the word
+   board item too), and carrots: English side only, a full round, through the app's lesson rule.
+   State: S.life.nameIt = { on, seen, right, rounds }. */
 (function (root) {
   "use strict";
   const D = root.POCO_NAME_IT_WORDS || (typeof require === "function" ? require("./name-it-words.js") : null);
   const { WORDS, IDS, PLACES, PROPS, NODES, FAMILY, GROUND } = D;
-  const ROUND = 5;
+  const ROUND = 5, U = root.POCO_LIFE_U || require("./util.js");
 
   /* ---------- words ---------- */
   const split = (s) => String(s || "").split("|").map((x) => x.trim()).filter(Boolean);
@@ -125,15 +119,7 @@
 
   /* ---------- state, memory and carrots ---------- */
   const app = () => root.POCO_APP;
-  function state() {
-    const S = app() && app().S;
-    if (!S) return null;
-    const life = (S.life = S.life || {});
-    const st = (life.nameIt = life.nameIt || {});
-    st.seen = st.seen || {}; st.right = st.right || {}; st.rounds = st.rounds || 0;
-    return st;
-  }
-  const todayKey = () => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
+  const state = () => U.state("nameIt", { seen: {}, right: {}, rounds: 0 }, app() && app().S);
   function tapped(key) {
     const st = state();
     if (!st || !WORDS[key]) return;
@@ -149,7 +135,7 @@
     if (st && ok) { fresh = !st.right[learn + ":" + key]; st.right[learn + ":" + key] = (st.right[learn + ":" + key] || 0) + 1; }
     if (S && M && M.core) {
       const mem = (S.mem = M.core.fixMem(S.mem));
-      M.core.seen(mem, id, { ok: !!ok, ms: o.ms > 0 && o.ms < 60000 ? o.ms : 0, hint: !!o.hint, easy: !!o.easy, day: todayKey() });
+      M.core.seen(mem, id, { ok: !!ok, ms: o.ms > 0 && o.ms < 60000 ? o.ms : 0, hint: !!o.hint, easy: !!o.easy, day: U.day() });
       const b = boardDeck(key, learn);
       if (b && M.seen) try { M.seen(b.board, b.item, { ok: !!ok, easy: !!o.easy }); } catch (e) { /* the board item is optional */ }
     }
@@ -166,7 +152,7 @@
       const st = state();
       if (st) st.rounds++;
       if (side !== "en" || r.asked < ROUND) return ""; // a round stopped early pays nothing
-      const pay = root.POCO_APP && root.POCO_APP.pay && root.POCO_APP.pay.lesson;
+      const pay = app() && app().pay && app().pay.lesson;
       if (!pay) return "";
       try { return pay("nameit", r.right / r.asked, "learn", r.fresh); } catch (e) { return ""; }
     };
@@ -200,7 +186,7 @@
   }
 
   /* ---------- the list of words found (a page for the 2D side) ---------- */
-  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  const esc = U.esc;
   function listHtml(learn) {
     const st = state() || { seen: {}, right: {} };
     const keys = Object.keys(st.seen).filter((k) => WORDS[k]).sort((a, b) => label(a, learn).big.localeCompare(label(b, learn).big));

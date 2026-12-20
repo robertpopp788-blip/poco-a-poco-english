@@ -1,31 +1,18 @@
-/* Social life with friends, the parts that live outside the 3D island (world/src/life/social.js has those):
-   - S.life.social: your photo album (small previews and who was in each photo), counts of high fives, hugs,
-     catches and fireworks. The full-size photos stay on this device (IndexedDB), so syncing stays light.
-   - Guestbook lines and mailbox letters friends leave on your island (setup_life_social.sql), read and
-     written over the REST API. Without the table or without an account they are simply unavailable.
-   - The album, drawn into any element: a dialog on the island or a page of its own.
-   All text from other people is shown with textContent, never as HTML. */
+/* Life with friends outside the 3D island (window.POCO_LIFE_SOCIAL; world/src/life/social.js has the rest): the photo
+   album (previews in S.life.social, full photos in IndexedDB on this device), counts of high fives and the like, and
+   guestbook lines and letters friends leave (setup_life_social.sql, over REST; unavailable without an account or the
+   table). Text from other people is shown with textContent, never as HTML. */
 (function () {
   "use strict";
   const MAX_PHOTOS = 24, GUEST = 120, MAIL = 280;
   const ID = /^[0-9a-f-]{36}$/i;
-  const app = () => window.POCO_APP;
+  const U = window.POCO_LIFE_U, app = U.app;
   const bi = (en, es) => (app()?.bi ? app().bi(en, es) : en);
   const rules = () => window.POCO_CHAT_RULES;
 
   /* ---------- state in S.life.social, made on first use (old saves load as they are) ---------- */
   const spare = { album: [], stats: {}, seen: {} };
-  function state() {
-    const S = app()?.S;
-    if (!S || typeof S !== "object") return spare;
-    if (!S.life || typeof S.life !== "object") S.life = {};
-    let s = S.life.social;
-    if (!s || typeof s !== "object") s = S.life.social = {};
-    if (!Array.isArray(s.album)) s.album = [];
-    if (!s.stats || typeof s.stats !== "object") s.stats = {};
-    if (!s.seen || typeof s.seen !== "object") s.seen = {};
-    return s;
-  }
+  const state = () => U.state("social", spare) || spare;
   let saveT = 0;
   function save(now) {
     clearTimeout(saveT);
@@ -220,14 +207,8 @@
     grid();
     return { grid, one, close: drop };
   }
-  // A page of its own, for the 2D app (a "Photo album" link elsewhere can call this).
-  function page(back) {
-    const a = app();
-    if (!a) return;
-    a.setAct({ socBack: back || (() => a.home()) });
-    a.show(`<div class="soc-page"><div class="topbar"><button data-act="socBack" aria-label="${bi("Back", "Volver")}">‹</button><h1>${bi("Photo album", "Álbum de fotos")}</h1></div><section class="card soc-card"></section></div>`, "album");
-    albumView(document.querySelector(".soc-card"));
-  }
+  // The album page is Island life's Photo album (life/ui-pages.js).
+  const page = () => window.POCO_LIFE_UI.open("album", document.body.dataset.view === "island" ? { world: "house" } : {});
 
   window.POCO_LIFE_SOCIAL = { state, stat, save, album: { add: addPhoto, list: () => state().album.slice(), get: photo, full: fullPhoto, url: photoURL, download, remove: removePhoto, view: albumView, fileName }, notes, page };
 })();

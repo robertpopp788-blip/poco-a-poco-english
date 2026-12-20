@@ -1,23 +1,15 @@
-/* Poco a Poco - island events and the calendar (window.POCO_LIFE_EVENTS).
-   Everything follows the device's real local date and clock:
-     weekly   Saturday market day (extra stalls), Friday night fiesta on the Spanish plaza (band, dancers, fireworks at 21:00),
-              Sunday fishing tournament at the home dock (the biggest fish of the day wins a cup)
-     sky      full-moon nights (moon moths, a glowing beach), meteor showers on their peak nights
-     yearly   Día de Muertos (Oct 31 - Nov 2, an ofrenda with cempasúchil), Las Posadas (Dec 16-24), Christmas lights
-              (Dec 1 - Jan 6), New Year's Eve fireworks at midnight, Día del Amor y la Amistad (Feb 14), national days on
-              Geography Island (Canada, US, France, Brazil, Mexico) and El Grito on the Spanish side
-     personal each companion's birthday (a cake in the house, balloons by the door)
-   Events add one themed learning mission a day to missions.js (carrots only ever come from learning), decorations in 3D
-   (world/src/life/events.js), lines for villagers (talk), and a calendar page. The Sunday cup is a trophy, never carrots.
-   State: S.life.events = { seen: { uid: date }, tour: { date, base, catches: [{ id, cm }] }, cups: [{ date, rank, id, cm }],
-     pinata: { date, hits } }.  Preview another day with ?date=YYYY-MM-DD (and ?time=HH:MM): display only, never rewards. */
+/* Island events and the calendar (window.POCO_LIFE_EVENTS), on the device's local date and clock: Saturday market,
+   Friday fiesta, Sunday fishing tournament, full moons, meteor showers, Día de Muertos, Las Posadas, Christmas lights, New
+   Year, Friendship Day, national days, El Grito and companions' birthdays. Events add a themed learning mission a day
+   (missions.js), lines for villagers (talk), 3D decorations (world/src/life/events.js) and the Events page (render(host)).
+   The Sunday cup is a trophy, never carrots. State: S.life.events = { seen, tour: { date, base, catches }, cups }.
+   ?date=YYYY-MM-DD and ?time=HH:MM preview another day (display only, never rewards). */
 (function (root) {
   "use strict";
 
   /* ================= core: plain functions (run by life/events_test.js in node) ================= */
-  const DAY = 86400000;
-  const pad = (n) => String(n).padStart(2, "0");
-  const keyOf = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  const U = (root && root.POCO_LIFE_U) || require("./util.js");
+  const DAY = 86400000, pad = U.pad, keyOf = U.day;
   const parts = (k) => k.split("-").map(Number);
   const addDays = (k, n) => { const [y, m, d] = parts(k); return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10); };
   const weekday = (k) => { const [y, m, d] = parts(k); return new Date(Date.UTC(y, m - 1, d)).getUTCDay(); }; // 0 = Sunday
@@ -26,7 +18,7 @@
   function rngFor(seed) {
     let h = 1779033703;
     for (let i = 0; i < seed.length; i++) { h = Math.imul(h ^ seed.charCodeAt(i), 3432918353); h = (h << 13) | (h >>> 19); }
-    return () => { h |= 0; h = (h + 0x6d2b79f5) | 0; let t = Math.imul(h ^ (h >>> 15), 1 | h); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+    return U.rng(h);
   }
 
   /* The full moon, to a few minutes (Meeus, chapter 49, main terms). k + 0.5 counts lunations from January 2000. */
@@ -241,9 +233,8 @@
   if (!root.POCO_APP || !root.POCO_APP.lib || root.POCO_LIFE_EVENTS.page) return;
 
   /* ================= the app side ================= */
-  const app = root.POCO_APP, esc = app.esc;
+  const app = root.POCO_APP, esc = U.esc, T = U.bi;
   const side = () => app.side();
-  const T = (en, es) => (side() === "en" ? `${en} · ${es}` : en);
   const TT = (en, es) => (side() === "en" ? `${en}<span class="ev-es" lang="es">${es}</span>` : en);
   const two = (p) => T(p[0], p[1]);
   const twoH = (p) => TT(esc(p[0]), esc(p[1]));
@@ -255,7 +246,7 @@
     return d;
   }
   const hourOf = (d) => d.getHours() + d.getMinutes() / 60;
-  const state = () => { const S = app.S; S.life = S.life || {}; const s = S.life.events = S.life.events || {}; s.seen = s.seen || {}; s.cups = s.cups || []; return s; };
+  const state = () => U.state("events", { seen: {}, cups: [] });
   // Companions with birthdays: the guide of every side used, and every companion owned.
   function pets() {
     const S = app.S, e = S && S.eco, out = new Set(["bunny"]);
@@ -267,7 +258,6 @@
   const opts = () => ({ pets: pets(), side: side() });
   const today = (d) => on(keyOf(d || now()), opts());
   const active = (island, d) => { d = d || now(); return forIsland(at(keyOf(d), hourOf(d), opts()), island); };
-  const ISLE_NAME = { en: ["English Island", "Isla de Inglés"], geo: ["Geography Island", "Isla de Geografía"], es: ["Spanish Island", "Isla de Español"], home: ["My island", "Mi isla"], house: ["My house", "Mi casa"] };
   function hm(h) {
     h = ((h % 24) + 24) % 24;
     const en = h === 0 ? "midnight" : h === 12 ? "noon" : `${h % 12 || 12}${h % 1 ? ":" + pad(Math.round((h % 1) * 60)) : ""} ${h < 12 ? "am" : "pm"}`;
@@ -339,7 +329,7 @@
     return `<span class="ev-done">${T("Over for today", "Terminó por hoy")}</span>`;
   }
   function eventRow(x, d, big) {
-    const isles = x.islands.filter((i) => ISLE_NAME[i]).map((i) => `<span class="ev-chip">${twoH(ISLE_NAME[i])}</span>`).join("");
+    const isles = x.islands.filter(U.isle).map((i) => `<span class="ev-chip">${twoH(U.isle(i))}</span>`).join("");
     const fw = x.fireworks ? `<span class="ev-chip fw">${T(`Fireworks at ${hm(x.fireworks[0])[0]}`, `Fuegos a las ${hm(x.fireworks[0])[1]}`)}</span>` : "";
     return `<li class="ev-row${big ? " big" : ""}">${tile(x, big ? 24 : 20)}<div class="ev-txt"><b>${twoH(x.title)}</b>
       <small>${esc(two(when(x)))} ${d ? status(x, d) : ""}</small>${big ? `<p>${esc(two(x.about))}</p>` : ""}<div class="ev-chips">${isles}${fw}</div></div></li>`;
@@ -370,38 +360,29 @@
       <div class="ev-grid">${cells}</div>
       ${view.sel ? `<ul class="ev-list">${on(view.sel, opts()).map((x) => eventRow(x, null)).join("") || `<li class="ev-empty">${T("A quiet day on the islands.", "Un día tranquilo en las islas.")}</li>`}</ul>` : ""}</section>`;
   }
-  function render(host, back) {
+  function render(host) {
     const d = now(), k = keyOf(d);
     if (!view) view = { y: d.getFullYear(), m: d.getMonth(), sel: null };
     const list = on(k, opts()), next = [];
     for (let i = 1; i <= 30 && next.length < 8; i++) for (const x of on(addDays(k, i), opts())) if (x.id !== "christmas" || ["12-24", "12-25", "01-06"].includes(md(x.key))) next.push(x);
     host.innerHTML = `<div class="ev-page">
-      <header class="ev-head">${back ? `<button class="ev-back" data-evback>‹ ${T("Back", "Volver")}</button>` : ""}<h1>${TT("Island calendar", "Calendario de la isla")}</h1>
-        <p>${esc(two(dateLabel(k, { weekday: "long", month: "long", day: "numeric" })))}</p></header>
-      <section class="card ev-card"><h3>${T("Today", "Hoy")}</h3><ul class="ev-list">${list.map((x) => eventRow(x, d, true)).join("") || `<li class="ev-empty">${T("Nothing special today. Look at the days coming up.", "Hoy no hay nada especial. Mira los próximos días.")}</li>`}</ul>
+      <section class="card ev-card"><h3>${T("Today", "Hoy")} · ${esc(two(dateLabel(k, { weekday: "long", month: "long", day: "numeric" })))}</h3><ul class="ev-list">${list.map((x) => eventRow(x, d, true)).join("") || `<li class="ev-empty">${T("Nothing special today. Look at the days coming up.", "Hoy no hay nada especial. Mira los próximos días.")}</li>`}</ul>
         ${list.some((x) => x.mission) ? `<p class="ev-note">${T("Event days add a themed mission to your Missions.", "Los días de evento agregan una misión especial a tus Misiones.")}</p>` : ""}</section>
       ${tourCard(d)}
       <section class="card ev-card"><h3>${T("Coming up", "Próximamente")}</h3><ul class="ev-list">${next.map((x) => `<li class="ev-when">${esc(x.key === addDays(k, 1) ? T("Tomorrow", "Mañana") : two(dateLabel(x.key, { weekday: "short", month: "short", day: "numeric" })))}</li>${eventRow(x, null)}`).join("") || `<li class="ev-empty">${T("Nothing in the next month.", "Nada en el próximo mes.")}</li>`}</ul></section>
       ${grid(view.y, view.m, d)}
     </div>`;
     host.onclick = (e) => {
-      const b = e.target.closest("[data-evm],[data-evday],[data-evback]");
+      const b = e.target.closest("[data-evm],[data-evday]");
       if (!b) return;
-      if (b.hasAttribute("data-evback")) return back && back();
       if (b.dataset.evm) { view.m += +b.dataset.evm; if (view.m < 0) { view.m = 11; view.y--; } if (view.m > 11) { view.m = 0; view.y++; } view.sel = null; }
       else view.sel = view.sel === b.dataset.evday ? null : b.dataset.evday;
-      const top = host.scrollTop; render(host, back); host.scrollTop = top;
+      render(host);
     };
     return host;
   }
-  // The calendar as a page of its own. back: where "Back" goes (the island by default when one was open).
-  function page(back) {
-    const fromIsland = app.view === "island";
-    back = back || (fromIsland ? () => app.island() : () => app.home());
-    app.setAct({});
-    app.show(`<div id="evPage"></div>`, "events");
-    render(document.getElementById("evPage"), back);
-  }
+  // The calendar is the Events page of Island life (life/ui-pages.js).
+  const page = () => root.POCO_LIFE_UI.open("events", document.body.dataset.view === "island" ? { world: "en" } : {});
   app.act("eventsPage", () => page());
 
   /* ---------- announcements: the first time an event is seen on a day ---------- */
@@ -420,7 +401,7 @@
   css.rel = "stylesheet"; css.href = "life/events.css";
   if (!document.querySelector('link[href="life/events.css"]')) document.head.appendChild(css);
 
-  Object.assign(root.POCO_LIFE_EVENTS, { core: CORE, now, today, active, talk, page, render, announce, standings: () => { const s = state(); return s.tour ? standings(s.tour.date, s.tour.catches) : null; }, cups: () => state().cups.slice(), state, pets, hm, when, two, twoH, tile, ISLE_NAME });
+  Object.assign(root.POCO_LIFE_EVENTS, { core: CORE, now, today, active, talk, page, render, announce, standings: () => { const s = state(); return s.tour ? standings(s.tour.date, s.tour.catches) : null; }, cups: () => state().cups.slice(), state, pets, hm, when, two, twoH, tile });
   // Villagers can ask what's on: POCO_LIFE_NPC.topic(name, fn) when the dialogue engine offers it.
   try { root.POCO_LIFE_NPC && root.POCO_LIFE_NPC.topic && root.POCO_LIFE_NPC.topic("events", (island) => talk(island)); } catch (e) { /* optional */ }
 })(typeof window !== "undefined" ? window : null);
