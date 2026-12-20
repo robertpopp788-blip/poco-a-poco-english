@@ -66,7 +66,10 @@ try {
       ["stove",3.86,1.55],["picture",-5,-3.17],["clock",-3.95,-4.5]].map(([id,x,z],i)=>({id,x,z,rot:0,uid:"test"+i}));
     POCO_APP.island({home:true});
   });
-  const room=id=>wait(id=>window.__isl?.life?.island===id && !__isl.life.busy && !document.querySelector(".isle-changing"),id);
+  const room=async id=>{
+    await wait(id=>window.__isl?.life?.island===id && !__isl.life.busy && !document.querySelector(".isle-changing"),id);
+    await page.evaluate(()=>__isl.life.ready);
+  };
   await room("home");
   const enter=async()=>{
     await tap("cottage",0,1.4,1.12);

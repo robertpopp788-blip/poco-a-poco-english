@@ -1,0 +1,29 @@
+{
+  "goods": [["#ff8a3d","#ffd23f","#7cc04a"],["#e63946","#ff8fab","#ffd23f"],["#8bc34a","#ffeb3b","#ff7043"],["#b5651d","#f4a261","#e9c46a"]],
+  "LINES": [["Dale, dale, dale!","¡Dale, dale, dale!"],["Don't lose your aim!","¡No pierdas el tino!"],["Almost!","¡Ya casi!"],["One more!","¡Una más!"]],
+  "T": {
+    "olFasterFaster": ["¡Olé! Faster, faster!","¡Olé! ¡Más rápido!"],
+    "candyForEveryone": ["Candy for everyone!","¡Dulces para todos!"],
+    "piAta": ["Piñata","Piñata"],
+    "happyFriendshipDay": ["Happy Friendship Day!","¡Feliz Día del Amor y la Amistad!"],
+    "tournament": ["Tournament","Torneo"],
+    "fishingTournament": ["Fishing tournament","Torneo de pesca"],
+    "biggestFishBefore": ["Biggest fish before 5 pm wins a cup. Fish from the dock.","El pez más grande antes de las 5 gana una copa. Pesca desde el muelle."],
+    "islandCalendar": ["Island calendar","Calendario"],
+    "makeAWish": ["Make a wish! Happy birthday!","¡Pide un deseo! ¡Feliz cumpleaños!"],
+    "candlesLitAgain": ["Candles lit again. Sing!","Velas encendidas otra vez. ¡A cantar!"],
+    "cake": ["Cake","Pastel"],
+    "moreBalloonsThe": ["More balloons! The cake is inside.","¡Más globos! El pastel está adentro."],
+    "fullMoon": ["Full moon","Luna llena"],
+    "aFullMoon": ["A full moon! Moon moths come out on nights like this.","¡Luna llena! Las polillas lunares salen en noches así."]
+  },
+  "views": {
+    "standings": [
+      "<h3 style=\"margin:0 0 8px\">",
+      "</h3>\n      <p style=\"margin:0 0 10px;font-size:14px\">",
+      "</p>\n      <ol style=\"margin:0;padding-left:22px;font-weight:700;line-height:1.7\">",
+      "</ol>\n      <p style=\"margin:12px 0 0\"><button class=\"isl-btn\" data-action=\"cal\">",
+      "</button></p>"
+    ]
+  }
+}

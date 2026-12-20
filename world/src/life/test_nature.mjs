@@ -77,8 +77,9 @@ try {
       el.className="isl"; document.body.replaceChildren(el);
       window.game=await start(el,{world:island,player:"girl",lang:island==="en"?"bi":"en",
         eco:POCO_APP.ECO(),today:POCO_APP.today,info:()=>[],save(){},toast(){},fail(e){throw e;}});
-      await frames(3);
       window.ctx=__isl.life;
+      await ctx.ready;
+      await frames(3);
       window.mesh=ctx.root.getObjectByName("nature");
       if(!mesh?.geometry.instanceCount || !mesh.geometry.isInstancedBufferGeometry) throw Error("Missing nature");
     };

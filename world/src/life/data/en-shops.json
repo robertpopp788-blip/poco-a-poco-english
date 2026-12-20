@@ -1,0 +1,4 @@
+{
+  "facades": {"cafe":[5.5,-8],"hardware":[-9,5],"furniture":[-6,13],"petshop":[9,5],"souvenirs":[9.81,-4.43,-0.15],"maps":[6.1,-13.85,0.03]},
+  "T": {"enter":["Enter","Entrar"],"closed":["Closed","Cerrado"]}
+}

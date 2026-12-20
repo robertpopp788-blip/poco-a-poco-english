@@ -123,6 +123,7 @@ try {
     if (await page.$('[data-act=start][data-l="1"]')) await click('[data-act=start][data-l="1"]');
     await page.evaluate(() => POCO_APP.island());
     await wait(side => window.__isl?.life?.island === side, side);
+    await page.evaluate(() => __isl.life.ready);
     assert.equal(await page.evaluate(() => performance.getEntriesByType("resource").some(r=>r.name.endsWith("en-shops.glb"))), false);
     const ids = side === "en" ? ["cafe","hardware","furniture","petshop"] : ["maps","souvenirs"];
     for (const id of ids) {

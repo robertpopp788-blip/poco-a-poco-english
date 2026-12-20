@@ -1,0 +1,91 @@
+{
+  "people": {
+    "snap": {
+      "name": "Click",
+      "role": "Photographer",
+      "at": [-0.35,-2.18],
+      "yaw": 0.35,
+      "prop": "camera",
+      "stops": [[-4,-5],[-8.1,-10.2],[-12.2,-11.6],[-8.1,-10.2],[-4,-5],[-0.35,-2.18]],
+      "lines": ["Hold still! The fountain looks like a crown on your head.","One more. A pigeon blinked.","If I crouch here, the Capitol fits in your paw!"]
+    },
+    "map": {
+      "name": "Fold",
+      "role": "Map collector",
+      "at": [2.22,-0.19],
+      "yaw": -0.4,
+      "prop": "atlas",
+      "stops": [[-3.5,4],[-7.8,6.7],[-9.4,9],[-7.8,6.7],[-3.5,4],[2.22,-0.19]],
+      "lines": [
+        "Each fold is a street I walked. This one still smells of corn.",
+        "I drew a little duck by the lake. Now I need room for six more.",
+        "I found Flag Tower. Now where did I put north?"
+      ]
+    },
+    "chef": {
+      "name": "Pop",
+      "role": "Corn cook",
+      "at": [-7.57,12.74],
+      "yaw": -0.4,
+      "lines": ["Listen for the tiny pops. That means the corn is ready!","The lime goes on last. Want to try? Tap the cart.","I save the little ears for the little paws."]
+    },
+    "music": {
+      "name": "Waltz",
+      "role": "Accordionist",
+      "at": [4.55,-10.78],
+      "yaw": -0.37,
+      "prop": "bellows",
+      "lines": ["The clock plays the first note. I make up the rest!","One, two, hop! One, two, hop!","Hear the echo? My duet partner lives across the square."]
+    },
+    "loom": {
+      "name": "Twill",
+      "role": "Cloth trader",
+      "at": [13.61,-0.12],
+      "yaw": 0.44,
+      "prop": "bolts",
+      "lines": [
+        "I wove the market square into this pattern. See the little sun?",
+        "A strip of blue for the sea, a thread of gold for the sand.",
+        "Pick a colour. I can weave it into a sail."
+      ]
+    },
+    "spice": {
+      "name": "Zest",
+      "role": "Spice trader",
+      "at": [18.25,-0.49],
+      "yaw": -0.5,
+      "prop": "saffron",
+      "lines": [
+        "This golden hill fits in a bowl. A pinch turns a whole pot of rice yellow.",
+        "Cinnamon curls up like a tiny scroll. Smell that?",
+        "A little ginger for the crew. They like a kick in their tea."
+      ]
+    },
+    "master": {
+      "name": "Knot",
+      "role": "Harbour master",
+      "at": [5.89,28.53],
+      "yaw": 0.53,
+      "lines": ["Two flags up means the quay is open for the day.","Pull the rope with me. Ready? Heave!","I learned my knots on a shoelace."],
+      "night": "Flags down for the night. The light will guide you in."
+    },
+    "keeper": {
+      "name": "Flint",
+      "role": "Lighthouse keeper",
+      "at": [-8.18,28.65],
+      "yaw": 0.48,
+      "prop": "lantern",
+      "lines": ["I polish the glass until I see two of me.","The foghorn has a very low voice. I sing along.","I count the boats out, then I count them home."],
+      "night": "Two flashes, then a pause. That's our light!"
+    }
+  },
+  "exchanges": [
+    ["snap","map","Which way is north?","Turn your picture upside down!"],
+    ["spice","loom","Can you weave a sunset?","Only if you lend me some of that gold."],
+    ["loom","spice","I need a name for this red.","How about cinnamon sunrise?"],
+    ["map","chef","Is that a street on my map?","That's a streak of butter!"]
+  ],
+  "views": {
+    "corn": "<h2>Pop’s corn cart</h2><p>Hot off the grill! How would you like your sample?</p>\n      <button class=\"btn cta\" data-action=\"lime\">Lime and salt</button>\n      <button class=\"btn\" data-action=\"chilli\">Smoky chilli</button>"
+  }
+}

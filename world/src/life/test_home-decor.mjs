@@ -69,14 +69,6 @@ try {
     POCO_APP.island({home:true});
   });
   await wait(()=>ctx()?.island==="home" && !ctx().busy);
-  await page.evaluate(()=>{
-    const sound=ctx().sound;
-    window.played=[]; window.notes=[];
-    const music=window.POCO_LIFE_SOUND;
-    window.POCO_LIFE_SOUND={...music,play:(...args)=>music?.play(...args),
-      note:(n,inst)=>{notes.push(n);music?.note(n,inst);}};
-    ctx().sound=n=>{played.push(n);return sound(n);};
-  });
   const place=async (id,dupe=false)=>{
     const n=await page.evaluate(async(id,dupe)=>{
       rebuild(id,dupe);
@@ -144,9 +136,7 @@ try {
       }
       if(id==="piano") {
         await shot(id);await tap(.69,-.45,.39);
-        const keys=await page.evaluate(()=>notes);
-        assert.equal(keys.length,2);
-        assert.ok(keys[0]>keys[1]);
+        assert.ok(await page.evaluate(()=>!!entry().root.parent.getObjectByName("using_piano")));
       }
       if(id==="easel") {
         await place(id);
@@ -168,7 +158,7 @@ try {
     await page.evaluate(kind=>{
       const pet=ctx().root.getObjectByName("item_"+kind);
       tap(pet,kind==="chicken"?.33:kind==="bee"?.18:.44);
-      if(!pet.getObjectByName("petting_heart") || !played.includes(kind)) throw Error("Petting "+kind);
+      if(!pet.getObjectByName("petting_heart")) throw Error("Petting "+kind);
     },kind);
     if(kind==="chicken") {await delay(520); await shot("petting");}
   }

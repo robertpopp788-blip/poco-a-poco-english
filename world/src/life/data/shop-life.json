@@ -1,0 +1,7 @@
+{
+  "T": {
+    "closingTimeSee": ["Closing time. See you soon!","Ya cerramos. ¡Hasta pronto!"],
+    "opening": ["Opening…","Abriendo…"],
+    "couldnTOpen": ["Couldn't open the door. Try again.","No se pudo abrir la puerta. Inténtalo de nuevo."]
+  }
+}

@@ -1,0 +1,44 @@
+{
+  "capitals": [
+    ["Mexico City","Mexico",-99.13,19.43],
+    ["Ottawa","Canada",-75.7,45.42],
+    ["Lima","Peru",-77.04,-12.05],
+    ["Paris","France",2.35,48.86],
+    ["Cairo","Egypt",31.24,30.04],
+    ["Nairobi","Kenya",36.82,-1.29],
+    ["Tokyo","Japan",139.69,35.69],
+    ["Canberra","Australia",149.13,-35.28]
+  ],
+  "T": {
+    "outside": ["Outside","Salir"],
+    "counter": ["Counter","Mostrador"],
+    "zoomIn": ["Zoom in","Acercar"],
+    "zoomOut": ["Zoom out","Alejar"],
+    "soldOut": ["Sold out","Agotado"],
+    "tapToWalk": ["Tap to walk.","Toca para caminar."],
+    "lookAtThe": ["Look at the bunting!","¡Mira las banderitas!"],
+    "aNewLeaf": ["A new leaf!","¡Una hoja nueva!"],
+    "aDoubleEspresso": ["A double espresso!","¡Un espresso doble!"],
+    "warmMuffins": ["Warm muffins","Panquecitos calientitos"],
+    "hammersAndScrewdriv": ["Hammers and screwdrivers","Martillos y desarmadores"],
+    "shovel": ["Shovel","Pala"],
+    "bugNet": ["Bug net","Red para insectos"],
+    "wateringCans": ["Watering cans","Regaderas"],
+    "fishingGear": ["Fishing gear","Equipo de pesca"],
+    "fishingRod": ["Fishing rod","Caña de pescar"],
+    "readingLight": ["Reading light","Lámpara de lectura"],
+    "twoLittleFish": ["Two little fish!","¡Dos pececitos!"],
+    "crunchyTreats": ["Crunchy treats","Premios crujientes"],
+    "playFetch": ["Play fetch!","¡Atrapa la pelota!"],
+    "petBed": ["Pet bed","Camita"],
+    "anXMarks": ["An X marks the buried treasure.",""],
+    "aPocketAtlas": ["A pocket atlas",""],
+    "thankYouCome": ["Thank you! Come back soon.","¡Gracias! Vuelve pronto."]
+  },
+  "views": {
+    "room": [
+      "<style>\n    .isl:has(> .village-interior[open]) > :not(.isl-cv,.village-interior,.life-card) { visibility:hidden }\n    dialog.village-interior { position:fixed; inset:0; width:100%; height:100%; max-width:none; max-height:none;\n      background:none; border:0; margin:0; padding:0; overflow:hidden; touch-action:none; box-shadow:none;\n      font:inherit; color:#482b43; --ink:",
+      " }\n    .village-interior::backdrop { background:none }\n    .village-interior header,.village-interior footer { position:absolute; inset-inline:12px;\n      display:flex; align-items:center; justify-content:center; gap:8px; pointer-events:none }\n    .village-interior header { top:max(12px,env(safe-area-inset-top)) }\n    .village-interior footer { bottom:max(14px,env(safe-area-inset-bottom)); flex-wrap:wrap }\n    .village-interior button,.village-interior strong,.village-interior output {\n      font:inherit; font-weight:700; font-size:clamp(14px,2vw,18px); line-height:1.22; text-align:center;\n      color:var(--ink); padding:10px 14px; border:0; border-radius:20px; background:#fffaf0;\n      box-shadow:0 3px 0 #56293a24; max-width:460px }\n    .village-interior button { cursor:pointer; pointer-events:auto; min-height:44px }\n    .village-interior [data-counter] { background:var(--ink); color:white }\n    .village-interior output { width:100%; margin:0 auto; display:block; box-sizing:border-box }\n    .village-interior footer div { width:100% }\n    .village-interior button:active { transform:translateY(2px) }\n    @media(max-height:520px) { .village-interior footer div { width:auto; max-width:45% } }\n  </style>\n  <header><button data-exit></button><strong></strong><button data-zoom>+</button></header>\n  <footer><div><output aria-live=\"polite\"></output></div><button data-talk></button><button data-counter></button></footer>"
+    ]
+  }
+}

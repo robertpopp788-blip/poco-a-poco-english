@@ -1,0 +1,92 @@
+{
+  "wishes": [
+    ["I wish for a sky full of fireflies.","Ojalá el cielo se llene de luciérnagas."],
+    ["I wish for a visit from a friend.","Ojalá venga a verme una amistad."],
+    ["I wish for rain for every little seed.","Ojalá llueva para todas las semillitas."]
+  ],
+  "letters": [
+    [
+      "The baker",
+      "La panadera",
+      "I baked a loaf shaped like our island. The dock was the crispiest bit!",
+      "Hice un pan con la forma de nuestra isla. ¡El muelle quedó bien crujiente!"
+    ],
+    [
+      "The gardener",
+      "El jardinero",
+      "A sunflower came up where I dropped my lunch. I think the birds planted it.",
+      "Brotó un girasol donde se me cayó el almuerzo. Creo que lo sembraron los pájaros."
+    ],
+    [
+      "The lighthouse keeper",
+      "La farera",
+      "Count the stars through your telescope tonight. I always lose count at the little bear.",
+      "Cuenta las estrellas con tu telescopio esta noche. Siempre pierdo la cuenta en la Osa Menor."
+    ],
+    [
+      "The painter",
+      "La pintora",
+      "I mixed peach and a little purple and caught yesterday’s sunset in a jar.",
+      "Mezclé durazno con un poquito de morado y guardé el atardecer de ayer en un frasco."
+    ],
+    [
+      "The ferryman",
+      "El barquero",
+      "A turtle swam beside my boat all morning. We raced home. The turtle won!",
+      "Una tortuga nadó junto a mi lancha toda la mañana. Echamos una carrera de regreso. ¡Ganó la tortuga!"
+    ],
+    [
+      "The pianist",
+      "El pianista",
+      "Try playing a tune for the frogs. They always sing the last note.",
+      "Tócales una canción a las ranas. Siempre cantan la última nota."
+    ],
+    [
+      "The florist",
+      "La florista",
+      "A gust shook the blossom tree today. For a moment, it snowed pink petals!",
+      "Hoy el viento sacudió el cerezo. ¡Por un ratito nevó con pétalos rosas!"
+    ]
+  ],
+  "details": {
+    "bench": ["Room for two!","¡Cabemos los dos!"],
+    "picnic": ["I packed a snack for us.","Traje algo para compartir."],
+    "umbrella": ["A little shade, just for us.","Un poco de sombrita para los dos."],
+    "campfire": ["Just a little more golden…","Que se dore un poquito más…"],
+    "hammock": ["Five more minutes…","Cinco minutitos más…"],
+    "swing": ["My toes can touch the clouds!","¡Con los pies alcanzo las nubes!"],
+    "slide": ["Ready, set, go!","¡En sus marcas, listos, fuera!"],
+    "trampoline": ["Boing! One more bounce!","¡Otro brinco más!"],
+    "hottub": ["So warm and bubbly!","¡Qué calientito! ¡Cuántas burbujas!"],
+    "kite": ["Catch the breeze!","¡A volar con el viento!"],
+    "banner": ["A little fiesta in the wind.","Una fiestita en el viento."],
+    "pond": ["Hello, little frog!","¡Hola, ranita!"],
+    "easel": ["A fresh coat of paint!","¡Una nueva pintura!"],
+    "windmill": ["The breeze is picking up!","¡Ya sopla más fuerte!"],
+    "cherry": ["A shower of blossoms!","¡Lluvia de flores!"],
+    "carrots": ["Look at those leafy tops!","¡Mira esas hojitas!"],
+    "sunflower": ["A visitor for the sunflower!","¡Una visita para el girasol!"],
+    "flowerbed": ["A butterfly among the flowers!","¡Una mariposa entre las flores!"],
+    "memorial": ["A quiet moment to remember.","Un momento para recordar."]
+  },
+  "palettes": [
+    ["#87ceff","#ffefa8","#168fa6","#095571","#44bb99"],
+    ["#fc8e96","#ffe78c","#99527d","#543e79","#188f94"],
+    ["#20204a","#7857ac","#4776b6","#263459","#443a73"],
+    ["#80e1e4","#fff5cf","#469b61","#285451","#89bd49"]
+  ],
+  "T": {
+    "stop": ["Stop","Parar"],
+    "getUp": ["Get up","Levantarse"],
+    "iNeedA": ["I need a clear path.","Necesito el camino libre."],
+    "todaySLetter": ["Today’s letter","Carta de hoy"],
+    "close": ["Close","Cerrar"],
+    "telescope": ["Telescope","Telescopio"],
+    "sevenStarsAnd": ["Seven stars and a crescent moon","Siete estrellas y una luna creciente"],
+    "beyondTheHills": ["Beyond the hills","Más allá de las colinas"],
+    "zoom": ["Zoom","Acercar"]
+  },
+  "views": {
+    "letterButtons": "</h3><button type=\"button\" data-action=\"zoom\" style=\"display:block;width:100%;padding:0;background:#17294a;overflow:hidden;border-radius:50%;border:8px solid #28416c;box-shadow:0 0 0 3px #ffbb5c;cursor:zoom-in\"></button><p style=\"text-align:center\">"
+  }
+}

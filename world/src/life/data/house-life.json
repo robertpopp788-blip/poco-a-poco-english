@@ -1,0 +1,210 @@
+{
+  "fixtures": {
+    "tv": [
+      ["box",10048308,0,0,0,1.86,1.26,0.31],
+      ["box",15898954,0,0,0.16,1.78,1.17,0.09],
+      ["box",4270400,-0.17,0,0.23,1.28,0.98,0.12],
+      ["box",8643567,-0.17,0,0.3,1.15,0.84,0.04],
+      ["box",1337462,-0.17,-0.29,0.33,1.15,0.25,0.03],
+      ["oval",16764487,-0.49,0.19,0.342,0.127,0.127,0.03],
+      ["box",16774615,-0.09,0.026,0.35,0.041,0.377,0.035],
+      ["box",15030123,-0.18,0.105,0.36,0.2,0.12,0.03],
+      ["oval",10048308,-0.09,-0.153,0.35,0.285,0.082,0.03],
+      ["tub",16774615,0.64,0.3,0.24,0.097,0.111,0.097,0,1.5707963267948966],
+      ["tub",16774615,0.64,0.05,0.24,0.097,0.111,0.097,0,1.5707963267948966],
+      ["box",10048308,0.647,-0.16,0.23,0.263,0.038,0.03],
+      ["box",10048308,0.647,-0.229,0.23,0.263,0.038,0.03],
+      ["box",10048308,0.647,-0.29800000000000004,0.23,0.263,0.038,0.03],
+      ["box",10048308,0.647,-0.367,0.23,0.263,0.038,0.03]
+    ],
+    "music": [
+      ["box",1337462,0,-0.41,0,1.69,0.58,0.25],
+      ["box",16774615,-0.72,-0.41,0.162,0.143,0.431,0.1],
+      ["box",4270400,-0.64,-0.325,0.226,0.073,0.266,0.06],
+      ["box",16774615,-0.5599999999999999,-0.41,0.162,0.143,0.431,0.1],
+      ["box",4270400,-0.4799999999999999,-0.325,0.226,0.073,0.266,0.06],
+      ["box",16774615,-0.39999999999999997,-0.41,0.162,0.143,0.431,0.1],
+      ["box",16774615,-0.24,-0.41,0.162,0.143,0.431,0.1],
+      ["box",4270400,-0.15999999999999998,-0.325,0.226,0.073,0.266,0.06],
+      ["box",16774615,-0.07999999999999996,-0.41,0.162,0.143,0.431,0.1],
+      ["box",4270400,4.163336342344337e-17,-0.325,0.226,0.073,0.266,0.06],
+      ["box",16774615,0.08000000000000007,-0.41,0.162,0.143,0.431,0.1],
+      ["box",4270400,0.1600000000000001,-0.325,0.226,0.073,0.266,0.06],
+      ["box",16774615,0.24,-0.41,0.162,0.143,0.431,0.1],
+      ["box",16774615,0.40000000000000013,-0.41,0.162,0.143,0.431,0.1],
+      ["box",4270400,0.48000000000000015,-0.325,0.226,0.073,0.266,0.06],
+      ["box",16774615,0.56,-0.41,0.162,0.143,0.431,0.1],
+      ["box",4270400,0.64,-0.325,0.226,0.073,0.266,0.06],
+      ["box",16774615,0.72,-0.41,0.162,0.143,0.431,0.1],
+      ["box",16764487,-0.69,0.21,0.035,0.083,0.39,0.158],
+      ["box",16764487,0.69,0.21,0.035,0.083,0.39,0.158],
+      ["oval",10048308,-0.449,0.349,0.16,0.364,0.35,0.14],
+      ["oval",15898954,-0.12,0.349,0.16,0.259,0.261,0.127],
+      ["box",10048308,0.371,0.349,0.15,0.8,0.146,0.106],
+      ["box",15898954,0.691,0.349,0.155,0.253,0.214,0.118],
+      ["oval",4270400,-0.299,0.349,0.29,0.114,0.114,0.015],
+      ["box",16774615,0.103,0.295,0.31,1.28,0.012,0.02],
+      ["box",16774615,0.103,0.349,0.31,1.28,0.012,0.02],
+      ["box",16774615,0.103,0.403,0.31,1.28,0.012,0.02]
+    ],
+    "vanity": [
+      ["oval",10048308,0,0.31,0,0.572,0.676,0.13],
+      ["oval",16764487,0,0.31,0.08,0.515,0.61,0.106],
+      ["oval",8643567,0,0.31,0.127,0.468,0.562,0.091],
+      ["box",16774615,-0.2,0.42,0.221,0.049,0.36,0.017,-0.58],
+      ["box",16774615,0.01,0.42,0.221,0.049,0.36,0.017,-0.58],
+      ["box",4506534,0,-0.433,0.105,1.38,0.266,0.54],
+      ["oval",16774615,0,-0.474,0.413,0.59,0.216,0.451],
+      ["oval",8643567,0,-0.331,0.405,0.455,0.096,0.35],
+      ["tub",15898954,0,-0.175,0.242,0.061,0.382],
+      ["box",16764487,0,0,0.369,0.128,0.102,0.389],
+      ["tub",15030123,-0.39,-0.211,0.165,0.103,0.19],
+      ["tub",15030123,0.39,-0.211,0.165,0.103,0.19]
+    ],
+    "petbed": [
+      ["tub",6576023,0,0.097,0,0.695,0.188,0.61],
+      ["tub",11836400,0,0.189,0,0.718,0.13],
+      ["oval",16774615,0,0.24,0,0.611,0.079,0.611],
+      ["oval",15030123,0,0.311,0,0.175,0.018,0.152],
+      ["oval",15030123,-0.189,0.307,-0.132,0.074,0.016,0.081],
+      ["oval",15030123,0,0.307,-0.204,0.074,0.016,0.081],
+      ["oval",15030123,0.189,0.307,-0.132,0.074,0.016,0.081]
+    ]
+  },
+  "books": [
+    [
+      ["The borrowed moon","La luna prestada"],
+      [
+        "A frog kept the moon in a bucket. At dawn he tipped it back into the pond so the stars could find it tonight.",
+        "Una rana guardó la luna en una cubeta. Al amanecer la devolvió al estanque para que las estrellas la encontraran esta noche."
+      ]
+    ],
+    [
+      ["A letter to the sea","Una carta al mar"],
+      [
+        "A fox wrote a letter in the sand. The tide took it away and left a shell. Inside was the sound of an answer.",
+        "Un zorrito escribió una carta en la arena. La marea se la llevó y dejó una concha. Adentro se escuchaba la respuesta."
+      ]
+    ],
+    [
+      ["The last seed","La última semilla"],
+      [
+        "A bird planted her last seed next to the bakery. By summer the sunflower was tall enough to peek at the bread.",
+        "Una pajarita sembró su última semilla junto a la panadería. En verano el girasol ya era tan alto que podía asomarse a ver el pan."
+      ]
+    ],
+    [
+      ["Pocket lighthouse","Faro de bolsillo"],
+      [
+        "A firefly landed on a paper boat. For one whole evening, even the smallest puddle had a lighthouse.",
+        "Una luciérnaga se posó en un barquito de papel. Por una noche, hasta el charco más pequeño tuvo un faro."
+      ]
+    ]
+  ],
+  "T": {
+    "previous": ["Previous","Anterior"],
+    "nextStory": ["Next story","Otro cuento"],
+    "pantry": ["Pantry","Despensa"],
+    "dishes": ["Dishes","Platillos"],
+    "nothingCookedYet": ["Nothing cooked yet.","Todavía no hay platillos."],
+    "ingredients": ["Ingredients","Ingredientes"],
+    "bringInA": ["Bring in a harvest.","Trae algo de la cosecha."],
+    "cook": ["Cook","Cocinar"],
+    "guitar": ["Guitar","Guitarra"],
+    "piano": ["Piano","Piano"],
+    "playATune": ["Play a tune","Toca una melodía"],
+    "replay": ["Replay","Repetir"],
+    "jukebox": ["Jukebox","Rocola"],
+    "islandRadio": ["Island radio","Radio de la isla"],
+    "pickARecord": ["Pick a record","Elige un disco"],
+    "harborNews": ["Harbor news","Noticias del puerto"],
+    "theFerryIs": ["The ferry is carrying a whole garden of flowers today.","Hoy el ferry lleva todo un jardín de flores."],
+    "moonPatrol": ["Moon patrol","Patrulla lunar"],
+    "aLittleWhale": ["A little whale sings the moon to sleep.","Una ballenita le canta a la luna para que se duerma."],
+    "nextShow": ["Next show","Otro programa"],
+    "radio": ["Radio","Radio"],
+    "bringACatch": ["Bring a catch back from the deep sea to fill this frame.","Trae una captura de alta mar para llenar este cuadro."],
+    "withFriends": ["With friends","Con amigos"],
+    "islandPhoto": ["Island photo","Foto de la isla"],
+    "islandMemories": ["Island memories","Recuerdos de la isla"],
+    "nextPicture": ["Next picture","Otra foto"],
+    "album": ["Album","Álbum"],
+    "friends": ["Friends","Amistades"],
+    "drawingDesk": ["Drawing desk","Escritorio de dibujo"],
+    "changeColor": ["Change color","Cambiar color"],
+    "erase": ["Erase","Borrar"],
+    "cornerPocket": ["Corner pocket","Buchaca de la esquina"],
+    "threeDarts": ["Three darts","Tres dardos"],
+    "tapTheFar": ["Tap the far rail to aim the white ball. Sink the red one!","Toca la banda de enfrente para apuntar con la blanca. ¡Mete la roja!"],
+    "tapTheBullseye": ["Tap the bullseye three times.","Toca el centro tres veces."],
+    "playAgain": ["Play again","Otra partida"],
+    "tavern": ["Tavern","Cantina"],
+    "inThePocket": ["In the pocket!","¡A la buchaca!"],
+    "tryADifferent": ["Try a different angle.","Prueba otro ángulo."],
+    "moonriseTavern": ["Moonrise tavern","Cantina Luna Nueva"],
+    "darts": ["Darts","Dardos"],
+    "pool": ["Pool","Billar"],
+    "crewOutings": ["Crew outings","Salidas del equipo"],
+    "dingDong": ["Ding dong!","¡Din don!"],
+    "makeYourselfAt": ["Make yourself at home","Ponte a gusto"],
+    "watchTV": ["Watch TV","Ver la tele"],
+    "listenToThe": ["Listen to the radio","Escuchar la radio"],
+    "aLittleNap": ["A little nap","Una siestita"],
+    "wakeUp": ["Wake up","Despertar"],
+    "washstand": ["Washstand","Lavabo"],
+    "splash": ["Splash","Salpicar"],
+    "mirror": ["Mirror","Espejo"],
+    "bubbleBath": ["Bubble bath","Baño de burbujas"],
+    "teaForTwo": ["Tea for two","Té para dos"],
+    "pourTea": ["Pour tea","Servir té"],
+    "readTogether": ["Read together","Leer juntos"],
+    "inTheCottage": ["In the cottage","En la casita"],
+    "lights": ["Lights","Luces"],
+    "curtains": ["Curtains","Cortinas"],
+    "washUp": ["Wash up","Lavarse"],
+    "playMusic": ["Play music","Tocar música"],
+    "photos": ["Photos","Fotos"],
+    "stories": ["Stories","Cuentos"],
+    "freeBed": ["Free bed","Cama libre"],
+    "lullaby": ["Lullaby","Canción de cuna"],
+    "roomAndBoard": ["Room and board","Casa y comida"]
+  },
+  "views": {
+    "style": "\n.hl{line-height:1.36;text-align:left;color:#493044;font-size:15px;overflow-wrap:anywhere}\n.hl h3{font-size:19px;line-height:1.24;margin:0 44px 14px 0;min-height:38px}\n.hl p{margin:8px 0}\n.hl .row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 0}\n.hl button{flex:1 1 112px;min-height:44px;border:0;border-radius:15px;font:inherit;font-weight:800;font-size:14px;background:#ffe0b0;color:#532d39;padding:9px;box-shadow:inset 0 -3px #b975453d;cursor:pointer}\n.hl button:first-child{background:#126f71;color:#fff}\n.hl button:active{translate:0 1px}\n.hl .paper{border-radius:5px 15px 15px 5px;background:#fff2cd;border-left:8px solid #c35a55;padding:15px;box-shadow:0 4px #eccd9b;font:600 16px/1.48 Georgia,serif}\n.hl .paper p+p{border-top:1px dashed #bb856c;padding-top:10px;color:#704640}\n.hl output{display:block;text-align:center;font-weight:700;padding:6px}\n.hl svg,.hl canvas{display:block;max-width:100%;max-height:28vh;margin:auto;border-radius:16px}\n.hl .score{display:block;width:100%;padding:0;background:none!important;box-shadow:none;touch-action:manipulation}\n.hl .note{flex:1 0 19%;font-size:17px}\n.hl .stock{display:flex;gap:8px;align-items:center;margin:5px 0;font-weight:700}\n.hl .stock img{width:42px;height:42px;object-fit:contain}\n.hl .stock b{margin-left:auto}\n@media(prefers-reduced-motion:no-preference){\n  .hl .drift{animation:hl-drift 4s ease-in-out infinite alternate}\n  @keyframes hl-drift{from{transform:translate(-42px,3px)}to{transform:translate(44px,-3px)}}\n}",
+    "radio": [
+      "<svg viewBox=\"0 0 300 78\"><rect width=\"300\" height=\"78\" fill=\"#844252\"/><rect x=\"16\" y=\"14\" rx=\"7\" width=\"268\" height=\"50\" fill=\"#ffdf98\"/>\n      <path d=\"M30 35H270\" stroke=\"#6a4135\" stroke-width=\"11\" stroke-dasharray=\"2 10\"/><path d=\"M30 48H270\" stroke=\"#bc7441\" stroke-width=\"2\"/>\n      <line class=\"dial\" x1=\"65\" x2=\"65\" y1=\"18\" y2=\"60\" stroke=\"#ce3549\" stroke-width=\"4\"/></svg>\n      <output>",
+      "</output>"
+    ],
+    "ship": "<path d=\"M98 74H194L177 91H114Z\" fill=\"#c54d49\"/><path d=\"M114 74V58H171V74M148 58V36\" stroke=\"#754248\" stroke-width=\"4\" fill=\"#fff8d7\"/><path d=\"M149 35L176 41L149 48Z\" fill=\"#f57563\"/><path d=\"M112 66H178\" stroke=\"#fbba41\" stroke-width=\"11\" stroke-dasharray=\"9 4\"/>",
+    "fish": "<path d=\"M183 82Q164 48 128 59Q101 65 106 88Q158 108 189 89L207 66Q182 66 183 82\" fill=\"#4d8ad2\"/><circle cx=\"123\" cy=\"74\" r=\"4\" fill=\"#201938\"/><path d=\"M139 55Q127 30 118 40M139 55Q144 26 160 39\" stroke=\"#b8f7ff\" fill=\"none\" stroke-width=\"5\"/>",
+    "tv": [
+      "<svg viewBox=\"0 0 300 120\" aria-hidden=\"true\"><rect width=\"300\" height=\"120\" fill=\"",
+      "\"/>\n      <circle cx=\"245\" cy=\"32\" r=\"19\" fill=\"#ffdc8b\"/><path d=\"M0 85L57 40L94 85L226 76L277 53L300 85\" fill=\"#457b84\"/>\n      <rect y=\"82\" width=\"300\" height=\"38\" fill=\"#158994\"/><g class=\"drift\">",
+      "</g><path d=\"M0 95H300M20 108H300\" stroke=\"#b5e3dc\" stroke-dasharray=\"19 14\" stroke-width=\"3\"/></svg><p>",
+      "</p>"
+    ],
+    "album": [
+      "<svg viewBox=\"0 0 270 130\"><rect width=\"270\" height=\"130\" fill=\"",
+      "\"/>\n      <circle cx=\"219\" cy=\"24\" r=\"16\" fill=\"#ffd273\"/><path d=\"M0 93Q79 76 144 95T270 87V130H0\" fill=\"#186a8f\"/>\n      <g class=\"drift\"><path d=\"M178 69L218 42L206 70L218 96Z M96 59Q108 18 158 56\" fill=\"",
+      "\"/>\n      <path d=\"M50 72Q102 19 191 68Q133 119 50 72\" fill=\"",
+      "\"/><path d=\"M50 72Q104 13 191 68Q110 50 50 72\" fill=\"",
+      "\"/>\n      <circle cx=\"82\" cy=\"66\" r=\"5\" fill=\"#262137\"/></g></svg><output>",
+      " · ",
+      " kg</output>"
+    ],
+    "snapshot": "<img class=\"snapshot\" style=\"display:block;margin:auto;max-width:100%;max-height:29vh;border:7px solid white;box-shadow:0 3px 8px #643b3233\" alt=\"\">",
+    "pool": "<rect x=\"6\" y=\"6\" width=\"288\" height=\"142\" rx=\"15\" stroke=\"#844538\" stroke-width=\"12\" fill=\"#157874\"/>\n      <path d=\"M30 109L137 80\" stroke=\"#fff8d1\" stroke-width=\"2\" stroke-dasharray=\"4 6\"/>\n      <circle cx=\"281\" cy=\"22\" r=\"16\" fill=\"#27172d\"/><circle fill=\"#fff6dd\" class=\"cue\" cx=\"30\" cy=\"109\" r=\"10\"/>\n      <circle fill=\"#ee4555\" class=\"red\" cx=\"155\" cy=\"75\" r=\"10\"/>",
+    "scoreboard": [
+      "<p>",
+      "</p><button class=\"score\" data-action=\"aim\" aria-label=\"",
+      "\"><svg viewBox=\"0 0 300 154\">",
+      "</svg></button>\n      <output aria-live=\"polite\">0 / ",
+      "</output>"
+    ],
+    "target": [
+      "<g transform=\"translate(",
+      " ",
+      ")\"><path d=\"M0 0L19 -18\" stroke=\"#412538\" stroke-width=\"4\"/><path d=\"M12 -12L14 -25L28 -25L26 -13Z\" fill=\"#ffba29\"/></g>"
+    ]
+  }
+}

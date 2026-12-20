@@ -1,0 +1,9 @@
+{
+  "shops": {
+    "panaderia": {"at":[-7.68,2.86,-0.08],"title":"Panadería","ink":"#a73c28","goods":["bread","oven","ember","basket0","basket2"]},
+    "floreria": {"at":[-7.7,-3.35,0.25],"title":"Florería","ink":"#076757","goods":["roses","marigolds","sunflowers","bouquet"]},
+    "boutique": {"at":[16.48,-3.49,-0.12],"title":"Boutique","ink":"#793e83","goods":["dresses","mirror","fitting","millinery"]},
+    "mercado": {"at":[22.54,10.79,-0.31],"title":"Mercado del Sol","ink":"#25528a","goods":["oranges","limes","spices","chiles","star0","star2"]}
+  },
+  "T": {"closed":["Closed","Cerrado"],"enter":["Enter","Entrar"]}
+}

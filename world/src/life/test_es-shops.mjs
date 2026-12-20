@@ -55,6 +55,7 @@ try {
       info:()=>["grammar","translate","speaking","boards"].map(k=>({k,status:"Ready"})),
       open(k){window.lesson=k;},save(){},toast(){},fail(e){throw e;}});
     window.ctx = __isl.life;
+    await ctx.ready;
     window.node = name=>ctx.scene.getObjectByName(name);
   });
   const tap = async(name,x,y,z)=>{
