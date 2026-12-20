@@ -184,7 +184,9 @@ export async function install(ctx) {
     const rack = model("rack");
     rack.position.set(-2.8,.05,3); rack.rotation.y = -.89;
     clean.push(ctx.tap(rack,()=>offer(bike)));
-    stop("cart",2.75,.05,island==="geo"?-.25:1,.45,2.35);
+    // On the Spanish Island the plaza spot belongs to the piñata (es-folk): the cart waits a little further on.
+    const [cx,cz] = island==="es" ? ([[1.35,4.3],[4.8,3.6],[-0.9,4.7]].find(([x,z])=>ctx.clear(x,z)) || [1.35,4.3]) : [2.75,island==="geo"?-.25:1];
+    stop("cart",cx,.05,cz,.45,2.35);
   }
   if (island === "en") {
     stop("carousel",7,.05,0,0,4.8,V(5,0,2.25));

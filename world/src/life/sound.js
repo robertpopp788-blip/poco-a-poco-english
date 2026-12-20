@@ -7,7 +7,7 @@ const STRIDE = 0.72; // metres between footsteps
 
 export function install(ctx) {
   const L = window.POCO_LIFE_SOUND;
-  if (!L || !ctx.player) return;
+  if (!L || !ctx.player || typeof L.scene !== "function") return; // a stand-in with only play() (tests): nothing to steer
   const island = ctx.island || ctx.id;
   L.scene({ island: BED[island] || "home", inside: INSIDE.has(island) });
 
