@@ -13,6 +13,7 @@ FILES.push("./kitchen.js", ..."salsa guacamole tamales pozole hot_chocolate cafe
 FILES.push(..."job_gardener job_harvester job_farmhand job_cook job_accountant job_fisher tax_collector".split(" ").map(id => "./art/items/" + id + ".png"));
 FILES.push("./translate.js"); // the Translate lesson's checker
 FILES.push("./ui.js", "./ui.css"); // the app shell: tabs, back, Learn's sections
+FILES.push("./life/quests.js", "./life/quests.css"); // learning quests from villagers
 FILES.push("./chat.js", "./world/chat.css"); // chat between friends
 // The Spanish side (es/content.js builds ES_CONTENT from the others)
 FILES.push("./es/vocab.js", "./es/boards.js", "./es/boards_lo.js", "./es/boards_hi.js", "./es/grammar.js", "./es/speaking.js", "./es/reading.js", "./es/paras.js", "./es/content.js");
