@@ -283,7 +283,8 @@
   let CAT = null;
   const FLAG_FAM = { eu: "Europe", af: "Africa", as: "Asia", ca: "the Caribbean", oc: "Oceania", am: "the Americas" };
   function catalog() {
-    const sd = side(), boards = sd === "geo" ? null : L.boards;
+    // Geography: L.PRES is an empty list until geo.js and its data have loaded, then the real one, so the catalog is built again.
+    const sd = side(), boards = sd === "geo" ? L.PRES : L.boards;
     if (CAT && CAT.sd === sd && CAT.boards === boards) return CAT;
     const decks = [], items = {}, byGame = {};
     const add = (game, deck) => { deck.side = sd; deck.game = game; decks.push(deck); (byGame[game] ||= []).push(deck); };
