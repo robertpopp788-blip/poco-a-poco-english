@@ -212,6 +212,17 @@ const npcStub = (w, island, ids) => { const calls = []; w.POCO_LIFE_NPC = { than
     ok(ev === 2, "onChange and the poco:quests event fire on an answer"); off();
   }
 
+  console.log("An island with only two villagers so far (Geography's two shop keepers)");
+  {
+    const { Q, A } = load("geo", null, (w) => npcStub(w, "geo", ["globe_shop", "map_shop"]));
+    const t = Q.today();
+    ok(t.length >= 3 && t.every((q) => q.npc === "globe_shop" || q.npc === "map_shop") && new Set(t.map((q) => q.npc)).size === 2, "still 3-5 favours, shared by the two: " + t.map((q) => q.npc).join(","));
+    const first = Q.forNpc("globe_shop"), mine = t.filter((q) => q.npc === "globe_shop");
+    ok(first.id === mine[0].id, "forNpc gives the first of hers");
+    mine[0] && list(A).find((q) => q.id === mine[0].id).qs.forEach(() => Q.answer(mine[0].id, "zz", "type"));
+    ok(mine.length < 2 || Q.forNpc("globe_shop").id === mine[1].id && Q.forNpc("globe_shop").state === "new", "after it's done, her next favour shows");
+  }
+
   console.log("The card");
   {
     const { w, d, Q, A } = load("en"), L = list(A), q = L[0], it = item(A, q.qs[0]);
