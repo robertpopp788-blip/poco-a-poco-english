@@ -258,7 +258,6 @@
   const opts = () => ({ pets: pets(), side: side() });
   const today = (d) => on(keyOf(d || now()), opts());
   const active = (island, d) => { d = d || now(); return forIsland(at(keyOf(d), hourOf(d), opts()), island); };
-  const ISLE_NAME = { en: ["English Island", "Isla de Inglés"], geo: ["Geography Island", "Isla de Geografía"], es: ["Spanish Island", "Isla de Español"], home: ["My island", "Mi isla"], house: ["My house", "Mi casa"] };
   function hm(h) {
     h = ((h % 24) + 24) % 24;
     const en = h === 0 ? "midnight" : h === 12 ? "noon" : `${h % 12 || 12}${h % 1 ? ":" + pad(Math.round((h % 1) * 60)) : ""} ${h < 12 ? "am" : "pm"}`;
@@ -330,7 +329,7 @@
     return `<span class="ev-done">${T("Over for today", "Terminó por hoy")}</span>`;
   }
   function eventRow(x, d, big) {
-    const isles = x.islands.filter((i) => ISLE_NAME[i]).map((i) => `<span class="ev-chip">${twoH(ISLE_NAME[i])}</span>`).join("");
+    const isles = x.islands.filter(U.isle).map((i) => `<span class="ev-chip">${twoH(U.isle(i))}</span>`).join("");
     const fw = x.fireworks ? `<span class="ev-chip fw">${T(`Fireworks at ${hm(x.fireworks[0])[0]}`, `Fuegos a las ${hm(x.fireworks[0])[1]}`)}</span>` : "";
     return `<li class="ev-row${big ? " big" : ""}">${tile(x, big ? 24 : 20)}<div class="ev-txt"><b>${twoH(x.title)}</b>
       <small>${esc(two(when(x)))} ${d ? status(x, d) : ""}</small>${big ? `<p>${esc(two(x.about))}</p>` : ""}<div class="ev-chips">${isles}${fw}</div></div></li>`;
@@ -402,7 +401,7 @@
   css.rel = "stylesheet"; css.href = "life/events.css";
   if (!document.querySelector('link[href="life/events.css"]')) document.head.appendChild(css);
 
-  Object.assign(root.POCO_LIFE_EVENTS, { core: CORE, now, today, active, talk, page, render, announce, standings: () => { const s = state(); return s.tour ? standings(s.tour.date, s.tour.catches) : null; }, cups: () => state().cups.slice(), state, pets, hm, when, two, twoH, tile, ISLE_NAME });
+  Object.assign(root.POCO_LIFE_EVENTS, { core: CORE, now, today, active, talk, page, render, announce, standings: () => { const s = state(); return s.tour ? standings(s.tour.date, s.tour.catches) : null; }, cups: () => state().cups.slice(), state, pets, hm, when, two, twoH, tile });
   // Villagers can ask what's on: POCO_LIFE_NPC.topic(name, fn) when the dialogue engine offers it.
   try { root.POCO_LIFE_NPC && root.POCO_LIFE_NPC.topic && root.POCO_LIFE_NPC.topic("events", (island) => talk(island)); } catch (e) { /* optional */ }
 })(typeof window !== "undefined" ? window : null);

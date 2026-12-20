@@ -32,7 +32,17 @@
       }
     };
   }
-  const U = { app, esc, en, bi, hash, rng, shuffle, pad, day, state, hub };
+  // Island names [en, es], then the village's name where the pages say village (villagers and shops are grouped by village).
+  const ISLANDS = {
+    en: [["English Island", "Isla de Inglés"], ["English village", "Pueblo inglés"]],
+    es: [["Spanish Island", "Isla de Español"], ["Spanish village", "Pueblo español"]],
+    geo: [["Geography Island", "Isla de Geografía"], ["Geography village", "Pueblo de geografía"]],
+    home: [["My island", "Mi isla"]],
+    house: [["My house", "Mi casa"]]
+  };
+  const isle = (k) => (ISLANDS[k] ? ISLANDS[k][0] : null);
+  const village = (k) => (ISLANDS[k] ? ISLANDS[k][1] || ISLANDS[k][0] : null);
+  const U = { app, esc, en, bi, hash, rng, shuffle, pad, day, state, hub, ISLANDS, isle, village };
   root.POCO_LIFE_U = U;
   if (typeof module !== "undefined" && module.exports) module.exports = U;
 })(typeof window !== "undefined" ? window : globalThis);

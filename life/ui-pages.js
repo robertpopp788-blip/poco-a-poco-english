@@ -14,11 +14,11 @@
   const MOD = { villagers: "NPC", shops: "SHOPS", museum: "COLLECT", events: "EVENTS", quests: "QUESTS", album: "SOCIAL" };
   const KEYS = Object.keys(PAGES);
   const tx = (x) => (x ? (typeof x === "string" ? esc(x) : t(esc(x.en), esc(x.es))) : "");
-  const ISL = { en: ["English village", "Pueblo inglés"], es: ["Spanish village", "Pueblo español"], geo: ["Geography village", "Pueblo de geografía"], home: ["My island", "Mi isla"] };
-  const islName = (k) => (ISL[k] ? t(...ISL[k]) : esc(k || ""));
-  const byIsland = (key, all, row, status) => `<div class="lr-list">${["en", "es", "geo", "home"].map((k) => {
-    const g = all.filter((x) => (ISL[x.island] ? x.island : "home") === k);
-    return g.length ? section(`life-${key}-${k}`, { title: ISL[k][0], es: bilingual() ? ISL[k][1] : "", ic: icon("pin"), ...status(g) }, list(g.map(row))) : "";
+  const VIL = ["en", "es", "geo", "home"], village = window.POCO_LIFE_U.village;
+  const islName = (k) => (village(k) ? t(...village(k)) : esc(k || ""));
+  const byIsland = (key, all, row, status) => `<div class="lr-list">${VIL.map((k) => {
+    const g = all.filter((x) => (VIL.includes(x.island) ? x.island : "home") === k), v = village(k);
+    return g.length ? section(`life-${key}-${k}`, { title: v[0], es: bilingual() ? v[1] : "", ic: icon("pin"), ...status(g) }, list(g.map(row))) : "";
   }).join("")}</div>`;
 
   /* ---------- the page frame ---------- */
