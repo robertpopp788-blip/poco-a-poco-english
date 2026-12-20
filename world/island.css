@@ -7,6 +7,7 @@
   --bottom: calc(10px + env(safe-area-inset-bottom));
   --width: min(560px, 100% - 2 * var(--side));
 }
+html:has(.isl) { scrollbar-gutter: auto; } /* ui.css keeps a scrollbar gutter for pages; the island is full screen and needs every pixel */
 .isl-geo { --ink: #3d2c65; --accent: #572ca7; --tint: #ede6ff; }
 .isl-es { --ink: #153968; --accent: #194e99; --tint: #deeeff; }
 .isle { --ink: #254e46; --accent: #17675a; --tint: #daf5ea; }
@@ -416,6 +417,7 @@
   .phone-banner { display: none; }
   .phone-menu { display: grid; grid-template-columns: 1fr 24%; }
   .phone-grid { gap: 1px 0; padding: 5px 0 5px 8px; }
+  .phone-grid:has(> .phone-app:nth-child(13)) { grid-template-columns: repeat(5, minmax(0, 1fr)); } /* kitchen + jobs apps: three rows, not four */
   .phone-tray, .phone-tray:has([data-eco=taxes]) { grid-template-columns: 1fr; margin: 5px 10px; gap: 0; }
   .phone-app { justify-content: center; gap: 5px; }
   .phone-app .phone-tile { width: 40px; height: 38px; border-radius: 13px; }
