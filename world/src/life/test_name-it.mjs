@@ -126,13 +126,16 @@ try {
   ok(await page.$eval(".ni-bar", b => /Find the/.test(b.textContent)), "Find it: the bar says what to find");
   await shot("en-find");
   let foundOne = false;
+  // Villagers walk through the plaza: a tap that lands on one opens their talk card, which covers the bar. Close it, as a player would.
+  const closeCard = () => page.evaluate(() => document.querySelector("dialog.life-card[open] [data-life-close]")?.click());
   for (let i = 0; i < 6 && !foundOne; i++) {
+    await closeCard();
     const g = await page.evaluate(() => __nameIt.game);
     const n0 = g.n;
     await tapThing(g);
     await sleep(1800);
     foundOne = await page.evaluate(n0 => (__nameIt.game?.n ?? 99) > n0 && document.querySelector(".ni-tag") !== null, n0);
-    if (!foundOne) await page.click("[data-ni=skip]");
+    if (!foundOne) { await closeCard(); await page.click("[data-ni=skip]"); }
   }
   ok(foundOne, "tapping the named thing counts as found");
   const c0 = await page.evaluate(() => POCO_APP.ECO().carrots);

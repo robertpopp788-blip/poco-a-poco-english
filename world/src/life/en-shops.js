@@ -17,8 +17,7 @@ export function install(ctx) {
 		const center=new Vector3(x,0,z)
 		const threshold=center.clone().addScaledVector(forward,2.8)
 		const near=spots.filter(p => p.distanceToSquared(threshold)<3.24 && p.distanceTo(center)>2.4)
-		const at=near.sort((a,b) => a.distanceToSquared(threshold)-b.distanceToSquared(threshold))[0]
-			|| (ctx.clear(threshold.x,threshold.z) && threshold)
+		const at=ctx.clear(threshold.x,threshold.z) ? threshold : near.sort((a,b) => a.distanceToSquared(threshold)-b.distanceToSquared(threshold))[0]
 		if (!at)continue
 		const door=new Group()
 		door.name="shopDoor_"+shop.id
@@ -39,7 +38,7 @@ export function install(ctx) {
 			unregister?.()
 			lamp.material.color.set(open ? 0xffdd69: 0x694568)
 			const label=two(shop.en,shop.es)+" · "+(open ? two(...T.enter): two(...T.closed))
-			unregister=ctx.tap(door,() => life.select(shop.id,door),label, {door:true,step:at,height:3})
+			unregister=ctx.tap(door,() => life.select(shop.id,door),label, {door:true,step:at,closed:!open,height:3})
 		}
 		doors.set(shop.id, {update,dispose() {
 			unregister()

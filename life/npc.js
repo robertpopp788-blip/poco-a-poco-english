@@ -22,11 +22,11 @@
   /* ---------- default lines, by personality. Mexican Spanish. ---------- */
   const L = (en, es) => ({ en, es });
   const SHARED = {
-    intro: [L("Oh, hello! I'm {npc}. You must be {player}. Welcome!", "¡Ay, hola! Soy {npc}. Tú debes ser {player}. ¡Bienvenido!")],
+    intro: [L("Oh, hello! I'm {npc}. You must be {player}. Welcome!", "¡Ay, hola! Soy {npc}. Tú debes ser {player}. ¡Bienvenid{o|a}!")],
     morning: [L("Good morning! The air smells so fresh today.", "¡Buenos días! Hoy el aire huele bien fresco.")],
     afternoon: [L("Good afternoon! Did you have a nice lunch?", "¡Buenas tardes! ¿Comiste rico?")],
     evening: [L("Good evening. The sky is turning orange.", "Buenas noches. El cielo se está poniendo naranja.")],
-    night: [L("You're up late! The stars are out.", "¡Qué desvelado! Ya salieron las estrellas.")],
+    night: [L("You're up late! The stars are out.", "¡Qué desvelad{o|a}! Ya salieron las estrellas.")],
     sunny: [L("What sunshine! Perfect for a walk.", "¡Qué solecito! Perfecto para pasear.")],
     rain: [L("Rain again! The plants are happy, at least.", "¡Otra vez lluvia! Por lo menos las plantas están felices.")],
     wind: [L("Hold on to your hat, it's windy!", "¡Agárrate el sombrero, hace mucho viento!")],
@@ -40,16 +40,16 @@
     neutral: [L("A gift? Thank you, {player}.", "¿Un regalo? Gracias, {player}.")],
     dislike: [L("Oh... {item}. Well, it's the thought that counts.", "Ay... {item}. Bueno, lo que cuenta es la intención.")],
     ask: [L("Could you bring me {n} {item}? I'd be so grateful.", "¿Me podrías traer {n} de {item}? Te lo agradecería mucho.")],
-    thanks: [L("You brought it! You're a true friend.", "¡Me lo trajiste! Eres un amigo de verdad.")],
+    thanks: [L("You brought it! You're a true friend.", "¡Me lo trajiste! Eres {un amigo|una amiga} de verdad.")],
     hearts2: [L("I'm always glad when you stop by.", "Siempre me alegra que pases a saludar.")],
     hearts4: [L("Can I tell you a secret? I talk to the clouds sometimes.", "¿Te cuento un secreto? A veces platico con las nubes.")],
     hearts6: [L("I wrote about you in my diary. Good things, of course!", "Escribí de ti en mi diario. ¡Puras cosas buenas, claro!")],
-    hearts8: [L("You're one of my best friends on this island.", "Eres de mis mejores amigos en esta isla.")],
+    hearts8: [L("You're one of my best friends on this island.", "Eres de mis mejores amig{os|as} en esta isla.")],
     hearts10: [L("Best friends forever. That's a promise!", "Amigos para siempre. ¡Es una promesa!")]
   };
   const PERSONALITY = {
     cheerful: {
-      greeting: [L("Hi hi! What a great day to see you!", "¡Hola, hola! ¡Qué buen día para verte!"), L("{player}! You made my day!", "¡{player}! ¡Me alegraste el día!"), L("Hello, friend! Want to hear a joke? Never mind, I forgot it!", "¡Hola, amigo! ¿Te cuento un chiste? ¡Ay, ya se me olvidó!")]
+      greeting: [L("Hi hi! What a great day to see you!", "¡Hola, hola! ¡Qué buen día para verte!"), L("{player}! You made my day!", "¡{player}! ¡Me alegraste el día!"), L("Hello, friend! Want to hear a joke? Never mind, I forgot it!", "¡Hola, amig{o|a}! ¿Te cuento un chiste? ¡Ay, ya se me olvidó!")]
     },
     shy: {
       greeting: [L("Oh! H-hello, {player}.", "¡Ay! H-hola, {player}."), L("I was hoping you'd come by... a little.", "Tenía ganas de que vinieras... poquito."), L("Hi. I like your outfit today.", "Hola. Me gusta tu ropa de hoy.")],
@@ -65,7 +65,7 @@
       words: [L("{words} words! Which one is your favorite?", "¡{words} palabras! ¿Cuál es tu favorita?")]
     },
     calm: {
-      greeting: [L("Hello, {player}. Sit with me a moment.", "Hola, {player}. Siéntate conmigo un ratito."), L("Breathe in... breathe out. Hello, friend.", "Inhala... exhala. Hola, amigo."), L("The sea is quiet today. So am I.", "El mar está tranquilo hoy. Y yo también.")]
+      greeting: [L("Hello, {player}. Sit with me a moment.", "Hola, {player}. Siéntate conmigo un ratito."), L("Breathe in... breathe out. Hello, friend.", "Inhala... exhala. Hola, amig{o|a}."), L("The sea is quiet today. So am I.", "El mar está tranquilo hoy. Y yo también.")]
     }
   };
   const DEFAULT_UNLOCKS = [{ hearts: 2, kind: "lines", set: "hearts2" }, { hearts: 4, kind: "photo" }, { hearts: 4, kind: "lines", set: "hearts4" },
@@ -75,7 +75,7 @@
   const ROSTER = [
     { id: "hazel", name: "Hazel", island: "en", shop: "cafe", personality: "cheerful", birthday: "03-14", color: "#c98a5a", role: L("Baker", "Panadera"),
       loves: ["dish_berry_pie", "dish_honey_bread"], likes: ["strawberry", "blueberry", "honey", "dish"], dislikes: ["chile"],
-      lines: { greeting: [L("Fresh from the oven! Well, almost. Hello, {player}!", "¡Recién salido del horno! Bueno, casi. ¡Hola, {player}!"), L("I'm trying a new muffin. Want to be my taster?", "Estoy probando un panquecito nuevo. ¿Quieres ser mi catador?")] } },
+      lines: { greeting: [L("Fresh from the oven! Well, almost. Hello, {player}!", "¡Recién salido del horno! Bueno, casi. ¡Hola, {player}!"), L("I'm trying a new muffin. Want to be my taster?", "Estoy probando un panquecito nuevo. ¿Quieres ser mi catador{|a}?")] } },
     { id: "gus", name: "Gus", island: "en", shop: "hardware", personality: "grumpy", birthday: "07-02", color: "#8a5a3c", role: L("Handyman", "Carpintero"),
       loves: ["dish_corn_tortillas"], likes: ["apple", "corn", "beans"], dislikes: ["bouquet", "dish_bouquet"],
       lines: { greeting: [L("Measure twice, cut once. Hello.", "Mide dos veces, corta una. Hola."), L("If it's broken, I fix it. If it's not, I fix it anyway.", "Si está roto, lo arreglo. Si no, lo arreglo igual.")] } },
@@ -104,7 +104,7 @@
       loves: ["dish_herb_tea"], likes: ["honey", "blueberry"],
       lines: { greeting: [L("Every map is a promise of a trip. Hello, traveler.", "Cada mapa es la promesa de un viaje. Hola, viajero.")] } }
   ];
-  const LETTER = L("Dear {player}, thank you for being such a good friend. Come visit me soon! Love, {npc}", "Querido {player}: gracias por ser tan buen amigo. ¡Ven a verme pronto! Con cariño, {npc}");
+  const LETTER = L("Dear {player}, thank you for being such a good friend. Come visit me soon! Love, {npc}", "Querid{o|a} {player}: gracias por ser tan {buen amigo|buena amiga}. ¡Ven a verme pronto! Con cariño, {npc}");
 
   /* ---------- one instance: a registry and a state reached through env ---------- */
   function create(env) {
@@ -156,12 +156,15 @@
       const S = env.S() || {}, pr = progress();
       return { player: (S.settings && S.settings.name) || "friend", npc: raw(npc.name, "en"), npcEs: raw(npc.name, "es"), streak: pr.streak, words: pr.words, capitals: pr.capitals, ...extra };
     }
-    const fill = (s, v, lang) => String(s).replace(/\{(\w+)\}/g, (m, k) => {
-      if (k === "npc" && lang === "es") return v.npcEs;
-      if (k === "item" && v.item) return lang === "es" ? v.item.es : v.item.en;
-      if (k === "player" && lang === "es" && v.player === "friend") return "amigo";
-      return v[k] !== undefined ? v[k] : m;
-    });
+    const fill = (s, v, lang) => {
+      const out = String(s).replace(/\{(\w+)\}/g, (m, k) => {
+        if (k === "npc" && lang === "es") return v.npcEs;
+        if (k === "item" && v.item) return lang === "es" ? v.item.es : v.item.en;
+        if (k === "player" && lang === "es" && v.player === "friend") return "amig{o|a}";
+        return v[k] !== undefined ? v[k] : m;
+      });
+      return lang === "es" ? U.gx(out) : out; // "¡Bienvenid{o|a}!" follows the player's character
+    };
     function say(line, v) {
       if (typeof line === "string") return fill(line, v, "en");
       return bi(fill(line.en, v, "en"), fill(line.es || line.en, v, "es"));

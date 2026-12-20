@@ -74,7 +74,7 @@ try {
   const approach = async id=>{
     await page.evaluate(id=>{
       const door = node("door_"+id);
-      const q = door.localToWorld(door.position.clone().set(.44,0,3.78));
+      const q = door.localToWorld(door.position.clone().set(.1,0,2.88));
       if (!ctx.clear(q.x,q.z)) throw Error("Obstructed street at "+id);
       ctx.player.position.copy(q);
     },id);

@@ -42,7 +42,7 @@ try {
     },name,x,y,z);
     console.log("tap",name);
     await page.mouse.click(...coords);
-    await page.evaluate(pressAction);
+    await page.evaluate(pressAction,name==="cottage" ? "cottage" : name.startsWith("item_") ? name : undefined);
   };
   await page.evaluateOnNewDocument(()=>{
     localStorage.clear();localStorage.setItem("pocoapoco.test","1");

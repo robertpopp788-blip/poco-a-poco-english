@@ -115,7 +115,9 @@ try {
     await page.waitForSelector(".eco-wallet");
   };
   const island = async id => {
-    await click(await page.$(".shop-back") ? ".shop-back" : "[data-act=myIsland]");
+    // The shop's Back returns to where it was opened from: the island, or Today (then take My island).
+    if (await page.$(".shop-back")) await click(".shop-back");
+    if (await page.$("[data-act=myIsland]")) await click("[data-act=myIsland]");
     await page.waitForFunction(id => node("pet")?.userData.name === "pet_"+id && !!document.querySelector(".isl-cv"), {}, id);
     await page.waitForSelector("[data-eco=pets]");
   };

@@ -20,6 +20,8 @@ function fresh(side, S) {
   ctx.globalThis = ctx; // world/catalog.js sets globalThis.ISLAND_CATALOG
   vm.runInContext(fs.readFileSync(path.join(ROOT, "world", "catalog.js"), "utf8"), ctx);
   window.ISLAND_CATALOG = ctx.ISLAND_CATALOG;
+  vm.runInContext(fs.readFileSync(path.join(ROOT, "util.js"), "utf8"), ctx); // as index.html: util.js (gx, the player's gender) first
+  window.POCO_UTIL = ctx.POCO_UTIL;
   for (const f of ["util.js", "collect.js"]) vm.runInContext(fs.readFileSync(path.join(ROOT, "life", f), "utf8"), ctx);
   return { C: window.POCO_LIFE_COLLECT, S, events, saves: () => saves, window };
 }
@@ -106,7 +108,7 @@ console.log("Catching, the bag and the museum");
   const dup = C.donate("beach", "scallop");
   ok(!dup.ok && dup.reason === "dup" && C.count("beach", "scallop") === 1, "one of each: a second scallop stays in your bag");
   ok(d.rewards.length === 1 && d.rewards[0].id === "first" && d.rewards[0].title.id === "junior", "the first donation earns a trophy and the Junior curator title");
-  ok(C.title().id === "junior" && /Junior curator · Curador junior/.test(C.title().text), "the first title is worn right away");
+  ok(C.title().id === "junior" && /Junior curator · Curadora junior/.test(C.title().text), "the first title is worn right away (the girl by default)");
   ok(events.some((e) => e.type === "poco:life-collect" && e.detail.type === "catch") && events.some((e) => e.detail.type === "donate") && events.some((e) => e.detail.type === "reward"), "events for catch, donate and reward");
   ok(S.eco.carrots === 7 && S.eco.total === 7, "no carrots from catching or donating");
 }

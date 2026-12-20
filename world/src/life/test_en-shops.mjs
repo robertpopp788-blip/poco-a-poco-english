@@ -89,9 +89,8 @@ try {
       if (!door) throw Error("No entrance for " + id);
       c.player.position.copy(door.localToWorld(door.position.clone().set(0,0,1.2)));
     },id);
-    await tick();
-    await wait(id => [...document.querySelectorAll(".life-tag")].some(b =>
-      !b.hidden && b.textContent.startsWith(POCO_LIFE_SHOPS.view(id).en)), id);
+    await wait(id=>!islAction.hidden && islAction.dataset.k==="shopDoor_"+id,id);
+    await wait(id=>document.querySelector(".life-tag")?.textContent.startsWith(POCO_LIFE_SHOPS.view(id).en),id);
     assert.equal(await page.evaluate(() => [...document.querySelectorAll(".isl-lab,.life-tag")].filter(b => b.checkVisibility({visibilityProperty:true})).length), 1, "one nearby entrance marker");
     if (id === "cafe" && await page.evaluate(() => testHour === 12)) {
       // Exercise the model hitbox as well as the nearby sign buttons.

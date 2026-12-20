@@ -11,6 +11,7 @@ import { coast } from "./coast.js";
 import { islandClock } from "./timeOfDay.js";
 import { daylight } from "./daylight.js";
 import { quality } from "./quality.js";
+import G from "../../util.js";
 import { house, cottageDoor, roomDoor, roomAngle } from "./house.js";
 import { terrain } from "./terrain.js";
 import { islandBar } from "./phone.js";
@@ -90,7 +91,7 @@ export async function start(el, api) {
   const mine = readLook(api.look, { p: ["girl", "boy"].includes(api.player) ? api.player : english ? "girl" : "boy", pk: api.eco?.pets?.active || api.pet || "bunny", wear: api.eco?.wear });
   const who = mine.p;
   const bilingual = api.lang ? api.lang === "bi" : english;
-  const two = (en, es) => (bilingual && es ? `${en} · ${es}` : en);
+  const two = (en, es) => G.gx(bilingual && es ? `${en} · ${es}` : en); // gx: "¿List{o|a}?" follows the character
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
   el.classList.toggle("isl-es", spanish);
   el.innerHTML = `<div class="isl-load">${Wd.pet ? `<img src="${Wd.pet}" alt="">` : ""}<p>${two("Getting the island ready…", "Preparando la isla…")}</p><progress aria-label="Loading" max="1" value="0"></progress></div>`;
@@ -289,7 +290,7 @@ export async function start(el, api) {
   // ---------- the companion talks ----------
   let bubT = 0;
   function say(en, es, ms) {
-    bub.innerHTML = `${en}${bilingual && es ? `<small>${es}</small>` : ""}`;
+    bub.innerHTML = G.gx(`${en}${bilingual && es ? `<small>${es}</small>` : ""}`); // "¿List{o|a}?" follows the character
     bub.classList.add("on"); clearTimeout(bubT);
     bubT = setTimeout(() => bub.classList.remove("on"), ms || 5200);
   }
@@ -747,7 +748,7 @@ export async function start(el, api) {
   };
   function entranceAction(k) {
     return { key:k, place:k, pos:doorOf(k), door:true, range:k==="boat" ? 2.6 : home ? 1.6 : 3,
-      marker:entranceNames[k], mark:k==="charter" ? charter.boat.position : null,
+      marker:entranceNames[k] || PLACES[k]?.name, mark:k==="charter" ? charter.boat.position : null,
       label:entranceNames[k] || two("Play: "+PLACES[k].tile[0],PLACES[k].tile[1] && "Jugar: "+PLACES[k].tile[1]),
       run:()=>go(k) };
   }
@@ -1007,7 +1008,7 @@ export async function start(el, api) {
     action.update(now, !!target);
     const door = action.current?.door ? action.current : null;
     const show = !busy && !!door;
-    if (lastDoor !== door?.key) { lastDoor=door?.key; signsDirty=true; }
+    if (lastDoor !== door?.marker) { lastDoor=door?.marker; signsDirty=true; }
     if (hadTags || mp?.hasTags || !signCamera.equals(cam.position)) signsDirty = true;
     hadTags = mp?.hasTags;
     placed.length = 0;

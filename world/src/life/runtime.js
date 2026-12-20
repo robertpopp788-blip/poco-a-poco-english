@@ -2,6 +2,7 @@ import {Frustum,Group,MeshLambertMaterial,Matrix4,Sphere,Vector3} from "three"
 import {loadScene} from "./index.js"
 import {visible} from "./helpers.js"
 import {spots} from "./spots.js"
+import G from "../../../util.js"
 const point=(p) => (Array.isArray(p) ? new Vector3(p[0],0,p.at(-1)): new Vector3(p.x,0,p.z))
 export function mountLife(base) {
 	const {scene,camera,player,map,api,el,root,island,reduce}=base
@@ -25,7 +26,7 @@ export function mountLife(base) {
 		box.className="life-card"
 		box.style.cssText=
 			"position:absolute;inset:auto 0 max(12px,env(safe-area-inset-bottom));margin:auto;width:min(92%,440px);max-height:75%;box-sizing:border-box;padding:18px;border:none;border-radius:24px;background:#fffaf0;color:#14374c;font:inherit;box-shadow:0 6px 32px #1236"
-		box.innerHTML='<button type="button" class="isl-btn" style="float:right" data-life-close>×</button>'+html
+		box.innerHTML='<button type="button" class="isl-btn" style="float:right" data-life-close>×</button>'+G.gx(html)
 		if (island==="deep-sea")box.style.setProperty("display","block","important")
 		el.append(box)
 		dialog=box
@@ -60,6 +61,7 @@ export function mountLife(base) {
 		const key=obj.name || "object"
 		const name=label.split(" · ")[0]
 		const text=person ? api.two("Talk to "+person,"Hablar con "+person)
+			: options.closed ? api.two("Hours: "+name,"Horario: "+name)
 			: door ? api.two("Enter "+name,"Entrar a "+name)
 			: label || api.two("Look closer","Examinar")
 		const center=new Vector3(),offset=new Vector3()
@@ -72,10 +74,10 @@ export function mountLife(base) {
 			return root.worldToLocal(center.copy(offset).applyMatrix4(obj.matrixWorld))
 		}
 		item.action={
-			key,door,step,marker:name,height,point,mark:door && obj.position,
+			key,door,step,marker:options.closed ? name+" · "+api.two("Closed","Cerrado") : name,height,point,mark:door && obj.position,
 			range:options.reach || (door ? 2.6 : 2.35),
 			near:options.near ?? (door ? 2.6 : person ? 2.2 : 1.65),
-			penalty:options.penalty || 0,mobile:!!person,valid,
+			penalty:options.penalty ?? (door ? -.55 : person || label ? 0 : 1.4),mobile:!!person,valid,
 			label:()=>obj.followUp?.label || text,
 			run(hit) {
 				if (obj.followUp) {

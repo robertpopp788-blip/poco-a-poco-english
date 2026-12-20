@@ -156,7 +156,8 @@
   // Adds the named Geography keys to o, read from geo.js when asked for.
   const viaGeo = (o, keys) => { keys.split(" ").forEach((k) => Object.defineProperty(o, k, { get: () => G()[k], enumerable: true })); return o; };
   const isEs = () => SIDE === "es";
-  const bi = (en, es) => (isGeo() ? en : `${en} · ${es}`); // Spanish only on the language sides
+  const gx = (s) => (window.POCO_UTIL ? window.POCO_UTIL.gx(s) : s); // "Soy nuev{o|a}": Spanish to the player follows the character (util.js)
+  const bi = (en, es) => (isGeo() ? en : `${en} · ${gx(es)}`); // Spanish only on the language sides
   const islandText = (en, es) => SIDE === "en" ? bi(en, es) : en;
   /* Progress of the open language side. The English side keeps it at the top of S (as it always has); the Spanish side under S.es.
      S.items is shared: Spanish ids start with "e". */
@@ -638,7 +639,7 @@
       forgot: [bi("Forgot your password?", "¿Olvidaste tu contraseña?"), bi("Type your email and we'll send you a link to choose a new one.", "Escribe tu correo y te mandamos un enlace para elegir otra."), bi("Send me the link", "Mándame el enlace"), ""]
     }[mode];
     show(`${band("Account", "Cuenta")}<div class="ac">
-      <div class="ac-tabs">${mode === "forgot" ? "" : `<button class="${mode === "up" ? "on" : ""}" data-act="toUp">${bi("New here", "Soy nuevo")}</button><button class="${mode === "in" ? "on" : ""}" data-act="toIn">${bi("I have an account", "Ya tengo cuenta")}</button>`}</div>
+      <div class="ac-tabs">${mode === "forgot" ? "" : `<button class="${mode === "up" ? "on" : ""}" data-act="toUp">${bi("New here", "Soy nuev{o|a}")}</button><button class="${mode === "in" ? "on" : ""}" data-act="toIn">${bi("I have an account", "Ya tengo cuenta")}</button>`}</div>
       <div class="card ac-card"><h2>${T[0]}</h2><p class="small muted">${T[1]}</p>
         <form id="acf" onsubmit="return false">
         <label class="f" for="em">${bi("Email", "Correo")}</label><input id="em" type="email" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false" placeholder="name@gmail.com" value="${esc(cur)}">
@@ -759,8 +760,8 @@
       </div>
       <div class="card">
         <label class="f" for="nm" style="margin-top:0">What's your name? <span class="es">¿Cómo te llamas?</span></label>
-        <input id="nm" type="text" autocomplete="given-name" placeholder="Your name" value="${S ? esc(S.settings.name) : ""}">
-        <button class="btn" style="margin-top:16px" data-act="check">Find my level (2 min)</button>
+        <input id="nm" type="text" autocomplete="given-name" placeholder="Your name · Tu nombre" value="${S ? esc(S.settings.name) : ""}">
+        <button class="btn" style="margin-top:16px" data-act="check">Find my level · Ver mi nivel (2&nbsp;min)</button>
         <p class="small muted center" style="margin:6px 0 0">A quick check so it starts at the right place. <span class="es">Una prueba rápida para empezar en tu nivel.</span></p>
       </div>
       ${signInLine()}
@@ -831,7 +832,7 @@
         <div class="card" style="margin-top:12px"><ul class="list">${lines}</ul>
           <p class="small muted" style="margin-top:8px">${placed === 1 && scores[1] < PASS ? "We'll start with the basics and move fast if it's easy. · Empezamos con lo básico y avanzamos rápido si es fácil." : "Everything adapts as you go. · Todo se ajusta mientras avanzas."}</p></div>
         <button class="btn" style="margin-top:14px" data-act="ok">Start here · Empezar aquí →</button>
-        <div class="row" style="margin-top:10px;justify-content:center">${[1, 2, 3].filter((l) => l !== placed).map((l) => `<button class="btn ghost small" data-act="other" data-l="${l}">Start at ${C.levels[l].split(" · ")[0]} instead</button>`).join("")}</div>`, "placement");
+        <div class="row" style="margin-top:10px;justify-content:center">${[1, 2, 3].filter((l) => l !== placed).map((l) => `<button class="btn ghost small" data-act="other" data-l="${l}">Start at ${C.levels[l].split(" · ")[0]} · Empezar en ${C.levels[l].split(" · ")[0]}</button>`).join("")}</div>`, "placement");
     };
     step();
   }
@@ -1228,7 +1229,7 @@
         if (!mic.isConnected || mic.dataset.off) return;
         mic.classList.remove("rec");
         if (/not-allowed/.test(err)) { st.textContent = "Please allow the microphone, then try again. · Permite el micrófono."; return; }
-        if (!(txt = txt || latest)) { st.textContent = "I didn't hear anything. Tap the mic and try again."; return; }
+        if (!(txt = txt || latest)) { st.textContent = bi("I didn't hear anything. Tap the mic and try again.", "No te oí. Toca el micrófono e inténtalo otra vez."); return; }
         onText(txt, st);
       });
     };
@@ -1238,7 +1239,9 @@
   const offMic = () => { const m = $("#mic"); if (m) { m.dataset.off = "1"; m.hidden = true; } stopRec(); };
   // "Mic not working? Rate yourself": swap the mic for two buttons so she really rates herself.
   const selfRow = (yes, no) => { offMic(); const l = $('#app .link[data-act="self"]'); const st = $("#mst"); if (st) st.hidden = true;
-    if (l) l.parentElement.outerHTML = `<div class="row"><button class="btn" data-act="self" data-ok="1">${yes}</button><button class="btn alt" data-act="self" data-ok="0">${no}</button></div>`; };
+    if (l) l.parentElement.outerHTML = selfBtns(yes, no); };
+  // Stacked full width, so the two-language labels stay on one line each on a small phone.
+  const selfBtns = (yes, no) => `<div class="row" style="flex-direction:column;align-items:stretch"><button class="btn" data-act="self" data-ok="1">${yes}</button><button class="btn alt" data-act="self" data-ok="0">${no}</button></div>`;
   /* true if every word of `answer` appears in what was heard */
   function heardAll(answer, txt) {
     const t = wordsT(answer), hit = alignWords(t, wordsT(txt));
@@ -1436,19 +1439,19 @@
       finished = true; offMic(); resolve(q, ok);
       fb(ok, ok ? pick(PRAISE) : "Keep practicing this one", note || "", "Continue");
     };
-    const self = `<button class="link small" data-act="self">Mic not working? Rate yourself</button>`;
+    const self = `<button class="link small" data-act="self">${bi("Mic not working? Rate yourself", "¿No funciona el micrófono? Califícate tú")}</button>`;
     setAct({});
     if (!SR) {
       show(shell(`${header}<p class="muted small">Your browser can't listen to you (try Chrome or Safari). Say it out loud, then tell me how it went.</p>
-        <div class="row"><button class="btn" data-act="self" data-ok="1">I said it</button><button class="btn alt" data-act="self" data-ok="0">Need more practice</button></div>`), "block");
+        ${selfBtns(bi("I said it", "Lo dije"), bi("Need more practice", "Necesito practicar"))}`), "block");
       ACT.self = (b) => finish(b.dataset.ok === "1");
       setTimeout(() => say(it.text), 250);
       return;
     }
-    show(shell(header + micUI("Tap the mic and say the sentence", self)), "block");
+    show(shell(header + micUI(bi("Tap the mic and say the sentence", "Toca el micrófono y di la frase"), self)), "block");
     if (autoplay) setTimeout(() => say(it.text), 250);
     ACT.showtxt = () => { $("#tgt").textContent = it.text; };
-    ACT.self = (b) => { stopRec(); if (finished) return; if (!b.dataset.ok) return selfRow("I said it", "Need more practice"); b.parentElement.remove(); finish(b.dataset.ok === "1"); };
+    ACT.self = (b) => { stopRec(); if (finished) return; if (!b.dataset.ok) return selfRow(bi("I said it", "Lo dije"), bi("Need more practice", "Necesito practicar")); b.parentElement.remove(); finish(b.dataset.ok === "1"); };
     wireMic((txt, st) => {
       attempts++;
       const sp = $("#sprow"); if (sp) sp.hidden = false; // after a try, she can listen to compare
@@ -1479,13 +1482,13 @@
     setAct({});
     if (!SR) {
       show(shell(`${header}<p class="muted small">Say your answer out loud, then tell me:</p>
-        <div class="row"><button class="btn" data-act="self" data-ok="1">I did it</button><button class="btn alt" data-act="self" data-ok="0">Not yet</button></div>`), "block");
+        ${selfBtns(bi("I did it", "Lo hice"), bi("Not yet", "Todavía no"))}`), "block");
       ACT.self = (b) => finish(b.dataset.ok === "1");
       return;
     }
-    show(shell(header + micUI("Tap the mic, talk, then tap again to stop", `<button class="link small" data-act="self">Mic not working? Rate yourself</button>`)), "block");
+    show(shell(header + micUI(bi("Tap the mic, talk, then tap again to stop", "Toca el micrófono, habla y toca otra vez para parar"), `<button class="link small" data-act="self">${bi("Mic not working? Rate yourself", "¿No funciona el micrófono? Califícate tú")}</button>`)), "block");
     $("#res").className = "card"; $("#res").hidden = true;
-    ACT.self = (b) => { stopRec(); if (finished) return; if (!b.dataset.ok) return selfRow("I did it", "Not yet"); b.parentElement.remove(); finish(b.dataset.ok === "1"); };
+    ACT.self = (b) => { stopRec(); if (finished) return; if (!b.dataset.ok) return selfRow(bi("I did it", "Lo hice"), bi("Not yet", "Todavía no")); b.parentElement.remove(); finish(b.dataset.ok === "1"); };
     wireMic((txt) => {
       const n = wordsT(txt).length;
       finish(n >= it.min, `You said <b>${n}</b> words (goal ${it.min}).<br><span class="muted">“${esc(txt)}”</span>`);
