@@ -45,7 +45,13 @@
     cake: '<path d="M4 21h16v-7a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2Z"/><path d="M4 16c2 1.500 3.500 1.500 5.300 0s3.400-1.500 5.300 0 3.500 1.500 5.400 0M12 12V8"/><path d="M12 3.500c1 1.200 1.300 2.300 0 3.200-1.300-.9-1-2 0-3.200Z"/>',
     arrow: '<path d="M5 12h14m-5-5 5 5-5 5"/>',
     save: '<path d="M12 4v11m-4.500-4.500L12 15l4.500-4.500M5 20h14"/>',
-    trash: '<path d="M4 7h16M9 7V4.500h6V7M6 7l1 13.500h10L18 7"/>'
+    trash: '<path d="M4 7h16M9 7V4.500h6V7M6 7l1 13.500h10L18 7"/>',
+    trophy: '<path d="M7 4h10v5a5 5 0 0 1-10 0Z"/><path d="M7 6H4c0 3 1.500 4.500 3.500 4.500M17 6h3c0 3-1.500 4.500-3.500 4.500M12 14v4m-4 2.500h8"/>',
+    bug: '<ellipse cx="12" cy="14" rx="5" ry="6.500"/><path d="M12 7.500a2.500 2.500 0 0 0-2.500-2.500M12 7.500A2.500 2.500 0 0 1 14.500 5M12 8v12.500M7 12 3.500 10M7 16l-3.500 2M17 12l3.500-2M17 16l3.500 2"/>',
+    shell: '<path d="M12 20.500 3.500 9.500c2-5 15-5 17 0Z"/><path d="m12 20.500-4-12M12 20.500V7.500m0 13 4-12"/>',
+    fossil: '<circle cx="12" cy="12" r="8.500"/><path d="M12 12a2 2 0 1 1 2 2 4 4 0 1 1-4-4 6 6 0 1 1 6 6"/>',
+    fish: '<path d="M3 12c3-5 10-6 14-1l4-3v8l-4-3c-4 5-11 4-14-1Z"/><circle cx="8" cy="11.500" r=".800" fill="currentColor"/>',
+    deep: '<path d="M5 12a7 6.500 0 0 1 14 0v1.500H5Z"/><path d="M7 14c0 3-1.500 4-1.500 6M10 14c0 3 1 4.500 0 6.500M14 14c-1 3 0 4.500 0 6.500M17 14c0 3 1.500 4 1.500 6"/>'
   };
   const icon = (k, size) => IC[k] ? `<svg class="ic" width="${size || "1.15em"}" height="${size || "1.15em"}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.300" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[k]}</svg>` : "";
 
@@ -122,7 +128,7 @@
     d.className = "lf-sheet" + (o.cls ? " " + o.cls : "");
     d.setAttribute("aria-label", o.title ? o.title.replace(/<[^>]+>/g, "") : t("Details", "Detalles"));
     const acts = (o.actions || []).map((a) => `<button type="button" class="btn ${a.primary ? "" : "alt"}" data-do="${esc(a.do || "close")}"${a.disabled ? " disabled" : ""}>${t(a.label, a.es)}</button>`).join("");
-    d.innerHTML = `<div class="lf-sh-in">
+    d.innerHTML = `<div class="lf-sh-in" tabindex="-1" autofocus>
       <div class="lf-grab" aria-hidden="true"></div>
       <header class="lf-sh-head">${o.art ? `<div class="lf-sh-art">${o.art}</div>` : ""}<div class="lf-sh-t"><h2>${two(o.title || "", o.es)}</h2>${o.sub ? `<p class="lf-sh-sub">${o.sub}</p>` : ""}</div>
         <button type="button" class="lf-x" data-do="close" aria-label="${esc(t("Close", "Cerrar"))}">${icon("close", 22)}</button></header>

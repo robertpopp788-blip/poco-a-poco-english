@@ -5,7 +5,8 @@ const apps = {
   shop: ["Shop", "Tienda"], bag: ["Bag", "Bolsa"], decorate: ["Decorate", "Decorar"], home: ["My island", "Mi isla"],
   farm: ["Farm & Fields", "Granja y huerto"], kitchen: ["Kitchen", "Cocina"], pets: ["Companions", "Mascotas"], trophy: ["Trophies", "Trofeos"],
   diary: ["Diary", "Diario"], wardrobe: ["Wardrobe", "Ropero"], camera: ["Camera", "Cámara"], settings: ["Settings", "Ajustes"],
-  taxes: ["Taxes", "Impuestos"], list: ["List", "Lista"], heart: ["Leave a heart", "Dejar corazón"]
+  taxes: ["Taxes", "Impuestos"], list: ["List", "Lista"], heart: ["Leave a heart", "Dejar corazón"],
+  life: ["Village", "Pueblo"]
 };
 const carrot = '<svg viewBox="0 0 28 28" width="23" height="23" aria-hidden="true"><path d="M17 11Q12 0 17 1Q20 1 19 8Q23 0 26 3Q28 6 21 9Q30 8 26 13L17 12" fill="#429660"/><path d="M3 25Q1 23 10 10C15 3 25 12 19 17Q5 27 3 25" fill="#fa8234" stroke="#d45d21"/><path d="m10 12 3 2m0 5 2 1m-9-2 2 1" stroke="#ffcc81" stroke-width="2" stroke-linecap="round"/></svg>';
 const arrow = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 15 7-7 7 7"/></svg>';
@@ -21,9 +22,10 @@ export function islandBar({ el, api, eco, visit, decorate, home }) {
   el.append(bar); el.classList.add("isle-bar");
   const name = { en: "English Island", geo: "Geography Island", es: "Spanish Island", home: visit ? "Island visit" : "My island" }[api.world];
   const wallet = visit ? tile("heart") : `<span class="isle-wallet" aria-label="${two("Carrots", "Zanahorias")}">${carrot}<b></b></span>`;
-  const icon = id => `<button class="phone-app" type="button" data-eco="${id}">${tile(id)}<span>${apps[id][0]}${bilingual ? `<small lang="es">${apps[id][1]}</small>` : ""}</span></button>`;
+  const life = !visit && window.POCO_LIFE_UI?.phoneMenu; // life/ui-pages.js: villagers, shops, collections, events, quests, album
+  const icon = id => `<button class="phone-app" type="button" data-eco="${id}">${id === "life" ? window.POCO_LIFE_UI.tile("life") : tile(id)}<span>${apps[id][0]}${bilingual ? `<small lang="es">${apps[id][1]}</small>` : ""}</span></button>`;
   const ids = visit ? ["heart", "chat", "friends"] :
-    ["map", "missions", "chat", "friends", "shop", "bag", decorate ? "decorate" : "home", "farm", ...(api.kitchen ? ["kitchen"] : []), "pets", "trophy", "diary", "wardrobe"];
+    ["map", "missions", "chat", "friends", "shop", "bag", decorate ? "decorate" : "home", "farm", ...(api.kitchen ? ["kitchen"] : []), "pets", "trophy", "diary", "wardrobe", ...(life ? ["life"] : [])];
   bar.innerHTML = `<button type="button" class="phone-peek" aria-haspopup="dialog" aria-controls="islandPhone" aria-expanded="false">
       ${wallet}<span class="phone-pull">${arrow}Apps</span>
       <span class="phone-lights">${visit ? "" : tile("missions")}${tile("chat")}</span></button>
@@ -82,6 +84,7 @@ export function islandBar({ el, api, eco, visit, decorate, home }) {
       report && two("Daily report ready", "Informe diario listo")].filter(Boolean).join(", "));
     badge("taxes", due, two("Tax bill due", "Impuestos pendientes"));
     badge("farm", hungry || ready, hungry ? two("Hungry animals", "Animales con hambre") : two("Harvest ready", "Cosecha lista"));
+    if (life) badge("life", window.POCO_LIFE_UI.badge?.(), two("Something's happening", "Algo está pasando"));
     peek.classList.toggle("reward", !!missions);
     peek.classList.toggle("care", !!(pets || hungry || ready || report || due));
     peek.setAttribute("aria-label", [two("Open phone", "Abrir teléfono"), !visit && two(n + " carrots", n + " zanahorias"),
@@ -232,6 +235,7 @@ export function islandBar({ el, api, eco, visit, decorate, home }) {
       node.innerHTML = `<button data-eco="jobs">${two("Jobs & report", "Trabajos e informe")}</button><button data-eco="care">${two("Care & feeding", "Cuidado y comida")}</button>`;
       return;
     }
+    if (id === "life" && life) return window.POCO_LIFE_UI.phoneMenu(view(id), { world: api.world, close });
     if (id === "farm" && window.POCO_SHOP?.fields) {
       const node = view(id);
       node.innerHTML = `<button data-eco="animals">${two("Animals", "Animales")}</button><button data-eco="fields">${two("Fields", "Cultivos")}</button>`;
