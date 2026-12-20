@@ -382,7 +382,7 @@
     return host;
   }
   // The calendar is the Events page of Island life (life/ui-pages.js).
-  const page = () => root.POCO_LIFE_UI.open("events", document.body.dataset.view === "island" ? { world: "en" } : {});
+  const page = () => U.life(() => root.POCO_LIFE_UI.open("events", document.body.dataset.view === "island" ? { world: "en" } : {}));
   app.act("eventsPage", () => page());
 
   /* ---------- announcements: the first time an event is seen on a day ---------- */

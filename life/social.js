@@ -208,7 +208,7 @@
     return { grid, one, close: drop };
   }
   // The album page is Island life's Photo album (life/ui-pages.js).
-  const page = () => window.POCO_LIFE_UI.open("album", document.body.dataset.view === "island" ? { world: "house" } : {});
+  const page = () => U.life(() => window.POCO_LIFE_UI.open("album", document.body.dataset.view === "island" ? { world: "house" } : {}));
 
   window.POCO_LIFE_SOCIAL = { state, stat, save, album: { add: addPhoto, list: () => state().album.slice(), get: photo, full: fullPhoto, url: photoURL, download, remove: removePhoto, view: albumView, fileName }, notes, page };
 })();

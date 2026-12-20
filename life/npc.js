@@ -392,8 +392,8 @@
       else if (act === "gifts") { const g = box.querySelector(".npc-gifts"); g.hidden = !g.hidden; if (!g.hidden) g.innerHTML = gifts(id); }
       else if (act === "give") { const r = gift(id, b.dataset.item); redraw(r.text); }
       else if (act === "help") { const r = help(id); if (r.ok) redraw(r.text); }
-      else if (act === "quest") { if (sheet) sheet.hidden = true; box.closest("dialog")?.close(); root.POCO_LIFE_QUESTS?.open?.(id, {}); }
-      else if (act === "villagers") { if (sheet) sheet.hidden = true; box.closest("dialog")?.close(); root.POCO_LIFE_UI?.open("villagers", document.body.dataset.view === "island" ? { world: "en" } : {}); }
+      else if (act === "quest") { if (sheet) sheet.hidden = true; box.closest("dialog")?.close(); U.life(() => root.POCO_LIFE_QUESTS?.open?.(id, {})); }
+      else if (act === "villagers") { if (sheet) sheet.hidden = true; box.closest("dialog")?.close(); const w = document.body.dataset.view === "island" ? { world: "en" } : {}; U.life(() => root.POCO_LIFE_UI?.open("villagers", w)); }
     });
     ROSTER.forEach(register);
     // Shopping with a keeper counts a little, once a day (life/shops.js fires poco:shop).

@@ -1037,6 +1037,7 @@
   let W3ARRIVE = false; // true right after sailing over on the Ecocat
   function island(opts) {
     opts = opts || {};
+    if (waitLife(() => island(opts))) return;
     const personal = !!(opts.home || opts.visit || opts.place);
     stopRec();
     if (!personal && !S.settings[islandKey()]) { S.settings[islandKey()] = true; save(); }
@@ -1852,6 +1853,7 @@
         <div class="grow"><div class="score">${Object.keys(days).length}</div><div class="small muted">days practiced</div></div></div>`;
   function stats() {
     if (isGeo()) return G().stats();
+    if (waitLife(stats)) return; // the collection card
     const rows = SKILLS.map((k) => {
       const list = C[k], learned = list.filter((it) => S.items[it.id]).length;
       const mastered = list.filter((it) => S.items[it.id] && S.items[it.id].box >= 4).length;
@@ -1898,6 +1900,7 @@
     return L.join("\r\n");
   }
   function settings() {
+    if (waitLife(settings)) return; // the Island life section
     fixTimes();
     const st = S.settings;
     setAct({
@@ -2070,6 +2073,14 @@
     if (!L || !s || L.has(s)) return false;
     appEl.innerHTML = `<p class="center muted" style="padding-top:30vh">Loading…</p>`;
     L.side(s).then(() => { if (SIDE === s) { useSide(); then(); } }).catch(() => toast("Couldn't load. Check the connection."));
+    return true;
+  }
+  // Island life (index.html's "later" files) comes the first time the island, Progress or Me opens.
+  function waitLife(then) {
+    const L = window.POCO_LOAD;
+    if (!L || !L.need || L.has("later")) return false;
+    appEl.innerHTML = `<p class="center muted" id="lifeWait" style="padding-top:30vh">Loading…</p>`;
+    L.need("later").then(() => { if (document.getElementById("lifeWait")) then(); }).catch(() => toast("Couldn't load. Check the connection."));
     return true;
   }
   S = loadState();
