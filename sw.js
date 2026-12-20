@@ -15,6 +15,7 @@ FILES.push(..."job_gardener job_harvester job_farmhand job_cook job_accountant j
 FILES.push("./translate.js"); // the Translate lesson's checker
 FILES.push("./ui.js", "./ui.css"); // the app shell: tabs, back, Learn's sections
 FILES.push("./life/quests.js", "./life/quests.css"); // learning quests from villagers
+FILES.push("./life/collect.js"); // life: collections and the museum
 FILES.push("./chat.js", "./world/chat.css"); // chat between friends
 FILES.push("./life/ui-life.js", "./life/ui-life.css", "./life/ui-pages.js"); // island life: shared sheets, lists, hearts, prices; its pages
 // The Spanish side (es/content.js builds ES_CONTENT from the others)
