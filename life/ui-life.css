@@ -1,0 +1,85 @@
+/* Island life: shared sheets, lists, hearts and prices (life/ui-life.js), and the life pages (life/ui-pages.js).
+   Sizes come from ui.css (--sp-*, --r-*, --tap); colours from each side's theme in styles.css. */
+
+/* ---------- bottom sheet ---------- */
+.lf-sheet {
+  --sh-pad: var(--sp-4, 16px);
+  position: fixed; inset: auto 0 0 0; margin: 0 auto; width: 100%; max-width: 560px; max-height: min(86dvh, 720px);
+  padding: 0; border: 0; background: transparent; color: var(--ink); overflow: visible; font: inherit;
+}
+.lf-sheet::backdrop { background: rgba(42, 10, 46, .38); }
+.lf-sh-in {
+  display: flex; flex-direction: column; max-height: inherit; background: var(--card); color: var(--ink);
+  border-radius: var(--r-l, 26px) var(--r-l, 26px) 0 0; box-shadow: 0 -10px 34px rgba(42, 10, 46, .22);
+  padding: 0 var(--sh-pad) calc(var(--sh-pad) + env(safe-area-inset-bottom));
+}
+.lf-grab { flex: none; width: 44px; height: 5px; margin: 10px auto 2px; border-radius: 9px; background: var(--line); touch-action: none; }
+.lf-sh-head { flex: none; display: flex; align-items: center; gap: var(--sp-3, 12px); padding: var(--sp-2, 8px) 0 var(--sp-3, 12px); touch-action: none; }
+.lf-sh-art { flex: none; display: grid; place-items: center; width: 56px; height: 56px; border-radius: var(--r-s, 14px); background: var(--soft); overflow: hidden; color: var(--primary); }
+.lf-sh-art img { width: 100%; height: 100%; object-fit: cover; }
+.lf-sh-t { flex: 1; min-width: 0; }
+.lf-sh-t h2 { margin: 0; font-size: 1.3rem; display: flex; flex-direction: column; }
+.lf-sh-t h2 small { font-size: .9rem; font-weight: 600; }
+.lf-sh-sub { margin: 4px 0 0; color: var(--muted); font-size: .9rem; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.lf-x { flex: none; display: grid; place-items: center; width: var(--tap, 44px); height: var(--tap, 44px); border: 0; border-radius: 50%; background: var(--soft); color: var(--ink); }
+.lf-sh-body { flex: 1 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain; }
+.lf-sh-body > :last-child { margin-bottom: 0; }
+.lf-sh-acts { flex: none; display: flex; gap: var(--sp-2, 8px); padding-top: var(--sp-3, 12px); }
+.lf-sh-acts .btn { flex: 1; padding: 13px 14px; }
+.lf-sh-acts .btn[disabled] { opacity: .5; }
+@media (min-width: 700px) {
+  .lf-sheet { inset: 0; margin: auto; max-width: 520px; height: fit-content; }
+  .lf-sh-in { border-radius: var(--r-l, 26px); padding-bottom: var(--sh-pad); }
+  .lf-grab { visibility: hidden; height: 2px; }
+}
+body.cozy .lf-sh-in { border: 4px solid #fff; border-bottom: 0; }
+@media (min-width: 700px) { body.cozy .lf-sh-in { border-bottom: 4px solid #fff; } }
+
+/* ---------- list rows ---------- */
+.lf-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-2, 8px); }
+.lf-row {
+  position: relative; display: flex; align-items: center; gap: var(--sp-3, 12px); width: 100%; min-height: 64px;
+  padding: 10px 12px; border: 2px solid var(--line); border-radius: var(--r-m, 20px); background: var(--card); color: var(--ink);
+  font: inherit; text-align: left;
+}
+button.lf-row { cursor: pointer; transition: transform .08s; }
+button.lf-row:active { transform: scale(.985); }
+.lf-row.dim { opacity: .62; }
+.lf-row.done .lf-row-t b { text-decoration: line-through; text-decoration-thickness: 2px; text-decoration-color: var(--good); }
+.lf-row-art { flex: none; display: grid; place-items: center; width: 48px; height: 48px; border-radius: var(--r-s, 14px); background: var(--soft); color: var(--primary); overflow: hidden; }
+.lf-row-art img { width: 100%; height: 100%; object-fit: cover; }
+.lf-row-t { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.25; }
+.lf-row-t b { font-size: 1.02rem; overflow-wrap: anywhere; }
+.lf-row-t small { font-size: .84rem; }
+.lf-row-sub { color: var(--muted); font-weight: 600; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; }
+.lf-row-r { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+.lf-chev { flex: none; display: grid; color: var(--muted); }
+.lf-dot { position: absolute; top: 8px; right: 8px; width: 10px; height: 10px; border-radius: 50%; background: var(--pink); box-shadow: 0 0 0 2px var(--card); }
+body.cozy .lf-row { border: 3px solid var(--card); box-shadow: var(--puff, 0 4px 12px rgba(0, 0, 0, .08)); }
+
+/* ---------- hearts, price, bar, pills, empty ---------- */
+.lf-hearts { display: inline-flex; gap: 1px; vertical-align: middle; }
+.lf-heart { width: 17px; height: 17px; }
+.lf-heart .lf-h-o { fill: none; stroke: #e2476b; stroke-width: 2; stroke-linejoin: round; }
+.lf-heart.full .lf-h-o, .lf-heart .lf-h-f { fill: #ff7c91; }
+.lf-heart.empty .lf-h-o { stroke: var(--line); fill: var(--soft); }
+.lf-price { display: inline-flex; align-items: center; gap: 3px; font-weight: 800; white-space: nowrap; }
+.lf-price .lf-carrot { width: 20px; height: 20px; }
+.lf-price.short b { color: var(--bad); }
+.lf-price.free { color: var(--good); }
+.lf-bar { display: block; height: 8px; border-radius: 9px; background: var(--line); overflow: hidden; min-width: 60px; }
+.lf-bar i { display: block; height: 100%; border-radius: inherit; background: var(--good); transition: width .3s ease; }
+.lf-pill { display: inline-block; padding: 2px 9px; border-radius: 99px; font-size: .78rem; font-weight: 800; line-height: 1.5; background: var(--soft); color: var(--muted); white-space: nowrap; }
+.lf-pill.open, .lf-pill.done { background: var(--good-bg); color: var(--good); }
+.lf-pill.closed { background: var(--bad-bg); color: var(--bad); }
+.lf-pill.new, .lf-pill.soon { background: var(--accent); color: var(--dark); }
+.lf-empty { display: grid; justify-items: center; gap: var(--sp-2, 8px); padding: var(--sp-5, 24px) var(--sp-4, 16px); text-align: center; color: var(--muted); }
+.lf-empty p { margin: 0; max-width: 32ch; }
+.lf-empty-ic .phone-tile, .lf-tile { display: inline-grid; place-items: center; width: 48px; height: 48px; border-radius: 15px; background: var(--tile); color: var(--pen); font-style: normal; }
+.lf-card + .lf-card { margin-top: var(--sp-3, 12px); }
+.lf-facts { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; margin: 0 0 var(--sp-3, 12px); font-size: .95rem; }
+.lf-facts dt { color: var(--muted); font-weight: 700; display: flex; align-items: center; gap: 6px; }
+.lf-facts dd { margin: 0; }
+.lf-tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 var(--sp-3, 12px); }
+
+@media (prefers-reduced-motion: reduce) { button.lf-row, .lf-bar i { transition: none; } }
