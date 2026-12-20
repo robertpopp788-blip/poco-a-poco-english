@@ -16,3 +16,4 @@ export * as enShops from "./en-shops.js";
 export * as collect3d from "./collect-3d.js";
 export * as collectDecor from "./collect-decor.js";
 export * as rides from "./rides.js";
+export * as geoLearn from "./geo-learn.js";

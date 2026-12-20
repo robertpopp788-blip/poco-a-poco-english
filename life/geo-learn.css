@@ -1,0 +1,38 @@
+/* Geography village learning spots (life/geo-learn.js). Cards open in the island's life sheet (.life-card). */
+.gl-card { font-family: inherit; color: #2a0a2e; }
+.gl-top, .gl-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.gl-row { margin-top: 12px; justify-content: center; }
+.gl-chip { display: inline-block; padding: 3px 10px; border-radius: 999px; background: #ede7ff; color: #5b21b6; font-size: 12px; font-weight: 700; }
+.gl-hot { background: #fff1c2; color: #8a5a00; }
+.gl-prompt { font-size: 19px; font-weight: 800; margin: 10px 0 4px; line-height: 1.3; }
+.gl-sub { font-size: 14px; color: #5b4a63; margin: 2px 0; }
+.gl-fact { font-size: 15px; margin: 10px 0 0; padding: 10px 12px; background: #fff3d6; border-radius: 14px; line-height: 1.4; }
+.gl-num { font-size: 44px; font-weight: 800; color: #2b59ff; margin: 6px 0 -6px; line-height: 1; }
+.gl-flag { margin: 10px auto 4px; text-align: center; }
+.gl-flag img { max-width: 160px; max-height: 100px; border-radius: 6px; box-shadow: 0 2px 8px #2a0a2e30; }
+.gl-opts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+.gl-opts.gl-flags { grid-template-columns: repeat(3, 1fr); }
+.gl-opt { border: 2px solid #d9cff5; background: #fff; color: #2a0a2e; border-radius: 14px; padding: 11px 8px; font: inherit; font-weight: 700; font-size: 15px; cursor: pointer; min-height: 48px; }
+.gl-opt:hover:not(:disabled) { border-color: #5b21b6; }
+.gl-opt.ok { background: #dcfce7; border-color: #16a34a; }
+.gl-opt.no { background: #ffe4ee; border-color: #e4007c; }
+.gl-opt:disabled { cursor: default; }
+.gl-flagopt { padding: 8px; }
+.gl-flagopt img { width: 100%; max-height: 64px; object-fit: contain; display: block; }
+.gl-msg { min-height: 1.4em; margin: 10px 0 0; font-size: 14px; }
+.gl-ok { color: #16a34a; }
+.gl-no { color: #e4007c; }
+.gl-btn { border: 0; border-radius: 999px; padding: 10px 16px; font: inherit; font-weight: 800; font-size: 14px; background: #5b21b6; color: #fff; cursor: pointer; min-height: 42px; }
+.gl-btn.alt { background: #ede7ff; color: #5b21b6; }
+.gl-score { font-size: 48px; font-weight: 800; text-align: center; margin: 4px 0 0; color: #2b59ff; }
+.gl-end .gl-prompt { text-align: center; }
+.gl-end .gl-sub { text-align: center; }
+.gl-reward { margin-top: 10px; }
+.gl-reward .eco-reward { justify-content: center; }
+.gl-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; max-height: 40vh; overflow: auto; }
+.gl-c { border: 1px solid #d9cff5; background: #fff; border-radius: 999px; padding: 6px 10px; font: inherit; font-size: 13px; cursor: pointer; color: #2a0a2e; }
+.gl-tabs { justify-content: flex-start; margin-top: 4px; }
+.gl-dist { list-style: none; padding: 0; margin: 10px 0 0; }
+.gl-dist li { display: flex; gap: 8px; align-items: baseline; padding: 6px 0; border-bottom: 1px dashed #e6dcf7; }
+.gl-dist span { color: #5b4a63; font-size: 13px; flex: 1; }
+.gl-dist i { font-style: normal; font-weight: 800; color: #00837d; }
