@@ -17,6 +17,7 @@ FILES.push("./ui.js", "./ui.css"); // the app shell: tabs, back, Learn's section
 FILES.push("./chat.js", "./world/chat.css"); // chat between friends
 // The Spanish side (es/content.js builds ES_CONTENT from the others)
 FILES.push("./es/vocab.js", "./es/boards.js", "./es/boards_lo.js", "./es/boards_hi.js", "./es/grammar.js", "./es/speaking.js", "./es/reading.js", "./es/paras.js", "./es/content.js");
+FILES.push("./life/npc.js", "./life/npc.css"); // villagers: dialogue and friendship
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(VERSION).then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: "reload" })))).then(() => self.skipWaiting()));
