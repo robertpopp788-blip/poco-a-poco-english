@@ -76,6 +76,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .btn.small { padding: 10px 15px; font-size: .97rem; width: auto; display: inline-block; border-radius: 14px; }
 .btn.cta, .btn.li { display: flex; justify-content: space-between; align-items: center; gap: 12px; text-align: left; }
 .btn.cta { font-size: 1.22rem; padding: 18px 20px; } .btn.cta small { color: var(--btn-sub); font-size: .95rem; flex: none; }
+.btn.cta { flex-wrap: wrap; row-gap: 4px; } .btn.cta > span:first-child { flex: 1 1 6em; } /* a long label keeps whole words; the small part moves under it when there is no room */
 .btn.li { margin-top: 8px; font-size: 1.02rem; } .btn.li small { color: var(--muted); font-weight: 700; flex: none; }
 .btn[disabled] { opacity: .45; pointer-events: none; }
 .chip { display: inline-block; padding: 4px 11px; border-radius: 99px; font-size: .82rem; font-weight: 800; background: var(--soft); color: var(--ink); }
