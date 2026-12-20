@@ -277,9 +277,9 @@
   }
   function face(id) {
     const h = hash(String(id)), tones = ["#f2c7a5", "#d9a27a", "#a86f4c", "#7a4b31", "#f6d3b8"], hair = ["#2a0a2e", "#6b3a1f", "#c26b2b", "#e8c35a", "#9aa3ad"];
-    const tone = tones[h % 5], hr = hair[(h >> 3) % 5], bg = ["#ffe5f1", "#dff7f4", "#fff4cc", "#e5ebff"][(h >> 6) % 4];
+    const tone = tones[h % 5], hr = hair[(h >>> 3) % 5], bg = ["#ffe5f1", "#dff7f4", "#fff4cc", "#e5ebff"][(h >>> 6) % 4];
     return `<svg class="lq-face" width="54" height="54" viewBox="0 0 54 54" aria-hidden="true"><circle cx="27" cy="27" r="26" fill="${bg}"/>
-      <path d="M10 54c1-10 8-15 17-15s16 5 17 15z" fill="${["#e4007c", "#00a39a", "#2b59ff", "#ff8a00"][(h >> 9) % 4]}"/>
+      <path d="M10 54c1-10 8-15 17-15s16 5 17 15z" fill="${["#e4007c", "#00a39a", "#2b59ff", "#ff8a00"][(h >>> 9) % 4]}"/>
       <circle cx="27" cy="25" r="11.5" fill="${tone}"/><path d="M15.5 24c0-8 5-13 11.5-13s11.5 5 11.5 13c-3-4-7-6-11.5-6s-8.5 2-11.5 6z" fill="${hr}"/>
       <circle cx="23" cy="27" r="1.6" fill="#2a0a2e"/><circle cx="31" cy="27" r="1.6" fill="#2a0a2e"/><path d="M23.5 31.5q3.5 3 7 0" fill="none" stroke="#2a0a2e" stroke-width="1.6" stroke-linecap="round"/></svg>`;
   }
