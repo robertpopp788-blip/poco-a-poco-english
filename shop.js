@@ -70,8 +70,8 @@
     return it.price > e.carrots ? more(it.price - e.carrots) : "";
   }
 
-  function page() {
-    let category = "cozy";
+  function page(cat) {
+    let category = typeof cat === "string" && cats.some((c) => c.id === cat) ? cat : "cozy";
     const cards = (bought) => {
       const e = ECO();
       return (category === "farm" ? `<p class="card farm-guide">${guide()}</p>` : category === "companions" ? careHelp() : "") + items.filter((it) => it.cat === category).map((it) => {
@@ -337,7 +337,7 @@
   function farm() {
     const e = ECO();
     open("farm", `<p class="card">${guide()}</p><div class="farm-list">${Object.keys(F.species).filter((id) => e.inv[id]).map((id) => care(e, id)).join("") ||
-      empty("Buy an animal home in the Farm shop first.", "Compra una casita en la tienda de la granja.")}</div>${basket(e)}`);
+      `<div class="card center">${bi("Buy an animal home in the Farm shop first.", "Compra una casita en la tienda de la granja.")}<button class="shop-action" style="margin-top:10px" data-act="farmShop">${bi("Farm shop", "Tienda de la granja")}</button></div>`}</div>${basket(e)}`, { farmShop: () => page("farm") });
     const list = document.querySelector(".farm-list");
     bindCare(list, (id) => {
       for (const pen of [...list.children]) if (pen.dataset.pen && pen.dataset.pen !== id) pen.outerHTML = care(e, pen.dataset.pen);
