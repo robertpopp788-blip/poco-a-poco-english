@@ -4,3 +4,4 @@ export * as enFolk from "./en-folk.js";
 export {};
 export * as esFolk from "./es-folk.js";
 export * as geoFolk from "./geo-folk.js";
+export * as homeDecor from "./home-decor.js";
