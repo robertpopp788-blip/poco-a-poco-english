@@ -2,6 +2,7 @@ import {Frustum,Group,MeshLambertMaterial,Matrix4,Sphere,Vector3} from "three"
 import {loadScene} from "./index.js"
 import {visible} from "./helpers.js"
 import {spots} from "./spots.js"
+import G from "../../../util.js"
 const point=(p) => (Array.isArray(p) ? new Vector3(p[0],0,p.at(-1)): new Vector3(p.x,0,p.z))
 export function mountLife(base) {
 	const {scene,camera,player,map,api,el,root,island,reduce}=base
@@ -43,7 +44,7 @@ export function mountLife(base) {
 		box.className="life-card"
 		box.style.cssText=
 			"position:absolute;inset:auto 0 max(12px,env(safe-area-inset-bottom));margin:auto;width:min(92%,440px);max-height:75%;box-sizing:border-box;padding:18px;border:none;border-radius:24px;background:#fffaf0;color:#14374c;font:inherit;box-shadow:0 6px 32px #1236"
-		box.innerHTML='<button type="button" class="isl-btn" style="float:right" data-life-close>×</button>'+html
+		box.innerHTML='<button type="button" class="isl-btn" style="float:right" data-life-close>×</button>'+G.gx(html)
 		if (island==="deep-sea")box.style.setProperty("display","block","important")
 		el.append(box)
 		dialog=box
@@ -74,7 +75,7 @@ export function mountLife(base) {
 				? "#14354ee8;color:white;font-size:12px;padding:4px 9px;min-height:26px;pointer-events:auto"
 				: "#fff9e9;color:#16314a;font-size:15px;padding:9px 13px;white-space:pre-line;z-index:2")+
 			";font-weight:700;line-height:1.25;box-shadow:0 2px 6px #10264238;width:max-content;max-width:min(280px,86%);text-align:center"
-		node.textContent=text
+		node.textContent=G.gx(text) // "Bienvenid{o|a}": Spanish to the player follows the character
 		node.hidden=true
 		if (fn)
 			node.onclick=(e) => {

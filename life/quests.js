@@ -319,7 +319,7 @@
   }
   function end(q) {
     const r = BOX._reward || { right: q.res.filter(Boolean).length, n: q.qs.length, carrots: "", points: 0, gift: null };
-    const line = r.right === r.n ? T("You helped me so much. Thank you, friend!", "Me ayudaste muchísimo. ¡Gracias, amigo!")
+    const line = r.right === r.n ? T("You helped me so much. Thank you, friend!", "Me ayudaste muchísimo. ¡Gracias, amig{o|a}!")
       : r.right ? T("Thank you for helping me!", "¡Gracias por ayudarme!") : T("Thanks for trying. Let's practise again another day!", "Gracias por intentarlo. ¡Practiquemos otro día!");
     overlay(`${x()}${who(q)}<p class="lq-bubble">${esc(line)}</p>
       <p class="lq-score">${esc(T(`${r.right} of ${r.n} right`, `${r.right} de ${r.n} bien`))}</p>

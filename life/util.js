@@ -5,7 +5,10 @@
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   // The English side shows both languages ("Hearts · Corazones"); Geography and Spanish show English.
   const en = () => { try { return app().side() === "en"; } catch (e) { return true; } };
-  const bi = (a, b) => (b && b !== a && en() ? `${a} · ${b}` : a);
+  // Spanish that speaks to the player: "Bienvenid{o|a}" follows the island character (util.js gx).
+  const G = root.POCO_UTIL || (typeof require === "function" ? require("../util.js") : null);
+  const gx = (s) => (G ? G.gx(s) : s);
+  const bi = (a, b) => (b && b !== a && en() ? `${a} · ${gx(b)}` : a);
   const hash = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
   // A seeded random (mulberry32): the same seed, the same numbers.
   const rng = (seed) => { let a = typeof seed === "string" ? hash(seed) : seed >>> 0; return () => { a = (a + 0x6d2b79f5) >>> 0; let t = Math.imul(a ^ (a >>> 15), a | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
@@ -44,7 +47,7 @@
   const village = (k) => (ISLANDS[k] ? ISLANDS[k][1] || ISLANDS[k][0] : null);
   // Runs fn once the island life files (index.html's "later" list, and "after") are there: they load the first time they are needed.
   const life = (fn) => { const L = root.POCO_LOAD; return (L && L.need ? Promise.all([L.need("after"), L.need("later")]) : Promise.resolve()).then(fn); };
-  const U = { app, esc, en, bi, hash, rng, shuffle, pad, day, state, hub, ISLANDS, isle, village, life };
+  const U = { app, esc, en, bi, gx, hash, rng, shuffle, pad, day, state, hub, ISLANDS, isle, village, life };
   root.POCO_LIFE_U = U;
   if (typeof module !== "undefined" && module.exports) module.exports = U;
 })(typeof window !== "undefined" ? window : globalThis);

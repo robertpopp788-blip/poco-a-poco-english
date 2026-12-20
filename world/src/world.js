@@ -10,6 +10,7 @@ import { coast } from "./coast.js";
 import { islandClock } from "./timeOfDay.js";
 import { daylight } from "./daylight.js";
 import { quality } from "./quality.js";
+import G from "../../util.js";
 import { house, cottageDoor, roomDoor, roomAngle } from "./house.js";
 import { terrain } from "./terrain.js";
 import { islandBar } from "./phone.js";
@@ -46,7 +47,7 @@ const WORLDS = {
     file: "es.glb", layout: LAYOUT_ES, star: true,
     places: {
       grammar: { name: "Workshop", es: "El Taller", tile: ["Grammar"], tall: 4.3, say: ["Let's put a sentence together."], what: ["Build Spanish sentences and choose the right word."] },
-      translate: { bld: "reading", name: "Translate", es: "Traducir", at: "Translate", tile: ["Translate"], tall: 4.5, say: ["¿Listo? Let's translate!"], what: ["Read a short paragraph in Spanish, then write it in English."] },
+      translate: { bld: "reading", name: "Translate", es: "Traducir", at: "Translate", tile: ["Translate"], tall: 4.5, say: ["¿List{o|a}? Let's translate!"], what: ["Read a short paragraph in Spanish, then write it in English."] },
       speaking: { name: "Café", es: "La Cafetería", tile: ["Speaking"], tall: 3.9, say: ["¡Un café, por favor!"], what: ["Listen to Mexican Spanish, then say the phrase out loud."] },
       boards: { name: "Market", es: "El Mercado", tile: ["Word boards"], tall: 3.5, say: ["How many words do you know?"], what: ["Match Spanish words to pictures on a word board."] }
     },
@@ -89,7 +90,7 @@ export async function start(el, api) {
   const mine = readLook(api.look, { p: ["girl", "boy"].includes(api.player) ? api.player : english ? "girl" : "boy", pk: api.eco?.pets?.active || api.pet || "bunny", wear: api.eco?.wear });
   const who = mine.p;
   const bilingual = api.lang ? api.lang === "bi" : english;
-  const two = (en, es) => (bilingual && es ? `${en} · ${es}` : en);
+  const two = (en, es) => G.gx(bilingual && es ? `${en} · ${es}` : en); // gx: "¿List{o|a}?" follows the character
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
   el.classList.toggle("isl-es", spanish);
   el.innerHTML = `<div class="isl-load">${Wd.pet ? `<img src="${Wd.pet}" alt="">` : ""}<p>${two("Getting the island ready…", "Preparando la isla…")}</p><progress aria-label="Loading" max="1" value="0"></progress></div>`;
@@ -283,7 +284,7 @@ export async function start(el, api) {
   // ---------- the companion talks ----------
   let bubT = 0;
   function say(en, es, ms) {
-    bub.innerHTML = `${en}${bilingual && es ? `<small>${es}</small>` : ""}`;
+    bub.innerHTML = G.gx(`${en}${bilingual && es ? `<small>${es}</small>` : ""}`); // "¿List{o|a}?" follows the character
     bub.classList.add("on"); clearTimeout(bubT);
     bubT = setTimeout(() => bub.classList.remove("on"), ms || 5200);
   }

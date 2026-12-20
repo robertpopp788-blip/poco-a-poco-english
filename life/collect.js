@@ -178,8 +178,8 @@
   /* ---------- app glue: language, state, saving ---------- */
   const U = window.POCO_LIFE_U, app = U.app;
   const today = () => (app() && app().today ? app().today() : U.day());
-  const two = (en, es) => (U.en() ? `${en} · ${es}` : en); // the English side shows both languages
-  const line = (en, es) => ({ en, es, text: two(en, es) });
+  const two = (en, es) => (U.en() ? `${en} · ${U.gx(es)}` : en); // the English side shows both languages
+  const line = (en, es) => ({ en, es: U.gx(es), text: two(en, es) });
   // Without the app (tests), a private object.
   const state = () => U.state("collect", { bag: {}, found: {}, donated: {}, pieces: {}, rewards: {} }, (app() && app().S) || (window.__pocoLifeCollectState ||= {}));
   const save = () => app() && app().save && app().save();
@@ -284,7 +284,7 @@
   const fill = (s, it) => s.replace("{A en}", an(it.en).replace(/^a/, "A")).replace("{a en}", an(it.en)).replace("{en}", it.en).replace("{es}", it.es);
   function curatorSays(kind, id, why) {
     const it = info(kind, id);
-    if (why === "hello") return line("Welcome to the museum, dear. Slowly, slowly, we fill every case.", "Bienvenido al museo. Poco a poco llenamos cada vitrina.");
+    if (why === "hello") return line("Welcome to the museum, dear. Slowly, slowly, we fill every case.", "Bienvenid{o|a} al museo. Poco a poco llenamos cada vitrina.");
     if (!it) return line("I'm not sure what that is, dear.", "No estoy segura de qué es eso.");
     if (why === "dup") return line(`We already have ${an(it.en)}. Keep that one, it suits you.`, `Ya tenemos ${it.es} en el museo. Quédatelo, te queda muy bien.`);
     if (why === "missing") return kind === "fish" || kind === "deep"
@@ -323,10 +323,10 @@
   const ndon = (kind) => Object.keys(state().donated).filter((k) => kind ? k.startsWith(kind + ":") : KINDS.includes(k.split(":")[0])).length;
   const all = (kind) => { const n = catalog(kind).length; return n > 0 && catalog(kind).every((x) => donated(kind, x.id)); };
   const TITLES = {
-    junior: { en: "Junior curator", es: "Curador junior" }, collector: { en: "Collector", es: "Coleccionista" },
-    beachcomber: { en: "Beachcomber", es: "Buscador de tesoros de playa" },
-    paleontologist: { en: "Paleontologist", es: "Paleontólogo" }, angler: { en: "Master angler", es: "Gran pescador" },
-    captain: { en: "Deep-sea captain", es: "Capitán de alta mar" }, grand: { en: "Grand curator", es: "Gran curador" }
+    junior: { en: "Junior curator", es: "Curador{|a} junior" }, collector: { en: "Collector", es: "Coleccionista" },
+    beachcomber: { en: "Beachcomber", es: "Buscador{|a} de tesoros de playa" },
+    paleontologist: { en: "Paleontologist", es: "Paleontólog{o|a}" }, angler: { en: "Master angler", es: "Gran pescador{|a}" },
+    captain: { en: "Deep-sea captain", es: "Capit{án|ana} de alta mar" }, grand: { en: "Grand curator", es: "Gran curador{|a}" }
   };
   const DECOR = {
     shell_lamp: { en: "Seashell lamp", es: "Lámpara de conchas" },

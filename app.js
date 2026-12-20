@@ -156,7 +156,8 @@
   // Adds the named Geography keys to o, read from geo.js when asked for.
   const viaGeo = (o, keys) => { keys.split(" ").forEach((k) => Object.defineProperty(o, k, { get: () => G()[k], enumerable: true })); return o; };
   const isEs = () => SIDE === "es";
-  const bi = (en, es) => (isGeo() ? en : `${en} · ${es}`); // Spanish only on the language sides
+  const gx = (s) => (window.POCO_UTIL ? window.POCO_UTIL.gx(s) : s); // "Soy nuev{o|a}": Spanish to the player follows the character (util.js)
+  const bi = (en, es) => (isGeo() ? en : `${en} · ${gx(es)}`); // Spanish only on the language sides
   const islandText = (en, es) => SIDE === "en" ? bi(en, es) : en;
   /* Progress of the open language side. The English side keeps it at the top of S (as it always has); the Spanish side under S.es.
      S.items is shared: Spanish ids start with "e". */
@@ -638,7 +639,7 @@
       forgot: [bi("Forgot your password?", "¿Olvidaste tu contraseña?"), bi("Type your email and we'll send you a link to choose a new one.", "Escribe tu correo y te mandamos un enlace para elegir otra."), bi("Send me the link", "Mándame el enlace"), ""]
     }[mode];
     show(`${band("Account", "Cuenta")}<div class="ac">
-      <div class="ac-tabs">${mode === "forgot" ? "" : `<button class="${mode === "up" ? "on" : ""}" data-act="toUp">${bi("New here", "Soy nuevo")}</button><button class="${mode === "in" ? "on" : ""}" data-act="toIn">${bi("I have an account", "Ya tengo cuenta")}</button>`}</div>
+      <div class="ac-tabs">${mode === "forgot" ? "" : `<button class="${mode === "up" ? "on" : ""}" data-act="toUp">${bi("New here", "Soy nuev{o|a}")}</button><button class="${mode === "in" ? "on" : ""}" data-act="toIn">${bi("I have an account", "Ya tengo cuenta")}</button>`}</div>
       <div class="card ac-card"><h2>${T[0]}</h2><p class="small muted">${T[1]}</p>
         <form id="acf" onsubmit="return false">
         <label class="f" for="em">${bi("Email", "Correo")}</label><input id="em" type="email" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false" placeholder="name@gmail.com" value="${esc(cur)}">
