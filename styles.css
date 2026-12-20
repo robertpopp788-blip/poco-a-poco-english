@@ -243,13 +243,13 @@ textarea { min-height: 90px; font-size: .8rem; font-family: ui-monospace, monosp
 .field .input { flex: 1; min-width: 0; margin: 0; border-color: transparent; background: #fff; color: var(--dark); border-radius: 15px; padding: 9px 10px; } .field .input:focus { border-color: transparent; } .field:focus-within { box-shadow: 0 0 0 4px var(--accent); }
 .field button { border: 0; border-radius: 15px; background: var(--pink); color: #fff; font-weight: 800; padding: 13px 18px; }
 #fgMsg { min-height: 1.5em; margin-top: 10px; }
-.fg-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 14px; } .fg-list div { text-align: center; font-size: .92rem; } .fg-list img { display: block; height: 62px; max-width: 100%; object-fit: contain; margin: 0 auto 5px; border-radius: 4px; }
+.fg-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 14px; } .fg-list div { text-align: center; font-size: .92rem; } .fg-list img { display: block; height: 62px; max-width: 100%; object-fit: contain; margin: 0 auto 5px; border-radius: 4px; box-shadow: 0 0 0 1px rgba(42, 10, 46, .28); }
 /* flag board: 4 per row */
 .fb-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; margin-top: 12px; }
 .fb-cell { background: var(--soft); border: 3px solid transparent; border-radius: 14px; padding: 6px 4px 3px; color: var(--ink); display: flex; flex-direction: column; align-items: center; min-width: 0; }
 .fb-cell .im { position: relative; width: 100%; aspect-ratio: 3 / 2; } .fb-cell img { position: absolute; inset: 0; margin: auto; max-width: 100%; max-height: 100%; border-radius: 4px; box-shadow: 0 0 0 1px rgba(42, 10, 46, .28); }
 .fb-cell .cap { display: flex; align-items: center; justify-content: center; min-height: 2.3em; font-size: .68rem; font-weight: 800; line-height: 1.12; text-align: center; overflow-wrap: break-word; hyphens: auto; }
-.fb-cell img[src$="/np.png"], .fg-flag img[src$="/np.png"] { box-shadow: none; border-radius: 0; } /* Nepal is not a rectangle */
+.fb-cell img[src$="/np.png"], .fg-flag img[src$="/np.png"], .fg-list img[src$="/np.png"] { box-shadow: none; border-radius: 0; } /* Nepal is not a rectangle */
 .fb-cell.ok { border-color: var(--good); background: var(--good-bg); } .fb-cell.help { border-color: #ff9a00; background: #fff1bf; color: var(--dark); } .fb-cell.no { border-color: var(--bad); background: var(--bad-bg); animation: shake .3s; }
 .fb-cell.now { border-color: var(--pink); background: var(--accent); color: var(--dark); box-shadow: 0 0 0 3px var(--pink); } .fb-cell.hint { animation: hintpulse 1s infinite; z-index: 1; }
 .fb-cell, .fb-cell img { transition: opacity .3s, filter .3s, background .3s, border-color .3s; }
