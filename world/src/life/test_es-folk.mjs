@@ -53,7 +53,6 @@ try {
           ctx.camera.position.toArray(),
           ctx.player.position.toArray(),
           bubbles(),
-          sounds,
           ctx.paused,
         ]),
       );
@@ -80,8 +79,6 @@ try {
     __THREE_DEVTOOLS__.addEventListener("observe", ({ detail }) => {
       if (detail.isWebGLRenderer) window.renderer = detail;
     });
-    window.sounds = [];
-    window.POCO_LIFE_SOUND = { play: (n) => sounds.push(n) };
     const { start } = await import("/world/world3d.js");
     window.run = async (world) => {
       window.game?.stop();
@@ -170,7 +167,7 @@ try {
   await page.evaluate(() => {
     tap("chunk_catedral", 3.31, 6.29, -11.32);
   });
-  await wait(() => sounds.includes("church_bell"));
+  await wait(() => bubbles().includes("campanas"));
   await page.evaluate(() => tap("chunk_papel", 0.46, 2.47, -5.41));
   await wait(() => bubbles().includes("papel picado") && obj("chunk_papel").geometry.attributes.position.version > 0);
   await page.evaluate(() => {
@@ -192,7 +189,7 @@ try {
   await page.evaluate(() => move(-4, 11));
   await wait(() => ctx.camera.position.x < -3.8);
   await page.evaluate(() => tap("es_balon", 0, 0));
-  await wait(() => sounds.includes("ball"));
+  await wait(() => bubbles().includes("Golazo"));
   await photo("futbol", -4, 0.65, 13.24, 4.65, 4.23);
   await page.evaluate(() => move(7, 13));
   await wait(() => ctx.camera.position.x > 6.8);
@@ -219,13 +216,12 @@ try {
   });
   await wait(() => ctx.camera.position.x > 5.7);
   await page.evaluate(() => tap("es_dog0", 0, 0.56));
-  await wait(() => sounds.includes("dog_bark"));
+  await wait(() => bubbles().includes("Chispa"));
   await photo("dogs", 7, 0.5, 0.1, 4, 5.4);
   await page.evaluate(() => {
     move(0, 1.8);
     ctx.timeOfDay = () => ({ hour: 18.2 });
   });
-  await wait(() => sounds.filter((s) => s === "church_bell").length >= 3);
   await wait(() => obj("es_guitar").walking || obj("es_guitar").position.z > 10);
   assert.equal(await page.evaluate(() => obj("es_boatman").visible), false);
   assert.equal(await page.evaluate(() => ctx.api.eco.carrots), 8);

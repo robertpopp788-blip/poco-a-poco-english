@@ -53,7 +53,7 @@ const css = `
 // Line icons, drawn in the app's style (no emoji).
 const TAG_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12V4h8l10 10-8 8L3 12z"/><circle cx="7.5" cy="8.5" r="1.5"/></svg>';
 const SAY_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 8.5a5 5 0 010 7M19 6a8.5 8.5 0 010 12"/></svg>';
-const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+import { escapeHtml as esc, visible } from "./helpers.js";
 
 export function install(ctx) {
   const N = window.POCO_LIFE_NAME_IT;
@@ -94,7 +94,7 @@ export function install(ctx) {
     drawBar();
     place?.();
   }
-  btn.addEventListener("click", e => { e.stopPropagation(); setOn(!on); if (on) ctx.sound?.("tap"); }, { signal });
+  btn.addEventListener("click", e => { e.stopPropagation(); setOn(!on); }, { signal });
 
   function drawBar(extra) {
     if (!on) { bar.hidden = true; return; }
@@ -155,7 +155,6 @@ export function install(ctx) {
   const probe = new Object3D();
   probe.name = "name_it_probe";
   (ctx.root || scene).add(probe);
-  const visible = o => { for (let p = o; p; p = p.parent) { if (!p.visible) return false; if (p === scene) return true; } return false; };
   const mine = o => o === probe || o === ring || o === gem;
   let casting = false;
   // A tag the runtime asks about first: it returns the nearest visible thing in the whole scene, a hair closer,
@@ -164,7 +163,7 @@ export function install(ctx) {
     if (!on || casting || ctx.busy) return;
     casting = true;
     try {
-      const hit = ray.intersectObjects(scene.children, true).find(h => !mine(h.object) && visible(h.object));
+      const hit = ray.intersectObjects(scene.children, true).find(h => !mine(h.object) && visible(h.object, scene));
       if (hit) out.push({ ...hit, distance: Math.max(0, hit.distance - 1e-3) });
     } finally { casting = false; }
   };
@@ -363,7 +362,7 @@ export function install(ctx) {
     if (!game) return;
     if (key === game.key) {
       record(game.tries === 0);
-      ctx.sound?.("right");
+
       showTag(key, point);
       drawBar(two("Yes!", "¡Sí!"));
       game.busy = true;
@@ -372,7 +371,7 @@ export function install(ctx) {
     }
     if (game.busy) return;
     game.tries++;
-    ctx.sound?.("wrong");
+
     showTag(key, point);
     const goal = N.label(game.key, learn), that = N.label(key, learn);
     if (ctx.pet) ctx.say(ctx.pet, learn === "en" ? `That's the ${that.big}. Find the ${goal.big}.` : `That's ${that.big}. Find ${goal.big}.`, 3500);
@@ -433,7 +432,7 @@ export function install(ctx) {
     if (game.answered) return;
     game.answered = true;
     record(!!first);
-    ctx.sound?.(right ? "right" : "wrong");
+
     speakKey(game.key);
     const note = r === "accent" ? "Watch the accent:" : r === "article" ? (l.g === "f" ? "It's la, not el:" : "It's el, not la:") : right ? two("Yes!", "¡Sí!") : two("It's", "Es");
     const q = dialog.querySelector(".ni-q");
@@ -466,7 +465,6 @@ export function install(ctx) {
 
   // ---------- every frame ----------
   const P = new Vector3();
-  let lastLayout = 0;
   // The button under the top bar, the mode's bar just above the island's own bottom bar (where the walking tip was).
   function place() {
     const box = el.getBoundingClientRect(), ui = el.querySelector(".isl-ui"), tools = el.querySelector(".isle-tools");
@@ -477,6 +475,8 @@ export function install(ctx) {
     el.querySelector(".isl-help")?.classList.toggle("gone", on || el.querySelector(".isl-help").classList.contains("gone"));
   }
   setOn(!!st().on);
+  const resize = new ResizeObserver(place);
+  for (const node of [el, ...el.querySelectorAll(".isl-ui,.isle-tools")]) resize.observe(node);
   place();
   // For the browser test (world/src/life/test_name-it.mjs).
   window.__nameIt = { get on() { return on; }, get shown() { return shown; }, nearby,
@@ -484,9 +484,12 @@ export function install(ctx) {
   return {
     tick(dt, now) {
       const busy = ctx.busy;
-      btn.hidden = busy; bar.hidden = busy || !on; layer.hidden = busy;
-      if (now - lastLayout > 1) { lastLayout = now; place(); }
-      if (mark && ring) {
+      if (btn.hidden !== busy) {
+        btn.hidden = layer.hidden = busy;
+        bar.hidden = busy || !on;
+      }
+      if (busy) return;
+      if (mark && ring && ctx.inView(ring.position, 6)) {
         const s = 1 + .08 * Math.sin(now * 5);
         ring.scale.setScalar(Math.min(3.2, mark.r + .35) * s);
         gem.rotation.y = now * 2; gem.position.y = Math.min(6, 1.6 + mark.r * 1.6) + .15 * Math.sin(now * 3);
@@ -501,6 +504,7 @@ export function install(ctx) {
       tagEl.style.top = Math.round(Math.max(tagEl.offsetHeight + 70, (1 - P.y) / 2 * h - 6)) + "px";
     },
     dispose() {
+      resize.disconnect();
       untap?.();
       btn.remove(); bar.remove(); layer.remove();
       probe.removeFromParent();

@@ -29,7 +29,7 @@ export function chat(ctx, who, id, { weather, card = true, quests = true, fallba
   const Q = quests && window.POCO_LIFE_QUESTS, q = Q && Q.forNpc?.(id);
   if (card && q && q.state !== "done") Q.open(id);
   else if (card && r.card) ctx.card(r.card);
-  ctx.sound?.("talk");
+
   return { ...r, quest: q || null, dismiss };
 }
 
@@ -78,7 +78,7 @@ export function questMarkers(ctx, list) {
   let wait = 0, t = 0;
   const off = ctx.onTick?.((dt) => {
     t += dt;
-    for (const m of marks) if (m.sprite.visible) m.sprite.position.y = (m.height || 2.1) + 0.42 + (ctx.reduce ? 0 : Math.sin(t * 2.4 + m.id.length) * 0.05);
+    for (const m of marks) if (m.sprite.visible && ctx.inView(m.sprite.parent.position, 3)) m.sprite.position.y = (m.height || 2.1) + 0.42 + (ctx.reduce ? 0 : Math.sin(t * 2.4 + m.id.length) * 0.05);
     if ((wait -= dt) <= 0) { wait = 0.5; refresh(); }
   });
   addEventListener("poco:quests", refresh, ctx.signal ? { signal: ctx.signal } : undefined);
@@ -90,6 +90,3 @@ export function questMarkers(ctx, list) {
   ctx.signal?.addEventListener("abort", dispose, { once: true });
   return { refresh, dispose };
 }
-
-// Nothing to place per island: the villagers belong to the folk modules.
-export function install() {}

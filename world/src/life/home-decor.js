@@ -350,12 +350,7 @@ function canopy(ctx,entry) {
   };
 }
 
-function savePose(obj) {
-  const position=obj.position.clone(), rotation=obj.rotation.clone(), scale=obj.scale.clone();
-  return ()=>{
-    obj.position.copy(position); obj.rotation.copy(rotation); obj.scale.copy(scale);
-  };
-}
+import { savePose } from "./helpers.js";
 
 // Both player models have a single baked body. Rotate just the legs forward
 // about the hips, in a temporary copy, so wardrobe meshes stay attached.
@@ -505,7 +500,6 @@ function telescope(ctx) {
       b.setAttribute("aria-pressed",String(!expanded));
       b.firstChild.style.transform=expanded?"scale(1)":"scale(1.82)";
       b.style.cursor=expanded?"zoom-in":"zoom-out";
-      ctx.sound("click");
     }});
   const btn=box.querySelector("[data-action=zoom]");
   btn.setAttribute("aria-label",ctx.two("Zoom","Acercar"));
@@ -517,13 +511,6 @@ function telescope(ctx) {
   box.querySelector("[data-life-close]").setAttribute("aria-label",ctx.two("Close","Cerrar"));
 }
 
-const sounds={
-  bench:"creak", picnic:"eat", chair:"creak", umbrella:"open", campfire:"campfire",
-  hammock:"snore", hottub:"bubbles", fountain:"coin", pond:"frog", banner:"rustle",
-  slide:"slide", trampoline:"trampoline", swing:"swing", kite:"wind_gust",
-  easel:"write", sunflower:"bird", carrots:"rustle", flowerbed:"sparkle",
-  cherry:"rustle", memorial:"chime", windmill:"wind_gust"
-};
 const durations={slide:2.17, trampoline:3.91, hammock:5, swing:4.89, kite:4, piano:1.65, umbrella:1.32};
 const kinds=new Set(["chicken","duck","rabbit","sheep","goat","pig","cow","bee"]);
 const toneNames=["C","D","E","F","G","A","B"];
@@ -556,7 +543,7 @@ export function install(ctx) {
   function petAnimal(node,kind) {
     finish();
     animal?.dispose();
-    ctx.sound(kind);
+
     const mesh=heart(node);
     animal={time:0,tick(dt){
       const u=clamp((this.time+=dt)/1.58);
@@ -589,13 +576,13 @@ export function install(ctx) {
     ctx.el.querySelector("#islBub")?.classList.remove("on");
     const {root,anim,def:{id},item:{uid}}=entry;
     // Friends' letters and a visitor's note come first (social.js: ctx.mailbox() is true when it opened one); else today's letter.
-    if(id==="mailbox") {if(ctx.mailbox?.()) return; ctx.sound("page");letter(ctx);return;}
-    if(id==="telescope") {ctx.sound("zip");telescope(ctx);return;}
+    if(id==="mailbox") {if(ctx.mailbox?.()) return; letter(ctx);return;}
+    if(id==="telescope") {telescope(ctx);return;}
     if(id==="lantern" || id==="lamp") {
       const on=entry.lights[0]?.emissive.getHex()===0;
       lamp(entry,on);
       remember(uid,on);
-      ctx.sound("toggle");
+
       say(root,on?["Light on","Luz encendida"]:["Light off","Luz apagada"]);
       return;
     }
@@ -603,7 +590,7 @@ export function install(ctx) {
       anim.visible=!anim.visible;
       remember(uid,anim.visible);
       if(!anim.visible) {
-        ctx.sound("splash");
+
         say(root,["The fire is out.","Se apagó la fogata."]);
         return;
       }
@@ -612,8 +599,6 @@ export function install(ctx) {
     if(id==="piano") {
       const x=root.worldToLocal(hit.point.clone()).x;
       const key=Math.max(0,Math.min(13,Math.round(x/.094+6.5)));
-      const note=60+[0,2,4,5,7,9,11][key%7]+12*Math.floor(key/7);
-      window.POCO_LIFE_SOUND?.note?.(note,"piano");
       line=[toneNames[key%7],solfege[key%7]];
     } else if(id==="fountain") line=wishes[Math.floor(Math.random()*wishes.length)];
     const group=new Group();
@@ -627,7 +612,6 @@ export function install(ctx) {
     const a=current={entry,group,restore,fold,seat,time:0,started:false,update:effects(entry,group)};
     a.start=()=>{
       a.started=true;
-      if(id!=="piano") ctx.sound(sounds[id] || "tap");
       if(line) say(group,line);
       if(id==="easel") {
         const seed=((pictures.get(entry)?.userData.seed ?? Math.floor(Math.random()*100))+1+Math.floor(Math.random()*3))%1000;

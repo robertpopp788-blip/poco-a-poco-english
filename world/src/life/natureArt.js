@@ -8,7 +8,7 @@ function paint() {
   const canvas = document.createElement("canvas");
   canvas.width = 512; canvas.height = 256;
   const c = canvas.getContext("2d"), cells = {};
-  const ink = "#3e3249", milk = "#fff9de", gold = "#ffb433", pink = "#ff6482";
+  const ink = "#3e3249", milk = "#fff9de", gold = "#ffb433";
   function cell(name) {
     const i = cells[name] = Object.keys(cells).length;
     c.setTransform(.9,0,0,.9,(i%8)*64+3,Math.floor(i/8)*64+3);

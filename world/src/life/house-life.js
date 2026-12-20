@@ -81,48 +81,6 @@ const books = [
   [["Pocket lighthouse","Faro de bolsillo"],["A firefly landed on a paper boat. For one whole evening, even the smallest puddle had a lighthouse.",
     "Una luciérnaga se posó en un barquito de papel. Por una noche, hasta el charco más pequeño tuvo un faro."]]
 ];
-const tunes = [
-  [["Ferry bells","Campanas del muelle"],[0,2,4,7,4,2,1,0]],
-  [["Mango waltz","Vals de mango"],[3,5,7,5,2,4,6,4,1,3,2,0]],
-  [["Rain dance","Baile de lluvia"],[7,5,6,4,5,3,1,2,0]]
-];
-const notes=[262,294,330,349,392,440,494,523];
-
-// Instrument pitches are chosen by the player. Use one audio graph per visit.
-function instruments() {
-  let audio;
-  const timers=new Set();
-  function play(seq, guitar=false, step=.215) {
-    if (window.POCO_APP?.S?.settings?.sound===false) return;
-    // Use the island mixer (including its mute and effects sliders) when installed.
-    const mixer=window.POCO_LIFE_SOUND;
-    if (mixer?.note) {
-      seq.forEach((n,i)=>{
-        const id=setTimeout(()=>{
-          timers.delete(id);
-          mixer.note((guitar?48:60)+[0,2,4,5,7,9,11,12][n],guitar?"guitar":"piano");
-        },i*step*1000);
-        timers.add(id);
-      });
-      return;
-    }
-    if (!window.AudioContext) return;
-    audio ??= new AudioContext();
-    if (audio.state==="suspended") audio.resume();
-    seq.forEach((n,i)=>{
-      const oscillator=audio.createOscillator(), volume=audio.createGain();
-      const at=audio.currentTime+i*step;
-      oscillator.type=guitar ? "triangle" : "sine";
-      oscillator.frequency.value=notes[n]*(guitar ? .5 : 1);
-      volume.gain.setValueAtTime(0,at);
-      volume.gain.linearRampToValueAtTime(.097,at+.009);
-      volume.gain.exponentialRampToValueAtTime(.0001,at+.69);
-      oscillator.connect(volume).connect(audio.destination);
-      oscillator.start(at); oscillator.stop(at+.7);
-    });
-  }
-  return {play, dispose(){timers.forEach(clearTimeout);audio?.close();}};
-}
 
 const cardStyle = `
 .hl{line-height:1.36;text-align:left;color:#493044;font-size:15px;overflow-wrap:anywhere}
@@ -146,7 +104,7 @@ const cardStyle = `
   @keyframes hl-drift{from{transform:translate(-42px,3px)}to{transform:translate(44px,-3px)}}
 }`;
 
-function menu(ctx,audio,onDismiss) {
+function menu(ctx,onDismiss) {
   const {two,api}=ctx, catalog=window.ISLAND_CATALOG;
   const guest={};
   const state=()=>ctx.visit?guest:((window.POCO_APP.S.life ??= {})["house-life"] ??= {});
@@ -169,7 +127,7 @@ function menu(ctx,audio,onDismiss) {
       const next=(i+dir+books.length)%books.length;
       state().story=next;
       if(!ctx.visit) ctx.save();
-      ctx.sound("page"); story(next);
+      story(next);
     };
     show(two(...title),`<div class="paper"><p>${text[0]}</p>${ctx.lang==="bi" ? '<p lang="es">'+text[1]+'</p>' : ""}</div>`+
       row(button("back",two("Previous","Anterior")),button("next",two("Next story","Otro cuento"))),
@@ -187,7 +145,6 @@ function menu(ctx,audio,onDismiss) {
   }
   function keyboard(guitar=false) {
     const names=guitar ? ["Am","C","Dm","F","G","Em"] : ["Do","Re","Mi","Fa","Sol","La","Si","Do’"];
-    const chords=[[5,0,2],[0,2,4],[1,3,5],[3,5,7],[4,6,1],[2,4,6]];
     const keys=names.map((name,n)=>`<button class="note" data-action="key" data-n="${n}">${name}</button>`).join("");
     const played=[];
     show(guitar?two("Guitar","Guitarra"):two("Piano","Piano"),
@@ -197,23 +154,26 @@ function menu(ctx,audio,onDismiss) {
           const n=Number(b.dataset.n);
           if(played.length===8) played.shift();
           played.push(n);
-          audio.play(guitar ? chords[n] : [n],guitar,.045);
           box.querySelector("output").textContent=played.map(n=>names[n]).join(" · ");
         },
-        again:()=>played.length ? audio.play(guitar?played.flatMap(n=>chords[n]):played,guitar,guitar?.105:.31) : audio.play(tunes[0][1],guitar),
+        again:(_,box)=>{
+          const keys=box.querySelectorAll(".note");
+          (played.length ? played : [0,2,4,2,0]).forEach((n,i)=>
+            keys[n].animate([{background:"#ffc153"}, {background:"#ffe0b0"}],{delay:i*300,duration:300}));
+        },
         swap:()=>keyboard(!guitar)
       });
   }
   function radio(jukebox=false) {
     const actions={};
-    const choices=tunes.map(([name,seq],i)=>{
+    const music=window.POCO_LIFE_SOUND?.music;
+    const choices=(music?.stations?.() || []).map(({id,name,es},i)=>{
       actions["track"+i]=(_,box)=>{
-        audio.play(seq,i===1);
-        box.querySelector("output").textContent=two(...name);
-        box.querySelector(".dial").setAttribute("x1",65+i*84);
-        box.querySelector(".dial").setAttribute("x2",65+i*84);
+        music.play(id);
+        box.querySelector("output").textContent=two(name,es);
+        for (const end of ["x1","x2"]) box.querySelector(".dial").setAttribute(end,46+i*69);
       };
-      return button("track"+i,two(...name));
+      return button("track"+i,two(name,es));
     });
     show(jukebox?two("Jukebox","Rocola"):two("Island radio","Radio de la isla"),
       `<svg viewBox="0 0 300 78"><rect width="300" height="78" fill="#844252"/><rect x="16" y="14" rx="7" width="268" height="50" fill="#ffdf98"/>
@@ -299,7 +259,7 @@ function menu(ctx,audio,onDismiss) {
       `<rect width="300" height="154" rx="18" fill="#1b5859"/>
       ${[69,54,40,27,14].map((r,i)=>`<circle cx="150" cy="77" r="${r}" fill="${i%2?"#ffefce":"#ce4252"}"/>`).join("")}
       <path d="M150 9V145M82 77H218" stroke="#5f273777"/>`;
-    const box=show(title,`<p>${help}</p><button class="score" data-action="aim" aria-label="${title}"><svg viewBox="0 0 300 154">${art}</svg></button>
+    show(title,`<p>${help}</p><button class="score" data-action="aim" aria-label="${title}"><svg viewBox="0 0 300 154">${art}</svg></button>
       <output aria-live="polite">0 / ${pool?1:30}</output>`+row(button("reset",two("Play again","Otra partida")),button("return",two("Tavern","Cantina"))),
       {reset:()=>game(pool),return:tavern,aim:(b,box,e)=>{
         const svg=b.querySelector("svg"),out=box.querySelector("output");
@@ -311,7 +271,7 @@ function menu(ctx,audio,onDismiss) {
           svg.insertAdjacentHTML("beforeend",`<g transform="translate(${p.x} ${p.y})"><path d="M0 0L19 -18" stroke="#412538" stroke-width="4"/><path d="M12 -12L14 -25L28 -25L26 -13Z" fill="#ffba29"/></g>`);
           out.textContent=++throws+" / 3 · "+total+" / 30";
           b.disabled=throws===3;
-          ctx.sound("tap");
+
           return;
         }
         // First intersection of the cue ray and the target ball (two radii).
@@ -336,7 +296,6 @@ function menu(ctx,audio,onDismiss) {
           else {
             if(win) svg.querySelector(".red").remove();
             out.textContent=win?two("In the pocket!","¡A la buchaca!"):two("Try a different angle.","Prueba otro ángulo.");
-            ctx.sound(win?"success":"tap");
           }
         }
         roll(start);
@@ -353,24 +312,21 @@ function menu(ctx,audio,onDismiss) {
   return {show,row,button,story,sketch,tv,keyboard,radio,pantry,photos,tavern,state,dispose(){cleanup?.();cleanup=null;}};
 }
 
-function restorePose(obj) {
-  const position=obj.position.clone(),rotation=obj.rotation.clone(),scale=obj.scale.clone();
-  return ()=>{obj.position.copy(position); obj.rotation.copy(rotation); obj.scale.copy(scale);};
-}
+import { savePose as restorePose } from "./helpers.js";
 
 export function install(ctx) {
   const {island,root,api,player,pet,reduce,two}=ctx;
   if(!["home","tavern","house","bunkhouse"].includes(island)) return;
   let seat;
   function stand() {seat?.();seat=null;}
-  const audio=instruments(), ui=menu(ctx,audio,stand);
+  const ui=menu(ctx,stand);
   const {show,button,row}=ui;
-  const dispose=()=>{ui.dispose(); audio.dispose();};
+  const dispose=ui.dispose;
   if(island==="home" || island==="tavern") {
     // The open-front tavern can be bought or rebuilt after the lawn mounts.
     const buildings=root.getObjectByName("crew_buildings");
     if(!buildings) return;
-    let bar,off,check=0;
+    let bar,off;
     function sync(){
       const next=buildings.getObjectByName("tavern");
       if(next===bar) return;
@@ -378,7 +334,13 @@ export function install(ctx) {
       if(bar) off=ctx.tap(bar,ui.tavern);
     }
     sync();
-    return {tick(dt){if((check-=dt)<=0){sync(); check=.7;}},dispose};
+    buildings.addEventListener("childadded",sync);
+    buildings.addEventListener("childremoved",sync);
+    return {dispose(){
+      buildings.removeEventListener("childadded",sync);
+      buildings.removeEventListener("childremoved",sync);
+      off?.(); dispose();
+    }};
   }
 
   const art=new Group(), curtains=[], registrations=[];
@@ -400,12 +362,11 @@ export function install(ctx) {
     const saved=ui.state(),off=saved.off ??= {};
     if(off[id]) delete off[id]; else off[id]=true;
     if(!ctx.visit) ctx.save();
-    ctx.sound("tap");
+
     speaker(obj,...(off[id]?["Lights out","Luces apagadas"]:["Lights on","Luces encendidas"]));
   }
   function chime(obj) {
     const hour=Math.round(ctx.timeOfDay().hour*60)%1440;
-    audio.play([4,2,0],false,.28);
     hush?.();
     hush=ctx.say(obj,Math.floor(hour/60)+":"+String(hour%60).padStart(2,"0")+" · "+two("Ding dong!","¡Din don!"));
   }
@@ -445,7 +406,6 @@ export function install(ctx) {
         row(button("tv",two("Watch TV","Ver la tele")),button("radio",two("Listen to the radio","Escuchar la radio")),button("read",two("Read","Leer"))),
         {tv:()=>ui.tv(),radio:()=>ui.radio(),read:()=>ui.story()});
     } else {
-      audio.play([4,2,0]);
       const box=show(two("A little nap","Una siestita"),row(button("wake",two("Wake up","Despertar"))),{wake:(_,b)=>b.close()});
       const fx=api.sleepEffect(player,1.05);
       const fade=document.createElement("div");
@@ -523,12 +483,12 @@ export function install(ctx) {
   }
   function wash(obj,mirror=false) {
     if(mirror) return window.POCO_SHOP.wardrobe();
-    const splash=()=>{burst(obj.localToWorld(new Vector3(0,-.2,.49)),blue);ctx.sound("splash");};
+    const splash=()=>{burst(obj.localToWorld(new Vector3(0,-.2,.49)),blue);};
     splash();
     show(two("Washstand","Lavabo"),row(button("splash",two("Splash","Salpicar")),button("mirror",two("Mirror","Espejo")),button("bath",two("Bubble bath","Baño de burbujas"))),{
       mirror:(_,box)=>{box.close();window.POCO_SHOP.wardrobe();},
       splash, bath:(_,box)=>{
-        box.close();ctx.sound("splash");
+        box.close();
         for(let i=0;i<4;i++) burst(player.position.clone().add(new Vector3(Math.sin(i)*.35,i*.25,.14)),i%2?cream:blue);
         speaker(player,"So many bubbles!","¡Cuántas burbujas!");
       }
@@ -551,10 +511,9 @@ export function install(ctx) {
         burst(obj.position.clone().setY(1.1),blue);
         return ui.photos();
       case "plantpot":
-        burst(obj.position.clone().setY(.6),blue);ctx.sound("splash");
+        burst(obj.position.clone().setY(.6),blue);
         return speaker(obj,"A drink for my fern.","Agüita para mi helecho.");
       case "rug": case "pondrug":
-        audio.play([0,2,4,7,5,4,2,0]);
         speaker(obj,"Dance break!","¡A bailar!");
         return hold(player,2.3,(s)=>{
           player.position.copy(obj.position);
@@ -572,7 +531,7 @@ export function install(ctx) {
   }
 
   function windowTap() {
-    shut=!shut;ctx.sound("tap");
+    shut=!shut;
     speaker(player,...(shut?["Curtains closed","Cortinas cerradas"]:["Curtains open","Cortinas abiertas"]));
   }
   function addDrapes(x,y,z,w,h) {
@@ -643,7 +602,7 @@ export function install(ctx) {
         const type=window.POCO_PETS.types.get(occupant?.pet);
         const title=type?two(type.en,type.es):two("Free bed","Cama libre");
         show(title,row(button("lullaby",two("Lullaby","Canción de cuna")),button("jobs",two("Room and board","Casa y comida"))),{
-          lullaby:(_,b)=>{b.close();audio.play([7,4,4,5,3,3,2,1,0],false,.32);burst(bed.position.clone().setY(.9),gold);},
+          lullaby:(_,b)=>{b.close();window.POCO_LIFE_SOUND?.music?.play("lullaby");burst(bed.position.clone().setY(.9),gold);},
           jobs:(_,b)=>{b.close();window.POCO_JOBS.page();}
         });
       });
@@ -680,14 +639,18 @@ export function install(ctx) {
   root.getObjectByName("woodwork")?.traverse(o=>{
     if(o.material?.name==="m#fff2ade") bulbs.push(o.material);
   });
+  let wasDim;
   function lighting() {
     const off=lights(), dim=off[bunks?"bunks":"room"];
     if(roomLight) {
       const d=ctx.timeOfDay().darkness;
       roomLight.intensity=dim?0:bunks?6+5*d:5.5-4.6*d;
     }
-    if(lamp) lamp.visible=!dim;
-    for(const m of bulbs) m.emissiveIntensity=dim?0:1;
+    if(wasDim!==!!dim) {
+      wasDim=!!dim;
+      if(lamp) lamp.visible=!dim;
+      for(const m of bulbs) m.emissiveIntensity=dim?0:1;
+    }
     for(const e of entries) if(e.lights.length && off["lamp-"+e.item.uid]) {
       for(const m of e.lights) m.emissiveIntensity=0;
     }
@@ -703,7 +666,11 @@ export function install(ctx) {
       const night=ctx.timeOfDay().isNight;
       if(clockNight!==night) shut=clockNight=night;
       lighting();
-      for(const c of curtains) c.scale.x+=((shut?1:.08)-c.scale.x)*(reduce?1:1-Math.exp(-9*dt));
+      const target=shut?1:.08;
+      if(curtains.length && curtains[0].scale.x!==target) {
+        const x=curtains[0].scale.x, next=reduce || Math.abs(x-target)<.001?target:target+(x-target)*Math.exp(-9*dt);
+        for(const c of curtains) c.scale.x=next;
+      }
     },
     dispose(){
       action?.stop(); stand(); tidy(); art.removeFromParent(); dispose();

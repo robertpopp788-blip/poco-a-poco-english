@@ -9,8 +9,9 @@ import {
   Points, PointsMaterial, Raycaster, SphereGeometry, TorusGeometry, Vector3, DoubleSide
 } from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { escapeHtml as esc } from "./helpers.js";
+import { tint } from "./props.js";
 
-const ISLANDS = new Set(["en", "geo", "es", "home", "house"]);
 const tmp = new Object3D(), col = new Color(), up = new Vector3(0, 1, 0);
 
 /* ---------- a small kit: coloured primitives merged into one mesh ---------- */
@@ -23,10 +24,7 @@ function kit() {
     if (o.ry) g.rotateY(o.ry);
     g.translate(x, y, z);
     g.deleteAttribute("uv");
-    const n = g.attributes.position.count, a = new Float32Array(n * 3);
-    col.set(c);
-    for (let i = 0; i < n; i++) { a[i * 3] = col.r; a[i * 3 + 1] = col.g; a[i * 3 + 2] = col.b; }
-    g.setAttribute("color", new BufferAttribute(a, 3));
+    tint(g, c);
     list.push(g);
     return g;
   }
@@ -107,7 +105,6 @@ function fireworks(ctx, centre, colors, height) {
     s.o.set(c.x + (Math.random() - .5) * 8, (typeof centre === "function" ? c.y : height) + Math.random() * 2.5, c.z + (Math.random() - .5) * 5);
     s.c.copy(palette[Math.floor(Math.random() * palette.length)]);
     s.v = [...Array(P)].map(() => new Vector3().randomDirection().multiplyScalar(2.2 + Math.random() * 1.6));
-    ctx.sound("pop");
   }
   function tick(dt) {
     if (!on && shells.every((s) => s.t < 0 || s.t >= s.dur)) { m.visible = false; return; }
@@ -134,7 +131,6 @@ function fireworks(ctx, centre, colors, height) {
 /* ---------- the module ---------- */
 export function install(ctx) {
   const E = window.POCO_LIFE_EVENTS;
-  if (!E || !E.active || !ISLANDS.has(ctx.island)) return;
   const island = ctx.island, root = ctx.root, two = ctx.two, reduce = ctx.reduce;
   const here = new Group();
   here.name = "life_events";
@@ -186,7 +182,7 @@ export function install(ctx) {
   const B = {};
 
   B.market = () => {
-    const g = new Group(), k = kit(), cols = [["#ff6b8b", "#fff3e0"], ["#3ec7b5", "#fff3e0"], ["#ffb703", "#fff3e0"], ["#7b6cff", "#fff3e0"]];
+    const g = new Group(), cols = [["#ff6b8b", "#fff3e0"], ["#3ec7b5", "#fff3e0"], ["#ffb703", "#fff3e0"], ["#7b6cff", "#fff3e0"]];
     const goods = [["#ff8a3d", "#ffd23f", "#7cc04a"], ["#e63946", "#ff8fab", "#ffd23f"], ["#8bc34a", "#ffeb3b", "#ff7043"], ["#b5651d", "#f4a261", "#e9c46a"]];
     const vendors = [], WORDS = [["Mangoes! Three for ten!", "¡Mangos! ¡Tres por diez!"], ["Fresh tomatoes and strawberries!", "¡Jitomates y fresas frescas!"],
       ["Limes, lemons and corn!", "¡Limones y elotes!"], ["Bread, still warm!", "¡Pan calientito!"]];
@@ -212,10 +208,10 @@ export function install(ctx) {
       const vk = person(kit(), 0, 0, { body: ["#e76f51", "#2a9d8f", "#f4a261", "#8e7dbe"][i % 4], skin: SKIN[i % 5], hat: i % 2 ? "sombrero" : "", skirt: i % 2 === 0 }).mesh();
       const back = new Vector3(0, 0, -.85).applyAxisAngle(up, q.userData.face);
       const v = ctx.npc(vk, { name: "vendor", label: "", at: [q.x + back.x, q.z + back.z], yaw: q.userData.face, height: 1.2, range: 4,
-        onTap: (n) => { ctx.sound("hello"); ctx.say(n, two(...WORDS[i % 4]), 3200); } });
+        onTap: (n) => { ctx.say(n, two(...WORDS[i % 4]), 3200); } });
       v.position.y = y;
       vendors.push(v);
-      ctx.tap(st, () => { ctx.sound("tap"); ctx.say(v, two(...WORDS[(i + 1) % 4]), 3000); });
+      ctx.tap(st, () => { ctx.say(v, two(...WORDS[(i + 1) % 4]), 3000); });
     });
     return { group: g, dispose: () => vendors.forEach((v) => v.dispose()) };
   };
@@ -256,7 +252,7 @@ export function install(ctx) {
       if (i === 2) { bk.cyl(.28, .28, .6, "#b5651d", dx, .55, .25, { rx: .2, seg: 10 }); }    // guitarrón
     });
     const band = ctx.npc(bk.mesh(), { name: "band", label: "", at: [bx, bz], yaw: Math.atan2(-bx, -bz) + Math.PI, height: 1.2, range: 5,
-      onTap: (n) => { ctx.sound("music"); tempo = 2.4; n.say(two(...pick([["This one's for you!", "¡Esta va para ti!"], ["Dance, dance!", "¡A bailar!"], ["One more song!", "¡Otra canción!"]])), 3000); } });
+      onTap: (n) => { tempo = 2.4; n.say(two(...pick([["This one's for you!", "¡Esta va para ti!"], ["Dance, dance!", "¡A bailar!"], ["One more song!", "¡Otra canción!"]])), 3000); } });
     band.position.y = groundY(bx, bz);
     // dancers circle the kiosk: two instanced draws (skirts, heads)
     const bodyK = kit(), headK = kit();
@@ -283,7 +279,7 @@ export function install(ctx) {
       skirts.instanceMatrix.needsUpdate = heads.instanceMatrix.needsUpdate = true;
     }
     place(0);
-    ctx.tap(skirts, () => { ctx.sound("happy"); tempo = 2.6; ctx.say(band, two("¡Olé! Faster, faster!", "¡Olé! ¡Más rápido!"), 2600); });
+    ctx.tap(skirts, () => { tempo = 2.6; ctx.say(band, two("¡Olé! Faster, faster!", "¡Olé! ¡Más rápido!"), 2600); });
     return {
       group: g,
       tick(dt, t) { twinkle(t); if (!reduce) { spin += dt * .35 * tempo; tempo = Math.max(1, tempo - dt * .3); } place(t); },
@@ -320,9 +316,9 @@ export function install(ctx) {
     const LINES = [["Dale, dale, dale!", "¡Dale, dale, dale!"], ["Don't lose your aim!", "¡No pierdas el tino!"], ["Almost!", "¡Ya casi!"], ["One more!", "¡Una más!"]];
     ctx.tap(star, () => {
       if (hits >= 5) return false;
-      hits++; vel += 2.6 * (Math.random() < .5 ? -1 : 1); ctx.sound("tap");
+      hits++; vel += 2.6 * (Math.random() < .5 ? -1 : 1);
       if (hits >= 5) {
-        star.visible = false; conf.burst(); conf.burst(); ctx.sound("happy");
+        star.visible = false; conf.burst(); conf.burst();
         const s = S(); s.pinata = today; ctx.save && ctx.save();
         ctx.say(ctx.player, two("Candy for everyone!", "¡Dulces para todos!"), 3200);
       } else ctx.say(star, two(...LINES[hits - 1]), 1800);
@@ -354,7 +350,7 @@ export function install(ctx) {
     g.add(tree, gm);
     let twinkleT = 0;
     const tw = !inside && island !== "home" ? lights(g, plazaC, 3.4, 6, 7.5, glowC) : null;
-    ctx.tap(tree, () => { ctx.sound("happy"); twinkleT = 2; ctx.say(tree, two(...pick(x.say && x.say.length ? x.say : [["Happy holidays!", "¡Felices fiestas!"]])), 3000); }, "", { range: 8 });
+    ctx.tap(tree, () => { twinkleT = 2; ctx.say(tree, two(...pick(x.say && x.say.length ? x.say : [["Happy holidays!", "¡Felices fiestas!"]])), 3000); }, "", { range: 8 });
     tree.userData.lifeHeight = 3.2 * s;
     return { group: g, tick(dt, t) { if (tw) tw(t); if (twinkleT > 0) { twinkleT -= dt; gm.visible = Math.sin(t * 18) > -.3; } else gm.visible = true; } };
   };
@@ -389,7 +385,7 @@ export function install(ctx) {
       m.count = n; m.receiveShadow = true;
       g.add(m);
     }
-    ctx.tap(o, () => { ctx.sound("soft"); ctx.say(o, two(...pick([["We remember the people we love.", "Recordamos a quienes queremos."], ["Cempasúchil lights the way home.", "El cempasúchil ilumina el camino."], ["Pan de muerto: sweet bread for the day.", "Pan de muerto para el día."]])), 3400); }, "", { range: 8 });
+    ctx.tap(o, () => { ctx.say(o, two(...pick([["We remember the people we love.", "Recordamos a quienes queremos."], ["Cempasúchil lights the way home.", "El cempasúchil ilumina el camino."], ["Pan de muerto: sweet bread for the day.", "Pan de muerto para el día."]])), 3400); }, "", { range: 8 });
     o.userData.lifeHeight = 2.4 * s;
     return { group: g };
   };
@@ -412,7 +408,7 @@ export function install(ctx) {
     if (m) { m.name = "events_bunting"; g.add(m); }
     return m;
   }
-  B.nation = (x) => { const g = new Group(); const m = bunting(g, x.colors || ["#e63946", "#ffffff", "#1d3557"]); if (m) ctx.tap(m, () => { ctx.sound("happy"); ctx.say(ctx.player, two(...x.title), 2500); }); return { group: g }; };
+  B.nation = (x) => { const g = new Group(); const m = bunting(g, x.colors || ["#e63946", "#ffffff", "#1d3557"]); if (m) ctx.tap(m, () => { ctx.say(ctx.player, two(...x.title), 2500); }); return { group: g }; };
   B.grito = (x) => B.nation(x);
   B.newyear = () => {
     const g = new Group();
@@ -425,7 +421,7 @@ export function install(ctx) {
     for (let i = 0; i < 5; i++) { const a = i * 1.26; heart(k, at.x + Math.sin(a) * .5, y + 1.6 + (i % 3) * .3, at.z + Math.cos(a) * .3, i % 2 ? "#ff5f8f" : "#ff9cc2"); k.rope(new Vector3(at.x + Math.sin(a) * .5, y + 1.4 + (i % 3) * .3, at.z + Math.cos(a) * .3), new Vector3(at.x, y + .9, at.z), 0, "#ffffff", .008); }
     k.box(.12, .12, .12, "#b5651d", at.x, y + .9, at.z);
     const m = k.mesh(); g.add(m);
-    ctx.tap(m, () => { ctx.sound("happy"); ctx.say(m, two("Happy Friendship Day!", "¡Feliz Día del Amor y la Amistad!"), 3000); }, "", { range: 7 });
+    ctx.tap(m, () => { ctx.say(m, two("Happy Friendship Day!", "¡Feliz Día del Amor y la Amistad!"), 3000); }, "", { range: 7 });
     m.userData.lifeHeight = 2.4;
     return { group: g, tick: (dt, t) => { if (!reduce) m.position.y = Math.sin(t * 1.3) * .06; } };
   };
@@ -448,7 +444,7 @@ export function install(ctx) {
     for (let i = 0; i < 4; i++) sk.box(.9 - i * .14, .07, .02, ["#ffc300", "#c7d2dc", "#e09a5a", "#bbb"][i], bx + .05, by + 1.6 - i * .18, bz + .05);
     const board = sk.mesh(); board.name = "events_board";
     g.add(k.mesh(), board);
-    ctx.tap(board, () => { ctx.sound("tap"); openBoard(); }, two("Tournament", "Torneo"), { height: 2.1, range: 6 });
+    ctx.tap(board, () => { openBoard(); }, two("Tournament", "Torneo"), { height: 2.1, range: 6 });
     // three rival anglers on the shore near the dock, with rods
     const rivals = E.core.rivals(keyOfDate(E.now())), npcs = [];
     const shore = (ctx.spots("shore") || []).filter((p) => p.distanceTo(d0) > 2.2).sort((a, b) => a.distanceTo(d0) - b.distanceTo(d0)).slice(0, 3);
@@ -457,14 +453,14 @@ export function install(ctx) {
       rk.cyl(.015, .02, 2.2, "#3b2a1a", .25, 1.25, .45, { rx: .75 });
       const out = Math.atan2(p.x, p.z);
       const n = ctx.npc(rk.mesh(), { name: rivals[i].name[0], label: "", at: p, yaw: out, height: 1.2, range: 5,
-        onTap: (o) => { ctx.sound("hello"); o.say(two(`My best today: ${rivals[i].cm} cm!`, `Mi mejor pez hoy: ¡${rivals[i].cm} cm!`), 3000); } });
+        onTap: (o) => { o.say(two(`My best today: ${rivals[i].cm} cm!`, `Mi mejor pez hoy: ¡${rivals[i].cm} cm!`), 3000); } });
       n.position.y = groundY(p.x, p.z);
       npcs.push(n);
     });
     return { group: g, dispose: () => npcs.forEach((n) => n.dispose()) };
   };
   function openBoard() {
-    const st = E.standings && E.standings(), k = keyOfDate(E.now()), esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+    const st = E.standings && E.standings(), k = keyOfDate(E.now());
     const rows = st ? st.rows : E.core.rivals(k).sort((a, b) => b.cm - a.cm);
     const html = `<h3 style="margin:0 0 8px">${esc(two("Fishing tournament", "Torneo de pesca"))}</h3>
       <p style="margin:0 0 10px;font-size:14px">${esc(two("Biggest fish before 5 pm wins a cup. Fish from the dock.", "El pez más grande antes de las 5 gana una copa. Pesca desde el muelle."))}</p>
@@ -489,8 +485,8 @@ export function install(ctx) {
       const st = S(), today = keyOfDate(E.now());
       fm.visible = st.blown !== today + x.pet;
       ctx.tap(cake, () => {
-        if (fm.visible) { fm.visible = false; ctx.sound("happy"); const s = S(); s.blown = today + x.pet; ctx.save && ctx.save(); ctx.say(cake, two("Make a wish! Happy birthday!", "¡Pide un deseo! ¡Feliz cumpleaños!"), 3200); }
-        else { fm.visible = true; ctx.sound("tap"); ctx.say(cake, two("Candles lit again. Sing!", "Velas encendidas otra vez. ¡A cantar!"), 2600); }
+        if (fm.visible) { fm.visible = false; const s = S(); s.blown = today + x.pet; ctx.save && ctx.save(); ctx.say(cake, two("Make a wish! Happy birthday!", "¡Pide un deseo! ¡Feliz cumpleaños!"), 3200); }
+        else { fm.visible = true; ctx.say(cake, two("Candles lit again. Sing!", "Velas encendidas otra vez. ¡A cantar!"), 2600); }
       }, two("Cake", "Pastel"), { height: .7, range: 6 });
       cake.userData.lifeHeight = .8;
       // bunting over the room
@@ -513,11 +509,10 @@ export function install(ctx) {
       k.rope(new Vector3(0, .1, 0), top.clone().add(new Vector3(0, -.3, 0)), 0, "#ffffff", .006);
     });
     bal.add(k.mesh(false, { shadow: false }));
-    let popped = 0;
     ctx.tap(bal, () => {
       const live = balls.filter((x) => x.b.visible);
-      if (live.length > 1) { const v = live[live.length - 1]; v.b.visible = false; popped++; ctx.sound("pop"); ctx.say(bal, two(...pick([[`Happy birthday, ${name[0].replace(/'s birthday$/, "")}!`, `¡Feliz cumpleaños!`], ["Pop!", "¡Pum!"], ["Party time!", "¡Hora de la fiesta!"]])), 2200); }
-      else { balls.forEach((x) => (x.b.visible = true)); ctx.sound("happy"); ctx.say(bal, two("More balloons! The cake is inside.", "¡Más globos! El pastel está adentro."), 2600); }
+      if (live.length > 1) { const v = live[live.length - 1]; v.b.visible = false; ctx.say(bal, two(...pick([[`Happy birthday, ${name[0].replace(/'s birthday$/, "")}!`, `¡Feliz cumpleaños!`], ["Pop!", "¡Pum!"], ["Party time!", "¡Hora de la fiesta!"]])), 2200); }
+      else { balls.forEach((x) => (x.b.visible = true)); ctx.say(bal, two("More balloons! The cake is inside.", "¡Más globos! El pastel está adentro."), 2600); }
     }, "", { range: 7 });
     bal.userData.lifeHeight = 2.6;
     return { group: g, tick: (dt, t) => { if (!reduce) balls.forEach(({ b, top, a }) => { b.position.x = top.x + Math.sin(t * 1.1 + a) * .06; b.position.y = top.y + Math.sin(t * 1.7 + a) * .05; }); } };
@@ -531,7 +526,7 @@ export function install(ctx) {
     moon.type = "button"; moon.className = "events-moon"; moon.setAttribute("aria-label", two("Full moon", "Luna llena"));
     moon.style.cssText = "position:absolute;z-index:1;width:34px;height:34px;margin:-17px 0 0 -17px;padding:0;border:0;border-radius:50%;cursor:pointer;" +
       "background:radial-gradient(circle at 42% 38%,#fffdf0,#fff3c4 55%,#f1dc93);box-shadow:0 0 22px 8px #fff4c855;transition:opacity .6s";
-    moon.onclick = (e) => { e.stopPropagation(); ctx.sound("soft"); ctx.say(ctx.player, two("A full moon! Moon moths come out on nights like this.", "¡Luna llena! Las polillas lunares salen en noches así."), 3400); };
+    moon.onclick = (e) => { e.stopPropagation(); ctx.say(ctx.player, two("A full moon! Moon moths come out on nights like this.", "¡Luna llena! Las polillas lunares salen en noches así."), 3400); };
     ctx.el.append(moon);
     // glowing sand: soft dots along the shore
     const shore = ctx.spots("shore") || [], dots = new InstancedMesh(new CircleGeometry(.13, 8).rotateX(-Math.PI / 2), new MeshBasicMaterial({ color: "#8ff0ff", transparent: true, opacity: .5, blending: AdditiveBlending, depthWrite: false, toneMapped: false }), Math.max(1, shore.length));
@@ -553,9 +548,9 @@ export function install(ctx) {
       moths.push(o);
       ctx.tap(m, () => {
         if (o.caught) return false;
-        o.caught = true; m.visible = false; ctx.sound("happy");
+        o.caught = true; m.visible = false;
         const s = S(); s.moths = (s.moths || 0) + 1; ctx.save && ctx.save();
-        try { window.POCO_LIFE_COLLECT && window.POCO_LIFE_COLLECT.add && window.POCO_LIFE_COLLECT.add("moon-moth", { island }); } catch (e) { /* optional */ }
+        try { window.POCO_LIFE_COLLECT && window.POCO_LIFE_COLLECT.add && window.POCO_LIFE_COLLECT.add("moon-moth", { island }); } catch { /* optional */ }
         ctx.say(ctx.player, two(`A moon moth! (${s.moths} caught)`, `¡Una polilla lunar! (${s.moths} atrapadas)`), 3000);
       }, "", { range: 8 });
     }
@@ -604,9 +599,9 @@ export function install(ctx) {
   };
 
   /* ---------- keeping in step with the calendar ---------- */
-  function sync(now) {
+  function sync() {
     let next;
-    try { next = E.active(island); } catch (e) { return; }
+    try { next = E.active(island); } catch { return; }
     list = next;
     const want = new Set(next.map((x) => x.uid));
     for (const [uid, d] of decor) if (!want.has(uid)) drop(uid, d);
@@ -626,7 +621,6 @@ export function install(ctx) {
       here.add(fw.obj);
     }
     if (fw) fw.set(!!show);
-    void now;
   }
   function drop(uid, d) {
     decor.delete(uid);
@@ -637,17 +631,17 @@ export function install(ctx) {
   function dropFw() { if (fw) { fw.obj.removeFromParent(); freeAll(fw.obj); fw = null; fwUid = ""; } }
   function freeAll(o) { o.traverse((m) => { if (m.geometry) m.geometry.dispose(); if (m.material) [].concat(m.material).forEach((x) => x.dispose()); if (m.dispose && m.isInstancedMesh) m.dispose(); }); }
 
-  sync(0);
+  sync();
   // the first time an event shows on a day, the toast says what it is
-  setTimeout(() => { if (!ctx.signal.aborted && list.length) try { E.announce && E.announce(island); } catch (e) { /* app not ready */ } }, 1800);
+  setTimeout(() => { if (!ctx.signal.aborted && list.length) try { E.announce && E.announce(island); } catch { /* app not ready */ } }, 1800);
   addEventListener("poco:time-of-day", () => { lastCheck = -99; }, { signal: ctx.signal });
 
   window.__events = { // for the tests, like window.__isl
     get list() { return list; }, get decor() { return [...decor.keys()]; }, get fireworks() { return !!fw && fw.on; }, group: here, burst: () => fw && fw.burst() };
   return {
     tick(dt, now) {
-      if (now - lastCheck > 5) { lastCheck = now; sync(now); }
-      for (const d of decor.values()) if (d && d.tick) d.tick(dt, now);
+      if (now - lastCheck > 5) { lastCheck = now; sync(); }
+      for (const d of decor.values()) if (d?.tick) d.tick(dt, now);
       if (fw) fw.tick(dt);
     },
     dispose() {

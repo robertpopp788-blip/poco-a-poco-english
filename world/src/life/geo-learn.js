@@ -7,7 +7,8 @@
 //   Quiz booth         beside the compass garden: 5 quick mixed questions, the streak carries over.
 //   Signposts          Europe, Africa and US states: capitals and their distance from Washington, D.C., arrows point the way.
 // All models are simple shapes made here (vertex colours, merged), no GLB. Far spots are hidden; one draw call per part.
-import { BoxGeometry, BufferAttribute, CanvasTexture, Color, ConeGeometry, CylinderGeometry, DoubleSide, Euler, Group,
+import { tint } from "./props.js";
+import { BoxGeometry, CanvasTexture, Color, CylinderGeometry, DoubleSide, Euler, Group,
   InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshLambertMaterial, Object3D, PlaneGeometry, Quaternion,
   SRGBColorSpace, SphereGeometry, TextureLoader, TorusGeometry, Vector3 } from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
@@ -28,10 +29,7 @@ const VIEW = 22; // spots further than this from the player are hidden
 const tmp = new Matrix4(), q = new Quaternion(), e = new Euler(), s3 = new Vector3(), p3 = new Vector3();
 function paint(geo, color, [x, y, z] = [0, 0, 0], [rx, ry, rz] = [0, 0, 0], [sx, sy, sz] = [1, 1, 1]) {
   geo.applyMatrix4(tmp.compose(p3.set(x, y, z), q.setFromEuler(e.set(rx, ry, rz)), s3.set(sx, sy, sz)));
-  const c = new Color(color), n = geo.attributes.position.count, a = new Float32Array(n * 3);
-  for (let i = 0; i < n; i++) { a[i * 3] = c.r; a[i * 3 + 1] = c.g; a[i * 3 + 2] = c.b; }
-  geo.setAttribute("color", new BufferAttribute(a, 3));
-  return geo;
+  return tint(geo, color);
 }
 function merge(parts) { const g = mergeGeometries(parts); parts.forEach((p) => p.dispose()); return g; }
 const box = (w, h, d, c, at, rot) => paint(new BoxGeometry(w, h, d), c, at, rot);
@@ -204,8 +202,8 @@ export function install(ctx) {
   const keep = (o) => { disposables.push(o); return o; };
   const group = (name, x, z, yaw = 0) => { const g = new Group(); g.name = "geolearn_" + name; g.position.set(x, 0, z); g.rotation.y = yaw; root.add(g); groups.push(g); return g; };
   const mesh = (geo, m = mat, shadow = true) => { const o = new Mesh(keep(geo), m); o.castShadow = shadow; o.receiveShadow = false; return o; };
-  const player = ctx.player, sound = (n) => { try { ctx.sound(n); } catch (er) { /* optional */ } };
-  const state = { busy: false, hop: null, spin: 0, spinTo: null, flagT: 1, flagFrom: 0, flagTo: 0, buzz: 0, wobble: new Map() };
+  const player = ctx.player;
+  const state = { busy: false, hop: null, spin: 0, flagT: 1, flagFrom: 0, flagTo: 0, buzz: 0, wobble: new Map() };
 
   // ---------- card helper: one sheet that can change content and actions ----------
   function sheet(html) {
@@ -228,7 +226,7 @@ export function install(ctx) {
         done = true;
         const k = +b.dataset.i, ok = G.answer(qn, k, performance.now() - t0);
         G.mark(sh.box, qn, k);
-        sound(ok ? "right" : "wrong");
+
         const m = sh.box.querySelector(".gl-msg");
         if (m) m.insertAdjacentHTML("beforeend", `<span class="gl-row"><button type="button" class="gl-btn" data-action="next">${last ? "See the score" : "Next"}</button></span>`);
         sh.on("next", () => res(ok));
@@ -256,7 +254,7 @@ export function install(ctx) {
       const out = G.finish(activity, res);
       if (!sh || sh.closed) sh = sheet("");
       sh.set(G.endHtml(o.title || "Round done", out, o.more?.(out)));
-      sound(out.right === out.n ? "fanfare" : "done");
+
       const s2 = sh;
       s2.on("trouble", (b) => { const n = G.addTrouble(out.trouble); b.outerHTML = `<span class="gl-chip">${n} sent to your Trouble board</span>`; });
       s2.on("again", () => { s2.close(); setTimeout(() => o.again?.(), 30); });
@@ -320,7 +318,6 @@ export function install(ctx) {
       sh.on("prev", () => { if (i > 0) { sh.close(); showStatue(i - 1); } });
       sh.on("next", () => { if (i < anchors.length - 1) { sh.close(); showStatue(i + 1); } });
       sh.on("who", () => { sh.close(); whoGame(); });
-      sound("tap");
     };
     for (const o of [ped, fig]) ctx.tap(o, (hit) => { if (!state.busy) showStatue(statueOf(hit)); });
     // The start sign: "Who am I?"
@@ -343,18 +340,17 @@ export function install(ctx) {
   }
   function whoGame() {
     const qs = G.whoAmI().filter((qq) => anchors[qq.n - 1]);
-    let ringOn = -1;
     round("who", qs, {
       title: "Who am I? Presidents' Walk",
       chip: () => "Who am I?",
       before: async (qq) => {
         const i = qq.n - 1, a = anchors[i], yaw = a.userData.yaw;
-        ringOn = i; light(i); walk.userData.ring.userData.until = Infinity;
+        light(i); walk.userData.ring.userData.until = Infinity;
         await walkTo({ x: a.position.x + Math.sin(yaw) * 1.4, z: a.position.z + Math.cos(yaw) * 1.4 }, 1.3);
         hop(i); ctx.say(a, "Who am I?", 2200); await wait(450);
       },
       after: (qq, ok) => { const a = anchors[qq.n - 1]; ctx.say(a, ok ? `Yes! I'm ${qq.say}.` : `I'm ${qq.say}.`, 2600); },
-      end: () => { if (walk.userData.ring) walk.userData.ring.userData.until = performance.now() + 1500; ringOn = -1; },
+      end: () => { if (walk.userData.ring) walk.userData.ring.userData.until = performance.now() + 1500; },
       again: whoGame
     });
   }
@@ -397,7 +393,7 @@ export function install(ctx) {
       sh.on("pick", (b) => {
         if (sh.box.querySelector(".gl-opt:disabled")) return;
         const k = +b.dataset.i, ok = G.answer(t.q, k, performance.now() - t0), r = G.raiseFlag(t.q, k);
-        G.mark(sh.box, t.q, k); sound(ok ? "right" : "wrong");
+        G.mark(sh.box, t.q, k);
         setFlag(t.q.choices[t.q.answer].img); raise();
         ctx.say(pg, ok ? `Up goes ${t.q.say}!` : `This is ${t.q.say}'s flag.`, 3000);
         const m = sh.box.querySelector(".gl-msg");
@@ -415,7 +411,7 @@ export function install(ctx) {
     const NPC = window.POCO_LIFE_NPC, ID = "geo_guide_lena";
     try { NPC?.register?.({ id: ID, name: "Lena", island: "geo", personality: "cheerful", role: { en: "Tour guide", es: "Guía de turistas" },
       lines: { greeting: ["Welcome to the World Capitals district! Fancy a tour?", "Every street here is named for a capital. Well, in my head it is."],
-        capitals: ["You've finished {capitals} capitals games. Teach me one!"] } }); } catch (er) { /* optional */ }
+        capitals: ["You've finished {capitals} capitals games. Teach me one!"] } }); } catch { /* optional */ }
     const body = mesh(guideGeo());
     guide = ctx.npc(body, { name: "Lena the guide", id: "geolearn_guide", at: [guideAt.x, guideAt.z], yaw: faceStreet(ctx.layout, guideAt.x, guideAt.z), height: 1.4, range: 9, speed: 2.4,
       onTap: () => { if (!state.busy) introTour(); } });
@@ -423,8 +419,8 @@ export function install(ctx) {
     const stops = TOUR.map(([x, z]) => (ctx.clear(x, z) ? { x, z } : null)).filter(Boolean);
     function introTour() {
       let hello = "Hello! I'm Lena. Shall we tour the capitals?";
-      try { if (NPC?.talk) { const r = NPC.talk(ID); if (r && r.text) hello = r.text; } } catch (er) { /* optional */ }
-      guide.say(hello, 3200); sound("hello");
+      try { if (NPC?.talk) { const r = NPC.talk(ID); if (r && r.text) hello = r.text; } } catch { /* optional */ }
+      guide.say(hello, 3200);
       const sh = sheet(G.introHtml("Tour of World Capitals", ["Lena walks you round the old town. At each of 5 stops she asks a capital from Europe or Africa.", "The ones you miss can go on your Trouble board."], "Start the tour"));
       sh.on("start", () => { sh.close(); tour(); });
     }
@@ -470,7 +466,7 @@ export function install(ctx) {
         if (!cc) return;
         const qq = G.capQ(cc.R, cc.row, Math.random), t0 = performance.now();
         sh.set(G.qHtml(qq, 0, 1, "Globe"));
-        sh.on("pick", (bb) => { if (sh.box.querySelector(".gl-opt:disabled")) return; const k = +bb.dataset.i, ok = G.answer(qq, k, performance.now() - t0); G.mark(sh.box, qq, k); sound(ok ? "right" : "wrong");
+        sh.on("pick", (bb) => { if (sh.box.querySelector(".gl-opt:disabled")) return; const k = +bb.dataset.i; G.answer(qq, k, performance.now() - t0); G.mark(sh.box, qq, k);
           sh.box.querySelector(".gl-msg").insertAdjacentHTML("beforeend", `<span class="gl-row"><button type="button" class="gl-btn" data-action="spin">Spin again</button></span>`); });
       });
       return sh;
@@ -478,7 +474,7 @@ export function install(ctx) {
     function spinGlobe() {
       if (state.busy) return;
       const c = G.spin();
-      state.spin = 14; sound("spin");
+      state.spin = 14;
       ctx.say(kg, "Round and round...", 1500);
       setTimeout(() => { if (!signal.aborted) { ctx.say(kg, c ? `${c.name}!` : "", 2400); showCountry(c); } }, ctx.reduce ? 150 : 1500);
     }
@@ -518,7 +514,7 @@ export function install(ctx) {
         again: quizRound
       });
     };
-    ctx.tap(bg, () => { if (state.busy) return false; state.buzz = performance.now(); sound("buzz"); quizStart(); }, "Quiz Show", { height: 2.3, range: 9 });
+    ctx.tap(bg, () => { if (state.busy) return false; state.buzz = performance.now();  quizStart(); }, "Quiz Show", { height: 2.3, range: 9 });
   }
 
   // ================= Signposts =================
@@ -550,14 +546,14 @@ export function install(ctx) {
     gp.userData.lifeHeight = 2.9;
     ctx.tap(gp, () => {
       if (state.busy) return false;
-      wobble(gp); sound("tap");
+      wobble(gp);
       const sh = sheet(G.signHtml(sg));
       sh.on("ask", () => {
         const qq = G.signQ(sg.k);
         if (!qq) return;
         const t0 = performance.now();
         sh.set(G.qHtml(qq, 0, 1, sg.title));
-        sh.on("pick", (b) => { if (sh.box.querySelector(".gl-opt:disabled")) return; const k = +b.dataset.i, ok = G.answer(qq, k, performance.now() - t0); G.mark(sh.box, qq, k); sound(ok ? "right" : "wrong");
+        sh.on("pick", (b) => { if (sh.box.querySelector(".gl-opt:disabled")) return; const k = +b.dataset.i; G.answer(qq, k, performance.now() - t0); G.mark(sh.box, qq, k);
           sh.box.querySelector(".gl-msg").insertAdjacentHTML("beforeend", `<span class="gl-row"><button type="button" class="gl-btn" data-action="ask">Another</button></span>`); });
       });
     }, sg.title === "US states" ? "US capitals" : `${sg.title} capitals`, { height: 2.9, range: 7 });
@@ -569,14 +565,20 @@ export function install(ctx) {
 
   // ================= every frame =================
   const tmpM = new Matrix4();
-  function tick(dt, now) {
+  let lastX, lastZ;
+  function updateVisibility() {
     const px = player.position.x, pz = player.position.z;
+    if (px === lastX && pz === lastZ) return;
+    lastX = px; lastZ = pz;
     for (const g of groups) {
       if (g === walk) continue;
       g.visible = Math.hypot(g.position.x - px, g.position.z - pz) < VIEW;
     }
     // The walk is long: show it when any part is near.
     if (spots.length) walk.visible = spots.some((s, i) => i % 4 === 0 && Math.hypot(s.x - px, s.z - pz) < VIEW);
+  }
+  function tick(dt, now) {
+    updateVisibility();
     const red = ctx.reduce;
     if (state.hop && walk.userData.fig) {
       const h = state.hop; h.t += dt;
@@ -587,7 +589,7 @@ export function install(ctx) {
     }
     const ring = walk.userData.ring;
     if (ring && ring.visible) { ring.rotation.y += dt * 1.5; ring.position.y = red ? 0 : .02 + Math.sin(now * 4) * .02; if (performance.now() > ring.userData.until) ring.visible = false; }
-    if (flag && flag.parent.visible) {
+    if (flag && flag.parent.visible && ctx.inView(flag.parent.position, 6)) {
       if (state.flagT < 1) { state.flagT = Math.min(1, state.flagT + dt / (red ? .2 : 2.6)); const k = state.flagT, ease = k * k * (3 - 2 * k); flag.position.y = state.flagFrom + (state.flagTo - state.flagFrom) * ease; }
       if (!red) {
         const pos = flag.geometry.attributes.position, base = flag.userData.base, amp = (flag.userData.boost > performance.now() ? .16 : .07);
@@ -595,11 +597,15 @@ export function install(ctx) {
         pos.needsUpdate = true;
       }
     }
-    if (globe && globe.parent.parent.visible) {
+    if (globe && globe.parent.parent.visible && ctx.inView(globe.parent.parent.position, 4)) {
       state.spin = Math.max(.25, state.spin * Math.exp(-dt * 1.6));
       if (!red) globe.rotation.y += dt * state.spin;
     }
-    if (buzzer) { const on = performance.now() - state.buzz < 1200 && Math.floor((performance.now() - state.buzz) / 150) % 2 === 0; buzzer.material.emissive.set(on ? "#ff4040" : "#000000"); }
+    if (buzzer && state.buzz) {
+      const elapsed = performance.now() - state.buzz;
+      if (elapsed >= 1200) state.buzz = 0;
+      buzzer.material.emissive.set(state.buzz && Math.floor(elapsed / 150) % 2 === 0 ? "#ff4040" : "#000000");
+    }
     for (const [o, w] of state.wobble) {
       w.t += dt; o.rotation.y = w.yaw + (red ? 0 : Math.sin(w.t * 18) * .06 * Math.max(0, 1 - w.t / .6));
       if (w.t > .6) { o.rotation.y = w.yaw; state.wobble.delete(o); }

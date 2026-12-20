@@ -1,3 +1,4 @@
+import { standingPoint } from "./helpers.js";
 import {
   Group,
   CircleGeometry,
@@ -299,16 +300,14 @@ function festival(ctx, model, add, speak) {
     const height = 4 - 3.45 * u * (1 - u) - y;
     return height > 0.04 ? height : 0;
   });
-  let autoRing = false;
   let hour = Math.floor(ctx.timeOfDay().hour),
     chimes = 0,
     timer = 0,
     gust = 0,
     wind = 0;
-  function ring(count, auto = false) {
+  function ring(count) {
     chimes = count;
     timer = 0;
-    autoRing = auto;
   }
   if (chapel)
     ctx.tap(chapel, (hit) => {
@@ -321,7 +320,7 @@ function festival(ctx, model, add, speak) {
   if (paper)
     ctx.tap(paper, (hit) => {
       gust = 2.2;
-      ctx.sound("pop");
+
       // The batched flags have their origin at the plaza, so anchor at the tapped string.
       anchor.position.copy(hit?.point || paper.position);
       anchor.userData.lifeHeight = 0.3;
@@ -344,7 +343,7 @@ function festival(ctx, model, add, speak) {
     if (burst > 0 || ctx.paused) return;
     hits++;
     swing = 1;
-    ctx.sound(hits === 3 ? "success" : "pop");
+
     if (hits === 3) {
       hits = 0;
       burst = 1.5;
@@ -362,28 +361,29 @@ function festival(ctx, model, add, speak) {
     const next = Math.floor(ctx.timeOfDay().hour);
     if (next !== hour) {
       hour = next;
-      if (Math.hypot(player.position.x, player.position.z + 11) < 26 && !ctx.busy) ring(hour % 12 || 12, true);
+      if (Math.hypot(player.position.x, player.position.z + 11) < 26 && !ctx.busy) ring(hour % 12 || 12);
     }
     if (chimes || timer > 0) {
       timer -= dt;
       if (timer <= 0 && chimes) {
         chimes--;
         timer = 1.05;
-        // The shared Spanish ambience schedules the hourly audio itself.
-        if (!autoRing || window.POCO_LIFE_SOUND?.island !== "es") ctx.sound("church_bell");
       }
       bell?.move(13 * t, Math.max(0, timer) * 0.29);
     }
-    gust = Math.max(0, gust - dt);
-    if (flags && t > wind && Math.abs(player.position.z) < 24) {
-      wind = t + 0.067;
-      flags.move(t * 2.5, 0.15 + gust * 0.14);
+    // Nature handles idle wind on the GPU. Deform this mesh only during a tap gust.
+    if (flags && gust > 0) {
+      gust = Math.max(0, gust - dt);
+      if (!gust || t > wind) {
+        wind = t + .067;
+        flags.move(t * 2.5, gust * .21);
+      }
     }
     if (reduce) {
       burst = Math.max(0, burst - dt);
       return;
     }
-    if (distance(star.position, player.position) < 14 || swing || burst) {
+    if ((distance(star.position, player.position) < 14 && ctx.inView(star.position)) || swing || burst) {
       swing = Math.max(0, swing - dt);
       star.rotation.z = 0.075 * Math.sin(t * 2) + 0.66 * swing * Math.sin((1 - swing) * 13);
       star.rotation.y = 0.22 * Math.sin(t * 1.7) + swing * 2;
@@ -478,7 +478,6 @@ function canal(ctx, model, add, speak, greet) {
           // Seat the companion below the canopy, then restore its exact scale ashore.
           pet.scale.multiplyScalar(0.52);
           dialog.close();
-          ctx.sound("splash");
         },
       },
     );
@@ -523,77 +522,6 @@ function canal(ctx, model, add, speak, greet) {
     skipper.rotation.z = ctx.reduce ? 0 : 0.047 * Math.sin(t * 3);
   }
   return { tick, dispose: finish };
-}
-
-// Four bars of a little original call and response. Schedule on the audio clock
-// so even a slow frame cannot stretch the rhythm. No radio/station changes.
-function serenade(ctx) {
-  let audio,
-    output,
-    end = 0,
-    stopTime = 0;
-  const mix = () => {
-    const sound = window.POCO_LIFE_SOUND;
-    return document.hidden || sound?.muted?.() || window.POCO_APP?.S?.settings?.sound === false
-      ? 0
-      : (sound?.volume?.("effects") ?? 0.7);
-  };
-  function play(t) {
-    end = t + 5.28;
-    if (!mix()) return;
-    if (!window.AudioContext) return ctx.sound("fanfare");
-    audio ||= new AudioContext();
-    if (audio.state === "suspended") audio.resume().catch(() => {});
-    output?.disconnect();
-    output = audio.createGain();
-    output.gain.value = mix();
-    output.connect(audio.destination);
-    const start = audio.currentTime + 0.025;
-    stopTime = start + 5.5;
-    function note(step, key, duration, type, volume) {
-      const osc = audio.createOscillator(),
-        env = audio.createGain();
-      const on = start + step * 0.22,
-        off = on + duration;
-      osc.type = type;
-      osc.frequency.value = 440 * 2 ** ((key - 69) / 12);
-      env.gain.setValueAtTime(0.0001, on);
-      env.gain.exponentialRampToValueAtTime(volume, on + 0.019);
-      env.gain.exponentialRampToValueAtTime(0.0001, off);
-      osc.connect(env).connect(output);
-      osc.start(on);
-      osc.stop(off + 0.01);
-    }
-    const melody = [72, 76, 79, 76, 74, 72, 74, 77, 81, 79, 77, 74, 71, 74, 77, 79, 83, 79, 84, 79, 76, 72];
-    melody.forEach((key, i) => {
-      const lead = i % 12 < 6;
-      note(i, key, i === 21 ? 0.61 : 0.29, lead ? "triangle" : "sine", 0.094);
-      note(i, key + 12, 0.22, "sine", lead ? 0.026 : 0.014);
-    });
-    [48, 53, 43, 48].forEach((key, i) => {
-      for (const beat of [0, 2, 4]) {
-        note(6 * i + beat, key + (beat ? 12 : 0), 0.36, "triangle", 0.079);
-        note(6 * i + beat + 0.055, key + (beat ? 19 : 7), 0.26, "triangle", 0.041);
-      }
-    });
-  }
-  return {
-    play,
-    active(t) {
-      if (output && audio) {
-        output.gain.value = mix();
-        if (audio.currentTime > stopTime) {
-          output.disconnect();
-          output = null;
-        }
-      }
-      return t < end;
-    },
-    dispose() {
-      output?.disconnect();
-      audio?.close().catch(() => {});
-    },
-  };
 }
 
 export async function install(ctx) {
@@ -683,7 +611,7 @@ export async function install(ctx) {
     return text(line);
   }
 
-  const music = serenade(ctx);
+  let songEnd = 0;
   const ball = add(model("balon")),
     board = add(model("loteria"));
   const carts = { elote: add(model("corn_cart")), tamal: add(model("steamer")) };
@@ -704,12 +632,12 @@ export async function install(ctx) {
         if (label !== correct) {
           b.disabled = true;
           b.style.opacity = ".45";
-          ctx.sound("pluck");
+
           dialog.querySelector("[role=status]").textContent = text("¡Casi! Prueba otra vez.|Almost! Try again.");
         } else {
           call++;
           dialog.close();
-          ctx.sound("success");
+
           jumps.player = now + 0.6;
           speak(folks.player, "¡Lotería! ¡Le atinaste!|Lotería! You got it!");
         }
@@ -724,14 +652,14 @@ export async function install(ctx) {
   function volley() {
     kick = now + 1.5;
     jumps.striker = now + 0.54;
-    ctx.sound("ball");
   }
   ctx.tap(ball, () => {
     volley();
     speak(folks.striker, "¡Golazo!|What a goal!");
   });
   ctx.tap(board, loteria);
-  for (const [id, cart] of Object.entries(carts))
+  const cartEntries = Object.entries(carts);
+  for (const [id, cart] of cartEntries)
     ctx.tap(cart, () => {
       if (ctx.paused) return;
       const corn = id === "elote";
@@ -740,7 +668,7 @@ export async function install(ctx) {
         : ["De salsa verde|Green salsa", "De dulce|Sweet"];
       const serve = (button, box) => {
         box.close();
-        ctx.sound("eat");
+
         jumps[id] = now + 0.6;
         const choice = Number(button.dataset.action === "serve1");
         const [es, en] = choices[choice].split("|");
@@ -756,26 +684,16 @@ export async function install(ctx) {
   function react(id) {
     if (ctx.paused) return;
     greet(id);
-    if (band.includes(id)) music.play(now);
+    if (band.includes(id)) songEnd = now + 5.5;
     else if (dogs.includes(id)) {
-      ctx.sound("dog_bark");
+
       const p = player.position;
       if (distance(p, folks[id].position) < 9) folks[id].walk([p.x + 0.74, p.z + 0.54], { speed: 2.9 });
     } else if (id === "keeper" || id === "striker") volley();
     else if (id === "caller" || id === "player") loteria();
-    else ctx.sound("talk");
   }
 
-  function stand([x, z, yaw = 0], seated = false) {
-    if (seated || ctx.clear(x, z)) return [x, z, yaw];
-    for (let r = 0.29; r < 2; r += 0.29)
-      for (let i = 0; i < 12; i++) {
-        const u = x + r * Math.cos(i * 0.524),
-          v = z + r * Math.sin(i * 0.524);
-        if (ctx.clear(u, v)) return [u, v, yaw];
-      }
-    return [x, z, yaw];
-  }
+  const stand = (p, seated) => standingPoint(ctx, p, seated);
   const seated = (id) => id === "knitter" || id === "singer";
   const kids = ["keeper", "striker", "player", "caller"];
   const people = Object.keys(homes);
@@ -859,14 +777,14 @@ export async function install(ctx) {
     if (period !== next) routine(next);
     party.tick(dt, t);
     boats.tick(dt, t);
-    const playing = music.active(t);
+    const playing = t < songEnd;
     const p = player.position;
     disks.count = 0;
     for (const id of people) {
       const npc = folks[id],
         dog = dogs.includes(id);
       npc.visible = distance(p, npc.position) < (dog ? 12 : 15);
-      if (!npc.visible) continue;
+      if (!npc.visible || !ctx.inView(npc.position, 3)) continue;
       if (!seated(id)) contact(npc, dog ? 0.243 : kids.includes(id) ? 0.283 : 0.359, dog ? 0.258 : 0.212);
       if (reduce) continue;
       const body = npc.children[0],
@@ -884,15 +802,16 @@ export async function install(ctx) {
             : 0;
       if (jump) body.position.y += Math.sin(jump * 5.33) * (seated(id) ? 0.052 : 0.18);
     }
-    for (const [id, cart] of Object.entries(carts)) {
+    for (const [id, cart] of cartEntries) {
       const vendor = folks[id];
       cart.visible = vendor.visible;
+      if (!cart.visible || !ctx.inView(vendor.position, 3)) continue;
       cart.position.copy(vendor.position);
       cart.rotation.y = vendor.rotation.y;
       cart.translateX(0.999);
-      if (cart.visible) contact(cart, 0.649, 0.389);
+      contact(cart, 0.649, 0.389);
     }
-    if (!reduce && band.some((id) => folks[id].visible)) {
+    if (!reduce && band.some(id => folks[id].visible && ctx.inView(folks[id].position, 3))) {
       const beat = playing ? Math.sin(t * 14.28) : 0;
       guitar.rotation.z = 0.27 + 0.152 * beat;
       fiddle.rotation.z = 0.19 - 0.105 * beat;
@@ -948,7 +867,6 @@ export async function install(ctx) {
     dispose() {
       boats.dispose();
       party.dispose();
-      music.dispose();
       disks.dispose();
       disks.geometry.dispose();
       disks.material.dispose();

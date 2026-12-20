@@ -151,7 +151,7 @@ export function install(ctx) {
     } else if(s.type==="rock") s.prize=["crab","shell","bug"][(s.turn-1)%3];
     else if(s.home) s.ready=false;
     const name=s.prize || s.type;
-    ctx.sound(s.type==="tree" || s.type==="flower"?"rustle":s===fish || s.type==="puddle"?"splash":s.home?"bird":"pop");
+
     speak.position.set(s.x,s.y,s.z);
     speak.userData.lifeHeight=s.type==="tree"?1.55:1.08;
     dismiss?.();
@@ -160,7 +160,7 @@ export function install(ctx) {
   }
   function canopy(tree,t,gust,night) {
     const {x,z,h,age}=tree;
-    if(!near(x,z,16)) return;
+    if(!near(x,z,16) || !ctx.inView(tree,h+1)) return;
     targets.push(tree);
     const spring=month>=3 && month<=5, fall=month>=9 && month<=11;
     const leaf=spring?"petal":fall?"autumn":"leaf";
@@ -192,7 +192,7 @@ export function install(ctx) {
 
   function garden(s,t,gust) {
     const {type,x,z,age}=s;
-    if(!near(x,z,14)) return;
+    if(!near(x,z,14) || !ctx.inView(s,2)) return;
     targets.push(s);
     if(type==="rock") {
       const flip=reduce?0:clamp(age*2.3)*clamp((3-age)*2.3);
@@ -221,6 +221,7 @@ export function install(ctx) {
       s.age=99;
       return;
     }
+    if(!model && !ctx.inView(q,4)) return;
     if(!near(q.x,q.z,2.45)) s.ready=true;
     else if(s.ready && s.age>=3.8) { s.age=0; s.ready=false; }
     const u=reduce?1:clamp(s.age/3.75), lift=sin(PI*u);
@@ -257,7 +258,6 @@ export function install(ctx) {
           const splash=edge(.57);
           tracks.push({x:p.x+left*.11*dz/d,z:p.z-left*.11*dx/d,angle:Math.atan2(dx,dz),age:0,splash});
           left=-left;
-          if(splash && tracks.length%3===1) ctx.sound("splash");
           if(tracks.length>22) tracks.shift();
         }
       }

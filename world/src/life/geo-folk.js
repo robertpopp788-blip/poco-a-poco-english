@@ -117,7 +117,6 @@ export async function install(ctx) {
     f.npc.stop();
     f.beat = 2.8;
     f.wait = 6;
-    ctx.sound(({music:"chime",snap:"camera",map:"rustle",master:"bell"})[f.key] || "talk");
   }
   const arm = part("haul"), note = part("note");
   arm.position.set(.28,.689,.02);
@@ -144,7 +143,7 @@ export async function install(ctx) {
   let heat = 0;
   ctx.tap(cart, () => {
     interrupt();
-    ctx.sound("pop");
+
     heat = 1;
     const serve = (box,text) => {
       box.close();
@@ -219,7 +218,7 @@ export async function install(ctx) {
     const flush = () => {
       interrupt();
       b.flight = 3.6;
-      ctx.sound("bird");
+
       speak(bird, b === birds[0] ? "Coo! My bronze cousin never blinks." : "Rrrroo! My fountain!", 2600);
     };
     ctx.tap(bird,flush);
@@ -238,7 +237,7 @@ export async function install(ctx) {
   ctx.tap(ship, () => {
     interrupt();
     salute = 1;
-    ctx.sound("chime");
+
     speak(ship, ["Air mail! A postcard from the clouds.", "Special delivery for the lighthouse!", "Next stop, the market square."][mail++%3]);
   });
 
@@ -322,22 +321,23 @@ export async function install(ctx) {
           continue;
         }
         const pos = f.npc.position;
+        if (!ctx.inView(pos, 3)) continue;
         shade.setMatrixAt(count++,matrix.makeTranslation(pos.x,.086,pos.z));
         animate(f,dt);
       }
       shade.count = count;
-      shade.instanceMatrix.needsUpdate = true;
+      if (count) shade.instanceMatrix.needsUpdate = true;
       chatter(dt);
       watch(dt);
       heat = Math.max(0,heat-dt*.6);
-      if (cart.visible) {
+      if (cart.visible && ctx.inView(cart.position)) {
         const rise = reduce ? .34 : (clock*.72)%1;
         steam.position.set(.091*Math.sin(6*rise),1.19+.443*rise,.21);
         steam.scale.setScalar(.36+.68*Math.sin(Math.PI*rise)+.4*heat);
       }
       for (const b of birds) {
         const {bird,wings,x,y,z,phase} = b;
-        if (!bird.visible && !b.flight) continue;
+        if (!b.flight && (!bird.visible || !ctx.inView(bird.position))) continue;
         b.flight = Math.max(0,b.flight-dt);
         const a = reduce ? 0 : b.flight*Math.PI/1.8, bob = reduce ? 0 : Math.sin(clock*3+phase);
         const lift = 1-Math.cos(a);

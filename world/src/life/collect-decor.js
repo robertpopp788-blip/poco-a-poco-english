@@ -84,7 +84,7 @@ export async function install(ctx) {
           lit = !lit;
           shell.emissive.setHex(lit ? 0xff9244 : 0);
         }
-        ctx.sound(id === "life_fish_tank" ? "splash" : id === "life_shell_lamp" ? "toggle" : "tap");
+
         dismiss?.();
         dismiss = ctx.say(target, ctx.two(...reactions[id]), 2200);
       });

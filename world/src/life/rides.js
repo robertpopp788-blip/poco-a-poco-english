@@ -93,29 +93,6 @@ function sign(model, name) {
   return () => { board.geometry.dispose(); board.material.dispose(); map.dispose(); };
 }
 
-// An original plucked melody and a two-tone bell. Start only from a button gesture.
-function audio() {
-  let ac;
-  function play(notes, gap) {
-    if (!window.AudioContext || window.POCO_APP?.S?.settings?.sound === false) return;
-    try {
-      ac ||= new AudioContext();
-      if (ac.state === "suspended") ac.resume().catch(()=>{});
-      notes.forEach((hz,i) => {
-        const osc = ac.createOscillator(), gain = ac.createGain(), at = ac.currentTime+i*gap;
-        osc.frequency.value = hz;
-        gain.gain.setValueAtTime(.001,at);
-        gain.gain.exponentialRampToValueAtTime(.083,at+.012);
-        gain.gain.exponentialRampToValueAtTime(.001,at+.48);
-        osc.connect(gain).connect(ac.destination);
-        osc.start(at); osc.stop(at+.5);
-      });
-    } catch { /* The ride also works in silent browsers. */ }
-  }
-  return { bell: () => play([1397,1760],.095), music: () => play([392,494,587,784,659,587,440,494],.24),
-    stop() { ac?.close().catch(()=>{}); ac = null; } };
-}
-
 // Keep Geography as the active world. Only fetch and draw the two smaller
 // neighbouring islands during the flight. They share the normal GLB cache.
 const flight = new CatmullRomCurve3([
@@ -151,7 +128,7 @@ export async function install(ctx) {
   const { scene } = await ctx.load("life/rides.glb");
   if (signal.aborted) return;
   const materials = new Map(), stations = new Map(), peers = new Map(), clean = [];
-  const group = new Group(), sound = audio(), keys = new Set();
+  const group = new Group(), keys = new Set();
   group.name = "rides";
   root.add(group);
   let active, neighbours, oldBoat;
@@ -232,7 +209,7 @@ export async function install(ctx) {
   }
   hud.onclick = e => {
     if (e.target.closest("[data-off]")) leave();
-    if (e.target.closest("[data-ring]")) { sound.bell(); ctx.say(player,two("Ring, ring!","¡Rin, rin!"),950); }
+    if (e.target.closest("[data-ring]")) { ctx.say(player,two("Ring, ring!","¡Rin, rin!"),950); }
   };
 
   async function prepare() {
@@ -301,15 +278,14 @@ export async function install(ctx) {
     const trip = friend?.trip ?? Math.floor(Math.random()*0xffffffff);
     const seat = player.userData.riding = {kind,guest,trip,t:0,y:0};
     active = {s,obj,seat,friend,release:ctx.pause(),here:player.position.clone(),petVisible:pet.visible,
-      pose:pose(player.getObjectByName(player.name+"_body"),kind==="bike" && !guest),nextNote:0,off:[]};
+      pose:pose(player.getObjectByName(player.name+"_body"),kind==="bike" && !guest),off:[]};
     if (street(kind) && !guest) {
       for (const ground of ctx.ground) active.off.push(ctx.tap(ground,hit=>{
         if (hit) ctx.walk(obj,hit.point,kind==="bike"?12:15);
       }));
     }
     if (kind==="balloon") neighbours.visible = true;
-    if (kind==="trajinera") sound.music();
-    ctx.sound("tap");
+
     controls(s,guest);
     ride(0);
   }
@@ -328,7 +304,6 @@ export async function install(ctx) {
     player.position.copy(ctx.clear(end.x,end.z) ? end : here).y = 0;
     pet.position.copy(player.position); pet.visible = petVisible;
     if (neighbours) neighbours.visible = false;
-    sound.stop();
     hud.hidden = true;
     el.classList.remove("on-ride");
     release();
@@ -406,10 +381,6 @@ export async function install(ctx) {
       if (seat.t >= duration[kind]) return leave(true);
       travel(obj,kind,seat.t);
     }
-    if (kind==="trajinera" && seat.t >= active.nextNote) {
-      if (active.nextNote) sound.music();
-      active.nextNote = seat.t+3.1;
-    }
     if (kind==="balloon" && friend) hud.firstChild.textContent = tour[Math.min(9,Math.floor(seat.t/4.8))];
     if (!friend) animate(obj,kind,seat.t);
     sit(player,obj,kind,seat.guest);
@@ -451,7 +422,8 @@ export async function install(ctx) {
           r.off = ctx.tap(r.obj,()=>offer(s,r),two("Ride along","Acompañar"),{height:2.7,range:9});
         }
       }
-      r.pose.tick(t);
+      const visible = ctx.inView(a.body.position, 4);
+      if (visible) r.pose.tick(t);
       if (guest) {
         if (active?.seat.trip===trip && !active.friend && active.s===s) sit(a.body,active.obj,kind,true);
         continue;
@@ -459,10 +431,14 @@ export async function install(ctx) {
       const yaw = a.body.rotation.y;
       r.obj.rotation.y = yaw;
       r.obj.position.copy(a.body.position).sub(offset(kind,false,yaw));
-      animate(r.obj,kind,t);
+      if (visible) animate(r.obj,kind,t);
     }
   }
 
+  function occupied(s) {
+    for (const r of peers.values()) if (r.kind === s.kind && r.obj?.position.distanceToSquared(s.start) < 4) return true;
+    return false;
+  }
   return {
     tick(dt) {
       friends();
@@ -473,7 +449,7 @@ export async function install(ctx) {
       for (const s of stations.values()) {
         const close = s.start.distanceToSquared(player.position)<(s.kind==="zipline"?38:24)**2;
         s.obj.visible = close && !(s.kind==="cart" && active?.s.kind==="carousel") && (s.kind==="zipline" || (active?.s!==s &&
-          ![...peers.values()].some(r=>r.kind===s.kind && r.obj?.position.distanceToSquared(s.start)<4)));
+          !occupied(s)));
       }
     },
     dispose() {

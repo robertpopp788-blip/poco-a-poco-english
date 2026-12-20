@@ -26,10 +26,14 @@ function dot() {
 export class Toys {
   constructor(ctx, fx) {
     this.ctx = ctx; this.fx = fx; this.models = null; this.own = new Set(); this.flights = []; this.held = new Map(); this.shows = []; this.benches = new Map(); this.paints = new Map();
-    this.loading = ctx.load ? ctx.load("life/social.glb").then((g) => { if (!ctx.signal?.aborted) this.models = g.scene; }).catch(() => {}) : Promise.resolve();
+  }
+  get loading() {
+    const { ctx } = this;
+    return this.pending ??= ctx.load ? ctx.load("life/social.glb").then((g) => { if (!ctx.signal?.aborted) this.models = g.scene; }).catch(() => {}) : Promise.resolve();
   }
   // A fresh copy of a model, in the island's look.
   make(name) {
+    if (!this.models) void this.loading;
     const src = this.models?.getObjectByName(name);
     const o = src ? src.clone() : FALLBACK[name]();
     o.traverse((m) => {
@@ -137,7 +141,7 @@ export class Toys {
     p.frustumCulled = false;
     this.ctx.scene.add(p);
     this.shows.push({ kind: "burst", p, vel, t: 0, dur: big ? 2.6 : 2.1 });
-    this.ctx.sound?.("firework");
+
   }
 
   tick(dt) {
@@ -145,7 +149,7 @@ export class Toys {
       const k = (b.userData.grow = Math.min(1, b.userData.grow + dt * 3.5)), c = 1.7; // ease out with a little overshoot
       b.scale.setScalar(Math.max(0.01, 1 + (c + 1) * (k - 1) ** 3 + c * (k - 1) ** 2));
     }
-    const tmp = new Vector3();
+    const tmp = this.tmp ??= new Vector3();
     for (let i = this.flights.length - 1; i >= 0; i--) {
       const f = this.flights[i];
       f.t += dt;

@@ -1,3 +1,4 @@
+import { standingPoint } from "./helpers.js";
 import { MeshLambertMaterial, Vector3 } from "three";
 import { stories } from "./en-lines.js";
 import { chat, questMarkers } from "./npc.js";
@@ -195,17 +196,7 @@ export async function install(ctx) {
   tray.position.set(6.35, 0.03, -5.4);
   ctx.root.add(tray);
   ctx.tap(tray, () => talk(people.Bun));
-  const homePoint = ([x, z]) => {
-    // Keep routing robust if a future neighbourhood edit moves a collider.
-    if (ctx.clear(x, z)) return [x, z];
-    for (let r = 0.3; r < 3; r += 0.3)
-      for (let j = 0; j < 12; j++) {
-        const a = x + r * Math.cos((j * Math.PI) / 6),
-          b = z + r * Math.sin((j * Math.PI) / 6);
-        if (ctx.clear(a, b)) return [a, b];
-      }
-    return [0, 0];
-  };
+  const homePoint = p => standingPoint(ctx, p).slice(0, 2);
   function talk(c) {
     const { name, body, lines } = c;
     if (talking) talking();
@@ -221,7 +212,6 @@ export async function install(ctx) {
     // Friendship, gifts and quests (life/npc.js, life/quests.js): the line comes from the shared villager system, which
     // knows this neighbour's own story lines (registered below); a waiting quest opens its card.
     talking = chat(ctx, body, c.id, { prefix: name + " · " + job + "\n", ms: 4300, fallback: two(...line) }).dismiss;
-    if (name === "Lyric") ctx.sound("guitar");
     if (c.seated) c.feed = time;
     if (!c.seated && name !== "Skiff" && name !== "Bun") {
       follower = c;
@@ -333,6 +323,7 @@ export async function install(ctx) {
       follower = null;
       body.stop();
     }
+    if (!body.visible) return;
     if (follower === c && time > c.nextStep && d > 2) {
       target.copy(body.position).sub(player.position).setY(0).setLength(1.29).add(player.position);
       c.nextStep = time + 0.51;
@@ -355,7 +346,7 @@ export async function install(ctx) {
         },
       });
     }
-    if (!body.visible || reduce) return;
+    if (!body.visible || reduce || !ctx.inView(body.position, 3)) return;
     const beat = Math.sin(time * 3 + c.index);
     const wave = c.wave > time;
     if (wave && !seated && name !== "Skiff" && !body.walking) body.rotation.y = face(body, player);

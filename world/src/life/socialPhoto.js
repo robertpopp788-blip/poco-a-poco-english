@@ -132,7 +132,7 @@ export function photoMode(ctx, { play, stop, here, askAll, store, place }) {
       if (!ui) return;
       counting--;
       if (counting <= 0) { box.hidden = true; ui.classList.remove("counting"); counting = 0; return done(); }
-      box.textContent = counting; ctx.sound?.("tick");
+      box.textContent = counting;
       setTimeout(step, 1000);
     };
     setTimeout(step, 1000);
@@ -141,7 +141,7 @@ export function photoMode(ctx, { play, stop, here, askAll, store, place }) {
     if (!ui || !ctx.api.photo) return;
     ui.classList.add("flash");
     setTimeout(() => ui?.classList.remove("flash"), 260);
-    ctx.sound?.("camera");
+
     const shot = await develop(ctx.api.photo(), filter, frame, caption(withNames));
     if (!shot || !ui) return;
     let entry = null;

@@ -8,9 +8,9 @@
 // are for one friend only ("to"). Each person only ever says what THEY do; a friend's screen plays it on
 // their character. Nothing from the network is shown as HTML; names come from presence (textContent).
 import { Mesh, MeshLambertMaterial, CylinderGeometry, Vector3 } from "three";
-import { MOVES, LOOPS, ICONS, Fx, Poser } from "./socialMoves.js";
+import { MOVES, ICONS, Fx, Poser } from "./socialMoves.js";
 import { Toys } from "./socialToys.js";
-import { photoMode } from "./socialPhoto.js";
+import { escapeHtml } from "./helpers.js";
 import { cottageDoor } from "../house.js";
 
 const EV = "soc";
@@ -176,7 +176,7 @@ export function install(ctx) {
     const text = d.w === "photo" ? two(`${n} is taking a group photo!`, `¡${n} está tomando una foto en grupo!`) : two(`${n} wants ${en}!`, `¡${n} quiere ${es}!`);
     prompt = { from, d, until: clock + 15 };
     pill(text, [[two(ASKS[d.w][2], ASKS[d.w][3]), () => yes(from, d)], [two("Not now", "Ahora no"), () => { send({ a: "no", w: d.w, to: from, id: d.id }); clearPrompt(); }]], "ask");
-    ctx.sound?.("ping");
+
   }
   function clearPrompt() { if (prompt) { prompt = null; clearPills(); } }
   function yes(from, d) {
@@ -259,8 +259,11 @@ export function install(ctx) {
   // A little ribbon between two people holding hands (both are drawn by whoever sees them).
   const links = new Map();
   const linkGeo = new CylinderGeometry(0.035, 0.035, 1, 6), linkMat = new MeshLambertMaterial({ color: 0xff8fb6 });
+  const wanted = new Map(), leftHand = new Vector3(), rightHand = new Vector3(), up = new Vector3(0, 1, 0);
   function linksTick() {
-    const want = new Map();
+    if (!hands && !pairs.size && !links.size) return;
+    const want = wanted;
+    want.clear();
     if (hands && friends.has(hands.with)) want.set("me|" + hands.with, [player, friends.get(hands.with).body]);
     for (const [a, b] of pairs) if (friends.has(a)) {
       const other = b === me ? player : friends.get(b)?.body;
@@ -270,13 +273,13 @@ export function install(ctx) {
     for (const [k, [a, b]] of want) {
       let m = links.get(k);
       if (!m) { m = new Mesh(linkGeo, linkMat); m.castShadow = true; scene.add(m); links.set(k, m); }
-      const p = a.getWorldPosition(new Vector3()), q = b.getWorldPosition(new Vector3()), len = p.distanceTo(q);
+      const p = a.getWorldPosition(leftHand), q = b.getWorldPosition(rightHand), len = p.distanceTo(q);
       m.visible = len < 1.6;
       if (!m.visible) continue;
       p.y = q.y = 0.72;
       m.position.lerpVectors(p, q, 0.5);
       m.scale.set(1, Math.max(0.05, len - 0.5), 1);
-      m.quaternion.setFromUnitVectors(new Vector3(0, 1, 0), q.sub(p).normalize());
+      m.quaternion.setFromUnitVectors(up, q.sub(p).normalize());
     }
   }
 
@@ -546,23 +549,33 @@ export function install(ctx) {
   const pills = document.createElement("div");
   pills.className = "soc-pills"; pills.setAttribute("aria-live", "polite");
   el.append(pills);
-  let pillKind = "";
   function pill(text, buttons = [], kind = "") {
-    pills.innerHTML = ""; pillKind = kind;
+    pills.innerHTML = "";
     const p = document.createElement("div"); p.className = "soc-pill" + (kind ? " " + kind : "");
     const t = document.createElement("span"); t.textContent = text; p.append(t);
     for (const [label, fn] of buttons) { const b = document.createElement("button"); b.type = "button"; b.textContent = label; b.onclick = (e) => { e.stopPropagation(); fn(); }; p.append(b); }
     pills.append(p);
   }
   function clearPills() {
-    pills.innerHTML = ""; pillKind = "";
+    pills.innerHTML = "";
     if (game) gamePill();
     else if (hands) pill(two(`Holding hands with ${nameOf(hands.with)}`, `De la mano con ${nameOf(hands.with)}`), [[two("Let go", "Soltar"), () => letGo(true)]]);
   }
-  const toast = (t) => ctx.api.toast?.(String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c])); // toasts take HTML
+  const toast = t => ctx.api.toast?.(escapeHtml(t));
 
   // ---------- photo mode (also the phone's Camera app) ----------
-  const camera = photoMode(ctx, { play: (k) => play(k), stop: () => stopMine(), here, askAll, store });
+  let photo;
+  const camera = {
+    async open() {
+      const { photoMode } = await import("./socialPhoto.js");
+      if (ctx.signal.aborted) return;
+      photo ??= photoMode(ctx, { play, stop: stopMine, here, askAll, store });
+      if (!photo.active) photo.open();
+    },
+    close() { photo?.close(); },
+    get active() { return !!photo?.active; },
+    get filter() { return photo?.filter; }
+  };
   el.addEventListener("click", (e) => {
     const b = e.target.closest?.('[data-eco="camera"]');
     if (!b) return;
@@ -610,7 +623,6 @@ export function install(ctx) {
     letters();
     return true;
   }
-  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   function lines(list, empty) {
     const ol = document.createElement("ol"); ol.className = "soc-notes";
     if (!list.length) { const li = document.createElement("li"); li.className = "soc-empty"; li.textContent = empty; ol.append(li); }
@@ -686,31 +698,48 @@ export function install(ctx) {
     const box = ctx.card(`<div class="soc-book"><h3>${two("Your letters", "Tus cartas")}</h3><div class="soc-list"><p class="soc-empty">${two("Loading…", "Cargando…")}</p></div></div>`);
     box.classList.add("soc-card");
     await fill(box, "mail");
-    try { await store?.notes.markRead(); } catch (e) { /* later */ }
+    try { await store?.notes.markRead(); } catch { /* later */ }
     unread = 0; mailTag?.(); mailTag = null;
   }
 
   // ---------- every frame ----------
-  let scanT = 0, moving = false;
+  // Three announces avatars as they enter and leave the scene, even if the
+  // presence message preceded their GLB. No polling the entire scene while idle.
+  const changed = ({ child }) => { if (child.name.startsWith("friend_")) scan(); };
+  for (const event of ["childadded", "childremoved"]) {
+    scene.addEventListener(event, changed);
+    off.push(() => scene.removeEventListener(event, changed));
+  }
+  scan();
+  let moving = false;
   const was = player.position.clone();
   function tick(dt) {
     clock += dt;
-    moving = player.position.distanceTo(was) > 0.002; was.copy(player.position);
-    if ((scanT -= dt) <= 0) { scanT = 0.5; scan(); }
+    if (!friends.size && !mine.busy && !mine.rest && !seat && !pending && !hands &&
+        !follow && !game && !prompt && !asking && !waitBench && !links.size && !benches.size &&
+        !toys.busy && !fx.count && panel.hidden) return;
+    moving = player.position.distanceToSquared(was) > .002 ** 2;
+    was.copy(player.position);
     // You moved (or someone else moved you): a move that keeps going ends.
     if (mine.looping && mine.at && player.position.distanceTo(mine.at) > 0.08 && !(seat && !seat.sat)) stopMine();
-    mine.tick(dt);
+    if (mine.busy || mine.rest) mine.tick(dt);
     for (const f of friends.values()) {
       // Their steps arrive a moment after their move: settle for a second, then moving away ends it.
       if (f.poser.looping && f.poser.at) { if (f.poser.t < 1) f.poser.at.copy(f.body.position); else if (f.body.position.distanceTo(f.poser.at) > 0.12) f.poser.stop(); }
-      f.poser.tick(dt);
+      if (f.poser.busy || f.poser.rest) f.poser.tick(dt);
     }
     if (asking && clock > asking.until) { asking = null; clearPills(); toast(two("No answer this time", "Sin respuesta esta vez")); }
     if (prompt && clock > prompt.until) clearPrompt();
     if (waitBench && clock > waitBench.until) waitBench = null;
     for (const [k, b] of benches) if (!b.mine && clock - b.at > 180) { toys.removeBench(k); benches.delete(k); }
-    pendingTick(); handsTick(dt); followTick(dt); seatTick(dt); gameTick(dt); linksTick();
-    toys.tick(dt); fx.tick(dt);
+    if (pending) pendingTick();
+    if (hands) handsTick(dt);
+    if (follow) followTick(dt);
+    if (seat) seatTick(dt);
+    if (game) gameTick(dt);
+    linksTick();
+    if (toys.busy || toys.benches.size) toys.tick(dt);
+    if (fx.count) fx.tick(dt);
     if (panel.hidden === false && ctx.busy) show(false);
   }
 
@@ -722,7 +751,7 @@ export function install(ctx) {
     for (const f of friends.values()) { f.untap?.(); f.poser.reset(); }
     friends.clear();
     camera.close();
-    off.forEach((fn) => { try { fn(); } catch (e) { /* gone already */ } });
+    off.forEach((fn) => { try { fn(); } catch { /* gone already */ } });
     for (const m of links.values()) m.removeFromParent();
     linkGeo.dispose(); linkMat.dispose();
     toys.dispose(); fx.dispose();
