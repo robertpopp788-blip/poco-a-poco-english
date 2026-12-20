@@ -327,6 +327,7 @@ export function deepSea({ el, world, api, eco, player, characters, extras, shade
     open,
     stop,
     tick,
+    get view() { return view; },
     get active() {
       return !!view;
     },

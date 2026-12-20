@@ -5,6 +5,7 @@
 import { DirectionalLight, Fog, Group, HemisphereLight, MeshLambertMaterial, NoToneMapping, PCFSoftShadowMap, PerspectiveCamera, Raycaster, SRGBColorSpace, Scene, Vector2, Vector3, WebGLRenderer } from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { DRACOLoader } from "three/examples/jsm/loaders/DRACOLoader.js";
+import { mountLife } from "./life/runtime.js";
 import { scenery, villageMap } from "./village.js";
 import { coast } from "./coast.js";
 import { islandClock } from "./timeOfDay.js";
@@ -376,6 +377,7 @@ export async function start(el, api) {
     if (sailing || transitioning || fish?.active) return;
     pointerRay(x, y);
     if (ui?.editing) return ui.pick(ray);
+    if (activity?.pick(ray) || activity?.paused) return;
     // Harvest replaces the farm meshes synchronously. A second tap can arrive
     // before the next render has updated the new meshes' world transforms.
     if (furniture?.plots) world.updateMatrixWorld();
@@ -452,6 +454,12 @@ export async function start(el, api) {
     pinch = down = null;
   };
   cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);
+  el.addEventListener("click", e => {
+    if (!charter?.active || !e.target.matches(".charter") || activity?.ctx.island!=="deep-sea") return;
+    pointerRay(e.clientX,e.clientY);
+    ray.setFromCamera(v2,activity.ctx.camera);
+    activity.pick(ray);
+  });
   const clampZ = (z) => room ? Math.min(1.4, Math.max(.46, z)) : Math.min(home ? 3.3 : village ? 3.6 : 1.6, Math.max(home ? .36 : .55, z));
   cv.addEventListener("wheel", (e) => { e.preventDefault(); zoom = clampZ(zoom * Math.exp(Math.max(-50, Math.min(50, e.deltaY)) * 0.004)); }, { passive: false });
   function go(k) {
@@ -463,7 +471,7 @@ export async function start(el, api) {
     LAST[api.world] = bld[k].door.clone(); api.open(PLACES[k].game || k);
   }
   const kd = (e) => {
-    if (!el.isConnected || charter?.active || tools.open || ui?.editing || fish?.active || document.querySelector("dialog[open], .msn-wrap")) return;
+    if (!el.isConnected || activity?.paused || charter?.active || tools.open || ui?.editing || fish?.active || document.querySelector("dialog[open], .msn-wrap")) return;
     const k = e.key.toLowerCase();
     keys.shift = e.shiftKey;
     if (k === "escape" && near) return dismissCard();
@@ -787,14 +795,38 @@ export async function start(el, api) {
     position(elx, x, y);
   }
   const back = new Vector3(), side = new Vector3(), want = new Vector3();
+  // A single registry follows the active scene, including the tavern gathering.
+  let activity, activeSite;
+  function syncLife() {
+    const offshore=charter?.view, party=!room && life?.crew?.evening?.focus;
+    const site=offshore || room || party || world;
+    if(site===activeSite) return;
+    activity?.dispose();
+    activeSite=site;
+    const island=offshore?"deep-sea":room?room.bunks?"bunkhouse":"house":party?"tavern":home?"home":api.world;
+    const layout=offshore?{rect:[-1.5,1,1.5,3.7]}:room?.layout || LAYOUT;
+    const colliders=offshore?[]:obst;
+    const ground=offshore?[offshore.ship]:room?[room.boards]:groundMeshes;
+    activity=mountLife({
+      island, el, api, scene:offshore?.scene || scene, camera:offshore?.camera || cam,
+      root:offshore?.deck || room?.root || world, world, player:offshore?.player || player,
+      pet:offshore?.captain || pet, furniture:offshore?null:furniture, room, visit, reduce, load, layout, ground,
+      tier:room || offshore?null:tier, map:offshore?terrain(layout,colliders):map, colliders, buildings:bld,
+      navigate:to=>{ if(!offshore) navigate(to,null); },
+      halt(){ keys={}; target=goal=via=null; mp?.unfollow(); if(near) dismissCard(); },
+      restore(){ if(!offshore) legal(player.position); }
+    });
+  }
   function frame(now) {
     if (!alive) return;
     if (!cv.isConnected) return stop();
     const seconds = Math.min(0.5, (now - last) / 1000);
     const dt = Math.min(village && !sailing ? .09 : eco ? 0.06 : 0.05, seconds); last = now; t += dt;
     localClock.refresh(now);
+    syncLife();
     if (charter?.active) {
       updateQuality(now, seconds, false);
+      activity.tick(dt,t);
       charter.tick(renderer, sw, sh, seconds);
       requestAnimationFrame(frame);
       return;
@@ -803,7 +835,7 @@ export async function start(el, api) {
     let moving = false, bl = 0, step = 4.6 * dt;
 
     const speaker = life?.crew?.card.active;
-    const busy = transitioning || sailing || ui?.editing || fish?.active || tools.open || !!speaker;
+    const busy = transitioning || sailing || ui?.editing || fish?.active || tools.open || !!speaker || activity.paused;
     let managing = false;
     el.classList.toggle("isle-sailing", !!sailing);
     if (sailing) { sailStep(dt); pBody.position.y *= 0.8; bBody.position.y *= 0.8; }
@@ -960,6 +992,7 @@ export async function start(el, api) {
     updateQuality(now, seconds, busy || moving || bl > .25 || companion?.active);
     mp?.tick(dt);
     dreams.draw(cam);
+    activity.tick(dt,t,transitioning || sailing || ui?.editing || fish?.active || tools.open || !!speaker);
     renderer.render(scene, cam);
     placed.length = 0;
     if (!busy && !near) measureHud();
@@ -986,6 +1019,7 @@ export async function start(el, api) {
     alive = false;
     sizes.disconnect(); removeEventListener("keydown", kd); removeEventListener("keyup", ku);
     clearTimeout(greeting); clearTimeout(bubT); clearTimeout(hold);
+    activity?.dispose();
     charter?.stop();
     if (fish?.active) fish.stop();
     life?.crew?.stop();
@@ -995,7 +1029,8 @@ export async function start(el, api) {
     scene.remove(world); // keep the loaded model for next time
     renderer.dispose(); renderer.forceContextLoss();
   }
-  window.__isl = { get p() { return [player.position.x, player.position.z].map((v) => +v.toFixed(2)); }, get t() { return target && [target.x, target.z]; }, get via() { return via && [via.x, via.z]; }, get goal() { return goal; }, get sailing() { return !!sailing; } }; // for the tests
+  syncLife();
+  window.__isl = { get life() { return activity.ctx; }, get p() { return [player.position.x, player.position.z].map((v) => +v.toFixed(2)); }, get t() { return target && [target.x, target.z]; }, get via() { return via && [via.x, via.z]; }, get goal() { return goal; }, get sailing() { return !!sailing; } }; // for the tests
   requestAnimationFrame(frame);
   return { refresh: drawLabels, stop, timeOfDay:localClock.read };
 }

@@ -315,5 +315,5 @@ export function charterScene({ boat, player, captain, night, reduce }) {
       o.material.dispose();
     });
   }
-  return { hook, draw, dispose };
+  return { hook, draw, dispose, scene, camera, deck, ship, player, captain };
 }
