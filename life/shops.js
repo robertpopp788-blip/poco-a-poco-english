@@ -205,7 +205,8 @@
     if (!sh || !sh.pool || !sh.pool.length) return [];
     const r = rng(date + ":" + id), pool = sh.pool.filter(([iid]) => !sh.stock.some(([sid]) => sid === iid)).slice();
     const fallback = sh.pool.slice(), from = pool.length >= 2 ? pool : fallback, out = [];
-    while (out.length < Math.min(2, from.length)) {
+    const want = Math.min(2, from.length);
+    while (out.length < want) {
       const [iid, price] = from.splice(Math.floor(r() * from.length), 1)[0];
       out.push({ id: iid, base: price });
     }
@@ -335,7 +336,8 @@
   const BTN = { soldout: ["Sold out", "Agotado"], owned: ["You have it", "Ya lo tienes"], carrots: ["Not enough carrots", "Faltan zanahorias"],
     needs: ["Needs the fishing rod", "Necesitas la caña"], closed: ["Closed", "Cerrado"], sunday: ["Closed", "Cerrado"], dayoff: ["Closed", "Cerrado"], taxes: ["Closed", "Cerrado"] };
   const carrotIcon = () => (APP() && APP().carrot) || "";
-  const thumb = (id) => `<img class="shop-thumb" src="art/items/${id}.png" alt="" onerror="this.style.visibility='hidden'">`;
+  // Art comes later for most new goods: until then a lettered tile in the category's colour stands in.
+  const thumb = (id) => { const it = item(id) || {}; return `<span class="lshop-art" data-cat="${esc(it.cat || "")}" data-l="${esc((it.en || id).charAt(0))}"><img src="art/items/${id}.png" alt="" onerror="this.remove()"></span>`; };
   function sheetHTML(v, eco) {
     const sh = shop(v.id), status = v.open ? T(`Open until ${ampm(v.closes)}`, `Abierto hasta las ${ampm(v.closes)}`) : T(...WHY[v.why](v));
     const friend = v.friend ? `<span class="lshop-friend">${T(`Friend of ${sh.keeper.name}: ${v.friend}% off`, `Amistad de ${sh.keeper.name}: ${v.friend}% menos`)}</span>` : "";
@@ -354,7 +356,7 @@
     const share = snacks.length && v.open ? `<div class="lshop-share">${snacks.map((iid) => `<button data-shop-feed="${iid}">${T(`Share ${item(iid).en.toLowerCase()} with your companion`, `Compartir ${item(iid).es.toLowerCase()} con tu compañero`)} · ×${eco.inv[iid]}</button>`).join("")}</div>` : "";
     return `<header class="lshop-head"><div><h2>${T(esc(v.en), esc(v.es))}</h2><small class="lshop-hours">${status}</small>${friend}</div>
         <span class="lshop-wallet">${carrotIcon()}<b>${eco.carrots || 0}</b></span></header>
-      <p class="lshop-keeper"><b>${esc(sh.keeper.name)}</b> <small>${T(sh.keeper.en, sh.keeper.es)}</small><br>${v.open ? T(esc(v.greeting.en), esc(v.greeting.es)) : T(...WHY[v.why](v))}</p>
+      <p class="lshop-keeper"><b>${esc(sh.keeper.name)}</b> <small>${T(sh.keeper.en, sh.keeper.es)}</small><br>${v.open ? T(esc(v.greeting.en), esc(v.greeting.es)) : v.why === "taxes" ? T("I can't sell anything until the tax collector is paid. Sorry!", "No puedo venderte nada hasta que pagues al cobrador. ¡Perdón!") : T("Sorry, we're closed. See you soon!", "Perdón, está cerrado. ¡Nos vemos pronto!")}</p>
       ${v.open ? `<ul class="lshop-goods">${goods}</ul>${share}` : `<ul class="lshop-goods closed">${goods}</ul>`}`;
   }
   let sheet = null;

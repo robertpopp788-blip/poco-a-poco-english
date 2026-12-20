@@ -23,7 +23,15 @@
 .lshop-good { display: grid; grid-template-columns: 52px 1fr auto; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 16px; background: #fff; box-shadow: 0 0 0 1.5px #f0e1e7 inset; }
 .lshop-good.special { box-shadow: 0 0 0 2.5px #f3c64f inset; background: #fffbea; }
 .lshop-good.soldout { opacity: .6; }
-.lshop-good .shop-thumb { width: 52px; height: 52px; border-radius: 14px; background: var(--tint); }
+.lshop-art { position: relative; display: grid; place-items: center; width: 52px; height: 52px; border-radius: 14px; background: var(--tint); overflow: hidden; }
+.lshop-art::before { content: attr(data-l); font-size: 1.5rem; font-weight: 800; color: var(--accent); opacity: .55; }
+.lshop-art img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: var(--tint); }
+.lshop-art[data-cat=snack] { --tint: #ffe9cf; --accent: #9a4a12; }
+.lshop-art[data-cat=tool] { --tint: #e3ecf5; --accent: #2f5679; }
+.lshop-art[data-cat=toy] { --tint: #e9f7df; --accent: #3a6b26; }
+.lshop-art[data-cat=flowers] { --tint: #ffe1ec; --accent: #a8285a; }
+.lshop-art[data-cat=spice] { --tint: #fbe2d3; --accent: #8c3b13; }
+.lshop-art[data-cat=souvenir], .lshop-art[data-cat=map] { --tint: #e6e8ff; --accent: #3f3a99; }
 .lshop-good > div { min-width: 0; display: grid; gap: 2px; }
 .lshop-name { font-weight: 700; line-height: 1.2; }
 .lshop-good small { font-size: .76rem; opacity: .85; line-height: 1.2; }
@@ -40,7 +48,7 @@
 .lshop-share button { background: #2f8c63; justify-content: center; }
 @media (max-width: 420px) {
   .lshop-good { grid-template-columns: 44px 1fr; }
-  .lshop-good .shop-thumb { width: 44px; height: 44px; }
+  .lshop-art { width: 44px; height: 44px; }
   .lshop-good button { grid-column: 1 / -1; justify-content: center; }
 }
 @media (orientation: landscape) and (max-height: 500px) {
