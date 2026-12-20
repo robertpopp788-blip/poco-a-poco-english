@@ -378,6 +378,16 @@ html:has(.isl) { scrollbar-gutter: auto; } /* ui.css keeps a scrollbar gutter fo
 @media (hover:hover) { .phone-app:hover i { translate: 0 -3px; } }
 .phone-grid:has([data-eco=heart]) { grid-template-columns: repeat(3,1fr); }
 .isle-phone:has([data-eco=heart]):not(:has(.phone-detail)) { height: min(416px,var(--available)); }
+/* A full phone (kitchen, jobs and the Village folder: 13 apps or more) keeps every app and the tray on screen in 598px
+   (390x844 phones too): a shorter banner and slightly smaller tiles. */
+@media (min-height: 636px) { /* shorter screens use the compact rules below */
+  .phone-menu:has(> .phone-grid > .phone-app:nth-child(13)) .phone-banner { height: 78px; padding-top: 6px; }
+  .phone-menu:has(> .phone-grid > .phone-app:nth-child(13)) .phone-banner time { font-size: 1.5rem; }
+  .phone-grid:has(> .phone-app:nth-child(13)) { row-gap: 2px; }
+  .phone-grid:has(> .phone-app:nth-child(13)) .phone-app { gap: 5px; }
+  .phone-grid:has(> .phone-app:nth-child(13)) .phone-tile { width: 46px; height: 45px; border-radius: 16px; }
+  .phone-menu:has(> .phone-grid > .phone-app:nth-child(13)) .phone-tray { margin: 6px 11px 9px; padding: 5px 8px; }
+}
 .phone-view { padding: 10px; }
 .phone-view > button:not(.village-run), .phone-camera a {
   display: grid; width: 100%; min-height: 48px; place-items: center; background: var(--accent);
