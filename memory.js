@@ -555,7 +555,6 @@
       done++; if (first) right++;
       const a = document.getElementById("memAns");
       if (a) a.innerHTML = `${it.pic ? `<img src="${it.pic}" alt="">` : ""}<b class="${ok ? "ok" : "no"}">${esc(it.answer)}</b>`;
-      if (L.beep) L.beep(first);
       if (ok && it.say) { if (it.wpic && L.sayWord) L.sayWord(it.say); else if (L.say && side() !== "geo") L.say(it.say); }
       timer = setTimeout(() => {
         if (over) return;
