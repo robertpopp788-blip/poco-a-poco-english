@@ -809,6 +809,7 @@ export async function start(el, api) {
   // finish after leaving the island or stepping into a room.
   function populate() {
     if (!alive || !cv.isConnected) return;
+    if (document.hidden) { painted = false; return; }
     function install(chunk, init) {
       chunk.then(mod => { if (alive && cv.isConnected) init(mod); })
         .catch(e => console.error("Island activities", e));
@@ -835,7 +836,14 @@ export async function start(el, api) {
     if (!alive) return;
     if (!cv.isConnected) return stop();
     if (document.hidden || tools.open) return;
-    if (!painted) { painted = true; requestAnimationFrame(populate); }
+    if (!painted) {
+      painted = true;
+      // Give input and the first paint priority over parsing optional modules.
+      requestAnimationFrame(() => {
+        if (window.requestIdleCallback) requestIdleCallback(populate, { timeout: 250 });
+        else setTimeout(populate);
+      });
+    }
     raf = requestAnimationFrame(frame);
     const seconds = Math.max(0, Math.min(0.5, (now - last) / 1000));
     const dt = Math.min(village && !sailing ? .09 : eco ? 0.06 : 0.05, seconds); last = now; t += dt;
