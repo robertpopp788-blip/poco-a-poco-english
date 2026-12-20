@@ -115,7 +115,7 @@
       // Neighbours in time make it fair but not trivial: 3 others within 6 places.
       const near = pres.filter((x) => x !== p && Math.abs(x.n - p.n) <= 6 && x.name !== p.name);
       const c = choicesFrom(p, near.length >= 3 ? near : pres.filter((x) => x !== p), 4, rnd, (x) => x.name);
-      const prompt = style === "number" ? `Who was the ${ordinal(p.n)} president?` : `“${p.clue}” Who am I?`;
+      const prompt = style === "number" ? `Who was the ${ordinal(p.n)} president?` : `${p.clue} Who am I?`;
       return { kind: "pres", game: "pres", raw: p.id, mem: p.id, prompt, sub: style === "number" ? p.yrs : `The ${ordinal(p.n)} president, ${p.yrs}`, choices: c.all.map((x) => ({ t: x.name })), answer: c.answer, say: p.name, n: p.n };
     }
     function capQ(R, row, rnd) {
@@ -163,7 +163,11 @@
       const g = st(), ok = i === q.answer;
       if (g.flag.day === today()) return { ok: g.flag.ok, again: true };
       g.flag = { day: today(), code: q.code, pick: q.choices[i] && q.choices[i].img, ok };
-      return { ok };
+      // A right flag is practice like any other: 1 carrot, once a day (it can only be raised once a day anyway).
+      let reward = "";
+      if (ok) { try { env.round(); } catch (e) { /* optional */ } reward = env.pay("life:flag", 1) || ""; }
+      env.save();
+      return { ok, reward };
     }
     // The tour: 5 capitals from the World Capitals regions (Europe and Africa), weak ones first.
     function tour(rnd) {

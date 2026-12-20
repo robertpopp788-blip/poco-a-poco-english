@@ -70,7 +70,8 @@ const f1 = G.todayFlag(), f2 = G.todayFlag();
 ok(f1 && f1.q.choices.length === 3 && f1.q.pickFlag && f1.q.choices.every((c) => /^flags\/\w+\.png$/.test(c.img)), "3 flags to pick from");
 ok(f1.q.code === f2.q.code && f1.q.answer === f2.q.answer, "the same country all day");
 ok(fs.existsSync(path.join(ROOT, f1.q.choices[f1.q.answer].img)), "its flag picture exists");
-const rf = G.raiseFlag(f1.q, f1.q.answer);
+const cf = S().eco.carrots, rf = G.raiseFlag(f1.q, f1.q.answer);
+ok(rf.ok && S().eco.carrots === cf + 1 && /\+1 carrot/.test(rf.reward), "a right flag pays 1 carrot (practice rule)");
 ok(rf.ok && S().life.geoLearn.flag.day === A.today() && S().life.geoLearn.flag.code === f1.q.code, "raising it saves today's flag");
 ok(G.raiseFlag(f1.q, (f1.q.answer + 1) % 3).again && G.todayFlag().raised, "it can't be raised twice a day");
 
