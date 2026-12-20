@@ -119,7 +119,8 @@
     return n;
   };
   const cookNow = now(cook, "cook"), shareNow = now(share, "eat"), feedNow = now(feedFarm, "feed");
-  const petName = (e) => { const t = root.POCO_PETS?.types?.get(e.pets?.active); return t ? label(t) : bi("your companion", "tu compañero"); };
+  // One language at a time: the name goes inside a sentence that bi() already shows in both.
+  const petName = (e, es) => { const t = root.POCO_PETS?.types?.get(e.pets?.active); return t ? esc(es ? t.es : t.en) : es ? "tu compañero" : "your companion"; };
   const portions = (n) => bi(`${n} portions for the farm animals`, `${n} porciones para los animales`);
   const effect = (d) => [d.feeds && bi(`Feeds your companion ${dd(d.feeds)[0]}`, `Alimenta a tu compañero ${dd(d.feeds)[1]}`), d.farmFeed && portions(d.farmFeed)]
     .filter(Boolean).join(" · ") || bi("A lovely gift for a friend", "Un lindo regalo para una amistad");
@@ -138,7 +139,7 @@
     return `<article class="card shop-card kit-dish" data-dish="${d.id}">
       <div class="shop-picture">${thumb(d.id)}</div><h3>${label(d)}</h3>
       <div class="small">${bi(`You have ${n}`, `Tienes ${n}`)}</div>
-      ${d.feeds ? `<button class="shop-action" data-act="share" data-id="${d.id}" ${days ? "" : "disabled"}>${days ? bi(`Share with ${petName(e)}`, `Compartir con ${petName(e)}`) : bi("Your companion is full", "Tu compañero está lleno")}</button>` : ""}
+      ${d.feeds ? `<button class="shop-action" data-act="share" data-id="${d.id}" ${days ? "" : "disabled"}>${days ? bi(`Share with ${petName(e)}`, `Compartir con ${petName(e, true)}`) : bi("Your companion is full", "Tu compañero está lleno")}</button>` : ""}
       ${d.farmFeed ? `<button class="shop-action" data-act="feedfarm" data-id="${d.id}" ${animals ? "" : "disabled"}>${animals ? bi("Feed the farm animals", "Dar a los animales") : bi("No farm animals yet", "Aún no hay animales")}</button>` : ""}
       ${root.POCO_FRIENDS ? `<button class="shop-action alt" data-act="givefriend">${bi("Give to a friend", "Regalar a una amistad")}</button>` : ""}
     </article>`;
