@@ -14,6 +14,7 @@
   const WORLDS = ["home", "en", "geo", "es"], PLAYERS = ["girl", "boy"], PETS = ["bunny", "parrot", "ajo"];
   const isPet = id => PETS.includes(id) || window.POCO_PETS?.types.has(id);
   const SLOT = /^[a-z][a-z0-9_]{0,23}$/;
+  const ride = id => typeof id === "string" && SLOT.test(id) ? id : null;
 
   /* ---------- Phoenix socket ---------- */
   let ws = null, refs = 0, beat = 0, beatRef = null, tries = 0, retryT = 0, wanted = false, tokenT = 0, lastToken = null;
@@ -147,7 +148,7 @@
   const mine = () => "user:" + me, inbox = () => "inbox:" + me;
   function emit(e) { listeners.forEach((f) => { try { f(e); } catch (err) { console.error("realtime", err); } }); }
   function meta() {
-    return { v: 1, w: here ? here.w : null, o: here && here.o || null, in: !!(here && here.in), p: look ? look.p : null, pk: look ? look.pk : null, wear: look ? look.wear : null };
+    return { v: 1, w: here ? here.w : null, o: here && here.o || null, in: !!(here && here.in), riding: here?.riding || null, p: look ? look.p : null, pk: look ? look.pk : null, wear: look ? look.wear : null };
   }
   function track() {
     const c = channels.get(mine());
@@ -170,7 +171,7 @@
     const w = WORLDS.includes(m.w) ? m.w : null;
     return {
       w, o: w === "home" && typeof m.o === "string" && /^[0-9a-f-]{36}$/i.test(m.o) ? m.o : null, in: w === "home" && m.in === true,
-      p: PLAYERS.includes(m.p) ? m.p : "girl", pk: isPet(m.pk) ? m.pk : "bunny", wear: wear(m.wear)
+      riding: ride(m.riding), p: PLAYERS.includes(m.p) ? m.p : "girl", pk: isPet(m.pk) ? m.pk : "bunny", wear: wear(m.wear)
     };
   }
   async function loadFriends() {
@@ -224,7 +225,7 @@
     // Where you are now: { w: "home"|"en"|"geo"|"es", o: island owner id (home only), in: inside the house } or null.
     here(loc, lk) {
       if (!start()) return;
-      here = loc && WORLDS.includes(loc.w) ? { w: loc.w, o: loc.w === "home" ? loc.o || me : null, in: !!loc.in } : null;
+      here = loc && WORLDS.includes(loc.w) ? { w: loc.w, o: loc.w === "home" ? loc.o || me : null, in: !!loc.in, riding: ride(loc.riding) } : null;
       if (lk) look = { p: PLAYERS.includes(lk.p) ? lk.p : "girl", pk: isPet(lk.pk) ? lk.pk : "bunny", wear: wear(lk.wear) };
       track();
     },

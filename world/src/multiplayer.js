@@ -22,6 +22,8 @@ const DELAY = 220, SEND = 160, KEEP = 3000;
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const num = (v, lo, hi) => (typeof v === "number" && Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : null);
 const ID = /^[a-z][a-z0-9_]{0,23}$/;
+// Live avatars for ride seats. Keep references out of the serializable scene.
+export const ridePeers = new WeakMap();
 
 // Decorations from the owner, read as defensively as anything else from the network.
 function decorFrom(d) {
@@ -53,7 +55,8 @@ export function multiplayer(ctx) {
   let key = myKey(), lookJSON = JSON.stringify(look()), ours;
   // Say where you are. The next island may start before this one has stopped, so remember
   // which location is ours and only clear that one.
-  const announce = (lk) => { RT.here(world === "home" ? { w: "home", o: owner, in: !!ctx.room() } : { w: world }, lk); ours = RT.where(); };
+  let riding = null;
+  const announce = (lk) => { RT.here({ w: world, o: owner, in: !!ctx.room(), riding }, lk); ours = RT.where(); };
   announce(look());
 
   // ---------- the overlay: name tags, bubbles, the wave-and-chat button and the online chip ----------
@@ -116,6 +119,7 @@ export function multiplayer(ctx) {
 
   // ---------- friends' characters ----------
   const avatars = new Map(); // id -> avatar
+  ridePeers.set(player, avatars);
   let following = null, followT = 0;
   const last = new Map(); // id -> latest movement packet (so a friend can appear after a room change)
   function build(id, lk) {
@@ -182,6 +186,11 @@ export function multiplayer(ctx) {
       const x = num(data.x, -80, 80), z = num(data.z, -80, 80), r = num(data.r, -50, 50);
       if (x === null || z === null || typeof data.k !== "string") return;
       const pkt = { k: data.k, x, z, r: r || 0, m: !!data.m, at: performance.now() };
+      const seat = data.riding;
+      if (typeof seat?.kind === "string" && ID.test(seat.kind)) {
+        pkt.riding = { kind: seat.kind, trip: num(seat.trip, 0, 0xffffffff), guest: !!seat.guest,
+          y: num(seat.y, -1, 24) ?? 0, t: num(seat.t, 0, 3600) ?? 0 };
+      }
       last.set(from, pkt);
       if (pkt.k !== key) { const a = avatars.get(from); if (a) a.gone = true; return; }
       const a = avatars.get(from) || add(from, pkt);
@@ -300,10 +309,16 @@ export function multiplayer(ctx) {
       joined = true; RT.pending = null; ctx.enterHouse?.();
     }
     // Send your steps about six times a second while someone is here, and a keepalive now and then.
+    const seat = player.userData.riding;
+    if ((seat?.kind || null) !== riding) {
+      riding = seat?.kind || null;
+      sentAt = -1e9;
+      announce();
+    }
     if (seen.size && !ctx.busy()) {
       const moved = player.position.distanceTo(sentPos) > 0.02 || Math.abs(player.rotation.y - sentRot) > 0.05;
       if ((moved && now - sentAt > SEND) || (!moved && wasMoving) || now - sentAt > KEEP) {
-        RT.send("mv", { k: key, x: +player.position.x.toFixed(2), z: +player.position.z.toFixed(2), r: +player.rotation.y.toFixed(2), m: moved ? 1 : 0 });
+        RT.send("mv", { k: key, x: +player.position.x.toFixed(2), z: +player.position.z.toFixed(2), r: +player.rotation.y.toFixed(2), m: moved ? 1 : 0, riding: seat });
         sentAt = now; sentPos.copy(player.position); sentRot = player.rotation.y; wasMoving = moved;
       }
     }
@@ -338,8 +353,13 @@ export function multiplayer(ctx) {
       let i = buf.length - 1;
       while (i > 0 && buf[i].at > at) i--;
       const p = buf[i], q = buf[i + 1];
+      a.riding = p.riding;
       if (q && Math.hypot(q.x - p.x, q.z - p.z) < 5) {
         const f = Math.max(0, Math.min(1, (at - p.at) / Math.max(1, q.at - p.at)));
+        if (p.riding && q.riding && p.riding.trip === q.riding.trip) {
+          a.riding = { ...p.riding, y: p.riding.y + (q.riding.y - p.riding.y) * f,
+            t: p.riding.t + (q.riding.t - p.riding.t) * f };
+        }
         x = p.x + (q.x - p.x) * f; z = p.z + (q.z - p.z) * f; r = q.r; m = p.m || q.m;
       } else { const s = q && q.at <= at ? q : p; x = s.x; z = s.z; r = s.r; m = s.m; }
       while (buf.length > 2 && buf[1].at < at) buf.shift();
@@ -347,14 +367,17 @@ export function multiplayer(ctx) {
     if (x !== undefined) {
       tmp.set(x - a.body.position.x, 0, z - a.body.position.z);
       const d = tmp.length();
-      a.body.position.set(x, 0, z);
+      a.body.position.set(x, a.riding?.y || 0, z);
       const walking = d > 0.004;
-      if (walking) turn(a.body, Math.atan2(tmp.x, tmp.z), dt * 12);
+      if (a.riding) a.body.rotation.y = r;
+      else if (walking) turn(a.body, Math.atan2(tmp.x, tmp.z), dt * 12);
       else turn(a.body, r, dt * 6);
       a.t += dt;
       if (walking || m) { if (a.bodyPart) { a.bodyPart.position.y = reduce ? 0 : Math.abs(Math.sin(a.t * 13)) * 0.12; a.bodyPart.rotation.z = Math.sin(a.t * 13) * 0.08; } }
       else if (a.bodyPart) { a.bodyPart.position.y *= 0.8; a.bodyPart.rotation.z *= 0.8; }
     }
+    a.buddy.visible = !a.riding;
+    if (a.riding) return;
     // Their companion trails behind them, like yours does.
     back.set(Math.sin(a.body.rotation.y), 0, Math.cos(a.body.rotation.y));
     side.set(back.z, 0, -back.x);
@@ -386,6 +409,7 @@ export function multiplayer(ctx) {
     ctx.project(player.position, ctx.room() ? 1.85 : 2.4, mine);
   }
   function stop() {
+    ridePeers.delete(player);
     off(); unfollow();
     if (hooks) { const i = hooks.indexOf(onSave); if (i >= 0) hooks.splice(i, 1); }
     [...avatars.values()].forEach(drop);
