@@ -11,13 +11,14 @@ await mkdir(dir, { recursive: true });
 const mime = { html:"text/html", js:"text/javascript", css:"text/css", glb:"model/gltf-binary",
   png:"image/png", jpg:"image/jpeg", wasm:"application/wasm", mp3:"audio/mpeg", json:"application/json" };
 const index = await readFile("index.html", "utf8");
-const fallback = !index.includes("life/shops.js");
+const fallback = ["shops", "npc"].filter(area => !index.includes("life/"+area+".js"));
 const server = createServer(async (req, res) => {
   try {
     const path = new URL(req.url, "http://localhost").pathname.slice(1) || "index.html";
     if (!/^[\w./-]+$/.test(path) || path.includes("..")) throw Error();
-    const data = fallback && /^life\/shops\.(js|css)$/.test(path)
-      ? execFileSync("git", ["show", "t3/life-shops:" + path])
+    const area = fallback.find(a => path === "life/"+a+".js" || path === "life/"+a+".css");
+    const data = area
+      ? execFileSync("git", ["show", "t3/life-"+area+":" + path])
       : await readFile(path);
     res.setHeader("Content-Type", mime[path.split(".").pop()] || "application/octet-stream");
     res.end(data);
@@ -45,8 +46,9 @@ try {
     navigator.serviceWorker.register = () => Promise.reject(Error("test"));
     const Clock = Date;
     window.testHour = 12;
+    window.testDay = 16;
     window.Date = class extends Clock {
-      constructor(...args) { super(...(args.length ? args : [2026,11,16,testHour,10])); }
+      constructor(...args) { super(...(args.length ? args : [2026,11,testDay,testHour,10])); }
     };
     // Follow the same THREE observer used by test_home.mjs, including nested scenes.
     window.__THREE_DEVTOOLS__ = new EventTarget();
@@ -113,9 +115,9 @@ try {
   for (const side of ["en","geo"]) {
     await page.setViewport({ width: 970, height: 800 });
     await page.goto("http://127.0.0.1:" + server.address().port, { waitUntil:"domcontentloaded" });
-    if (fallback) {
-      await page.addScriptTag({ url:"/life/shops.js" });
-      await page.addStyleTag({ url:"/life/shops.css" });
+    for (const area of fallback) {
+      await page.addScriptTag({ url:"/life/"+area+".js" });
+      await page.addStyleTag({ url:"/life/"+area+".css" });
     }
     await click('[data-v="'+side+'"]');
     if (await page.$('[data-act=start][data-l="1"]')) await click('[data-act=start][data-l="1"]');
@@ -137,9 +139,16 @@ try {
       await tick();
       assert.notEqual(await page.evaluate(id => inside.getObjectByName(POCO_LIFE_SHOPS.view(id).keeper.id + "_anim").rotation.y, id), nod);
       await tap(-2.41,1.53,-2.49);
-      const greeting = await page.evaluate(id => POCO_LIFE_SHOPS.view(id).greeting,id);
-      assert.ok((await line()).includes(greeting.en),await line());
-      assert.equal((await line()).includes(greeting.es),side==="en");
+      await page.waitForSelector(".life-card[open] .npc-card", {visible:true});
+      const keeper = await page.evaluate(id => POCO_LIFE_SHOPS.view(id).keeper.id,id);
+      assert.equal(await page.$eval(".life-card .npc-card", card => card.dataset.npc), keeper);
+      assert.ok(await page.evaluate(k => POCO_LIFE_NPC.met().includes(k), keeper));
+      const chat = await page.$eval(".life-card .npc-said", p => p.textContent);
+      assert.ok((await line()).includes(chat), await line());
+      assert.equal(chat.includes(" · "),side==="en");
+      if (id === "cafe") await shot("keeper");
+      await click(".life-card [data-life-close]");
+      await wait(() => !document.querySelector(".life-card"));
       await tap(-2.55,.58,-1);
       await page.waitForSelector(".lshop[open]");
       assert.ok((await page.$eval(".lshop", d=>d.textContent)).includes(await page.evaluate(id=>POCO_LIFE_SHOPS.view(id).en,id)));
@@ -198,7 +207,15 @@ try {
       else await click(".village-interior [data-exit]");
       await wait(() => !__isl.life.paused && __isl.life.root.visible && !document.querySelector(".village-interior"));
     }
-    await page.evaluate(() => { window.testHour = 2; });
+    await page.evaluate(() => { window.testDay = 20; }); // Sunday
+    for (const id of ids.filter(k => ["hardware", "furniture", "maps"].includes(k))) {
+      await go(id);
+      await page.waitForSelector(".lshop[open]");
+      assert.equal(await page.$(".village-interior"), null);
+      assert.equal(await page.evaluate(id => POCO_LIFE_SHOPS.view(id).why,id), "sunday");
+      await page.evaluate(() => POCO_LIFE_SHOPS.close());
+    }
+    await page.evaluate(() => { window.testDay = 16; window.testHour = 2; });
     await go(ids[0]);
     await page.waitForSelector(".lshop[open]");
     assert.equal(await page.$(".village-interior"),null);

@@ -159,7 +159,7 @@ function interior(ctx, kit, shop, leave) {
   panel.dataset.shop = id;
   panel.setAttribute("aria-label", two(shop.en, shop.es));
   panel.innerHTML = `<style>
-    .isl:has(> .village-interior[open]) > :not(.isl-cv,.village-interior) { visibility:hidden }
+    .isl:has(> .village-interior[open]) > :not(.isl-cv,.village-interior,.life-card) { visibility:hidden }
     dialog.village-interior { position:fixed; inset:0; width:100%; height:100%; max-width:none; max-height:none;
       background:none; border:0; margin:0; padding:0; overflow:hidden; touch-action:none; box-shadow:none;
       font:inherit; color:#482b43; --ink:${fiesta ? "#323787" : "#894263"} }
@@ -186,7 +186,9 @@ function interior(ctx, kit, shop, leave) {
   const talk = () => {
     jump = time;
     ctx.sound("hello");
-    say(keeper.name + " · " + two(greeting.en, greeting.es));
+    const chat = window.POCO_LIFE_NPC?.talk(keeper.id);
+    say(keeper.name + " · " + (chat?.text || two(greeting.en, greeting.es)));
+    if (chat?.card) sheet = ctx.card(chat.card);
   };
   const browse = () => { sheet = window.POCO_LIFE_SHOPS?.open(id); };
   find("strong").textContent = two(shop.en, shop.es);
