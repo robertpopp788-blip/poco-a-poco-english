@@ -104,7 +104,7 @@ const bar = (page) => page.evaluate(() => {
   await page.waitForSelector("#msnCard");
   const st0 = await page.evaluate(() => { const x = window.MISSIONS.status(); return { d: x.s.d.map((r) => r.m.id), w: x.s.w.map((r) => r.m.id), pays: x.s.d.concat(x.s.w).map((r) => r.m.pay) }; });
   console.log(`    today: ${st0.d.join(", ")} · this week: ${st0.w.join(", ")}`);
-  ok(st0.d.length === 3 && st0.w.length === 3, "three daily and three weekly missions");
+  ok(st0.d.filter((id) => !id.startsWith("ev:")).length === 3 && st0.d.length <= 4 && st0.w.length === 3, "three daily (plus an event day's mission) and three weekly missions");
   ok(st0.d.includes("place"), "a spare bench and nothing placed: the island mission is placing something");
   ok(!st0.d.includes("fish") && !st0.d.includes("visit") && !st0.d.includes("friend"), "no rod, no account: no fishing or friends");
   const c0 = await text(page, "#msnCard");
@@ -194,7 +194,7 @@ const bar = (page) => page.evaluate(() => {
   await page.evaluate(() => window.POCO_APP.home());
   await page.waitForSelector("#msnCard");
   const c1 = await text(page, "#msnCard");
-  ok(/3 of 3 done today/.test(c1) || /2 of 3 done today/.test(c1), `card: "${c1.split("\n").filter(Boolean).slice(1, 2).join("")}"`);
+  ok(/[23] of [34] done today/.test(c1), `card: "${c1.split("\n").filter(Boolean).slice(1, 2).join("")}"`);
   ok(/reward/.test(c1), "card: rewards to claim");
   await shot(page, "x06-en-home-ready", true);
   await page.click('[data-act="msnOpen"]');

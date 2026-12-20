@@ -99,10 +99,18 @@
     if (id === "medal") m.mb = c.medals();
     return m;
   }
+  /* A themed mission from another system (life/events.js: one on event days), added as a fourth daily mission. It counts an
+     event like the others; its text, icon and colours travel with it: { id, goal, pay, ev, en, es, tag: [en, es], icon, tint }.
+     Carrots only come from learning, so ev must be a learning event (lesson, board, ace, best). */
+  function extra(x) {
+    const ok = LEARN_EVENTS.includes(x.ev);
+    return { id: x.id, goal: x.goal || 1, pay: Math.max(10, Math.min(40, x.pay || 15)), n: 0, ev: ok ? x.ev : "lesson", en: x.en, es: x.es, tag: x.tag, icon: x.icon, tint: x.tint, extra: 1 };
+  }
   // The side's lists, made fresh at midnight and on Monday.
   function ensure(st, c, rng) {
     const s = st[c.side] = st[c.side] || {};
     if (!s.d || s.d.date !== c.day) s.d = { date: c.day, list: pickDaily(c, rng || rngFor("d" + c.side + c.day)).map((id) => make(id, c)) };
+    if (!s.d.list.some((m) => m.extra)) { const x = (c.extras || [])[0]; if (x && x.id) s.d.list.push(extra(x)); } // also when the day began before the event was known
     const ws = weekStart(c.day);
     if (!s.w || s.w.start !== ws) s.w = { start: ws, from: c.day, days: [], list: pickWeekly(c, rng || rngFor("w" + c.side + ws)).map((id) => make(id, c)) };
     return s;
@@ -156,7 +164,7 @@
     return m.pay;
   }
 
-  const CORE = { DEFS, pickDaily, pickWeekly, make, ensure, progress, note, status, claim, weekStart, addD, span, rngFor };
+  const CORE = { DEFS, pickDaily, pickWeekly, make, extra, ensure, progress, note, status, claim, weekStart, addD, span, rngFor };
   if (typeof module !== "undefined" && module.exports) module.exports = CORE;
   if (!root || !root.POCO_APP || !root.POCO_APP.lib) return;
 
@@ -206,7 +214,8 @@
       get crops() { return Object.values((e.crops || {}).farms || {}).some((f) => f.plots.some((p) => p && !p.dead)); }, // something growing on a farm
       get spare() { return cat.some((d) => d.r && !d.noPlace && (e.inv[d.id] || 0) > used(d.id)); },
       get usable() { return (e.placed || []).concat(e.indoor || []).some((p) => { const d = cat.find((x) => x.id === p.id); return d && d.use; }); },
-      friends: st.friends, account: account()
+      friends: st.friends, account: account(),
+      get extras() { return (root.POCO_MISSION_EXTRAS || []).flatMap((f) => { try { return f({ side: sd, day: dy }) || []; } catch (e) { return []; } }); }
     };
   }
   function lists() {
@@ -244,7 +253,8 @@
     close: "M6 6l12 12M18 6 6 18",
     tick: "M5 12.5l4.5 4.5L19 7"
   };
-  const svg = (k, size) => `<svg width="${size || 22}" height="${size || 22}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="${PATH[k]}"/></svg>`;
+  const svg = (k, size, d) => `<svg width="${size || 22}" height="${size || 22}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="${d || PATH[k] || PATH.flag}"/></svg>`;
+  const tintOf = (m) => TINT[m.id] || m.tint || ["#ffe3ef", "#9a2558"];
   const carrot = (size) => `<svg class="msn-carrot" viewBox="0 0 28 28" width="${size || 20}" height="${size || 20}" aria-hidden="true"><path d="M17 11Q12 0 17 1Q20 1 19 8Q23 0 26 3Q28 6 21 9Q30 8 26 13L17 12" fill="#429660"/><path d="M3 25Q1 23 10 10C15 3 25 12 19 17Q5 27 3 25" fill="#fa8234" stroke="#d45d21"/><path d="m10 12 3 2m0 5 2 1m-9-2 2 1" stroke="#ffcc81" stroke-width="2" stroke-linecap="round"/></svg>`;
   // Each mission's colour pair: a soft tile and its ink.
   const TINT = { checks: ["#c9f0df", "#1d6b55"], lessons: ["#ffe3ef", "#9a2558"], learn: ["#fff0bf", "#8a5a00"], ace: ["#ffe0d2", "#a13d18"], best: ["#e5deff", "#513a83"],
@@ -255,6 +265,7 @@
 
   function title(m, html) {
     const geo = side() === "geo", board = geo ? "set" : "board", T = html ? TT : T1;
+    if (m.extra) return T(esc(m.en || m.id), esc(m.es || m.en || m.id));
     switch (m.id) {
       case "checks": return T("Clear today's quick checks", "Termina los repasos de hoy");
       case "lessons": return geo ? `Finish ${m.goal} boards` : T(`Finish ${m.goal} lessons`, `Termina ${m.goal} lecciones`);
@@ -283,6 +294,7 @@
   }
   function hint(m) {
     const T = T1;
+    if (m.extra) return T("Today only", "Solo hoy");
     switch (m.id) {
       case "learn": return T("A new set with 90% on the first try", "Un set nuevo con 90% al primer intento");
       case "learn2": return T("90% on the first try makes it Learned", "90% al primer intento lo aprende");
@@ -301,14 +313,16 @@
   const daysLeft = () => { const n = 7 - CORE.span(weekStart(day()), day()).length + 1; return n <= 1 ? T("New on Monday", "Nuevas el lunes") : T(`New in ${n} days`, `Nuevas en ${n} días`); };
   const GO = { checks: true, learn: true };
   function row(x, which) {
-    const m = x.m, [bg, ink] = TINT[m.id] || ["#ffe3ef", "#9a2558"], pct = Math.round((x.n / m.goal) * 100), h = hint(m);
+    const m = x.m, [bg, ink] = tintOf(m), pct = Math.round((x.n / m.goal) * 100), h = hint(m);
     const right = m.got ? `<span class="msn-got">${svg("tick", 16)}<span>${TT("Claimed", "Cobrado")}</span></span>`
       : m.done ? `<button class="msn-claim" data-msn="claim" data-k="${which}" data-id="${m.id}"><span>${TT("Claim", "Cobrar")}</span>${carrot(18)}<b>${m.pay}</b></button>`
       : `<span class="msn-pay" title="${T("Reward", "Premio")}">${carrot(18)}<b>${m.pay}</b></span>`;
-    const go = !m.done && GO[m.id] ? `<button class="msn-go" data-msn="go" data-id="${m.id}">${T("Start", "Empezar")} ›</button>` : "";
+    const go = !m.done && GO[m.id] ? `<button class="msn-go" data-msn="go" data-id="${m.id}">${T("Start", "Empezar")} ›</button>`
+      : m.extra && root.POCO_LIFE_EVENTS && root.POCO_LIFE_EVENTS.page ? `<button class="msn-go" data-msn="go" data-id="calendar">${T("Calendar", "Calendario")} ›</button>` : "";
+    const tag = m.extra && m.tag ? `<span class="msn-tag">${esc(T1(m.tag[0], m.tag[1]))}</span>` : "";
     return `<li class="msn-row${m.done ? " done" : ""}${m.got ? " got" : ""}" style="--bg:${bg};--ink:${ink}" data-id="${m.id}">
-      <span class="msn-ic">${svg(m.id, 22)}</span>
-      <div class="msn-txt"><b>${title(m, true)}</b>${h && !m.done ? `<small>${esc(h)}</small>` : ""}
+      <span class="msn-ic">${svg(m.id, 22, m.extra && m.icon)}</span>
+      <div class="msn-txt">${tag}<b>${title(m, true)}</b>${h && !m.done ? `<small>${esc(h)}</small>` : ""}
         <div class="msn-prog"><span class="msn-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${m.goal}" aria-valuenow="${x.n}"><i style="width:${pct}%"></i></span><em>${x.n}/${m.goal}</em>${go}</div></div>
       ${right}</li>`;
   }
@@ -342,6 +356,7 @@
     close();
     if (id === "checks" && root.MEM) return root.MEM.checks();
     if (id === "learn" && root.MEM) { const p = root.MEM.plan(); if (p.suggest) return p.suggest.open(); }
+    if (id === "calendar" && root.POCO_LIFE_EVENTS && root.POCO_LIFE_EVENTS.page) return root.POCO_LIFE_EVENTS.page();
   }
   function onClick(e, after) {
     const b = e.target.closest("[data-msn]");
@@ -399,7 +414,7 @@
     if (!x || !x.s.d.length) return "";
     const s = x.s;
     return `<div class="card msn-card" id="msnCard"><div class="msn-ch"><span class="msn-flag sm${s.ready ? " dot" : ""}">${svg("flag", 20)}</span><div class="grow"><h3>${TT("Missions", "Misiones")}</h3><p>${summary(s)}</p></div></div>
-      <ul class="msn-mini">${s.d.map(({ m, n }) => `<li class="${m.done ? "done" : ""}"><span class="msn-ic sm" style="--bg:${(TINT[m.id] || [])[0]};--ink:${(TINT[m.id] || [])[1]}">${svg(m.done ? "tick" : m.id, 16)}</span><span class="grow">${title(m, true)}</span><em>${m.got ? T("Claimed", "Cobrado") : `${n}/${m.goal}`}</em></li>`).join("")}</ul>
+      <ul class="msn-mini">${s.d.map(({ m, n }) => `<li class="${m.done ? "done" : ""}"><span class="msn-ic sm" style="--bg:${tintOf(m)[0]};--ink:${tintOf(m)[1]}">${svg(m.done ? "tick" : m.id, 16, !m.done && m.extra && m.icon)}</span><span class="grow">${title(m, true)}</span><em>${m.got ? T("Claimed", "Cobrado") : `${n}/${m.goal}`}</em></li>`).join("")}</ul>
       <button class="btn ${s.ready ? "" : "alt"} msn-open" data-act="msnOpen">${s.ready ? T(`Claim ${s.ready === 1 ? "your reward" : `${s.ready} rewards`}`, "Cobrar premios") : T("See all missions", "Ver las misiones")}</button></div>`;
   }
   function refreshHome() {
@@ -510,6 +525,7 @@
 .msn-row.got { opacity: .72; }
 .msn-ic { flex: none; width: 42px; height: 42px; border-radius: 14px; display: grid; place-items: center; background: var(--bg); color: var(--ink); box-shadow: inset 0 -3px 0 #59204214; }
 .msn-ic.sm { width: 28px; height: 28px; border-radius: 10px; box-shadow: none; }
+.msn-tag { display: inline-block; font-size: .7rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--ink); background: var(--bg); border-radius: 8px; padding: 1px 7px; margin-bottom: 3px; }
 .msn-txt { flex: 1; min-width: 0; } .msn-txt b { display: block; font-weight: 600; font-size: .95rem; line-height: 1.2; } .msn-txt small { display: block; font-size: .78rem; opacity: .7; margin-top: 1px; }
 .msn-prog { display: flex; align-items: center; gap: 7px; margin-top: 6px; } .msn-prog em { font-style: normal; font-size: .78rem; font-weight: 600; opacity: .8; white-space: nowrap; }
 .msn-bar { flex: 1; height: 9px; border-radius: 6px; background: #f3e6dc; overflow: hidden; } .msn-bar i { display: block; height: 100%; border-radius: 6px; background: linear-gradient(90deg, #ff9cc2, #ed3f86); transition: width .5s; }
