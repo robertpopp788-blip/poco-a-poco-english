@@ -2,7 +2,7 @@
 // start(el, api): api.world "en"|"geo"|"es"|"home", api.player "girl"|"boy",
 // api.info() -> [{k, done, status, title, sub, pics}], api.open(k), api.exit(),
 // api.sail(to), api.arrive (true = arrive by boat), api.name, api.fail(e)
-import { DirectionalLight, Fog, Group, HemisphereLight, MeshLambertMaterial, PCFShadowMap, PerspectiveCamera, Raycaster, Scene, Vector2, Vector3, WebGLRenderer } from "three";
+import { DirectionalLight, Fog, GreaterDepth, Group, HemisphereLight, Mesh, MeshBasicMaterial, MeshLambertMaterial, PCFShadowMap, PerspectiveCamera, Raycaster, Scene, Vector2, Vector3, WebGLRenderer } from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { DRACOLoader } from "three/examples/jsm/loaders/DRACOLoader.js";
 import { scenery, villageMap } from "./village.js";
@@ -207,6 +207,22 @@ export async function start(el, api) {
   pet.add(bBody);
   pet.rotation.order = "YXZ";
   marker.visible = false;
+  // Behind a tree or a building the player still shows: a lavender silhouette drawn only where something hides her.
+  // It draws after the scenery and before the player (render order 1, then 2), so her own parts never tint her.
+  // Checked once a second so clothes put on later get one too.
+  const ghostMat = new MeshBasicMaterial({ color: 0xb48cc0, depthFunc: GreaterDepth, depthWrite: false, fog: false });
+  let ghostAt = -1e9;
+  function ghosts(now) {
+    ghostMat.visible = !sailing;
+    if (now - ghostAt < 1000) return;
+    ghostAt = now;
+    pBody.traverse((o) => {
+      if (!o.isMesh || o.userData.ghost || o.userData.isGhost) return;
+      const g = new Mesh(o.geometry, ghostMat);
+      g.userData.isGhost = true; g.raycast = () => {}; g.renderOrder = 1; o.renderOrder = 2;
+      o.userData.ghost = g; o.add(g);
+    });
+  }
   const bld = {};
   Object.keys(PLACES).forEach((k) => {
     const B = PLACES[k].bld || k, b = node("bld_" + B), L = LAYOUT.buildings[B]; // Translate uses the old reading building
@@ -869,6 +885,7 @@ export async function start(el, api) {
     const busy = blocked || activity?.paused;
     let managing = false;
     el.classList.toggle("isle-sailing", !!sailing);
+    ghosts(now);
     if (sailing) { sailStep(dt); pBody.position.y *= 0.8; bBody.position.y *= 0.8; }
     else if (!busy) {
       // walking: keys (camera-relative) or toward the tapped spot
