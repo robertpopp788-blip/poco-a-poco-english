@@ -2189,7 +2189,7 @@
   // The island pages use bilingual labels on the English side.
   window.POCO_APP = { get S() { return S; }, save, show, cue: (ok, n) => gm("cue", ok, n),
     talking: () => (REC ? "mic" : (TTS_OK && speechSynthesis.speaking) || (player && !player.paused) ? "talk" : ""), // the game beat makes room
-    setAct, toast, home, island, sail: sailTo, esc, bi: islandText, carrot, ECO, today, farmWarning, cropsWarning, taxWarning, farmStatus: () => FARM().status(ECO().farm), lastIsland: () => ISL_LAST, isGeo: () => isGeo() || isEs(), side: () => SIDE, me, look, get view() { return view; }, onSave: window.POCO_APP ? window.POCO_APP.onSave : [] };
+    setAct, toast, home, island, sail: sailTo, esc, bi: islandText, carrot, ECO, today, farmWarning, cropsWarning, taxWarning, farmStatus: () => FARM().status(ECO().farm), lastIsland: () => ISL_LAST, tab: tabGo, isGeo: () => isGeo() || isEs(), side: () => SIDE, me, look, get view() { return view; }, onSave: window.POCO_APP ? window.POCO_APP.onSave : [] };
   // MEMORY HOOK: what memory.js (review checks, medals, achievements) reads and opens
   Object.assign(window.POCO_APP, {
     act: (k, f) => { BASE[k] = f; ACT[k] = f; },

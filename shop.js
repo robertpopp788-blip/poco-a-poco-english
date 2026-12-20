@@ -25,15 +25,15 @@
   };
   const go = (k, cls = "") => `<button ${cls}data-act="section" data-page="${k}">${bi(...pages[k])}</button>`;
 
-  // Back goes to the island these pages were opened from (its phone), else to her own island.
-  let from = null;
+  // Back goes where these pages were opened from: an island's phone, a 2D tab (Today, Learn, Trophies, Me), else her own island.
+  let from = null, tab = null;
   function open(view, content, actions) {
-    if (app.view === "island") { const l = app.lastIsland && app.lastIsland(); from = l && !(l.home || l.place || l.visit) ? l : null; }
-    else if (app.view !== "shop") from = null;
-    app.setAct({ island: () => app.island(from || { home: true }), section: (b) => window.POCO_SHOP[b.dataset.page](), ...actions });
+    if (app.view === "island") { const l = app.lastIsland && app.lastIsland(); from = l && !(l.home || l.place || l.visit) ? l : null; tab = null; }
+    else if (app.view !== "shop") { from = null; tab = app.tab && ["home", "learn", "stats", "settings"].includes(app.view) ? app.view : null; }
+    app.setAct({ island: () => (tab ? app.tab(tab) : app.island(from || { home: true })), section: (b) => window.POCO_SHOP[b.dataset.page](), ...actions });
     app.show(`<main class="shop">
       <div class="shop-links">
-        <button class="shop-back" data-act="island">‹ ${from ? bi("Island", "Isla") : bi("My island", "Mi isla")}</button>
+        <button class="shop-back" data-act="island">‹ ${tab ? bi("Back", "Atrás") : from ? bi("Island", "Isla") : bi("My island", "Mi isla")}</button>
         <details><summary>${bi("More", "Más")}</summary><nav class="shop-nav">${Object.keys(pages).filter((k) => k !== view).map((k) => go(k)).join("")}</nav></details>
       </div>
       <header class="shop-sign">
