@@ -72,7 +72,12 @@ try {
   }
   async function tapName(name) {
     await page.evaluate(name=>ctx.player.position.copy(npc(name).position).setY(0),name);
-    await wait(name=>!islAction.hidden && islAction.textContent.includes("Talk to "+name),name);
+    // Next to a shop door the door wins the nearby pick (Bun serves at the café door in the morning): tap the villager, as a player would.
+    if (!await page.waitForFunction(name=>!islAction.hidden && islAction.textContent.includes("Talk to "+name),{timeout:3000},name).then(()=>true,()=>false)) {
+      const [x,y]=await page.evaluate(name=>{const v=npc(name).position.clone().setY(1.1).project(ctx.camera); return [(1+v.x)*innerWidth/2,(1-v.y)*innerHeight/2];},name);
+      await page.mouse.click(x,y);
+    }
+    await wait(name=>!__isl.t && !islAction.hidden && islAction.textContent.includes("Talk to "+name),name);
     await page.focus("#islAction");
     await page.keyboard.press("Enter");
     await wait((name) => talks.at(-1) === name, name);
@@ -114,9 +119,8 @@ try {
     const r = document.querySelector(".isl-cv").getBoundingClientRect();
     return [r.left + (r.width * (1 + p.x)) / 2, r.top + (r.height * (1 - p.y)) / 2];
   });
-  await wait(()=>islAction.textContent.includes("Talk to Bun"));
   await page.touchscreen.tap(...next);
-  await wait(()=>!__isl.t && !islAction.hidden);
+  await wait(()=>!__isl.t && !islAction.hidden && islAction.textContent.includes("Talk to Bun"));
   await page.click("#islAction");
   await wait(() => talks.filter((t) => t === "Bun").length === 2);
   await wait(() => [...document.querySelectorAll("#islBub.on")].some((b) => b.textContent.includes("Bun · ")));
