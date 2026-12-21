@@ -491,12 +491,11 @@ window.POCO_GEO = function (K) {
       const p = pool[i], r = presTyped(inp.value, p);
       if (r === "ok" || r === "close") { msg(r === "close" ? `Close enough: <b>${esc(p.name)}</b>` : hard ? "Right!" : "&nbsp;"); return place(p, tries === 0); }
       if (r === "empty") return;
-      // "Last name is fine" — except for a shared one (Adams, Harrison, Johnson, Roosevelt, Bush): ask again instead of charging a try.
-      const last = p.name.replace(/\./g, "").split(/\s+/).pop();
-      if (presNames.flat(inp.value) === presNames.flat(last) && PRES.some((x) => x.name !== p.name && x.name.replace(/\./g, "").split(/\s+/).pop() === last)) {
-        msg(`Which ${esc(last)}? Add the first name for this one.`); inp.select(); return;
-      }
       miss(); inp.select(); // the next try replaces the wrong one
+      // "Last name is fine" — except for a shared one (Adams, Harrison, Johnson, Roosevelt, Bush): say so instead of a bare "Not quite".
+      const last = p.name.replace(/\./g, "").split(/\s+/).pop();
+      if (pool[i] === p && presNames.flat(inp.value) === presNames.flat(last) && PRES.some((x) => x.name !== p.name && x.name.replace(/\./g, "").split(/\s+/).pop() === last))
+        msg(`${esc(last)}? Two presidents have that last name: add the first name. ${triesLeft(3 - tries)}, or tap Show me`);
     };
     const miss = (said) => {
       const p = pool[i];
