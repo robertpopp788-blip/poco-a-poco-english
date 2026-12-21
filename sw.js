@@ -1,5 +1,5 @@
 /* Offline cache. Bump VERSION whenever you change any file. */
-const VERSION = "pocoapoco-v89";
+const VERSION = "pocoapoco-v90";
 /* Saved on install: the page, every script and style index.html lists (read from the page itself, so a new file needs no
    line here) and the pictures of the first screen. Everything else is saved the first time it's used, for this VERSION:
    pictures, portraits, flags and voices (photo), and the maps, 3D models and world chunks (asset). */
