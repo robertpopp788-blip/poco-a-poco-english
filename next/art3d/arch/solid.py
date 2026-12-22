@@ -218,6 +218,11 @@ class Solid:
             self.face(q, col, kind)
             if t: self.face([(*outer[i + 1], z), (*outer[i], z), (*outer[i], z - t), (*outer[i + 1], z - t)], col, kind)
 
+    def write(self, t, x, y, z, h, col, fit=None, kind=None):
+        """Writing in the xy plane at depth z, facing +z: centred on x, standing on y (kit/letters.py)."""
+        from letters import flat
+        for tri in flat(t, h, fit)[0]: self.face([(x + a, y + b, z) for a, b in tri], col, kind)
+
     def triangles(self):
         V, C, K = [], [], []
         for pts, cols, kind in self.faces:

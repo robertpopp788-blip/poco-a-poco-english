@@ -124,7 +124,7 @@ class Land:
             if h is None:
                 c = np.array([[x, y]]); dc, wc = self.shore(c), self.sandy(c)
                 h = self.lawn * min(1, dc[0] / (wc[0] + .7)) + rise(c, smoothstep(.3, 3.2, dc - wc))[0]
-            k = 1 - smoothstep(r, r + soft, np.hypot(p[:, 0] - x, p[:, 1] - y))
+            k = (1 - smoothstep(r, r + soft, np.hypot(p[:, 0] - x, p[:, 1] - y))) * smoothstep(0, .8, d)      # never the seabed
             z = z * (1 - k) + h * k
         for x, y, r, ry, depth in self.ponds:
             k = np.hypot((p[:, 0] - x) / r, (p[:, 1] - y) / ry)
