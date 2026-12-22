@@ -52,7 +52,7 @@ export function news(place) {
   told[list[0].id] = k; return list[0].say;
 }
 
-/* ---------- the Sunday tournament: biggest fish of the day, a cup and never carrots. Watched through saves, on the real clock. ---------- */
+/* ---------- the Sunday tournament: biggest fish of the day, a cup and never carrots. Watched through saves, on the real clock (so the saves here are quiet: the fish were saved already). ---------- */
 const fishes = () => globalThis.POCO_SHOP?.fish || [];
 export function tournament(d = new Date()) {
   if (!app.S?.eco) return;
@@ -68,7 +68,7 @@ export function tournament(d = new Date()) {
       if (got.length) { const big = got.reduce((a, c) => (c.cm > a.cm ? c : a)), r = core.standings(k, s.tour.catches); setTimeout(() => app.toast(app.t(`Tournament: ${size(big.cm)}. You're number ${r.rank}!`, `Torneo: ${size(big.cm)}. ¡Vas en el lugar ${r.rank}!`), { icon: "fish" }), 2700); }
     }
   }
-  if (JSON.stringify(s.tour || null) !== was) app.save();
+  if (JSON.stringify(s.tour || null) !== was) app.save({ quiet: true });
 }
 /** What stands on the island because of today (world/actors/party.js draws it), and where people meet. */
 export const GATHER = { es: { fiesta: "mariachi", posadas: "pinata", grito: "church", muertos: "church" }, en: { market: "stage", friendship: "stage" }, geo: { nation: "flagpole" } };

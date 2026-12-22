@@ -24,7 +24,7 @@ function day() {
   const q = state(), d = app.today(), side = app.side;
   if (q.day !== d) { q.day = d; q.sides = {}; }
   let x = q.sides[side];
-  if (!x) { x = q.sides[side] = { list: make(side, d) }; if (x.list.length) app.save(); }
+  if (!x) { x = q.sides[side] = { list: make(side, d) }; if (x.list.length) app.save({ quiet: true }); }
   rebind(x, side);
   return x;
 }

@@ -1,8 +1,8 @@
 /* Accounts and sync against a fake server on this machine: which copy wins, offline, signing in and out, and the preview's hands off. */
-import { browser, check, finish } from "./lib.mjs";
+import { browser, check, finish, dayNow } from "./lib.mjs";
 import { fakeCloud } from "./fake-cloud.mjs";
 import { oldSave } from "./old-save.mjs";
-const T = new Date().toISOString().slice(0, 10), ME = "me@test.test", c = await fakeCloud({ users: { [ME]: { password: "secret1" }, "you@test.test": { password: "secret2" } } });
+const T = dayNow(), ME = "me@test.test", c = await fakeCloud({ users: { [ME]: { password: "secret1" }, "you@test.test": { password: "secret2" } } });
 const big = oldSave(T); big.eco.carrots = 5000; c.set(ME, big, big.savedAt);
 const { page, url, done } = await browser({ keep: true });
 const open = async (q = "?cloud=" + c.url) => { await page.goto(url + q, { waitUntil: "load" }); await page.waitForFunction(() => document.body.classList.contains("ready")); };
@@ -22,7 +22,7 @@ await page.evaluate(() => app.emit("protest", { kind: "word", item: "v1-0", to_e
 check("an answer that should count goes to the review", await (async () => { for (let i = 0; i < 40; i++) { if (c.protests?.[0]?.answer === "settee" && c.protests[0].user_id) return true; await new Promise((r) => setTimeout(r, 100)); } return false; })(), c.protests);
 // Another phone played on
 const other = JSON.parse(c.row(ME).json); other.eco.carrots = 7777; other.savedAt = Date.now() + 1000; c.set(ME, other, other.savedAt); await open(); check("the newer copy wins at the start", await wait(() => app.S.eco.carrots === 7777), await state());
-check("settling missed days doesn't make this phone the newest", await page.evaluate(async (at) => { await app.needEco(); app.save(); app.flush(); return app.S.savedAt === at; }, other.savedAt));
+check("settling missed days doesn't make this phone the newest", await page.evaluate(async (at) => { await app.needEco(); await new Promise((r) => setTimeout(r, 4000)); app.flush(); return app.S.savedAt === at; }, other.savedAt)); // what the island tells and prepares by itself (story/day.js, quests.js) comes in those seconds
 // Offline
 c.down = true; await page.mouse.click(5, 5); await page.evaluate(() => app.pay("wb:c2:1", "again", 1)); check("offline: it waits", await wait(() => app.cloud.status === "waiting"));
 check("signing out with unsent progress asks first", await page.evaluate(() => app.cloud.signOut().then(() => false, (e) => e.unsaved === true)));

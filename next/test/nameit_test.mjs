@@ -1,9 +1,9 @@
 /* Name it: the words of the new islands, what a round asks, the save beside v90's own file, and all four ways to play in real Chrome.
    SHOTS=folder node next/test/nameit_test.mjs */
 import { createRequire } from "node:module";
-import { browser, check, finish, load } from "./lib.mjs";
+import { browser, check, finish, load, dayNow } from "./lib.mjs";
 import { homeSave } from "./places/save.mjs";
-const wait = (ms) => new Promise((r) => setTimeout(r, ms)), SHOTS = process.env.SHOTS, T = new Date().toISOString().slice(0, 10), require = createRequire(import.meta.url);
+const wait = (ms) => new Promise((r) => setTimeout(r, ms)), SHOTS = process.env.SHOTS, T = dayNow(), require = createRequire(import.meta.url);
 
 /* ---------- the rules ---------- */
 {

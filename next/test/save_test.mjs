@@ -1,7 +1,9 @@
 /* Progress is sacred. A full v90 save: opened by v90, played in the remake, then opened by v90 again, in real Chrome. Nothing may be lost. */
-import { browser, check, finish } from "./lib.mjs";
-import { oldSave, compare } from "./old-save.mjs";
-const t = new Date(), today = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`;
+import { browser, check, finish, dayNow } from "./lib.mjs";
+import { oldSave, compare as all } from "./old-save.mjs";
+const today = dayNow();
+/* Midnight may pass in the middle of this test: then the island lives one more day by v90's own rules, and today's counts begin again. */
+const NIGHT = /^(mission\.\w+\.[dw]|life\.quests)\.|^eco\.(day|jobs|farm|crops|pets|coop|tax|offshore)\./, compare = (a, b) => { const d = all(a, b); const of = (S) => [S.eco.day?.date, ...["en", "es", "geo"].map((k) => S.mission?.[k]?.d?.date)].join(); return of(a) === of(b) ? d : { lost: d.lost.filter((p) => !/^eco\.day\./.test(p)), changed: d.changed.filter(([p]) => !NIGHT.test(p)) }; };
 const { page, url, done } = await browser({ keep: true, width: 1280, height: 800 });
 const root = new URL("../", url).href, noise = (e) => !/fonts\.g|ERR_FAILED|supabase/.test(e);
 const old = async (side) => { // the old game on this side, settled; its save

@@ -1,10 +1,10 @@
 /* The first, second and third visit on a plain host (nothing zipped, every reply with its content-length), with the offline worker on.
    From the second visit every file comes through the worker: the screens that load their code late must still open.
    Then the worker itself, with a host that serves empty files. */
-import { browser, check, finish } from "./lib.mjs";
+import { browser, check, finish, dayNow } from "./lib.mjs";
 import { oldSave } from "./old-save.mjs";
 import { readFile, readdir, stat } from "node:fs/promises"; import path from "node:path"; import { NEXT } from "../build.mjs";
-const T = new Date().toISOString().slice(0, 10), SCREENS = ["shop", "farm", "kitchen", "jobs", "museum", "missions", "bag", "learn", "me"];
+const T = dayNow(), SCREENS = ["shop", "farm", "kitchen", "jobs", "museum", "missions", "bag", "learn", "me"];
 const { page, url, done } = await browser({ keep: true, intercept: false, plain: true });
 await page.goto(new URL("../manifest.json", url).href); await page.evaluate((s) => { localStorage.setItem("pocoapoco.v1", JSON.stringify(s)); localStorage.setItem("pocoapoco.side", "en"); }, oldSave(T));
 const wait = (f, ...a) => page.waitForFunction(f, { timeout: 15000, polling: 100 }, ...a).then(() => true, () => false);

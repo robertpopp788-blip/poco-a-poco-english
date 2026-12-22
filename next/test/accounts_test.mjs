@@ -1,8 +1,8 @@
 /* My account, friends and chat, by hand (typing and tapping), through the real app.cloud and the fake server on this machine. */
-import { browser, check, finish } from "./lib.mjs";
+import { browser, check, finish, dayNow } from "./lib.mjs";
 import { fakeCloud } from "./fake-cloud.mjs";
 import { oldSave } from "./old-save.mjs";
-const NOW = Date.now(), T = new Date(NOW).toISOString().slice(0, 10), OLD = "ana@example.com", NEW = "eva@example.com", LEO = "22222222-2222-4222-8222-222222222222";
+const NOW = Date.now(), T = dayNow(), OLD = "ana@example.com", NEW = "eva@example.com", LEO = "22222222-2222-4222-8222-222222222222";
 const c = await fakeCloud({ users: { [OLD]: { password: "secret1" } } }), S = oldSave(T); S.eco.carrots = 5000; S.settings.name = "Ana"; c.set(OLD, S, S.savedAt);
 const chat = [], friends = [], gifts = [{ id: 5, from_id: LEO, kind: "heart", item: null, note: "Hi!", created: new Date(NOW).toISOString() }], R = "/rest/v1/rpc/"; let mine = "";
 Object.assign(c.more, {

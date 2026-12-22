@@ -1,8 +1,8 @@
 /* The same as damage_test.mjs, in the real game: saves with many damaged parts open, every screen draws on every side, and a screen that
    breaks all the same says so and gives a way on. */
-import { browser, check, finish } from "./lib.mjs";
+import { browser, check, finish, dayNow } from "./lib.mjs";
 import { oldSave, day } from "./old-save.mjs";
-const T = new Date().toISOString().slice(0, 10), nap = (ms) => new Promise((r) => setTimeout(r, ms));
+const T = dayNow(), nap = (ms) => new Promise((r) => setTimeout(r, ms));
 const SCREENS = ["learn", "me", "reviews", "trouble", "missions", "shop", "farm", "bag", "kitchen", "jobs", "museum", "trophies", "diary", "villagers", "quests", "calendar", "album", "mailbox", "fishing", "settings"];
 /* Every nth part of the save broken, in turn: a word, nothing, a number, a list, a record, gone, an unknown id */
 function broken(S, from, step) {

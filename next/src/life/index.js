@@ -25,7 +25,7 @@ function came() {
   if (!app.S?.eco) return;
   const r = report(ECO());
   if (r) mine().back = merge(mine().back, r);
-  if (r || mine().seen !== today()) { mine().seen = today(); app.save(); }
+  if (r || mine().seen !== today()) { mine().seen = today(); app.save({ quiet: true }); }
   count();
 }
 /* The one line for Today: coming back first, then what needs hands, then what will be ready. */

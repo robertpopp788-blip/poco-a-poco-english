@@ -1,7 +1,7 @@
 /* Moving around: back, Escape, the browser's back, asking before leaving a round, reload, a side switched, small and large screens. */
-import { browser, check, finish } from "./lib.mjs";
+import { browser, check, finish, dayNow } from "./lib.mjs";
 import { oldSave } from "./old-save.mjs";
-const T = new Date().toISOString().slice(0, 10), { page, done } = await browser({ width: 360, height: 740, storage: { "pocoapoco.v1": oldSave(T), "pocoapoco.side": "en" } });
+const T = dayNow(), { page, done } = await browser({ width: 360, height: 740, storage: { "pocoapoco.v1": oldSave(T), "pocoapoco.side": "en" } });
 const at = (name) => page.waitForFunction((n) => document.body.dataset.screen === n && !document.body.classList.contains("busy") && document.querySelectorAll(".screen").length === 1, { timeout: 8000 }, name).then(() => true, () => false);
 check("home first", await at("home"));
 await page.evaluate(() => { app.screen("t1", { load: async () => ({ default: (el, p, ctx) => { el.textContent = "one " + p.n; window.log = []; ctx.on("ping", () => log.push(p.n)); ctx.signal.addEventListener("abort", () => log.push("gone")); return () => log.push("clean"); } }) }); app.screen("t2", { load: async () => ({ default: (el, p, ctx) => { el.textContent = "two"; window.stay = true; ctx.onBack(() => window.stay); } }), full: true }); });

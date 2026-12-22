@@ -87,7 +87,7 @@ const intro = () => (app.S ? (app.S.next.intro = app.S.next.intro || []) : []);
 app.on("unlock", ({ system }) => { intro().push(system); app.S.next.intro = intro().slice(-2); app.save(); });
 app.on("screen", ({ name, params }) => {
   const left = intro().filter((id) => (WAY[id] ? WAY[id][0] !== name || (WAY[id][1].place && WAY[id][1].place !== params?.place) : id !== name));
-  if (left.length !== intro().length) { app.S.next.intro = left; app.save(); }
+  if (left.length !== intro().length) { app.S.next.intro = left; app.save({ quiet: true }); }
 });
 addNote(0, () => {
   const s = intro().map((id) => SYSTEMS.find((x) => x.id === id)).filter((x) => x && (WAY[x.id] || app.hasScreen(x.id))).at(-1);

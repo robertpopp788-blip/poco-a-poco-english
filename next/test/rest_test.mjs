@@ -1,6 +1,6 @@
 /* The island really rests in the whole game: not a frame under a page on a phone or in a lesson, one now and then behind Today, and it goes on when it's seen again. */
-import { browser, check, finish } from "./lib.mjs"; import { oldSave } from "./old-save.mjs";
-const T = new Date().toISOString().slice(0, 10), sleep = (n) => new Promise((r) => setTimeout(r, n));
+import { browser, check, finish, dayNow } from "./lib.mjs"; import { oldSave } from "./old-save.mjs";
+const T = dayNow(), sleep = (n) => new Promise((r) => setTimeout(r, n));
 for (const [width, height] of [[390, 844], [1280, 800]]) {
   const phone = width < 700, tag = `${width}: `, { page, done } = await browser({ width, height, storage: { "pocoapoco.next.v1": oldSave(T), "pocoapoco.next.side": "en", "pocoapoco.next.copied": "1" } });
   const wait = (f) => page.waitForFunction(f, { timeout: 60000, polling: 100 }).then(() => true, () => false), frames = () => page.evaluate(() => app.world.engine.frames), rate = async (ms = 2000) => { const a = await frames(); await sleep(ms); return (await frames()) - a; };
