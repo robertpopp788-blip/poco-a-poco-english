@@ -28,7 +28,7 @@ for (const size of sizes) for (const w of who.split(",")) {
     const guide = { en: "guide_bunny", geo: "guide_parrot", es: "guide_ajo" }[side];
     check(`${tag}: ${side} the guide and the companion are there`, await page.waitForFunction((g) => app.world.actor(g)?.model && app.world.actor("pet")?.model && app.world.actor("player")?.model, { timeout: 15000 }, guide).then(() => true, () => false));
     await page.evaluate((g) => { const e = app.world.engine, s = e.spots.guide.at; e.player.place(e.nav.nearest(s[0] + 1, s[1] + 1.6, s)); e.rig.snap(e.player.walker); }, guide); await nap(1500); await shot(side + "-guide");
-    const st = await page.evaluate(() => ({ ...app.world.engine.stats, people: app.world.engine.actors.size })); check(`${tag}: ${side} within the budget with people`, st.draws < 60 && st.tris < 180000, st); if (process.env.LOUD) console.log(tag, side, JSON.stringify(st));
+    const st = await page.evaluate(() => ({ ...app.world.engine.most(), people: app.world.engine.actors.size })); check(`${tag}: ${side} within the budget with people`, st.draws < 60 && st.tris < 180000, st); if (process.env.LOUD) console.log(tag, side, JSON.stringify(st));
     await page.evaluate((g) => void app.talk(g), guide); await page.waitForSelector(".tbar", { timeout: 8000 }).catch(() => {}); await nap(1100); check(`${tag}: ${side} the guide talks`, await page.$(".tbar .tline")); await shot(side + "-talk"); await page.keyboard.press("Escape"); await nap(400);
     if (side === "geo") { // what is asked on the island counts
       const n = () => page.evaluate(() => ({ mem: Object.keys(app.S.mem?.items || {}).length + JSON.stringify(app.S.mem?.items || {}).length, flag: app.S.life?.geoLearn?.flag?.day }));

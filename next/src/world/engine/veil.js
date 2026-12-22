@@ -20,8 +20,6 @@ export class Veil {
       g.k = k; g.show(k); if (!k && !g.want) this.gone.delete(key);
     }
   }
-  /** The whole scenery again for a moment (its shadow), then back. */
-  whole(fixed, on) { for (const m of fixed) if (m.userData.things) on ? full(m) : trim(m); }
 
   #look(cam, p, height, fixed, loose, aspect, ground) {
     cam.updateMatrixWorld(); M.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
@@ -142,6 +140,8 @@ function loose(o) {
     k === 1 ? l.c.layers.disable(0) : l.c.layers.enable(0); // its shadow layer stays
   } };
 }
+/** For its shadow: whole again, and with fewer triangles if those are there; then back. */
+export function shape(m, on) { if (!m.userData.things) return; if (!on) return trim(m); full(m); if (m.userData.coarse) m.geometry.setIndex(m.userData.coarse.index); }
 function full(m) { const g = m.geometry; if (Array.isArray(m.material)) { m.material = m.material[0]; g.clearGroups(); } if (g.index !== m.userData.fine) g.setIndex(m.userData.fine); }
 /** Draw everything but what is hidden; far away with fewer triangles (coarse.js). */
 export function trim(m) {

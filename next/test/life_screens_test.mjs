@@ -87,7 +87,7 @@ for (const side of ["en", "es", "geo"]) {
   while (n++ < 6 && await page.$(".li-arrbar .btn.main[disabled]")) { await S((n) => app.life.world.walkTo([[3, 11], [-6, 11], [0, 12], [-1, 7], [2, 8], [-5, 3]][n - 1]), n); await still(); await sleep(400); }
   const out = await S(() => app.S.eco.placed.length); await S(() => { document.querySelector(".li-arrbar .btn").click(); document.querySelector(".li-arrbar .btn.main").click(); }); await sleep(600);
   const p = await S(() => app.S.eco.placed.at(-1)); check("a bench is put where she stands, turned", await S(() => app.S.eco.placed.length) === out + 1 && p.id === "bench" && p.rot > 0.7, JSON.stringify(p));
-  const s = await S(() => app.life.world.state().stats); check("the island stays light", s.draws < 60 && s.tris < 180000, JSON.stringify(s));
+  const s = await S(() => app.world.engine.most()); check("the island stays light", s.draws < 60 && s.tris < 180000, JSON.stringify(s));
   check("in the world: no errors", !real(b).length, real(b).slice(0, 3).join(" | ")); await b.done();
 }
 finish();

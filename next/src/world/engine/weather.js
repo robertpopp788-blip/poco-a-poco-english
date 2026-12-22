@@ -21,7 +21,7 @@ export class Weather {
       idx.set([0, 1, 2, 2, 1, 3].map(k => i * 4 + k), i * 6);
     }
     const g = new BufferGeometry(); g.setAttribute("position", new BufferAttribute(seed, 3)); g.setAttribute("corner", new BufferAttribute(corner, 2)); g.setIndex(new BufferAttribute(idx, 1));
-    this.uniforms = { ...U, uAt: { value: new Vector3() }, uFall: { value: 0 }, uPx: { value: 0.002 } };
+    this.uniforms = { ...U, uAt: { value: new Vector3() }, uFall: { value: 0 }, uShow: { value: 1 }, uPx: { value: 0.002 } };
     this.drops = new Mesh(g, new ShaderMaterial({
       uniforms: this.uniforms, transparent: true, depthWrite: false, side: DoubleSide,
       vertexShader: /* glsl */`attribute vec2 corner; uniform vec3 uAt; uniform float uFall, uPx; varying float a;
@@ -32,8 +32,8 @@ export class Weather {
           v.xy += normalize(vec2(-up.y, up.x) + 1e-5) * corner.x * max(.008, uPx * -v.z);
           a = (1. - corner.y) * smoothstep(1.5, 5., -v.z); gl_Position = projectionMatrix * v;
         }`,
-      fragmentShader: /* glsl */`varying float a; uniform float uRain; ${COMMON}
-        void main() { gl_FragColor = finish(mix(uHorizon, vec3(1.), .45) * mix(1., .75, uNight), a * .5 * uRain); }`,
+      fragmentShader: /* glsl */`varying float a; uniform float uRain, uShow; ${COMMON}
+        void main() { gl_FragColor = finish(mix(uHorizon, vec3(1.), .45) * mix(1., .75, uNight), a * .5 * uRain * uShow); }`,
     }));
     this.drops.frustumCulled = false; this.drops.renderOrder = 40; this.drops.visible = false; this.drops.raycast = () => {};
     // The rainbow stands over the sea behind the island and keeps its distance, like a real one.
@@ -65,8 +65,8 @@ export class Weather {
     a.top = mix(a.top, grey(a.top).map(v => v * 1.05), k); a.horizon = mix(a.horizon, grey(a.horizon).map(v => v * 0.8), k); a.cloud = mix(a.cloud, grey(a.cloud).map(v => v * 0.74), k); a.shallow = mix(a.shallow, grey(a.shallow).map(v => v * 0.95), k * 0.6); a.deep = mix(a.deep, grey(a.deep), k * 0.5);
     a.sun = a.sun.map(v => v * (1 - 0.62 * k)); a.shade = mix(a.shade, grey(a.shade).map(v => v * 1.22), k); a.bounce = a.bounce.map(v => v * (1 + 0.1 * k)); return a;
   }
-  update(dt, rig, w, still) {
-    const { rain, rainbow } = this.now; this.drops.visible = rain > 0 && !still; this.bow.visible = rainbow > 0;
+  update(dt, rig, w, still, pace = 1) {
+    const { rain, rainbow } = this.now; this.drops.visible = rain > 0 && !still && pace > 0; this.uniforms.uShow.value = pace; this.bow.visible = rainbow > 0;
     if (this.drops.visible) { this.t = (this.t + dt * 11) % 4400; this.uniforms.uFall.value = this.t; this.uniforms.uAt.value.set(rig.fx.x, rig.fy.x + 3.5, rig.fz.x).lerp(rig.cam.position, 0.3); this.uniforms.uPx.value = Math.tan(rig.cam.fov * Math.PI / 360) / w * 0.75; this.drops.geometry.setDrawRange(0, Math.ceil(rain * N) * 6); }
     if (this.bow.visible) { const h = rig.heading, d = 30; this.bow.position.set(rig.fx.x - Math.sin(h) * d, -0.6, rig.fz.x - Math.cos(h) * d); this.bow.rotation.y = h; this.bow.scale.setScalar(rig.cam.aspect < 1 ? 9 : 13.5); }
   }

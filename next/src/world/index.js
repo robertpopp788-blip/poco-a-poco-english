@@ -3,7 +3,7 @@
    If 3D can't run here, `world.flat` is true and engine/flat.js shows the same things to do as buttons on the drawn picture. */
 import app from "../core/app.js";
 import { cover } from "./engine/cover.js";
-import { fetchModel, unpacker } from "./engine/fetch.js";
+import { fetchModel, life, unpacker } from "./engine/fetch.js";
 
 const PLACES = {
   en: () => import("./places/en.js"), geo: () => import("./places/geo.js"), es: () => import("./places/es.js"),
@@ -22,9 +22,10 @@ const host = () => document.getElementById("world") || document.body.appendChild
 const emit = (e, data) => { for (const f of [...(events.get(e) || [])]) { try { f(data); } catch (x) { console.error("world " + e, x); } } };
 export const accent = () => getComputedStyle(document.body).getPropertyValue("--main").trim() || "#c21d58";
 
+const early = { me: [] }; // she herself, asked for before the place is ready for her
 const shell = {
   app, things, emit, accent: () => accent(), frozen: false, goal: null, touch: null,
-  models: { make: (kind, o) => makers.get(kind)?.(o) ?? null, define: (kind, make) => { makers.set(kind, make); } },
+  models: { make: (kind, o) => (kind === "player" && !o?.look && early.me ? early.me.splice(0)[0] : null) ?? makers.get(kind)?.(o) ?? null, define: (kind, make) => { makers.set(kind, make); } },
   cover(on) { if (on) sheet = sheet || cover(host(), MOOD[place]); else if (sheet) { sheet.lift(); sheet = null; } },
   /* 3D can't run here (any more). Everything keeps working on the drawn picture. */
   fail(error) {
@@ -35,34 +36,60 @@ const shell = {
 };
 async function flatten() { flat = flat || await import("./engine/flat.js"); flat.draw({ host: host(), things, place, inset }); }
 function start() {
-  return loading = loading || import("./engine/engine.js").then((m) => {
+  return loading = loading || import("./engine/engine.js").then(async (m) => {
+    m.early(ISLAND.has(place) && glbOf(place)); await new Promise((r) => setTimeout(r)); // the unpackers get going while the graphics card is set up
     engine = new m.Engine(host(), shell); engine.rig.inset = inset; engine.hud.setInset(inset); engine.guide.tint(accent());
     for (const w of reasons) engine.hold(w, true);
     return engine;
   }).catch((e) => { loading = null; throw e; });
 }
+const glbOf = (name) => `models/${name}.glb`;
+/* Files that will be needed, before anybody asks: nothing runs yet. */
+function load(name) { unpacker().catch(() => {}); if (ISLAND.has(name)) fetchModel(glbOf(name)).catch(() => {}); if (makers.has("player")) fetchModel(`models/actors/${app.me === "boy" ? "boy" : "girl"}.glb`).catch(() => {}); }
 async function show(name, o) {
-  if (!world.flat && !engine) { start().catch(() => {}); unpacker().catch(() => {}); if (ISLAND.has(name)) fetchModel(`models/${name}.glb`).catch(() => {}); } // everything at once: the engine, the place, its model
+  if (!world.flat && !engine) { start().catch(() => {}); load(name); if (!early.me.length) { const me = makers.get("player")?.(); me?.catch?.(() => {}); early.me = me ? [me] : []; } } // everything at once: the engine, the place, its model, and she
   const spec = await PLACES[name]();
   const without = async () => { try { await spec.build?.(flatCtx(name)); } catch (e) { /* it wanted 3D */ } await flatten(); app.emit("world", { place: name }); };
   if (spec.before) { await Promise.race([spec.before(o), new Promise((r) => setTimeout(r, 4000))]).catch(() => {}); if (place !== name) return; } // whose island it is
   if (world.flat) return without();
   const file = typeof spec.glb === "function" ? spec.glb(app) : spec.glb;
   if (file && !engine) fetchModel(file).catch(() => {});
-  let e, ok;
+  let e;
   try { e = await start(); } catch (x) {
-    if (/import|fetch|load/i.test(String(x.message)) && !/webgl/i.test(String(x.message))) { if (place === name) place = null; app.emit("offline", { screen: "world" }); throw x; }
+    if (/import|fetch|load/i.test(String(x.message)) && !/webgl/i.test(String(x.message))) throw x;
     shell.fail(x); return without();
   }
   if (place !== name) return;
-  try { ok = await e.open(name, spec, { ...o, progress: (p) => sheet?.progress(p) }); } catch (x) { if (place === name) { place = null; app.emit("offline", { screen: "world" }); } throw x; }
+  const ok = await e.open(name, spec, { ...o, progress: (p) => sheet?.progress(p) });
   if (!ok || place !== name) return;
   if (shell.goal) e.setGoal(shell.goal, shell.goalName);
   shell.cover(false); emit("ready", { place: name }); app.emit("world", { place: name });
 }
 
+/* Opening never hangs: when nothing arrives and nothing gets done for a while (or a file really doesn't come), the picture says so and offers to try again. */
+const SILENCE = 25; let doubt = false; // seconds; once its code stayed away, a few are enough to say so again
+function silence() {
+  let was = -1, n = 0, t; const p = new Promise((_, no) => { t = setInterval(() => { if (document.hidden) return; const now = life.at + performance.getEntriesByType("resource").length; if (now !== was) { was = now; n = 0; } else if (++n >= (doubt && !engine ? 3 : SILENCE)) no(new Error("The island doesn't load")); }, 1000); });
+  p.catch(() => {}); return { p, stop: () => clearInterval(t) };
+}
+async function arrive(name, o) {
+  const mine = sheet, watch = silence();
+  try { await Promise.race([show(name, o), watch.p]); }
+  catch (x) {
+    if (place === name && sheet === mine) {
+      place = null; doubt = !engine; engine?.close();
+      const { Button, el, words } = await import("../ui/index.js"); if (sheet !== mine || !mine) throw x;
+      // Without the engine only a new start of the page asks for its code again.
+      mine.stuck(el("div.w-stuck", el("div.panel", { role: "alert" }, el("p", words(app.t("The island didn’t load.", "La isla no cargó."))), Button(app.t("Try again", "Intentar de nuevo"), () => (engine ? world.open(name, o).catch(() => {}) : location.reload()), { icon: "refresh" }))));
+    }
+    throw x;
+  } finally { watch.stop(); }
+}
+
 let own = inset; const covers = new Map(); // what the screen covers, and the panels over it for a while: name -> their inset
 const world = {
+  /* The game just started and this island will open in a moment: its files are on their way beside the first screen. code: the engine too. */
+  warm(name, code) { if (engine || loading || world.flat || !PLACES[name]) return; load(name); if (code) { import("./engine/engine.js").catch(() => {}); PLACES[name]().catch(() => {}); } },
   flat: false, models: shell.models,
   get place() { return place; },
   /* Resolves when the place is on screen (or, without 3D, when its buttons are). */
@@ -76,7 +103,7 @@ const world = {
     }
     if (place !== name) { remember(); if (o.at == null && !o.visit && stood.has(name)) o = { ...stood.get(name), ...o, at: stood.get(name).at }; }
     place = name; guest = o.visit || null; sheet?.lift(true); sheet = cover(host(), MOOD[name]);
-    await (opening = show(name, o));
+    await (opening = arrive(name, o));
   },
   /* Build the open place again after something in it changed (more land, a new field). She stays where she is. */
   async refresh() {

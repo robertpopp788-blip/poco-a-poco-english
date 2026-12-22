@@ -54,7 +54,7 @@ if (!process.env.ONLY || process.env.ONLY === "3") { /* what is on, and Spanish 
   const d = await start("side=es&time=20:00&me=boy&date=2026-11-01", "390x844"), { p } = d;
   await p.waitForFunction(() => app.world.engine.fixed.length && [...app.world.engine.nav.extra.keys()].includes("party"), { timeout: 20000 }); check("the ofrenda stands on the plaza", true); await wait(800); await p.evaluate(() => place("fountain")); await wait(1500); await d.shot("muertos");
   check("the way to every shop is free", await p.evaluate(() => { const E = app.world.engine, s = E.spots; return ["panaderia", "floreria", "boutique", "mercado", "grammar", "reading", "speaking", "boards", "church"].filter((n) => { const p = E.nav.path(s.dock.at, s[n].at), e = p?.at(-1), q = Array.isArray(e) ? e : e && [e.x, e.z]; return !q || Math.hypot(q[0] - s[n].at[0], q[1] - s[n].at[1]) > .8; }); }).then((x) => !x.length || (console.log(x), false)));
-  const n = await p.evaluate(() => { return { ...app.world.engine.stats }; }); check("within the budget", n.draws < 60 && n.tris < 180000, n); console.log("view", JSON.stringify(n));
+  const n = await p.evaluate(() => { return app.world.engine.most(); }); check("within the budget", n.draws < 60 && n.tris < 180000, n); console.log("view", JSON.stringify(n));
   await p.evaluate(() => { app.talk("guide_ajo"); }); await p.waitForSelector(".tbar"); await wait(700); const line = await p.evaluate(() => document.querySelector(".tline").textContent); check("no unfilled words", !/[{}]|undefined/.test(line), line); await d.shot("es-talk"); await d.clean("spanish");
 }
 if (!process.env.ONLY || process.env.ONLY === "4") { /* the mailbox: notes from friends through the fake server, hers and a friend's */

@@ -40,10 +40,10 @@ const names = (n) => new Set(nodes(n).map((x) => x.name.replace(/\.\d+$/, "")));
 
 { // ---------- the places ----------
   await build(); const b = await browser({ width: 390, height: 844, keep: true }), { page } = b;
-  const go = async (q) => { await page.goto(b.url + "test/places/?" + q, { waitUntil: "load" }); await page.waitForFunction("window.ready", { timeout: 60000 }); await wait(900); return page.evaluate(() => JSON.parse(JSON.stringify(world.state()))); };
+  const go = async (q) => { await page.goto(b.url + "test/places/?" + q, { waitUntil: "load" }); await page.waitForFunction("window.ready", { timeout: 60000 }); await wait(900); return page.evaluate(() => JSON.parse(JSON.stringify({ ...world.state(), most: world.engine.most() }))); };
   // every spot can be reached on foot, from where she starts
   const reach = () => page.evaluate(() => { const e = world.engine, w = e.player.walker, bad = []; for (const [k, s] of Object.entries(e.spots || e.place.spots)) { if (/^raft_|^reina$/.test(k)) continue; /* those lie in the water */ const p = e.nav.path(w.at, s.at), end = p?.length ? p[p.length - 1] : null; if (!end || Math.hypot(end[0] - s.at[0], end[1] - s.at[1]) > 0.75) bad.push(k); } return bad; });
-  const fits = (what, s) => check(`${what}: within 60 draws and 180,000 triangles`, s.stats.draws < 60 && s.stats.tris < 180000, s.stats);
+  const fits = (what, s) => check(`${what}: within 60 draws and 180,000 triangles, all shadows counted`, s.most.draws < 60 && s.most.tris < 180000, s.most);
   fits("en", await go("place=en&time=12:00")); let r = await reach(); check("en: every spot can be reached", !r.length, r);
   const acts = await page.evaluate(async () => { const e = world.engine, out = {}; for (const s of ["cafe", "grammar", "translate", "boards"]) { const p = e.spots?.[s] || e.place.spots[s]; if (!p) { out[s] = "no spot"; continue; } world.actor("player").place(p.at); await new Promise((r) => setTimeout(r, 350)); out[s] = world.state().action; } return out; });
   check("en: each learning building offers its lesson", Object.values(acts).every((a) => a && a !== "no spot") && new Set(Object.values(acts)).size === 4, acts);
@@ -67,7 +67,7 @@ const names = (n) => new Set(nodes(n).map((x) => x.name.replace(/\.\d+$/, "")));
   // in and out of the cottage
   await page.evaluate(() => world.actor("player").place((world.engine.spots || world.engine.place.spots).cottage.at)); await wait(500);
   check("the door offers to go in", (await page.evaluate("world.state().action")) === "home:cottage"); await page.tap(".w-act");
-  await page.waitForFunction("world.state().place === 'house' && world.state().ready", { timeout: 20000 }).catch(() => 0); await wait(900); s = await page.evaluate("JSON.parse(JSON.stringify(world.state()))");
+  await page.waitForFunction("world.state().place === 'house' && world.state().ready", { timeout: 20000 }).catch(() => 0); await wait(900); s = await page.evaluate("JSON.parse(JSON.stringify({ ...world.state(), most: world.engine.most() }))");
   check("inside the cottage", s.place === "house", s); fits("house", s); r = await reach(); check("house: every spot can be reached", !r.length, r);
   check("and the door leads out again", (await page.evaluate(async () => { world.actor("player").place((world.engine.spots || world.engine.place.spots).door.at); await new Promise((r) => setTimeout(r, 400)); return world.state().action; })) === "house:door");
   await page.tap(".w-act"); await page.waitForFunction("world.state().place === 'home' && world.state().ready", { timeout: 20000 }).catch(() => 0); check("home again", (await page.evaluate("world.state().place")) === "home");

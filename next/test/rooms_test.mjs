@@ -39,7 +39,7 @@ for (const [width, height] of [[390, 844], [1280, 800]]) {
   const b = await browser({ width, height, keep: true }), { page } = b, at = `${width}x${height}: `, on = (f, ...a) => page.evaluate(f, ...a);
   const go = async (q) => { await page.goto(b.url + "test/places/?folk=1&" + q, { waitUntil: "load" }); await page.waitForFunction("window.ready", { timeout: 60000 }); await wait(900); };
   await go("place=tavern&crew=5&time=19:00");
-  const s = await on(() => ({ spots: ["door", "bar", "jukebox", "darts", "pool"].filter((n) => !world.engine.nav.free(...world.engine.spots[n].at, 0.3)), crew: [...world.engine.actors.keys()].filter((k) => k.startsWith("crew:")).length, keeper: !!world.actor("keeper")?.model, ...world.state().stats }));
+  const s = await on(() => ({ spots: ["door", "bar", "jukebox", "darts", "pool"].filter((n) => !world.engine.nav.free(...world.engine.spots[n].at, 0.3)), crew: [...world.engine.actors.keys()].filter((k) => k.startsWith("crew:")).length, keeper: !!world.actor("keeper")?.model, ...world.engine.most() }));
   check(at + "tavern: one can stand everywhere there is something to do", !s.spots.length, s.spots.join()); check(at + "in the evening the crew sits there, and somebody is behind the bar", s.crew === 4 && s.keeper, JSON.stringify(s));
   check(at + "tavern is light", s.draws <= 60 && s.tris < 180000, `${s.draws} draws, ${s.tris} triangles`);
   for (const n of ["bar", "jukebox", "darts", "pool", "door"]) check(at + "walks to: " + n, await on(async (n) => { const ok = await Promise.race([world.walkTo(n), new Promise((r) => setTimeout(() => r("late"), 9000))]); return ok; }, n) === true);

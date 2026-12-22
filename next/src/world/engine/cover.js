@@ -34,6 +34,10 @@ export function cover(host, name = "cozy", time = clock().now()) {
   return {
     el: div,
     progress(p) { bar.firstChild.style.transform = `translateX(${Math.round(p * 100) - 100}%)`; },
+    /** It doesn't come: say so, with a way on. */
+    stuck(node) { clearTimeout(slow); bar.remove(); div.removeAttribute("aria-hidden"); div.querySelector("svg")?.setAttribute("aria-hidden", "true"); div.append(node);
+      node.style.cssText = "position:absolute;inset:calc(var(--safe-t) + 60px) 16px calc(var(--clear-b) + 16px) calc(var(--clear-l) + 16px);display:grid;place-content:center";
+      node.firstChild.style.cssText = "gap:14px;align-items:center;padding:20px 22px 24px;border-radius:var(--r3);font-weight:800;font-size:var(--t3);text-align:center;pointer-events:auto"; },
     /** Leave. now: without the fade. */
     lift(now) { clearTimeout(slow); if (now) return div.remove(); div.style.opacity = 0; setTimeout(() => div.remove(), 480); },
   };

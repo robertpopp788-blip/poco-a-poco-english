@@ -25,6 +25,7 @@ const poco = (live) => ({
   name: "poco",
   setup(b) {
     if (live) b.onLoad({ filter: /[\\/]core[\\/]mode\.js$/ }, () => ({ contents: `export const PREVIEW = false; export const VERSION = ${JSON.stringify(live)};`, loader: "js" }));
+    b.onResolve({ filter: /^three$/ }, (a) => (a.kind === "dynamic-import" && under(SRC, a.importer) ? { path: path.join(SRC, "world/three.js") } : null)); // only what is used, see there
     b.onResolve({ filter: /\?core$/ }, (a) => ({ path: path.resolve(a.resolveDir, a.path.slice(0, -5)), namespace: "core" }));
     b.onLoad({ filter: /.*/, namespace: "core" }, async (a) => {
       // life/*.js ask for their helper file with require("./util.js"): they get its exports the same way
