@@ -27,8 +27,8 @@ class Land {
   offer(name, list) {
     this.sets.get(name)?.forEach((f) => f());
     this.sets.set(name, list.map((o) => {
-      const off = world.add({ ...o, place: this.place }), t = world.thing(o.id);
-      for (const [k, d] of Object.entries(Object.getOwnPropertyDescriptors(o))) if (d.get) Object.defineProperty(t, k, d);
+      const when = o.when || (() => true), off = world.add({ ...o, place: this.place, when: () => T3.outside() && when() }), t = world.thing(o.id);
+      for (const [k, d] of Object.entries(Object.getOwnPropertyDescriptors(o))) if (d.get && k !== "when") Object.defineProperty(t, k, d);
       return off;
     }));
   }

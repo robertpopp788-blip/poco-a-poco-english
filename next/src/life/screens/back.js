@@ -10,7 +10,7 @@ export default async function (root, params, ctx) {
   await app.needEco();
   if (ctx.signal.aborted) return;
   const b = mine().back; if (!b) return app.go("farm", {}, { replace: true });
-  const foot = el("div.li-next"), page = Screen(root, ctx, { title: ["Welcome back", "Qué bueno que volviste"], sub: null, foot, purse: false });
+  const foot = el("div.li-next.stack"), page = Screen(root, ctx, { title: ["Welcome back", "Qué bueno que volviste"], sub: null, foot, purse: false });
   const got = (list) => el("div.li-got", list.map((x) => el("div", Pic(x.id), x.n > 1 && el("b.num", String(x.n)), el("span", nameOf(x.id)[0]))));
   const crew = {}; for (const c of b.crew) (crew[c.pet] ||= []).push(c);
   const gone = b.companions.map((id) => low(nameOf(id))[0]), names = b.animals.map((a) => a.name);

@@ -15,6 +15,8 @@ export const me = () => world.actor("player");
 export const say = (pair, ms) => world.say("player", T(pair), { ms });
 const button = () => document.querySelector(".w-act") || document.querySelector(".w-flat") || document.body;
 export const walking = () => { const c = app.current(); return c?.name === "home" && !!(c.params?.walk || c.params?.place); };
+/* Nothing is offered while a screen covers the island. */
+export const outside = () => ["home", "decorate"].includes(app.current()?.name);
 export const arranging = () => app.current()?.name === "decorate";
 
 /* The result, where the thumb already is: the picture and the number, or why not. */

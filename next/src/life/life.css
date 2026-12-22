@@ -70,7 +70,7 @@
 .li-next > p { text-align: center; }
 .li-rest { display: flex; align-items: center; justify-content: center; gap: var(--s3); min-height: 60px; font: 700 var(--t3)/1.2 var(--font); text-align: left; } .li-rest > .li-pic { width: 48px; height: 48px; flex: none; }
 .li-rest .help { margin-top: 2px; }
-@media (min-width: 900px) { .li-next { grid-template-columns: 1fr minmax(320px, 460px); align-items: center; } .li-next > p { order: -1; text-align: left; } .li-next > .li-rest { grid-column: 1 / -1; } }
+@media (min-width: 900px) { .li-next:not(.stack) { grid-template-columns: 1fr minmax(320px, 460px); align-items: center; } .li-next:not(.stack) > p { order: -1; text-align: left; } .li-next > .li-rest { grid-column: 1 / -1; } }
 
 /* ---------- shop ---------- */
 .li-shop { display: grid; gap: var(--s5); }
