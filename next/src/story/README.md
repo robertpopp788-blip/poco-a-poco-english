@@ -22,6 +22,7 @@ Try it: `?time=20:00`, `?date=2026-11-01`, `?friends=1` (two pretend friends, th
 `first.js`: her very first walk: the guide comes over, says how to walk and names the next lesson, once in a save (`S.next.story.first`) and only in one that began today or yesterday (`newcomer()`). The words go at her first step, any tap or any talk.
 `lines/geo.js` is for a grown-up who loves geography, not for a learner: every conversation is `1:`, tells something true about a place, a flag, a map or a president, and has no `*word*`. Check a fact before you add it; no office holders, no records that change, a legend is called one.
 `along.js`: two on a ride: "Ride along", and friends in her second seat. Try it with `?friends=1`: Nube joins every ride; `app.world.pretend.ride("carousel", 20)` puts Kiwi on one.
+`live.js` also shows the visitor what the owner changes ("decor", v90's message; checked in life/guest.js `decorFrom`, drawn by life/world.js `redecorate`), and `publish.js` keeps the copy friends visit when she isn't there. Whoever is blocked is nowhere here: `notes.js` `blocked(id)`.
 `visit.js`: a friend's island: a sign with the name, a greeting, a heart, a present, the cottage, a note in the guestbook.
 `folk.js` `SHORE`: places to stand on the sand, so nobody is in the way of the boat. Somebody with `home === "player"` stays with her until they are given their home back.
 

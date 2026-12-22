@@ -18,6 +18,7 @@ const PAPER = "#ffd9bd", BOARDS = "#f0bd8c";
 let friend = null, now = null;
 const W = globalThis, eco = () => friend || (app.S ? app.eco() : {});
 export const things = () => (now ? now.items : []);
+export const redecorate = async (who) => { if (!friend || !who) return; friend = who; if (now) await now.again(); }; // the same friend, who just changed something: she stays where she is
 export const draws = true;
 export const before = (o) => o.visit && import("../../life/world.js").then((m) => m.prepare("house", o.visit));
 export const redraw = async (o) => { if (now) await now.again(o?.hide); };

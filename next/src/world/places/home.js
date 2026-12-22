@@ -12,6 +12,7 @@
                           hop); done when it is on screen. `hide` stays until the next redraw that gives one. Without words: draw what changed.
                           It also listens to "island", POCO_CROPS, "day" and "state", and refreshes the place when land, a farm or a crew house is bought.
      home.show(friend)    draw a friend's published island: { land, placed, fields | land.crops, coop, housing }; show(null) is yours again
+     home.redecorate(friend)   the friend changed something while you are there: drawn again, nobody moves
      single(ctx, library(THINGS), "item_bench")   one loose thing, for carrying it while decorating (scatter.js) */
 import app from "../../core/app.js";
 import { landSize, farmsOf, plotAt, raft, placements, FIELD } from "./plan.js";
@@ -45,6 +46,7 @@ export const fields = () => now ? now.fields : [];
 export const fieldSpot = (key) => fields().find((f) => f.key === key)?.spot || null;
 export const things = () => (now ? now.items : []);
 export const show = async (who) => { friend = who || null; if (now) await now.ctx.world.refresh(); };
+export const redecorate = async (who) => { if (!friend || !who) return; friend = who; if (now) await now.again(); }; // the same friend, who just changed something: she stays where she is
 export const draws = true;
 export const before = (o) => o.visit && import("../../life/world.js").then((m) => m.prepare("home", o.visit));
 export const redraw = async (o) => { if (now) await now.again(o?.hide); };

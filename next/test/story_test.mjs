@@ -79,4 +79,16 @@ for (const side of ["en", "es", "geo"]) {
   const c = compare(before, app.S); check(side + ": no field of the old save is lost", !c.lost.filter((x) => !/^eco\.(inv|day)\.|^life\.quests\.sides\./.test(x)).length, c.lost);
   check("old villager kept", app.S.life.npc.people.bun.points === 45 && app.S.life.social.stats.fives === 4); close();
 }
+
+/* What a friend's phone may send while one stands on their island (life/guest.js), and what comes of it */
+{
+  const { mod: G, close } = await load("src/life/guest.js"), known = (id) => id !== "ghost", big = Array.from({ length: 400 }, (_, i) => ({ id: "bench", uid: "u" + i, x: 0, z: 0 }));
+  const d = G.decorFrom({ placed: [{ id: "bench", uid: "a".repeat(99), x: 1, z: 2, rot: 1e9, more: 1 }, { id: "ghost", x: 1, z: 1 }, { id: "<b>", x: 1, z: 1 }, { id: "bench", x: NaN, z: 0 }, { id: "bench", x: "1", z: 0 }, { id: "bench", x: 61, z: 0 }, null, []], indoor: "x", wall: null, floor: "<i>", fields: { garden: [{ crop: "tomato", stage: "ready", x: 1 }, { crop: 7 }, null, {}], "<u>": [], berries: 4 }, coop: { counts: { coop: 99, barn: -1, pond: 1.5 } }, land: { size: 9, crops: 1 }, housing: { level: 4 }, inv: { bench: 99 } }, known);
+  check("only what can be read stays", JSON.stringify(d) === JSON.stringify({ placed: [{ id: "bench", uid: "a".repeat(24), x: 1, z: 2, rot: 0 }], wall: null, fields: { garden: [{ crop: "tomato", stage: "ready" }, { crop: null, stage: "empty" }, { crop: null, stage: "empty" }, { crop: null, stage: "empty" }] }, coop: { counts: { coop: 12 } } }), d);
+  check("at most 300 things, and nonsense is nothing", G.decorFrom({ placed: big }).placed.length === 300 && [null, 4, "x", [], undefined].every((x) => JSON.stringify(G.decorFrom(x)) === "{}")); check("what v90 sends is understood", G.decorFrom({ placed: [], indoor: [], wall: "wall_rose", floor: null, coop: { eggs: [], chickens: [] }, fields: {} }).wall === "wall_rose"); close();
+}
+/* The one who walks with her has a picture of its own, calm and glad, and a small one for the shop (the other three live on the Spanish island and walk with nobody) */
+const PETS = reg.match(/const PETS = "([^"]+)"/)[1].split(" ").filter((id) => !["chispa", "manchas", "canela"].includes(id)), there = (f) => existsSync(new URL("../" + f, import.meta.url));
+check("every companion has its pictures", PETS.length === 18 && PETS.every((id) => there(`art/people/${id}.webp`) && there(`art/people/${id}-happy.webp`) && there(`art/items/${id}.webp`)), PETS.filter((id) => !there(`art/people/${id}.webp`) || !there(`art/people/${id}-happy.webp`) || !there(`art/items/${id}.webp`)));
+const pics = text("src/life/pictures.js"); check("and the shop uses it, not the old game's", PETS.every((id) => new RegExp(`["' ]${id}["' ]`).test(pics)), PETS.filter((id) => !new RegExp(`["' ]${id}["' ]`).test(pics)));
 finish();

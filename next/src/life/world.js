@@ -10,7 +10,8 @@ import { farmName, nameOf } from "./words.js";
 import * as T3 from "./land/things.js";
 import { Crew } from "./land/crew.js";
 import { onGrass } from "./land/soil.js";
-import { tidy } from "./guest.js";
+import { decorFrom, tidy } from "./guest.js";
+import { seated, up } from "./land/seat.js";
 import { sites, taken } from "./land/sites.js";
 
 const DRAWN = { home: () => import("../world/places/home.js"), house: () => import("../world/places/house.js") };
@@ -34,6 +35,18 @@ const fetchIsle = async (id) => { try { const eco = (await (await app.cloud.api(
 export async function prepare(place, id) {
   if (id !== guest || !theirs) { const eco = await fetchIsle(id); if (!eco) return; guest = id; theirs = eco; }
   const m = await DRAWN[place](); shown[place] = id; await m.show(theirs);
+}
+/* They change something while she is there: a friend's message (story/live.js) puts it on her screen, without opening the place again. Nothing is saved. */
+export async function redecorate(id, data) {
+  if (!guest || id !== guest) return false; await app.needEco(); if (id !== guest) return false;
+  const j = JSON.stringify, it = (x) => !!item(x), d = decorFrom(data, it), was = decorFrom(theirs || {}, it), diff = Object.keys(d).filter((k) => j(d[k]) !== j(was[k])); if (!diff.length) return false;
+  if (d.land) d.land = { ...theirs?.land, ...d.land }; const next = theirs = tidy({ ...theirs, ...d }, it);
+  const l = open, m = l && DRAWN[l.place] && shown[l.place] === id ? await DRAWN[l.place]() : null; if (!m || theirs !== next) return true;
+  const key = { home: "placed", house: "indoor" }[l.place], old = new Map((was[key] || []).map((p) => [p.uid, j(p)])), fresh = diff.includes(key) ? next[key].filter((p) => p.uid && old.get(p.uid) !== j(d[key].find((x) => x.uid === p.uid))) : [];
+  const at = (was[key] || []).find((p) => seated(p.uid)); if (at && (fresh.some((p) => p.uid === at.uid) || !next[key].some((p) => p.uid === at.uid))) up(); // what she sat on is being moved: she stands up
+  await m.redecorate(next); if (l.over || l !== open) return true;
+  l.placed(); if (fresh.length < 4) for (const p of fresh) l.models?.drops(l.pos(p, 0.5), "#ffe08a", 8);
+  return true;
 }
 
 class Land {

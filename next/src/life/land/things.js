@@ -87,8 +87,6 @@ export function placedThings(list, at, guest, ctx) {
 /* On the Geography island "maps" is the Map House, where one learns: the two shops are stalls on the market. Alba's museum is the shop house
    with the awning, up on the left. */
 const STALL = { maps: "fold", souvenirs: "twill" }, MUSEUM = { at: [-15.4, -6.7], hit: "bld_west1", radius: 2.2 };
-/* At the pier, turned to La Reina: then the button is hers. */
-const toBoat = () => { const w = me()?.walker, b = world.engine?.boxes?.get("bld_reina"); if (!w || !b) return false; const x = (b.min.x + b.max.x) / 2 - w.x, z = (b.min.z + b.max.z) / 2 - w.z; return (Math.sin(w.heading) * x + Math.cos(w.heading) * z) / (Math.hypot(x, z) || 1) > 0.9; };
 export function placeThings(place, has, guest = () => false) {
   const list = [], first = (...names) => names.find(has), add = (o) => list.push(Object.defineProperties({ radius: 2 }, Object.getOwnPropertyDescriptors(o)));
   const pier = first("fishing", "pier", "dock");

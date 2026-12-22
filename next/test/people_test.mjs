@@ -174,4 +174,12 @@ if (!process.env.ONLY || process.env.ONLY === "8") { /* the December tree on her
     await d.clean("tree " + size);
   }
 }
+if (!process.env.ONLY || process.env.ONLY === "10") { /* the one who walks with her is the same creature on the island, on Today, in a lesson and on Farm */
+  for (const [side, pet] of [["en", "bunny"], ["geo", "parrot"], ["es", "ajo"], ["en", "unicorn"]]) {
+    const d = await start(`side=${side}&time=11:00&me=girl`, "390x844", save((S) => { const day = (n) => new Date(Date.now() + n * 864e5).toLocaleDateString("sv"); S.eco.pets = { starter: { en: "bunny", geo: "parrot", es: "ajo" }[side], owned: [...new Set([pet, "kitten"])].map((id, i) => ({ id, through: day(i ? 3 : -1), lastMeal: day(-1) })), active: pet, stones: 0 }; })), { p } = d, src = () => p.evaluate(() => [...document.querySelectorAll("img, image")].filter((i) => i.getClientRects().length).map((i) => i.currentSrc || i.src || i.href?.baseVal || "").map((x) => /art\/(people|items)\/([a-z_]+?)(-happy)?\.webp/.exec(x)?.[2]).filter((x) => /^(bunny|parrot|ajo|unicorn|girl|boy)$/.test(x)));
+    check(`${side}, ${pet}: she walks with it`, await p.evaluate(() => app.look().pk) === pet, await p.evaluate(() => app.look().pk));
+    for (const [n, q] of [["home", {}], ["farm", {}]]) { await p.evaluate(([n, q]) => app.go(n, q), [n, q]); await wait(1200); const l = await src(); check(`${side}, ${pet}: ${n} shows ${pet} and nobody else`, n === "home" ? l.includes(pet) && l.every((x) => [pet, "girl", "boy"].includes(x)) : l.includes(pet), l); }
+    await d.clean(`${side} ${pet}`);
+  }
+}
 finish();

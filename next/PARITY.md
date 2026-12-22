@@ -192,7 +192,7 @@ Last updated: second round, all ten areas merged, after Judge C's check of saves
 
 | # | Feature | From | Area | State |
 |---|---|---|---|---|
-| J1 | A guide on each side and 15 companions to adopt, some rare; one walks with you | catalog companions, pets | 9 + 10 | done (life_screens_test); the 3D figures are area 9's |
+| J1 | A guide on each side and 15 companions to adopt, some rare; one walks with you | catalog companions, pets | 9 + 10 | done (life_screens_test, story_test): one creature on every page, every picture made from its 3D model |
 | J2 | Meals at 1 carrot or more a day, bowl for 3 or 7 days; hungry, weak, then gone after long neglect; a warning and a memorial garden | hunger.js, pets.js | 10 | done |
 | J3 | Farm: 7 kinds of pens and animals, each with a name you can change; feed, feeder and silo; collect eggs, fluff, wool, milk, truffles, honey; eggs hatch after a lesson another day; three days without food and they die | farm-state.js | 10 | done |
 | J4 | Fields: 10 farms, 29 crops; plant, water, grow, wilt, harvest; more plots, sprinkler; corn, beans and squash together | crops-state.js | 10 | done |
@@ -244,9 +244,9 @@ Last updated: second round, all ten areas merged, after Judge C's check of saves
 | M2 | Who is online and where; join them there | realtime.js, friends.js | 1 + 2 | part: who is online and where, and going there; tested on a fake server only |
 | M3 | Visit a friend's island; leave a heart, once a day | friends.js | 2 + 9 | done against a fake server: visiting, the heart, their mailbox from the list of friends |
 | M4 | Send a present from your things, with a note; open what came | friends.js gifts | 2 | done (accounts_test) |
-| M5 | Private messages: 280 letters, unread counts, delivered live; hide and report, block | chat.js | 2 | done (accounts_test) |
+| M5 | Private messages: 280 letters, unread counts, delivered live; hide and report, block | chat.js | 2 + 9 + 1 | part: messages, unread, hide, report and block on this device are done (accounts_test). Whoever is on this device's list never shows on the islands, in the chat or in a bubble, also when the list changes while they stand there (live_test). Fetching the list blocked on another phone, and sending again a block that failed, is core's (`app.cloud.blocks`, `app.cloud.block`) and not in yet |
 | M6 | Island chat: a bubble over your head, a log, quick phrases, faces | world chat.js, multiplayer.js | 9 | done with two pretend friends (?friends=1): bubbles, phrases, faces, a log; not tried between two real accounts |
-| M7 | See friends walk, ride, dress and decorate live; follow them; name tags | multiplayer.js | 9 | part: friends walk, dress and wear name tags live, following works; seeing them decorate live is not there. Tried with pretend friends only |
+| M7 | See friends walk, ride, dress and decorate live; follow them; name tags | multiplayer.js | 9 | done against a fake server with two windows (live_test): they see each other, and what the owner puts out, moves, puts away or papers shows at the visitor's at once, outside and in the cottage. Not tried with the real server or with a v90 player on the other side |
 | M8 | Together: high five, hug, hold hands, sit, ball, flying disc, fireworks at night, group photo; the other one says yes first | social.js | 9 | done with pretend friends: high five, hug, hands, sit, ball, disc, fireworks, group photo; the other one says yes first |
 | M9 | Guestbook and letters on your island | social.js, setup_life_social.sql | 9 + 2 | done against a fake server: mailbox and guestbook |
 

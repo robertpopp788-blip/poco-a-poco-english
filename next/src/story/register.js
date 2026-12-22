@@ -18,6 +18,9 @@ const folk = world.folk = () => import("../world/actors/folk.js");
 app.on("world", ({ place }) => folk().then((f) => { f.dress(); const still = (m) => world.place === place && m.start(place); import("./social.js").then(still); import("./day.js").then(still); import("./first.js").then(still); if (place === "home" || place === "house") import("./visit.js").then(still); import("../world/actors/party.js").then(still).catch((e) => console.error("party", e)); return f.arrive(place); }).catch((e) => console.error("folk", e)));
 app.on("me", () => folk().then((f) => f.dress())); app.on("save", () => { if (world.place) folk().then((f) => f.dress()); });
 
+/* ---------- her island for friends to visit ---------- */
+const eco = app.on("save", () => { if (globalThis.POCO_CROPS && app.cloud.user() && !app.cloud.readOnly) { eco(); import("./publish.js").then((m) => m.soon()); } }); // from the first change on
+
 /* ---------- screens ---------- */
 for (const n of ["villagers", "quests", "calendar", "album", "mailbox"]) app.screen(n, { load: () => import(`./screens/${n}.js`) });
 addSystem({ id: "villagers", title: "Neighbors" }); addSystem({ id: "quests", title: "Favors", titleEs: "Favores" });

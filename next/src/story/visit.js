@@ -6,7 +6,7 @@ import world from "../world/index.js";
 import { el, Button, Icon, words } from "../ui/index.js";
 import { friendly } from "../life/world.js";
 import { meet, wait, strolling } from "./first.js";
-import { both } from "./voice.js";
+import { blocked } from "./notes.js";
 
 const t = app.t; let me = null, sent = new Map(); // friend -> the day she left a heart
 const oops = (e) => app.toast(e?.readOnly ? t("Not in the preview: nothing is sent from here.", "En la vista previa no se manda nada.") : t("Couldn't connect. Try again.", "No se pudo conectar. Inténtalo de nuevo."));
@@ -32,9 +32,9 @@ export async function start(place) {
     } catch (e) { b.disabled = false; return oops(e); }
     look(); setTimeout(() => run.heart.remove(), 2600);
   };
-  run.heart = el("button.press.visit-b", { type: "button", onclick: heart }); if (!done()) document.body.append(run.heart); run.off.push(() => run.heart.remove());
+  run.heart = el("button.press.visit-b", { type: "button", onclick: heart }); if (!done() && !blocked(v.id)) document.body.append(run.heart); run.off.push(() => run.heart.remove());
   const look = () => { run.heart.replaceChildren(Icon(done() ? "check" : "heart"), el("span", words(done() ? t("Heart sent", "Corazón enviado") : t("Send a heart", "Mandar un corazón")))); run.heart.disabled = done(); };
-  const see = () => { run.heart.hidden = !strolling(); }; look(); see();
+  const see = () => { run.heart.hidden = !strolling() || blocked(v.id); }; look(); see(); run.off.push(every(see));
 
   if (place === "home") {
     add({ id: "visit:cottage", at: "cottage", radius: 1.7, hit: "bld_cottage", icon: "home", priority: 2, label: () => t(`${first}'s cottage`, `La casita de ${first}`), action: () => t("Go in", "Entrar"), run: () => world.open("house", { visit: v.id }) });
@@ -45,12 +45,12 @@ export async function start(place) {
   /* the two of them */
   const live = () => app.friendsHere?.().find((f) => f.id === v.id), there = () => live()?.actor || (run.host?.gone ? null : run.host), e = world.engine, spot = e.spots[place === "home" ? "cottage" : "middle"]?.at || e.player.at;
   for (let i = 0; i < 12 && !run.over && !friendly()?.eco; i++) await wait(250);
-  await wait(500); if (run.over || live()) return;
+  await wait(500); if (run.over || live() || blocked(v.id)) return;
   const wear = friendly()?.eco?.wear || {}, at = e.nav.nearest(spot[0] + 1.3, spot[1] + .8, spot) || spot;
   run.host = e.addActor("host", { make: () => world.models.make("player", { look: { p: wear.p, pk: wear.pk, wear } }), at, face: "player", name: first }); run.host.home = "player";
   run.pet = e.addActor("hostpet", { model: wear.pk || "bunny", wear: wear.pet, at: e.nav.nearest(at[0] + .9, at[1] + .4, at) || at, solid: false, walk: 4.1, run: 7.6 }); run.pet.follow("host", { gap: 1.2 });
   add({ id: "visit:host", at: "host", radius: 1.8, icon: "gift", priority: .5, label: first, action: () => t("Give a present", "Dar un regalo"), when: () => !!run.host?.model && !run.host.gone, run: async () => { try { const [api, P] = [await app.cloud.api(), await import("../screens/people.js")]; await app.needEco(); P.give(api, { user_id: v.id, name: v.name }); } catch (x) { oops(x); } } });
-  run.off.push(every(() => { if (live()) { run.host?.remove(); run.pet?.remove(); } }));
+  run.off.push(every(() => { if (live() || blocked(v.id)) { run.host?.remove(); run.pet?.remove(); } }));
   while (!run.over && !(strolling() && run.host.model)) await wait(200);
   if (run.over || run.host.gone) return; await meet(run.host); if (run.over || run.host.gone) return;
   if (!app.calm()) run.host.play("wave");
