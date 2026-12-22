@@ -27,11 +27,6 @@ const SET = {
   fiesta: { es: [["lights", "mariachi"], ["balloons", "mariachi"]] },
   tournament: { home: [["flags", "dock"]] }
 };
-/* On her own island nothing of the day is in the way of her things: it stands outside the round where v90 let her put them, for each size of land
-   (REACH in life/place.js, and a thing's own half), and if a thing of hers stands there all the same, it looks for another place. */
-const HERS = [0, 5.2, 6.8, 8.4, 10], margin = .9;
-const hers = () => (now?.place === "home" ? things().map((x) => [...x.at, x.r || .5]) : []), zone = (me) => (me.place === "home" ? HERS[landSize(friendly()?.eco || app.eco?.())] + margin : 0);
-const crowded = (me) => { const l = hers(), key = l.join("|"); if (key === me.hers) return false; me.hers = key; return l.some(([x, z, r]) => me.taken.some((t) => Math.hypot(t[0] - x, t[1] - z) < t[2] + r + .2)); };
 const TWO = ["#ff8ea6", "#fff6e8", "#69bfae"];
 let now = null; // { root, sig, meshes, lamps, timer, fx, next }
 
@@ -39,7 +34,7 @@ const list = (place) => active(place).filter((x) => SET[x.id]?.[place]);
 export async function start(place) {
   stop(); const e = world.engine; if (!e?.live || !(place === "home" || ["en", "es", "geo"].includes(place))) return;
   const me = now = { e, root: e.root, place, sig: "", meshes: [], lamps: [], taken: [], hers: "", next: 0 };
-  const tick = () => { if (now !== me || e.root !== me.root) return stop(me); if (me.place === "home" && !busy(me) && crowded(me)) me.sig = ""; build(me).catch((x) => console.error("party", x)); works(me); };
+  const tick = () => { if (now !== me || e.root !== me.root) return stop(me); if (me.place === "home") { if (busy(me)) return; if (crowded(me)) me.sig = ""; } build(me).catch((x) => console.error("party", x)); works(me); };
   if (e.spec?.later) await new Promise((r) => { const off = world.on("later", () => { off(); r(); }); setTimeout(() => { off(); r(); }, 6000); }); // first the rest of the scenery: it needs room too
   if (now !== me) return; me.timer = setInterval(tick, 1000); tick();
 }
@@ -51,6 +46,11 @@ function clear(me) {
   me.lamps.forEach((l) => l.remove()); if (me.meshes.length) { e.nav.block("party", null); e.dirty(); } me.meshes = []; me.lamps = [];
 }
 
+/* On her own island nothing of the day is in the way of her things: it stands outside the round where v90 let her put them, for each size of land
+   (REACH in life/place.js, and a thing's own half), and if a thing of hers stands there all the same, it looks for another place. */
+const HERS = [0, 5.2, 6.8, 8.4, 10], margin = .9;
+const hers = () => (now?.place === "home" ? things().map((x) => [...x.at, x.r || .5]) : []), zone = (me) => (me.place === "home" ? HERS[landSize(friendly()?.eco || app.eco?.())] + margin : 0);
+const crowded = (me) => { const l = hers(), key = l.join("|"); if (key === me.hers) return false; me.hers = key; return l.some(([x, z, r]) => me.taken.some((t) => Math.hypot(t[0] - x, t[1] - z) < t[2] + r + .2)); };
 /* While she arranges her things nothing of the day blocks the ground; afterwards it stands where there is room. */
 function busy(me) {
   const on = app.current()?.name === "decorate"; if (on !== !!me.open) { me.open = on; me.e.nav.block("party", on || !me.walls ? null : me.walls); if (!on) me.hers = ""; } return on;
@@ -92,13 +92,14 @@ function along(me, a, b, gap) {
 }
 
 async function build(me) {
-  const { e, place } = me, on = list(place); if (me.open) return; const sig = on.map((x) => x.uid).join(); if (sig === me.sig) return; me.sig = sig; clear(me); if (!on.length) return;
+  const { e, place } = me, on = list(place), sig = on.map((x) => x.uid).join(); if (sig === me.sig) return; me.sig = sig; clear(me); if (!on.length) return;
   const lib = await model("models/events.glb"); if (now !== me || e.root !== me.root) return dispose(lib);
-  const out = new Group(), taken = hers(), own = taken.length, walls = [], lampAt = [], y = (x, z) => e.nav.height(x, z);
+  const out = new Group(), taken = [], walls = [], lampAt = [], y = (x, z) => e.nav.height(x, z);
   const put = (name, [x, z], turn = 0, color = null, lift = 0) => {
     const o = lib.getObjectByName(name)?.clone(); if (!o) return; o.position.set(x, y(x, z) + lift, z); o.rotation.set(0, turn, 0); out.add(o);
     if (color) o.traverse((m) => { if (m.isMesh) { m.material = m.material.clone(); m.material.color = new Color(color); } });
   };
+  const own = taken.push(...hers());
   for (const x of on) for (const [piece, ...near] of SET[x.id][place]) {
     if (R[piece]) {
       const at = room(me, R[piece], near, taken); if (!at) continue; const s = e.spots[near[0]], turn = piece.startsWith("stall") ? Math.max(-.5, Math.min(.5, Math.atan2(s.at[0] - at[0], 4))) : 0;
