@@ -2,7 +2,7 @@
 .learn .field { margin-top: var(--s4); }
 .ln-top { display: flex; align-items: center; justify-content: space-between; gap: var(--s4); }
 .ln-grabs { display: flex; align-items: center; gap: 6px; font: 600 var(--t1)/1.2 var(--font); color: var(--ink-2); white-space: nowrap; }
-.ln-grabs .ic { font-size: 24px; } .ln-grabs b { font-size: var(--t2); color: var(--ink); }
+.ln-grabs svg { display: block; width: 28px; height: 28px; } .ln-grabs b { display: block; font: 900 1.4rem/1 var(--font-big); color: var(--ink); } .ln-grabs small { display: block; font: inherit; }
 .learn h1 .help { margin-top: 4px; }
 .ln-lessons { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s2); margin-top: var(--s4); }
 .ln-lesson { --bg: var(--hue); --fg: var(--on-hue); --ec: var(--hue-edge); flex-direction: column; justify-content: center; gap: 6px; padding: 14px 4px 12px; text-align: center; }

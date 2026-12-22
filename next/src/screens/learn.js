@@ -3,7 +3,7 @@
    while the boards fill the rest.   go("learn", { shelf: "b2" | "flags", open: item id }) */
 import app from "../core/app.js";
 import { SKILLS, LESSON, buildQueue, doneToday, dueItems, boardLevel } from "../core/progress.js";
-import { el, Button, Field, Icon, Page, Pick, Reward, Ring, Row, Sheet, words } from "../ui/index.js";
+import { el, Button, Field, Icon, Page, Pick, Reward, Ring, Row, Sheet, words, carrotSvg } from "../ui/index.js";
 import { shelves, search, itemBest, upForGrabs } from "./shelves.js";
 import "./shell.js";
 import "./learn.css";
@@ -15,9 +15,9 @@ export default async function (root, params, ctx) {
   if (!app.content.now()) { inn.append(el("h1.display.big", "Learn"), el("p.dim", "One moment…")); try { await app.content.load(side); } catch (e) { inn.lastChild.textContent = "This needs a connection the first time."; return; } if (ctx.signal.aborted) return; }
 
   let list = shelves(), on = list.find((s) => s.id === params.shelf) || list.find((s) => s.id === (geo ? mine().shelf : boardLevel()?.key)) || list[0];
-  const find = Field(null, { type: "search", placeholder: geo ? "President, place or flag" : t("Find a board or a word", "").main, "aria-label": "Search", enterkeyhint: "search", autocomplete: "off", id: "find" });
+  const find = Field(null, { type: "search", placeholder: geo ? "Name, place or flag" : t("Find a board or a word", "").main, "aria-label": "Search", enterkeyhint: "search", autocomplete: "off", id: "find" });
   const tabs = el("div", { class: geo ? "ln-games" : "ln-levels", role: "group", "aria-label": geo ? "Games" : "Levels" }), hall = el("div.ln-hall");
-  inn.replaceChildren(el("div.ln-side", el("div.ln-top", el("h1.display.big", words(t("Learn", "Aprender"))), el("p.ln-grabs", Icon("carrot"), el("span", el("b", upForGrabs(list).toLocaleString("en")), " to earn"))), find, geo ? tabs : lessons(), extras()), el("div.ln-main", geo ? null : tabs, hall));
+  inn.replaceChildren(el("div.ln-side", el("div.ln-top", el("h1.display.big", words(t("Learn", "Aprender"))), el("p.ln-grabs", el("i", { html: carrotSvg(), "aria-hidden": "true" }), el("span", el("b", upForGrabs(list).toLocaleString("en")), el("small", "to earn")))), find, geo ? tabs : lessons(), extras()), el("div.ln-main", geo ? null : tabs, hall));
 
   function drawTabs() {
     tabs.replaceChildren(...list.map((s) => {
