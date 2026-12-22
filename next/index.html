@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+  <title>Poco a Poco</title>
+  <meta name="description" content="A small island life that grows because you learn.">
+  <meta name="theme-color" content="#bfe6f7">
+  <meta name="robots" content="noindex"><!-- the preview; take this out at the switch -->
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="../icon-192.png" type="image/png">
+  <link rel="apple-touch-icon" href="../icon-192.png">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Poco a Poco">
+  <!-- The theme before the first paint: which side this phone opens to (see src/core/guard.js for the key) -->
+  <script>try { window.__side = localStorage.getItem("pocoapoco.next.side") || localStorage.getItem("pocoapoco.side"); } catch (e) { /* no storage */ }</script>
+  <link rel="stylesheet" href="dist/main-css.css">
+  <script type="module" src="dist/main.js"></script>
+</head>
+<body>
+  <script>document.body.dataset.side = window.__side || "none";</script>
+  <div id="world"></div><!-- the 3D island, or the drawn backdrop -->
+  <main id="screen"></main><!-- one .screen at a time (src/core/router.js) -->
+  <div id="toast" role="status"></div>
+  <noscript>This game needs JavaScript. / Este juego necesita JavaScript.</noscript>
+</body>
+</html>

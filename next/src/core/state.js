@@ -1,0 +1,132 @@
+/* The save. S has exactly v90's shape (app.js): everything the remake adds lives under S.next, so an old version, another device or
+   the cloud copy can always read it. Never rename, delete or reuse a field.
+     localStorage pocoapoco.v1    S as JSON                 (pocoapoco.next.v1 in the preview, see guard.js)
+     localStorage pocoapoco.side  "en" | "geo" | "es"       per phone, not in the account
+     localStorage pocoapoco.me    "girl" | "boy"            per phone */
+import { PREVIEW } from "./mode.js";
+import { oldStorage } from "./guard.js";
+import { emit } from "./bus.js";
+import { today, addDays, pad } from "./dates.js";
+
+export const KEY = "pocoapoco.v1", SIDE_KEY = "pocoapoco.side", ME_KEY = "pocoapoco.me";
+export const SIDES = { en: "English", geo: "Geography & History", es: "Spanish" };
+export const SKILLS = ["grammar", "translate", "speaking"]; // the three daily lessons
+export const ALL_SKILLS = ["vocab", "grammar", "reading", "speaking", "translate"]; // every skill a save has progress for
+export const START_LOAD = { vocab: 3, grammar: 3, reading: 1, speaking: 2, translate: 1 }; // new items a lesson, at first
+
+export const state = { S: null };
+const get = (k) => localStorage.getItem(k), set = (k, v) => localStorage.setItem(k, v), del = (k) => localStorage.removeItem(k);
+
+/* ---------- side and character ---------- */
+let SIDE = null;
+export const side = () => SIDE;
+export const me = () => (get(ME_KEY) === "boy" ? "boy" : "girl");
+export function setMe(v) { set(ME_KEY, v === "boy" ? "boy" : "girl"); emit("me", me()); }
+// The first side ever picked sets the character: English gives the girl. It can be changed in settings.
+const meDefault = (v) => { if (v && !get(ME_KEY)) set(ME_KEY, v === "en" ? "girl" : "boy"); };
+export function storeSide(v) {
+  SIDE = SIDES[v] ? v : null;
+  if (SIDE) set(SIDE_KEY, SIDE); else del(SIDE_KEY);
+  meDefault(SIDE);
+}
+/* How I look, everywhere: my island, the copy friends visit, live presence. */
+export function look() {
+  const e = state.S?.eco || {}, w = e.wear || {};
+  return { p: me(), pk: e.pets?.active || e.pets?.starter || "bunny", wear: { player: { ...(w.player || {}) }, pet: { ...(w.pet || {}) } } };
+}
+
+/* ---------- making and repairing a save ---------- */
+export const hoursEvery = (n, from, to) => { const a = []; for (let h = from || 9; h <= (to || 21); h += n) a.push(pad(h) + ":00"); return a; };
+export const firstIdx = (content, skill, lvl) => { const i = (content?.[skill] || []).findIndex((x) => x.lvl >= lvl); return i < 0 ? 0 : i; };
+const skill0 = (content, k, lvl) => ({ ptr: firstIdx(content, k, lvl), load: START_LOAD[k], good: 0, hist: [] });
+/* One language side's progress: the English side's is S itself, the Spanish side's is S.es. */
+export function newProg(lvl, content) {
+  const p = { started: today(), level: lvl, skills: {}, days: {}, sorted: {}, para: {} };
+  ALL_SKILLS.forEach((k) => (p.skills[k] = skill0(content, k, lvl)));
+  return p;
+}
+export const newState = (name, lvl, content) => Object.assign(newProg(lvl, content), { v: 1, settings: { name: name || "", es: true, sound: true, every: 3, times: hoursEvery(3) }, items: {} });
+/* A side's progress has every part, each measured with its own side's lessons (so call it once they're loaded). */
+export function fixProg(p, content) {
+  if (!p || !content) return;
+  ["skills", "days", "sorted", "para"].forEach((k) => (p[k] = p[k] || {}));
+  ALL_SKILLS.forEach((k) => { if (!p.skills[k]) p.skills[k] = skill0(content, k, p.level || 1); });
+}
+/* What any save needs before the first screen, whatever version wrote it. */
+export function repair(S) {
+  if (!S.settings || typeof S.settings !== "object") S.settings = { name: "", es: true, sound: true };
+  if (!S.settings.every) { S.settings.every = 3; S.settings.times = hoursEvery(3); } // older saves had three fixed times
+  if (!Array.isArray(S.settings.times)) S.settings.times = hoursEvery(S.settings.every, S.settings.from, S.settings.to);
+  S.items = S.items || {}; S.days = S.days || {};
+  const n = S.next = S.next && typeof S.next === "object" ? S.next : {};
+  n.v = n.v || 1; n.open = n.open || {}; // systems opened so far (unlock.js)
+  return S;
+}
+export const isSave = (o) => !!(o && typeof o === "object" && o.skills && o.items);
+/* Nothing practised yet on any side. */
+export const isBlank = (x) => ![x.items, x.days, x.sorted, x.para, (x.pres || {}).items, (x.pres || {}).best, ...["flags", "caps", "capsEu", "capsAf", "a1", "a2", "b1", "b2", "c1", "c2"].map((k) => (x[k] || {}).bests)].some((o) => o && Object.keys(o).length)
+  && !(x.flags || {}).best && (!x.es || isBlank(x.es));
+/* The open side's progress. */
+export const P = () => (SIDE === "es" ? state.S?.es : state.S);
+
+/* ---------- reading and writing ---------- */
+const parse = (j) => { try { const o = JSON.parse(j); return o && o.skills ? o : null; } catch (e) { return null; } };
+/* The preview's one copy of the real progress, made the first time it opens. force: throw the preview's progress away and copy again. */
+export function copyReal(force) {
+  if (!PREVIEW || (!force && get("pocoapoco.copied"))) return false;
+  const j = oldStorage.getItem(KEY);
+  if (j && (force || !get(KEY))) set(KEY, j);
+  [SIDE_KEY, ME_KEY].forEach((k) => { const v = oldStorage.getItem(k); if (v && (force || !get(k))) set(k, v); });
+  set("pocoapoco.copied", new Date().toISOString());
+  return !!j;
+}
+export function load() {
+  copyReal();
+  SIDE = SIDES[get(SIDE_KEY)] ? get(SIDE_KEY) : null; meDefault(SIDE);
+  const j = get(KEY), S = parse(j);
+  if (j && !S) set("pocoapoco.broken", j); // unreadable: keep it aside rather than writing over it
+  if (S && !PREVIEW && !get("pocoapoco.before-next")) set("pocoapoco.before-next", j); // the last save the old game wrote
+  state.S = S && repair(S);
+  return state.S;
+}
+let timer = 0, acted = typeof document === "undefined"; // acted: she has touched something since the page came to the front
+/* Say that S changed. It's written a moment later, all changes at once; flush() writes now.
+   savedAt decides which device's progress is the newest, so it only moves for what the player does: what the game settles by itself
+   when it opens (missed days on the farm, things that open) must not make an old copy look newer than what another phone saved. */
+export function save() {
+  if (!state.S) return;
+  if (acted || !state.S.savedAt) state.S.savedAt = Math.max(Date.now(), (state.S.savedAt || 0) + 1); // later than the copy it grew from, even if that phone's clock runs ahead
+  if (!timer) timer = setTimeout(flush, 250);
+  emit("save", state.S);
+}
+export function flush() {
+  if (!timer) return;
+  clearTimeout(timer); timer = 0;
+  if (state.S && !set(KEY, JSON.stringify(state.S))) emit("save:failed");
+}
+/* Take over another copy of the progress (the cloud's, a pasted backup). keep: don't count it as a new change. */
+export function replace(S, { keep = false } = {}) {
+  state.S = S ? repair(S) : null;
+  clearTimeout(timer); timer = 0;
+  if (!S) del(KEY); else { if (!keep) S.savedAt = Date.now(); set(KEY, JSON.stringify(S)); }
+  if (S) emit("state", S); // no save (signed out): the welcome screen comes next, nobody has anything to draw
+}
+if (typeof document !== "undefined") {
+  document.addEventListener("visibilitychange", () => { if (document.hidden) { flush(); acted = false; } });
+  ["pointerdown", "keydown", "click"].forEach((e) => document.addEventListener(e, () => { acted = true; }, { capture: true, passive: true }));
+  addEventListener("pagehide", flush);
+}
+
+/* ---------- days in a row ---------- */
+export function streak(days = P()?.days) {
+  days = days || {};
+  let n = 0, d = today();
+  if (!days[d]) d = addDays(d, -1);
+  while (days[d]) { n++; d = addDays(d, -1); }
+  return n;
+}
+export function bestStreak(days = P()?.days) {
+  let best = 0, run = 0, prev = null;
+  Object.keys(days || {}).sort().forEach((k) => { run = prev && addDays(prev, 1) === k ? run + 1 : 1; best = Math.max(best, run); prev = k; });
+  return best;
+}
