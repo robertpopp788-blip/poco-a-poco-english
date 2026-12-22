@@ -159,8 +159,12 @@ export class Engine {
     await new Promise(r => setTimeout(r, 250)); if (turn !== this.turn || !this.root) return;
     this.scene.add(this.weather.drops, this.weather.bow); this.signs = new Signs(this, this.shell.accent()); this.signs.mesh.visible = false; this.signs.look();
     const pre = this.primed ? [] : [ghostly(false), ghostly(true), new Paint({ vertexColors: true, packed: true, actor: true })].map(look => { const m = new Mesh(new PlaneGeometry(0.01, 0.01), look); m.geometry.setAttribute("color", new BufferAttribute(new Uint16Array(16), 4, true)); m.visible = false; this.scene.add(m); return m; });
+    if (!this.primed) { // and people who step out of a borrowed picture (veil.js)
+      const kinds = new Map(); for (const a of this.actors.values()) a.model?.object.traverse(c => { const m = c.material; if (c.isMesh && m instanceof Paint) kinds.set([c.isSkinnedMesh, m.customProgramCacheKey(), m.side, m.transparent, !!c.geometry.attributes.color, m.vertexColors, !!m.map].join(), c); });
+      for (const c of [...kinds.values()].slice(0, 5)) { const g = c.clone(false); g.material = c.material.clone(); g.material.cut = true; g.visible = false; g.userData = {}; this.scene.add(g); pre.push(g); g.shared = true; }
+    }
     await this.#shaders().catch(e => console.warn(e));
-    this.primed = true; for (const m of pre) { m.removeFromParent(); m.geometry.dispose(); }
+    this.primed = true; for (const m of pre) { m.removeFromParent(); m.shared || m.geometry.dispose(); }
     if (turn === this.turn && this.signs) { this.signs.mesh.visible = true; this.wake(); }
   }
   // Wait until the graphics card has every program. Drawing earlier would freeze the page for as long as that takes, and nothing could say so.
@@ -173,31 +177,7 @@ export class Engine {
   // null: no sky here at all. Otherwise: is the weather switched on?
   #outside() { return this.mood.indoor || this.place === "sea" ? null : this.app?.S?.settings?.weather !== false; }
   // While the camera is borrowed (a talk, a ride) it is about what the camera looks at.
-  #veil(dt, now) { const { rig } = this, lent = !!rig.held; this.veil.update(dt, { cam: rig.cam, player: lent ? v2.set(rig.fx.x, rig.fy.x, rig.fz.x) : this.player.position, height: this.player.height ?? 1.25, fixed: this.fixed, loose: lent ? [] : this.root.children, ground: (x, z) => this.nav.height(x, z) || 0, now, w: this.w, h: this.h }); }
-  /** A close look at somebody or something (a talk, a game, a photo): whoever stands between the camera and them steps out of the picture,
-      and is back when the camera is. Worked out for where the camera is going, so nobody has to jump away halfway.
-      world.look({ with: [ids] }): the people it is about; the player always is. */
-  #aside() {
-    const h = this.rig.held, all = this.actors; if (!h || h.dist > 11) { if (this.stepped) { for (const a of all.values()) if (a.aside) { a.aside = false; a.sync(); } this.stepped = false; } return; }
-    const far = h.dist * (this.rig.back || 1), s = Math.sin(h.yaw), c = Math.cos(h.yaw), flat = Math.cos(h.pitch) * far, cx = h.x + s * flat, cz = h.z + c * flat, about = [...all.values()].filter(a => !a.hidden && (a === this.player || h.with?.includes(a.id)));
-    const wide = Math.tan(this.rig.cam.fov * Math.PI / 360) * this.rig.cam.aspect;
-    for (const a of all.values()) {
-      let out = false;
-      if (!about.includes(a) && !a.hidden && !a.id.startsWith("play:") && !h.with?.includes("*")) {
-        const x = cx - a.position.x, z = cz - a.position.z, deep = x * s + z * c, side = x * c - z * s; // how far in front of the lens, how far beside its middle
-        out = deep > -0.4 && deep < flat - 1 && Math.abs(side) < Math.max(0, deep) * wide + 0.6;
-        for (const b of about) if (!out && b !== this.player && h.with) { // or right between the two of them
-          const p = this.player.position, q = b.position, ux = q.x - p.x, uz = q.z - p.z, k = ((a.position.x - p.x) * ux + (a.position.z - p.z) * uz) / (ux * ux + uz * uz || 1);
-          out = k > 0.08 && k < 0.92 && Math.hypot(a.position.x - p.x - ux * k, a.position.z - p.z - uz * k) < 0.95;
-        }
-        for (const b of about) if (!out) { // on the line from the lens to one of them
-          const bx = cx - b.position.x, bz = cz - b.position.z, to = bx * s + bz * c; if (to < 0.5 || deep > to - 0.25 || deep < 0.2) continue;
-          out = Math.abs(side - (bx * c - bz * s) * deep / to) < 0.8;
-        }
-      }
-      if (out !== !!a.aside) { a.aside = out; a.sync(); } this.stepped ||= out;
-    }
-  }
+  #veil(dt, now) { const { rig } = this, lent = !!rig.held; this.veil.update(dt, { cam: rig.cam, player: lent ? v2.set(rig.fx.x, rig.fy.x, rig.fz.x) : this.player.position, height: this.player.height ?? 1.25, fixed: this.fixed, loose: lent ? [] : this.root.children, people: lent ? [...this.actors.values()] : [], who: rig.held?.with, her: rig.held?.her, keep: this.about, ground: (x, z) => this.nav.height(x, z) || 0, now, w: this.w, h: this.h }); }
   /** The camera goes there at once, and what is in the way is gone at once. */
   jump() { this.rig.snap(this.player.walker); this.player.sync(); this.#veil(0, true); }
   // Far away the scenery is drawn with fewer triangles, once those are worked out.
@@ -382,20 +362,28 @@ export class Engine {
       if (this.near && this.near === best.thing) { this.hud.nudge(); this.player.face(this.where(id)); } else this.walkTo(id);
     } else if (to) { this.guide.tapped(to[0], this.nav.height(...to), to[1]); this.walkTo(to); }
   }
-  // Best thing to do here. The one she walked to wins, then priority, then the closest one she faces; the current one is a little sticky.
+  // Best thing to do here. The one she walked to wins, then the nearest and the one she faces; a priority of 0 to 3 only tips the scales (a third of a metre
+  // each), or decides between two at the very same spot. Below 0: only when there is nothing else. From 9: always. The current one is a little sticky.
   #choose() {
     let best = null, top = -Infinity; const [x, z] = this.player.at, h = this.player.heading, w = this.player.walker;
     if (!this.frozen && !this.shell.touch) for (const t of this.shell.things.values()) {
       const at = this.#here(t); if (!at) continue;
       const stand = this.where(t.stand) || at, d = Math.min(Math.hypot(at[0] - x, at[1] - z), Math.hypot(stand[0] - x, stand[1] - z));
       if (d > t.radius + (this.near === t ? 0.3 : 0)) continue;
-      const face = d < 0.5 ? 1 : (Math.sin(h) * (at[0] - x) + Math.cos(h) * (at[1] - z)) / d;
-      const s = (t.priority || 0) * 4 - d + face * 0.5 + (this.near === t ? 0.35 : 0) + (this.chosen === t.id ? 50 : 0);
+      const to = this.where(t.look) || this.spots[t.at]?.look || at, ax = to[0] - x, az = to[1] - z, far = Math.hypot(ax, az), face = far < 0.4 ? 1 : (Math.sin(h) * ax + Math.cos(h) * az) / far;
+      const p = t.priority || 0, s = (p < 0 || p >= 9 ? p * 4 : p * 0.33) - d + face * 0.9 + (this.near === t ? 0.2 : 0) + (this.chosen === t.id ? 50 : 0);
       if (s > top) { top = s; best = t; }
     }
     if (best && w.path && w.left() > 2.5 && this.chosen !== best.id) best = null; // only passing by
+    if (!this.frozen) this.about = best?.hit || null; // what the button is about never fades out, nor while she is busy with it
     if (best !== this.near) { this.near = best; this.shell.emit("near", { id: best?.id || null }); }
     this.hud.action(best);
+  }
+  /** How many people stand between a camera at [x, z] and these spots? For choosing where a borrowed camera stands. */
+  crowd(cam, spots, who = []) {
+    let n = 0;
+    for (const a of this.actors.values()) if (!who.includes(a.id) && !a.hidden) { const [x, z] = a.at; if (Math.hypot(x - cam[0], z - cam[1]) < 1.6) { n++; continue; } for (const [sx, sz] of spots) { const dx = cam[0] - sx, dz = cam[1] - sz, l = dx * dx + dz * dz || 1, k = ((x - sx) * dx + (z - sz) * dz) / l; if (k > 0.08 && k < 1 && Math.hypot(sx + dx * k - x, sz + dz * k - z) < 0.6) { n++; break; } } }
+    return n;
   }
   setGoal(ref, name) { this.goal = ref || null; this.goalName = name; this.guide.setGoal(null); this.goalAt = null; this.wake(); }
   #goal() {
@@ -498,9 +486,9 @@ export class Engine {
       if (near) { a.animate(slow, this.t, this.reduce); busy ||= a.lively; }
     }
     for (const fn of this.frameSubs) fn(dt, this.t);
-    rig.update(dt, w, [w.vx, w.vz], w.moving); this.weather.update(slow, rig, this.h, this.reduce, this.pace);
+    rig.tall = p.height ?? 1.25; rig.update(dt, w, [w.vx, w.vz], w.moving); this.weather.update(slow, rig, this.h, this.reduce, this.pace);
     if (busy || this.#stirred()) this.wake();
-    this.#veil(dt); this.#aside();
+    this.#veil(dt);
     this.#choose();
     this.#lesson(dt, w, !!steer || !!w.path);
     const goal = this.goal && !this.shell.touch ? this.#goal() : null;
@@ -541,7 +529,7 @@ export class Engine {
     this.#near();
     r.render(scene, rig.cam);
     this.stats.draws = n.calls; this.stats.tris = n.triangles;
-    this.hud.draw((x, y, z) => this.project(x, y, z), id => { const a = this.actors.get(id); return a && !a.hidden ? [a.position.x, a.position.y + (a.height || 1.25) + 0.12, a.position.z] : null; }, this.goalView, this.lesson?.spot && !this.frozen ? [this.lesson.spot[0], this.nav.height(...this.lesson.spot), this.lesson.spot[1]] : null);
+    this.hud.draw((x, y, z) => this.project(x, y, z), id => { const a = this.actors.get(id); return a && !a.hidden && !a.away ? [a.position.x, a.position.y + (a.height || 1.25) + 0.12, a.position.z] : null; }, this.goalView, this.lesson?.spot && !this.frozen ? [this.lesson.spot[0], this.nav.height(...this.lesson.spot), this.lesson.spot[1]] : null);
   }
   /** The most a frame can take right here: every shadow due at once. For the tests. */
   most() {

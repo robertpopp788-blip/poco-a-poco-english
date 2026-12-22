@@ -159,4 +159,4 @@ w.many("post", props.lamp_post(P, 2.6, "#22386e"), [(x, z, 0, 1) for x, z in lam
 for x, z in lamps: w.circle(x, z, .2); w.lamp(x, w.y(x, z) + 2.4, z, 5.5)
 w.lamp(sx, TOP + 2.8, -10.0, 7); w.lamp(9, 3.0, -7.6, 5); w.lamp(15, 3.0, -6.8, 5); w.lamp(16.2, 3, 2.4, 5); w.lamp(-15.4, 2.6, -.8, 4.5)
 w.finish(stones=L.stones(P, 230, .98, size=(.24, .46)), rays=16 if FAST else 40,
-         later=("bld_elote", "bld_tamal", "bld_loteria", "bld_goal", "stool", "cafe_", "tuft", "patch", "rock", "agave", "pot", "bed_", "bench", "bougain", "dyn_pinata", "bld_pinata", "bld_kiln", "bld_grammar", "bld_patio"))
+         later=("bld_trajinera", "bld_bridge", "bld_atrio", "willow", "cypress", "post", "bld_elote", "bld_tamal", "bld_loteria", "bld_goal", "stool", "cafe_", "tuft", "patch", "rock", "agave", "pot", "bed_", "bench", "bougain", "dyn_pinata", "bld_pinata", "bld_kiln", "bld_grammar", "bld_patio"))

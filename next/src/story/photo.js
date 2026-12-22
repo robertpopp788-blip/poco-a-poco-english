@@ -17,7 +17,7 @@ export function photo() {
   const e = world.engine; if (open || !e?.live) return;
   const here = world.place, looks = ["natural", ...(LOOKS[here] || LOOKS.home), "mono"], p = world.actor("player"); let look = "natural", frame = false, busy = false;
   const cam = { yaw: e.rig.heading * 180 / Math.PI, pitch: 11, dist: 5.2 }, min = 2.6, max = 15;
-  const aim = (ms = 90) => { const pet = world.actor("pet"), [x, z] = p.at, near = pet && Math.hypot(pet.at[0] - x, pet.at[1] - z) < 2.4, at = near ? [x * .7 + pet.at[0] * .3, z * .7 + pet.at[1] * .3] : [x, z]; world.look({ at, dist: cam.dist, pitch: cam.pitch, yaw: cam.yaw, lift: .1 + cam.dist * .012, ms: app.calm() ? 1 : ms }); };
+  const aim = (ms = 90) => { const pet = world.actor("pet"), [x, z] = p.at, near = pet && Math.hypot(pet.at[0] - x, pet.at[1] - z) < 2.4, at = near ? [x * .7 + pet.at[0] * .3, z * .7 + pet.at[1] * .3] : [x, z]; world.look({ at, dist: cam.dist, pitch: cam.pitch, yaw: cam.yaw, lift: .1 + cam.dist * .012, with: ["pet", ...(app.friendsHere?.() || []).map((f) => f.actor?.id)], ms: app.calm() ? 1 : ms }); };
   const turn = () => { const a = cam.yaw * Math.PI / 180, [x, z] = p.at; p.face([x + Math.sin(a) * 4, z + Math.cos(a) * 4]); const pet = world.actor("pet"); if (pet) { const [u, w] = pet.at; pet.follow(null); // beside her, not in front
       const s = [x + Math.cos(a) * 1.05, z - Math.sin(a) * 1.05], q = e.nav.free(...s, .25) ? s : [x - Math.cos(a) * 1.05, z + Math.sin(a) * 1.05]; if (Math.hypot(u - q[0], w - q[1]) > .3) pet.walkTo(q, { face: [q[0] + Math.sin(a) * 4, q[1] + Math.cos(a) * 4] }); else pet.face([u + Math.sin(a) * 4, w + Math.cos(a) * 4]); } };
   const chip = (id, label, on, run) => el("button.press.cam-c", { type: "button", "aria-pressed": String(on), "data-k": id, onclick: run }, words(label));
@@ -31,7 +31,7 @@ export function photo() {
   const albumB = el("button.press.cam-c.cam-side", { type: "button", onclick: () => { close(); app.go("album"); } }, words(t("Album", "Álbum")));
   const panel = el("div.cam-panel", poses, filters, el("div.cam-go", frameB, shutter, albumB));
   const box = el("section.cam", { role: "dialog", "aria-label": "Photo mode", tabindex: "-1" }, view, flash, IconButton("close", "Close photo mode", () => close(), { kind: "night", class: "cam-x" }), panel);
-  const fit = () => { const r = panel.getBoundingClientRect(), wide = innerWidth > innerHeight && innerWidth > 900; world.cover("photo", { bottom: wide ? 0 : innerHeight - r.top, left: 0 }); };
+  const fit = () => { const r = panel.getBoundingClientRect(); view.style.marginBottom = innerWidth >= 900 && innerWidth > innerHeight ? innerHeight - r.top + 14 + "px" : ""; world.cover("photo", { bottom: innerHeight - r.top, left: 0 }); };
 
   /* drag, pinch, wheel, arrow keys */
   const fingers = new Map(); let gap = 0;

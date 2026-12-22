@@ -44,7 +44,8 @@ export async function build(ctx) {
       if (Object.keys(w).length === 6 && !d.walked) { d.walked = true; app.toast("You met all six. New statues tomorrow."); }
       app.save();
     } });
-  geo().then((g) => plates(ctx, g, Q.statues(g, app.today()))).catch((e) => console.warn("plates", e));
+  const plate = () => geo().then((g) => plates(ctx, g, Q.statues(g, app.today()))).catch((e) => console.warn("plates", e));
+  if (ctx.box("bld_bust1")) plate(); else { const off = ctx.on("later", () => { off(); plate(); }); } // the statues stream in after the first picture, their names with them
 
   ctx.add({ id: "geo:walk", at: "walk", radius: 1.35, icon: "star", label: "Presidents' Walk", action: "Who am I?", run: () => import("./play/walk.js").then((m) => m.walk(ctx)).then(() => {}) });
 

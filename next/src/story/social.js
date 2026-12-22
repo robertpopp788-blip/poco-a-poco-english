@@ -51,11 +51,13 @@ function draw() {
   panel.classList.toggle("with", n > 0);
   panel.replaceChildren(el("header.soc-h", el("h2.title", words(n ? t(`${n === 1 ? L.friends()[0].name + " is" : n + " friends are"} here`, n === 1 ? `${L.friends()[0].name} está aquí` : `Hay ${n} amistades aquí`) : t("Moves", "Gestos"))), IconButton("close", "Close", () => { shut(); btn?.focus(); }, { kind: "bare" })), body); fit();
 }
-const fit = () => requestAnimationFrame(() => { if (panel) world.cover("moves", { bottom: innerHeight - panel.getBoundingClientRect().top }); });
+const fit = () => requestAnimationFrame(() => { if (panel) world.cover("moves", { her: true, bottom: innerHeight - panel.getBoundingClientRect().top, top: Math.max(0, ...[...document.querySelectorAll(".hud-top > *, .hud-next")].map((x) => x.getBoundingClientRect().bottom)) }); }); // she stands in the free part, close enough to see her move
+/* She turns round to us first. */
+const toUs = () => { const p = world.actor("player"), a = world.engine?.rig.heading || 0; if (p && !p.moving) p.face([p.at[0] + Math.sin(a) * 4, p.at[1] + Math.cos(a) * 4]); };
 const chip = (label, run, { icon, main, ...o } = {}) => el("button.press.soc-m", { type: "button", class: main ? "main" : "", onclick: run, ...o }, icon && Icon(icon), el("span", words(label)));
 function moves() {
   return el("div.soc-g.two", chip(t("Photo", "Foto"), () => { shut(); import("./photo.js").then((m) => m.photo()); }, { icon: "camera", main: true, id: "photo" }), T.night() && chip(t("Fireworks", "Fuegos artificiales"), () => T.launch(), { icon: "star" }),
-    M.MOVES.map(([id, en, es]) => chip(t(en, es), () => M.play(id))));
+    M.MOVES.map(([id, en, es]) => chip(t(en, es), () => { toUs(); M.play(id); })));
 }
 function say() {
   const inp = el("input", { type: "text", maxlength: "280", autocomplete: "off", enterkeyhint: "send", "aria-label": "Say something", placeholder: "Say something" });

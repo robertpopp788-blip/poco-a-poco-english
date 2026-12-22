@@ -36,7 +36,7 @@ export async function build(ctx) {
   one(ctx.node("dyn_bell")); one(ctx.node("dyn_trajinera2"));
 
   ctx.add({ id: "es:loteria", at: "loteria", hit: "bld_loteria", radius: 1.9, icon: "boards", label: "La lotería", action: "Play", run: () => import("./play/loteria.js").then((m) => { m.loteria(ctx); }) });
-  penalty(ctx); trajinera(ctx);
+  const off = ctx.on("later", () => { off(); penalty(ctx); }); trajinera(ctx); // the ball comes with the goal, after the first picture
   ctx.add({ id: "es:bells", at: "bells", hit: "bld_tower", radius: 2.2, icon: "bell", label: "Las campanas", action: "Ring", run: () => import("./play/campanas.js").then((m) => { m.campanas(ctx); }) });
   ctx.add({ id: "es:pinata", at: "pinata", hit: "dyn_pinata", radius: 1.8, icon: "gift", label: "La piñata", action: "Play", when: () => !!ctx.node("dyn_pinata"), run: () => import("./play/pinata.js").then((m) => { m.pinata(ctx); }) });
   bikes(ctx, { spot: "bike", at: [-12, -1], turn: 0.5 });
