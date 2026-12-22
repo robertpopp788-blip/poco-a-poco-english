@@ -51,15 +51,15 @@ export function homeThings(jobs, spots, guest) {
   for (const [id, s] of spots.plots) job(id, { at: s.at, stand: s.stand });
   for (const [id, s] of spots.pens) job(id, { at: s.at, stand: s.stand, radius: 2, priority: 2 });
   if (spots.mail) job("tax", { at: spots.mail, radius: 1.8, priority: 2, label: T(["Your taxes", "Tus impuestos"]) }); // the bill comes with the mail
-  for (const p of ECO().pets?.owned || []) job("pet:" + p.id, { get at() { return world.actor("pet:" + p.id) ? "pet:" + p.id : null; }, priority: 2 });
+  if (!world.flat) for (const p of ECO().pets?.owned || []) job("pet:" + p.id, { get at() { return world.actor("pet:" + p.id) ? "pet:" + p.id : null; }, priority: 2 });
   /* The next job, wherever she stands. */
   const next = () => (walking() ? on(jobs.next()) && jobs.next() : null), where = (j) => spots.plots.get(j.id) || spots.pens.get(j.id) || (world.actor(j.id) ? { at: j.id } : j.kind === "tax" && spots.mail ? { at: world.engine?.ctx?.spot(spots.mail)?.at.toSpliced(1, 0, 0.9) } : null);
   const head = () => { const p = me()?.position; return p ? [p.x, p.y, p.z] : [0, 0, 0]; };
   list.push({
-    id: "life:next", get at() { return world.flat ? [0, 0] : head(); }, radius: 4, priority: -4,
+    id: "life:next", get at() { return world.flat ? [0, 0] : head(); }, radius: 4, priority: world.flat ? 9 : -4,
     get mark() { const j = jobs.next(), w = j && where(j), p = Array.isArray(w?.at) ? w.at : w ? world.actor(w.at)?.position : null, h = head(); return Array.isArray(p) ? [p[0], p[1] + 0.75, p[2]] : p ? [p.x, p.y + 0.9, p.z] : [h[0], h[1] + 1.75, h[2]]; },
     get icon() { return ICON[jobs.next()?.kind]; },
-    when: () => !!next(), label: () => label(jobs.next(), jobs.can), action: () => T(R.verb(jobs.next())),
+    when: () => !!next(), label: () => { const j = jobs.next(), c = price(j.cost); return world.flat ? T(R.line(j).map((x, i) => x + c[i])) : label(j, jobs.can); }, action: () => T(R.verb(jobs.next())),
     async run() { const j = jobs.next(); if (world.flat || !where(j)) return run(j); if (await world.walkTo(j.id)) { const now = jobs.at(j.id); if (now && !jobs.busy) run(now); } }
   });
   return list;
@@ -81,21 +81,24 @@ export function placedThings(list, at, guest, lift) {
 }
 
 /* ---------- piers, shops, the museum ---------- */
+/* On the Geography island "maps" is the Map House, where one learns: the two shops are stalls on the market. Alba's museum is the shop house
+   with the awning, up on the left. */
+const STALL = { maps: "fold", souvenirs: "twill" }, MUSEUM = { at: [-15.4, -6.7], hit: "bld_west1", radius: 2.2 };
 export function placeThings(place, has, guest = () => false) {
   const list = [], first = (...names) => names.find(has), add = (o) => list.push({ radius: 2, ...o });
   const pier = first("fishing", "pier", "dock");
   if (pier && place !== "house" && place !== "sea") add({ id: "life:fish", at: pier, icon: "fish", priority: place === "home" ? 0 : pier === "dock" ? 0 : 1, label: T(["The pier", "El muelle"]), action: T(["Fish", "Pescar"]), when: () => app.unlocked("fishing") && !arranging() && !guest(), run: () => app.go("fishing") });
-  const boat = first("reina"); if (boat) add({ id: "life:sea", at: boat, icon: "boat", priority: 2, label: "La Reina", action: T(["Go out to sea", "Salir al mar"]), when: () => app.unlocked("deepsea"), run: () => app.go("sea") });
+  if (place === "home" && has("pier")) add({ id: "life:sea", at: "pier", hit: "bld_reina", icon: "boat", priority: 0.2, radius: 1.6, label: "La Reina", action: T(["Set out", "Zarpar"]), when: () => app.unlocked("deepsea") && !arranging() && !guest(), run: () => app.go("sea") });
   if (place === "house" && has("kitchen")) add({ id: "life:kitchen", at: "kitchen", icon: "pot", priority: 1, label: T(["Kitchen", "Cocina"]), action: T(["Cook", "Cocinar"]), when: () => app.unlocked("kitchen") && !arranging(), run: () => app.go("kitchen") });
   if (place === "home") { // the crew's two houses stand there once they are bought
     if (has("tavern")) add({ id: "life:tavern", at: "tavern", hit: "bld_tavern", icon: "job", priority: 1, label: T(["The tavern", "La taberna"]), action: T(["Go in", "Entrar"]), when: () => !arranging() && !guest(), run: () => app.go("jobs") });
     if (has("bunkhouse")) add({ id: "life:bunkhouse", at: "bunkhouse", hit: "bld_bunkhouse", icon: "job", priority: 1, label: T(["Bunkhouse", "Dormitorio"]), action: T(["See your crew", "Ver tu equipo"]), when: () => !arranging() && !guest(), run: () => app.go("jobs") });
   }
-  const hall = first("museum"); if (hall) add({ id: "life:museum", at: hall, hit: "bld_museum", icon: "museum", priority: 1, label: T(["Museum", "Museo"]), action: T(["Go in", "Entrar"]), when: () => app.unlocked("museum"), run: () => app.go("museum") });
+  if (place === "geo") add({ id: "life:museum", ...(has("museum") ? { at: "museum", hit: "bld_museum" } : MUSEUM), icon: "museum", priority: 1, label: T(["Museum", "Museo"]), action: T(["Go in", "Entrar"]), when: () => app.unlocked("museum"), run: () => app.go("museum") });
   for (const s of shops.core.SHOPS || shops.core.shops || []) {
-    if (s.island !== place) continue; const at = first("shop_" + s.id, place === "geo" || s.id === "cafe" ? "-" : s.id); if (!at) continue;
+    if (s.island !== place) continue; const at = first(STALL[s.id] || "shop_" + s.id, STALL[s.id] || s.id === "cafe" ? "-" : s.id); if (!at) continue;
     const v = () => shops.view(s.id), open = () => v()?.open;
-    add({ id: "shop:" + s.id, at, hit: "bld_" + s.id, icon: "shop", priority: 1, action: T(["Look inside", "Entrar"]), when: () => app.unlocked("villages") && !!v(),
+    add({ id: "shop:" + s.id, at, hit: "bld_" + (STALL[s.id] || s.id), icon: "shop", priority: 1, action: T(["Look inside", "Entrar"]), when: () => app.unlocked("villages") && !!v(),
       label: () => (open() ? T([s.en, s.es]) : T([`${s.en}, closed. Opens at ${hourName(v().opens)}`, `${s.es}, cerrado. Abre a las ${hourName(v().opens)}`])), run: () => app.go("shop", { id: s.id }) });
   }
   return list;

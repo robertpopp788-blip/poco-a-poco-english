@@ -14,10 +14,18 @@ export const inside = (id) => INDOOR(item(id));
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 const told = (type, id, text) => { save(); emit("island", { type, id }); return { ok: true, text }; };
 
+/* Pictures hang on the two walls you can see, not over the window (north wall, x -0.85) or the door (west wall, z 2.25). */
+const wallSpots = () => [...[1.4, 2.6, 3.8, -3.2, -4.2].map((x) => ({ x, z: -4.5, rot: 0 })), ...[-1, 0.4, -2.4, -3.6].map((z) => ({ x: -5, z, rot: Math.PI / 2 }))];
+export function wallFree(id, at, uid, list = listOf(id)) {
+  const r = item(id).r || 0.5;
+  if (at.x > -4.9 ? Math.abs(at.x + 0.85) < 1.1 + r : at.z + r > 1.4) return false;
+  return !list.some((q) => q.uid !== uid && item(q.id)?.hang && Math.hypot(q.x - at.x, q.z - at.z) < r + item(q.id).r);
+}
 /* How far from the middle there is grass, for each land size (v90's outlines, on the safe side). */
 const REACH = [0, 5.2, 6.8, 8.4, 10];
 export function freeSpot(id, e = ECO()) {
   const it = item(id), list = listOf(id, e), r = it.r || 0.6;
+  if (it.hang) return wallSpots().find((s) => wallFree(id, s, null, list)) || null;
   const clear = (x, z) => list.every((p) => Math.hypot(p.x - x, p.z - z) > r + (item(p.id)?.r || 0.5) + 0.15) && (inside(id) ? Math.abs(x) < 3.2 && z > -3 && z < 2.2 : Math.hypot(x, z + 3.5) > 2.6 + r && !(Math.abs(x - 2) < 1.2 && z > 2.5));
   const max = inside(id) ? 3.2 : REACH[Math.min(4, e.land?.size || 1)];
   for (let ring = 1; ring <= max; ring += 0.7) for (let k = 0; k < 14; k++) { const a = Math.PI / 2 + (k % 2 ? -1 : 1) * Math.ceil(k / 2) * (Math.PI / 7), x = +(Math.cos(a) * ring).toFixed(2), z = +(Math.sin(a) * ring).toFixed(2); if (clear(x, z)) return { x, z, rot: 0 }; }

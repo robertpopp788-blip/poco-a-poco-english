@@ -6,6 +6,7 @@
 import { app } from "./kit.js";
 import world from "../world/index.js";
 import { ECO, collect, crops, farm, item, today } from "./eco.js";
+import { wallFree } from "./place.js";
 import * as T3 from "./land/things.js";
 import { sites, taken } from "./land/sites.js";
 
@@ -42,13 +43,19 @@ class Land {
     on("screen", () => this.guest());
     if (ctx) { const [{ Models }, m] = await Promise.all([import("./land/models.js"), DRAWN[place]?.()]); if (this.over) return; this.host = m; this.models = new Models(ctx, world.engine); }
     await this.guest(); if (this.over) return;
-    this.doors(); this.all(); if (ctx) setTimeout(() => !this.over && this.finds().catch((e) => console.error("finds", e)), 400); // after the first look around
+    this.berth().catch((e) => console.info("no boat", e)); this.doors(); this.all(); if (ctx) setTimeout(() => !this.over && this.finds().catch((e) => console.error("finds", e)), 400); // after the first look around
   }
   async guest() {
     const v = this.place === "home" ? visiting() : null; if (v === guest) return;
     guest = v; theirs = null;
     if (v) { try { const api = await app.cloud.api(), isle = await api.isl.visit(v); if (guest !== v) return; theirs = isle?.eco || null; } catch (e) { /* their island stays empty */ } }
     if (this.host?.show) await this.host.show(v ? theirs || {} : null); // opens the place again, and so this
+  }
+  /* La Reina lies at the end of your own dock, across from the Ecocat, once the deep sea is open. */
+  async berth() {
+    const c = this.ctx, at = this.place === "home" && !guest && app.unlocked("deepsea") && c?.spot("pier")?.at; if (!at) return;
+    const boat = await c.load("models/reina.glb"); if (this.over) return; const { Box3 } = await import("three");
+    boat.position.set(at[0] - 3.4, 0.02, at[1] + 1.2); boat.rotation.y = 0; c.root.add(boat); boat.updateMatrixWorld(true); world.engine.boxes.set("bld_reina", new Box3().setFromObject(boat)); c.dirty();
   }
   /* Look again at what there is to do, once the place has drawn the change. */
   soon() { this.jobs.look(); clearTimeout(this.timer); this.timer = setTimeout(() => !this.over && this.all(), 250); }
@@ -143,7 +150,7 @@ class Land {
       const p = T3.me(); if (!p) return; let x = step(p.at[0] + Math.sin(p.heading) * reach), z = step(p.at[1] + Math.cos(p.heading) * reach), ok;
       if (wall) { // pictures go on the nearest of the two walls you can see
         if (z + 4.5 < x + 5) { x = Math.max(-4.2, Math.min(4.2, x)); z = -4.5; rot = 0; } else { x = -5; z = Math.max(-3.8, Math.min(3.2, z)); rot = Math.PI / 2; }
-        ok = !this.out().some((q) => q.uid !== uid && item(q.id)?.hang && Math.hypot(q.x - x, q.z - z) < it.r + item(q.id).r);
+        ok = wallFree(id, { x, z }, uid);
       } else ok = c.free(x, z, Math.min(0.75, it.r * 0.7)) && this.room(id, x, z, uid);
       spot = { x, z, rot: +rot.toFixed(3), ok }; g.position.set(x, wall ? this.host.room?.hang ?? 2.55 : c.height(x, z) + 0.03, z); g.rotation.y = rot;
       if (was !== ok) { was = ok; this.onSpot?.(ok); }

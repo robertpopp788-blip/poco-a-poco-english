@@ -31,8 +31,9 @@ export default async function (root, params, ctx) {
   const n = low(nameOf(id)), drop = Button(T(["Put it here", "Ponerlo aquí"]), () => {
     const s = held.spot; if (!s?.ok) return;
     const at = { x: s.x, z: s.z, rot: s.rot }, r = uid ? P.move(id, uid, at) : P.put(id, at);
-    if (!r.ok) return app.toast(T(r.why)); down = true; held.stop(); app.toast(T(uid ? ["Moved", "Listo"] : r.text), { icon: "check" });
-    if (!uid && P.spare(id) > 0) app.go("decorate", { id }, { replace: true }); else app.back();
+    if (!r.ok) return app.toast(T(r.why)); down = true; held.stop();
+    if (!uid && P.spare(id) > 0) return app.go("decorate", { id }, { replace: true });
+    app.back(); app.toast(T(uid ? ["Moved", "Listo"] : r.text), { icon: "check" });
   }, { kind: "main" });
   const turn = held.canTurn && Button(T(["Turn", "Girar"]), () => held.turn(), { kind: "soft" });
   const away = uid && Button(T(["Put away", "Guardar"]), () => { down = true; held.stop(); const r = P.away(id, uid); app.toast(T(r.text || r.why), { icon: "bag" }); app.back(); }, { kind: "soft" });

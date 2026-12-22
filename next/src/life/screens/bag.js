@@ -33,7 +33,7 @@ export default async function (root, params, ctx) {
     const it = item(id), box = el("div.li-item"), s = Sheet(box, { title: L([it.en, it.es]), width: 440 }), pal = ECO().pets?.active, who = pal && low(nameOf(pal))[0];
     const go = (fn) => () => { const r = act(fn()); if (r.ok) { if (P.canPlace(id)) draw(); else s.close(); } };
     const draw = () => put(box, el("div.big", Pic(id)), el("p.c", words(T(about(id)))),
-      P.canPlace(id) && [P.spare(id) > 0 && app.life.carry && !P.inside(id) && Button(T(["Choose a spot", "Elegir un lugar"]), () => { s.close(); app.life.carry(id); }, { wide: true, kind: "main", icon: "walk" }),
+      P.canPlace(id) && [P.spare(id) > 0 && app.life.carry && Button(T(["Choose a spot", "Elegir un lugar"]), () => { s.close(); app.life.carry(id); }, { wide: true, kind: "main", icon: "walk" }),
         P.spare(id) > 0 && Button(T(P.inside(id) ? ["Put it in the cottage", "Ponerlo en la casita"] : app.life.carry ? ["Put it anywhere", "Donde sea"] : ["Put it on the island", "Ponerlo en la isla"]), go(() => P.put(id)), { wide: true, kind: app.life.carry && !P.inside(id) ? "soft" : "main" }),
         P.out(id) > 0 && Button(T(["Put one away", "Guardar uno"]), go(() => P.away(id)), { wide: true, kind: "soft" }), el("p.small.dim.c", state(id))],
       P.FINISH(id) && Button(ECO()[P.FINISH(id)] === id ? "Take it off" : "Use it", go(() => P.finish(id)), { wide: true, kind: ECO()[P.FINISH(id)] === id ? "soft" : "main" }),
