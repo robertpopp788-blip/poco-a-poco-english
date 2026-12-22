@@ -1,3 +1,48 @@
-/* The place "house". Contract: { glb, spawn, bounds, colliders, spots, build(ctx) }; ctx = { world, app, place, ... } (area 6 says what else). */
-export const glb = "models/house.glb", spawn = [0, 0], bounds = null, colliders = [], spots = {};
-export function build(ctx) {}
+/* Inside the cottage: the room (next/art3d/house) and the furniture in eco.indoor, where v90 put it.
+   Spots: door · start · window · middle · kitchen (the counter, when there is room for it).
+   house.things() like home.things(); house.redraw() after decorating; house.room = { rect, solids } to check where a thing fits. */
+import app from "../../core/app.js";
+import { placements, counterAt, solidOf } from "./plan.js";
+import { library, scatter } from "./scatter.js";
+
+export const FURNITURE = "models/room.glb";
+export const room = { rect: [-5, -4.5, 5, 4.5], solids: [[-5, 2.25, 0.73]], window: [-0.85, -4.5, 2.08], hang: 2.55 };
+export const glb = "models/house.glb", mood = "indoor", spawn = { at: "start" };
+export const view = { dist: 13.5, pitch: 34, yaw: 30 };
+const PAPER = "#ffd9bd", BOARDS = "#f0bd8c";
+let friend = null, now = null;
+const W = globalThis, eco = () => friend || app.eco?.() || app.S?.eco || {};
+export const things = () => (now ? now.items : []);
+export const redraw = () => now?.later();
+export const show = async (who) => { friend = who || null; if (now) await now.ctx.world.refresh(); };
+
+export function build(ctx) {
+  const me = now = { ctx, items: [], heap: null, lamps: [], turn: 0 }, defs = new Map();
+  const learn = () => { for (const d of W.ISLAND_CATALOG?.items || []) defs.set(d.id, d); };
+  // wallpaper and floor: white in the model, tinted here
+  const tint = (node, id, plain) => { const o = ctx.node(node), c = (id && defs.get(id)?.color) || plain; o?.traverse((m) => { if (!m.isMesh) return; if (!m.userData.own) { m.material = m.material.clone(); m.userData.own = true; } m.material.color.set(c); }); };
+  async function draw() {
+    const turn = ++me.turn, e = eco(), p = placements(e.indoor || W.ISLAND_CATALOG?.starter, defs), models = p.models, solids = p.solids;
+    me.items = p.items; tint("dyn_wall", e.wall, PAPER); tint("dyn_floor", e.floor, BOARDS);
+    const c = counterAt(p.items, room); me.kitchen = null;
+    if (c) {
+      models.push({ model: "item_counter", at: [c.at[0], c.at[1] - 0.42 * c.scale], turn: 0, scale: c.scale }); solids.push(solidOf({ id: "counter", r: 1.28 }, c.at[0], c.at[1] - 0.42 * c.scale, 0, c.scale));
+      me.kitchen = { at: [c.at[0], c.at[1] + 0.75 * c.scale], look: c.at };
+    }
+    ctx.block("things", solids);
+    const heap = await scatter(ctx, library(FURNITURE), models, () => 0);
+    if (me !== now || turn !== me.turn) return heap.remove();
+    me.heap?.remove(); me.heap = heap; heap.show();
+    me.lamps.splice(0).forEach((l) => l.remove());
+    for (const l of p.lights) me.lamps.push(ctx.lamp([l.at[0], l.up, l.at[1]], { r: l.r, color: "#ffc27a" }));
+    me.off?.(); me.off = !friend && me.kitchen ? ctx.add({ id: "house:kitchen", at: me.kitchen.at, radius: 1.5, icon: "kitchen", label: () => app.t("Kitchen", "Cocina"), action: () => app.t("Cook", "Cocinar"), run: () => app.go("kitchen") }) : null;
+  }
+  let timer = 0;
+  me.later = () => { clearTimeout(timer); timer = setTimeout(() => me === now && draw().catch((e) => console.warn("house", e)), 60); };
+  const offs = [app.on?.("island", me.later), app.on?.("state", me.later)];
+  ctx.onClose(() => { offs.forEach((f) => typeof f === "function" && f()); clearTimeout(timer); if (now === me) now = null; });
+  ctx.add({ id: "house:door", at: "door", radius: 1.4, hit: "bld_door", icon: "door", priority: 1, label: () => app.t("Outside", "Afuera"), action: () => app.t("Go out", "Salir"), run: () => ctx.world.open("home", { at: "cottage" }) });
+  learn(); tint("dyn_wall", null, PAPER); tint("dyn_floor", null, BOARDS);
+  const ready = (defs.size ? Promise.resolve() : (app.needEco?.() || Promise.resolve()).then(learn)).then(() => me === now && draw()).catch((e) => console.warn("house", e));
+  return Promise.race([ready, new Promise((r) => setTimeout(r, 1800))]);
+}

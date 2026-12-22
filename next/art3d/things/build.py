@@ -10,7 +10,7 @@ sys.path[:0] = [str(HERE.parent / "kit"), str(HERE)]
 import scene
 
 M = HERE.parent.parent / "models"
-which = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else ["things", "room", "crops"]
+which = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []; which = which or ["things", "room", "crops"]
 
 
 def library(name, sets, ao=1.0):
