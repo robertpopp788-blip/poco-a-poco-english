@@ -2,6 +2,7 @@
    the capitals lists lived inside geo.js, so they were carried over here (next/test/geo.test.mjs checks they still match).
    No DOM and no state: everything here can run in node. */
 import { deaccent, normT, flat, lev, checkTyped } from "../boards/text.js";
+export { flat };
 import { AF_DOTS } from "./afdots.js";
 
 const W = globalThis;
