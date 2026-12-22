@@ -58,7 +58,7 @@ w.spot("pres", 0, -9.0, (0, -14))
 # Presidents' Walk: six bronze heads on the garden side of the terrace wall
 for i, x in enumerate((-10.6, -8.1, -5.6, 5.6, 8.1, 10.6)):
     w.put(f"bld_bust{i + 1}", B.bust(i), x, -6.75, y=.78); w.circle(x, -6.75, .48); w.spot(f"bust{i + 1}", x, -5.4, (x, -7))
-w.spot("walk", -4.2, -5.0, (-6, -7))
+w.spot("walk", -6.8, -5.0, (-6, -7))
 
 # ---------- landmarks ----------
 w.put("bld_flags", B.tower(), -17.4, 3, clear=2.3); w.circle(-17.4, 3, 2.2); w.box(-17.4, 5.0, 1.7, .8, .3)

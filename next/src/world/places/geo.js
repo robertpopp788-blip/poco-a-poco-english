@@ -25,7 +25,7 @@ const DOORS = [
 ];
 export async function build(ctx) {
   const { app } = ctx, geo = () => app.content.load("geo");
-  for (const [at, label, action, icon, go] of DOORS) ctx.add({ id: "geo:" + at, at, hit: "bld_" + at, radius: 2.2, priority: 2, label, action, icon, run: () => app.go("geo", go) });
+  for (const [at, label, action, icon, go] of DOORS) ctx.add({ id: "geo:" + at, at, hit: at === "pres" ? "bld_hall" : "bld_" + at, radius: 2.2, priority: 2, label, action, icon, run: () => app.go("geo", go) });
   moor(ctx, { at: [4.2, 22.4] });
 
   // Presidents' Walk: six statues, other people every day
@@ -69,14 +69,14 @@ function balloon(ctx) {
       const up = smooth(k / 0.16) * smooth((1 - k) / 0.16), a = a0 - Math.PI * 2 * smooth((k - 0.06) / 0.88), r = r0 + (25 - r0) * up;
       o.position.set(Math.sin(a) * r, from.y + 9.5 * up + 0.25 * Math.sin(t * 0.8) * up, Math.cos(a) * r);
     },
-    view(k, o) { const { x, y, z } = o.position; return { at: [x * 0.8, y + 1.2, z * 0.8], dist: tall() ? 24 : 22, yaw: Math.atan2(x, z) * 180 / Math.PI, pitch: 25, lift: 1.2 }; } });
+    view(k, o) { const { x, y, z } = o.position, a = Math.atan2(x, z), aside = tall() ? 0 : 4.5; return { at: [x * 0.8 + Math.cos(a) * aside, y - 1.4, z * 0.8 - Math.sin(a) * aside], dist: tall() ? 25 : 25, yaw: a * 180 / Math.PI, pitch: 21, lift: 0 }; } });
 }
 async function kayak(ctx) {
   const all = await ctx.load("models/rides.glb"), boat = all.getObjectByName("dyn_kayak"), paddle = all.getObjectByName("dyn_paddle"); boat.add(paddle); ctx.root.add(boat); paddle.position.set(0, 0.74, 0.02);
-  const way = course([[-14, 18.6], [-19, 21], [-26, 18], [-30.5, 9.5], [-29.5, -1], [-33, -4.5], [-37, 1], [-35.5, 12], [-29, 21], [-20, 24], [-13.6, 19.4]]);
+  const way = course([[-14, 18.6], [-19, 21], [-26, 18], [-30.5, 9.5], [-30, 1.5], [-32.5, -1], [-35, 3], [-33.5, 12], [-27.5, 20], [-20, 23], [-13.6, 19.4]]);
   await ride(ctx, { on: boat, seats: [[0, 0.12, -0.45], [0, 0.17, 0.7]], seconds: way.length / 3.1, back: "kayak", text: "Around the west coast",
     move(k, o, t) { const p = way.at(way.length * (k + smooth(k)) / 2); o.position.set(p.x, 0.02 + 0.02 * Math.sin(t * 2), p.z); o.rotation.set(0, p.turn, 0.02 * Math.sin(t * 2.6)); paddle.rotation.set(0, 0.3 * Math.cos(t * 2.9), 0.42 * Math.sin(t * 2.9)); },
-    view: chase({ dist: 12.5, pitch: 13, lift: 1 }) });
+    view: chase({ dist: 12.5, pitch: 12, lift: -0.2 }) });
   boat.removeFromParent();
 }
 /* A real flag on the pole: cloth in a light breeze, cut once, not animated. */
