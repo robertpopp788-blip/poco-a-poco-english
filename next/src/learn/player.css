@@ -53,7 +53,6 @@
 .pl-w, .pl-gw { border-radius: 8px; }
 .pl-gw { white-space: nowrap; }
 .pl-w.saying, .pl-gw.saying { background: var(--pop); color: var(--on-pop); box-shadow: 0 0 0 4px var(--pop); }
-.pl-gw.saying .pl-gap { color: inherit; }
 .pl-gap { display: inline-block; min-width: 2.7em; padding: 0 .28em; border-radius: var(--r1); background: var(--paper-2); box-shadow: inset 0 -4px 0 var(--ink-2); text-align: center; line-height: 1.24; }
 .pl-gap.in, .pl-gap.ok, .pl-gap.fixed, .pl-gap.no { min-width: 0; box-shadow: none; }
 .pl-gap.in { background: var(--pop); color: var(--on-pop); }
