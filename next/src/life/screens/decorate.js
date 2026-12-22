@@ -19,7 +19,7 @@ export default async function (root, params, ctx) {
   const inset = () => { const b = bar.offsetHeight; world.inset({ bottom: Math.round(innerHeight - (bar.getBoundingClientRect().top || innerHeight)) || b }); };
   let held = null, down = false; ctx.signal.addEventListener("abort", () => { if (held && !down) held.back(); });
   if (world.place !== place) { say(["One moment", "Un momento"]); openPlace(place, {}); }
-  while (!ctx.signal.aborted && !(here()?.place === place && (here().models || world.flat))) await new Promise((r) => setTimeout(r, 120));
+  while (!ctx.signal.aborted && !(here()?.place === place && (here().plots || here().sets.size > 1 || world.flat))) await new Promise((r) => setTimeout(r, 120));
   if (ctx.signal.aborted) return;
   if (!id || world.flat) {
     const any = here().out().length;
@@ -34,7 +34,7 @@ export default async function (root, params, ctx) {
     if (!r.ok) return app.toast(T(r.why)); down = true; held.stop(); app.toast(T(uid ? ["Moved", "Listo"] : r.text), { icon: "check" });
     if (!uid && P.spare(id) > 0) app.go("decorate", { id }, { replace: true }); else app.back();
   }, { kind: "main" });
-  const turn = Button(T(["Turn", "Girar"]), () => held.turn(), { kind: "soft" });
+  const turn = held.canTurn && Button(T(["Turn", "Girar"]), () => held.turn(), { kind: "soft" });
   const away = uid && Button(T(["Put away", "Guardar"]), () => { down = true; held.stop(); const r = P.away(id, uid); app.toast(T(r.text || r.why), { icon: "bag" }); app.back(); }, { kind: "soft" });
   put(bar, away, turn, drop); inset();
   held.onSpot((ok) => { drop.disabled = !ok; say(ok ? [`Walk to choose a spot for the ${n[0]}`, `Camina y elige un lugar: ${n[1]}`] : ["No room here", "Aquí no cabe"]); });

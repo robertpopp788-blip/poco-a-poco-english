@@ -50,9 +50,10 @@ export function homeThings(jobs, spots, guest) {
   const job = (id, o) => list.push({ id, radius: 1.35, priority: 1, label: () => label(jobs.at(id), jobs.can), action: () => T(R.verb(jobs.at(id))), get icon() { return ICON[jobs.at(id)?.kind]; }, when: () => !!on(jobs.at(id)), run: () => run(jobs.at(id)), ...o });
   for (const [id, s] of spots.plots) job(id, { at: s.at, stand: s.stand });
   for (const [id, s] of spots.pens) job(id, { at: s.at, stand: s.stand, radius: 2, priority: 2 });
+  if (spots.mail) job("tax", { at: spots.mail, radius: 1.8, priority: 2, label: T(["Your taxes", "Tus impuestos"]) }); // the bill comes with the mail
   for (const p of ECO().pets?.owned || []) job("pet:" + p.id, { get at() { return world.actor("pet:" + p.id) ? "pet:" + p.id : null; }, priority: 2 });
   /* The next job, wherever she stands. */
-  const next = () => (walking() ? on(jobs.next()) && jobs.next() : null), where = (j) => spots.plots.get(j.id) || spots.pens.get(j.id) || (world.actor(j.id) ? { at: j.id } : null);
+  const next = () => (walking() ? on(jobs.next()) && jobs.next() : null), where = (j) => spots.plots.get(j.id) || spots.pens.get(j.id) || (world.actor(j.id) ? { at: j.id } : j.kind === "tax" && spots.mail ? { at: world.engine?.ctx?.spot(spots.mail)?.at.toSpliced(1, 0, 0.9) } : null);
   const head = () => { const p = me()?.position; return p ? [p.x, p.y, p.z] : [0, 0, 0]; };
   list.push({
     id: "life:next", get at() { return world.flat ? [0, 0] : head(); }, radius: 4, priority: -4,
@@ -80,12 +81,16 @@ export function placedThings(list, at, guest, lift) {
 }
 
 /* ---------- piers, shops, the museum ---------- */
-export function placeThings(place, has) {
+export function placeThings(place, has, guest = () => false) {
   const list = [], first = (...names) => names.find(has), add = (o) => list.push({ radius: 2, ...o });
   const pier = first("fishing", "pier", "dock");
-  if (pier && place !== "house" && place !== "sea") add({ id: "life:fish", at: pier, icon: "fish", priority: place === "home" ? 0 : pier === "dock" ? 0 : 1, label: T(["The pier", "El muelle"]), action: T(["Fish", "Pescar"]), when: () => app.unlocked("fishing") && !arranging(), run: () => app.go("fishing") });
+  if (pier && place !== "house" && place !== "sea") add({ id: "life:fish", at: pier, icon: "fish", priority: place === "home" ? 0 : pier === "dock" ? 0 : 1, label: T(["The pier", "El muelle"]), action: T(["Fish", "Pescar"]), when: () => app.unlocked("fishing") && !arranging() && !guest(), run: () => app.go("fishing") });
   const boat = first("reina"); if (boat) add({ id: "life:sea", at: boat, icon: "boat", priority: 2, label: "La Reina", action: T(["Go out to sea", "Salir al mar"]), when: () => app.unlocked("deepsea"), run: () => app.go("sea") });
   if (place === "house" && has("kitchen")) add({ id: "life:kitchen", at: "kitchen", icon: "pot", priority: 1, label: T(["Kitchen", "Cocina"]), action: T(["Cook", "Cocinar"]), when: () => app.unlocked("kitchen") && !arranging(), run: () => app.go("kitchen") });
+  if (place === "home") { // the crew's two houses stand there once they are bought
+    if (has("tavern")) add({ id: "life:tavern", at: "tavern", hit: "bld_tavern", icon: "job", priority: 1, label: T(["The tavern", "La taberna"]), action: T(["Go in", "Entrar"]), when: () => !arranging() && !guest(), run: () => app.go("jobs") });
+    if (has("bunkhouse")) add({ id: "life:bunkhouse", at: "bunkhouse", hit: "bld_bunkhouse", icon: "job", priority: 1, label: T(["Bunkhouse", "Dormitorio"]), action: T(["See your crew", "Ver tu equipo"]), when: () => !arranging() && !guest(), run: () => app.go("jobs") });
+  }
   const hall = first("museum"); if (hall) add({ id: "life:museum", at: hall, hit: "bld_museum", icon: "museum", priority: 1, label: T(["Museum", "Museo"]), action: T(["Go in", "Entrar"]), when: () => app.unlocked("museum"), run: () => app.go("museum") });
   for (const s of shops.core.SHOPS || shops.core.shops || []) {
     if (s.island !== place) continue; const at = first("shop_" + s.id, place === "geo" || s.id === "cafe" ? "-" : s.id); if (!at) continue;
