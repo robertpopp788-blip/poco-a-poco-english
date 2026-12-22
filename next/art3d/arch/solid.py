@@ -1,19 +1,17 @@
 """Painted solids for big architecture, on top of the shared kit.
 
-Everything is written in game coordinates: x east, y up, z south (toward the camera), metres, so numbers match
-plan.json and the engine. Faces are collected in plain lists, shaded with ray-cast ambient occlusion that is baked
-into the vertex colours, and only then become Blender meshes. No bpy.ops, so a whole island builds in seconds.
+Everything here is written in game coordinates: x east, y up, z south (toward the camera), metres, so the numbers match
+plan.json and the engine. Facades look along +z. Solid.geo() turns the result into the kit's Geo, which the kit's Scene
+places, shades and exports.
 """
 from contextlib import contextmanager
-from math import cos, hypot, pi, sin, sqrt, tau
-import os
-import random
+from math import cos, hypot, pi, sin, tau
 
-import bpy
 import numpy as np
 from mathutils import Vector
-from mathutils.bvhtree import BVHTree
 from mathutils.geometry import tessellate_polygon
+
+from geo import Geo
 
 
 def rgb(c):
@@ -27,8 +25,6 @@ def mix(a, b, t):
 
 def dark(c, t=.15): return mix(c, "#3a2350", t)
 def light(c, t=.15): return mix(c, "#fffaf0", t)
-
-def lin(c): return tuple(x / 12.92 if x <= .04045 else ((x + .055) / 1.055) ** 2.4 for x in c)
 
 def arch(x0, x1, y0, y1, n=8, rise=None):
     """Outline of a door or window: straight sides up to y1, then an arch. rise=None is a half circle, 0 is flat."""
@@ -222,104 +218,13 @@ class Solid:
                 V.append((pts[0], pts[i], pts[i + 1])); C.append((cols[0], cols[i], cols[i + 1])); K.append(kind)
         return V, C, K
 
-
-def bake(solids, reach=2.6, rays=22, strength=.62, shade="#4b2f6b", extra=()):
-    """Ray-cast ambient occlusion into every vertex colour, tinted violet so shade never looks like dirt."""
-    verts, polys, data = [], [], {}
-    for s in (*solids, *extra):
-        data[s.name] = s.triangles()
-        for t in data[s.name][0]:
-            n = len(verts); verts.extend(t); polys.append((n, n + 1, n + 2))
-    tree = BVHTree.FromPolygons([Vector(v) for v in verts], polys, all_triangles=True)
-    dirs = []
-    for i in range(rays):      # a fixed, cosine-weighted spread around the normal
-        u = (i + .5) / rays; a = i * 2.399963
-        dirs.append((sqrt(u) * cos(a), sqrt(u) * sin(a), sqrt(1 - u)))
-    tint = np.array(rgb(shade))
-    out = {}
-    for s in solids:
-        V, C, K = data[s.name]
-        cache, cols = {}, []
-        for tri, tc, kind in zip(V, C, K):
-            a, b, c = (np.array(p) for p in tri)
-            n = np.cross(b - a, c - a); l = np.linalg.norm(n)
-            if l < 1e-10: cols.append(tc); continue
-            n = n / l
-            mid = (a + b + c) / 3
-            row = []
-            for p, col in zip((a, b, c), tc):
-                key = (round(p[0], 3), round(p[1], 3), round(p[2], 3), round(n[0], 1), round(n[1], 1), round(n[2], 1))
-                occ = cache.get(key)
-                if occ is None:
-                    up = np.array([0, 1., 0]) if abs(n[1]) < .9 else np.array([1., 0, 0])
-                    u = np.cross(up, n); u /= np.linalg.norm(u); v = np.cross(n, u)
-                    o = Vector(p + n * .03 + (mid - p) * min(.12, .06 / (np.linalg.norm(mid - p) + 1e-6)))
-                    hit = 0
-                    for x, y, z in dirs:
-                        h = tree.ray_cast(o, Vector(u * x + v * y + n * z), reach)
-                        if h[0] is not None: hit += 1 - .75 * h[3] / reach
-                    occ = cache[key] = hit / rays
-                k = strength * occ * (.55 if kind in ("glow", "leaf") else 1)
-                c0 = np.array(col)
-                row.append(tuple(c0 * (1 - k) + c0 * tint * 1.25 * k))
-            cols.append(tuple(row))
-        out[s.name] = cols
-    return data, out
-
-
-def material(kind):
-    m = bpy.data.materials.get(kind) or bpy.data.materials.new(kind)
-    m.use_nodes = True
-    return m
-
-def bpoint(p): return (p[0], -p[2], p[1])   # game (x, y, z) to Blender (x, -z, y)
-
-def to_blender(solids, smooth=38, **kw):
-    data, shaded = bake(solids, **kw)
-    objs = []
-    for s in solids:
-        V, C, K = data[s.name]
-        index, co, tris, cols, slots, kinds, seen = {}, [], [], [], [], [], set()
-        for tri, tc, kind in zip(V, shaded[s.name], K):
-            ids = []
-            for p in tri:
-                q = (round(p[0], 4), round(p[1], 4), round(p[2], 4), kind)
-                if q not in index: index[q] = len(co); co.append(bpoint(q))
-                ids.append(index[q])
-            if len(set(ids)) < 3: continue
-            key = frozenset(ids)
-            if key in seen:          # the back of a two-sided sheet needs its own corners
-                n = len(co); co.extend(co[i] for i in ids); ids = [n, n + 1, n + 2]
-            seen.add(key)
-            if kind not in kinds: kinds.append(kind)
-            tris.append(ids); cols.extend(tc); slots.append(kinds.index(kind))
-        me = bpy.data.meshes.new(s.name)
-        me.from_pydata(co, [], tris)
-        for k in kinds: me.materials.append(material(k))
-        me.polygons.foreach_set("material_index", slots)
-        attr = me.color_attributes.new(name="Color", type="FLOAT_COLOR", domain="CORNER")
-        attr.data.foreach_set("color", np.array([(*lin(c), 1.) for c in cols], dtype=np.float32).ravel())
-        me.color_attributes.active_color = attr
-        me.shade_smooth(); me.set_sharp_from_angle(angle=smooth * pi / 180)
-        o = bpy.data.objects.new(s.name, me); bpy.context.collection.objects.link(o)
-        objs.append(o)
-    return objs
-
-def empty(name, p, yaw=0, **props):
-    """An empty at a game point. yaw 0 faces +z, like a facade."""
-    o = bpy.data.objects.new(name, None); bpy.context.collection.objects.link(o)
-    o.location = bpoint(p); o.rotation_euler = (0, 0, yaw)
-    for k, v in props.items(): o[k] = v
-    return o
-
-def reset(): bpy.ops.wm.read_factory_settings(use_empty=True)
-
-def export(path):
-    meshes = [o for o in bpy.data.objects if o.type == "MESH"]
-    big = any(max(o.dimensions) > 14 for o in meshes)
-    bpy.ops.export_scene.gltf(filepath=str(path), export_format="GLB", export_apply=True, export_extras=True,
-        export_texcoords=False, export_vertex_color="ACTIVE", export_cameras=False, export_lights=False,
-        export_draco_mesh_compression_enable=True, export_draco_mesh_compression_level=10,
-        export_draco_position_quantization=14 if big else 12, export_draco_normal_quantization=8, export_draco_color_quantization=8)
-    n = sum(len(o.data.polygons) for o in meshes)
-    print(f"BUILT {os.path.basename(str(path))} {n} triangles, {os.path.getsize(path) / 1024:.0f} KB")
+    def geo(self, smooth=38):
+        """The kit's Geo (Blender axes: y = north = -z), with soft normals where faces meet gently."""
+        V, C, K = self.triangles()
+        P = np.array(V, float).reshape(-1, 3)
+        P = np.c_[P[:, 0], -P[:, 2], P[:, 1]]
+        T = np.arange(len(P)).reshape(-1, 3)
+        a, b, c = (P[T[:, k]] for k in range(3))
+        ok = np.linalg.norm(np.cross(b - a, c - a), axis=1) > 1e-8
+        g = Geo(P, np.zeros_like(P), np.array(C, float).reshape(-1, 3), T[ok], np.array(["paint" if k == "matte" else k for k in K], object)[ok])
+        return g.smooth(smooth)

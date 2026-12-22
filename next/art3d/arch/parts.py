@@ -1,12 +1,12 @@
-"""Pieces both islands share: windows, doors, roofs, columns, stairs, plants, street furniture and the terrain."""
+"""Architecture both islands share, drawn into a Solid: openings with real depth, barrel-tile roofs, columns, steps, piers.
+Plants, street furniture and the land itself come from the kit."""
 from math import atan2, cos, hypot, pi, sin, sqrt, tau
 import random
 
 import bpy
 from mathutils import Vector
-from mathutils.geometry import delaunay_2d_cdt
 
-from solid import Solid, arch, circle, dark, empty, light, mix, rgb, turn_area
+from solid import Solid, arch, circle, dark, light, mix, rgb, turn_area
 
 GLOW, GLASS = "#ffd98a", "#35566b"
 IRON, WOOD, OAK, BARK = "#2f3b52", "#b87a4a", "#8a5637", "#7d5341"
@@ -148,78 +148,15 @@ def blob(s, x, y, z, r, col, seed=0, sy=.8, n=9, m=6, bump=.12, top=None):
             elif j == m - 1: p = p[:3]
             s.face(p, [shade(q) for q in p], "leaf")
 
-def trunk(s, pts, r, r1, col=BARK, n=7): s.tube(pts, r, col, n, r1, cap=False)
-
 def laurel(s, x, y, z, h=3.3, r=1.35, seed=0, col="#3f8f55"):
     """The clipped Indian laurel of Mexican plazas: whitewashed foot, straight trunk, a tight drum of leaves."""
-    s.cyl(x, y - .1, z, .19, .95, "#fdf6ea", 8); trunk(s, [(x, y + .8, z), (x, y + h - r * .7, z)], .17, .14)
+    s.cyl(x, y - .1, z, .19, .95, "#fdf6ea", 8); s.tube([(x, y + .8, z), (x, y + h - r * .7, z)], .17, BARK, 7, .14, cap=False)
     lo, hi = dark(col, .25), light(mix(col, "#ffe27a", .25), .05)
     n, rows, y0 = 12, [], y + h - r * .75
     for q, u in [(.0, 0), (.6, .0), (.96, .16), (1.03, .5), (.96, .86), (.6, 1.12), (0, 1.2)]:
         rows.append([(x + r * q * (1 + .05 * sin(5 * tau * i / n + seed + u * 4)) * sin(tau * i / n), y0 + r * u, z + r * q * (1 + .05 * sin(5 * tau * i / n + seed + u * 4)) * cos(tau * i / n)) for i in range(n)])
     rows[0], rows[-1] = [rows[0][0]] * n, [rows[-1][0]] * n
     s.rings(rows, lambda i, j: mix(lo, hi, min(1, j / 5)), kind="leaf")
-
-def palm(s, x, y, z, h=5, lean=.4, yaw=0, r=1.9, seed=0, col="#3d9a5f"):
-    """Royal palm: a pale, slightly swollen trunk, a green crownshaft, arching fronds with drooping leaflets."""
-    dx, dz = lean * sin(yaw), lean * cos(yaw)
-    pts = [(x + dx * t * t, y - .1 + (h + .1) * t, z + dz * t * t) for t in (0, .25, .5, .75, 1)]
-    s.tube(pts, .21, "#cdb79c", 8, .14, cap=False); s.cyl(x, y - .1, z, .3, .22, "#b9a187", 8, r2=.22)
-    tx, ty, tz = pts[-1]
-    s.cyl(tx, ty - .1, tz, .15, .62, "#7fb45f", 7, r2=.1)
-    rnd = random.Random(seed)
-    n = 9
-    for i in range(n):
-        a = tau * i / n + rnd.uniform(-.14, .14) + seed; up = .55 if i % 2 else .1; q = r * rnd.uniform(.92, 1.08)
-        spine = [(q * t, .5 + up * 1.5 * sin(pi * t * .62) - (1.15 - up * .5) * t ** 2.3) for t in (0, .22, .45, .68, .88, 1)]
-        wid = [.05, .36, .46, .4, .22, .02]
-        ca, sa = sin(a), cos(a)
-        def P(d, e, side, drop): return (tx + ca * d + sa * side, ty + e - drop, tz + sa * d - ca * side)
-        c0, c1 = dark(col, .12) if i % 2 else rgb(col), light(mix(col, "#d8e36a", .45), .04)
-        for k in range(5):
-            (d0, e0), (d1, e1) = spine[k], spine[k + 1]
-            for sd in (-1, 1):
-                p = [P(d0, e0, 0, 0), P(d1, e1, 0, 0), P(d1 + .04, e1, sd * wid[k + 1], wid[k + 1] * .55), P(d0 + .04, e0, sd * wid[k], wid[k] * .55)]
-                s.both(p, [mix(c0, c1, (k + v) / 6) for v in (0, 1, 1, 0)], "leaf")
-
-def pine(s, x, y, z, h=5, r=1.1, seed=0, col="#2f7f5e"):
-    """Slim cypress, a quiet dark accent that frames pale buildings."""
-    s.cyl(x, y - .1, z, .13, .6, BARK, 6)
-    n = 9; prof = [(.0, .3), (.72, .55), (1, 1.25), (.93, h * .42), (.66, h * .68), (.34, h * .87), (0, h)]
-    rows = [[(x + r * .62 * q * (1 + .09 * sin(4 * tau * i / n + j * 1.7 + seed)) * sin(tau * (i + .5 * (j % 2)) / n), y + u, z + r * .62 * q * (1 + .09 * cos(3 * tau * i / n + j + seed)) * cos(tau * (i + .5 * (j % 2)) / n)) for i in range(n)] for j, (q, u) in enumerate(prof)]
-    rows[0] = [rows[0][0]] * n; rows[-1] = [rows[-1][0]] * n
-    s.rings(rows, lambda i, j: mix(dark(col, .22), light(mix(col, "#c9e07a", .3), .04), j / 6), kind="leaf")
-
-def ahuejote(s, x, y, z, h=5.6, seed=0, col="#8fb95a"):
-    """Bonpland willow, the narrow upright tree whose roots hold the chinampa banks together."""
-    trunk(s, [(x, y - .3, z), (x + .05, y + h * .5, z)], .16, .09)
-    rnd = random.Random(seed)
-    for k, (u, r) in enumerate([(.26, .42), (.42, .56), (.58, .58), (.74, .5), (.9, .32)]):
-        blob(s, x + rnd.uniform(-.12, .12), y + h * u, z + rnd.uniform(-.12, .12), r * h / 5.1, col, seed * 9 + k, sy=1.75, n=7, m=5, bump=.14)
-
-def bigtree(s, x, y, z, h=4.6, r=1.7, seed=0, col="#a273d6", top=None, bark=BARK, petals=None):
-    """A wide shade tree with a forked trunk. In purple it is a jacaranda, in green a spreading fig."""
-    rnd = random.Random(seed + 40)
-    fork = (x, y + h * .36, z)
-    trunk(s, [(x + .05, y - .15, z), (x, y + h * .2, z), fork], .27, .2, bark, 8)
-    for k in range(5):
-        a = tau * k / 5 + seed; d = r * .92; q = r * rnd.uniform(.6, .74); yy = y + h * rnd.uniform(.66, .78)
-        px, pz = x + d * sin(a), z + d * cos(a)
-        trunk(s, [fork, (x + d * .45 * sin(a), y + h * .52, z + d * .45 * cos(a)), (px, yy - q * .2, pz)], .13, .06, bark, 5)
-        blob(s, px, yy, pz, q, col, seed * 7 + k, sy=.68, n=9, m=5, top=top)
-    blob(s, x, y + h * .93, z, r * .82, col, seed * 7 + 9, sy=.62, n=10, m=5, top=top)
-    if petals:
-        for k in range(26):
-            a, d = rnd.uniform(0, tau), r * 1.7 * sqrt(rnd.random()); px, pz = x + d * sin(a), z + d * cos(a); q = rnd.uniform(.05, .1)
-            s.face([(px - q, y + .045, pz), (px, y + .045, pz + q), (px + q, y + .045, pz), (px, y + .045, pz - q)], petals)
-
-def bush(s, x, y, z, r=.6, col="#4f9f5c", seed=0, flowers=None):
-    for k, (dx, dz, q) in enumerate([(0, 0, 1), (.75, .1, .7), (-.7, .15, .74)]): blob(s, x + dx * r, y + r * .42 * q, z + dz * r, r * q, col, seed + k, sy=.72, n=8, m=5)
-    if flowers:
-        rnd = random.Random(seed)
-        for _ in range(12):
-            a, e = rnd.uniform(0, tau), rnd.uniform(.2, 1.1)
-            s.ball(x + r * 1.26 * cos(e) * sin(a), y + r * .45 + r * .72 * sin(e), z + r * 1.02 * cos(e) * cos(a), .075, flowers, 5, 3, kind="leaf")
 
 def bougainvillea(s, pts, r=.42, seed=0, cols=("#e0218a", "#f0479f", "#c4187a")):
     """Magenta masses spilling along points, with a few green leaves showing through."""
@@ -248,25 +185,6 @@ def bed(s, poly, y, soil="#8a5a48", rim="#f4e8d2", flowers=("#ffb21e", "#ff8a1f"
             x += gap
         z += gap * .87; row += 1
 
-
-# ---------- street ----------
-def bench(s, x, y, z, yaw=0, col="#fffaf0", seat=WOOD, w=1.5):
-    with s.at(x, y, z, yaw):
-        for k in (-1, 1):
-            s.tube([(k * w * .42, 0, .22), (k * w * .42, .42, .2), (k * w * .42, .42, -.18), (k * w * .42, .9, -.28)], .04, col, 5)
-            s.tube([(k * w * .42, 0, -.24), (k * w * .42, .42, -.18)], .04, col, 5)
-        for i in range(3): s.box(0, .41, .16 - i * .17, w, .05, .14, seat, b=.015, bottom=True)
-        for i in range(2):
-            with s.at(0, .56 + i * .19, -.23 - i * .035, pitch=-.16): s.box(0, 0, 0, w, .13, .045, seat, b=.015, bottom=True)
-
-def lamp(s, x, y, z, h=2.5, col=IRON, arms=1):
-    s.lathe(x, y - .05, z, [(.2, 0), (.2, .12), (.1, .24), (.055, .5), (.045, h - .1), (.09, h - .05), (.09, h)], col, 8)
-    heads = [(0, h)] if arms == 1 else [(-.38, h - .15), (.38, h - .15)]
-    if arms > 1: s.tube([(x - .38, y + h - .15, z), (x - .3, y + h - .3, z), (x, y + h - .2, z), (x + .3, y + h - .3, z), (x + .38, y + h - .15, z)], .03, col, 5)
-    for dx, yy in heads:
-        s.lathe(x + dx, y + yy, z, [(.08, 0), (.17, .3)], "#ffdf9a", 6, kind="glow", cap=False)
-        s.lathe(x + dx, y + yy + .3, z, [(.22, 0), (.06, .16), (0, .24)], col, 6, cap=False)
-    return (x, y + h + .1, z)
 
 def pot(s, x, y, z, r=.3, col=CLAY, plant="#4f9f5c", flower=None, seed=0):
     s.lathe(x, y, z, [(r * .62, 0), (r * .98, r * 1.05), (r * 1.1, r * 1.05), (r * 1.1, r * 1.3)], col, 9, cap=False)
@@ -301,7 +219,7 @@ def text(s, string, size, col, depth=.02, kind=None):
     bpy.data.objects.remove(o); bpy.data.curves.remove(cu)
 
 
-# ---------- terrain ----------
+# ---------- lines on the ground ----------
 def smooth_loop(pts, step=.8, closed=True):
     """Catmull-Rom through the points, resampled to even steps."""
     n, out = len(pts), []
@@ -327,19 +245,6 @@ def inside(p, poly):
         if (b > p[1]) != (d > p[1]) and p[0] < (c - a) * (p[1] - b) / (d - b) + a: r = not r
     return r
 
-def signed(p, poly):
-    d = min(seg(p, poly[i - 1], poly[i]) for i in range(len(poly)))
-    return d if inside(p, poly) else -d
-
-def offset(poly, d):
-    """Move a loop inward by d (outward when negative)."""
-    k = 1 if turn_area(poly) > 0 else -1
-    out, n = [], len(poly)
-    for i in range(n):
-        (ax, az), (cx, cz) = poly[i - 1], poly[(i + 1) % n]; l = hypot(cx - ax, cz - az) or 1
-        out.append((poly[i][0] - k * (cz - az) / l * d, poly[i][1] + k * (cx - ax) / l * d))
-    return out
-
 def ribbon(pts, w, step=.7):
     """Outline of a street: a smooth centre line with width w (one number, or one per point's share of the way)."""
     c = smooth_loop(pts, step, closed=False)
@@ -350,34 +255,3 @@ def ribbon(pts, w, step=.7):
         nx, nz = -(b[1] - a[1]) / l * q / 2, (b[0] - a[0]) / l * q / 2
         L.append((p[0] + nx, p[1] + nz)); R.append((p[0] - nx, p[1] - nz))
     return L + R[::-1]
-
-def terrain(name, regions, height, colour, extent, grid=1.15):
-    """One watertight ground mesh. regions = [(id, outline)], later ones win. Region edges stay crisp.
-    height(point, id) and colour(point, y, id) paint it."""
-    pts, edges = [], []
-    for _, poly in regions:
-        n = len(pts); pts += poly; edges += [(n + i, n + (i + 1) % len(poly)) for i in range(len(poly))]
-    lines = [(poly[i - 1], poly[i]) for _, poly in regions for i in range(len(poly))]
-    x0, z0, x1, z1 = extent; rnd = random.Random(5)
-    z, k = z0, 0
-    while z < z1:
-        x = x0 + (grid / 2 if k % 2 else 0)
-        while x < x1:
-            p = (x + rnd.uniform(-.2, .2), z + rnd.uniform(-.2, .2))
-            if all(abs(a[0] - p[0]) > 2 or abs(a[1] - p[1]) > 2 or seg(p, a, b) > .42 for a, b in lines): pts.append(p)
-            x += grid
-        z += grid; k += 1
-    vs, _, fs, *_ = delaunay_2d_cdt([Vector(p) for p in pts], edges, [], 0, 1e-4)
-    s = Solid(name)
-    for f in fs:
-        p = [(vs[i].x, vs[i].y) for i in f]; c = (sum(q[0] for q in p) / 3, sum(q[1] for q in p) / 3)
-        k = None
-        for rid, poly in regions:
-            if inside(c, poly): k = rid
-        if k is None: continue
-        if turn_area(p) > 0: p = p[::-1]
-        ys = [height(q, k) for q in p]
-        s.face([(q[0], y, q[1]) for q, y in zip(p, ys)], [colour(q, y, k) for q, y in zip(p, ys)])
-    return s
-
-def noise(x, z): return .5 + .25 * sin(x * .43 + 1.3 * sin(z * .31)) + .25 * sin(z * .52 + 1.7 * sin(x * .23) + 2)
