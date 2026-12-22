@@ -33,10 +33,16 @@ export const both = (en, es, id, more) => { const s = id ? person(id)?.side || a
 
 function pool(id, topic) {
   const own = book(id).topics[topic]; if (own) return own.map((x, i) => ["o" + i, x]);
-  const mood = common?.[person(id)?.temper]?.topics[topic], all = mood || common?.all.topics[topic] || [], flip = sideOf(id) === "es";
-  return all.map((x, i) => [(mood ? "p" : "s") + i, flip ? [x[1] || x[0], x[0]] : x]);
+  const temper = person(id)?.temper, mood = common?.[temper]?.topics[topic] || [], flip = sideOf(id) === "es";
+  const all = mood.length && !OPEN.includes(temper) ? [] : common?.all.topics[topic] || []; // the shy, the grumpy and the calm only say it their way
+  return [...mood.map((x, i) => ["p" + i, x]), ...all.map((x, i) => ["s" + i, x])].map(([k, x]) => [k, flip ? [x[1] || x[0], x[0]] : x]);
 }
-const heard = (id, key) => { const p = H.record(id); p.recent = [...p.recent.filter((x) => x !== key), key].slice(-8); };
+const OPEN = ["cheerful", "curious"];
+/* The last few things they said, and which conversations she had with them: the six of them come round before one is told again. */
+const heard = (id, key) => {
+  const p = H.record(id), all = [...p.recent.filter((x) => x !== key), key], small = all.filter((x) => !x.startsWith("chat:")).slice(-8);
+  p.recent = all.filter((x) => x.startsWith("chat:") || small.includes(x));
+};
 /** A line on a topic they haven't just said. -> { main, help } or null */
 export function line(id, topic, more, rnd = Math.random) {
   const all = pool(id, topic); if (!all.length) return null;

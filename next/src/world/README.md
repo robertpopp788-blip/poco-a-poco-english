@@ -141,7 +141,8 @@ world.teach({ at })                         // a hand shows a tap on the ground 
 world.follow("friend-1" | null)             // the player keeps up with someone until the next tap or key
 world.actor("player"); world.say("bun", "Hello!", { ms, help })   // -> hide()
 world.look({ at, dist, pitch, yaw, ms } | null)              // borrow the camera (a talk, a reveal); null gives it back
-world.inset({ bottom: 240 })                // pixels covered by your sheet: the picture moves out from under it
+world.inset({ bottom: 240 })                // pixels covered by your screen: the picture and the button move out from under it
+world.cover("talk", { bottom: 300 } | null) // the same for a panel that comes and goes: null gives back what the screen under it wants now
 world.photo()                               // data URL
 world.weather()                             // { rain, wet, rainbow } 0..1; with an object it holds that, with null it lets go
 world.landing("es")                         // coming by boat: at the dock. Otherwise open() puts her where she stood in that place

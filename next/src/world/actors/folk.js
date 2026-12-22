@@ -14,9 +14,11 @@ const hash = (s) => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c
 export const petId = () => { const p = app.look().pk; return CAST[p]?.pet ? p : "bunny"; };
 const E = () => world.engine;
 
+/* Extra places to stand: the sand beside the pier, away from where the boat is boarded and the line goes out. */
+const SHORE = { en: { shore_a: [[4.6, 12.9], [4.6, 18]], shore_b: [[-1.7, 12.9], [-1.7, 18]] }, geo: { shore: [[-3, 13], [-3, 18]] } };
 /* A place to stand by a spot: beside it, so the way to a door stays free, and turned to whoever comes up from the shore. */
 function stand(p, name, k) {
-  const e = E(), s = e.spots[name]; if (!s) return null;
+  const e = E(), s = e.spots[name], sand = SHORE[here.place]?.[name]; if (sand) return { at: e.nav.nearest(...sand[0]) || sand[0], face: sand[1], spot: name }; if (!s) return null;
   const [x, z] = s.at, l = s.look || [x, z + 1], a = Math.atan2(l[0] - x, l[1] - z), side = p.shop ? 1.25 : .95;
   for (const [d, turn] of [[side, 1.35], [side, -1.35], [side + .5, 1.2], [side + .5, -1.2], [side, Math.PI], [.6, 0]]) {
     const w = k % 2 ? -turn : turn, at = [x + Math.sin(a + w) * d, z + Math.cos(a + w) * d];
@@ -70,7 +72,7 @@ function look() {
   const [px, pz] = e.player.at, far = (at) => Math.hypot(at[0] - px, at[1] - pz);
   const most = Math.max(2, MOST - company()), row = [...here.folk].sort((a, b) => far(a[1].at) - far(b[1].at));
   for (const [i, [id, s]] of row.entries()) {
-    const a = world.actor(id), d = far(s.at);
+    const a = world.actor(id), d = far(s.at); if (a?.led || a?.home === "player") continue; // on the way to her (story/first.js)
     if (a && i >= most && id !== here.asked && (d > 7 || !seen(e, a.at))) { leave(id); continue; }
     if (!a && (i < most || id === here.asked) && d < NEAR && (here.all || d < 5 || id === here.asked || seen(e, s.at)) && (here.fresh || d > 9 || !seen(e, s.at))) enter(id, s);
     else if (a && d > NEAR + 4) leave(id);
@@ -110,7 +112,7 @@ export async function arrive(place) {
   if (place !== "sea") pet();
   if (!["en", "es", "geo"].includes(place)) return;
   here.off.push(world.on("close", leaveAll), app.on("party", () => { for (const [id, s] of here?.folk || []) if (!s.seat && !E().nav.free(...s.at, .3)) { here.folk.delete(id); leave(id); } here && (here.fresh = true, plan()); }));
-  for (const p of ofSide(place)) here.off.push(world.add({ id: "talk:" + p.id, place, at: p.id, radius: 1.9, icon: "chat", priority: 2, label: p.name, action: app.t("Talk", "Platicar"), when: () => !!world.actor(p.id)?.model, run: () => talk(p.id) }));
+  for (const p of ofSide(place)) here.off.push(world.add({ id: "talk:" + p.id, place, at: p.id, radius: 1.9, icon: "chat", get priority() { return world.actor(p.id)?.home === "player" ? .2 : 2; }, label: p.name, action: app.t("Talk", "Platicar"), when: () => !!world.actor(p.id)?.model, run: () => talk(p.id) }));
   // First whoever is in the picture; the others once the island itself is complete (each of them is a download of 25 KB).
   const me = here, rest = () => { if (here === me) me.all = true; }; if (e.spec?.later) { here.off.push(world.on("later", rest)); setTimeout(rest, 9000); } else rest();
   here.timer = setInterval(look, 450);

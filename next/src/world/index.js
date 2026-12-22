@@ -45,6 +45,7 @@ async function show(name, o) {
   if (!world.flat && !engine) { start().catch(() => {}); unpacker().catch(() => {}); if (ISLAND.has(name)) fetchModel(`models/${name}.glb`).catch(() => {}); } // everything at once: the engine, the place, its model
   const spec = await PLACES[name]();
   const without = async () => { try { await spec.build?.(flatCtx(name)); } catch (e) { /* it wanted 3D */ } await flatten(); app.emit("world", { place: name }); };
+  if (spec.before) { await Promise.race([spec.before(o), new Promise((r) => setTimeout(r, 4000))]).catch(() => {}); if (place !== name) return; } // whose island it is
   if (world.flat) return without();
   const file = typeof spec.glb === "function" ? spec.glb(app) : spec.glb;
   if (file && !engine) fetchModel(file).catch(() => {});
@@ -60,6 +61,7 @@ async function show(name, o) {
   shell.cover(false); emit("ready", { place: name }); app.emit("world", { place: name });
 }
 
+let own = inset; const covers = new Map(); // what the screen covers, and the panels over it for a while: name -> their inset
 const world = {
   flat: false, models: shell.models,
   get place() { return place; },
@@ -111,7 +113,10 @@ const world = {
   /* Borrow the camera: { at, dist, pitch, yaw, lift, ms }, or null to give it back. */
   look(o) { if (!engine?.live) return; engine.rig.hold(o && { ...o, at: o.at && (Array.isArray(o.at) ? o.at : engine.where(o.at)) }, engine.player.walker); engine.wake(); },
   /* Pixels covered by your sheet or dock: the picture and the button move out from under it. */
-  inset(i) { inset = { top: 0, right: 0, bottom: 0, left: 0, ...i }; if (engine) { engine.rig.inset = inset; engine.hud.setInset(inset); engine.wake(); } if (world.flat) flatten(); },
+  inset(i) { own = { top: 0, right: 0, bottom: 0, left: 0, ...i }; world.cover(); },
+  /* The same for a panel that comes and goes (a talk, the camera): cover("talk", { bottom }) while it is open, cover("talk", null) when it closes.
+     What it doesn't name stays, and afterwards everything is as the screen underneath wants it now. */
+  cover(who, i) { if (who) { covers.delete(who); if (i) covers.set(who, i); } inset = Object.assign({}, own, ...covers.values()); if (engine) { engine.rig.inset = inset; engine.hud.setInset(inset); engine.wake(); } if (world.flat) flatten(); },
   freeze(on) { shell.frozen = !!on; if (engine) { engine.frozen = !!on; if (on) { engine.keys.release(); engine.player?.walker.halt(); } engine.wake(); } },
   /* { rain, wet, rainbow }, each 0 to 1. For tests and pictures: weather({ rain: 1, wet: 1 }) holds it, weather(null) lets it go. */
   weather(set) { const w = engine?.weather; if (set !== undefined && w) { w.held = set; engine.setTime?.(true); engine.wake(); } return w ? { ...w.now } : { rain: 0, wet: 0, rainbow: 0 }; },
