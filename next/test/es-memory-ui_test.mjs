@@ -83,9 +83,12 @@ const type = (page, v) => page.evaluate((v) => { const i = document.querySelecto
   await hear("!not-allowed"); check("a refused microphone says how to allow it", await state("blocked") && await b.says("The microphone is off.") && await b.says("Check myself instead")); await b.shot("mic-blocked");
   await hear("!network"); check("no internet", await state("offline")); await hear("!audio-capture"); check("no microphone", await state("missing"));
   await page.evaluate(() => { document.querySelector(".es-mic").disabled = false; }); await hear(q.text.split(" ")[0]); check("half a sentence: another try, the missing words marked", await b.until(() => document.querySelector(".pl-sentence .lost")) && (await box()) === undefined); await b.shot("mic-almost");
-  await hear(q.text); check("the whole sentence is right", await b.until(() => document.querySelector(".pl-fb.ok")) && (await box()) > 0); await b.next(); await b.ready();
+  await hear(q.text); check("the whole sentence is right", await b.until(() => document.querySelector(".pl-fb.ok")) && (await box()) > 0);
+  check("and then its English is shown", await page.evaluate(() => { const e = document.querySelector(".pl-fb .pl-en"); return !!e && e.innerText === document.querySelector(".pl").round.item.english && e.innerText.length > 3; })); await b.shot("speaking-english"); await b.next(); await b.ready();
   // Checking herself: nothing is chosen for her, no key answers
-  const q2 = await b.item(); await b.tap("I can't talk now"); await b.tap("I've said it"); await b.says("How did it go?"); await b.shot("self-check");
+  const q2 = await b.item(); await b.tap("I can't talk now"); await b.says("I've said it");
+  check("no stray words on the self check", await page.evaluate(() => !/null|undefined/.test(document.querySelector(".pl").innerText)));
+  await page.keyboard.press("Enter"); check("Enter says that she has said it", await b.says("How did it go?")); await b.shot("self-check");
   await page.keyboard.press("Enter"); await page.keyboard.press(" "); await wait(300);
   check("the self check never marks anything by itself", await page.evaluate((id) => document.querySelector(".pl-fb").hidden && !app.S.items[id], q2.id));
   await b.tap("Not yet"); check("not yet is an answer like any other", await b.until(() => !document.querySelector(".pl-fb").hidden) && await page.evaluate((id) => app.S.items[id]?.box === 0, q2.id));
@@ -96,7 +99,7 @@ const type = (page, v) => page.evaluate((v) => { const i = document.querySelecto
 
 /* ---------- memory, on each side ---------- */
 for (const side of ["es", "en", "geo"]) {
-  const b = await open({ storage: await learned(side) }), { page } = b, noPics = () => page.errors.filter((e) => !/404/.test(e));
+  const b = await open({ storage: await learned(side) }), { page } = b;
   check(side + ": home offers the warm-up", await b.says("Warm up"));
   await b.go("reviews"); check(side + ": a helping, not everything at once", await page.evaluate(() => { const m = document.body.innerText.match(/(\d+) answers, about (\d+) min/); return m && +m[1] <= 12 && +m[2] >= 2; })); await b.shot(side + "-know");
   await b.tap("Warm up"); await b.ready(); let miss = 1, guard = 0, total = 0;
@@ -110,10 +113,57 @@ for (const side of ["es", "en", "geo"]) {
   check(side + ": plain words, no markup on the end screen", await page.evaluate(() => !/<\w|NaN|undefined|null/.test(document.querySelector(".pl").innerText)));
   await page.evaluate(() => app.reset("home")); await wait(300); await b.go("trouble"); check(side + ": one is ready to leave the board", await b.says("One is ready to leave")); await b.shot(side + "-trouble");
   const n = await page.evaluate(() => document.querySelectorAll(".mm-t").length); await b.tap("Take it off"); check(side + ": it leaves when she takes it off", await b.until((n) => document.querySelectorAll(".mm-t").length === n - 1, n));
-  await b.tap("Practise"); await b.ready(); const q = await b.item(); await type(page, q.answers[0]); await page.evaluate(() => document.querySelector(".pl-main:not([hidden])")?.click());
+  await b.tap("Practice"); await b.ready(); const q = await b.item(); await type(page, q.answers[0]); await page.evaluate(() => document.querySelector(".pl-main:not([hidden])")?.click());
   check(side + ": right answers in a row are counted", await b.until(() => /in a row|Ready to leave/.test(document.querySelector(".mm-keep")?.innerText || "")));
   if (side === "geo") for (const [name, sel] of [["On the map", ".pl svg path"], ["Type", ".pl input"]]) { await page.evaluate(() => app.reset("home")); await wait(300); await b.go("trouble", { cat: "caps:us" }); await b.tap(name); check("the capitals' board also opens: " + name, await b.until((sel) => document.body.dataset.screen === "round" && document.querySelector(".screen " + sel), sel)); await wait(600); await b.shot("geo-trouble-" + name.replace(/ /g, "")); }
-  check(side + ": no errors", !noPics().length, noPics()); await b.done();
+  check(side + ": no errors", !page.errors.length, page.errors); await b.done();
+}
+
+/* ---------- the English of every sentence, after the answer ---------- */
+{
+  const b = await open({}), { page } = b; await b.side("es", 1); await b.go("lesson", { skill: "grammar" }); let n = 0, shown = 0, early = 0, wrong = 0, guard = 0; const kinds = new Set();
+  while (guard++ < 60 && n < 14) {
+    await b.ready(); const q = await b.item(); if (!q || q.ended) break;
+    if (q.type === "rule") { if (guard < 3) { await wait(1100); await b.shot("rule-english"); } await page.evaluate(() => document.querySelector(".pl-main").click()); await wait(350); continue; }
+    if (await page.evaluate(() => !!document.querySelector(".pl-ex .pl-en"))) early++;
+    kinds.add(q.type); n++; const miss = n % 3 === 1;
+    if (q.type === "es-verb") await page.evaluate((m) => document.querySelector(m ? '.es-ending:not([data-i="0"])' : '.es-ending[data-i="0"]').click(), miss);
+    else if (q.type === "pick") await page.evaluate((r, m) => [...document.querySelectorAll(".pl-chip")].find((e) => (e.dataset.w === r) !== m).click(), q.right, miss);
+    else await page.evaluate(() => document.querySelector(".pl").round.api().settle({ ok: true })); // building is area 3's; here only its sheet
+    await b.until(() => !document.querySelector(".pl-fb").hidden); const got = await page.evaluate(() => ({ en: document.querySelector(".pl-fb .pl-en")?.innerText, want: document.querySelector(".pl").round.item.english, ok: document.querySelector(".pl-fb").classList.contains("ok") }));
+    if (got.en && got.en === got.want) shown++; if (!got.ok) wrong++;
+    if (n < 3) { await wait(300); await b.shot(`grammar-english-${n}`); } await b.next();
+  }
+  check("every answer shows what the sentence means, right or wrong", n >= 6 && shown === n && wrong > 0, { n, shown, wrong, kinds: [...kinds] }); check("and never before it", early === 0, early);
+  check("no errors", !page.errors.length, page.errors); await b.done();
+}
+
+/* ---------- pictures ---------- */
+for (const side of ["geo", "en", "es"]) {
+  const b = await open({ storage: await learned(side) }), { page } = b; await page.evaluate((s) => app.content.load(s), side); await b.go("reviews");
+  const pics = await page.evaluate(async () => {
+    const all = Object.values(app.memory.items()).map((x) => x.img || (x.pic && app.asset(x.pic))).filter(Boolean), bad = [], list = [...new Set(all)];
+    for (let i = 0; i < list.length; i += 24) await Promise.all(list.slice(i, i + 24).map((u) => new Promise((ok) => { const im = new Image(); im.onload = ok; im.onerror = () => { bad.push(u); ok(); }; im.src = u; })));
+    return { n: list.length, bad: bad.slice(0, 5) };
+  });
+  check(`${side}: every picture of the reviews loads`, pics.n >= (side === "geo" ? 240 : 50) && !pics.bad.length, pics);
+  if (side === "geo") { await b.go("trouble", { cat: "flags" }); await b.go("trouble", { cat: "flags" }); }
+  check(`${side}: no errors`, !page.errors.length, page.errors.slice(0, 3)); await b.done();
+}
+{
+  // A flag that can't be shown is no question: it goes, and nothing about it is written down.
+  const b = await open({ storage: await learned("geo"), intercept: false }), { page } = b; await page.setRequestInterception(true);
+  page.on("request", (r) => (/\/flags\//.test(r.url()) ? r.abort() : r.continue()));
+  const before = await page.evaluate(() => JSON.stringify(Object.entries(app.S.mem.items).filter(([k]) => k.startsWith("f:")))); let guard = 0, flags = 0, first = 0;
+  await b.go("warmup"); await b.ready();
+  while (guard++ < 30) {
+    await wait(500); const q = await b.item(); if (!q || q.ended) break; if (q.id.startsWith("f:")) { flags++; continue; } first ||= q.total;
+    if (q.choice) await page.evaluate((r) => [...document.querySelectorAll(".pl-chip")].find((x) => x.dataset.w === r).click(), q.right); else { await type(page, q.answers[0]); await page.evaluate(() => document.querySelector(".pl-main:not([hidden])")?.click()); }
+    await b.next();
+  }
+  const end = await page.evaluate(() => ({ items: JSON.stringify(Object.entries(app.S.mem.items).filter(([k]) => k.startsWith("f:"))), n: document.querySelector(".pl")?.round.total, done: document.querySelector(".pl")?.round.done, screen: document.body.dataset.screen }));
+  check("a flag that doesn't load is never asked or counted", end.items === before && flags === 0 && (end.screen !== "round" || end.n === end.done), { flags, first, ...end, items: end.items === before });
+  await b.done();
 }
 
 /* ---------- nothing cut, nothing tiny ---------- */

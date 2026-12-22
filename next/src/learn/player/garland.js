@@ -58,7 +58,10 @@ export function garland(side, total) {
     marks[k] = mark; b.innerHTML = piece(side, k, mark);
     if (mark) anim(b, [{ transform: "scale(.2) rotate(-90deg)" }, { transform: "scale(1.45) rotate(12deg)", offset: 0.55 }, { transform: "none" }], { duration: 620, easing: "cubic-bezier(.3,1.3,.5,1)" });
   };
-  return { el, marks, n, one: total <= MAX, at: (k) => buds[Math.min(n - 1, k)], set,
+  /* One question fewer: its bud goes. */
+  let left = total;
+  const less = () => { if (--left < n && left > 0) { const b = buds[left]; b.parentNode.style.display = "none"; } };
+  return { el, marks, n, one: total <= MAX, less, at: (k) => buds[Math.min(n - 1, k)], set,
     nudge: (k) => anim(buds[Math.min(n - 1, k)], [0, -16, 12, -6, 0].map((r) => ({ transform: `rotate(${r}deg)` })), { duration: 500 }),
     /* Long rounds (boards): each bud stands for a share of the questions. */
     fill(share, mark = "full") { const k = Math.floor(share * n + 1e-6); for (let i = 0; i < k; i++) if (!marks[i]) set(i, mark); } };

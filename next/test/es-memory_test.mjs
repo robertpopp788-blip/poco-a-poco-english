@@ -11,6 +11,7 @@ import * as Q from "../src/learn/es/schedule.js";
 import * as M from "../src/learn/memory/core.js";
 import * as H from "../src/learn/memory/helpings.js";
 import * as T from "../src/learn/memory/trouble.js";
+import { meaningOf } from "../src/learn/es/meanings.js";
 import { levelCheck, questions } from "../src/learn/memory/level.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
@@ -150,6 +151,13 @@ section("Trouble board");
   ok(T.isTrouble(S, "cu:Vermont") && !T.isTrouble(S, "ce:Vermont") && T.seen(S, US, "Ohio", true) === 0, "reviews see it as trouble");
   T.remove(S, US, ["Vermont", "Nevada"]); ok(!("caps:us" in S.trouble), "an empty board leaves nothing behind");
   T.add(S, "words:es", ["ws:a1:1:casa"]); ok(T.isTrouble(S, "ws:a1:1:casa") && T.memIdOf("caps:eu", "Moldova") === "ce:Moldova", "words have a board too");
+}
+
+section("The English of the sentences");
+{
+  const all = [...C.grammar, ...C.speaking], none = all.filter((x) => !meaningOf(x.id)), ask = all.filter((x) => /\?/.test(x.full || x.text) !== /\?/.test(meaningOf(x.id)));
+  ok(all.length > 500 && !none.length, `every sentence has its English: ${none.map((x) => x.id)}`); ok(!ask.length, `questions stay questions: ${ask.map((x) => x.id)}`);
+  ok(new Set(all.map((x) => meaningOf(x.id))).size > all.length - 8, "no two rows got mixed up"); ok(meaningOf("eg1-3-2") === "Are you hungry? Let's go eat." && meaningOf("nope") === "" && meaningOf("eg9-9-9") === "", "by item id");
 }
 
 section("Level check");

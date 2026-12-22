@@ -103,18 +103,21 @@ function recorder() {
 
 /** selfCheck({ model, talk, quiet, speak, onRate(ok, hard) }): say it, hear both, then you decide. model: the sentence to compare with, or "" for
     free talk. quiet: this isn't a good moment to talk, so it is whispered or thought, and never recorded.
-    onRate(true, false) clear, (true, true) almost, (false) not yet. */
+    said(): the first step is done (Enter); false when it isn't at that step.   onRate(true, false) clear, (true, true) almost, (false) not yet. */
 export function selfCheck({ model = "", talk = false, quiet = false, speak = () => say(model), onRate }) {
   const box = el("div.es-self"), rec = canRecord() && !quiet ? recorder() : null;
   let player = null, over = false;
   const put = (...kids) => box.replaceChildren(...kids.filter(Boolean)); // without a recorder there is no button for it, and no word "null" either
   const model1 = (small) => model && canSpeak && Button("Hear it", () => { player?.pause(); speak(); }, { icon: "sound", kind: "soft", small });
+  let at = "";
   function first() {
+    at = "say";
     put(el("p.lead", quiet ? "Whisper it, or say it in your head." : talk ? "Say your answer out loud." : "Say it out loud, like you mean it."),
       rec && Button("Record myself", record, { icon: "mic", wide: true }),
       Button(talk ? "I've answered" : "I've said it", () => rate(""), { kind: rec ? "soft" : "main", wide: true }));
   }
   async function record() {
+    at = "";
     hush();
     try { await rec.start(); } catch (e) { if (!over) { first(); box.append(el("p.es-aside", "The recorder didn't start. Just say it out loud.")); } return; }
     if (over) return rec.drop();
@@ -122,6 +125,7 @@ export function selfCheck({ model = "", talk = false, quiet = false, speak = () 
     box.replaceChildren(el("p.lead", { role: "status" }, "Recording"), t); t.focus({ preventScroll: true });
   }
   function rate(url) {
+    at = "rate";
     const pick = (ok, hard) => () => { if (over) return; over = true; player?.pause(); hush(); rec?.drop(); onRate(ok, hard); };
     if (url) { player = new Audio(url); player.play().catch(() => {}); }
     put(el("p.lead", { tabIndex: -1 }, url ? "Hear both. How did it go?" : "How did it go?"),
@@ -131,5 +135,5 @@ export function selfCheck({ model = "", talk = false, quiet = false, speak = () 
     box.firstChild.focus({ preventScroll: true }); // on the question, not on an answer
   }
   first();
-  return { el: box, off() { over = true; player?.pause(); rec?.drop(); } };
+  return { el: box, said() { if (at !== "say") return false; rate(""); return true; }, off() { over = true; player?.pause(); rec?.drop(); } };
 }
