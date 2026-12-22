@@ -89,23 +89,25 @@ function inside(skill) {
   return { text: [fresh && `${fresh} new`, back && `${back} to review`].filter(Boolean).join(", "), mins: Math.max(1, Math.round(q.length * 0.4)), pay: fresh ? lessonPay(1, fresh) : 1, fresh };
 }
 function today() {
-  const lang = app.side !== "geo", s = app.nextStep(), done = lang && SKILLS.every(doneToday), waiting = lang && !app.content.now();
+  const lang = app.side !== "geo", done = lang && SKILLS.every(doneToday), waiting = !app.content.now(), k = lang && SKILLS.find((x) => !doneToday(x));
+  // The lesson is known before its content is here, so Start is there from the first picture on
+  const s = waiting && k ? { kind: "lesson", id: k, title: LESSON[k][0], titleEs: LESSON[k][1], n: SKILLS.filter(doneToday).length + 1, of: SKILLS.length, go: ["lesson", { skill: k, mode: "normal" }] } : app.nextStep();
   const bits = [];
   let kicker, line, label = t("Start", "Empezar"), pay = s?.carrots;
-  if (waiting) { bits.push(el("p.td-k", "Today"), el("h1.display.big", "One moment"), Button("Getting your lesson", null, { wide: true, disabled: true })); }
+  if (waiting && !s) bits.push(el("p.td-k", "Today"), el("h1.display.big", "One moment"), Button("Getting your games", null, { wide: true, disabled: true }));
   else if (!s) {
     bits.push(el("p.td-k", "Today"), el("h1.display.big", words(t("Pick a game", "Elige un juego"))), Button(t("See them all", "Ver todos"), () => app.go("learn"), { wide: true, id: "next-step", end: Icon("next") }));
   } else {
     if (s.kind === "lesson" && s.of) {
-      const x = inside(s.id); kicker = `Lesson ${s.n} of ${s.of}`; pay ??= x.pay;
-      line = [x.text, `about ${plural(x.mins, "minute")}`].filter(Boolean).join(", ");
+      const x = waiting ? null : inside(s.id); kicker = `Lesson ${s.n} of ${s.of}`; pay ??= x?.pay;
+      line = !x ? "\u00a0" : [x.text, `about ${plural(x.mins, "minute")}`].filter(Boolean).join(", ");
     } else if (s.kind === "board") { kicker = done ? "Today’s lessons are done" : "New board"; line = s.sub || "Find every word. The first time pays the most."; label = t("Play", "Jugar"); }
     else if (s.again) { kicker = done ? "Today’s lessons are done" : "Another round"; line = "One more round, if you like."; label = t("Practise more", "Practicar más"); }
     else { kicker = s.kicker || "Next"; line = s.sub; }
     bits.push(el("p.td-k", done && Icon("check"), kicker), el("h1.display.big", words(t(s.title, s.titleEs))), line && el("p.td-l", line),
       Button(label, () => app.go(...s.go), { wide: true, id: "next-step", icon: "play", end: pay ? Reward(pay) : null }));
   }
-  const p = Panel({ class: "today" }, ...bits, lang && !waiting && path(), notes(), el("div.td-days", dayGrid(14)));
+  const p = Panel({ class: "today" }, ...bits, lang && path(), notes(), el("div.td-days", dayGrid(14)));
   p.append(el("div.td-pal", { "aria-hidden": "true" }, el("p", words(greet(done))), Figure(COMPANION[app.side] || "bunny", { mood: done ? "happy" : "" })));
   return p;
 }

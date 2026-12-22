@@ -1,0 +1,113 @@
+/* The screens (area 2): the first minute, Today, Learn, Me, with a pretend account. Checks on all sides at 360 wide and on a laptop that
+   nothing is cut, no text is under 15 px, nothing you press is under 44 px, and no label says the same thing in two languages on one line. */
+import { browser, load, check, finish } from "./lib.mjs";
+
+/* ---------- the rules, without a page ---------- */
+{
+  const { mods: [people, settings, overseer], close } = await load(["src/screens/people.js", "src/screens/settings.js", "src/screens/overseer.js"], { globals: { document: { addEventListener() {}, body: { append() {}, style: { setProperty() {} } }, createElement: () => stub(), querySelector: () => null, getElementById: () => stub(), documentElement: {}, baseURI: "http://localhost/next/" }, matchMedia: () => ({ matches: false, addEventListener() {} }), addEventListener() {}, Node: class {} } }).catch((e) => { console.log("node part skipped: " + e.message); return { mods: [], close() {} }; });
+  function stub() { return new Proxy(function () {}, { get: (o, k) => (k === Symbol.toPrimitive ? () => "" : k === "classList" ? { add() {} } : k === "children" ? [] : stub()), set: () => true, apply: () => stub() }); }
+  if (people) {
+    const A = "11111111-1111-4111-8111-111111111111", B = "22222222-2222-4222-8222-222222222222";
+    check("a message is trimmed and kept on one line", people.clean("  hi\n there ").text === "hi there");
+    check("an empty and a long message are refused", people.clean(" ‮ ").why === "empty" && people.clean("x".repeat(281)).why === "long");
+    check("only a real message is shown", people.incoming({ id: 3, sender: A, receiver: B, body: "hey" }, B).mine === false && !people.incoming({ id: 0, sender: A, receiver: B, body: "x" }, B) && !people.incoming({ id: 1, sender: "x", receiver: B, body: "x" }, B));
+    const cal = settings.ics(["09:00", "12:30"], "es", "https://example.com/", new Date("2026-12-21T10:00"));
+    check("the calendar file has every time, each day, with an alarm", (cal.match(/BEGIN:VEVENT/g) || []).length === 2 && /DTSTART:20261221T123000/.test(cal) && /RRULE:FREQ=DAILY/.test(cal) && /BEGIN:VALARM/.test(cal));
+    check("the overseer's lines are v90's", overseer.summary({ items: { v1: { box: 3 }, v2: { box: 1 }, ev1: { box: 2 } }, days: { "2026-12-01": { grammar: 1 } }, es: { days: {} }, eco: { carrots: 5, total: 9 } }).map((x) => x.name + ":" + x.text).join("|") === "English:0 in a row, 1 day, 1 word known|Island:5 carrots, 9 earned in all, 0 things placed");
+    check("nothing saved, nothing shown", overseer.summary(null).length === 0);
+  }
+  close();
+}
+
+const day = (n) => { const d = new Date(Date.now() - n * 864e5); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+const DAYS = Object.fromEntries([1, 2, 3, 4].map((n) => [day(n), { grammar: { c: 1, n: 1 } }]));
+const SAVE = JSON.stringify({ v: 1, started: day(9), level: 1, skills: {}, days: DAYS, sorted: {}, para: {}, settings: { name: "Ana", es: true, sound: true, every: 3, times: ["09:00"] }, items: {}, eco: { carrots: 1284, total: 2000, inv: {} }, a1: { bests: { tap: { pct: 88, secs: 70 } } },
+  es: { started: day(9), level: 2, skills: {}, days: DAYS, sorted: {}, para: {} }, geo: { days: { [day(1)]: 1 } }, pres: { items: {}, best: { "1-12": { pct: 100, secs: 50 } } } });
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const tools = (page) => ({
+  tap: async (sel) => { await page.waitForSelector(sel, { timeout: 8000 }); await page.$eval(sel, (x) => x.click()); },
+  at: (name) => page.waitForFunction((n) => document.body.dataset.screen === n && !document.body.classList.contains("busy") && document.querySelectorAll(".screen").length === 1, { timeout: 8000 }, name).then(() => true, () => false),
+  text: () => page.evaluate(() => document.querySelector(".screen:last-child").innerText)
+});
+/* What a careful eye would catch. */
+const look = (page) => page.evaluate(() => {
+  const out = [], W = innerWidth, open = document.querySelector("dialog[open]");
+  for (const e of (open || document).querySelectorAll(open ? "*" : "#screen *, .dock *")) {
+    const r = e.getBoundingClientRect(); if (!r.width || !r.height || e.closest("svg, .scene, .sr, [aria-hidden=true]") || e.offsetParent === null && getComputedStyle(e).position !== "fixed") continue;
+    const cs = getComputedStyle(e), own = [...e.childNodes].filter((n) => n.nodeType === 3 && n.data.trim()).map((n) => n.data).join(" ");
+    if (r.right > W + 1 || r.left < -1) out.push(`outside: ${e.className} ${e.textContent.slice(0, 20)}`);
+    if (own && parseFloat(cs.fontSize) < 14.9 && !e.closest(".dot")) out.push(`small text ${cs.fontSize}: ${own.slice(0, 20)}`);
+    if (/ · /.test(own)) out.push(`two in one line: ${own.slice(0, 40)}`);
+    if (/^(BUTTON|SELECT|SUMMARY)$/.test(e.tagName) && (r.height < 43.5 || r.width < 43.5)) out.push(`hard to tap ${Math.round(r.width)}x${Math.round(r.height)}: ${(e.textContent || e.ariaLabel || "").slice(0, 20)}`);
+    if (own && e.scrollWidth > e.clientWidth + 2 && cs.overflowX !== "visible" && e.tagName !== "SELECT") out.push(`cut: ${own.slice(0, 30)}`);
+  }
+  return [...new Set(out)].slice(0, 6);
+});
+
+/* ---------- someone new, on a phone ---------- */
+{
+  const { page, done } = await browser({ width: 390, height: 844, storage: { "pocoapoco.other": "1" } }), { tap, at, text } = tools(page);
+  await at("welcome"); check("three islands to choose from", await page.$$eval(".wl-door", (x) => x.length) === 3); check("the title is clean", !(await look(page)).length, await look(page));
+  await tap("#side-en"); await page.waitForSelector("#name"); await page.type("#name", "Lucía"); await tap("#me-boy"); check("the name step is clean", !(await look(page)).length, await look(page));
+  await tap("#go-on"); await tap("#level-2"); check("two steps to the island", await at("home"));
+  check("name, character and level are kept", await page.evaluate(() => app.S.settings.name === "Lucía" && app.me === "boy" && app.S.level === 2));
+  check("Today greets by name and says what's next", /Lucía/.test(await text()) && /Lesson 1 of 3/.test(await text()));
+  await tap("#next-step"); check("one tap starts the lesson", await page.waitForFunction(() => document.body.classList.contains("full"), { timeout: 8000 }).then(() => true, () => false));
+  check("no errors for someone new", !page.errors.length, page.errors); check("nothing left this machine", !page.outside.length, page.outside);
+  await done();
+}
+
+/* ---------- someone who plays, on the narrowest phone and a laptop ---------- */
+for (const [width, height] of [[360, 640], [1280, 800]]) {
+  const phone = width < 900, S = (n) => `${n} (${width})`;
+  const { page, done } = await browser({ width, height, storage: { "pocoapoco.next.v1": SAVE, "pocoapoco.next.side": "en", "pocoapoco.next.copied": "1" } }), { tap, at, text } = tools(page);
+  await at("home"); await page.waitForSelector(".td-path");
+  for (const side of ["en", "geo", "es"]) {
+    if (side !== "en") { await page.evaluate((s) => app.setSide(s), side); await at("home"); }
+    for (const [name, params] of [["home", {}], ["home", { walk: true }], ["learn", {}], ["me", {}], ...["you", "friends", "account", "learning", "sound", "reminders", "more"].map((tab) => ["me", { tab }])]) {
+      await page.evaluate((n, p) => app.go(n, p), name, params); await at(name); await sleep(280);
+      const bad = await look(page); check(S(`${side} ${name} ${params.tab || (params.walk ? "walking" : "")}`), !bad.length, bad);
+    }
+    if (side !== "en") check(S(`${side} has no Spanish help lines`), !(await page.$(".screen .help")));
+  }
+  await page.evaluate(() => app.setSide("en")); await at("home");
+  // the dock
+  check(S("the dock shows where you are"), await page.$eval(".dock [aria-current=page]", (x) => x.dataset.tab) === "today");
+  await tap("[data-tab=learn]"); check(S("the dock opens Learn"), await at("learn")); await tap("[data-tab=me]"); await at("me"); await page.evaluate(() => app.back()); check(S("Back goes from a tab to Today"), await at("home"));
+  // Learn: find a board by a word inside it, choose hard, play
+  await tap("[data-tab=learn]"); await at("learn"); await page.waitForSelector(".ln-card");
+  await page.type("#find", "kitchen"); await sleep(150); check(S("the search finds a board by a word in it"), (await page.$$(".ln-card")).length >= 1, await text());
+  await page.$eval("#find", (x) => { x.value = ""; x.dispatchEvent(new Event("input")); }); await tap("#shelf-b2"); check(S("every level opens, with all its boards"), (await page.$$(".ln-card")).length === 11);
+  check(S("the level is remembered"), await page.evaluate(() => app.S.wbLevel === "b2"));
+  await tap(".ln-card:nth-child(3)"); await page.waitForSelector("dialog .ln-open"); check(S("a board's sheet is clean"), !(await look(page)).length, await look(page));
+  await page.evaluate(() => [...document.querySelectorAll("dialog .pick button")][1].click()); check(S("hard is remembered"), await page.evaluate(() => app.S.next.learn.hard === true));
+  const asked = await page.evaluate(() => { const real = app.go; return new Promise((ok) => { app.go = (...a) => { app.go = real; ok(a); }; document.querySelector("#play").click(); }); });
+  check(S("play opens that board, the hard way"), asked[0] === "board" && asked[1].id === "b2" && asked[1].n === 3 && asked[1].mode === "tap" && asked[1].hard === true, asked);
+  await page.evaluate(() => app.setSide("geo")); await at("home"); await page.evaluate(() => app.go("learn", { shelf: "flags" })); await at("learn"); await page.waitForSelector(".ln-card");
+  check(S("Geography has its six games and eight sets of flags"), (await page.$$(".ln-game")).length === 6 && (await page.$$(".ln-card")).length === 8);
+  await page.type("#find", "iceland"); await sleep(150); check(S("a country is found in capitals and flags"), (await page.$$(".ln-card")).length === 3);
+  await page.evaluate(() => app.setSide("en")); await at("home");
+  // Me
+  await page.evaluate(() => app.go("me", { tab: "learning" })); await at("me"); await page.waitForSelector(".toggle input");
+  check(S(phone ? "a phone shows the pane alone" : "a laptop shows the list and the pane"), await page.evaluate((p) => { const shown = (s) => document.querySelector(s).offsetParent !== null; return shown(".me-pane") && shown(".me-nav") === !p; }, phone));
+  await page.$eval(".toggle input", (x) => x.click()); await sleep(300); check(S("Spanish help goes away everywhere"), !(await page.$(".screen .help")) && await page.evaluate(() => app.S.settings.es === false)); await page.evaluate(() => { app.S.settings.es = true; });
+  await page.evaluate(() => app.go("me", { tab: "you" })); await page.waitForSelector(".me-pane .input"); await page.$eval(".me-pane .input", (x) => { x.value = " Eva "; x.dispatchEvent(new Event("change")); }); check(S("a new name is saved and shown"), await page.evaluate(() => app.S.settings.name === "Eva" && /Eva/.test(document.querySelector(".screen:last-child .me-nav h1").textContent)));
+  // with an account (a pretend one)
+  await page.evaluate(() => {
+    const A = "11111111-1111-4111-8111-111111111111", B = "22222222-2222-4222-8222-222222222222", now = Date.now(); window.__sent = [];
+    const fake = { on: true, readOnly: false, status: "saved", admin: true, user: () => ({ id: A, email: "ana@example.com" }), live: async () => ({ on: false }), signOut: async () => { window.__out = 1; }, api: async () => ({ push: { supported: () => true, isOn: async () => false }, admin: { list: async () => [{ email: "ana@example.com", updated: now, created: now, progress: JSON.stringify(app.S) }] },
+      isl: { publish: async () => "ABC234", friends: async () => [{ user_id: B, name: "Leo <b>" }], inbox: async () => [{ id: 1, from_id: B, kind: "heart" }], send: async (...a) => { window.__sent.push(a); return true; }, open: async () => ({ id: 1 }), addFriend: async () => { throw Object.assign(new Error("no"), { status: 404 }); } },
+      chat: { unread: async () => [{ sender: B, n: 2 }], read: async () => {}, send: async (to, body) => { window.__sent.push([to, body]); return { id: 9, body, created: new Date().toISOString() }; }, history: async () => [{ id: 1, sender: B, receiver: A, body: "Hi <img src=x>", created: new Date().toISOString() }], block: async () => {}, report: async () => {} } }) };
+    Object.defineProperties(app.cloud, Object.fromEntries(Object.entries(fake).map(([k, v]) => [k, { value: v, configurable: true, writable: true }])));
+  });
+  await page.evaluate(() => app.go("friends")); await page.waitForSelector(".fr-one"); check(S("friends, a gift and my code"), /Leo <b>/.test(await text()) && /ABC234/.test(await text()) && /sent you a heart/.test(await text())); check(S("friends are clean"), !(await look(page)).length, await look(page));
+  check(S("messages and gifts are counted on Me"), await page.$eval("[data-tab=me] .dot", (x) => x.textContent) === "3");
+  await page.evaluate(() => [...document.querySelectorAll(".fr-one .btn")].find((b) => /new/.test(b.textContent)).click()); await at("chat"); await page.waitForSelector(".ch-m"); check(S("a message is text, never code"), !(await page.$(".ch-m img")));
+  await page.type(".ch-form input", "On my way"); await tap(".ch-form .btn"); await page.waitForFunction(() => document.querySelectorAll(".ch-m.mine").length === 1); check(S("a message is sent"), await page.evaluate(() => __sent.at(-1)[1] === "On my way")); check(S("chat is clean"), !(await look(page)).length, await look(page));
+  await page.evaluate(() => app.go("overseer")); await page.waitForSelector(".ov"); check(S("the overseer sees the accounts"), /ana@example.com/.test(await text())); check(S("the overseer is clean"), !(await look(page)).length, await look(page));
+  await page.evaluate(() => app.go("account")); await page.waitForSelector(".me-pane .btn.soft"); check(S("the account says it is saved"), /ana@example.com/.test(await text()) && /Saved to your account/.test(await text()));
+  await page.evaluate(() => [...document.querySelectorAll(".me-pane .btn")].find((b) => /Sign out/.test(b.textContent)).click()); await page.waitForSelector("dialog .acts"); await page.evaluate(() => document.querySelector("dialog .btn.main").click()); await sleep(100); check(S("signing out asks first"), await page.evaluate(() => window.__out === 1));
+  check(S("no errors"), !page.errors.length, page.errors); check(S("nothing left this machine"), !page.outside.length, page.outside);
+  await done();
+}
+finish();

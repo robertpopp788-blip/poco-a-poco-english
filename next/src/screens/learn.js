@@ -36,6 +36,11 @@ export default async function (root, params, ctx) {
     }
     const items = on.items();
     hall.replaceChildren(el("header.ln-head", el("h2.title", words(geo ? on.title : t(on.title, on.titleEs))), el("span.dim", geo ? on.about : `${items.filter((x) => x.done).length} of ${items.length} done`)), grid(items.map((x) => card(x, on))));
+    // A level with one board: what the other levels have is right under it, new ones first
+    if (!geo && items.length < 3) {
+      const rest = list.filter((x) => x !== on).flatMap((x) => x.items().map((item) => ({ item, shelf: x }))).sort((a, b) => a.item.done - b.item.done || Math.abs(list.indexOf(a.shelf) - list.indexOf(on)) - Math.abs(list.indexOf(b.shelf) - list.indexOf(on)));
+      hall.append(el("header.ln-head", el("h2.title", words(t("Other levels", "Otros niveles")))), grid(rest.map((x) => card(x.item, x.shelf, x.item.sub))));
+    }
   }
   draw();
   find.input.addEventListener("input", draw);
