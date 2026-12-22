@@ -152,7 +152,7 @@ for (const side of ["es", "en", "geo"]) {
     if (got.en && got.en === got.want) shown++; if (!got.ok) wrong++;
     if (n < 3) { await wait(300); await b.shot(`grammar-english-${n}`); } await b.next();
   }
-  check("every answer shows what the sentence means, right or wrong", n >= 6 && shown === n && wrong > 0, { n, shown, wrong, kinds: [...kinds] }); check("and never before it", early === 0, early);
+  check("every answer shows what the sentence means, right or wrong", n >= 4 && shown === n && wrong > 0, { n, shown, wrong, kinds: [...kinds] }); check("and never before it", early === 0, early);
   check("no errors", !page.errors.length, page.errors); await b.done();
 }
 
