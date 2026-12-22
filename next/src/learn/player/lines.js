@@ -27,11 +27,11 @@ export default {
       x.minor([{ id: "hear", icon: "sound", aria: "Listen", run: () => x.speak(l.hear || (l.lang === x.lang ? l.text : l.model)) }, hs.length && { id: "help", icon: "bulb", label: t("Words that help", "Palabras de ayuda"), run: (b) => { b.remove(); help.replaceChildren(h("div.pl-helpw", {}, hs.map((w) => h("span", {}, h("b", { text: w.w }), " ", w.m)))); x.rise(help.firstChild); } }]);
       if (l.lang !== x.lang) x.minor([hs.length && { id: "help", icon: "bulb", label: t("Words that help", "Palabras de ayuda"), run: (b) => { b.remove(); help.replaceChildren(h("div.pl-helpw", {}, hs.map((w) => h("span", {}, h("b", { text: w.w }), " ", w.m)))); } }]);
       rows[k].scrollIntoView({ block: "nearest" });
-      x.later(() => inp.focus({ preventScroll: true }), 40);
+      inp.focus({ preventScroll: true });
     };
     async function check() {
       if (locked || !inp.value.trim()) return; locked = true;
-      const v = inp.value.trim(), r = item.judge(k, v), row = rows[k], own = row.querySelector(".pl-own"); mine[k] = v; inp.readOnly = true; inp.blur?.();
+      const v = inp.value.trim(), r = item.judge(k, v), row = rows[k], own = row.querySelector(".pl-own"); mine[k] = v; if (r.ok && !r.close) x.hold(); else inp.blur(); inp.readOnly = true;
       box.hidden = true; help.replaceChildren(); x.minor([]);
       own.hidden = false; own.textContent = v; own.lang = L[k].to; x.rise(own, 0, 40);
       row.classList.add(r.ok ? "good" : "soft");
@@ -43,7 +43,7 @@ export default {
       const last = k === L.length - 1; let fast = 0;
       end = () => { if (end === null) return; end = null; clearTimeout(fast); note.remove(); r.onNext?.(); k++; x.keep(mine.slice()); last ? review() : open(); };
       go = x.main(last ? (item.review ? t("See it all", "Ver todo") : t("Finish", "Terminar")) : t("Next sentence", "Siguiente"), () => end?.());
-      go.el.focus({ preventScroll: true });
+      if (!r.ok || r.close) go.el.focus({ preventScroll: true });
       if (r.ok && !r.close && !last && !r.extra) fast = setTimeout(async () => { if (!x.dead) end?.(); }, 2600); x.off(() => clearTimeout(fast));
     }
     function review() {
