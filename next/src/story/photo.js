@@ -31,7 +31,7 @@ export function photo() {
   const albumB = el("button.press.cam-c.cam-side", { type: "button", onclick: () => { close(); app.go("album"); } }, words(t("Album", "Álbum")));
   const panel = el("div.cam-panel", poses, filters, el("div.cam-go", frameB, shutter, albumB));
   const box = el("section.cam", { role: "dialog", "aria-label": "Photo mode", tabindex: "-1" }, view, flash, IconButton("close", "Close photo mode", () => close(), { kind: "night", class: "cam-x" }), panel);
-  const fit = () => { const r = panel.getBoundingClientRect(), wide = innerWidth > innerHeight && innerWidth > 900; world.cover("photo", { bottom: wide ? 0 : innerHeight - r.top, left: 0 }); };
+  const fit = () => { const r = panel.getBoundingClientRect(); view.style.marginBottom = innerWidth >= 900 && innerWidth > innerHeight ? innerHeight - r.top + 14 + "px" : ""; world.cover("photo", { bottom: innerHeight - r.top, left: 0 }); };
 
   /* drag, pinch, wheel, arrow keys */
   const fingers = new Map(); let gap = 0;

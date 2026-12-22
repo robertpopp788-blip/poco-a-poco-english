@@ -92,7 +92,7 @@ export function placeThings(place, has, guest = () => false) {
   const list = [], first = (...names) => names.find(has), add = (o) => list.push({ radius: 2, ...o });
   const pier = first("fishing", "pier", "dock");
   if (pier && place !== "house" && place !== "sea") add({ id: "life:fish", at: pier, icon: "fish", priority: place === "home" ? 0 : pier === "dock" ? 0 : 1, label: T(["The pier", "El muelle"]), action: T(["Fish", "Pescar"]), when: () => app.unlocked("fishing") && !arranging() && !guest(), run: () => app.go("fishing") });
-  if (place === "home" && has("pier")) add({ id: "life:sea", at: "pier", hit: "bld_reina", icon: "boat", priority: 0.2, radius: 1.6, label: "La Reina", action: T(["Set out", "Zarpar"]), when: () => app.unlocked("deepsea") && !arranging() && !guest(), run: () => app.go("sea") });
+  if (place === "home" && has("pier")) add({ id: "life:sea", at: "pier", look: "reina", hit: "bld_reina", icon: "boat", priority: 0.2, radius: 1.6, label: "La Reina", action: T(["Set out", "Zarpar"]), when: () => app.unlocked("deepsea") && !arranging() && !guest(), run: () => app.go("sea") });
   if (place === "house" && has("kitchen")) add({ id: "life:kitchen", at: "kitchen", icon: "pot", priority: 1, label: T(["Kitchen", "Cocina"]), action: T(["Cook", "Cocinar"]), when: () => app.unlocked("kitchen") && !arranging() && !guest(), run: () => app.go("kitchen") });
   if (place === "home") { // the crew's two houses stand there once they are bought
     if (has("tavern")) add({ id: "life:tavern", at: "tavern", hit: "bld_tavern", icon: "job", priority: 1, label: T(["The tavern", "La taberna"]), action: T(["Go in", "Entrar"]), when: () => !arranging() && !guest(), run: () => app.go("home", { place: "tavern" }) });

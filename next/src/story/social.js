@@ -47,9 +47,11 @@ function draw() {
   const body = !n ? el("div", moves()) : Tabs([{ id: "moves", title: t("Moves", "Gestos"), draw: (p) => p.append(moves()) }, { id: "say", title: t("Say", "Decir"), draw: (p) => p.append(say()) }, { id: "friends", title: t("Together", "Juntos"), draw: (p) => p.append(friends()) }], { on: tab || "moves", onOpen: (x) => { tab = x; fit(); } });
   panel.replaceChildren(el("header.soc-h", el("h2.title", words(n ? t(`${n === 1 ? L.friends()[0].name + " is" : n + " friends are"} here`, n === 1 ? `${L.friends()[0].name} está aquí` : `Hay ${n} amistades aquí`) : t("Moves", "Gestos"))), IconButton("close", "Close", () => { shut(); btn?.focus(); }, { kind: "bare" })), body); fit();
 }
-const fit = () => requestAnimationFrame(() => { if (panel) world.cover("moves", innerWidth < 900 ? { bottom: innerHeight - panel.getBoundingClientRect().top } : null); });
+const fit = () => requestAnimationFrame(() => { if (panel) world.cover("moves", { her: true, bottom: innerHeight - panel.getBoundingClientRect().top, top: Math.max(0, ...[...document.querySelectorAll(".hud-top > *, .hud-next")].map((x) => x.getBoundingClientRect().bottom)) }); }); // she stands in the free part, close enough to see her move
+/* She turns round to us first. */
+const toUs = () => { const p = world.actor("player"), a = world.engine?.rig.heading || 0; if (p && !p.moving) p.face([p.at[0] + Math.sin(a) * 4, p.at[1] + Math.cos(a) * 4]); };
 function moves() {
-  return el("div", el("div.soc-g", M.MOVES.map(([id, en, es]) => el("button.press.soc-m", { type: "button", onclick: () => M.play(id) }, words(t(en, es))))),
+  return el("div", el("div.soc-g", M.MOVES.map(([id, en, es]) => el("button.press.soc-m", { type: "button", onclick: () => { toUs(); M.play(id); } }, words(t(en, es))))),
     el("div.soc-x", Button(t("Take a photo", "Tomar una foto"), () => { shut(); import("./photo.js").then((m) => m.photo()); }, { icon: "camera", id: "photo" }), T.night() ? Button(t("Fireworks", "Fuegos artificiales"), () => T.launch(), { kind: "soft", icon: "star" }) : ""));
 }
 function say() {

@@ -21,7 +21,7 @@ export class Rig {
     for (const k of ["fx", "fy", "fz", "ax", "az", "dist", "pitch", "yaw", "lift", "z", "tw", "ox", "oy", "rise"]) this[k] = new Value(0);
     this.dist.set(18); this.pitch.set(rad(35)); this.z.set(1);
     this.inset = { top: 0, right: 0, bottom: 0, left: 0 };
-    this.small = 1; this.held = null; this.reduce = false; this.w = this.h = 1;
+    this.small = 1; this.tall = 1.25; this.held = null; this.reduce = false; this.w = this.h = 1;
     this.setup();
   }
   setup({ view = {}, shots = [], indoor = false, roof = null } = {}) {
@@ -57,13 +57,19 @@ export class Rig {
     this.dist.set(t.dist); this.pitch.set(t.pitch); this.yaw.set(t.yaw); this.lift.set(t.lift || 0); this.z.set(this.zoom); this.tw.set(this.twist); this.rise.set(0);
     this.update(0, p, [0, 0], false);
   }
+  /** A panel is open and she is what one looks at (world.cover(name, { her: true })): how far away she fills the free part of the picture nicely. */
+  #her() {
+    const { top, bottom } = this.inset, free = Math.max(160, this.h - top - bottom);
+    return MathUtils.clamp(this.tall * 1.15 * this.h / (2 * Math.tan(rad(this.cam.fov / 2)) * 0.5 * free), 5, 15) / (this.back || 1);
+  }
   update(dt, p, vel, moving) {
     const calm = this.reduce;
     // Look ahead, gently. Coming toward the camera needs more, there is less to see below her.
     const k = calm ? 0 : this.indoor ? 0.12 : 0.36, lx = clamp(vel[0] * k, -2.5, 2.5), lz = clamp(vel[1] * k * (vel[1] > 0 ? 1.35 : 0.9), -2.2, 3.2);
     this.ax.to(lx, 2.1, dt); this.az.to(lz, 2.1, dt);
     if (moving && this.twist) this.twist *= Math.exp(-0.55 * dt); // comes back by itself when you walk on
-    const h = this.held, t = h || this.target(p, [this.ax.x + vel[0] * 0.16, this.az.x + vel[1] * (vel[1] > 0 ? 0.36 : 0.12)]), o = h ? h.omega : 5.2, slow = h ? h.omega : 1.9;
+    const h = this.held, her = !h && this.inset.her && !moving, t = h || this.target(p, [this.ax.x + vel[0] * 0.16, this.az.x + vel[1] * (vel[1] > 0 ? 0.36 : 0.12)]), o = h ? h.omega : 5.2, slow = h ? h.omega : her ? 3.4 : 1.9;
+    if (her) { t.dist = Math.min(t.dist, this.#her()); t.pitch = Math.min(t.pitch, rad(20)); t.x = p.x; t.z = p.z; }
     const x = this.fx.to(t.x, o, dt), z = this.fz.to(t.z, o, dt), y = this.fy.to(t.y, h ? o : 5, dt);
     const zoom = this.z.to(h ? 1 : this.zoom, 9, dt), near = clamp((1 - zoom) / (1 - this.min || 1), 0, 1), farther = clamp((zoom - 1) / (this.max - 1 || 1), 0, 1);
     const dist = this.dist.to(t.dist, slow, dt) * zoom * (this.back || 1);
@@ -97,9 +103,9 @@ export class Rig {
     cam.updateProjectionMatrix();
     // Slide the picture out from under sheets and buttons by shifting the lens, so nothing tilts.
     const i = this.inset, down = clamp(vel[1] / 3, 0, 1); // walking toward us: she moves up the picture, to show what is below
-    const ox = this.ox.to((i.left - i.right) / this.w, 6, dt);
+    const free = clamp((this.h - i.top - i.bottom) / this.h, 0.2, 1); const ox = this.ox.to((i.left - i.right) / this.w, 6, dt);
     // She never sinks toward the bottom edge, where the button is.
-    cam.updateMatrixWorld(); const raw = V.set(p.x, p.y + 0.3, p.z).project(cam).y, rest = (i.bottom - i.top) / this.h + (this.indoor ? -0.18 : this.h > this.w ? lerp(-0.08, 0.1, down) : lerp(-0.24, 0.14, down)) - (h ? 0 : 0.1 * near), want = h ? rest : Math.max(rest, i.bottom / this.h - 0.5 - raw);
+    cam.updateMatrixWorld(); const raw = V.set(p.x, p.y + 0.3, p.z).project(cam).y, rest = (i.bottom - i.top) / this.h + (this.indoor ? -0.18 : this.h > this.w ? lerp(-0.08, 0.1, down) : lerp(-0.24, 0.14, down)) * (h ? Math.max(0, 2 * free - 1) : free) - (h ? 0 : 0.1 * near), want = her ? (i.bottom - i.top) / this.h - V.set(p.x, p.y + this.tall * 0.55, p.z).project(cam).y : h ? rest : Math.max(rest, i.bottom / this.h - 0.5 - raw);
     const oy = this.oy.to(want, want > rest ? 7 : 3.2, dt);
     cam.projectionMatrix.elements[8] -= ox; cam.projectionMatrix.elements[9] -= oy;
     cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();
@@ -113,7 +119,7 @@ export class Rig {
     this.held = {
       x: at.length > 2 ? at[0] : at[0], y: at.length > 2 ? at[1] : o.y ?? p.y, z: at.length > 2 ? at[2] : at[1],
       dist: o.dist ?? t.dist, pitch: o.pitch != null ? rad(o.pitch) : t.pitch, yaw: o.yaw != null ? rad(o.yaw) : t.yaw, lift: o.lift ?? 0,
-      omega: this.reduce ? 60 : 5000 / Math.max(80, o.ms ?? 1400),
+      omega: this.reduce ? 60 : 5000 / Math.max(80, o.ms ?? 1400), who: o.who,
     };
   }
 }

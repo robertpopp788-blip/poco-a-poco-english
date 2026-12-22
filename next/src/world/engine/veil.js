@@ -7,13 +7,41 @@ import { Paint } from "./paint.js";
 const NX = 28, NY = 20, M = new Matrix4(), V = new Vector3(), B = new Box3();
 /* The chair she sits in stays. */
 const under = (b, p) => b.max.y - p.y < 1.4 && p.x > b.min.x && p.x < b.max.x && p.z > b.min.z && p.z < b.max.z;
+/* People, while the camera is borrowed: whoever stands between it and those it is about steps out of the picture, shadow and all.
+   who: the ids it is about (world.look({ who })), [] for the spot it looks at and nobody. Without it only somebody right in front of the lens goes, and never she or her companion. */
+class Aside {
+  constructor() { this.out = new Map(); }
+  clear() { for (const [a, g] of this.out) { g.f.show(0); a.away = false; } this.out.clear(); }
+  look(cam, focus, actors, who) {
+    M.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); const list = [], e = M.elements;
+    const box = a => { const p = a.position, h = a.height || 1.25, w = e[3] * p.x + e[7] * (p.y + h / 2) + e[11] * p.z + e[15]; if (w < 0.1) return null; const u = (e[0] * p.x + e[4] * (p.y + h / 2) + e[8] * p.z + e[12]) / w, v = (e[1] * p.x + e[5] * (p.y + h / 2) + e[9] * p.z + e[13]) / w, ry = cam.projectionMatrix.elements[5] * h * 0.55 / w, rx = cam.projectionMatrix.elements[0] * Math.max(0.36, (a.radius || 0.3) * 1.2) / w; return { x0: u - rx, x1: u + rx, y0: v - ry, y1: v + ry, w }; };
+    for (const a of actors) { if (!a.model || a.hidden) continue; const mine = who ? who.includes(a.id) : a.id === "player" || a.id === "pet", b = box(a); b ? list.push({ a, b, mine }) : !mine && this.out.has(a) && list.push({ a, b: null, mine }); }
+    const about = who ? list.filter(o => o.mine && o.b) : [], mid = V.copy(focus).applyMatrix4(cam.matrixWorldInverse).z * -1, spot = who && !who.length && box({ position: focus, radius: 0.6 }), keep = new Set();
+    if (spot) about.push({ b: spot });
+    for (const { a, b, mine } of list) {
+      if (mine) continue; const out = this.out.has(a), near = out ? 0.3 : 0.5, more = out ? 0.08 : 0.03; let gone = !b ? out : b.w < mid * (out ? 0.55 : 0.48) && b.x1 > -1 && b.x0 < 1 && b.y1 > -1 && b.y0 < 1;
+      if (b) for (const { b: s } of about) if (b.w < s.w - near && b.x0 < s.x1 + more && b.x1 > s.x0 - more && b.y0 < s.y1 + more && b.y1 > s.y0 - more) gone = true;
+      if (gone) keep.add(a);
+    }
+    for (const a of keep) { const g = this.out.get(a); if (g) g.want = 1; else this.out.set(a, { k: 0, want: 1, f: { show: loose(a.model.object, true) } }); }
+    for (const [a, g] of this.out) if (!keep.has(a)) g.want = 0;
+  }
+  fade(dt, now) {
+    for (const [a, g] of this.out) {
+      const k = now || g.want === g.k ? g.want : g.want > g.k ? Math.min(1, g.k + dt / 0.22) : Math.max(0, g.k - dt / 0.3); if (k === g.k && k) continue;
+      g.k = k; g.f.show(k); a.away = k === 1; if (!k && !g.want) this.out.delete(a);
+    }
+  }
+}
 export class Veil {
-  constructor() { this.gone = new Map(); this.hung = new Map(); this.boxes = new WeakMap(); this.mask = new Uint8Array(NX * NY); this.count = 0; this.stays = null; } // stays: ids of things that are being looked at (Name it): never taken out
-  clear() { this.gone.clear(); this.hung.clear(); }
+  constructor() { this.gone = new Map(); this.hung = new Map(); this.boxes = new WeakMap(); this.mask = new Uint8Array(NX * NY); this.count = 0; this.aside = new Aside(); this.stays = null; } // stays: ids of things that are being looked at (Name it): never taken out
+  clear() { this.gone.clear(); this.hung.clear(); this.aside.clear(); }
 
-  /** Look every few frames; fade every frame. fixed: merged scenery. loose: boats, rides. now: no fading (a jump). */
-  update(dt, { cam, player, height, fixed, loose, now, w, h, ground }) {
-    if (now || --this.count <= 0) { this.count = 6; this.#look(cam, player, height, fixed, loose, w / h, ground); }
+  /** Look every few frames; fade every frame. fixed: merged scenery. loose: boats, rides. now: no fading (a jump). people: only while the camera is borrowed. */
+  update(dt, { cam, player, height, fixed, loose, now, w, h, ground, people = [], who, keep }) {
+    this.keep = keep;
+    if (now || --this.count <= 0) { this.count = 6; this.#look(cam, player, height, fixed, loose, w / h, ground); if (people.length || this.aside.out.size) this.aside.look(cam, player, people, who); }
+    this.aside.fade(dt, now);
     for (const [key, g] of this.gone) {
       const k = now || g.want === g.k ? g.want : g.want > g.k ? Math.min(1, g.k + dt / 0.22) : Math.max(0, g.k - dt / 0.35);
       if (k === g.k && k !== 0) continue;
@@ -30,16 +58,17 @@ export class Veil {
     const seen = new Map(), at = cam.position;
     for (const m of fixed) {
       const u = m.userData; if (u.ground || u.far || !m.visible || !this.#near(u.box)) continue;
-      if (u.things) { for (const t of u.things) if (!t.low && !this.stays?.has(t.owner.id) && !under(t.box, p) && this.#near(t.box)) put(t.owner, t.box, { m, t }); } else if (!m.isInstancedMesh) put(m, u.box, { o: m });
+      if (u.things) { for (const t of u.things) if (!t.low && !this.stays?.has(t.owner.id) && t.owner.name !== this.keep && !under(t.box, p) && this.#near(t.box)) put(t.owner, t.box, { m, t }); } else if (!m.isInstancedMesh) put(m, u.box, { o: m });
     }
     for (const o of loose) {
-      if (fixed.includes(o) || !o.visible || o.isInstancedMesh || o.userData.stays || this.stays?.has(o.id)) continue;
+      if (fixed.includes(o) || !o.visible || o.isInstancedMesh || o.userData.stays || this.stays?.has(o.id) || o.name === this.keep) continue;
       const b = this.#box(o); if (!b.isEmpty() && b.max.y - b.min.y > 0.7 && this.#near(b)) put(o, b, { o });
     }
     function put(key, box, part) { let s = seen.get(key); if (!s) seen.set(key, s = { box: new Box3(), parts: [] }); s.box.union(box); s.parts.push(part); }
     const keep = new Set();
     for (const [key, { box, parts }] of seen) {
-      const g = this.gone.get(key), inside = B.copy(box).expandByScalar(0.35).containsPoint(at) && box.max.y - box.min.y < 12 && Math.max(box.max.x - box.min.x, box.max.z - box.min.z) < 13;
+      const g = this.gone.get(key), inside = B.copy(box).expandByScalar(0.35).containsPoint(at) && !box.containsPoint(V.set(p.x, p.y + 0.3, p.z)) && // the room both are in stays round them
+         box.max.y - box.min.y < 12 && Math.max(box.max.x - box.min.x, box.max.z - box.min.z) < 13;
       const under = /^roof/i.test(key.name || "") && p.x > box.min.x && p.x < box.max.x && p.z > box.min.z && p.z < box.max.z && p.y < box.max.y; // a roof over her head
       const [body, wide] = inside || under ? [1, 1] : this.#cover(parts);
       if (g ? body > 0.06 || wide > 0.34 : body > 0.15 || wide > 0.52) { keep.add(key); if (g) g.want = 1; else this.gone.set(key, fader(parts, 1));
@@ -133,11 +162,11 @@ const spare = [];
 function take(double) { const i = spare.findIndex(m => !!m.userData.double === !!double); return i >= 0 ? spare.splice(i, 1)[0] : ghostly(double); }
 function give(m) { if (m) spare.push(m); }
 export function ghostly(double) { const m = new Paint({ vertexColors: true, packed: true, cut: true, ...(double ? { side: 2 } : {}) }); m.userData.double = !!double; m.shared = true; return m; }
-function loose(o) {
+function loose(o, whole) { // whole: its shadow goes with it (people)
   const list = []; o.traverse(c => { if (c.isMesh && c.material instanceof Paint) list.push({ c, mat: c.material, fade: null }); });
   return k => { for (const l of list) {
     if (k > 0) { if (!l.fade) { l.fade = l.mat.clone(); l.fade.cut = true; l.c.material = l.fade; } l.fade.gone.value = k; } else if (l.fade) { l.c.material = l.mat; l.fade.dispose(); l.fade = null; }
-    k === 1 ? l.c.layers.disable(0) : l.c.layers.enable(0); // its shadow layer stays
+    if (!whole) k === 1 ? l.c.layers.disable(0) : l.c.layers.enable(0); // its shadow layer stays
   } };
 }
 /** For its shadow: whole again, and with fewer triangles if those are there; then back. */
