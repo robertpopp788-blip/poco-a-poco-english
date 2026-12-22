@@ -7,10 +7,11 @@ What learning earns: carrots, shops, bag, decorating, farm, fields, kitchen, cre
 | `register.js` | loaded at the start: names the screens, the systems on the Island tab, the 3D part. Nothing else |
 | `rules/` | v90's rule files as modules (farm, crops, jobs, kitchen, hunger, shops, collect, missions, catalog). Same numbers, same save. Don't tune here |
 | `eco.js`, `actions.js`, `place.js` | the only way to change the save: `plant, water, pick, feed, meal, buy, cook, hire, payTax, landFish, put, move, away …` each gives `{ ok, text, got, cost, why }` and emits `island` |
-| `round.js` | the ordered list of what needs hands today. The world's button, Farm and Today all read it |
+| `round.js` | the ordered list of what needs hands today. The world's button, Farm and Today all read it. A job with `care` is one that ends in a loss or a closed shop; `care(list)` says them all in one line for Today |
+| `SAVED.md` | every saved field of the island, who writes it, and how two copies combine |
 | `catchup.js`, `screens/back.js` | the card after days away |
 | `goals.js`, `wish.js` | goals, the thing you save for (`wish.js`: it stays until she buys it or picks another; `choices()` is what she can pick). What opens when is in core/systems.js |
-| `world.js`, `land/` | the islands: `things.js` what the button offers, `crew.js` companions at home, `sites.js` and `models.js` finds, `../enjoy.js` using what you put out |
+| `world.js`, `land/` | the islands: `things.js` what the button offers, `crew.js` companions at home, `sites.js` and `models.js` finds, `rooms.js` the cottage's TV, radio and washstand (on a free wall, out of the way of her own things), `../enjoy.js` using what you put out, the TV's shows and the drawing desk |
 | `games/`, `screens/fishing.js`, `screens/stove.js` | the line and the stove: rules without a screen, then the picture |
 | `screens/` | farm · shop (and the ten village shops) · bag · decorate · kitchen · crew (jobs, taxes) · collection (museum, trophies, diary) · goals |
 

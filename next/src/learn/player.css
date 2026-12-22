@@ -277,6 +277,7 @@
 .pl-mrow[hidden] { display: none; }
 .pl-mmore { min-height: 44px; font: 700 var(--t2)/1.2 var(--font); text-decoration: underline; text-underline-offset: .28em; }
 .pl-ebtns { grid-area: 3/1; z-index: 4; width: 100%; padding: var(--s3) var(--gutter) calc(var(--s2) + var(--safe-b)); background: var(--paper); } .pl-ebtns > div { max-width: 560px; margin: 0 auto; } .pl-ebtns .main { width: 100%; }
+.pl-ebtns .filling { background: linear-gradient(var(--main-edge) 0 0) 0 0 / 0 100% no-repeat var(--bg); animation: pl-fill var(--fill) linear forwards; } @keyframes pl-fill { to { background-size: 100% 100%; } }
 .pl-erow { display: flex; justify-content: space-evenly; flex-wrap: wrap; }
 @media (max-width: 899px) { .pl-end:has(.pl-missed) { --sky-h: min(31vh, 300px); } .pl.ended:has(.pl-missed) { --sky-h: min(31vh, 300px); } }
 @media (min-width: 900px) {

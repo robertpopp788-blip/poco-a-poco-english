@@ -4,6 +4,7 @@
 import TR from "../../../../translate.js?core";
 import "./types.js";
 import app from "../../core/app.js";
+import { following } from "../../core/dayrun.js";
 import { startRound, registerRound, meaning } from "../player.js";
 import { state, side as openSide, P, save, streak } from "../../core/state.js";
 import { today } from "../../core/dates.js";
@@ -113,6 +114,8 @@ function growth(list, group, sub) {
   const a = count();
   return () => [...count()].filter(([k, v]) => v.n > a.get(k).n).sort((p, q) => (q[1].n - a.get(q[0]).n) - (p[1].n - a.get(p[0]).n) || q[1].n / q[1].of - p[1].n / p[1].of).slice(0, 2).map(([k, v]) => ({ name: k, sub: sub(v), from: a.get(k).n, to: v.n, of: v.of }));
 }
+/** While she does the day's three in a row: the next one, which starts by itself (auto: seconds). Otherwise null. */
+export const inARow = () => { const k = following(); return k ? { id: "next", icon: k, title: t(`Next: ${LESSON[k][0]}`, `Sigue: ${LESSON[k][1]}`), auto: 5, go: () => app.go("lesson", { skill: k, mode: "normal" }, { replace: true }) } : null; };
 /** Pays, writes the lesson down and makes the end screen. o = { skill, mode, sum, acc, correct, total, grew, score, miss, again } */
 export function lessonEnd(o) {
   const { skill, mode, sum } = o, acc = o.acc ?? sum.acc, was = SKILLS.filter(doneToday).length;
@@ -129,7 +132,7 @@ export function lessonEnd(o) {
   const items = (sum.items || []).filter((x) => x.ref), view = { pct: Math.round(acc * 100), reward: carrots, kept: skill === "translate" ? null : kept(items.map((x) => x.ref), new Set(sum.missedIds), new Set(items.filter((x) => x.isNew).map((x) => x.ref.id))), notes, grew: o.grew?.() || [], isNew: sum.newCount > 0, score: o.score,
     missed: skill === "translate" && sum.extra.lines?.length ? sum.extra.lines : [...new Set(sum.missedIds)].map((id) => S.get(id)).filter(Boolean).map(o.miss || missLine[skill]),
     day: daily ? SKILLS.map((k) => ({ icon: k, name: LESSON[k][0], done: doneToday(k), now: k === skill && mode === "normal" && SKILLS.filter(doneToday).length > was })) : null,
-    next: step && !last ? { id: "next", icon: step.icon, title: t(`Next: ${step.title}`, `Sigue: ${step.titleEs || step.title}`), go: () => app.go(step.go[0], step.go[1], { replace: true }) } : null,
+    next: (daily && mode === "normal" && inARow()) || (step && !last ? { id: "next", icon: step.icon, title: t(`Next: ${step.title}`, `Sigue: ${step.titleEs || step.title}`), go: () => app.go(step.go[0], step.go[1], { replace: true }) } : null),
     again: { id: "again", title: t("One more round", "Otra ronda"), go: () => (o.again ? o.again() : startLesson(skill, { mode: "extra" })) } };
   /* The day is full of new things: say so, and let stopping be the easy way. Going on is review. */
   played(skill, mode, sum.newCount); if (enough() && mode !== "practice" && !w.goal) {
@@ -158,7 +161,7 @@ export function startLesson(skill, { mode = "normal", restore = null } = {}) {
     onAnswer: (x, ok, first, res) => first && record(skill, x.ref, ok, !!x.practice, res.hard),
     finale: skill === "grammar" ? (r) => grammarDash(refs, r.missed.map((m) => m.ref)) : skill === "speaking" ? () => speakPairs(refs) : undefined,
     onEnd(sum) {
-      if (!sum.total) return { pct: 100, score: "", title: t("All caught up!", "¡Vas al día!"), line: t("Nothing to review right now.", "Nada que repasar por ahora.") };
+      if (!sum.total) return { pct: 100, score: "", title: t("All caught up!", "¡Vas al día!"), line: t("Nothing to review right now.", "Nada que repasar por ahora."), next: inARow() };
       const tr = skill === "translate", a = tr ? acc ?? sum.acc : null;
       const v = lessonEnd({ skill, mode, sum, grew, acc: a ?? undefined, ...(tr ? { correct: a >= 0.8 ? 1 : 0, total: 1, score: Math.round(a * 100) + "%" } : {}) });
       if (tr && mode === "normal") { const n = inDays(refs[0]); v.notes.push(n > 1 ? t(`This paragraph comes back in ${n} days.`, `Este párrafo vuelve en ${n} días.`) : t("This paragraph comes back tomorrow.", "Este párrafo vuelve mañana.")); }

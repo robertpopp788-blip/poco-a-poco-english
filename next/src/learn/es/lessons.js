@@ -10,7 +10,7 @@ import * as pr from "../../core/progress.js";
 import { canListen, canSpeak } from "../../core/speech.js";
 import { esc } from "../../core/i18n.js";
 import { registerExercise, registerRound, startRound, player } from "../player.js";
-import { grammarItem, grammarOther, translateItem, helpWords, lessonEnd, startLesson, speakPairs, inDays } from "../player/lessons.js";
+import { grammarItem, grammarOther, translateItem, helpWords, lessonEnd, startLesson, speakPairs, inDays, inARow } from "../player/lessons.js";
 import { cleanFull } from "../player/check.js";
 import { take, played } from "../player/enough.js";
 import { checkEs, checkTyped, esWordAnswers, enAnswers, bareEs, deaccent, plainEs } from "./check.js";
@@ -129,7 +129,7 @@ export function start(skill, { mode = "normal", restore } = {}) {
     onAnswer: (x, ok, first, res) => first && pr.record(skill, x.ref, ok, !!x.practice, res.hard),
     finale: skill === "grammar" ? (r) => dash([...new Set([...r.missed.map((m) => m.ref), ...refs])].map((it) => ({ id: it.id, s: it.s, options: [it.a[0], it.d[0]], right: it.a[0] })), "es:grammar") : skill === "speaking" ? () => speakPairs(refs) : undefined,
     onEnd(sum) {
-      if (!sum.total) return { pct: 100, score: "", title: "All caught up!", line: "Nothing to review right now.", next: nextLesson(), again: skill === "translate" ? null : extra };
+      if (!sum.total) return { pct: 100, score: "", title: "All caught up!", line: "Nothing to review right now.", next: inARow() || nextLesson(), again: skill === "translate" ? null : extra };
       if (skill === "reading") return storyEnd(sum, mode, grew, extra);
       const tr = skill === "translate", a = tr ? acc ?? sum.acc : null;
       const v = lessonEnd({ skill, mode, sum, grew, acc: a ?? undefined, again: extra, ...(tr ? { correct: a >= 0.8 ? 1 : 0, total: 1, score: Math.round(a * 100) + "%" } : {}), ...(skill === "vocab" ? { miss: (it) => ({ text: it.es, sub: I.plainMeaning(it.en), say: it.es }) } : tr ? {} : { miss: (it) => { const text = it.text || cleanFull(it); return { text, sub: meaningOf(it.id), say: text }; } }) });

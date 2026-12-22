@@ -5,13 +5,13 @@
 import app from "../core/app.js";
 import world from "../world/index.js";
 import { SIDES } from "../core/state.js";
-import { SKILLS, LESSON, doneToday, buildQueue } from "../core/progress.js";
-import { lessonPay } from "../core/eco.js";
+import { SKILLS, LESSON, doneToday } from "../core/progress.js";
 import { daysPlayed } from "../core/unlock.js";
 import { el, Button, IconButton, Icon, Panel, Pill, Reward, Row, Sheet, words } from "../ui/index.js";
 import { Figure, COMPANION } from "../ui/figures.js";
 import { cover, openPlace } from "./shell.js";
 import { notesNow, SYSTEMS } from "./more.js";
+import { inside, AllNow } from "./inside.js";
 import { lastBoards } from "../learn/boards/last.js";
 import "./home.css";
 
@@ -76,8 +76,12 @@ function strip() {
   return el("div.hud-next", Button(el("span", el("b", s.title), el("small", s.of ? `Lesson ${s.n} of ${s.of}` : s.again ? "Another round" : s.kind === "board" ? "New board" : "Next")), () => app.go(...s.go), { kind: "soft", icon: s.icon || "play", end: Icon("next"), id: "next-step" }));
 }
 const systems = () => SYSTEMS.filter((s) => app.hasScreen(s.go?.[0] || s.id) && app.unlocked(s.id));
+/* What is opened every day stands first and big; the rest is a short list under its name. A system nobody has put anywhere: with the first of them. */
+const DAILY = ["farm", "missions", "bag", "shop"], GROUPS = [["To do", "Para hacer", ["fishing", "kitchen", "jobs", "nameit"]], ["People", "Gente", ["villagers", "quests", "calendar"]], ["Yours", "Lo tuyo", ["home", "museum", "album"]]];
 function menu() {
-  const d = Sheet(el("div.sys", systems().map((s) => el("button.press.sys-i", { type: "button", "data-hue": s.hue, onclick: () => { d.close(); app.go(...(s.go || [s.id])); } }, Icon(s.icon), el("span", words(t(s.title, s.titleEs)))))), { title: t("My things", "Mis cosas"), width: 760 });
+  const all = systems(), of = (ids) => ids.map((id) => all.find((s) => s.id === id)).filter(Boolean), known = [...DAILY, ...GROUPS.flatMap((g) => g[2])], other = all.filter((s) => !known.includes(s.id));
+  const one = (c) => (s) => el("button.press." + c, { type: "button", id: "sys-" + s.id, "data-hue": s.hue, onclick: () => { d.close(); app.go(...(s.go || [s.id])); } }, Icon(s.icon), el("span", words(t(s.title, s.titleEs)))), big = of(DAILY);
+  const d = Sheet(el("div.sys", big.length ? el("div.sys-day", big.map(one("sys-i"))) : null, el("div.sys-all", GROUPS.map(([en, es, ids], i) => { const l = of(ids).concat(i ? [] : other); return l.length ? el("section", el("h3.td-h", words(t(en, es))), el("div", l.map(one("sys-s")))) : null; }))), { title: t("My things", "Mis cosas"), width: 760 });
 }
 function carrotsInfo() {
   if (app.hasScreen("shop") && app.unlocked("shop")) return app.go("shop");
@@ -105,12 +109,6 @@ const greet = (done) => {
   if (h < 5) return t(`Up late${who}?`, app.gx(`¿Todavía despiert{o|a}${who}?`));
   return h >= 19 ? t(`Good evening${who}!`, `¡Buenas noches${who}!`) : h < 12 ? t(`Good morning${who}!`, `¡Buenos días${who}!`) : t(`Good afternoon${who}!`, `¡Buenas tardes${who}!`);
 };
-/* What is waiting in a lesson: new, review, and how long that takes. */
-function inside(skill) {
-  const q = buildQueue(skill, "normal"), fresh = q.filter((x) => x.isNew).length, back = q.length - fresh;
-  if (skill === "translate") return { text: "One short paragraph", mins: 3, pay: lessonPay(1, fresh), fresh };
-  return { text: [fresh && `${fresh} new`, back && `${back} to review`].filter(Boolean).join(", "), mins: Math.max(1, Math.round(q.length * 0.4)), pay: fresh ? lessonPay(1, fresh) : 1, fresh };
-}
 function today() {
   const lang = app.side !== "geo", done = lang && SKILLS.every(doneToday), waiting = !app.content.now(), k = lang && SKILLS.find((x) => !doneToday(x));
   // The lesson is known before its content is here, so Start is there from the first picture on
@@ -123,14 +121,14 @@ function today() {
   } else {
     if (s.kind === "lesson" && s.of) {
       const x = waiting ? null : inside(s.id); kicker = `Lesson ${s.n} of ${s.of}`; pay ??= x?.pay;
-      line = !x ? "\u00a0" : [x.text, `about ${plural(x.mins, "minute")}`].filter(Boolean).join(", ");
-    } else if (s.kind === "board") { kicker = done ? "Today’s lessons are done" : "New board"; line = s.sub || "Find every word. The first time pays the most."; label = t("Play", "Jugar"); }
-    else if (s.again) { kicker = done ? "Today’s lessons are done" : "Another round"; line = "One more round, if you like."; label = t("Practice more", "Practicar más"); }
+      line = !x ? t("\u00a0", "\u00a0") : t(`${x.text}, about ${plural(x.mins, "minute")}`, `${x.textEs}, ${x.mins === 1 ? "como un minuto" : `unos ${x.mins} minutos`}`);
+    } else if (s.kind === "board") { kicker = done ? "Today’s lessons are done" : "New board"; line = s.sub || t("Find every word. The first time pays the most.", "Encuentra cada palabra. La primera vez paga más."); label = t("Play", "Jugar"); }
+    else if (s.again) { kicker = done ? "Today’s lessons are done" : "Another round"; line = s.sub || t("One more round, if you like.", "Una ronda más, si quieres."); label = s.resume ? t("Go on", "Seguir") : t("Practice more", "Practicar más"); }
     else { kicker = s.kicker || "Next"; line = s.sub; }
-    bits.push(el("p.td-k", done && Icon("check"), kicker), el("h1.display.big", { class: s.title.length > 15 ? "long" : "" }, words(t(s.title, s.titleEs))), line && el("p.td-l", line),
+    bits.push(el("p.td-k", done && Icon("check"), kicker), el("h1.display.big", { class: s.title.length > 15 ? "long" : "" }, words(t(s.title, s.titleEs))), line && el("p.td-l", words(line)),
       Button(label, () => app.go(...s.go), { wide: true, id: "next-step", icon: "play", end: pay ? Reward(pay) : null }));
   }
-  const p = Panel({ class: "today" }, ...bits, lang ? path() : "", again(), lang ? "" : doors(), lang && !daysPlayed() && el("p.td-tip", words(t("Three short lessons a day. What you learn keeps coming back, so it sticks.", "Tres lecciones cortas al día. Lo que aprendes regresa, para que no se olvide."))), notes(), el("div.td-days", dayGrid(7)));
+  const all = notesNow(), lead = all.find((x) => x.first), p = Panel({ class: "today" }, ...bits, notes(all.filter((x) => x === lead), "td-first"), lang ? path() : "", lang ? AllNow() : "", again(), lang ? "" : doors(), lang && !daysPlayed() && el("p.td-tip", words(t("Three short lessons a day. What you learn keeps coming back, so it sticks.", "Tres lecciones cortas al día. Lo que aprendes regresa, para que no se olvide."))), notes(all.filter((x) => x !== lead)), aims(), el("div.td-days", dayGrid(7)));
   p.append(el("div.td-pal", { "aria-hidden": "true" }, el("p", words(greet(done))), Figure(COMPANION[app.side] || "bunny", { mood: done ? "happy" : "" })));
   return p;
 }
@@ -151,10 +149,17 @@ const again = () => {
   const l = app.S && app.content.now() ? lastBoards(2) : []; if (!l.length) return null;
   return el("section.td-again", el("h2.td-h", words(t("Play again", "Otra vez"))), el("div", l.map((x) => el("button.press.td-one", { type: "button", "data-again": x.id, onclick: () => app.go(...x.go) }, el("b", x.title.replace(/–/g, "\u2060–\u2060")), el("small", x.way + (x.hard ? ", hard" : "")), x.best && el("b.num", `${x.best.pct}%`)))));
 };
+/* Today's goals, small and last: the next one by its name, a dot for each. Nothing when all are done, or when a line above says there is something to collect. */
+function aims() {
+  let g = null; try { g = app.S?.eco && app.hasScreen("missions") && app.unlocked("missions") && !app.S.next.intro?.includes("missions") ? app.life?.goals?.() : null; } catch (e) { console.error("goals", e); }
+  const next = g?.day.find((x) => !x.done); if (!next || g.ready) return null;
+  const n = g.day.filter((x) => x.done).length;
+  return el("button.td-goals", { type: "button", id: "goals", "aria-label": `Goal today: ${next.name[0]}. ${n} of ${g.day.length} done`, onclick: () => app.go("missions") }, Icon("goal"), el("span.t", words(t(next.name[0], next.name[1]))), el("span.dots", g.day.map((x) => el("i", { class: x.done ? "on" : "" }))));
+}
 /* A laptop shows the whole panel at once: what matters least leaves first when the screen is low. A phone scrolls. */
-const LAST = [".td-days", ".td-notes > :nth-child(3)", ".td-notes > :nth-child(2)", ".td-tip", ".td-notes", ".td-again"];
+const LAST = [".td-days", ".td-goals", ".td-notes > :nth-child(3)", ".td-notes > :nth-child(2)", ".td-tip", ".td-notes", ".td-again"];
 function trim(p) {
   const box = p.querySelector(".panel-in"); p.querySelectorAll(".cut").forEach((x) => x.classList.remove("cut")); if (!matchMedia("(min-width: 900px)").matches) return;
   for (const s of LAST) { if (box.scrollHeight <= box.clientHeight + 1) return; p.querySelector(s)?.classList.add("cut"); }
 }
-const notes = () => { const n = notesNow(); return n.length ? el("div.rows.td-notes", n.map((x) => Row({ icon: x.icon, hue: x.hue, title: x.title, sub: x.sub, onTap: () => app.go(...x.go) }))) : null; };
+const notes = (n, c = "td-notes") => (n.length ? el("div.rows." + c, n.map((x) => Row({ icon: x.icon, hue: x.hue, title: x.title, sub: x.sub, onTap: () => app.go(...x.go) }))) : null);

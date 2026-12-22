@@ -59,7 +59,7 @@ export function tournament(d = new Date()) {
   const k = key(d), h = hour(d), s = state(), live = on(k).some((x) => x.id === "tournament") && h >= 7 && h < 17, was = JSON.stringify(s.tour || null);
   if (s.tour && !s.tour.done && (s.tour.date !== k || h >= 17)) {
     const t = s.tour, r = core.standings(t.date, t.catches); t.done = true;
-    if (r.rank) { s.cups.push({ date: t.date, rank: r.rank, id: r.best.id, cm: r.best.cm }); app.toast(r.rank <= 3 ? app.t(`Fishing tournament: the ${["", "gold", "silver", "bronze"][r.rank]} cup is yours!`, `Torneo de pesca: ¡la copa de ${["", "oro", "plata", "bronce"][r.rank]} es tuya!`) : app.t("The tournament is over. A ribbon for taking part!", "Terminó el torneo. ¡Un listón por participar!"), { icon: "trophy" }); }
+    if (r.rank) { s.cups.push({ date: t.date, rank: r.rank, id: r.best.id, cm: r.best.cm }); app.toast(r.rank <= 3 ? app.t(`Fishing tournament: the ${["", "gold", "silver", "bronze"][r.rank]} cup is yours!`, `Torneo de pesca: ¡la copa de ${["", "oro", "plata", "bronce"][r.rank]} es tuya!`) : app.t("The tournament is over. A ribbon for taking part!", "Terminó el torneo. ¡Un listón por participar!"), { icon: "trophy", news: true }); }
   }
   if (live) {
     if (s.tour?.date !== k) s.tour = { date: k, catches: [] };
