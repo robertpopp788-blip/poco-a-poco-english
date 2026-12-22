@@ -318,7 +318,7 @@ def market():
         s.box(0, y - .06, .04, w + .3, .2, .5, WHITE, b=.04, bottom=True)
         # the great fan light
         fan = [(r * cos(pi * i / 20), y + .14 + r * .82 * sin(pi * i / 20)) for i in range(21)]
-        s.plate(fan, -.1, "#bfe3e0", kind="glow"); s.tube([(a, b, 0) for a, b in fan], .15, G, 7); s.tube([(a * .62, y + .14 + (b - y - .14) * .62, -.02) for a, b in fan], .06, G, 5)
+        s.plate(fan, -.1, "#ffe6ad", kind="glow"); s.tube([(a, b, 0) for a, b in fan], .15, G, 7); s.tube([(a * .62, y + .14 + (b - y - .14) * .62, -.02) for a, b in fan], .06, G, 5)
         for i in range(1, 10): t = pi * i / 10; s.tube([(r * .3 * cos(t), y + .14 + r * .25 * sin(t), -.03), (r * cos(t), y + .14 + r * .82 * sin(t), -.03)], .045, G, 4, cap=False)
         c = (0, y + .98); s.plate(ring_pts(*c, .62, 24), .1, WHITE, t=.16); s.band(ring_pts(*c, .6, 24), ring_pts(*c, .76, 24), .16, SUN, t=.2)
         for i in range(12): t = tau * i / 12; s.plate(ring_pts(c[0] + .48 * cos(t), c[1] + .48 * sin(t), .035, 6), .115, IRON)

@@ -140,7 +140,7 @@ def flag(g, x, y, z, w, h, k, yaw=0, wave=.09):
         if kind == "half": return b if u > .5 else a
         if kind == "disc": return b if (u - .5) ** 2 * (w / h) ** 2 + (v - .5) ** 2 < .075 else a
         if kind == "box": return b if abs(u - .5) < .25 and abs(v - .5) < .25 else a
-        if kind == "diag": return b if u > v else a
+        if kind == "diag": return b if (u > .5) != (v > .5) else a
         return b if int(v * 4) % 2 else a
     f = Geo()
     for i in range(n):
