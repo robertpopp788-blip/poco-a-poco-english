@@ -89,11 +89,13 @@ export function load() {
   state.S = S && repair(S);
   return state.S;
 }
-let timer = 0;
-/* Say that S changed. It's written a moment later, all changes at once; flush() writes now. */
+let timer = 0, acted = typeof document === "undefined"; // acted: she has touched something since the page came to the front
+/* Say that S changed. It's written a moment later, all changes at once; flush() writes now.
+   savedAt decides which device's progress is the newest, so it only moves for what the player does: what the game settles by itself
+   when it opens (missed days on the farm, things that open) must not make an old copy look newer than what another phone saved. */
 export function save() {
   if (!state.S) return;
-  state.S.savedAt = Date.now();
+  if (acted || !state.S.savedAt) state.S.savedAt = Math.max(Date.now(), (state.S.savedAt || 0) + 1); // later than the copy it grew from, even if that phone's clock runs ahead
   if (!timer) timer = setTimeout(flush, 250);
   emit("save", state.S);
 }
@@ -107,10 +109,11 @@ export function replace(S, { keep = false } = {}) {
   state.S = S ? repair(S) : null;
   clearTimeout(timer); timer = 0;
   if (!S) del(KEY); else { if (!keep) S.savedAt = Date.now(); set(KEY, JSON.stringify(S)); }
-  emit("state", state.S);
+  if (S) emit("state", S); // no save (signed out): the welcome screen comes next, nobody has anything to draw
 }
 if (typeof document !== "undefined") {
-  document.addEventListener("visibilitychange", () => { if (document.hidden) flush(); });
+  document.addEventListener("visibilitychange", () => { if (document.hidden) { flush(); acted = false; } });
+  ["pointerdown", "keydown", "click"].forEach((e) => document.addEventListener(e, () => { acted = true; }, { capture: true, passive: true }));
   addEventListener("pagehide", flush);
 }
 
