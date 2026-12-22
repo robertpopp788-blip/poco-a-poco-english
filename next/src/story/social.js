@@ -19,7 +19,7 @@ const NAMES = { wave: ["Hello", "Hola"], heart: ["Heart", "Corazón"], laugh: ["
 const art = (k, s) => el("span.fart", { html: `<svg viewBox="0 0 48 48" width="${s}" height="${s}" aria-hidden="true">${ART[k]}</svg>`, role: "img", "aria-label": NAMES[k][0] });
 for (const k in ART) L.FACES[k] = { say: () => ({ main: art(k, 44) }) };
 
-export const face = (id, k) => world.say(id, L.FACES[k].say, { ms: 2600, name: "" });
+export const face = (id, k) => world.say(id, L.FACES[k].say, { ms: 2600, name: "", wait: id !== "player" });
 
 let btn = null, panel = null, tab = null, off = [];
 export function start(place) {

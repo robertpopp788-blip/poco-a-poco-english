@@ -54,7 +54,7 @@ export async function start(place) {
   while (!run.over && !(strolling() && run.host.model)) await wait(200);
   if (run.over || run.host.gone) return; await meet(run.host); if (run.over || run.host.gone) return;
   if (!app.calm()) run.host.play("wave");
-  world.say("host", place === "house" ? t("Sit down, try things! It's all for you too.", "Siéntate, prueba las cosas. También son para ti.") : was === v.id ? t("Out in the sun again!", "¡Otra vez al sol!") : t("Welcome! Have a look around, and come into the cottage.", app.gx("¡Bienvenid{o|a}! Date una vuelta y pasa a la casita.")), { ms: 6500, name: first });
+  world.say("host", place === "house" ? t("Sit down, try things! It's all for you too.", "Siéntate, prueba las cosas. También son para ti.") : was === v.id ? t("Out in the sun again!", "¡Otra vez al sol!") : t("Welcome! Have a look around, and come into the cottage.", app.gx("¡Bienvenid{o|a}! Date una vuelta y pasa a la casita.")), { ms: 6500, name: first, wait: true });
 }
 const every = (fn) => { const i = setInterval(fn, 900); return () => clearInterval(i); };
 
