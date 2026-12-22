@@ -1,0 +1,46 @@
+/* The wish: the one thing the player is saving for. Picked for them, or pinned in the shop (S.next.life.wish).
+   Its bar is how a lesson turns into something on the island, so it shows on the end screen, on Today and in the shop. */
+import { ECO, mine, save, emit, pets, crops, item, farms } from "./eco.js";
+import { farmName, nameOf } from "./words.js";
+
+/* A sensible order for someone starting out: something quick that grows, then a friend to look after, then the sea. */
+const PATH = ["farm_flowers", "hutch", "rabbit", "farm_berries", "bowl", "rod", "farm_garden", "farm_milpa", "land2", "coop", "egg", "farm_greenhouse", "kitten",
+  "feeder", "farm_mushrooms", "farm_orchard", "duckhouse", "duck", "bunkhouse", "farm_agave", "sheeppen", "sheep", "bigbowl", "silo", "land3", "farm_pond", "puppy", "shovel",
+  "goatpen", "goat", "tavern", "pigsty", "pig", "barn", "cow", "farm_cacao", "fountain", "hottub", "land4", "fox", "panda", "dragon"];
+
+const TOOLS = { shovel: 150 }, CREW = { bunkhouse: [120, 150, 220], tavern: 200 };
+/* What a thing costs now, or null when it can't be bought (any more). */
+export function priceOf(e, id) {
+  if (id.startsWith("farm_")) { const f = farms.find((x) => "farm_" + x.key === id); return f && !e.crops?.farms?.[f.key] ? f.price : null; }
+  if (id === "bunkhouse") return CREW.bunkhouse[e.jobs?.house || 0] ?? null;
+  if (id === "tavern") return e.jobs?.tavern ? null : CREW.tavern;
+  const it = item(id);
+  if (!it || !(it.price || TOOLS[id])) return null;
+  if (it.meal) return pets.find(e, id) ? null : it.price;
+  if (it.capacity) return pets.capacity(e) >= it.capacity ? null : it.price;
+  if (it.size) return e.land.size >= it.size ? null : it.price;
+  if (it.days) return Object.values(e.farm?.pens || {}).some((p) => p.limit < it.days) ? it.price : null;
+  if (it.animal) return !e.inv[it.needs] || (e.farm?.pens?.[it.needs]?.animals.length || 0) + (id === "egg" ? e.coop.eggs.length : 0) >= it.max ? null : it.price;
+  return (e.inv[id] || 0) >= (it.max || 1) ? null : it.price || TOOLS[id];
+}
+/* Things that need something else first aren't offered on their own (a second companion before a bunkhouse...). */
+const makesSense = (e, id) => id === "bunkhouse" || id === "tavern" ? (e.jobs?.workers || []).length > 0 : id === "land3" ? e.land.size === 2 : id === "land4" ? e.land.size === 3 : true;
+
+export function wishId(e = ECO()) {
+  const m = mine();
+  if (m.wish && priceOf(e, m.wish) !== null) return m.wish;
+  return PATH.find((id) => priceOf(e, id) !== null && makesSense(e, id)) || null;
+}
+/* -> { id, name: [en, es], art, price, have, left, pct, ready, pinned } or null when everything is bought */
+export function wish(e = ECO()) {
+  const id = wishId(e);
+  if (!id) return null;
+  const price = priceOf(e, id), have = Math.min(price, e.carrots);
+  return { id, name: id.startsWith("farm_") ? farmName(id.slice(5)) : nameOf(id), art: id, price, have, left: price - have, pct: have / price, ready: have >= price, pinned: mine().wish === id };
+}
+export function setWish(id) {
+  const m = mine();
+  if (id && m.wish !== id) m.wish = id; else delete m.wish;
+  save(); emit("goal", wish());
+  return wish();
+}
