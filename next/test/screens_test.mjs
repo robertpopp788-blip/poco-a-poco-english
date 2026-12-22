@@ -106,7 +106,7 @@ for (const [width, height] of [[360, 640], [1280, 800]]) {
   await page.focus("#shelf-c1"); await page.keyboard.press("Enter"); await sleep(200); check(S("the keyboard stays on the level it opened"), await page.evaluate(() => document.activeElement?.id === "shelf-c1")); await tap("#shelf-b2"); await sleep(100);
   await tap(".ln-card:nth-child(3)"); await page.waitForSelector("dialog .ln-open"); check(S("a board's sheet is clean"), !(await look(page)).length, await look(page));
   check(S("Enter would start it"), await page.evaluate(() => document.activeElement?.id === "play"));
-  await page.evaluate(() => [...document.querySelectorAll("dialog .pick button")][1].click()); check(S("hard is remembered"), await page.evaluate(() => app.S.next.learn.hard === true));
+  await page.evaluate(() => [...document.querySelectorAll("dialog .pick button")][1].click()); check(S("hard is remembered for this kind of board"), await page.evaluate(() => app.S.next.learn.levels["words:en"] === true));
   const asked = await page.evaluate(() => { const real = app.go; return new Promise((ok) => { app.go = (...a) => { app.go = real; ok(a); }; document.querySelector("#play").click(); }); });
   check(S("play opens that board, the hard way"), asked[0] === "board" && asked[1].id === "b2" && asked[1].n === 3 && asked[1].mode === "tap" && asked[1].hard === true, asked);
   await page.evaluate(() => { document.querySelector("dialog")?.close(); app.go("learn"); }); await sleep(300); check(S("the page behind follows the same switch"), await page.$eval(".ln-head .pick [aria-pressed=true]", (x) => x.textContent === "Hard"));

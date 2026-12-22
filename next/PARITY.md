@@ -96,13 +96,15 @@ Last updated: second round, all ten areas merged, after Judge C's check of saves
 | D2 | Tap the right word on the board; the word turns into its picture; 3 tries, then it glows; Skip sends it to the back | wbPlay | 4 | done (boards_test); found tiles keep picture, word and meaning, and the finished board stays until you go on |
 | D3 | One word at a time: type it, starting letters as a hint after each miss, "Show me", it comes back a few later | wbOne, typeRound | 4 | done |
 | D4 | See all 24 first; tap one to hear it in a sentence | wbLook, wbPopup | 4 | done |
-| D5 | Easy (words stay, with a sentence) and Hard (they vanish, no sentence), remembered a level | WL hard | 4 | changed: one Easy/Hard switch for every board of every side (`S.next.learn.hard`, learn/boards/level.js), so it is set once; each game explains what it means there |
+| D5 | Easy (words stay, with a sentence) and Hard (they vanish, no sentence), remembered a level | WL hard | 4 | changed: remembered for each kind of game (words of each language, presidents, capitals, flags) in `S.next.learn.levels`, learn/boards/level.js. Everything starts on Easy, also after a hard board in v90, which made every new board hard and took the sentence with a gap away from beginners |
 | D6 | Recorded voice for the drawn boards, the phone's voice for the rest | sayWord, voice/ | 1 + 4 | done |
 | D7 | Spanish: part of speech and article shown, article optional when typing, note when it's wrong | wbPosLabel, wbArtNote | 5 | done |
 | D8 | Best score a board and mode, time, new best | result, WS bests | 1 + 4 | done: the same score as v90, right the first time out of all; it is on screen at once, with "10 of 12 on the first try" |
 | D9 | End: practice only the missed ones, again, next board (across levels) | wbEnd, wbAfter | 4 | done |
 | D10 | Laptop: arrow keys move, typing the first letters jumps to a word | ui-games.js | 4 | done, also typing a tile's number |
 | D11 | The header stays on top while the board scrolls | pinHead | 4 | done: the board fits the screen, the question stays |
+| D13 | New: the first board of a kind shows three cards before it asks (picture, name, one thing to remember); "Just ask me" skips them for good | learn/boards/meet.js | 4 | done (boards_test) |
+| D14 | New: a typed word that is another word of the board: what it means ("cat" is gato) | learn/boards/words.js | 4 | done |
 | D12 | Leaving in the middle asks first | wbPlay quit | 4 | done |
 
 ## E. Geography
@@ -113,11 +115,11 @@ Last updated: second round, all ten areas merged, after Judge C's check of saves
 | E2 | Type or say them all in order; bare "Adams", "Johnson", "Roosevelt", "Harrison", "Bush" count when the number says which; else "which one?" | presTypeAll, presTyped | 4 | done |
 | E3 | Same in random order | ptrand | 4 | done |
 | E4 | Hands-free: say one name after another; close-sounding words understood; another president named aloud counts as a miss, never by accident; "show me" and "I don't know" by voice | presListen, presHeard, PRES_EAR | 4 | done in code; not yet tried with a real microphone |
-| E5 | Presidents typing practice, spaced: name, number, years in office; new ones 3 at a time; a tap on the portrait shows the facts | presStart, presPopup | 4 + 5 | done: Bit by bit, in the atlas |
+| E5 | Presidents typing practice, spaced: name, number, years in office; new ones 3 at a time; a tap on the portrait shows the facts | presStart, presPopup | 4 + 5 | done: Bit by bit, in the atlas. The new ones are met first, with portrait, number and clue |
 | E6 | Flags: 8 regions in any mix; one flag pops up (type or say), tap the right flag, type or say each flag; Easy and Hard | flagStart, flagBoard | 4 | done |
 | E7 | "Congo", "Guinea", "Korea": asks which one, not a miss; Chad and Romania are never a miss for each other | flagTyped, flagTwin | 4 | done (geo_rules_test) |
-| E8 | Look-alike flags: set 1, set 2 or both, same modes, and a page to see families side by side | lookSets, lookSee | 4 | done |
-| E9 | Capitals: US states, Europe, Africa; groups A to Z in any mix; type or say; hints; spelling forgiven; Easy and Hard | capPlay, capSel | 4 | done |
+| E8 | Look-alike flags: set 1, set 2 or both, same modes, and a page to see families side by side | lookSets, lookSee | 4 | done, and more: what really tells every flag apart, on that page, after a mix-up and under the finished board (learn/geo/tells.js). Syria is out: its flag of 2025 looks like nobody else's |
+| E9 | Capitals: US states, Europe, Africa; groups A to Z in any mix; type or say; hints; spelling forgiven; Easy and Hard | capPlay, capSel | 4 | done, and more: hands-free by voice like the presidents, and what a wrong city really is (Lagos was the capital until 1991; Malabo costs no try). Hard has no hints, also after a miss |
 | E10 | See them all, pick the hard ones | capSee | 4 | done: the atlas |
 | E11 | Capitals on a map: zoom with buttons, wheel and pinch, drag, tap the nearest dot, blinking dot after 3 tries | capMap, *map.js | 4 | done; changed: 47 of the 54 dots of Africa stood in the middle of the country, now they stand on the capital (learn/geo/afdots.js) |
 | E12 | Practice only the missed ones after any game | flagEnd, capPicker | 4 | done |

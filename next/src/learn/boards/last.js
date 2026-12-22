@@ -3,7 +3,7 @@
      lastBoards(3)  -> [{ id, set, mode, title, titleEs, way, wayEs, icon, pics, wide, hard, best, done, at, go }]
         title "Europe", titleEs                 way  "Find the flag", wayEs: how it was played        icon  the way's icon
         pics  up to three pictures (urls), [] when the board has none; wide: true for flags (show them whole, never cropped)
-        hard  the level it will start at: the shared switch (level.js)       best  level.js's { pct, label, hard } at that level, or null
+        hard  the level it will start at: the switch of its kind (level.js)       best  level.js's { pct, label, hard } at that level, or null
         at    when it was played (ms)            go    app.go(...x.go) plays it again
    Kept in S.next.boards[side], from the first tile won. A save that has none yet starts from the dates of its best scores. */
 import app from "../../core/app.js";
@@ -21,7 +21,7 @@ export function remember(o) {
   all[app.side] = [x, ...(all[app.side] || []).filter((y) => y.id !== id)].slice(0, KEEP); app.save();
 }
 const show = (x) => {
-  const flat = oneLevel(x.set, x.mode), hard = !flat && isHard(), b = hard ? x.hard : x.easy, w = way(x.set, x.mode);
+  const flat = oneLevel(x.set, x.mode), hard = !flat && isHard(x.set), b = hard ? x.hard : x.easy, w = way(x.set, x.mode);
   return { id: x.id, set: x.set, mode: x.mode, title: x.title, titleEs: x.titleEs, way: w.title, wayEs: w.titleEs, icon: w.icon, pics: x.pics.map(app.asset), wide: x.set === "flags", hard, best: b ? { ...b, hard: flat ? null : hard, label: bestLabel(b.pct, flat ? null : hard) } : null, done: !!(x.easy || x.hard), at: x.at, go: ["board", { ...x.params, hard }] };
 };
 export function lastBoards(n = 3) {

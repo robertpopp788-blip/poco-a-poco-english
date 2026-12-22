@@ -33,7 +33,7 @@
 /* The tiles */
 .bd-scroll { flex: 1; min-height: 0; overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--line) #0000; margin-inline: -6px; padding: 4px 6px 0; }
 .bd-grid { display: grid; grid-template-columns: repeat(var(--cols, 6), var(--tw, 56px)); grid-auto-rows: var(--th, 64px); gap: var(--gap, 6px); justify-content: center; padding-bottom: 6px; }
-.bd-grid:not(.scrolls) { min-height: 100%; align-content: center; }
+.bd-grid:not(.scrolls, .on) { min-height: 100%; align-content: center; }
 .bd-t { --e: 4px; width: 100%; height: calc(100% - var(--e)); min-height: 0; margin: 0 0 var(--e); padding: 0; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; overflow: hidden; border-radius: 10px; text-align: center; touch-action: manipulation; }
 .bd-grid[data-size="m"] .bd-t { border-radius: 13px; } .bd-grid[data-size="l"] .bd-t { border-radius: var(--r2); }
 .bd-t:focus-visible { outline: 4px solid var(--pop); outline-offset: 1px; z-index: 3; }
@@ -107,7 +107,7 @@
   .pl[data-kind="board"]:not(.ended) > .pl-stage { padding-inline: max(var(--gutter), calc(50vw - 620px)); }
   .bd-ask { padding-bottom: 10px; }
   .finding .bd-ask { grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--s5); align-items: end; }
-  .finding .bd-row { grid-column: 1 / -1; min-height: 40px; } .finding .bd-q { grid-column: 1; } .finding .bd-msg { grid-column: 2; max-width: 44ch; text-align: right; padding-bottom: 6px; }
+  .finding .bd-row { grid-column: 1 / -1; min-height: 40px; } .finding .bd-q { grid-column: 1; } .finding .bd-msg { grid-column: 2; max-width: 56ch; text-align: right; text-wrap: balance; padding-bottom: 6px; }
   .bd-msg { font-size: var(--t2); }
   .typing .bd-ask { grid-template-columns: auto minmax(0, 1fr) minmax(0, 460px); column-gap: var(--s5); align-items: center; }
   .typing .bd-row { grid-column: 1 / -1; min-height: 34px; } .typing .bd-art { grid-row: 2 / 4; height: 110px; } .typing .bd-ask:has(> .bd-art:empty) { grid-template-columns: minmax(0, 1fr) minmax(0, 460px); } .typing .bd-ask:has(> .bd-art:empty) .bd-q { grid-column: 1; } .typing .bd-ask:has(> .bd-art:empty) :is(.bd-type, .bd-msg) { grid-column: 2; }
@@ -122,6 +122,7 @@
 .bd-peek img { width: 100%; max-height: 46dvh; object-fit: contain; background: var(--paper-2); }
 .bd-peek .txt { display: grid; gap: 4px; padding: var(--s4) var(--s5) 0; } .bd-peek .txt > p { margin: 0; }
 .bd-peek .txt b { color: var(--main); }
+.bd-peek > .long { max-height: calc(100dvh - 24px); overflow: hidden auto; } .bd-peek > .long > img { max-height: 24dvh; } .bd-peek .more { padding: var(--s3) var(--s4) 0; } .bd-peek .more .fam { padding: var(--s2) var(--s3); }
 .bd-peek .acts { display: flex; justify-content: center; gap: var(--s3); margin-top: var(--s4); }
 
 /* One at a time: a card in the middle, the answer under it */

@@ -10,7 +10,8 @@ import { flagit } from "./flagit.js";
 import { bestLabel, isHard, levelName, levelPick, oneLevel } from "../boards/level.js";
 import { way as wayOf } from "../boards/ways.js";
 import { presPeek } from "./presidents.js";
-import { flagImg, flagPeek } from "./flags.js";
+import { flagPeek } from "./flags.js";
+import { families, flagImg } from "./family.js";
 import "../boards/boards.css";
 import "./map.css";
 import "./atlas.css";
@@ -24,7 +25,7 @@ export default async function (root, params, ctx) {
   G.bind(app);
   if (params.game === "best") return (await import("./best.js")).best(root, params);
   const game = { pres: pres, caps, flags, looks }[params.game] || pres, things = G.things();
-  let view = null, hard = isHard();
+  let view = null, hard = isHard(params.game === "looks" ? "flags" : params.game || "pres");
   const memory = await import("../memory/index.js").catch(() => null); if (ctx.signal.aborted) return;
   /* What the memory says about the sets on show: the medal, and when it is asked again. */
   const medals = (game, key) => {
@@ -36,7 +37,7 @@ export default async function (root, params, ctx) {
   const way = (set, mode, { bests, key, thing, main, go }) => {
     const { title, icon } = wayOf(set, mode);
     const b = bests[key], flat = oneLevel(go.set, go.mode), best = b && { ...b, label: bestLabel(b.pct, flat ? null : hard).main }, pay = things.has(thing) && !best && app.payTag(thing, false);
-    return Button(title, () => app.go("board", go), { wide: true, kind: main ? "main" : "soft", icon, id: main ? "play" : undefined, "data-way": key, end: pay ? Reward(pay.n) : best ? el("span.at-best", { "aria-label": best.label, title: best.label }, !flat && el("small", levelName(hard).main), best.pct === 100 && Icon("star"), `${best.pct}%`) : null });
+    return Button(title, () => app.go("board", go), { wide: true, kind: main ? "main" : "soft", icon, id: main ? "play" : undefined, "data-way": key, end: pay ? el("span.at-pay", pay.isNew && el("small", "up to"), Reward(pay.n)) : best ? el("span.at-best", { "aria-label": best.label, title: best.label }, !flat && el("small", levelName(hard).main), best.pct === 100 && Icon("star"), `${best.pct}%`) : null });
   };
   const level = (game) => levelPick(game, (v) => { hard = v; draw(); });
   const sfx = () => (hard ? ":hard" : "");
@@ -62,7 +63,7 @@ export default async function (root, params, ctx) {
       el("div.at-ways", way("presidents", "find", { bests, key: at + sfx(), thing: "pres:" + at + sfx(), main: true, go: go("find") }),
         way("presidents", "order", { bests, key: k("type"), thing: "pres:" + k("type"), go: go("order") }), way("presidents", "random", { bests, key: k("rand"), thing: "pres:" + k("rand"), go: go("random") }),
         Button("Learn them bit by bit", () => app.go("board", { set: "presidents", mode: "practice" }), { wide: true, kind: "soft", icon: "cards", "data-way": "practice", end: due ? el("span.at-best", `${due} due`) : null })), foot(trouble("pres"), scores("presidents"))
-    ], see: (to) => to.replaceChildren(el("div.at-faces", list.map((p) => { const know = learnt(p.id); return el("button.at-face", { type: "button", class: know ? "know" : "", onclick: () => peek({ ...presPeek(p), tool: flagit("pres", p.id, p.name) }) }, el("img", { src: asset(D.presPic(p)), alt: "", loading: "lazy" }), el("b.num", String(p.n)), el("span", D.surname(p.name), know && el("i", { role: "img", "aria-label": "you know this one" }, Icon("check")))); }))) };
+    ], see: (to) => to.replaceChildren(el("div.at-faces", list.map((p) => { const know = learnt(p.id); return el("button.at-face", { type: "button", class: know ? "know" : "", onclick: () => peek({ ...presPeek(p), tool: flagit("pres", p.id, p.name) }) }, el("img", { src: asset(D.presPic(p)), alt: "", loading: "lazy" }), el("b.num", String(p.n)), el("span", D.shortName(p), know && el("i", { role: "img", "aria-label": "you know this one" }, Icon("check")))); }))) };
   }
 
   /* ---------- capitals ---------- */
@@ -71,7 +72,7 @@ export default async function (root, params, ctx) {
     const go = (mode) => ({ set: "caps", id: R.k, groups: sel.gs, mode, hard }), mk = G.mapKey(sel) + sfx(), tk = sel.key + sfx();
     return { kind: "caps", title: "Capitals", shows: R.k + (box().capList ? "l" : "m") + sel.key, side: [
       Pick(Object.keys(FACES).map((k) => ({ id: k, title: FACES[k] })), R.k, (k) => app.go("geo", { game: "caps", region: k }, { replace: true }), { label: "Which capitals" }),
-      el("div.at-chips", el("small", `Groups, A to Z. Tap to mix.`), D.capAll(R).map((g) => Chip(String(g), { on: sel.gs.includes(g), title: `${D.capGroup(R, g)[0].st} to ${D.capGroup(R, g).at(-1).st}`, "aria-label": `Group ${g}, ${D.capGroup(R, g)[0].st} to ${D.capGroup(R, g).at(-1).st}`, onTap: () => { if (!sel.all && sel.gs.length === 1 && sel.gs[0] === g) G.setGroups(R, null); else if (sel.all) G.setGroups(R, [g]); else G.toggleGroup(R, g); draw(); } }))),
+      el("div.at-chips", el("small", "Groups, A to Z. Tap to mix."), D.capAll(R).map((g) => Chip(D.span(D.capGroup(R, g)), { on: sel.gs.includes(g), "data-group": g, onTap: () => { if (!sel.all && sel.gs.length === 1 && sel.gs[0] === g) G.setGroups(R, null); else if (sel.all) G.setGroups(R, [g]); else G.toggleGroup(R, g); draw(); } }))),
       has(n, sel.list.length, "on your map"), medals("caps" + R.k, sel.key), level("caps"),
       el("div.at-ways", way("caps", "map", { bests: cs.bests, key: mk, thing: `caps${R.k}:${mk}`, main: true, go: go("map") }), way("caps", "type", { bests: cs.bests, key: tk, thing: `caps${R.k}:${tk}`, go: go("type") })), foot(trouble(key), scores(R.k))
     ], see: (to) => (box().capList ? capList(to, R, sel, key) : capMap(to, R, sel, key)) };
@@ -86,13 +87,13 @@ export default async function (root, params, ctx) {
     const by = Object.fromEntries(R.list.map((c) => [c.st, c]));
     view = new MapView(host, { map: R.map(), active: sel.all ? null : sel.list.map((c) => c.st), state: G.won(R), label: (id) => by[id]?.cap || id, onPick: (id) => {
       const c = by[id]; if (!c) return;
-      line.innerHTML = `<span><b>${esc(c.cap)}</b>${c.cap === c.st ? "" : `, ${esc(c.st)}`}</span>`; line.append(flagit(key, c.st, c.st));
+      line.innerHTML = `<span><b>${esc(c.cap)}</b>${c.cap === c.st ? "" : `, ${esc(c.name)}`}</span>`; line.append(flagit(key, c.st, c.name));
     } });
     host.view = view;
   }
   function capList(to, R, sel, key) { // see them all, and pick the ones that give trouble
     view?.destroy(); view = null; const won = G.won(R);
-    to.replaceChildren(el("div.at-under.top", el("p.at-line", "Mark the ones that keep slipping."), swap("Map", "map", false)), el("div.at-list", sel.list.map((c) => el("div.at-cap", { class: won[c.st] ? "know" : "" }, el("span", el("b", c.cap), el("small", c.st)), flagit(key, c.st, c.st)))));
+    to.replaceChildren(el("div.at-under.top", el("p.at-line", "Mark the ones that keep slipping."), swap("Map", "map", false)), el("div.at-list", sel.list.map((c) => el("div.at-cap", { class: won[c.st] ? "know" : "" }, el("span", el("b", c.cap), el("small", c.name)), flagit(key, c.st, c.name)))));
   }
 
   /* ---------- flags ---------- */
@@ -103,6 +104,7 @@ export default async function (root, params, ctx) {
     const parts = D.flagParts(G.FS().group), g = D.flagGroup(D.flagKey(parts)), on = parts.map((p) => p.key), all = parts.length === D.SETS.length;
     return { kind: "flags", title: "Flags", shows: g.key, side: [
       el("div.at-chips", el("small", "Regions. Tap to mix."), D.SETS.map((s) => Chip(s.name, { on: on.includes(s.key), "data-set": s.key, onTap: () => { if (all) { G.FS().group = s.key; app.save(); } else G.toggleRegion(s.key); draw(); } })), Chip("The whole world", { on: all, "data-set": "all", onTap: () => { G.FS().group = all ? D.SETS[0].key : D.flagKey(D.SETS); app.save(); draw(); } })),
+      !all && parts.some((p) => /\d$/.test(p.key)) && el("p.at-note", "Asia and Africa have too many flags for one board, so each one is two boards. ", parts.filter((p) => /\d$/.test(p.key)).map((p) => el("span", D.inside(p)))),
       has(g.list.filter((f) => learnt("f:" + f.code)).length, g.list.length, "you know"), medals("flags", g.key), level("flags"), ways(g), foot(trouble("flags"), scores("flags"))
     ], see: (to) => to.replaceChildren(...parts.map((p) => el("section", parts.length > 1 && el("h2.title", p.name), el("div.at-flags", p.list.map(flagTile))))) };
   }
@@ -112,7 +114,7 @@ export default async function (root, params, ctx) {
     return { kind: "looks", title: "Look-alikes", shows: g.key, side: [
       Pick([{ id: "lk1", title: "Set 1" }, { id: "lk2", title: "Set 2" }, { id: "lk", title: "Both" }], g.key, (k) => { G.FS().look = k; app.save(); draw(); }, { label: "Which set" }),
       has(g.list.filter((f) => learnt("f:" + f.code)).length, g.list.length, "you can tell apart"), medals("looks", g.key), level("flags"), ways(g), foot(scores("looks"))
-    ], see: (to) => to.replaceChildren(el("div.at-fams", g.fams.map((fam, i) => el("div.at-fam", { "data-hue": (i % 6) + 1, style: { "--n": fam.length } }, fam.map(flagTile))))) };
+    ], see: (to) => to.replaceChildren(el("h2.title", "What tells them apart"), families(g.fams, { know: (f) => learnt("f:" + f.code), onTap: (f) => peek({ ...flagPeek(f), tool: flagit("flags", f.code, f.name) }) })) };
   }
 
   // Coming from a link that names what to show

@@ -11,7 +11,7 @@ window.FLAG_SETS = {
   ["bg", "Bulgaria", "", "bulgarian|vulgaria"],
   ["hr", "Croatia", "", "croatian|crow asia|croasia"],
   ["cy", "Cyprus", "", "cypriot|sigh prus|cypress|sypress|sigh press"],
-  ["cz", "Czech Republic", "Czechia|Czech|The Czech Republic", "check republic|checkia|chechia|check ia|chech republic|check"],
+  ["cz", "Czechia", "Czech Republic|Czech|The Czech Republic", "check republic|checkia|chechia|check ia|chech republic|check"],
   ["dk", "Denmark", "", "den mark|then mark"],
   ["ee", "Estonia", "", "estonian|a stonia|astonia"],
   ["fi", "Finland", "", "thin land|finlan|fin lend"],
@@ -51,7 +51,7 @@ window.FLAG_SETS = {
   ["dz", "Algeria", "", "algerian|al jeria"],
   ["ao", "Angola", "", "angolan|and gola"],
   ["cm", "Cameroon", "", "cameroun|camera|macaroon|camaroon"],
-  ["cd", "Democratic Republic of the Congo", "DR Congo|DRC|The DRC|D R Congo|Democratic Republic of Congo|Congo Kinshasa|Democratic Congo", "dr kongo"],
+  ["cd", "DR Congo", "Democratic Republic of the Congo|DRC|The DRC|D R Congo|Democratic Republic of Congo|Congo Kinshasa|Democratic Congo", "dr kongo"],
   ["eg", "Egypt", "", "egyptian"],
   ["et", "Ethiopia", "", "ethiopian"],
   ["gh", "Ghana", "", "gonna|garner|gana|ghanaian"],
@@ -223,5 +223,5 @@ window.FLAG_LOOK = {
   ["mc", "Monaco", "", "mon a co|monica|monegasque"]
   ],
   one: [["td", "ro", "ad"], ["ci", "ie"], ["id", "mc", "pl", "sg"], ["nl", "lu"], ["jo", "ps", "sd", "kw", "ae"], ["sn", "ml", "gn", "cm"], ["km", "st"], ["ht", "li"], ["bj", "mg"]],
-  two: [["au", "nz", "tv", "fj"], ["sy", "iq", "eg", "ye"], ["sv", "hn", "ni", "gt", "ar"], ["gh", "bo", "lt"], ["at", "lv"], ["hu", "bg"], ["cu", "cl"], ["gm", "zm"]]
+  two: [["au", "nz", "tv", "fj"], ["iq", "eg", "ye"], ["sv", "hn", "ni", "gt", "ar"], ["gh", "bo", "lt"], ["at", "lv"], ["hu", "bg"], ["cu", "cl"], ["gm", "zm"]]
 };

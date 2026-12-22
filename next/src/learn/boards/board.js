@@ -12,8 +12,11 @@
               read: how wide a tile should be on the finished board, which is a page to read: tiles grow for it, and it may scroll
      front(item) / open(item, { tw, th, ok, named }) -> html of a closed / a won tile          alt(item) what a screen reader hears
      ask(item, info) -> { label, main, sub, art }       (type mode: art is the big picture of what is asked, or "")
+     meet     who has to be introduced before being asked (meet.js), or null
+     real(text, item) -> { html, free } what a wrong answer really is ("That's Iceland"), or null. free: a fair answer, no try is lost
+     learned(item) -> html to say when it is found after a mix-up            more(missed) -> element under the finished board
      same(cell, item, isOpen) -> true | false | "a message": this tile is neither right nor a miss
-     named(cell) -> html for "That's ..."               judge(text, item) -> { r: "ok" | "close" | "no" | "empty" | "wait", msg }
+     named(cell, have, item, tries) -> html for "That's ..."               judge(text, item) -> { r: "ok" | "close" | "no" | "empty" | "wait", msg }
      seen(item, ok), say(item), peek(item) -> { img, kicker, title, sub, text, say }
      keys     { type: "number" | "letters", of(item) }   laptop: type the number, or the word's first letters, to reach a tile
      voice    { match, name(item), ask, on, set(on) }    ph: the input's placeholder
@@ -32,7 +35,7 @@ const mouse = () => matchMedia("(hover: hover) and (pointer: fine)").matches;
 const tries = (k) => [`${k} ${k === 1 ? "try" : "tries"} left.`, `Te queda${k === 1 ? "" : "n"} ${k} ${k === 1 ? "intento" : "intentos"}.`];
 export const triesLeft = (k) => words(...tries(k));
 /* "Not quite. 2 tries left. It starts with ..."   the whole line in English, then the whole line of help */
-export const notQuite = (k, hint) => { const parts = [["Not quite.", "Casi."], tries(k), ...(hint ? [hint] : [])]; return words(parts.map((p) => p[0]).join(" "), parts.map((p) => p[1] || "").join(" ").trim()); };
+export const notQuite = (k, hint, lead) => { const parts = [...(lead ? [] : [["Not quite.", "Casi."]]), tries(k), ...(hint ? [hint] : [])]; return (lead ? lead + " " : "") + words(parts.map((p) => p[0]).join(" "), parts.map((p) => p[1] || "").join(" ").trim()); };
 export const RIGHT = ["Right!", "Yes!", "Nice!", "Got it!", "Exactly!"];
 
 /* An answer box: Enter checks. After a miss the wrong answer stays, to be fixed; the first key typed at its end starts a new one. */
@@ -44,7 +47,7 @@ export function typed(inp, check) {
 export const board = (game) => (table) => {
   const { cells, hard, packs } = game, typing = game.mode === "type", L = line(game.queue), won = new Map(), T = game.tile, root = table.el, ctl = new AbortController(), signal = ctl.signal;
   root.classList.add("bd", `bd-${game.kind}`, typing ? "typing" : "finding");
-  let over = false, timers = new Set(), size = { cols: 1, tw: 60, th: 60 }, buffer = "", bufferT = 0;
+  let over = false, extra = null, timers = new Set(), size = { cols: 1, tw: 60, th: 60 }, buffer = "", bufferT = 0;
   const later = (f, ms) => { const id = setTimeout(() => { timers.delete(id); f(); }, ms); timers.add(id); return id; };
 
   /* ---------- the parts ---------- */
@@ -69,7 +72,7 @@ export const board = (game) => (table) => {
     const w = scroller.clientWidth, h = scroller.clientHeight; if (!w || !h) return;
     if (w !== wide) { wide = w; tallest = 0; }
     tallest = typing ? Math.max(tallest, h) : h; // the phone's keyboard makes the board scroll, it doesn't shrink the tiles
-    const gap = w < 620 ? 6 : 9, padX = 12, padY = 10, room = tallest - 8;
+    const gap = w < 620 ? 6 : 9, padX = 12, padY = 10, room = tallest - 8 - (extra ? 58 : 0);
     const names = T.names && ((tw) => textHeight(T.names, 15, tw - 14, ruler, 1.1) + T.under), pairs = T.pairs && ((tw, loose) => Math.max(pairHeight(T.pairs, 15, tw - 10, ruler, loose) + 9, textHeight(texts, 15, tw - padX, ruler) + padY)), must = names && w >= 700;
     const lay = (need, want = 0, keep = 0) => fit({ keep, n: cells.length, w: w - 2, h: room, gap, ratio: T.ratio, minW: T.minW, minH: T.minH, tall: T.tall, packs, need, want, roomy: app.S?.next?.bigTiles && T.roomy ? { w: T.roomy } : null });
     // Once it is laid out the tiles keep their places: a question that needs another line only makes them a little lower
@@ -119,12 +122,13 @@ export const board = (game) => (table) => {
     if (typing) { art.innerHTML = a.art || ""; inp.value = ""; inp.classList.remove("wrong"); inp.dataset.len = ""; const b = tiles.get(q.item); b.classList.add("now"); later(() => { if (!L.over && cur() === q) toView(b, first); }, first ? 0 : game.jumps ? 650 : 60); if (a.art && !first) pop(art, 1.05); }
     else { skip.hidden = L.left < 2; if (!first) slide(who); glow(); }
     steady();
+    game.meet?.hold(q.item, () => { if (root.isConnected && inp && !(voice && voice.on())) inp.focus({ preventScroll: true }); }, first ? 250 : 1000);
   }
   function glow() {
     if (typing || cur().tries < TRIES) return;
     const b = tiles.get(rightTile()); b.classList.add("hint"); say(words("It's the glowing one. Press it.", "Es la que brilla. Tócala."), "tip"); toView(b);
   }
-  function doSkip() { if (over || !L.skip()) return; say(""); next(); if (inp) inp.focus(); }
+  function doSkip() { if (over || game.meet?.on() || !L.skip()) return; say(""); next(); if (inp) inp.focus(); }
 
   /* ---------- opening tiles ---------- */
   const face = (b, item, ok) => { b.innerHTML = game.open(item, { ...size, ok }); b.classList.add("open", ok ? "ok" : "help"); };
@@ -142,33 +146,36 @@ export const board = (game) => (table) => {
   function press(b, typed) { // typed: reached by its number or its letters, so nothing may come between it and the next one
     const c = b.item; buffer = "";
     if (over) return peek(game.peek(c));
+    if (game.meet?.on()) return;
     if (typing) { if (won.has(c) && !hard) peek(game.peek(c)); else inp.focus(); return; }
     const q = cur(), same = game.same(c, q.item, won.has(c));
     if (won.has(c) && !hard) { if (!typed) return peek(game.peek(c)); say(typeof same === "string" ? same : `${game.named(c, true)} You have it already.`, "tip"); pop(b, 1.04); return; }
     if (typeof same === "string") { say(same); pop(b, 1.04); return; }
-    if (same && !won.has(c)) { const ok = !q.tries; say(words(RIGHT[L.n % RIGHT.length], "¡Bien!"), "good"); return place(c, ok); }
+    if (same && !won.has(c)) { const ok = !q.tries, x = !ok && game.learned?.(c); say(words(RIGHT[L.n % RIGHT.length], "¡Bien!") + (x ? " " + x : ""), "good"); return place(c, ok); }
     L.miss(); table.no(b, game.id?.(q.item)); b.classList.add("no"); later(() => b.classList.remove("no"), 620);
-    if (q.tries >= TRIES) glow(); else say(`${game.named(c)} ${triesLeft(TRIES - q.tries)}`, "bad");
+    if (q.tries >= TRIES) glow(); else say(`${game.named(c, false, q.item, q.tries)} ${triesLeft(TRIES - q.tries)}`, "bad");
   }
   grid.addEventListener("click", (e) => { const b = e.target.closest(".bd-t"); if (b) press(b); });
 
   /* ---------- typing and saying ---------- */
-  function reveal() { if (over || L.over) return; const it = cur().item; say(game.was(it), "tip"); place(it, false); if (!(voice && voice.on())) inp.focus({ preventScroll: true }); }
-  function miss(said) {
+  function reveal() { if (over || L.over || game.meet?.on()) return; const it = cur().item; say(game.was(it), "tip"); place(it, false); if (!(voice && voice.on())) inp.focus({ preventScroll: true }); }
+  function miss(said, real = said && game.real?.(said, cur().item)) {
+    if (real?.free) { say(real.html, "tip"); return; }
+    const lead = real?.html || (said ? esc(said) + "?" : "");
     L.miss(); table.no(inp, game.id?.(cur().item)); inp.classList.add("wrong"); inp.dataset.len = inp.value.length;
-    if (cur().tries >= TRIES) return reveal();
-    say(`${said ? esc(said) + "? " : ""}${notQuite(TRIES - cur().tries)}`, "bad");
+    if (cur().tries >= TRIES) { const was = game.was(cur().item); reveal(); if (real) say(`${lead} ${was}`, "tip"); return; }
+    say(notQuite(TRIES - cur().tries, null, lead), "bad");
   }
   function check() {
-    if (over || L.over) return;
+    if (over || L.over || game.meet?.on()) return;
     const it = cur().item, v = game.judge(inp.value, it);
     if (v.r === "empty") return;
     if (v.r === "wait") { say(v.msg, "tip"); inp.select(); return; }
-    if (v.r === "no") { miss(); inp.select(); if (v.msg && cur()?.item === it) say(`${v.msg} ${triesLeft(TRIES - cur().tries)}`, "bad"); return; }
+    if (v.r === "no") { miss("", game.real?.(inp.value, it)); inp.select(); return; }
     say(v.msg || words(RIGHT[L.n % RIGHT.length], "¡Bien!"), "good"); place(it, !cur().tries);
   }
   const voice = typing && game.voice && listener({
-    match: game.voice.match, alive: () => !over && inp.isConnected, target: () => (over || L.over ? null : cur().item), placed: (nm) => [...won.keys()].some((c) => game.voice.name(c) === nm),
+    match: game.voice.match, alive: () => !over && inp.isConnected, target: () => (over || L.over || game.meet?.on() ? null : cur().item), placed: (nm) => [...won.keys()].some((c) => game.voice.name(c) === nm),
     hit: () => { say(words("Right!", "¡Bien!"), "good"); place(cur().item, !cur().tries); }, miss, reveal, which: (nm) => say(`Which ${esc(nm)}? Say the full name.`, "tip"),
     heard: (x, fin) => say(`I heard “${esc(x.length > 34 ? "…" + x.slice(-34) : x)}”${fin ? ". Try again." : ""}`, "tip"),
     state: (on, why) => { mic.classList.toggle("on", on); mic.setAttribute("aria-pressed", on); inp.placeholder = on ? "Listening…" : game.ph; if (on) { inp.blur(); say(game.voice.ask); } else say(why || ""); }
@@ -219,11 +226,12 @@ export const board = (game) => (table) => {
 
   /* ---------- the finish: every tile opens, the board ripples, and it stays to be read until you go on ---------- */
   function finish() {
-    over = true; voice && voice.off(); inp && inp.blur();
+    over = true; game.meet?.done(); voice && voice.off(); inp && inp.blur();
     const pct = Math.round((L.clean / L.total) * 100);
     later(() => {
       root.classList.add("done"); lit(); grid.classList.add("finished");
       label.innerHTML = words("Board complete", "Tablero completo"); who.hidden = false; who.innerHTML = `<b class="num">${pct}%</b>`; sub.innerHTML = words(`${L.clean} of ${L.total} first try`, `${L.clean} de ${L.total} a la primera`); sub.hidden = false; say(""); art.innerHTML = ""; table.count.hidden = true; ask.style.minHeight = ""; skip.hidden = true; ask.querySelector(".bd-type")?.remove();
+      extra = game.more?.(); if (extra) { scroller.append(extra); grid.classList.add("on"); }
       scroller.scrollTo({ top: 0 }); layout();
       const all = [...tiles.values()], ms = ripple(all, size.cols, (b, i, d = 0) => { if (!b.classList.contains("open")) later(() => face(b, b.item, won.get(b.item)), d + 160); });
       pop(who, 1.15);
@@ -238,5 +246,5 @@ export const board = (game) => (table) => {
   say(typing ? game.start || "" : mouse() && game.keys ? (game.keys.type === "number" ? "Click his number, or type it and press Enter." : words("Click the word, or type its first letters and press Enter.", "Haz clic en la palabra, o escribe sus primeras letras y presiona Enter.")) : game.start || "");
   document.fonts?.ready.then(() => { if (root.isConnected) layout(); });
   if (typing) { if (voice && game.voice.on) voice.start(); else later(() => inp.focus({ preventScroll: true }), 120); }
-  return () => { over = true; timers.forEach(clearTimeout); ro.disconnect(); voice && voice.off(); hush(); ctl.abort(); };
+  return () => { over = true; game.meet?.off(); timers.forEach(clearTimeout); ro.disconnect(); voice && voice.off(); hush(); ctl.abort(); };
 };
