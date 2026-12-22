@@ -16,7 +16,7 @@ import { checkEs, checkTyped, esWordAnswers, enAnswers, bareEs } from "./check.j
 import { grammarMode, vocabMode, speakStage, speakPass } from "./schedule.js";
 import * as I from "./items.js";
 import { NAMES, LESSONS } from "./names.js";
-import { typing, hear, verb, gender, speaking, talking, story, accentTitle } from "./exercises.js";
+import { typing, hear, verb, gender, speaking, talking, story } from "./exercises.js";
 
 Object.entries({ "es-type": typing, "es-hear": hear, "es-verb": verb, "es-gender": gender, "es-say": speaking, "es-talk": talking, "es-story": story }).forEach(([k, d]) => registerExercise(k, d));
 
@@ -35,7 +35,7 @@ export function makeGrammar(q) {
   if (mode === "choose") return verbItem(q) || grammarItem(q, "pick");
   if (mode === "say") return { id: it.id, ref: it, practice: q.practice, type: "es-say", text: cleanFull(it), gap: { s: it.s, accept: it.a }, who: I.whoOf(it), tip: tipOf(it) };
   const x = grammarItem(q, mode);
-  return mode === "type" ? { ...x, type: "es-type", note: (v, r) => (r === "accent" ? accentTitle(v, it.a) : undefined) } : x;
+  return mode === "type" ? { ...x, type: "es-type", note: undefined } : x;
 }
 export function makeSpeaking(q) {
   const it = q.it, b = box(it)?.box || 0, base = { id: it.id, ref: it, isNew: q.isNew, practice: q.practice, text: it.text };
@@ -58,7 +58,7 @@ export function makeWord(q) {
   if (mode === "listen") return [{ ...pick(true), type: "es-hear", hear: it.es, prompt: " ", label: "What do you hear?" }];
   if (mode === "say") return [{ ...base, type: "es-say", ask: en, text: bareEs(it.es.split("/")[0]) }];
   if (mode === "mean") { const a = enAnswers(it.en).concat(accepted(it, "en")); return [{ ...base, type: "es-type", lang: "en", label: "What does it mean?", prompt: it.es, answers: a, show: a[0], check: (v) => checkTyped(v, a, true), say: it.es }]; }
-  const a = esWordAnswers(it).concat(accepted(it, "es")), x = { ...base, type: "es-type", answers: a, show: it.es.split("/")[0].trim(), check: (v) => checkEs(v, a), say: it.es, note: (v, r) => (r === "accent" ? accentTitle(v, a) : undefined), noAuto: true };
+  const a = esWordAnswers(it).concat(accepted(it, "es")), x = { ...base, type: "es-type", answers: a, show: it.es.split("/")[0].trim(), check: (v) => checkEs(v, a), say: it.es, noAuto: true };
   if (mode === "dictate") return [{ ...x, listen: it.es, label: "Write what you hear", detail: esc(en) }];
   if (mode === "cloze") return [{ ...x, s: cloze, show: bareEs(x.show), label: `Finish the sentence: ${en}` }];
   return [{ ...x, prompt: en, sub: `Starts with ${bareEs(it.es)[0]}. The article is optional.`, label: "Write it in Spanish" }];

@@ -28,15 +28,17 @@ export function lightWho(S, who) {
 }
 const swapped = (bad, good) => el("p", el("s", bad), " ", el("b", good));
 
-/** Typing with the accent keys under the box. After "accent" the letter that was missed is lit up. */
+/** Typing with the accent keys under the box. An answer that only lacks its accent counts, and the letter that was missed lights up. */
 export const typing = {
   render(_, item, x) {
-    const out = typeGame.render(_, item, x), input = x.el.querySelector("input"), spanish = item.lang !== "en";
+    const spanish = item.lang !== "en", settle = x.settle;
+    if (spanish) x.settle = (res) => settle(res.verdict === "accent" ? { ...res, title: "Right! Mind the accent", body: accentWord(res.value, item.answers) } : res);
+    const out = typeGame.render(_, item, x), input = x.el.querySelector("input");
     if (input && spanish) { const row = letters(input); (x.el.querySelector(".pl-card") || input).after(row); x.off(() => row.remove()); }
     return out;
   }
 };
-export const accentTitle = (typed, answers) => el("span", "Right! Mind the accent: ", el("b.es-accent", { lang: "es" }, accentMarks(typed, answers).map(([c, missed]) => (missed ? el("mark", c) : c))));
+const accentWord = (typed, answers) => el("b.es-accent", { lang: "es" }, accentMarks(typed, answers).map(([c, missed]) => (missed ? el("mark", c) : c)));
 
 /** Hear it, find it among four. */
 export const hear = {

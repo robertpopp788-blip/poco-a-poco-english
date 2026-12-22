@@ -8,7 +8,7 @@ import { registerExercise } from "../player.js";
 import typeGame from "../player/type.js";
 import pickGame from "../player/pick.js";
 import { el, Icon, words } from "../../ui/index.js";
-import { typing, accentTitle } from "../es/exercises.js";
+import { typing } from "../es/exercises.js";
 import { catalog, choicesFor, helpings, trouble, side } from "./index.js";
 import "./memory.css";
 
@@ -18,7 +18,7 @@ export function recallItem(id, { choice, land, ...rest }) {
   const label = it.kind === "word" && s === "en" ? app.t(it.ask, it.askEs) : it.ask;
   const base = { id, type: "recall", mem: it, land, label, prompt: it.prompt || " ", full: it.answer, say: it.kind === "word" ? it.answer : null, ...rest };
   return picks && picks.length > 2 ? { ...base, choice: true, options: picks, right: it.answer, say: it.kind === "word" ? undefined : false }
-    : { ...base, lang: spanish ? "es" : "en", answers: it.answers || [it.answer], show: it.answer, check: it.check, dontKnow: true, noAuto: true, note: (v, r) => (r === "accent" ? accentTitle(v, it.answers) : undefined) };
+    : { ...base, lang: spanish ? "es" : "en", answers: it.answers || [it.answer], show: it.answer, check: it.check, dontKnow: true, noAuto: true };
 }
 /** "Keeps for 3 weeks", with a small sprout that has grown to that. */
 export function keepChip(days, ok = true) {

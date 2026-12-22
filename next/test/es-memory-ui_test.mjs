@@ -1,0 +1,135 @@
+/* Spanish and memory in real Chrome: the level check, typing with accents, every state of the microphone, leaving a lesson, the warm-up,
+   the Trouble board, the keyboard alone, and nothing cut off on small and large screens.   SHOTS=folder node next/test/es-memory-ui_test.mjs */
+import { browser, check, finish } from "./lib.mjs";
+import { learned } from "./es-memory-save.mjs";
+const wait = (ms) => new Promise((r) => setTimeout(r, ms)), SHOTS = process.env.SHOTS;
+
+/* A pretend recogniser: HEAR = what it hears next ("!error" fails, "!hang" never answers). */
+const fakeSpeech = (mode) => {
+  if (mode === "none") { for (const k of ["SpeechRecognition", "webkitSpeechRecognition"]) Object.defineProperty(window, k, { value: undefined, configurable: true }); return; }
+  window.HEAR = [];
+  class R {
+    start() { const w = window.HEAR.shift() ?? "!no-speech"; this.on = true; setTimeout(() => { if (!this.on || w === "!hang") return; if (w[0] === "!") { this.onerror?.({ error: w.slice(1) }); this.on = false; return this.onend?.(); } this.onresult?.({ resultIndex: 0, results: Object.assign([Object.assign([{ transcript: w, confidence: 0.9 }], { isFinal: true })], { length: 1 }) }); if (!this.continuous) this.stop(); }, 120); }
+    stop() { if (this.on) { this.on = false; setTimeout(() => this.onend?.(), 30); } } abort() { this.on = false; setTimeout(() => this.onend?.(), 10); }
+  }
+  for (const k of ["SpeechRecognition", "webkitSpeechRecognition"]) Object.defineProperty(window, k, { value: R, configurable: true, writable: true });
+};
+async function open(o = {}) {
+  const b = await browser({ ...o, keep: true }), { page } = b;
+  await page.evaluateOnNewDocument(fakeSpeech, o.speech || "ok"); await page.goto(b.url, { waitUntil: "load" });
+  await page.waitForFunction(() => globalThis.app && document.body.classList.contains("ready"), { timeout: 15000 });
+  const until = (f, ...a) => page.waitForFunction(f, { timeout: 8000 }, ...a).then(() => true, () => false);
+  return { ...b, until,
+    shot: async (n) => { if (SHOTS) { await wait(350); await page.screenshot({ path: `${SHOTS}/${n}.png` }); } },
+    side: (s, level = 1) => page.evaluate(async (s, level) => { await app.setSide(s, { to: "" }); if (app.isNew || !app.S) await app.begin({ level }); await app.content.load(s); await app.reset("home"); }, s, level),
+    go: async (n, p = {}) => { await page.evaluate((n, p) => app.go(n, p), n, p); await wait(500); },
+    tap: (t) => page.evaluate((t) => { const e = [...document.querySelectorAll("button")].find((x) => x.checkVisibility() && !x.disabled && (x.innerText + " " + (x.getAttribute("aria-label") || "")).includes(t)); if (!e) throw new Error("no button: " + t); e.click(); }, t),
+    says: (t) => until((t) => document.body.innerText.includes(t), t),
+    item: () => page.evaluate(() => { const r = document.querySelector(".pl")?.round, i = r?.item; return i && { id: i.id, type: i.type, right: i.right, answers: i.answers, text: i.text, choice: !!i.choice, retry: !!i.retry, done: r.done, total: r.total, ended: r.ended, art: i.g?.art }; }),
+    ready: () => until(() => { const r = document.querySelector(".pl")?.round; return r && (r.ended || (document.querySelector(".pl-fb")?.hidden && document.querySelector(".pl-ex")?.children.length)); }),
+    next: async () => { await until(() => !document.querySelector(".pl-fb")?.hidden); await wait(320); await page.evaluate(() => document.querySelector(".pl-next")?.click()); await wait(80); } };
+}
+const type = (page, v) => page.evaluate((v) => { const i = document.querySelector(".pl-in"); i.value = v; i.dispatchEvent(new Event("input", { bubbles: true })); }, v);
+
+/* ---------- the level check ---------- */
+{
+  const b = await open({}), { page } = b;
+  await page.evaluate(() => app.setSide("es", { to: "" })); await b.go("levelcheck", { name: "Test" });
+  check("three ways to start", await b.says("I'm new to Spanish") && await b.says("I'll choose my level"));
+  await b.shot("levelcheck-start"); await b.tap("I know some already"); let n = 0;
+  while (n < 12 && !(await page.evaluate(() => document.body.innerText.includes("This is your place")))) { if (await page.evaluate(() => { const x = [...document.querySelectorAll(".stage-foot button")].find((e) => e.innerText.includes("new to me") && !e.disabled); x?.click(); return !!x; })) n++; await wait(200); }
+  check("someone new is done after three questions", n > 0 && n <= 3, n);
+  check("and never sees a score or a wrong count", await page.evaluate(() => !/\d\s*\/\s*\d|wrong|failed/i.test(document.querySelector(".mm-level").innerText)));
+  await b.tap("Start here"); check("it begins at A1", await b.until(() => document.body.dataset.screen === "home" && app.S?.es?.level === 1 && app.S.settings.name === "Test"));
+  // From Me, for someone who plays already: only the place moves
+  await page.evaluate(() => { app.S.items["ev1-0"] = { box: 3, due: app.today(), seen: 4 }; app.save(); }); await b.go("levelcheck"); await b.tap("I'll choose my level"); await b.tap("B1"); await b.tap("Start here");
+  check("a level picked later keeps what was learned", await b.until(() => document.body.dataset.screen === "home" && app.S.es.level === 3 && app.S.items["ev1-0"].box === 3 && app.S.es.skills.grammar.ptr > 0));
+  check("no errors", !page.errors.length, page.errors); await b.done();
+}
+
+/* ---------- lessons ---------- */
+{
+  const b = await open({}), { page } = b; await b.side("es", 1);
+  await page.evaluate(() => { const past = app.addDays(app.today(), -1), G = app.content.get("es").grammar.filter((g) => /[áéíóúñ]/.test(g.a[0]) && !/\s/.test(g.a[0])).slice(0, 3); G.forEach((it) => (app.S.items[it.id] = { box: 2, due: past, last: past, seen: 3 })); app.save(); });
+  await b.go("lesson", { skill: "grammar", mode: "normal" }); await b.ready();
+  let q = await b.item(); check("an item she half knows is typed", q.type === "es-type", q);
+  check("with a row of Spanish letters", (await page.evaluate(() => [...document.querySelectorAll(".es-letter")].map((e) => e.innerText).join(""))) === "áéíóúñ");
+  const bare = (s) => s.normalize("NFD").replace(/[̀-ͯ]/g, ""), word = q.answers[0], k = [...word].findIndex((c) => /[áéíóúñ]/.test(c));
+  await type(page, bare(word.slice(0, k + 1))); await page.evaluate((c) => [...document.querySelectorAll(".es-letter")].find((e) => e.innerText === c).click(), word[k]);
+  check("a letter key puts the accent on what was typed", (await page.evaluate(() => document.querySelector(".pl-in").value)) === word.slice(0, k + 1));
+  await type(page, bare(word)); await b.shot("typing"); await b.tap("Check");
+  check("without the accent it still counts, and says which one", await b.until(() => document.querySelector(".pl-fb.ok .es-accent mark")));
+  check("and the schedule moves", await page.evaluate((id) => app.S.items[id].box === 3, q.id)); await b.next();
+  // Leaving half way, and coming back to the same place
+  const at = await b.item(); await page.evaluate(() => app.back()); await b.tap("Leave"); await b.until(() => document.body.dataset.screen === "home");
+  await b.go("lesson", { skill: "grammar", mode: "normal" }); await b.ready(); const back = await b.item();
+  check("a lesson left half way goes on where it was", back.done === at.done && back.total === at.total && back.id === at.id, [at, back]);
+  // el or la, with the keyboard alone
+  await page.evaluate(() => app.reset("home")); await wait(300); await b.go("lesson", { skill: "gender" }); let right = 0, guard = 0;
+  while (guard++ < 30) { await b.ready(); q = await b.item(); if (!q || q.ended) break; if (guard === 1) await b.shot("gender"); await page.keyboard.press(q.art === "el" ? "ArrowLeft" : "ArrowRight"); await b.until(() => !document.querySelector(".pl-fb")?.hidden); right++; await wait(320); await page.keyboard.press("Enter"); await wait(120); }
+  check("el or la is played with the arrow keys", right >= 8 && (await b.until(() => document.querySelector(".pl.ended"))), right);
+  check("its best is kept under S.next", await page.evaluate(() => app.S.next.es.gender.pct === 100)); check("one carrot for playing today", await page.evaluate(() => app.pay("play:gender", "again")?.amount === 0));
+  for (const s of ["verbs", "reading", "vocab", "translate"]) { await page.evaluate(() => app.reset("home")); await wait(250); await b.go("lesson", { skill: s }); check(s + " opens", await b.ready()); }
+  check("no errors", !page.errors.length, page.errors); await b.done();
+}
+
+/* ---------- the microphone ---------- */
+{
+  const b = await open({}), { page } = b, state = (s) => b.until((s) => document.querySelector(".es-micbox")?.dataset.state === s, s), hear = async (w) => { await page.evaluate((w) => { HEAR = [w]; document.querySelector(".es-mic").click(); }, w); };
+  await b.side("es", 1); await b.go("lesson", { skill: "speaking" }); await b.ready(); const q = await b.item(), box = () => page.evaluate((id) => app.S.items[id]?.box, q.id);
+  check("speaking starts with listening", q.type === "es-say" && await state("ready"));
+  await hear("!no-speech"); check("silence is not a mistake", await state("quiet") && (await b.item()).done === 0);
+  await hear("!not-allowed"); check("a refused microphone says how to allow it", await state("blocked") && await b.says("The microphone is off.") && await b.says("Check myself instead")); await b.shot("mic-blocked");
+  await hear("!network"); check("no internet", await state("offline")); await hear("!audio-capture"); check("no microphone", await state("missing"));
+  await page.evaluate(() => { document.querySelector(".es-mic").disabled = false; }); await hear(q.text.split(" ")[0]); check("half a sentence: another try, the missing words marked", await b.until(() => document.querySelector(".pl-sentence .lost")) && (await box()) === undefined); await b.shot("mic-almost");
+  await hear(q.text); check("the whole sentence is right", await b.until(() => document.querySelector(".pl-fb.ok")) && (await box()) > 0); await b.next(); await b.ready();
+  // Checking herself: nothing is chosen for her, no key answers
+  const q2 = await b.item(); await b.tap("I can't talk now"); await b.tap("I've said it"); await b.says("How did it go?"); await b.shot("self-check");
+  await page.keyboard.press("Enter"); await page.keyboard.press(" "); await wait(300);
+  check("the self check never marks anything by itself", await page.evaluate((id) => document.querySelector(".pl-fb").hidden && !app.S.items[id], q2.id));
+  await b.tap("Not yet"); check("not yet is an answer like any other", await b.until(() => !document.querySelector(".pl-fb").hidden) && await page.evaluate((id) => app.S.items[id]?.box === 0, q2.id));
+  check("no errors", !page.errors.length, page.errors); await b.done();
+  const c = await open({ speech: "none" }); await c.side("es", 1); await c.go("lesson", { skill: "speaking" }); await c.ready();
+  check("a browser that can't listen goes straight to the self check", await c.until(() => document.querySelector(".es-self") && !document.querySelector(".es-mic"))); check("no errors", !c.page.errors.length, c.page.errors); await c.done();
+}
+
+/* ---------- memory, on each side ---------- */
+for (const side of ["es", "en", "geo"]) {
+  const b = await open({ storage: await learned(side) }), { page } = b, noPics = () => page.errors.filter((e) => !/404/.test(e));
+  check(side + ": home offers the warm-up", await b.says("Warm up"));
+  await b.go("reviews"); check(side + ": a helping, not everything at once", await page.evaluate(() => { const m = document.body.innerText.match(/(\d+) answers, about (\d+) min/); return m && +m[1] <= 12 && +m[2] >= 2; })); await b.shot(side + "-know");
+  await b.tap("Warm up"); await b.ready(); let miss = 1, guard = 0, total = 0;
+  while (guard++ < 40) {
+    await b.ready(); const q = await b.item(); if (!q || q.ended) break; total = q.total; const bad = miss > 0 && !q.retry; if (bad) miss--;
+    if (q.choice) await page.evaluate((r, bad) => [...document.querySelectorAll(".pl-chip")].find((x) => (x.dataset.w === r) !== bad).click(), q.right, bad); else { await type(page, bad ? "zzzz" : q.answers[0]); await page.evaluate(() => document.querySelector(".pl-main:not([hidden])")?.click()); }
+    if (guard === 2) { await b.until(() => !document.querySelector(".pl-fb").hidden); check(side + ": an answer says how long it keeps now", await b.until(() => /(Keeps for \d+|Yours for good)/.test(document.querySelector(".mm-keep")?.innerText || ""))); await b.shot(side + "-keeps"); }
+    await b.next();
+  }
+  check(side + ": the warm-up ends with what is hers", await b.until(() => document.querySelector(".pl.ended") && /Warmed up/.test(document.body.innerText)) && total <= 12, total); await b.shot(side + "-warm-end");
+  check(side + ": plain words, no markup on the end screen", await page.evaluate(() => !/<\w|NaN|undefined|null/.test(document.querySelector(".pl").innerText)));
+  await page.evaluate(() => app.reset("home")); await wait(300); await b.go("trouble"); check(side + ": one is ready to leave the board", await b.says("One is ready to leave")); await b.shot(side + "-trouble");
+  const n = await page.evaluate(() => document.querySelectorAll(".mm-t").length); await b.tap("Take it off"); check(side + ": it leaves when she takes it off", await b.until((n) => document.querySelectorAll(".mm-t").length === n - 1, n));
+  await b.tap("Practise"); await b.ready(); const q = await b.item(); await type(page, q.answers[0]); await page.evaluate(() => document.querySelector(".pl-main:not([hidden])")?.click());
+  check(side + ": right answers in a row are counted", await b.until(() => /in a row|Ready to leave/.test(document.querySelector(".mm-keep")?.innerText || "")));
+  check(side + ": no errors", !noPics().length, noPics()); await b.done();
+}
+
+/* ---------- nothing cut, nothing tiny ---------- */
+const storage = await learned("es");
+for (const [width, height] of [[360, 640], [390, 844], [1280, 800]]) {
+  const b = await open({ width, height, storage }), { page } = b, bad = [];
+  for (const [n, p] of [["reviews"], ["trouble"], ["levelcheck"], ["levelcheck", { go: 1 }], ...["grammar", "speaking", "reading", "gender", "verbs"].map((skill) => ["lesson", { skill }])]) {
+    await page.evaluate(() => app.reset("home")); await wait(250); await b.go(n, p); await wait(400);
+    (await page.evaluate(() => {
+      const out = [], W = innerWidth; if (document.documentElement.scrollWidth > W) out.push("wider than the screen");
+      document.querySelectorAll(".screen *").forEach((e) => {
+        if (e.closest("svg, [aria-hidden='true'], .pl-top, .pl-sky, .mm-sea") || !e.checkVisibility({ opacityProperty: true })) return; const r = e.getBoundingClientRect(); if (!r.width) return;
+        if (r.right > W + 1 || r.left < -1) out.push(`cut: ${e.className}`);
+        if (e.matches("button, summary, input") && !e.matches(".es-gl") && (r.height < 43.5 || r.width < 43.5)) out.push(`small: ${e.className} ${r.width | 0}x${r.height | 0}`);
+        if ([...e.childNodes].some((x) => x.nodeType === 3 && x.data.trim()) && parseFloat(getComputedStyle(e).fontSize) < 15) out.push(`tiny: ${e.className}`);
+      }); return [...new Set(out)];
+    })).forEach((x) => bad.push(`${n} ${p?.skill || ""} ${x}`));
+  }
+  check(`everything fits at ${width}`, !bad.length, bad.slice(0, 8)); check("no errors", !page.errors.length, page.errors.slice(0, 3)); await b.done();
+}
+finish();
