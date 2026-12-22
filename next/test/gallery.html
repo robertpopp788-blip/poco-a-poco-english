@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Poco a Poco: the interface kit</title>
+<link rel="stylesheet" href="../src/ui/all.css">
+<style>
+  /* only the gallery's own layout; everything shown uses the kit */
+  body { overflow: auto; height: auto; }
+  .cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .col { background: var(--paper); color: var(--ink); padding-bottom: 60px; min-width: 0; }
+  .col.one { grid-column: 1 / -1; }
+  .sec { padding: 26px 22px 0; display: grid; gap: 12px; }
+  .sec > h3 { font: 700 15px var(--f-text); color: var(--ink-2); border-top: 2px solid var(--line); padding-top: 8px; }
+  .flow { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  .sw { width: 60px; height: 44px; border-radius: 8px; display: grid; place-items: center; font: 700 15px var(--f-text); }
+  .view { position: relative; height: 380px; }
+  .figs svg { width: 104px; }
+  .icons { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 8px; }
+  .icons span { display: grid; justify-items: center; gap: 4px; font: 500 12px var(--f-text); color: var(--ink-2); }
+  .icons svg { width: 28px; height: 28px; color: var(--ink); }
+  .box { position: relative; height: 560px; }
+  .box > .stage { position: absolute; z-index: 0; }
+  @media (max-width: 1000px) { .cols { grid-template-columns: minmax(0, 1fr); } }
+</style>
+</head>
+<body data-side="en">
+<div class="cols" id="cols"></div>
+<script type="module">
+import * as ui from "../src/ui/index.js";
+import { Scene } from "../src/ui/scene.js";
+import { Figure } from "../src/ui/figures.js";
+const { el, Button, IconButton, Choice, Word, Chip, Reward, Card, Badge, Meter, Ring, Tabs, Row, List, Field, Toggle, Panel, Stage, Sheet, Dialog, Toast, ActionButton, Talk, Pill, Icon, iconNames } = ui;
+const T = { en: { main: "Start grammar", help: "Empezar gramática" }, geo: "Start the board", es: "Start grammar" };
+const q = new URLSearchParams(location.search), only = q.get("side"), night = q.get("night") === "1";
+const sec = (name, ...kids) => el("div.sec", el("h3", name), ...kids);
+
+for (const side of only ? [only] : ["en", "geo", "es"]) {
+  const swatch = (bg, fg, t) => el("span.sw", { style: { background: `var(--${bg})`, color: `var(--${fg})` } }, t);
+  const stage = Stage({ steps: 8, chip: Chip({ icon: "fire", label: "3", tone: "pop" }) });
+  stage.meter.set(3, [1]);
+  stage.body.append(el("p.lead.dim", "What does it mean?"), el("p.display.big", { style: { margin: "10px 0 24px" } }, side === "es" ? "la mañana" : "thrive"),
+    el("div", { style: { display: "grid", gap: "10px" } }, Choice({ n: 1, label: "to hide something" }).mark("off"), Choice({ n: 2, label: "to grow strong and do well" }).mark("right"), Choice({ n: 3, label: "to run away" }).mark("wrong"), Choice({ n: 4, label: "to stay the same" })));
+  stage.say("good", el("div", { style: { display: "flex", gap: "16px", "align-items": "center", "justify-content": "space-between" } }, el("div", el("p.title", "That's it"), el("p.small", "The town began to thrive.")), Button({ label: "Next", kind: "main" })));
+  document.querySelector("#cols").append(el("div.col", { dataset: { side }, class: only ? "one" : "" },
+    el("div.view", Scene(side, { grow: 5, night })),
+    ui.Eave(),
+    el("div.sec", el("h1.display.huge", "Poco a Poco"), el("h2.display", side === "geo" ? "Name the first twelve" : "Mañana es otro día"), el("h2.title", "A title, 26 px"), el("p.lead", "Lead text, 20 px: the sentence you read first."), el("p", "Body text, 17 px. She has lived in Mérida since 2019, hasn’t she?"), el("p.small.dim", "Small text, 15 px: the floor.")),
+    sec("Buttons: one main action per screen", Button({ label: T[side], kind: "main", icon: "play", wide: true }), el("div.flow", Button({ label: "Soft", icon: "eye" }), Button({ label: "Pop", kind: "pop" }), Button({ label: "Good", kind: "good" }), Button({ label: "Danger", kind: "danger" }), Button({ label: "Off", disabled: true }), Button({ label: "Small", small: true }), Button({ label: "Quiet", kind: "quiet" })),
+      el("div.flow", IconButton({ icon: "sound", label: "Hear it" }), IconButton({ icon: "chat", label: "Chat", count: 2 }), IconButton({ icon: "close", label: "Close", kind: "bare" }), IconButton({ icon: "map", label: "Map", kind: "night" }))),
+    sec("Colours", el("div.flow", swatch("paper", "ink", "paper"), swatch("paper-2", "ink", "p-2"), swatch("soft", "on-soft", "soft"), swatch("main", "on-main", "main"), swatch("pop", "on-pop", "pop"), swatch("night", "on-night", "night"), swatch("good", "on-good", "good"), swatch("bad", "on-bad", "bad"), swatch("good-soft", "on-good-soft", "g-s"), swatch("bad-soft", "on-bad-soft", "b-s"), ...[1, 2, 3, 4, 5, 6].map((h) => swatch("hue-" + h, "on-hue", "hue " + h)))),
+    sec("Chips, pills, rewards, progress", el("div.flow", Chip({ label: "24 words" }), Chip({ label: "Done", tone: "good", icon: "check" }), Chip({ label: "Hard", tone: "bad" }), Chip({ label: "Now", tone: "pop" }), Chip({ label: "Maps", hue: 4 }), Reward(40)),
+      el("div.flow", Chip({ label: "A1", on: true, onClick() {} }), Chip({ label: "A2", onClick() {} }), Chip({ label: "B1", onClick() {} })), el("div.flow", Pill({ icon: "carrot", label: 420 }), Pill({ icon: "fire", label: 12, sub: "days" }), Ring({ value: .66, text: "2/3" }), Ring({ value: 1, text: "24", size: 60 })),
+      Meter({ value: .45 }), Meter({ steps: 6, at: 3, miss: [1] })),
+    sec("Tabs", Tabs({ label: "Difficulty", value: "easy", items: [["easy", "Easy", "they stay"], ["hard", "Hard", "they disappear"]] })),
+    sec("Rows", List([Row({ icon: "grammar", hue: 1, title: "Grammar", sub: "3 new, 5 to review", onClick() {} }), Row({ pic: "../../art/a1/apple.jpg", title: "A1 words", sub: "24 words", end: Reward(40), onClick() {} }), Row({ text: "B2", hue: 6, title: "Upper intermediate", onClick() {} }), Toggle({ icon: "sound", label: "Sounds", sub: "When you answer", on: true }), Toggle({ icon: "buzz", label: "Buzz" })])),
+    sec("Forms", Field({ label: "Your name", placeholder: "Sam" }), Field({ label: "Password", type: "password", value: "secret1" }), Field({ label: "Voice", options: [["a", "Ava, premium"], ["b", "Zoe"]] }), Field({ type: "search", placeholder: "Find a board", ariaLabel: "Find a board" })),
+    sec("Words to place", el("div.flow", ...["she", "has", "lived", "here"].map((w) => Word({ label: w })), Word({ label: "since", disabled: true }))),
+    sec("A flat card, for things that belong together", Card({ hue: 3 }, el("p.title", "Present perfect"), el("p", "Use it for something that started before and is still true."))),
+    sec("In the world", el("div.flow", ActionButton({ label: "Open the shop", icon: "shop" })), el("div", { style: { "padding-top": "18px" } }, Talk({ who: "Lola", text: side === "en" ? { main: "The oven is warm. Want to help?", help: "El horno está caliente. ¿Me ayudas?" } : "The oven is warm. Want to help?", picks: [["Yes", () => {}], ["Not now", () => {}]] }))),
+    sec("On top", el("div.flow", Button({ label: "Sheet", onClick: () => { document.body.dataset.side = side; Sheet({ title: "A1 words", sub: "24 words with drawings", body: List([Row({ icon: "boards", hue: 1, title: "Find each word", onClick() {} }), Row({ icon: "type", hue: 2, title: "One at a time", onClick() {} })]), foot: Button({ label: "Play", kind: "main", wide: true }) }); } }),
+      Button({ label: "Dialog", onClick: async () => { document.body.dataset.side = side; Toast(await Dialog({ title: "Leave the lesson?", text: "What you answered so far is saved.", yes: "Leave", no: "Stay" }) ? "Left" : "Stayed", { icon: "check" }); } }), Button({ label: "Toast", onClick: () => { document.body.dataset.side = side; Toast("Saved", { icon: "check" }); } }))),
+    sec("Stage: a lesson or a board, full screen", el("div.box", stage)),
+    sec("Figures", el("div.flow.figs", ...["girl", "boy", "bunny", "parrot", "axolotl"].flatMap((f) => [Figure(f), Figure(f, { mood: "happy" })]))),
+    sec("Icons", el("div.icons", ...iconNames.map((n) => el("span", Icon(n), n))))));
+}
+</script>
+</body>
+</html>
