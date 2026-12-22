@@ -12,6 +12,8 @@ import { sendMissed } from "./flagit.js";
 
 const FREE = /^(np)$/; // Nepal's flag isn't a rectangle: no frame around it
 export const flagImg = (f) => `<img src="${asset(D.flagPic(f))}" alt="" draggable="false" class="${FREE.test(f.code) ? "free" : ""}">`;
+/* On a tile: the whole flag, never cut or stretched, in the room the name leaves it */
+const flagBox = (f, more = "") => `<span class="bd-flag"><span class="fl">${flagImg(f)}</span>${more}</span>`;
 const preload = (list) => list.forEach((f) => { new Image().src = asset(D.flagPic(f)); });
 const voice = () => ({ match: D.flagHeard, name: (f) => f.name, ask: "Say the country. You can also say “show me”.", on: !!G.FS().voice, set: (on) => { G.FS().voice = on; app.save(); } });
 const judge = (v, f) => { const r = D.flagTyped(v, f); return /^(ok|no|empty)$/.test(r) ? { r } : r === "close" ? { r, msg: `Close enough: <b>${esc(f.name)}</b>` } : { r: "wait", msg: esc(r) }; };
@@ -24,23 +26,25 @@ export function open(params) {
   const title = (only ? "Practice: " : "") + (look ? g.name : `Flags: ${g.name}`);
   preload(pool);
   const note = (f, ok, easy) => { if (!ok) missed.add(f); seen("flags", f.code, easy ? { ok, easy } : { ok }); };
+  const last = only ? null : { set: "flags", mode, title: look ? g.name : `Flags: ${g.name}`, pics: g.list.slice(0, 3).map(D.flagPic), params: { id }, bests: FS.bests, key: `${g.key}:${mode}` };
   const done = finish({
+    hard: mode === "one" ? null : hard, last,
     game: "flags", key, bests: FS.bests, thing: "flags:" + key, real: !only, again: () => go(params),
     missed: () => [...missed].map((f) => ({ id: f.code, text: f.name, say: f.name, img: D.flagPic(f) })), practise: (ids) => go({ ...params, mode: "one", hard: false, only: ids }),
     next: only ? { title: `All ${g.list.length} flags`, go: () => go({ ...params, only: undefined }) } : onward(g, mode, hard), notes: () => [strip([...missed]), sendMissed("flags", [...missed].map((f) => f.code))]
   });
-  const common = { id: "flags:" + key, title, total: pool.length, finish: done };
+  const common = { id: "flags:" + key, title, total: pool.length, hard, last, finish: done };
   if (mode === "one") return play({ ...common, view: solo({
-    kind: "flag", items: shuffle(pool), gap: 4, wait: [900, 2200], ph: "Type the country", start: "Type it and press Enter.", id: (f) => f.code,
+    kind: "flag", items: shuffle(pool), gap: 4, wait: [700, 2200], ph: "Type the country", start: "Type it and press Enter.", id: (f) => f.code,
     ask: (f) => ({ label: "Which country is this?", art: flagImg(f) }), answer: (f) => ({ art: flagImg(f), main: esc(f.name), flip: false }), judge, seen: (f, ok) => note(f, ok), voice: voice()
   }) });
   // Families in a new order each time, and shuffled inside, but always together
   const fams = g.fams && !only ? shuffle(g.fams).map((x) => shuffle(x)) : null, cells = fams ? fams.flat() : shuffle(pool), type = mode === "type";
   return play({ ...common, view: board({
     kind: "flags", mode: type ? "type" : "find", hard, cells, queue: type ? cells : shuffle(pool), packs: fams && fams.map((x) => x.length), title, id: (f) => f.code,
-    tile: { ratio: 1.42, minW: 44, minH: 48, tall: 0.86, roomy: 108 }, alt: (f, won) => (won ? f.name : "A flag"), peek: flagPeek,
-    front: (f) => `<span class="bd-flag">${flagImg(f)}</span>`,
-    open: (f, { tw, th, ok }) => (tw >= 96 && th >= 70 ? `<span class="bd-flag">${flagImg(f)}<span class="nm">${esc(f.name)}</span></span>` : `<span class="bd-flag bare">${flagImg(f)}${iconSvg(ok ? "check" : "eye")}</span>`),
+    tile: { ratio: 1.42, minW: 44, minH: 48, tall: 0.86, roomy: 118, names: cells.map((f) => f.name), under: 50 }, alt: (f, won) => (won ? f.name : "A flag"), peek: flagPeek,
+    front: (f) => flagBox(f),
+    open: (f, { named, ok }) => flagBox(f, named ? `<span class="nm">${esc(f.name)}</span>` : `<i class="tk">${iconSvg(ok ? "check" : "eye")}</i>`),
     ask: type ? (f) => ({ label: "Which country?", art: flagImg(f) }) : (f) => ({ label: "Where is", main: esc(f.name) }),
     same: (c, f, isOpen) => (c === f ? true : isOpen && !hard ? false : D.flagTwin(c.name, f.name) ? D.TWIN_MSG : false),
     named: (c) => `That's <b>${esc(c.name)}</b>.`, was: (f) => `It was <b>${esc(f.name)}</b>.`, judge, ph: "Type the country", voice: voice(),
@@ -54,6 +58,6 @@ function onward(g, mode, hard) {
   const b = G.FS().bests, i = D.SETS.findIndex((x) => x.key === g.key), n = i >= 0 && D.SETS[i + 1];
   if (n) return { title: `Next: ${n.name}`, go: () => { G.FS().group = n.key; app.save(); go({ set: "flags", id: n.key, mode, hard }); } };
   if (g.key === "lk1") return { title: "Next: set 2", go: () => { G.FS().look = "lk2"; app.save(); go({ set: "flags", id: "lk2", mode, hard }); } };
-  const step = [["tap", false, "Now one flag at a time", "one"], ["one", false, "Now type them all", "type"]].find(([m, , , to]) => m === mode && !b[`${g.key}:${to}`]);
-  return step ? { title: step[2], go: () => go({ set: "flags", id: g.key, mode: step[3] }) } : null;
+  const step = [["tap", false, "Now one flag at a time", "one"], ["one", false, "Now type them all", "type"]].find(([m, , , to]) => m === mode && !b[`${g.key}:${to}${to === "type" && hard ? ":hard" : ""}`]);
+  return step ? { title: step[2], go: () => go({ set: "flags", id: g.key, mode: step[3], hard }) } : null;
 }

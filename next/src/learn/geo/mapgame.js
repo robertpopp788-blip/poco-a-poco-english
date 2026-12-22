@@ -45,10 +45,10 @@ export const mapGame = ({ R, map, list, hard, seen, tools }) => (table) => {
   function end() {
     over = true; const pct = Math.round((L.clean / L.total) * 100);
     later(() => {
-      root.classList.add("done"); label.textContent = "The map is yours"; who.textContent = pct + "%"; sub.hidden = true; say(""); table.count.hidden = skip.hidden = true; tool.replaceChildren();
+      root.classList.add("done"); label.textContent = "The map is yours"; who.textContent = pct + "%"; sub.hidden = false; sub.textContent = `${L.clean} of ${L.total} first try`; say(""); table.count.hidden = skip.hidden = true; tool.replaceChildren();
       const ms = view.parade(); if (pct >= 90) later(() => burst(who, { n: 24, far: 190 }), ms * 0.6);
       let gone = false; const go = () => { if (gone || !root.isConnected) return; gone = true; table.end(); };
-      later(go, ms + 1500); later(() => { head.addEventListener("click", go); document.addEventListener("keydown", (e) => { if (e.key === "Enter" && !document.querySelector("dialog[open]")) { e.preventDefault(); go(); } }, { signal: ctl.signal }); }, 500);
+      head.append(Button("Continue", () => go(), { small: true, end: Icon("next"), id: "on" })); later(() => { head.addEventListener("click", go); document.addEventListener("keydown", (e) => { if (e.key === "Enter" && !document.querySelector("dialog[open]")) { e.preventDefault(); go(); } }, { signal: ctl.signal }); }, 500);
     }, 900);
   }
   document.addEventListener("keydown", (e) => { if (over || e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey || document.querySelector("dialog[open]")) return; if (e.key === "/") { e.preventDefault(); skip.click(); } }, { signal: ctl.signal });
