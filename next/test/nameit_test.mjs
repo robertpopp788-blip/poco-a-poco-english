@@ -84,7 +84,7 @@ if (!only || only === "say") {
 }
 if (!only || only === "find") {
   const g = await open("en", [1100, 700]), { page } = g; await g.open({ mode: "find" });
-  const spot = async (key, not) => { await page.evaluate((k) => globalThis.__nm(k), key); let was = "", at = null; for (let i = 0; i < 14; i++) { await wait(600); at = await page.evaluate((k) => globalThis.__nm("?spot:" + k), key); if (at && String(at) === was) break; was = String(at); } return at; }; // once the camera stands still
+  const spot = async (key, not) => { await page.evaluate((k) => globalThis.__nm(k), key); let was = null, at = null; for (let i = 0; i < 14; i++) { await wait(600); at = await page.evaluate((k) => globalThis.__nm("?spot:" + k), key); if (at && was && Math.hypot(at[0] - was[0], at[1] - was[1]) < 14) break; was = at; } return at; }; // once the camera stands still
   for (let i = 0; i < 5; i++) {
     await g.until(() => document.querySelector("#nm-hint")); const { key } = await g.now(); if (i === 0) await g.shot("find");
     if (i === 1) { const x = await spot(key === "house" ? "tree" : "house"); await page.mouse.click(...x); await wait(300); check("another thing says its own name", await page.evaluate(() => /That's/.test(document.querySelector(".nm-note")?.innerText || "")), key); }
