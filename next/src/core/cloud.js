@@ -170,7 +170,7 @@ function sync() {
 /* Once a visit, after the first sync: the parts of v90's start that need the account. */
 async function visit() {
   if (!real?.on || !real.user() || !St.state.S) return;
-  blocking.blocks();
+  blocking.blocks().then(() => blocking.fresh()); // asked before this was listening, and it failed: what waits goes out now
   cloud.admin = await real.admin.is().catch(() => false);
   if (!readOnly) { real.protests.flush(); real.push.update(St.state.S.settings.times).catch(() => {}); }
   cloud.reviews = await real.protests.reviewedSince(St.state.S.revSeen || 0).catch(() => []);
