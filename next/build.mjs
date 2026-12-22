@@ -1,0 +1,84 @@
+/* The build. `node next/build.mjs` (or bash next/build.sh js). dev.mjs and the tests use options() from here.
+
+   What it does beyond plain esbuild:
+   - Old files from the repo root (words.js, farm-state.js, world/catalog.js ...) are plain scripts that set window.SOMETHING.
+     Import them for their effect:  import "../../../words.js";
+     They run once, in order, wrapped so they can't see `module` or `require`, and go through the guarded storage and network below.
+     import core from "../../../memory.js?core"  gives the file's module.exports instead (its pure logic, without the old page code).
+   - Every `localStorage` in the bundle is the one in core/guard.js, which puts the preview's
+     prefix on pocoapoco.* keys. fetch and WebSocket go through the same file, which lets nothing be written to the cloud in the preview.
+   - import "./thing.css" in a lazily loaded module adds that style when the module runs. ui/main.css is a real file (dist/main.css).
+     In any css, url(~/fonts/x.woff2) means next/fonts/x.woff2 and url(~~/art/x.png) means the repo's art/x.png. */
+import * as esbuild from "esbuild";
+import { readFile, writeFile, rm, readdir } from "node:fs/promises";
+import { gzipSync } from "node:zlib";
+import path from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+
+export const NEXT = path.dirname(fileURLToPath(import.meta.url));
+const ROOT = path.dirname(NEXT), SRC = path.join(NEXT, "src");
+const under = (dir, f) => { const r = path.relative(dir, f); return !!r && !r.startsWith("..") && !path.isAbsolute(r); };
+const isOld = (f) => /\.js$/.test(f) && under(ROOT, f) && !under(NEXT, f) && !f.includes("node_modules");
+
+const poco = {
+  name: "poco",
+  setup(b) {
+    b.onResolve({ filter: /\?core$/ }, (a) => ({ path: path.resolve(a.resolveDir, a.path.slice(0, -5)), namespace: "core" }));
+    b.onLoad({ filter: /.*/, namespace: "core" }, async (a) => ({
+      contents: `const module = { exports: {} };\n(function (window, document, exports, require) {\n${await readFile(a.path, "utf8")}\n}).call(undefined, undefined, undefined, module.exports, undefined);\nexport default module.exports;`,
+      loader: "js", resolveDir: path.dirname(a.path), watchFiles: [a.path]
+    }));
+    b.onLoad({ filter: /\.js$/ }, async (a) => {
+      if (!isOld(a.path)) return null;
+      return { contents: `(function (module, require, exports) {\n${await readFile(a.path, "utf8")}\n}).call(globalThis);\nexport {};`, loader: "js" };
+    });
+    b.onLoad({ filter: /\.css$/ }, async (a) => {
+      const entry = /[\\/]ui[\\/](main|tokens)\.css$/.test(a.path), css = await readFile(a.path, "utf8");
+      const url = (up) => css.replace(/url\((["']?)~~\//g, `url($1${up}../`).replace(/url\((["']?)~\//g, `url($1${up}`);
+      if (entry) return { contents: url("../"), loader: "css" };
+      const { code } = await esbuild.transform(url("./"), { loader: "css", minify: true, target: "es2020" });
+      return { contents: `import { addCss } from ${JSON.stringify(path.join(SRC, "core/css.js").replace(/\\/g, "/"))};\naddCss(${JSON.stringify(code)});`, loader: "js", resolveDir: SRC, watchFiles: [a.path] };
+    });
+  }
+};
+
+export const options = (extra = {}) => ({
+  absWorkingDir: NEXT, bundle: true, format: "esm", target: "es2020", charset: "utf8", legalComments: "none",
+  define: Object.fromEntries(["localStorage", "window.localStorage", "globalThis.localStorage", "self.localStorage"].map((k) => [k, "__pocoStorage"])
+    .concat(["fetch", "window.fetch", "globalThis.fetch", "self.fetch"].map((k) => [k, "__pocoFetch"]))
+    .concat(["WebSocket", "window.WebSocket", "globalThis.WebSocket"].map((k) => [k, "__pocoSocket"]))),
+  inject: [path.join(SRC, "core/guard.js")],
+  external: ["*.woff2", "*.png", "*.jpg", "*.webp", "*.svg", "*.avif"],
+  plugins: [poco], ...extra
+});
+export const site = (extra = {}) => options({
+  entryPoints: { main: "src/main.js", "main-css": "src/ui/main.css" }, outdir: "dist", splitting: true, minify: true, metafile: true, sourcemap: false,
+  chunkNames: "c/[name]-[hash]", assetNames: "a/[name]-[hash]", ...extra
+});
+
+/* What the first screen needs: main.js with everything it imports up front, and the css. Written for sw.js with a version made from
+   the contents, so a new build is a new cache. */
+export async function finish(meta) {
+  const outs = meta.outputs, first = new Set();
+  const add = (f) => { if (first.has(f) || !outs[f]) return; first.add(f); outs[f].imports.forEach((i) => i.kind === "import-statement" && add(i.path)); };
+  add("dist/main.js"); add("dist/main-css.css");
+  const all = Object.keys(outs).filter((f) => !f.endsWith(".map"));
+  // Drop chunks an older build left behind
+  for (const d of ["c", "a"]) for (const f of await readdir(path.join(NEXT, "dist", d)).catch(() => [])) if (!outs[`dist/${d}/${f}`]) await rm(path.join(NEXT, "dist", d, f));
+  const { createHash } = await import("node:crypto"), h = createHash("sha256");
+  let size = 0;
+  const html = await readFile(path.join(NEXT, "index.html"));
+  h.update(html);
+  for (const f of all.sort()) { const buf = await readFile(path.join(NEXT, f)); h.update(f).update(buf); if (first.has(f)) size += gzipSync(buf).length; }
+  const version = h.digest("hex").slice(0, 10);
+  await writeFile(path.join(NEXT, "dist/files.json"), JSON.stringify({ version, first: [...first].sort(), later: all.filter((f) => !first.has(f)) }));
+  return { version, first: size + gzipSync(html).length, files: all.length };
+}
+
+if (import.meta.url === pathToFileURL(process.argv[1] || "").href) {
+  const r = await esbuild.build(site());
+  const { version, first, files } = await finish(r.metafile);
+  const big = Object.entries(r.metafile.outputs).sort((a, b) => b[1].bytes - a[1].bytes).slice(0, 6).map(([f, o]) => `${f} ${Math.round(o.bytes / 1024)}K`).join(", ");
+  console.log(`BUILT ${files} files, version ${version}. First screen: ${Math.round(first / 1024)} KB gzipped (limit 300). Biggest: ${big}`);
+  if (first > 300 * 1024) console.warn("WARNING: the first screen is over its 300 KB budget");
+}

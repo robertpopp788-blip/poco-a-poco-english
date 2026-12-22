@@ -1,0 +1,94 @@
+# Working notes for the remake
+Read SPEC.md first. This file: how to run it, how to add things, what each contract looks like now, and requests between areas.
+
+## Run
+```
+npm install --prefix next      # once per worktree (build.sh does it too)
+node next/dev.mjs              # builds, watches, serves; prints the address (http://127.0.0.1:8100/next/, or the next free port)
+node next/dev.mjs --slow       # minified, about 1.6 Mbps, for the loading targets
+bash next/build.sh js          # one build, prints the size of the first screen (limit 300 KB);  bash next/build.sh = models too
+node next/test/run.mjs [name]  # the tests in next/test/*_test.mjs, one at a time
+```
+`next/dist/` is ignored by git. Nobody commits it; the integrator adds it when the preview goes online.
+
+## Folders
+```
+next/index.html  sw.js  manifest.json
+next/src/main.js            start (area 1)
+next/src/core/              area 1     next/src/ui/  screens/       area 2
+next/src/learn/player.js round.js lesson.js en/   area 3     learn/boards/ geo/   area 4     learn/es/ memory/   area 5
+next/src/world/index.js engine/   area 6     world/places/{en,home,house}.js   area 7     world/places/{geo,es,sea}.js   area 8
+next/src/world/actors/  story/   area 9     life/   area 10
+next/art3d/<area>/          Blender sources, each with a build.sh that runs from next/ ($BLENDER is set) and writes next/models/*.glb
+next/models/  next/fonts/   finished files, committed
+```
+
+## The five rules that keep it working
+1. **register.js is your front door.** Each area has one, imported at the start. Only names and `() => import("./x.js")` go in it, plus tiny listeners. Everything heavy loads when it's needed. The first screen has 300 KB for all of us.
+2. **Use the shared pieces**: `localStorage`, `fetch` and `WebSocket` in any file in the bundle are the guarded ones (core/guard.js): in the preview they use the preview's keys and can't write to the cloud. Don't work around them. In an inline script or a worker they are the real ones: don't use them there.
+3. **S has v90's shape.** Read app.js in the root for what a field means. New fields go in `app.S.next.<your area>`. `S.life.<area>`, `S.eco`, `S.mission`, `S.trouble`, `S.mem` keep their v90 meaning exactly.
+4. **Paths**: `app.asset("art/a1/apple.jpg")` for a file of the repo root, `app.own("models/en.glb")` for a file of next/. In css: `url(~~/art/x.png)` and `url(~/fonts/x.woff2)`.
+5. **Styles**: `import "./shop.css"` in the module that needs them. Tokens only (ui/tokens.css). ui/main.css is the first screen's.
+
+## Old modules
+`import "../../../farm-state.js"` runs an old root file; it sets its `window.POCO_FARM` as always. `import core from "../../../memory.js?core"` gives only its `module.exports` (the pure logic its own test uses), without the old page code: use this for memory.js, missions.js, life/events.js, life/npc.js. Old modules find the live game in `window.POCO_APP` (core/app.js makes it: S, save, ECO, today, bi, side, me, look, onSave, toast). If one needs more there, add it from your code: `POCO_APP.lib.x = ...`. Never edit a root file.
+
+## app (core/app.js), also `window.app` in the console
+| | |
+|---|---|
+| `app.S` `app.P()` `app.save()` `app.flush()` | the save, the open side's progress (`S`, or `S.es`), save soon, save now |
+| `app.side` `await app.setSide("geo")` | sets `body[data-side]`, loads that side's content, opens its home (or welcome) |
+| `app.me` `app.setMe("boy")` `app.look()` | character; `body[data-me]` |
+| `app.isNew` `await app.begin({ name, level })` | no save, or first time on this side; makes it |
+| `app.on(event, fn)` `app.emit(event, data)` | on() returns the off function |
+| `app.screen(name, { load, full })` `app.go(name, params, { replace })` `app.back()` `app.current()` | see below |
+| `await app.content.load("en" \| "es" \| "geo")` `app.content.now()` `app.content.map("us" \| "eu" \| "af")` `app.content.fixes` | the learning content (core/content.js says what's inside) |
+| `app.t(en, es)` `app.gx("Bienvenid{o \| a}")` `app.esc()` | text; t gives `{ main, help }` and every ui component takes that |
+| `app.eco()` `await app.needEco()` | S.eco, repaired. After needEco() the rule modules are loaded (POCO_FARM, POCO_CROPS, POCO_JOBS, POCO_PETS, ISLAND_CATALOG) and missed days are settled |
+| `app.pay(thing, "first" \| "new" \| "again", acc, nNew)` `app.payLesson(...)` `app.payTag(thing, done)` | the only way to earn; v90's rules; emits "carrots". See core/eco.js |
+| `app.nextStep()` `app.addStep(order, fn)` | the next best thing to do: 10 quick checks, 20 today's lesson or game, 30 a new board, 40 another round. Your area offers its own |
+| `app.unlocked(id)` | gradual opening; ids in core/systems.js |
+| `app.toast(text)` `app.calm()` | a short note; reduced motion |
+
+More to import: `core/progress.js` (record, dueItems, buildQueue, finishLesson, boards and their records, shuffle, optionSet...), `core/answers.js` (checkTyped, checkEs, alignWords...), `core/speech.js` (say, sayWord, listen, voices), `core/dates.js`, `core/state.js`. These are v90's rules word for word: use them, don't write them again.
+
+## Add a screen
+In your register.js: `app.screen("shop", { load: () => import("./shop.js") })` (`full: true` covers the world: lessons and boards). The module:
+```js
+import app from "../core/app.js";
+export default function (el, params, ctx) {   // may be async
+  el.append(...);
+  ctx.on("carrots", redraw);                  // stops when the screen closes; so does anything given ctx.signal
+  ctx.onBack(() => sheetIsOpen && (closeIt(), true));   // true = stay
+  return () => { /* clean up */ };
+}
+```
+Open it with `app.go("shop", { tab: "hats" })`; params must be plain data. `ctx.redraw()` draws it again. Opening another screen: `{ replace: true }` when the one you leave shouldn't be in the way back. A name can be registered for one side: `"lesson:en"`; `app.go("lesson")` finds it.
+
+**Names, so we can link to each other** (a screen nobody has registered shows "isn't built yet"):
+area 2 `welcome home learn me settings account password friends chat` · area 3 `lesson {skill, mode}` `round` · area 4 `board {set, id, mode, hard}` `boards {set}` `geo {game}` · area 5 `lesson:es` `levelcheck` `reviews` `trouble {cat}` · area 9 `villagers {id}` `quests` `calendar` `album` · area 10 `shop {id}` `bag` `wardrobe` `pets` `farm` `fields {farm}` `kitchen` `jobs` `taxes` `fishing` `museum` `missions` `trophies` `diary`
+
+## Add an exercise
+```js
+import { registerExercise, startRound } from "../player.js";
+registerExercise("pick-flag", { render(stage, item, api) { ...; button.onclick = () => api.answer(code); }, check: (item, value) => ({ ok: value === item.code, answer: item.name }) });
+startRound({ id: "flags:eu:one", kind: "board", title: "Flags of Europe", items: [{ type: "pick-flag", code: "fr" }], onAnswer(item, ok, first) {}, onEnd: (r) => ({ reward: app.pay(...), isNew: true, again, next: { title, go } }) });
+```
+The comment at the top of learn/player.js is the full contract. Area 3 may add to it, not change it.
+
+## Add a place, and things to do there
+`next/src/world/places/<place>.js` exports `{ glb, spawn, bounds, colliders, spots, build(ctx) }`. From any area:
+`const remove = world.add({ id: "bakery", place: "en", at: "bakeryDoor", radius: 2, label: "Bakery", action: "Go in", run: () => app.go("shop", { id: "bakery" }), priority: 1 })` with `import world from "../world/index.js"`. One action button does the nearest thing. Put your adds in your register.js behind `app.on("world", ({ place }) => ...)` or in the place's build().
+
+## Add a system that opens later
+A row in core/systems.js (ask area 1, or add it and say so below): id, name, when a new player gets it (`earned`), and how to tell an old save has it (`used`). Hide the way in while `!app.unlocked(id)`; `app.on("unlock", ({ system }) => ...)` introduces it.
+
+## Events
+`ready` first screen drawn · `idle` the rest may load · `content {side}` · `side {side, was}` · `state S` another save took over · `save S` · `save:failed` · `screen {name, params, full}` · `offline` something couldn't load · `wake` back to the front · `day {day}` midnight passed · `answer {ok, streak, kind, id}` · `round:end {kind, id, pct, isNew}` · `goal {kind}` · `carrots {n, amount, why, thing, total, hatched}` · `unlock {system, name, nameEs, line, lineEs}` · `eco:ready` · `world {place}` · `me` · `toast {text}` · `cloud {...}`
+
+## Tests
+`next/test/lib.mjs`: `load("src/core/progress.js", { storage, now })` runs a module in node; `browser({ width, height, storage, throttle, slow })` opens real Chrome on its own server and blocks everything that isn't this machine. `skeleton_test.mjs` is an example of both ways of driving it. Screenshots go in next/shots/ (ignored).
+
+## Requests between areas
+Write here what you need from someone else: `- [ ] 7 → 6: colliders as circles too`. Tick it when it's done. To reach the others the line must be on `t3/next`: the integrator collects them from your branches, so commit this file on yours.
+
