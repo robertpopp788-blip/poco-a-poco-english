@@ -80,7 +80,7 @@ const world = {
   pause(why = "app") { reasons.add(why); engine?.hold(why, true); },
   resume(why = "app") { reasons.delete(why); engine?.hold(why, false); },
   add(o) {
-    const t = { radius: 1.9, priority: 0, ...o }; things.set(t.id, t); engine?.wake(); if (world.flat) flatten();
+    const t = Object.defineProperties({ radius: 1.9, priority: 0 }, Object.getOwnPropertyDescriptors(o)); things.set(t.id, t); engine?.wake(); if (world.flat) flatten();
     return () => { if (things.get(t.id) === t) { things.delete(t.id); if (world.flat) flatten(); } };
   },
   thing: (id) => things.get(id) || null,

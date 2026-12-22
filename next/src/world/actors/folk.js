@@ -40,15 +40,15 @@ function guideSpot(g) {
 }
 /* Everybody's place at this hour. People with a favour to ask come out first. */
 async function plan() {
-  const side = here.place, now = phase(E().time.hour), day = app.today(); here.phase = now; here.friends = company(); const crowd = Math.max(1, CROWD - here.friends);
+  const me = here, side = here.place, now = phase(E().time.hour), day = app.today(); here.phase = now; here.friends = company(); const crowd = Math.max(1, CROWD - here.friends);
   let ask = [];
   try { if (app.unlocked("quests") && app.side === side) { await app.content.load(side); const Q = await import("../../story/quests.js"); ask = Q.today().filter((q) => q.state !== "done").map((q) => q.npc); } } catch (e) { console.warn("favors", e); }
-  if (!here || here.place !== side) return;
+  if (here !== me) return;
   const spotOf = (p, any) => { const l = p.day[now] || (any && Object.values(p.day)[0]); return l && l[hash(day + p.id) % l.length]; };
   const people = ofSide(side).filter((p) => !p.guide), rank = (p) => (ask.includes(p.id) ? 0 : p.stand ? 1 : 2) + (hash(day + now + p.id) % 100) / 100;
   const keepers = people.filter((p) => p.shop && spotOf(p)), rest = people.filter((p) => !p.shop && spotOf(p, ask.includes(p.id))).sort((a, b) => rank(a) - rank(b)).slice(0, crowd);
   let there = null; try { there = (await import("../../story/events.js")).gathering(side); } catch (e) { console.warn("events", e); }
-  if (!here || here.place !== side) return;
+  if (here !== me) return; // she left while this was loading
   const free = there ? people.filter((p) => !p.shop && !p.stand).sort((a, b) => rank(a) - rank(b)).slice(0, crowd) : rest;
   const was = here.folk; here.folk = new Map(); here.on = there?.x.uid || "";
   const g = guideOf(side); if (g) { const s = guideSpot(g); if (s) here.folk.set(g.id, s); }
@@ -104,7 +104,7 @@ export function leaveAll() {
   here = null;
 }
 export async function arrive(place) {
-  leaveAll(); if (world.flat) return flat(place);
+  leaveAll(); if (world.place !== place) return; if (world.flat) return flat(place);
   const e = E(); if (!e?.live) return;
   here = { place, folk: new Map(), waved: new Set(), off: [], fresh: true, out: ofSide(place).map((p) => p.id) };
   if (place !== "sea") pet();

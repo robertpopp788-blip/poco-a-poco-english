@@ -56,6 +56,7 @@ self.addEventListener("activate", (e) => e.waitUntil((async () => {
 self.addEventListener("message", (e) => {
   if (e.data === "check") e.waitUntil(fill(first, false));
   if (e.data === "warm") e.waitUntil(fill(FILES.later, false)); // the rest of the code, for playing offline
+  if (e.data === "life") e.waitUntil(keep(Object.keys(FILES.assets).filter((f) => /^(art\/(life|people)\/|models\/(reina|things|crops|home-\d|house|room)\.)/.test(f)).map(url))); // her own island, once she has one
   if (Array.isArray(e.data?.keep)) e.waitUntil(keep(e.data.keep));
 });
 

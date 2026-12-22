@@ -1,7 +1,7 @@
 /* What the world itself shows over the picture: one button, what people say, an arrow to the goal. Tokens only. */
 .w-hud { position: absolute; inset: 0; overflow: hidden; pointer-events: none; font-family: var(--f-text, var(--font, sans-serif)); --b: calc(var(--w-bottom, 0px) + 18px + env(safe-area-inset-bottom, 0px)); }
 .w-hud > * { position: absolute; left: 0; top: 0; }
-.w-act { left: 50% !important; top: auto !important; bottom: var(--b); translate: -50% 0; pointer-events: auto; cursor: pointer; display: flex; align-items: center; gap: 12px; min-height: 62px; min-width: 148px; max-width: min(88%, 420px); justify-content: center;
+.w-act { left: 50% !important; top: auto !important; bottom: var(--b); translate: -50% 0; pointer-events: auto; cursor: pointer; display: flex; align-items: center; gap: 12px; min-height: 62px; width: max-content; min-width: 148px; max-width: min(88%, 420px); justify-content: center;
   padding: 9px 26px 11px 20px; border: 0; border-radius: 999px; color: var(--on-main, #fff); background: var(--main, #c21d58); box-shadow: 0 var(--edge, 5px) 0 var(--main-edge, #84093a), 0 14px 30px -8px rgb(20 10 50 / .45);
   font: 800 1.375rem/1.1 var(--font-big, sans-serif); text-align: left; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
 .w-act .icon { width: 30px; height: 30px; flex: none; }

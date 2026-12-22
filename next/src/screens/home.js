@@ -28,7 +28,7 @@ export default function (root, params, ctx) {
     cover(panel);
   };
   draw();
-  for (const e of ["content", "state", "day", "carrots", "eco:ready", "unlock", "dots", "cloud", "memory"]) ctx.on(e, draw);
+  for (const e of ["content", "state", "day", "carrots", "eco:ready", "unlock", "dots", "cloud", "memory", "island"]) ctx.on(e, draw);
   const fit = () => cover(panel);
   addEventListener("resize", fit, { signal: ctx.signal });
   document.fonts?.ready.then(() => { if (!ctx.signal.aborted) fit(); });

@@ -1,0 +1,118 @@
+/* The round: one short ordered list of what needs hands today. The action button, the Land board, Today and the coming-back
+   card all read this list, so they always agree on "the one thing to do now". Pure: list(e, date) never changes anything. */
+import { farm, crops, pets, jobs, item } from "./eco.js";
+import { farmName, low, nameOf } from "./words.js";
+
+const job = (o) => ({ n: 1, urgent: false, cost: 0, place: "home", ...o });
+
+/* kinds: collect, feed, buyfeed (a pen) · meal (a companion) · pick, water, clear, plant (a plot) · tax · goal
+   id is also the world spot: "pen:coop", "pet:bunny", "plot:garden:2", "tax". */
+export function pens(e) {
+  const out = [];
+  for (const [id, p] of Object.entries(e.farm?.pens || {})) {
+    if (!p.animals.length && !p.ready) continue;
+    const kind = item(farm.species[id].animal) ? farm.species[id].animal : id, spot = "pen:" + id, name = nameOf(id);
+    const worst = Math.max(0, ...p.animals.map((a) => a.hunger)), short = p.stock < p.animals.length;
+    if (p.ready) out.push(job({ kind: "collect", id: spot, pen: id, n: p.ready, art: farm.species[id].product, name: nameOf(farm.species[id].product) }));
+    if (worst || short) {
+      const bag = e.farm.feed, feed = item("feed");
+      out.push(bag ? job({ kind: "feed", id: spot, pen: id, n: Math.min(bag, farm.need(p)), art: "feed", name, urgent: worst >= 2, hungry: worst > 0, animal: kind })
+        : job({ kind: "buyfeed", id: spot, pen: id, art: "feed", name, cost: feed.price, urgent: worst >= 2, hungry: worst > 0, animal: kind }));
+    }
+  }
+  return out;
+}
+/* Who eats today. A companion with a job also needs tomorrow's breakfast waiting in a bowl, or they are too hungry to work in the
+   morning (v90's rule), so with a bowl theirs is one meal more. */
+export function meals(e, date) {
+  const active = e.pets?.active, cap = pets.capacity(e), works = (id) => id !== active && (e.jobs?.workers || []).some((w) => w.pet === id);
+  return (e.pets?.owned || []).map((p) => { const m = pets.mood(p, date), days = (m.missed ? 1 : 0) + (cap > 0 && works(p.id) && (m.missed || m.reserve < 1) ? 1 : 0); return { p, m, days, type: pets.types.get(p.id) }; }).filter(({ m, days }) => days && !m.dead)
+    .sort((a, b) => b.m.warning - a.m.warning || (b.p.id === active) - (a.p.id === active) || b.m.missed - a.m.missed)
+    .map(({ p, m, type, days }) => job({ kind: "meal", id: "pet:" + p.id, pet: p.id, art: p.id, name: [type.en, type.es], days, cost: type.meal * days, urgent: m.warning && !pets.isStarter(p) }));
+}
+/* One field, plot by plot: what a gardener's hands would do next. seed(plot) suggests what to plant again. */
+export function field(e, f, seed) {
+  const out = [];
+  for (const p of f.plots) {
+    const id = "plot:" + p.id, base = { id, plot: p.id, farm: f.key, crop: p.crop, art: p.crop, name: p.crop ? nameOf(p.crop) : farmName(f.key), fish: f.kind === "fish" };
+    if (p.ready) out.push(job({ ...base, kind: "pick", art: p.crop }));
+    else if (p.stage === "dead") out.push(job({ ...base, kind: "clear" }));
+    else if (p.stage === "empty") {
+      const crop = seed?.(p.id, f), c = f.crops.find((x) => x.id === crop);
+      if (c && c.seed <= e.carrots) out.push(job({ ...base, kind: "plant", crop, art: crop, name: nameOf(crop), cost: c.seed }));
+    } else if (!p.watered) out.push(job({ ...base, kind: "water", urgent: p.dry >= 2 && p.kind !== "tree", dry: p.dry, poor: f.kind === "fish" && (e.farm?.feed || 0) < f.sprinkler }));
+  }
+  const order = { pick: 0, clear: 0, water: 0, plant: 1 };
+  return out.sort((a, b) => order[a.kind] - order[b.kind]);
+}
+export function bill(e, date) {
+  const t = jobs.core.taxView(e, date);
+  return t.bills.length && !t.accountant ? [job({ kind: "tax", id: "tax", art: "tax_collector", name: ["Taxes", "Impuestos"], cost: t.total, urgent: t.late })] : [];
+}
+
+/* Urgent things first, then the animals, the companions, and each field in turn; the bill at the end.
+   o: { seed, open(system) } leave out what isn't open yet. */
+export function list(e, date, o = {}) {
+  const open = o.open || (() => true);
+  const all = [
+    ...(open("animals") ? pens(e) : []),
+    ...meals(e, date),
+    ...(open("farm") ? crops.core.view(e, date).filter((f) => f.unlocked).flatMap((f) => field(e, f, o.seed)) : []),
+    ...bill(e, date)
+  ];
+  return all.filter((j) => j.urgent).concat(all.filter((j) => !j.urgent));
+}
+export const next = (e, date, o) => list(e, date, o)[0] || null;
+
+/* What the action button and the lists call a job, as [English, Spanish]. */
+export const VERB = {
+  collect: ["Collect", "Recoger"], feed: ["Feed", "Alimentar"], buyfeed: ["Buy feed", "Comprar alimento"], meal: ["Feed", "Dar de comer"],
+  pick: ["Pick", "Cosechar"], water: ["Water", "Regar"], clear: ["Clear", "Limpiar"], plant: ["Plant", "Sembrar"], tax: ["Pay", "Pagar"]
+};
+export const verb = (j) => (j.fish && j.kind === "water" ? ["Feed", "Alimentar"] : j.fish && j.kind === "pick" ? ["Catch", "Pescar"] : j.fish && j.kind === "plant" ? ["Add", "Poner"] : VERB[j.kind]);
+const PRODUCT = { freshegg: ["eggs", "los huevos"], fluff: ["fluff", "la pelusa"], wool: ["wool", "la lana"], milk: ["milk", "la leche"], truffle: ["truffles", "las trufas"], honey: ["honey", "la miel"] };
+/* A whole line: "Feed the kitten", "Pick tomato". */
+export function line(j) {
+  const v = verb(j), [en, es] = low(j.name);
+  if (j.kind === "collect") return PRODUCT[j.art] ? [`Collect the ${PRODUCT[j.art][0]}`, `Recoge ${PRODUCT[j.art][1]}`] : [`Collect the ${en}`, `Recoge: ${es}`];
+  if (j.kind === "feed") return [`Feed the ${en}`, `Alimenta: ${es}`];
+  if (j.kind === "buyfeed") return ["The feed bag is empty", "El saco de alimento está vacío"];
+  if (j.kind === "meal") return [`Feed your ${en}`, `Dale de comer: ${es}`];
+  if (j.kind === "clear") return [`Clear the dry ${en}`, `Quita la planta seca: ${es}`];
+  if (j.kind === "tax") return ["Pay the tax collector", "Paga al cobrador"];
+  return [`${v[0]} the ${en}`, `${v[1]}: ${es}`];
+}
+/* The same list in handfuls, for a screen's one button: all that is ripe in a field, everyone's dinner, all the eggs and wool.
+   Watering a whole field at once stays the big can's job (can: true). -> jobs, each with `jobs` (the single ones inside) */
+export function groups(list, { can, carrots = Infinity } = {}) {
+  const by = new Map();
+  for (const j of list) {
+    const alone = j.kind === "tax" || j.kind === "buyfeed" || j.poor || (j.kind === "water" && !can), k = alone ? j.kind + j.id : j.kind + (j.farm || "");
+    if (by.has(k)) by.get(k).push(j); else by.set(k, [j]);
+  }
+  return [...by.values()].map((jobs) => {
+    let left = carrots; // only what can be paid for today
+    const can2 = jobs.filter((j) => !j.cost || (left -= j.cost) >= 0), use = can2.length ? can2 : jobs.slice(0, 1);
+    return { ...use[0], jobs: use, n: use.reduce((a, j) => a + j.n, 0), cost: use.reduce((a, j) => a + j.cost, 0), urgent: use.some((j) => j.urgent) };
+  });
+}
+export function groupLine(g) {
+  if (g.jobs.length < 2 && !(g.kind === "water" && !g.poor)) return line(g);
+  const f = g.farm && low(farmName(g.farm)), k = g.jobs.length, v = verb(g);
+  if (g.kind === "collect") return ["Collect it all", "Recoge todo"];
+  if (g.kind === "feed") return ["Feed the animals", "Alimenta a los animales"];
+  if (g.kind === "meal") return ["Feed your companions", "Dales de comer a todos"];
+  if (g.kind === "water" && k < 2) return line(g);
+  if (g.kind === "water") return [`${v[0]} the ${f[0]}`, `${v[1]}: ${f[1]}`];
+  return [`${v[0]} ${k} in the ${f[0]}`, `${v[1]} ${k}: ${f[1]}`];
+}
+/* When will the next thing be ready, if everything is looked after? -> { crop, days } or null */
+export function soonest(e, date) {
+  let best = null;
+  for (const f of crops.core.view(e, date)) for (const p of f.plots) {
+    if (!p.crop || p.ready || p.stage === "dead") continue;
+    const d = Math.max(1, p.days - p.grown);
+    if (!best || d < best.days) best = { crop: p.crop, days: d };
+  }
+  return best;
+}
