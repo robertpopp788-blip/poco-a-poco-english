@@ -6,6 +6,7 @@ import crops from "./rules/crops.js";
 import jobs from "./rules/jobs.js";
 import { item } from "./rules/catalog.js";
 import { diff } from "./rules/dates.js";
+import { root } from "./rules/links.js";
 
 const copy = (x) => JSON.parse(JSON.stringify(x));
 function photo(e) {
@@ -17,10 +18,16 @@ function photo(e) {
 const count = (o, k, n = 1) => { if (k) o[k] = (o[k] || 0) + n; };
 const list = (o) => Object.entries(o).map(([id, n]) => ({ id, n })).sort((a, b) => b.n - a.n);
 
+/* The farm, the fields and the crew remember the last day by themselves. A save without any of them still has a companion who waited:
+   then it is the last day the remake saw her (S.next.life.seen), or the last one she learned or earned something. */
+function lastVisit(e, date) {
+  const S = root.POCO_APP?.S || {}, days = [S, S.es, S.geo].map((p) => Object.keys(p?.days || {}).filter((d) => d <= date).sort().pop());
+  return [e.jobs?.date, e.farm?.date, e.crops?.date, S.next?.life?.seen, e.day?.date, ...days].filter((d) => d && d <= date).sort().pop();
+}
 let before = null; // { e, was, from, date }: the island as it was when the last visit ended
 /* Called just before the missed days are lived through (rules/index.js). */
 export function watch(e, date) {
-  const from = [e.jobs?.date, e.farm?.date, e.crops?.date].filter(Boolean).sort().pop();
+  const from = lastVisit(e, date);
   if (!from || diff(from, date) < 1) return;
   if (before?.e === e && before.date === date) return;
   before = { e, was: photo(e), from, date };

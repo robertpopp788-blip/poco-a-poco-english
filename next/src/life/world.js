@@ -83,7 +83,7 @@ class Land {
 
   /* ---------- what was put out ---------- */
   out() { return (this.place === "home" ? (guest ? theirs : ECO())?.placed : this.place === "house" ? ECO().indoor : null) || []; }
-  placed() { this.offer("placed", this.host ? T3.placedThings(this.out().filter((p) => p.uid !== this.held), (p) => ({ at: this.pos(p, 0.9), stand: this.stand(p.x, p.z, (item(p.id)?.r || 0.6) + 0.45) }), () => !!guest, (p) => app.go("decorate", { id: p.id, uid: p.uid })) : []); }
+  placed() { this.offer("placed", this.host ? T3.placedThings(this.out().filter((p) => p.uid !== this.held), (p) => ({ at: this.pos(p, 0.9), stand: this.stand(p.x, p.z, (item(p.id)?.r || 0.6) + 0.45) }), () => !!guest, (p) => app.go("decorate", { id: p.id, uid: p.uid }), this.ctx) : []); }
   redraw() { return this.host?.redraw({ hide: [...this.moving, this.held].filter(Boolean) }); }
 
   /* ---------- what the tide brought ---------- */
@@ -159,6 +159,24 @@ class Land {
     look(); const off = c.frame(look);
     const stop = () => { off(); g.removeFromParent(); this.held = null; this.onSpot = null; c.dirty(); };
     return { get spot() { return spot; }, canTurn: !wall, turn: () => { rot = (rot + Math.PI / 4) % (Math.PI * 2); look(); world.engine.wake(); }, onSpot: (f) => { this.onSpot = f; f(was); }, stop, back: () => { stop(); if (!this.over) { this.redraw(); this.placed(); } } };
+  }
+  /* It is down: the camera comes close and stays on it, so buying ends with seeing it stand there. */
+  async admire(uid) {
+    const p = this.out().find((x) => x.uid === uid), c = this.ctx, me = T3.me(); if (!p || !c) return; const it = item(p.id), hung = it.hang && this.place === "house", y = c.height(+p.x, +p.z) || 0;
+    const a = me ? Math.atan2(me.at[0] - p.x, me.at[1] - p.z) : 0, side = [0.95, -0.95].map((d) => a + d).sort((x, z) => Math.abs(x - 0.2) - Math.abs(z - 0.2))[0]; // from beside her, never over her shoulder
+    const yaw = this.place === "house" ? (hung && p.x <= -4.9 ? 52 : 24) : Math.max(-60, Math.min(60, (side * 180) / Math.PI));
+    world.look({ at: [+p.x, y + (hung ? 2.1 : 0.35 + (it.r || 0.6) * 0.3), +p.z], dist: 5.2 + (it.r || 0.6) * 3.2, pitch: this.place === "house" ? 24 : 17, yaw, ms: app.calm() ? 100 : 1500 });
+    me?.face([+p.x, +p.z]); if (!app.calm()) { this.models?.drops([+p.x, y + 0.7, +p.z], "#ffe08a", 12); setTimeout(() => !this.over && me?.play?.("cheer"), 500); }
+  }
+  /* Nowhere to put it where she stands: she takes a few steps to where there is room. */
+  async roomier(id, held) {
+    const c = this.ctx, me = T3.me(), it = item(id), reach = Math.max(0.9, it.r + 0.55); if (!me || !c || held.spot?.ok) return;
+    for (let r = 0.8; r < 9; r += 0.8) for (let k = 0; k < 16; k++) {
+      const a = (k / 16) * Math.PI * 2, x = me.at[0] + Math.sin(a) * r, z = me.at[1] + Math.cos(a) * r; if (!c.free(x, z, 0.4)) continue;
+      const near = c.nav.nearest(x, z, me.at); if (!near || Math.hypot(near[0] - x, near[1] - z) > 0.3) continue;
+      const tx = x + Math.sin(a) * reach, tz = z + Math.cos(a) * reach;
+      if (c.free(tx, tz, Math.min(0.75, it.r * 0.7)) && this.room(id, tx, tz)) return me.walkTo([x, z], { face: [tx, tz] });
+    }
   }
   /* Room for it: nothing else there, and not in front of a door. */
   room(id, x, z, uid) {
