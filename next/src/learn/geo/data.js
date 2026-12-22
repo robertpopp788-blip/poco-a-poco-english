@@ -2,6 +2,7 @@
    the capitals lists lived inside geo.js, so they were carried over here (next/test/geo.test.mjs checks they still match).
    No DOM and no state: everything here can run in node. */
 import { deaccent, normT, flat, lev, checkTyped } from "../boards/text.js";
+import { AF_DOTS } from "./afdots.js";
 
 const W = globalThis;
 const caps = (s) => s.split(";").map((r) => { const [st, c] = r.split(":"), alts = c.split("|"); return { id: st, st, cap: alts[0], alts }; });
@@ -13,8 +14,10 @@ export const AFCAPS = caps("Algeria:Algiers;Angola:Luanda;Benin:Porto-Novo;Botsw
 export const REGIONS = {
   us: { k: "us", title: "US states", where: "United States", adj: "US", list: CAPS, unit: "states", one: "state", store: "caps", groups: 5, mem: "cu:", file: "usmap.js", map: () => W.US_MAP && { w: 975, h: 610, c: W.US_MAP } },
   eu: { k: "eu", title: "Europe", where: "Europe", adj: "Europe", list: EUCAPS, unit: "countries", one: "country", store: "capsEu", groups: 2, mem: "ce:", file: "euromap.js", map: () => W.EU_MAP },
-  af: { k: "af", title: "Africa", where: "Africa", adj: "Africa", list: AFCAPS, unit: "countries", one: "country", store: "capsAf", groups: 3, mem: "ca:", file: "africamap.js", map: () => W.AF_MAP }
+  af: { k: "af", title: "Africa", where: "Africa", adj: "Africa", list: AFCAPS, unit: "countries", one: "country", store: "capsAf", groups: 3, mem: "ca:", file: "africamap.js", map: () => W.AF_MAP && africa(W.AF_MAP) }
 };
+let AF = null;
+function africa(m) { return (AF = AF || { ...m, c: Object.fromEntries(Object.entries(m.c).map(([id, c]) => [id, AF_DOTS[id] ? { d: c.d, x: AF_DOTS[id][0], y: AF_DOTS[id][1] } : c])) }); }
 export const capSize = (R) => Math.ceil(R.list.length / R.groups);
 export const capAll = (R) => Array.from({ length: R.groups }, (_, i) => i + 1);
 export const capRange = (R, g) => { const z = capSize(R); return `${g * z - z + 1}-${Math.min(g * z, R.list.length)}`; };

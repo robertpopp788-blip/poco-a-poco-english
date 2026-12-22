@@ -18,6 +18,10 @@ eq([D.CAPS.length, D.EUCAPS.length, D.AFCAPS.length, D.PRES.length], [50, 45, 54
 for (const R of Object.values(D.REGIONS)) { const M = R.map(); R.list.forEach((c) => ok(M.c[c.st], `${c.st} is on the ${R.k} map`)); eq(D.capAll(R).map((g) => D.capGroup(R, g).length).reduce((a, b) => a + b), R.list.length); }
 eq(D.capAll(D.REGIONS.eu).map((g) => D.capRange(D.REGIONS.eu, g)), ["1-23", "24-45"]);
 eq(D.capAll(D.REGIONS.us).map((g) => D.capRange(D.REGIONS.us, g)), ["1-10", "11-20", "21-30", "31-40", "41-50"]);
+// Every capital's dot is in its own country, or right beside it (small islands, coasts)
+for (const R of Object.values(D.REGIONS)) R.list.forEach((c) => { const m = R.map().c[c.st], P = m.d.match(/-?[\d.]+/g).map(Number); let near = 1e9, inside = false;
+  m.d.split("M").slice(1).forEach((r) => { const q = r.match(/-?[\d.]+/g).map(Number); for (let i = 0, j = q.length - 2; i < q.length; j = i, i += 2) { if (q[i + 1] > m.y !== q[j + 1] > m.y && m.x < ((q[j] - q[i]) * (m.y - q[i + 1])) / (q[j + 1] - q[i + 1]) + q[i]) inside = !inside; } });
+  for (let i = 0; i < P.length; i += 2) near = Math.min(near, Math.hypot(P[i] - m.x, P[i + 1] - m.y)); ok(inside || near < 5, `${c.cap} is in ${c.st} (${near.toFixed(1)})`); });
 // Look-alikes: the curated families, exactly
 eq(D.LOOKS.lk1.fams.map((f) => f.map((x) => x.code)), window.FLAG_LOOK.one);
 eq(D.LOOKS.lk2.fams.map((f) => f.map((x) => x.code)), window.FLAG_LOOK.two);
