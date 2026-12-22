@@ -13,6 +13,8 @@ const MOVE = { pick: "pick", clear: "pull", plant: "pick", water: "give", feed: 
 const ICON = { pick: "sprout", clear: "sprout", plant: "sprout", water: "sprout", feed: "paw", buyfeed: "paw", collect: "paw", meal: "paw", tax: "letter" };
 export const me = () => world.actor("player");
 export const say = (pair, ms) => world.say("player", T(pair), { ms });
+/* The one who walks with you is the actor "pet"; the others stand at home as "crew:<id>" (crew.js), or nowhere. */
+const actorOf = (id) => ["crew:" + id, id === ECO().pets?.active && "pet"].find((x) => x && world.actor(x)) || null;
 const button = () => document.querySelector(".w-act") || document.querySelector(".w-flat") || document.body;
 export const walking = () => { const c = app.current(); return c?.name === "home" && !!(c.params?.walk || c.params?.place); };
 /* Nothing is offered while a screen covers the island. */
@@ -40,20 +42,20 @@ export function run(j) {
   if (j.kind === "tax") return app.go("taxes");
   me()?.play?.(MOVE[j.kind]);
   const r = show(A.doJob(j), j.kind === "meal" ? Pic(j.pet) : j.kind === "feed" ? Pic("feed") : null);
-  if (r.ok && j.kind === "meal") world.actor("pet:" + j.pet)?.play?.("eat");
+  if (r.ok && j.kind === "meal" && actorOf(j.pet)) world.actor(actorOf(j.pet))?.play?.("eat");
   return r;
 }
 
 /* spots: { plots: Map(id -> { at: [x, y, z], stand }), pens: Map(id -> { at, stand }) } -> things for world.add */
 export function homeThings(jobs, spots, guest) {
   const list = [], on = (j) => j && !guest() && !arranging();
-  const job = (id, o) => list.push({ id, radius: 1.35, priority: 1, label: () => label(jobs.at(id), jobs.can), action: () => T(R.verb(jobs.at(id))), get icon() { return ICON[jobs.at(id)?.kind]; }, when: () => !!on(jobs.at(id)), run: () => run(jobs.at(id)), ...o });
+  const job = (id, o) => list.push(Object.defineProperties({ id, radius: 1.35, priority: 1, label: () => label(jobs.at(id), jobs.can), action: () => T(R.verb(jobs.at(id))), get icon() { return ICON[jobs.at(id)?.kind]; }, when: () => !!on(jobs.at(id)), run: () => run(jobs.at(id)) }, Object.getOwnPropertyDescriptors(o))); // a spread would freeze the getters
   for (const [id, s] of spots.plots) job(id, { at: s.at, stand: s.stand });
   for (const [id, s] of spots.pens) job(id, { at: s.at, stand: s.stand, radius: 2, priority: 2 });
   if (spots.mail) job("tax", { at: spots.mail, radius: 1.8, priority: 2, label: T(["Your taxes", "Tus impuestos"]) }); // the bill comes with the mail
-  if (!world.flat) for (const p of ECO().pets?.owned || []) job("pet:" + p.id, { get at() { return world.actor("pet:" + p.id) ? "pet:" + p.id : null; }, priority: 2 });
+  if (!world.flat) for (const p of ECO().pets?.owned || []) job("pet:" + p.id, { get at() { return actorOf(p.id); }, priority: p.id === ECO().pets.active ? 0.5 : 2 });
   /* The next job, wherever she stands. */
-  const next = () => (walking() ? on(jobs.next()) && jobs.next() : null), where = (j) => spots.plots.get(j.id) || spots.pens.get(j.id) || (world.actor(j.id) ? { at: j.id } : j.kind === "tax" && spots.mail ? { at: world.engine?.ctx?.spot(spots.mail)?.at.toSpliced(1, 0, 0.9) } : null);
+  const next = () => (walking() ? on(jobs.next()) && jobs.next() : null), where = (j) => spots.plots.get(j.id) || spots.pens.get(j.id) || (j.pet && actorOf(j.pet) ? { at: actorOf(j.pet) } : j.kind === "tax" && spots.mail ? { at: world.engine?.ctx?.spot(spots.mail)?.at.toSpliced(1, 0, 0.9) } : null);
   const head = () => { const p = me()?.position; return p ? [p.x, p.y, p.z] : [0, 0, 0]; };
   list.push({
     id: "life:next", get at() { return world.flat ? [0, 0] : head(); }, radius: 4, priority: world.flat ? 9 : -4,
@@ -75,7 +77,7 @@ export function placedThings(list, at, guest, lift) {
     out.push({ id: "arrange:" + p.uid, at: s.at, stand: s.stand, radius: it.r + 1, priority: 0, icon: "swap", label: T(n), action: T(["Pick up", "Mover"]), when: () => arranging() && !app.current().params.id && !guest(), run: () => lift(p) });
     if (u && it.cat !== "farm") out.push( // below the next job: tap it, or come back when the round is done
       { id: "enjoy:" + p.uid, at: s.at, stand: s.stand, radius: it.r + 0.75, priority: -6, label: T(n), action: T([u[0], u[1]]), when: () => !arranging(),
-      run() { if (it.use === "cook") return app.go("kitchen"); me()?.play?.(u[2]); if (u[2] === "dance" || u[2] === "jump") for (const x of ["pet", "pet:" + ECO().pets?.active]) world.actor(x)?.play?.("hop"); app.life.note("use"); } });
+      run() { if (it.use === "cook") return app.go("kitchen"); me()?.play?.(u[2]); if (u[2] === "dance" || u[2] === "jump") for (const x of ["pet"]) world.actor(x)?.play?.("hop"); app.life.note("use"); import("../enjoy.js").then((m) => { const x = m.use(p.id); if (x) say(x, 3600); }); } });
   }
   return out;
 }

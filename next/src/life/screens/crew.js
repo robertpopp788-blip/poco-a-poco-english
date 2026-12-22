@@ -81,4 +81,5 @@ export default async function (root, params, ctx) {
   const sum = (what, n) => el("div.sum", el("span", what), Carrots(n));
   page.fill(Tabs([{ id: "jobs", title: "Team", draw: (p) => { on = "jobs"; p.append(live); team(); } }, { id: "taxes", title: jobs.taxBadge() ? "Taxes (1)" : "Taxes", draw: (p) => { on = "taxes"; p.append(live); bills(); } }], { on }));
   ctx.on("state", redraw); ctx.on("day", redraw);
+  if (params.pet && jobs.team().workers.some((w) => w.pet === params.pet)) sheet(params.pet); // "Their work", from the island
 }

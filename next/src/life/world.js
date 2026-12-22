@@ -8,6 +8,7 @@ import world from "../world/index.js";
 import { ECO, collect, crops, farm, item, today } from "./eco.js";
 import { wallFree } from "./place.js";
 import * as T3 from "./land/things.js";
+import { Crew } from "./land/crew.js";
 import { sites, taken } from "./land/sites.js";
 
 const DRAWN = { home: () => import("../world/places/home.js"), house: () => import("../world/places/house.js") };
@@ -28,6 +29,7 @@ class Land {
   constructor(place) { this.place = place; this.offs = []; this.sets = new Map(); this.jobs = new T3.Jobs(); this.jobs.look(); this.ctx = world.flat ? null : world.engine?.ctx || null; this.moving = new Set(); }
   end() { this.over = true; clearTimeout(this.timer); this.offs.forEach((f) => f()); this.sets.forEach((l) => l.forEach((f) => f())); this.sets.clear(); }
   /* A named set of things to do, replaced as a whole. Getters stay alive: the next job and the companions move about. */
+  get visiting() { return !!guest; }
   offer(name, list) {
     this.sets.get(name)?.forEach((f) => f());
     this.sets.set(name, list.map((o) => {
@@ -41,7 +43,7 @@ class Land {
     on("island", (e) => this.changed(e || {}));
     for (const e of ["day", "state", "eco:ready"]) on(e, () => this.soon());
     on("screen", () => this.guest());
-    if (ctx) { const [{ Models }, m] = await Promise.all([import("./land/models.js"), DRAWN[place]?.()]); if (this.over) return; this.host = m; this.models = new Models(ctx, world.engine); }
+    if (ctx) { const [{ Models }, m] = await Promise.all([import("./land/models.js"), DRAWN[place]?.()]); if (this.over) return; this.host = m; this.models = new Models(ctx, world.engine); if (place === "home") this.crew = new Crew(this); }
     await this.guest(); if (this.over) return;
     this.berth().catch((e) => console.info("no boat", e)); this.doors(); this.all(); if (ctx) setTimeout(() => !this.over && this.finds().catch((e) => console.error("finds", e)), 400); // after the first look around
   }
@@ -59,7 +61,7 @@ class Land {
   }
   /* Look again at what there is to do, once the place has drawn the change. */
   soon() { this.jobs.look(); clearTimeout(this.timer); this.timer = setTimeout(() => !this.over && this.all(), 250); }
-  all() { if (this.over || !app.S?.eco) return; this.jobs.look(); this.doors(); this.tend(); this.placed(); }
+  all() { if (this.over || !app.S?.eco) return; this.jobs.look(); this.doors(); this.tend(); this.placed(); if (this.crew && !world.flat) { this.crew.look(); this.offer("crew", this.crew.things()); } }
   doors() { this.offer("place", T3.placeThings(this.place, (n) => (this.ctx ? !!this.ctx.spot(n) : ["dock", "pier", "kitchen"].includes(n)), () => !!guest)); }
 
   /* ---------- the fields and the pens ---------- */

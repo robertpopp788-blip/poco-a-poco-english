@@ -52,6 +52,8 @@ for (const side of ["en", "es", "geo"]) {
   /* The keyboard reaches everything on the farm, with a visible ring. */
   await b.go("farm"); let ring = 0; for (let i = 0; i < 8; i++) { await page.keyboard.press("Tab"); ring += await S(() => { const s = getComputedStyle(document.activeElement); return document.activeElement !== document.body && s.outlineStyle !== "none" && parseFloat(s.outlineWidth) >= 2 ? 1 : 0; }); }
   check("the keyboard shows where it is", ring >= 7, ring + " of 8");
+  await S(() => { app.life.goals(); app.S.mission.en.w.days = []; app.S.mission.en.d.list = [{ id: "lessons", ev: "lesson", goal: 2, pay: 15, n: 0 }, { id: "ace", ev: "ace", goal: 1, pay: 20, n: 0 }]; app.emit("round:end", { kind: "lesson", id: "lesson:grammar", pct: 80 }); app.emit("round:end", { kind: "check", pct: 100 }); app.emit("round:end", { kind: "board", id: "x", pct: 95 }); }); await sleep(300);
+  check("a finished lesson and a good board count for goals", await S(() => { const m = app.S.mission.en; return m.w.days.length === 1 && m.d.list[0].n === 1 && !!m.d.list[1].done; }), await S(() => JSON.stringify(app.S.mission.en)));
   check("a day: no errors", !real(b).length, real(b).slice(0, 3).join(" | ")); await b.done();
 }
 
@@ -75,8 +77,9 @@ for (const side of ["en", "es", "geo"]) {
 {
   const b = await island({}), { page } = b, S = (f, ...a) => page.evaluate(f, ...a), still = () => page.waitForFunction(() => !app.life.world.state().moving, { timeout: 30000 }).catch(() => {});
   await b.go("home", { place: "home" }); await page.waitForFunction(() => app.life.world.state().ready && app.life.world.thing("life:next"), { timeout: 60000 }); await sleep(1500);
+  await S(() => app.life.act.meal(app.S.eco.pets.active)); // or the one beside her asks first
   await S(() => app.life.world.walkTo([1, 11])); await still(); await sleep(400);
-  const eggs = await S(() => app.S.eco.inv.freshegg || 0); check("the button holds the next job", await S(() => app.life.world.state().action) === "life:next");
+  const eggs = await S(() => app.S.eco.inv.freshegg || 0); check("the button holds the next job", await S(() => app.life.world.state().action) === "life:next", await S(() => JSON.stringify(app.life.world.state())));
   await S(() => document.querySelector(".w-act").click()); await sleep(600); await still(); await sleep(700);
   check("it walks there and collects", await S(() => app.S.eco.inv.freshegg || 0) > eggs);
   await S(() => app.go("decorate", { id: "bench" })); await page.waitForSelector(".li-arrbar .btn.main", { timeout: 15000 });

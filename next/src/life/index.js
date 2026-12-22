@@ -9,7 +9,7 @@ import { ECO, mine, today, item } from "./eco.js";
 import { report, merge } from "./catchup.js";
 import * as act from "./actions.js";
 import * as R from "./round.js";
-import { goals, addExtra, note } from "./goals.js";
+import { goals, addExtra, note, friends } from "./goals.js";
 import { wish } from "./wish.js";
 import { low, nameOf, days } from "./words.js";
 
@@ -43,4 +43,17 @@ function count() { setDot("island", (mine().back ? 1 : 0) + round().filter((j) =
 app.on("eco:ready", came);
 for (const e of ["day", "state", "wake"]) app.on(e, () => app.S && setTimeout(came, 0));
 app.on("island", count);
+/* Friends count for goals; a dish given away counts in the kitchen. ("friend" with a kind is about the neighbors.) */
+app.on("visit", () => note("visit")); app.on("friend", (e) => !e?.kind && note("friend"));
+/* A finished round, counted as the old game did: a lesson, or a board with "90%" and "beat your best" (area 5 counts those: S.mem.sides[side].pb). */
+const LESSONS = ["lesson", "words", "sort", "paragraph"], REVIEW = ["check", "trouble", "quest", "levelcheck"], bests = () => Object.values(app.S?.mem?.sides || {}).reduce((n, x) => n + (x?.pb || 0), 0);
+let best = null; app.on("screen", ({ full }) => { if (full) best = bests(); });
+app.on("round:end", ({ kind, pct } = {}) => app.needEco().then(() => {
+  if (LESSONS.includes(kind)) return note("lesson"); if (REVIEW.includes(kind)) return;
+  note("board"); if (pct >= 90) note("ace"); const now = bests(); if (now > (best ?? now)) note("best"); best = now;
+}));
+/* How many friends decides which goal is offered: visit one, or find one. Asked once, after the account is there. */
+let asked = false;
+app.on("cloud", async () => { if (asked || !app.cloud.user() || !app.S) return; asked = true; try { const l = await (await app.cloud.api()).isl.friends(); await app.needEco(); friends((l || []).length); } catch (e) { asked = false; } });
+app.on("gift:sent", (e) => globalThis.POCO_KITCHEN?.gave?.(e?.item));
 app.life = { round, headline, wish, act, goals, addExtra, note, item, nameOf, world, get carry() { return world.flat ? null : carry; }, WishBar: (o) => import("./kit.js").then((k) => k.WishBar(o)) };

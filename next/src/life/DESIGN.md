@@ -56,6 +56,8 @@ Everything daily happens in the world with the action button, and the same jobs 
 | **Album** | everything I found and won | Album, Collection, museum, trophy wall, trophies, Diary |
 | **Goals** | what pays carrots today and this week | Missions |
 
+In the world: the shops, stalls and the museum are doors that open their counter as a screen (no walk-in rooms). Fishing works at every pier. La Reina lies at your own dock, and out at sea the picture is the real 3D sea with your fisher at the helm. Companions who need breakfast wait in a row by the cottage; fed, they walk to their work, and from 5 pm to the tavern. Say hi, press again for their work.
+
 Two small games: **the line** (pier and La Reina: cast, wait, strike, play the fish) and **the stove** (chop, stir, heat; ten seconds). Cooking never fails and stars change nothing but pride. Fish odds are the old ones; only the hands-on part is new.
 
 ## Rules for every screen

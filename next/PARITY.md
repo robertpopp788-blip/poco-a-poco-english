@@ -51,7 +51,7 @@ Last updated: at the skeleton and core stage, before the nine areas are merged.
 | B8 | Today's three lessons (or four Geography games) as steps that get a tick | home, geoHome | 2 | part |
 | B9 | Carrots and "N up for grabs" (first finishes still open plus today's practice) | wallet, upForGrabs | 2 + 10 | part: `app.eco` gives both numbers |
 | B10 | Alerts on Today: hungry companion, animals, thirsty or ripe fields, taxes due or late, egg about to be found | wallet, petWarning, farmWarning, cropsWarning, taxWarning | 2 + 10 | open |
-| B11 | The week's missions as a card on Today | missions.js card | 10 + 2 | open |
+| B11 | The week's missions as a card on Today | missions.js card | 10 + 2 | done: goals page and one line on Today |
 | B12 | Learn: every game in sections that fold, each with a ring, status and count due; it remembers what is open and where you were | home learn, ui.js section | 2 | part: a plain list |
 | B13 | "Do all three now"; another round of any lesson when done | startBlock chain, extra | 3 | open |
 | B14 | Reward shown on each game before playing: +40, +1 today, or today's done | rwTag | 3 + 4 | open (`app.eco` knows) |
@@ -136,7 +136,7 @@ Last updated: at the skeleton and core stage, before the nine areas are merged.
 | F7 | "Hold off on new sets" when behind; "Learn something new" when light | todayCard | 5 | open |
 | F8 | Days kept in a row, with free days for rest | keepStreak | 5 | open |
 | F9 | Trophies: milestones, habit, beating yourself; each pays carrots once; progress on the rest | achDefs, award | 10 + 5 | open |
-| F10 | Trophy room: medals by level, shelf of every set, daily time | trophy | 10 | open |
+| F10 | Trophy room: medals by level, shelf of every set, daily time | trophy | 10 | part: learning trophies on the trophies page once area 5 sets `app.learnTrophies` |
 | F11 | Progress page: streak, best streak, days, last 14 days, learned and strong by skill, best scores, presidents to practice, island life | stats, geoStats | 5 + 2 | open |
 
 ## G. Carrots and missions
@@ -145,10 +145,10 @@ Last updated: at the skeleton and core stage, before the nine areas are merged.
 |---|---|---|---|---|
 | G1 | First finish 30 to 40; new material 20 to 32 plus 3 an item; anything repeated 1 a day; no cap | payCarrots | 1 | done (rules_test compares) |
 | G2 | The reward line at the end of every game | payCarrots | 3 + 4 | open |
-| G3 | Three or four daily missions and three weekly ones, chosen by what you need and own | missions.js pickDaily, pickWeekly | 10 | open |
-| G4 | 22 kinds: checks, lessons, 90%, new best, learn a set, fish, place, use, visit, friend, harvest, taxes, outing, cook, keep or play 5 days, a better medal… | DEFS | 10 | open |
-| G5 | Collect the reward yourself; a mark when one is ready; "go" takes you there | doClaim, go | 10 | open |
-| G6 | An extra learning mission on event days | events.js missionFor | 10 + 9 | open |
+| G3 | Three or four daily missions and three weekly ones, chosen by what you need and own | missions.js pickDaily, pickWeekly | 10 | done (life_logic_test) |
+| G4 | 22 kinds: checks, lessons, 90%, new best, learn a set, fish, place, use, visit, friend, harvest, taxes, outing, cook, keep or play 5 days, a better medal… | DEFS | 10 | done; the learning kinds count once areas 3 to 5 call `app.life.note` |
+| G5 | Collect the reward yourself; a mark when one is ready; "go" takes you there | doClaim, go | 10 | done |
+| G6 | An extra learning mission on event days | events.js missionFor | 10 + 9 | part: `app.life.addExtra` takes it; area 9 gives the event |
 
 ## H. The islands
 
@@ -171,45 +171,45 @@ Last updated: at the skeleton and core stage, before the nine areas are merged.
 
 | # | Feature | From | Area | State |
 |---|---|---|---|---|
-| I1 | Shop with 9 sections; price, "N more to go", owned, limits, what must come first; closed while taxes are late | shop.js page, unavailable | 10 | part: rules |
-| I2 | Village shops' extra goods: snacks, tools, finishes, pet things, flowers, clothes in new colours, spices, souvenirs, maps | life/shops.js | 10 | open |
-| I3 | Decorate: place, move, turn and put away, only where there is room; old layouts are packed so nothing overlaps | furnish.js, islandUI.js | 10 + 6 | open |
-| I4 | Decorate the house: 26 pieces, on the floor or a wall, wall and floor finishes, starter furniture | catalog home | 10 + 7 | open |
-| I5 | Bigger island in 4 sizes | land2 to land4 | 10 + 7 | open |
-| I6 | My things: what you own and have placed; place it, wear it, share a snack | bag | 10 | open |
-| I7 | Wardrobe: head, face, back, dress colours; the companion's hat, glasses, bag, scarf; seen in 3D by you and friends | wardrobe.js | 10 + 9 | open |
+| I1 | Shop with 9 sections; price, "N more to go", owned, limits, what must come first; closed while taxes are late | shop.js page, unavailable | 10 | done (life_screens_test) |
+| I2 | Village shops' extra goods: snacks, tools, finishes, pet things, flowers, clothes in new colours, spices, souvenirs, maps | life/shops.js | 10 | done (life_world_test) |
+| I3 | Decorate: place, move, turn and put away, only where there is room; old layouts are packed so nothing overlaps | furnish.js, islandUI.js | 10 + 6 | done: walk the thing to its place, in 3D; "Put it anywhere" without |
+| I4 | Decorate the house: 26 pieces, on the floor or a wall, wall and floor finishes, starter furniture | catalog home | 10 + 7 | done; pictures keep clear of the window and the door |
+| I5 | Bigger island in 4 sizes | land2 to land4 | 10 + 7 | done |
+| I6 | My things: what you own and have placed; place it, wear it, share a snack | bag | 10 | done |
+| I7 | Wardrobe: head, face, back, dress colours; the companion's hat, glasses, bag, scarf; seen in 3D by you and friends | wardrobe.js | 10 + 9 | part: buying and wearing done, seen in 3D once the people are merged |
 | I8 | Girl or boy, changed any time | me | 2 + 9 | part: `app.me` |
-| I9 | Everything placed can be used: swing, slide, trampoline, hammock, hot tub, campfire, piano, kite, telescope (7 stars and a moon), fountain wish, mailbox letters, easel, windmill and more | home-decor.js | 7 + 10 | open |
-| I10 | At home: lamps, curtains, TV, radio and jukebox, piano and guitar, books to read, drawing desk, nap, washstand and bath, tea, fridge and stove, photo wall, clock | house-life.js | 7 + 10 | open |
-| I11 | Companion's diary of small adventures | diary | 10 | open |
-| I12 | Album of catches, records and trophies | album | 10 | open |
+| I9 | Everything placed can be used: swing, slide, trampoline, hammock, hot tub, campfire, piano, kite, telescope (7 stars and a moon), fountain wish, mailbox letters, easel, windmill and more | home-decor.js | 7 + 10 | changed: each has its little action and v90's line; letters, wishes, stories, and the telescope open. The piano makes no music: no sounds except answer cues |
+| I10 | At home: lamps, curtains, TV, radio and jukebox, piano and guitar, books to read, drawing desk, nap, washstand and bath, tea, fridge and stove, photo wall, clock | house-life.js | 7 + 10 | changed: bed, seats, shelf with stories, kitchen, window. No TV, radio, bath or drawing desk: the new cottage doesn't have them |
+| I11 | Companion's diary of small adventures | diary | 10 | done |
+| I12 | Album of catches, records and trophies | album | 10 | done: inside Collection |
 
 ## J. Companions, farm, fields, kitchen, jobs, taxes
 
 | # | Feature | From | Area | State |
 |---|---|---|---|---|
-| J1 | A guide on each side and 15 companions to adopt, some rare; one walks with you | catalog companions, pets | 9 + 10 | part: rules |
-| J2 | Meals at 1 carrot or more a day, bowl for 3 or 7 days; hungry, weak, then gone after long neglect; a warning and a memorial garden | hunger.js, pets.js | 10 | part: rules done (rules_test) |
-| J3 | Farm: 7 kinds of pens and animals, each with a name you can change; feed, feeder and silo; collect eggs, fluff, wool, milk, truffles, honey; eggs hatch after a lesson another day; three days without food and they die | farm-state.js | 10 | part: rules |
-| J4 | Fields: 10 farms, 29 crops; plant, water, grow, wilt, harvest; more plots, sprinkler; corn, beans and squash together | crops-state.js | 10 | part: rules |
-| J5 | Do all of J3 and J4 standing there: feed, water, harvest, fish food | farm.js, fields.js | 10 + 6 | open |
-| J6 | Kitchen: 20 dishes, recipes found from what you've grown, cook, eat with your companion, feed the animals, give as a present; cookbook with what's missing | kitchen.js | 10 | part: rules |
-| J7 | Jobs: farmhand, gardener, harvester, fisher, cook, accountant; daily wage; the main companion manages; morale, day off, give a dish; daily report | jobs.js | 10 | part: rules |
-| J8 | Crew housing with 2, 4 and 6 beds; who sleeps where | lodging.js, bedtime.js | 10 + 7 | open |
-| J9 | Tavern: a night out from 5 pm with toasts and stories; jukebox, darts, pool | afterHours.js, house-life.js | 10 + 7 | open |
-| J10 | See the crew work and rest on the lawn, talk to them, their card | workers.js, jobCard.js, jobTalk.js | 9 + 10 | open |
-| J11 | Taxes each Monday: 5% and 2 a property (2% and 1 with an accountant), three days to pay, then a fee and the shop closes; history; the collector visits | jobs.js taxes | 10 | part: rules |
+| J1 | A guide on each side and 15 companions to adopt, some rare; one walks with you | catalog companions, pets | 9 + 10 | done (life_screens_test); the 3D figures are area 9's |
+| J2 | Meals at 1 carrot or more a day, bowl for 3 or 7 days; hungry, weak, then gone after long neglect; a warning and a memorial garden | hunger.js, pets.js | 10 | done |
+| J3 | Farm: 7 kinds of pens and animals, each with a name you can change; feed, feeder and silo; collect eggs, fluff, wool, milk, truffles, honey; eggs hatch after a lesson another day; three days without food and they die | farm-state.js | 10 | done |
+| J4 | Fields: 10 farms, 29 crops; plant, water, grow, wilt, harvest; more plots, sprinkler; corn, beans and squash together | crops-state.js | 10 | done |
+| J5 | Do all of J3 and J4 standing there: feed, water, harvest, fish food | farm.js, fields.js | 10 + 6 | done: one button, 27 jobs played through on the real island |
+| J6 | Kitchen: 20 dishes, recipes found from what you've grown, cook, eat with your companion, feed the animals, give as a present; cookbook with what's missing | kitchen.js | 10 | done; a present goes through friends (area 2) |
+| J7 | Jobs: farmhand, gardener, harvester, fisher, cook, accountant; daily wage; the main companion manages; morale, day off, give a dish; daily report | jobs.js | 10 | done |
+| J8 | Crew housing with 2, 4 and 6 beds; who sleeps where | lodging.js, bedtime.js | 10 + 7 | part: beds and their price and effect done; you don't see who sleeps where |
+| J9 | Tavern: a night out from 5 pm with toasts and stories; jukebox, darts, pool | afterHours.js, house-life.js | 10 + 7 | part: the evening out with toasts and stories done; no darts, pool or jukebox |
+| J10 | See the crew work and rest on the lawn, talk to them, their card | workers.js, jobCard.js, jobTalk.js | 9 + 10 | done: they wait, work and rest at home, talk, and open their card |
+| J11 | Taxes each Monday: 5% and 2 a property (2% and 1 with an accountant), three days to pay, then a fee and the shop closes; history; the collector visits | jobs.js taxes | 10 | changed: the bill comes with the mail (mailbox), the otter shows it on the page; no visit in person |
 | J12 | What happened while you were away is settled day by day, once | sync | 1 | done (rules_test) |
 
 ## K. Sea, collections, museum
 
 | # | Feature | From | Area | State |
 |---|---|---|---|---|
-| K1 | Fish from the dock with a rod: wait, "!", catch; 10 fish of 4 rarities | fishing.js | 10 | open |
-| K2 | Deep-sea trips with a captain, for 25 carrots, two a day (day and night); hold to reel, let go when it runs; keep it for meals or release it for stars; weights, records, 10 big fish | deepSea.js, charter | 10 + 8 | open |
-| K3 | Beach finds (20) by island, season and hour; dig fossils in pieces (15) with a shovel | collect.js, collect-3d.js | 10 + 6 | open |
-| K4 | Museum with 4 halls you walk through; give one of each to Alba, who tells a true fact; read the labels | museum.js | 10 + 8 | open |
-| K5 | Collection book with silhouettes for what's missing; titles and 6 decorations as rewards | ui-pages.js, collect-decor.js | 10 | open |
+| K1 | Fish from the dock with a rod: wait, "!", catch; 10 fish of 4 rarities | fishing.js | 10 | done (life-play) |
+| K2 | Deep-sea trips with a captain, for 25 carrots, two a day (day and night); hold to reel, let go when it runs; keep it for meals or release it for stars; weights, records, 10 big fish | deepSea.js, charter | 10 + 8 | done (life-play), on the real sea; the captain is at the helm |
+| K3 | Beach finds (20) by island, season and hour; dig fossils in pieces (15) with a shovel | collect.js, collect-3d.js | 10 + 6 | done |
+| K4 | Museum with 4 halls you walk through; give one of each to Alba, who tells a true fact; read the labels | museum.js | 10 + 8 | changed: the museum is a screen with four halls and Alba's facts, opened from its door on the Geography island. No walk-in rooms: everything v90 showed is there |
+| K5 | Collection book with silhouettes for what's missing; titles and 6 decorations as rewards | ui-pages.js, collect-decor.js | 10 | done |
 
 ## L. Village life
 
@@ -220,7 +220,7 @@ Last updated: at the skeleton and core stage, before the nine areas are merged.
 | L3 | Friendship to 10 hearts: talk, give presents (what they love, like, dislike), help; birthdays count double; only goes up | npc.js | 9 | open |
 | L4 | Hearts open lines, a photo, a letter, a recipe, a discount | unlocks | 9 | open |
 | L5 | 3 to 5 favours a day a side, 1 to 3 questions from what you're learning; choose or type; carrots, hearts, sometimes a present | quests.js | 9 | open |
-| L6 | 10 village shops with keepers, opening hours, a day off, offers and limited stock; go inside and talk | shops.js, en-room.js, es-room.js | 10 + 7 + 8 | open |
+| L6 | 10 village shops with keepers, opening hours, a day off, offers and limited stock; go inside and talk | shops.js, en-room.js, es-room.js | 10 + 7 + 8 | changed: all ten open from their door or stall with keeper, hours, days off, offers and stock. No walk-in rooms: everything v90 sold is there. Compass Rose Maps is the stall "fold", Postcards & Pins the stall "twill" |
 | L7 | Calendar: market on Saturday, fiesta on Friday, fishing tournament on Sunday (a cup), full moon, meteor showers, Día de Muertos, Posadas, Christmas, New Year, Friendship Day, national days, El Grito, companions' birthdays | events.js | 9 | open |
 | L8 | Events show on the islands: stalls, band and dancers, piñata, ofrenda, tree, lights, bunting, fireworks, balloons and cake | world events.js | 9 + 7 + 8 | open |
 | L9 | Learning spots in the Geography village: Presidents' Walk with statues and "Who am I?", flag of the day on the pole, capitals tour, globe, quiz booth, signposts with real distances | geo-learn.js | 8 + 4 | open |
@@ -230,7 +230,7 @@ Last updated: at the skeleton and core stage, before the nine areas are merged.
 | L13 | Name it: touch anything to learn its word; "find it", "what's this?", my words; type the name; counts for memory | name-it.js | 5 + 6 | open |
 | L14 | Moves: wave, dance, bow, laugh, cry, clap, cheer, point, shrug, spin, sit, sleep | socialMoves.js | 9 | open |
 | L15 | Photo mode: poses, filters by island, frame, download; album of 24 | socialPhoto.js, social.js | 9 | open |
-| L16 | Village life pages: villagers, shops, collection, events, favours, album | ui-pages.js | 9 + 10 | open |
+| L16 | Village life pages: villagers, shops, collection, events, favours, album | ui-pages.js | 9 + 10 | part: shops, collection and album (area 10) done |
 
 ## M. Friends
 

@@ -49,7 +49,7 @@ function context() {
     get crops() { return Object.values(e.crops?.farms || {}).some((f) => f.plots.some((p) => p && !p.dead)); },
     get spare() { return items.some((d) => d.r && !d.noPlace && (e.inv[d.id] || 0) > used(d.id)); },
     get usable() { return out().some((p) => items.find((x) => x.id === p.id)?.use); },
-    friends: store().friends, account: !!root.app?.account?.(),
+    friends: store().friends, account: !!(root.app?.account?.() || root.app?.cloud?.user?.()),
     get extras() { return extras.flatMap((f) => { try { return f({ side: sd, day }) || []; } catch (err) { console.error("goal extra", err); return []; } }); }
   };
 }
