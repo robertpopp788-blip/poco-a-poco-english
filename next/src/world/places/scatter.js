@@ -16,10 +16,10 @@ export async function scatter(ctx, lib, list, floor = () => 0) {
   const nodes = await lib, stage = new Group(), parts = [];
   for (const it of list) {
     const src = nodes.get(it.model); if (!src) { if (!told.has(it.model)) { told.add(it.model); console.info("no model yet:", it.model); } continue; }
-    const o = src.clone(); o.position.set(it.at[0], floor(it.at[0], it.at[1]) + (it.up || 0), it.at[1]); o.rotation.set(0, it.turn || 0, 0); o.scale.setScalar(it.scale || 1); stage.add(o);
+    const o = src.clone(); o.position.set(it.at[0], floor(it.at[0], it.at[1]) + (it.up || 0), it.at[1]); o.rotation.set(0, it.turn || 0, 0); o.scale.setScalar(it.scale || 1); if (it.low) o.userData.low = true; stage.add(o);
   }
   stage.updateMatrixWorld(true); stage.traverse((o) => { if (o.isMesh) parts.push({ mesh: o, ground: false, far: false }); });
-  const meshes = parts.length ? await merge(parts) : [], heap = new Group(); heap.add(...meshes);
+  const meshes = parts.length ? await merge(parts) : [], heap = new Group(); heap.add(...meshes); heap.userData.stays = true; // its things step aside one by one (engine/veil.js), never the whole heap
   const engine = ctx.world.engine;
   return {
     show() { if (heap.parent) return; ctx.root.add(heap); engine?.fixed?.push(...meshes); ctx.dirty?.(); },
