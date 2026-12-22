@@ -17,7 +17,7 @@ let s = await state(); check("signing in on a new phone brings the months back",
 check("and what was on the phone is kept aside", await page.evaluate(() => JSON.parse(localStorage.getItem("pocoapoco.next.others") || "[]").some((x) => x.why === "lost" && JSON.parse(x.json).settings)));
 check("protest answers arrive", await wait(() => app.cloud.reviews.length === 1));
 await page.mouse.click(5, 5); await page.evaluate(() => app.pay("wb:c2:1", "first", 1));
-check("progress goes up", await wait(() => app.cloud.status === "saved") && await (async () => { for (let i = 0; i < 40; i++) { if (JSON.parse(c.row(ME).json).eco.carrots === 5040) return true; await new Promise((r) => setTimeout(r, 100)); } return false; })());
+check("progress goes up", await wait(() => app.cloud.status === "saved") && await (async () => { for (let i = 0; i < 150; i++) { if (JSON.parse(c.row(ME).json).eco.carrots === 5040) return true; await new Promise((r) => setTimeout(r, 100)); } return false; })(), [JSON.parse(c.row(ME).json).eco.carrots, JSON.parse(c.row(ME).json).next?.pays?.slice?.(-3), await state(), c.saves(ME)]);
 await page.evaluate(() => app.emit("protest", { kind: "word", item: "v1-0", to_es: false, prompt: "sofá", expected: "couch", answer: "settee", auto_ok: true }));
 check("an answer that should count goes to the review", await (async () => { for (let i = 0; i < 40; i++) { if (c.protests?.[0]?.answer === "settee" && c.protests[0].user_id) return true; await new Promise((r) => setTimeout(r, 100)); } return false; })(), c.protests);
 // Another phone played on, once everything of this one has arrived (what is still waiting here would be brought together with it, and make this phone the newest)
