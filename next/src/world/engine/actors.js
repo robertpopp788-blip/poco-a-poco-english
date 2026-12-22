@@ -94,12 +94,12 @@ export class Actor {
   }
   sync() {
     const w = this.walker;
-    this.group.position.set(w.x, w.y, w.z); this.group.rotation.y = w.heading; this.group.visible = !this.hidden;
+    this.group.position.set(w.x, w.y, w.z); this.group.rotation.y = w.heading; this.group.visible = !this.hidden && !this.aside; // aside: in front of a borrowed camera (engine.js)
     const { movers } = w.nav;
     if (this.solid && !this.hidden) movers.set(this.id, { x: w.x, z: w.z, r: w.radius * 0.9, v: w.speed }); else movers.delete(this.id);
   }
   animate(dt, t, reduce) {
-    if (!this.model || this.hidden) return;
+    if (!this.model || this.hidden || this.aside) return;
     const w = this.walker, m = this.m;
     m.speed += (w.speed - m.speed) * Math.min(1, dt * 14); if (m.speed < 0.02) m.speed = 0;
     m.run = Math.max(0, Math.min(1, (m.speed - w.walk) / (w.run - w.walk))); m.turn = w.turn; m.t = t; m.reduce = reduce; m.talking = this.talking > 0;

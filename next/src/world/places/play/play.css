@@ -99,7 +99,20 @@
 /* ---------- questions with a stage behind them ---------- */
 .quiz-card { position: relative; margin-top: auto; margin-bottom: 12px; width: min(560px, 100%); display: grid; justify-items: center; gap: 10px; pointer-events: auto; }
 .quiz-card .play-picks { margin: 0; }
-.quiz-flag { height: 92px; border-radius: 8px; box-shadow: 0 0 0 4px #fff, 0 8px 0 rgb(0 0 0 / .2); }
+.quiz-flag { height: 84px; border-radius: 8px; box-shadow: 0 0 0 4px #fff, 0 8px 0 rgb(0 0 0 / .2); }
+/* the big red button, as on the desk */
+.quiz-buzz { width: 132px; height: 116px; padding: 0 0 10px; border: 0; border-radius: 50%; corner-shape: round; background: radial-gradient(circle at 50% 28%, #ff7a72, #e8383f 55%, #cf2a34); color: #fff; box-shadow: 0 9px 0 #8f1a26, 0 9px 0 9px #fff3dc, 0 17px 0 9px #c9a46a; font: 700 .8125rem/1.15 var(--font); cursor: pointer; margin-bottom: 14px; display: grid; align-content: center; justify-items: center; gap: 2px; touch-action: manipulation; }
+.quiz-buzz b { font: 900 1.75rem/1 var(--font-big, var(--font)); }
+.quiz-buzz small { font-size: .8125rem; }
+.quiz-buzz small:empty { display: none; }
+.quiz-buzz:active { transform: translateY(7px); box-shadow: 0 2px 0 #8f1a26, 0 2px 0 9px #fff3dc, 0 10px 0 9px #c9a46a; }
+/* the points, on the front of each desk (--m: a metre up there, in pixels) */
+.quiz-board { position: absolute; left: 0; top: 0; display: grid; justify-items: center; gap: .1em; width: 4.4em; padding: .35em 0 .4em; border-radius: .5em; background: #22123f; color: #ffe9a8; font: 700 calc(var(--m, 100px) * .115)/1 var(--font); pointer-events: none; }
+.quiz-board b { font: 900 2em/1 var(--font-big, var(--font)); color: #ffd45c; }
+.quiz-board.on { background: #ffd45c; color: #3a2300; }
+.quiz-board.on b { color: #3a2300; }
+.quiz-says { position: absolute; left: 0; top: 0; margin: 0; width: max-content; max-width: 210px; padding: 8px 14px; border-radius: 16px; background: #fff; box-shadow: 0 0 0 4px #3a1a78; color: #2b2350; font: 700 1.0625rem/1.2 var(--font); text-align: center; text-wrap: balance; pointer-events: none; z-index: 2; }
+.quiz-on .room-say { font-size: 1.25rem; font-weight: 700; }
 .quiz-foe { position: absolute; right: 8px; top: -9px; padding: 3px 9px; border-radius: 99px; background: #00786c; color: #fff; font: 700 .8125rem/1.2 var(--font); }
 .play-pick[data-mine] { outline: 3px solid #ffd45c; outline-offset: 2px; }
 .quiz-end { display: grid; justify-items: center; gap: 6px; padding: 14px 22px; border-radius: 20px; background: var(--night); color: var(--on-night); font: 600 1rem/1.35 var(--font); text-align: center; text-wrap: balance; }
