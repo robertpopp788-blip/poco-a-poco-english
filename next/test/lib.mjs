@@ -50,7 +50,7 @@ export async function browser({ width = 390, height = 844, storage = {}, slow = 
   process.on("uncaughtException", stop); process.on("unhandledRejection", stop);
   const page = await b.newPage(); page.errors = []; page.outside = [];
   await page.setViewport({ width, height, isMobile: width < 700, hasTouch: width < 700, deviceScaleFactor: width < 700 ? 2 : 1 });
-  page.on("pageerror", (e) => page.errors.push(String(e.stack || e))); page.on("console", (m) => { if (m.type() === "error") page.errors.push(m.text() + " " + (m.location()?.url || "")); });
+  page.on("pageerror", (e) => page.errors.push(String(e.stack || e))); page.on("console", (m) => { if (m.type() === "error") Promise.all(m.args().map((a) => a.evaluate((x) => (x instanceof Error ? x.stack : String(x))).catch(() => ""))).then((x) => page.errors.push((x.join(" ") || m.text()) + " " + (m.location()?.url || ""))); });
   if (intercept) await page.setRequestInterception(true);
   if (intercept) page.on("request", (r) => { const u = r.url(); if (/^(data|blob):/.test(u) || /^http:\/\/127\.0\.0\.1:/.test(u)) r.continue(); else { page.outside.push(u); r.abort(); } });
   if (Object.keys(storage).length) await page.evaluateOnNewDocument((s) => { if (sessionStorage.getItem("seeded")) return; sessionStorage.setItem("seeded", "1"); for (const k in s) localStorage.setItem(k, s[k]); }, Object.fromEntries(Object.entries(storage).map(([k, v]) => [k, typeof v === "string" ? v : JSON.stringify(v)])));

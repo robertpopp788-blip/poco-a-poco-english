@@ -25,7 +25,7 @@ export const clue = (hint) => (hint ? h("p.pl-clue", {}, /^[\p{L}]+$/u.test(hint
 /** The rule behind a question, short: { title, text, help }. The examples ("go → went") stand out. */
 export function tipHtml(tip, { title = true } = {}) {
   if (!tip) return "";
-  const mark = (s) => esc(s).replace(/([\p{L}'’-]+(?: [\p{L}'’-]+)?) → ([\p{L}'’-]+(?: [\p{L}'’-]+)?)/gu, "<em>$1 → $2</em>").replace(/“([^”]+)”/g, "<em>$1</em>");
+  const mark = (s) => esc(s).replace(/(^|[\s(])-(?=\p{L})/gu, "$1-\u2060").replace(/([\p{L}'’-]+(?: [\p{L}'’-]+)?) → ([\p{L}'’-]+(?: [\p{L}'’-]+)?)/gu, "<em>$1 → $2</em>").replace(/“([^”]+)”/g, "<em>$1</em>");
   return `${title && tip.title ? `<b class="pl-tt">${esc(tip.title)}</b>` : ""}<p>${mark(tip.text || "")}</p>${tip.help ? `<p class="pl-help" lang="es">${esc(tip.help)}</p>` : ""}`;
 }
 /** "Use am / is / are. I am · you are." -> its sentences ("a.m." and "v.gr." stay whole). */

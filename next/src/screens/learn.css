@@ -14,7 +14,7 @@
 .ln-more { justify-content: flex-start; gap: 10px; min-height: 60px; padding: 8px 10px; text-align: left; }
 .ln-more .ic { flex: none; font-size: 24px; }
 .ln-more > span { min-width: 0; } .ln-more b { display: block; font: 800 var(--t2)/1.1 var(--font); }
-.ln-more small { display: block; margin-top: 2px; overflow: hidden; font: 500 var(--t1)/1.15 var(--font); text-overflow: ellipsis; white-space: nowrap; }
+.ln-more small { display: block; margin-top: 2px; font: 500 var(--t1)/1.15 var(--font); }
 
 /* the levels: A1 to C2, each with how far it is */
 .ln-main { margin-top: var(--s6); }
@@ -68,7 +68,7 @@
 .ln-was { margin-top: -6px; text-align: center; }
 .ln-open .rows .btn { width: 100%; }
 
-@media (max-width: 899px) { .finding :is(.ln-lessons, .ln-extra, .ln-games, .ln-levels, h1) { display: none; } .finding .ln-main { margin-top: 0; } }
+@media (max-width: 899px) { .learn.finding :is(.ln-lessons, .ln-extra, .ln-games, .ln-levels, h1) { display: none; } .learn.finding .ln-main { margin-top: 0; } }
 @media (min-width: 900px) {
   .learn > .panel-in { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 40px; padding: calc(var(--eave) + 26px) 0 0 36px; overflow: hidden; }
   .ln-side { overflow: hidden auto; padding: 0 6px 32px 0; scrollbar-width: none; }

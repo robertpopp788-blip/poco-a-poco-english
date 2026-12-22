@@ -29,6 +29,9 @@ for (const size of sizes) for (const w of who.split(",")) {
     await page.click('[data-tab="me"]'); await at("me"); await nap(700); await fits(side + " Me"); await shot(side + "-me");
     await go("me", { tab: "sound" }); await nap(700); await fits(side + " sound"); await shot(side + "-sound");
     await go("home", {}); await at("home"); await nap(300); await tap("#next-step"); check(`${tag}: ${side} the next step opens`, await page.waitForFunction(() => document.querySelector(".pl-ex, .bd, .pl-stage"), { timeout: 10000 }).then(() => true, () => false)); await nap(1300); await shot(side + "-round");
+    // Styles of one area once hid the question of another, after Learn had been open
+    await page.evaluate((s) => app.go("board", s === "geo" ? { set: "presidents", id: "1-12", mode: "find" } : { set: "words", id: "a1" }, { replace: true }), side); await page.waitForSelector(".bd-t", { timeout: 9000 }).catch(() => {}); await nap(700);
+    check(`${tag}: ${side} a board asks its question`, await page.evaluate(() => { const r = document.querySelector(".bd-who")?.getBoundingClientRect(); return r?.height > 20 && r.width > 30; })); await fits(side + " board"); await shot(side + "-board");
     await page.evaluate(() => app.reset("home")); await at("home"); await nap(300);
   }
   if (old) for (const p of ["home", "house"]) { await go("home", { place: p }); await nap(9000); await fits(p); await shot(p); }

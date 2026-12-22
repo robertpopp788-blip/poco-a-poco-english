@@ -11,7 +11,7 @@ Read from the code of version 90 (not from memory or the old specs). Nothing lea
 
 "Rules" means the numbers and the logic. The remake runs v90's own rule files (`src/core/packs/rules.js`), so prices, wages, taxes, hunger, growth and carrots are the same by construction. A line whose rules are done can still be open: a player can't use rules without a screen.
 
-Last updated: at the skeleton and core stage, before the nine areas are merged.
+Last updated: with areas 1 to 8 merged. Areas 9 (characters, village life) and 10 (shop, farm, kitchen, jobs, museum) are still building, so their lines are open.
 
 ## A. Saving, accounts, the app itself
 
@@ -19,21 +19,21 @@ Last updated: at the skeleton and core stage, before the nine areas are merged.
 |---|---|---|---|---|
 | A1 | One save (`pocoapoco.v1`) for all three sides; every older save is brought up to date (three fixed reminder times, one-lawn island, Europe's 5 groups to 2, old flag scores, eggs and coop, missing fields) | app.js loadState, fixProg, ECO; geo.js FS, capSel | 1 | done (save_test goes v90 → remake → v90 on all sides) |
 | A2 | Preview works on a copy of the real save and never touches the original | new | 1 | done |
-| A3 | Copy a backup as text; load one | settings copy, load | 1 + 2 | part: `app.state.replace` is there, no screen |
-| A4 | Erase everything, all sides, after a question | settings reset | 1 + 2 | part: same |
-| A5 | Create an account; sign in; "already have one" turns into signing in; friendly words for each error; show password; last email remembered | accountForm, authMsg | 1 + 2 | part: `app.cloud` does it (tested on a fake server), no screen. In the preview, on purpose, only reading |
-| A6 | Forgot password by email; the link opens "choose a new password" | newPasswordView | 1 + 2 | part: same |
-| A7 | Sign out clears the device, after a question; unsent progress is not lost | accountView | 1 + 2 | part: same, and safer: it refuses while something is unsent unless forced |
+| A3 | Copy a backup as text; load one | settings copy, load | 1 + 2 | done: Me, Backup and more (screens_test) |
+| A4 | Erase everything, all sides, after a question | settings reset | 1 + 2 | done: same place, after a question |
+| A5 | Create an account; sign in; "already have one" turns into signing in; friendly words for each error; show password; last email remembered | accountForm, authMsg | 1 + 2 | done (accounts_test, on a fake server). In the preview, on purpose, only reading |
+| A6 | Forgot password by email; the link opens "choose a new password" | newPasswordView | 1 + 2 | done (accounts_test) |
+| A7 | Sign out clears the device, after a question; unsent progress is not lost | accountView | 1 + 2 | done, and safer: it refuses while something is unsent unless forced |
 | A8 | Sync: newest save wins, on open, on return to the app and after changes; a signed-out player's progress joins the account | cloudInit, cloud.js | 1 | done (cloud_test). Safer than v90: a new phone with little progress never replaces a bigger account |
-| A9 | "Progress is saved to your account" or an invitation to sign in, under Learn | cloudLine | 2 | open |
-| A10 | Overseer: the owner sees every account (streak, last 14 days, words known, scores, island) | overseer, setup_admin.sql | 2 | part: `app.cloud.admin` is there, no screen |
+| A9 | "Progress is saved to your account" or an invitation to sign in, under Learn | cloudLine | 2 | done: the account line in Me |
+| A10 | Overseer: the owner sees every account (streak, last 14 days, words known, scores, island) | overseer, setup_admin.sql | 2 | done: Every account, in Me, for the owner only |
 | A11 | Works offline; a new version arrives by itself | sw.js | 1 | done (offline_test); its own caches, never touches the old ones |
 | A12 | Installs as an app on phone and laptop, with icons | manifest.json | 1 | done (own manifest for `/next/`) |
 | A13 | Only the open side's content loads; the others when she switches | index.html loader | 1 | done |
 | A14 | Back works everywhere: arrow, Escape, browser button, swipe; one step at a time; full-screen games ask before losing a round | ui.js | 1 | done in the router (router_test); each game must register its question with `ctx.onBack` |
 | A15 | Page transitions, off with reduced motion | ui.js swap | 1 | done |
 | A16 | Short message at the bottom ("toast") | app.js toast | 1 + 2 | done |
-| A17 | If the 3D can't start, the game stays usable without it | W3FAIL | 1 + 2 + 6 | part: screens don't need 3D; the drawn island behind them comes from area 2 |
+| A17 | If the 3D can't start, the game stays usable without it | W3FAIL | 1 + 2 + 6 | done: the drawn island with the same things to do as buttons (world_test) |
 | A18 | A new day while the app is open: missions, checks and rules move on | today(), sync | 1 | done: "day" event |
 | A19 | Everything opened gradually | **new, not in v90** | 1 | done: 19 systems, an old save keeps all it has used (`src/core/systems.js`) |
 
@@ -41,47 +41,47 @@ Last updated: at the skeleton and core stage, before the nine areas are merged.
 
 | # | Feature | From | Area | State |
 |---|---|---|---|---|
-| B1 | Pick a side first: English, Geography or Spanish; sign in from there | pickSide | 2 | part: a plain version |
-| B2 | Name; choose the level yourself (A1, A2, B1; Spanish also B2) | onboarding | 2 | part: a plain version |
+| B1 | Pick a side first: English, Geography or Spanish; sign in from there | pickSide | 2 | done |
+| B2 | Name; choose the level yourself (A1, A2, B1; Spanish also B2) | onboarding | 2 | done |
 | B3 | Level check: 5 questions a level (2 words, 3 grammar), 4 right to go on, "I don't know", the result with each level's score, start there or elsewhere | placement | 5 | done: the same questions and pass mark, stops as soon as a level is decided; the words known are shown, not a score per level |
 | B4 | Retake the level check or jump to a level later; old progress stays | settings level, retest | 5 + 2 | done: from Me |
-| B5 | Switch side from anywhere; each side keeps its own progress; the phone opens to the last one | setSide, switchLine | 2 | part: `app.setSide` and a plain switch |
-| B6 | Today: greeting by time of day, name, streak, how many lessons are left | home | 2 | part |
-| B7 | **Continue**, the one big button: checks due, then the next lesson, then a new word board (or an unfinished Geography game), then more practice or beating a best score | nextStep, checksStep, geoHome | 1 + 2 | part: `app.nextStep()` chooses, plain look |
-| B8 | Today's three lessons (or four Geography games) as steps that get a tick | home, geoHome | 2 | part |
-| B9 | Carrots and "N up for grabs" (first finishes still open plus today's practice) | wallet, upForGrabs | 2 + 10 | part: `app.eco` gives both numbers |
-| B10 | Alerts on Today: hungry companion, animals, thirsty or ripe fields, taxes due or late, egg about to be found | wallet, petWarning, farmWarning, cropsWarning, taxWarning | 2 + 10 | open |
+| B5 | Switch side from anywhere; each side keeps its own progress; the phone opens to the last one | setSide, switchLine | 2 | done: Me, or by boat |
+| B6 | Today: greeting by time of day, name, streak, how many lessons are left | home | 2 | done |
+| B7 | **Continue**, the one big button: checks due, then the next lesson, then a new word board (or an unfinished Geography game), then more practice or beating a best score | nextStep, checksStep, geoHome | 1 + 2 | done: Today's one button |
+| B8 | Today's three lessons (or four Geography games) as steps that get a tick | home, geoHome | 2 | done: the path of three stones. Geography offers the game with the least finished instead of four steps |
+| B9 | Carrots and "N up for grabs" (first finishes still open plus today's practice) | wallet, upForGrabs | 2 + 10 | done: the purse on Today, "to earn" on Learn |
+| B10 | Alerts on Today: hungry companion, animals, thirsty or ripe fields, taxes due or late, egg about to be found | wallet, petWarning, farmWarning, cropsWarning, taxWarning | 2 + 10 | part: the place for them is there (addNote); hungry animals, thirsty fields and taxes come with area 10 |
 | B11 | The week's missions as a card on Today | missions.js card | 10 + 2 | open |
-| B12 | Learn: every game in sections that fold, each with a ring, status and count due; it remembers what is open and where you were | home learn, ui.js section | 2 | part: a plain list |
-| B13 | "Do all three now"; another round of any lesson when done | startBlock chain, extra | 3 | open |
-| B14 | Reward shown on each game before playing: +40, +1 today, or today's done | rwTag | 3 + 4 | open (`app.eco` knows) |
-| B15 | A hint to set reminders until they are set | noRemindersHint | 2 | open |
-| B16 | Welcome tip on the first day | home first | 2 | open |
+| B12 | Learn: every game in sections that fold, each with a ring, status and count due; it remembers what is open and where you were | home learn, ui.js section | 2 | changed: no folding sections; lessons first, then the boards of a level or game on shelves, with a search |
+| B13 | "Do all three now"; another round of any lesson when done | startBlock chain, extra | 3 | done: the end of a lesson leads to the next one; any lesson again |
+| B14 | Reward shown on each game before playing: +40, +1 today, or today's done | rwTag | 3 + 4 | done: on every card of Learn and on Today |
+| B15 | A hint to set reminders until they are set | noRemindersHint | 2 | done: a line under Today from the second day |
+| B16 | Welcome tip on the first day | home first | 2 | done |
 
 ## C. Lessons (English and Spanish sides)
 
 | # | Feature | From | Area | State |
 |---|---|---|---|---|
-| C1 | Three lessons a day: Grammar, Translate, Speaking, about 2 minutes each | SKILLS, startBlock | 3 + 5 | part: a first round plays end to end |
+| C1 | Three lessons a day: Grammar, Translate, Speaking, about 2 minutes each | SKILLS, startBlock | 3 + 5 | done (learn_test, es-memory-ui_test) |
 | C2 | Spaced repetition: 8 steps, a miss drops two and comes back in the same round | record, resolve | 1 + 3 | done in core (rules_test) |
-| C3 | The amount of new material grows with two rounds of 85% and shrinks when it's hard; "Level up" at the end | overload | 1 + 3 | part: core done |
-| C4 | New, due, weakest: how a round is filled; extra round and review round | buildQueue | 1 + 3 | part: core done |
-| C5 | Grammar, choose from four (1 to 4 keys) with the rule as a tip, Spanish help under it | exGrammar | 3 | part |
-| C6 | Grammar, type the missing words; small typos and accents forgiven with a note | exGrammar, checkTyped, checkEs | 3 + 5 | open |
-| C7 | Grammar, build the sentence from tiles with one trap word; hear it fast or slow; show the blank | grammarTiles | 3 | open |
-| C8 | Grammar, say the whole sentence; "can't talk now" turns it into tiles | grammarSay | 3 | open |
-| C9 | The question type follows how well you know the item (choose, build, type, say) | grammarMode | 3 | open |
-| C10 | Translate: a paragraph into your own language, words that help, listen, key words marked found or missed next to the model text, then **you** decide "I got it" or "Not quite" | exTranslate, translate.js | 3 (en), 5 (es) | open |
+| C3 | The amount of new material grows with two rounds of 85% and shrinks when it's hard; "Level up" at the end | overload | 1 + 3 | done (learn_rules_test, against v90) |
+| C4 | New, due, weakest: how a round is filled; extra round and review round | buildQueue | 1 + 3 | done (learn_rules_test) |
+| C5 | Grammar, choose from four (1 to 4 keys) with the rule as a tip, Spanish help under it | exGrammar | 3 | done |
+| C6 | Grammar, type the missing words; small typos and accents forgiven with a note | exGrammar, checkTyped, checkEs | 3 + 5 | done |
+| C7 | Grammar, build the sentence from tiles with one trap word; hear it fast or slow; show the blank | grammarTiles | 3 | done |
+| C8 | Grammar, say the whole sentence; "can't talk now" turns it into tiles | grammarSay | 3 | done |
+| C9 | The question type follows how well you know the item (choose, build, type, say) | grammarMode | 3 | done (learn_rules_test) |
+| C10 | Translate: a paragraph into your own language, words that help, listen, key words marked found or missed next to the model text, then **you** decide "I got it" or "Not quite" | exTranslate, translate.js | 3 (en), 5 (es) | done: sentence by sentence, and she marks it herself |
 | C11 | Speaking: listen and repeat, then read it first, then from memory; the words you said light up; percent; pronunciation tips | exSpeaking | 3 + 5 | done for Spanish: "5 of 6 words came through" instead of a percent |
-| C12 | Free talk on a topic with a goal in words, shown as you speak | exTalk | 3 + 5 | open |
-| C13 | No microphone or no speech support: rate yourself | selfBtns | 3 | open |
+| C12 | Free talk on a topic with a goal in words, shown as you speak | exTalk | 3 + 5 | done |
+| C13 | No microphone or no speech support: rate yourself | selfBtns | 3 | done: a self check that never answers for her |
 | C14 | The microphone stops when the app is hidden and never fights with the voice | startRec, visibilitychange | 1 | done in `core/speech.js` |
-| C15 | Hear anything, normal or slow | sayBtn | 1 + 3 | part: `app.speech.say` |
-| C16 | End of a lesson: score, longest run, carrots, what to remember, the level line, next lesson, "that's enough for now", today's goal party | finishBlock, endCard | 3 | open |
-| C17 | Confetti at 90% or a new best; buzz on answers | endFx, kick | 3 | open |
-| C18 | A counter of right answers in a row | runner | 3 | open |
-| C19 | Enter checks and goes on; the phone keeps its keyboard up | keydown | 3 | open |
-| C20 | "My answer should count": reviewed answers come back once on Today and count from then on | reviewNote, fixes.js | 2 + 3 | part: `app.cloud.reviews`, no card. v90 no longer sends new ones, it only shows verdicts |
+| C15 | Hear anything, normal or slow | sayBtn | 1 + 3 | done |
+| C16 | End of a lesson: score, longest run, carrots, what to remember, the level line, next lesson, "that's enough for now", today's goal party | finishBlock, endCard | 3 | done |
+| C17 | Confetti at 90% or a new best; buzz on answers | endFx, kick | 3 | done: petals instead of confetti; buzz as before |
+| C18 | A counter of right answers in a row | runner | 3 | done: the streak, and the sun behind it |
+| C19 | Enter checks and goes on; the phone keeps its keyboard up | keydown | 3 | done |
+| C20 | "My answer should count": reviewed answers come back once on Today and count from then on | reviewNote, fixes.js | 2 + 3 | done: each try goes to the review through v90's queue (cloud_test), not in the preview; the answers show under Today and in Me |
 | C21 | All English content: 1,155 words, 105 grammar items, 52 speaking items, 14 paragraphs | data.js, words*.js, paras.js | 3 | done: the same files |
 | C22 | All Spanish content (21 paragraphs), Mexican Spanish with tips in English | es/*.js | 5 | done: the same files |
 | C23 | "Bienvenid{o\|a}" follows the character | util.js gx | 1 | done |
@@ -90,38 +90,38 @@ Last updated: at the skeleton and core stage, before the nine areas are merged.
 
 | # | Feature | From | Area | State |
 |---|---|---|---|---|
-| D1 | Levels A1 to C2, up to 10 boards each, 24 words a board; the board you were on is remembered; it starts at your lesson level | boardSet, esBoards, wbLevel | 4 + 5 | part: content loads |
-| D2 | Tap the right word on the board; the word turns into its picture; 3 tries, then it glows; Skip sends it to the back | wbPlay | 4 | open |
-| D3 | One word at a time: type it, starting letters as a hint after each miss, "Show me", it comes back a few later | wbOne, typeRound | 4 | open |
-| D4 | See all 24 first; tap one to hear it in a sentence | wbLook, wbPopup | 4 | open |
+| D1 | Levels A1 to C2, up to 10 boards each, 24 words a board; the board you were on is remembered; it starts at your lesson level | boardSet, esBoards, wbLevel | 4 + 5 | done |
+| D2 | Tap the right word on the board; the word turns into its picture; 3 tries, then it glows; Skip sends it to the back | wbPlay | 4 | done (boards_test) |
+| D3 | One word at a time: type it, starting letters as a hint after each miss, "Show me", it comes back a few later | wbOne, typeRound | 4 | done |
+| D4 | See all 24 first; tap one to hear it in a sentence | wbLook, wbPopup | 4 | done |
 | D5 | Easy (words stay, with a sentence) and Hard (they vanish, no sentence), remembered a level | WL hard | 4 | changed: one Easy/Hard switch for all of Learn (`S.next.learn.hard`), so she sets it once |
-| D6 | Recorded voice for the drawn boards, the phone's voice for the rest | sayWord, voice/ | 1 + 4 | part: `speech.word` |
-| D7 | Spanish: part of speech and article shown, article optional when typing, note when it's wrong | wbPosLabel, wbArtNote | 5 | part: the warm-up and Words accept the answer without its article and note a wrong one; the boards are area 4's |
-| D8 | Best score a board and mode, time, new best | result, WS bests | 1 + 4 | part: saved in the same place |
-| D9 | End: practice only the missed ones, again, next board (across levels) | wbEnd, wbAfter | 4 | open |
-| D10 | Laptop: arrow keys move, typing the first letters jumps to a word | ui-games.js | 4 | open |
-| D11 | The header stays on top while the board scrolls | pinHead | 4 | open |
-| D12 | Leaving in the middle asks first | wbPlay quit | 4 | open |
+| D6 | Recorded voice for the drawn boards, the phone's voice for the rest | sayWord, voice/ | 1 + 4 | done |
+| D7 | Spanish: part of speech and article shown, article optional when typing, note when it's wrong | wbPosLabel, wbArtNote | 5 | done |
+| D8 | Best score a board and mode, time, new best | result, WS bests | 1 + 4 | done: the same score as v90, right the first time out of all; it is on screen at once, with "10 of 12 on the first try" |
+| D9 | End: practice only the missed ones, again, next board (across levels) | wbEnd, wbAfter | 4 | done |
+| D10 | Laptop: arrow keys move, typing the first letters jumps to a word | ui-games.js | 4 | done, also typing a tile's number |
+| D11 | The header stays on top while the board scrolls | pinHead | 4 | done: the board fits the screen, the question stays |
+| D12 | Leaving in the middle asks first | wbPlay quit | 4 | done |
 
 ## E. Geography
 
 | # | Feature | From | Area | State |
 |---|---|---|---|---|
-| E1 | Presidents board: all of them or four ranges; "Where is…", 3 tries, a hint, then it shows; portraits; Easy keeps them, Hard blanks them | presBoard | 4 | open |
-| E2 | Type or say them all in order; bare "Adams", "Johnson", "Roosevelt", "Harrison", "Bush" count when the number says which; else "which one?" | presTypeAll, presTyped | 4 | open |
-| E3 | Same in random order | ptrand | 4 | open |
-| E4 | Hands-free: say one name after another; close-sounding words understood; another president named aloud counts as a miss, never by accident; "show me" and "I don't know" by voice | presListen, presHeard, PRES_EAR | 4 | open |
-| E5 | Presidents typing practice, spaced: name, number, years in office; new ones 3 at a time; a tap on the portrait shows the facts | presStart, presPopup | 4 + 5 | open |
-| E6 | Flags: 8 regions in any mix; one flag pops up (type or say), tap the right flag, type or say each flag; Easy and Hard | flagStart, flagBoard | 4 | open |
-| E7 | "Congo", "Guinea", "Korea": asks which one, not a miss; Chad and Romania are never a miss for each other | flagTyped, flagTwin | 4 | open |
-| E8 | Look-alike flags: set 1, set 2 or both, same modes, and a page to see families side by side | lookSets, lookSee | 4 | open |
-| E9 | Capitals: US states, Europe, Africa; groups A to Z in any mix; type or say; hints; spelling forgiven; Easy and Hard | capPlay, capSel | 4 | open |
-| E10 | See them all, pick the hard ones | capSee | 4 | open |
-| E11 | Capitals on a map: zoom with buttons, wheel and pinch, drag, tap the nearest dot, blinking dot after 3 tries | capMap, *map.js | 4 | open; changed: 47 of the 54 dots of Africa stood in the middle of the country, now they stand on the capital (learn/geo/afdots.js) |
-| E12 | Practice only the missed ones after any game | flagEnd, capPicker | 4 | open |
+| E1 | Presidents board: all of them or four ranges; "Where is…", 3 tries, a hint, then it shows; portraits; Easy keeps them, Hard blanks them | presBoard | 4 | done (boards_test) |
+| E2 | Type or say them all in order; bare "Adams", "Johnson", "Roosevelt", "Harrison", "Bush" count when the number says which; else "which one?" | presTypeAll, presTyped | 4 | done |
+| E3 | Same in random order | ptrand | 4 | done |
+| E4 | Hands-free: say one name after another; close-sounding words understood; another president named aloud counts as a miss, never by accident; "show me" and "I don't know" by voice | presListen, presHeard, PRES_EAR | 4 | done in code; not yet tried with a real microphone |
+| E5 | Presidents typing practice, spaced: name, number, years in office; new ones 3 at a time; a tap on the portrait shows the facts | presStart, presPopup | 4 + 5 | done: Bit by bit, in the atlas |
+| E6 | Flags: 8 regions in any mix; one flag pops up (type or say), tap the right flag, type or say each flag; Easy and Hard | flagStart, flagBoard | 4 | done |
+| E7 | "Congo", "Guinea", "Korea": asks which one, not a miss; Chad and Romania are never a miss for each other | flagTyped, flagTwin | 4 | done (geo_rules_test) |
+| E8 | Look-alike flags: set 1, set 2 or both, same modes, and a page to see families side by side | lookSets, lookSee | 4 | done |
+| E9 | Capitals: US states, Europe, Africa; groups A to Z in any mix; type or say; hints; spelling forgiven; Easy and Hard | capPlay, capSel | 4 | done |
+| E10 | See them all, pick the hard ones | capSee | 4 | done: the atlas |
+| E11 | Capitals on a map: zoom with buttons, wheel and pinch, drag, tap the nearest dot, blinking dot after 3 tries | capMap, *map.js | 4 | done; changed: 47 of the 54 dots of Africa stood in the middle of the country, now they stand on the capital (learn/geo/afdots.js) |
+| E12 | Practice only the missed ones after any game | flagEnd, capPicker | 4 | done |
 | E13 | Trouble board, one for each capitals set: send missed ones there, play it by typing or on the map, 3 in a row and you may take it off, dots show how close | trPicker, trPage, trEnd | 5 + 4 | done: learn/memory/troubles.js, with the map and typing of area 4 |
-| E14 | Best scores a game, group, mode and difficulty | bests | 4 | part: saved in the same place |
-| E15 | Everything in English only | geo | all | rule: review at each merge |
+| E14 | Best scores a game, group, mode and difficulty | bests | 4 | done |
+| E15 | Everything in English only | geo | all | done at this merge; a rule for the next ones |
 
 ## F. Memory: checks, medals, trophies, progress
 
@@ -132,19 +132,19 @@ Last updated: at the skeleton and core stage, before the nine areas are merged.
 | F3 | Quick checks: a few questions from each due set, weakest first, within 3, 5, 10 or 15 minutes a day; the rest waits for tomorrow | plan, startChecks | 5 | done: learn/memory, in helpings of 12 at most |
 | F4 | End of the checks: what held, what wobbles, when it returns | summary | 5 | done |
 | F5 | Learned, Solid (a week), Locked in (a month), Permanent (three months); a wobbly medal and its comeback | finishCheck, passed | 5 | done: the rule is the same file, shown on What you know |
-| F6 | Medal chips on each game with the next check | chips | 5 + 4 | open |
+| F6 | Medal chips on each game with the next check | chips | 5 + 4 | part: in the atlas and on What you know; not on the cards of Learn |
 | F7 | "Hold off on new sets" when behind; "Learn something new" when light | todayCard | 5 | done |
 | F8 | Days kept in a row, with free days for rest | keepStreak | 5 | done |
-| F9 | Trophies: milestones, habit, beating yourself; each pays carrots once; progress on the rest | achDefs, award | 10 + 5 | open |
+| F9 | Trophies: milestones, habit, beating yourself; each pays carrots once; progress on the rest | achDefs, award | 10 + 5 | part: earned and paid as in v90; the room to see them is area 10's |
 | F10 | Trophy room: medals by level, shelf of every set, daily time | trophy | 10 | open |
-| F11 | Progress page: streak, best streak, days, last 14 days, learned and strong by skill, best scores, presidents to practice, island life | stats, geoStats | 5 + 2 | open |
+| F11 | Progress page: streak, best streak, days, last 14 days, learned and strong by skill, best scores, presidents to practice, island life | stats, geoStats | 5 + 2 | part: Me has the streak and days, What you know has the rest; no page with best scores and island life |
 
 ## G. Carrots and missions
 
 | # | Feature | From | Area | State |
 |---|---|---|---|---|
 | G1 | First finish 30 to 40; new material 20 to 32 plus 3 an item; anything repeated 1 a day; no cap | payCarrots | 1 | done (rules_test compares) |
-| G2 | The reward line at the end of every game | payCarrots | 3 + 4 | open |
+| G2 | The reward line at the end of every game | payCarrots | 3 + 4 | done: on every end screen |
 | G3 | Three or four daily missions and three weekly ones, chosen by what you need and own | missions.js pickDaily, pickWeekly | 10 | open |
 | G4 | 22 kinds: checks, lessons, 90%, new best, learn a set, fish, place, use, visit, friend, harvest, taxes, outing, cook, keep or play 5 days, a better medal… | DEFS | 10 | open |
 | G5 | Collect the reward yourself; a mark when one is ready; "go" takes you there | doClaim, go | 10 | open |
@@ -154,18 +154,18 @@ Last updated: at the skeleton and core stage, before the nine areas are merged.
 
 | # | Feature | From | Area | State |
 |---|---|---|---|---|
-| H1 | Three villages and your own island, in 3D, each in its style; a cottage you can enter; bunkhouse; tavern at night | world.js, layouts | 6, 7, 8 | open |
-| H2 | Walk by tapping, dragging or keys; the camera follows; pinch, wheel and buttons to zoom; you show through walls | world.js input | 6 | open |
-| H3 | One action button for the nearest thing; tapping something walks there; Enter or E on a laptop; no popups | actions.js | 6 | open |
-| H4 | Buildings are lessons and games, with their name and what's due over them | places, islandInfo | 6 + 7 + 8 | open |
-| H5 | Your companion follows, talks (its own lines), tells you when it's hungry | companions.js | 9 | open |
-| H6 | Sail by Ecocat to any island, with the trip and the arrival at the dock | world.js, routes | 8 | open |
-| H7 | Where you stood is kept when you leave a building | LAST | 6 | open |
-| H8 | Day, golden hour, dusk, night and dawn by the local clock; lamps and windows light up; stars | timeOfDay.js, nightSky.js | 6 | open |
-| H9 | Rain now and then with puddles and a rainbow; can be turned off | nature.js, settings weather | 6 | open |
-| H10 | Shake a tree for an apple or coconut, crab and shell on the beach, flowers, puddles | nature.js | 6 + 9 | **changed?** SPEC asks for calm and no clutter: keep the fruit and the puddle, drop the crab. To confirm at the merge |
-| H11 | Detail adjusts itself to the phone | quality.js | 6 | open |
-| H12 | A friend's island, drawn from what they published, with their character and companion | visit | 6 + 9 | open |
+| H1 | Three villages and your own island, in 3D, each in its style; a cottage you can enter; bunkhouse; tavern at night | world.js, layouts | 6, 7, 8 | done: three islands, yours in four sizes, the cottage. Bunkhouse and tavern stand there but can't be entered yet (area 10) |
+| H2 | Walk by tapping, dragging or keys; the camera follows; pinch, wheel and buttons to zoom; you show through walls | world.js input | 6 | done (world_test) |
+| H3 | One action button for the nearest thing; tapping something walks there; Enter or E on a laptop; no popups | actions.js | 6 | done (world_test) |
+| H4 | Buildings are lessons and games, with their name and what's due over them | places, islandInfo | 6 + 7 + 8 | part: names and one tap to each lesson and game; not what's due over them |
+| H5 | Your companion follows, talks (its own lines), tells you when it's hungry | companions.js | 9 | open: a companion waits on Today, none walks with her yet |
+| H6 | Sail by Ecocat to any island, with the trip and the arrival at the dock | world.js, routes | 8 | done (islands_test) |
+| H7 | Where you stood is kept when you leave a building | LAST | 6 | part: she stays where she was while a screen or a round is open; another island starts at its dock |
+| H8 | Day, golden hour, dusk, night and dawn by the local clock; lamps and windows light up; stars | timeOfDay.js, nightSky.js | 6 | done |
+| H9 | Rain now and then with puddles and a rainbow; can be turned off | nature.js, settings weather | 6 | open: no rain yet, and the switch "Weather on the islands" has nothing to switch (area 6) |
+| H10 | Shake a tree for an apple or coconut, crab and shell on the beach, flowers, puddles | nature.js | 6 + 9 | **changed**, agreed: the crab goes, it is clutter. Flowers are there; the tree that gives fruit and the shells come with area 10, puddles with H9 |
+| H11 | Detail adjusts itself to the phone | quality.js | 6 | done |
+| H12 | A friend's island, drawn from what they published, with their character and companion | visit | 6 + 9 | part: a friend's island is drawn; their character and companion come with area 9 |
 
 ## I. Your island, house and things
 
@@ -175,10 +175,10 @@ Last updated: at the skeleton and core stage, before the nine areas are merged.
 | I2 | Village shops' extra goods: snacks, tools, finishes, pet things, flowers, clothes in new colours, spices, souvenirs, maps | life/shops.js | 10 | open |
 | I3 | Decorate: place, move, turn and put away, only where there is room; old layouts are packed so nothing overlaps | furnish.js, islandUI.js | 10 + 6 | open |
 | I4 | Decorate the house: 26 pieces, on the floor or a wall, wall and floor finishes, starter furniture | catalog home | 10 + 7 | open |
-| I5 | Bigger island in 4 sizes | land2 to land4 | 10 + 7 | open |
+| I5 | Bigger island in 4 sizes | land2 to land4 | 10 + 7 | part: all four sizes stand; buying them is area 10's |
 | I6 | My things: what you own and have placed; place it, wear it, share a snack | bag | 10 | open |
 | I7 | Wardrobe: head, face, back, dress colours; the companion's hat, glasses, bag, scarf; seen in 3D by you and friends | wardrobe.js | 10 + 9 | open |
-| I8 | Girl or boy, changed any time | me | 2 + 9 | part: `app.me` |
+| I8 | Girl or boy, changed any time | me | 2 + 9 | part: chosen in Me; the character on the island is a stand-in until area 9 |
 | I9 | Everything placed can be used: swing, slide, trampoline, hammock, hot tub, campfire, piano, kite, telescope (7 stars and a moon), fountain wish, mailbox letters, easel, windmill and more | home-decor.js | 7 + 10 | open |
 | I10 | At home: lamps, curtains, TV, radio and jukebox, piano and guitar, books to read, drawing desk, nap, washstand and bath, tea, fridge and stove, photo wall, clock | house-life.js | 7 + 10 | open |
 | I11 | Companion's diary of small adventures | diary | 10 | open |
@@ -222,11 +222,11 @@ Last updated: at the skeleton and core stage, before the nine areas are merged.
 | L5 | 3 to 5 favours a day a side, 1 to 3 questions from what you're learning; choose or type; carrots, hearts, sometimes a present | quests.js | 9 | open |
 | L6 | 10 village shops with keepers, opening hours, a day off, offers and limited stock; go inside and talk | shops.js, en-room.js, es-room.js | 10 + 7 + 8 | open |
 | L7 | Calendar: market on Saturday, fiesta on Friday, fishing tournament on Sunday (a cup), full moon, meteor showers, Día de Muertos, Posadas, Christmas, New Year, Friendship Day, national days, El Grito, companions' birthdays | events.js | 9 | open |
-| L8 | Events show on the islands: stalls, band and dancers, piñata, ofrenda, tree, lights, bunting, fireworks, balloons and cake | world events.js | 9 + 7 + 8 | open |
-| L9 | Learning spots in the Geography village: Presidents' Walk with statues and "Who am I?", flag of the day on the pole, capitals tour, globe, quiz booth, signposts with real distances | geo-learn.js | 8 + 4 | open |
-| L10 | Spanish village: trajinera with your name, lotería, penalty kicks, mariachi, food carts with options, bell | es-folk.js | 8 + 9 | open |
-| L11 | Geography village: photographer, map folder, corn cook, harbour flags, lighthouse, air mail | geo-folk.js | 8 + 9 | open |
-| L12 | Rides: bike, cart, carousel, zip line, balloon tour, trajinera, kayak; a friend can ride along | rides.js | 8 + 9 | open |
+| L8 | Events show on the islands: stalls, band and dancers, piñata, ofrenda, tree, lights, bunting, fireworks, balloons and cake | world events.js | 9 + 7 + 8 | part: harbour flags and flag pole; the rest is area 9's |
+| L9 | Learning spots in the Geography village: Presidents' Walk with statues and "Who am I?", flag of the day on the pole, capitals tour, globe, quiz booth, signposts with real distances | geo-learn.js | 8 + 4 | done (islands_test): Presidents' Walk, flag of the day, signpost, quiz show, and doors to every game |
+| L10 | Spanish village: trajinera with your name, lotería, penalty kicks, mariachi, food carts with options, bell | es-folk.js | 8 + 9 | part: trajinera, lotería, penalty, piñata, bells; no mariachi or food carts yet (area 9) |
+| L11 | Geography village: photographer, map folder, corn cook, harbour flags, lighthouse, air mail | geo-folk.js | 8 + 9 | part: harbour flags and lighthouse stand; nobody works there yet (area 9) |
+| L12 | Rides: bike, cart, carousel, zip line, balloon tour, trajinera, kayak; a friend can ride along | rides.js | 8 + 9 | part: carousel, swing, zip line, balloon, kayak, trajinera, bikes. The cart became the bikes. No friend along yet |
 | L13 | Name it: touch anything to learn its word; "find it", "what's this?", my words; type the name; counts for memory | name-it.js | 5 + 6 | open |
 | L14 | Moves: wave, dance, bow, laugh, cry, clap, cheer, point, shrug, spin, sit, sleep | socialMoves.js | 9 | open |
 | L15 | Photo mode: poses, filters by island, frame, download; album of 24 | socialPhoto.js, social.js | 9 | open |
@@ -236,11 +236,11 @@ Last updated: at the skeleton and core stage, before the nine areas are merged.
 
 | # | Feature | From | Area | State |
 |---|---|---|---|---|
-| M1 | Your 6-character code; add by code; list of friends | friends.js | 2 | part: account side works, no screen |
-| M2 | Who is online and where; join them there | realtime.js, friends.js | 1 + 2 | part: `app.cloud.live()` |
-| M3 | Visit a friend's island; leave a heart, once a day | friends.js | 2 + 9 | open |
-| M4 | Send a present from your things, with a note; open what came | friends.js gifts | 2 | open |
-| M5 | Private messages: 280 letters, unread counts, delivered live; hide and report, block | chat.js | 2 | open |
+| M1 | Your 6-character code; add by code; list of friends | friends.js | 2 | done (accounts_test) |
+| M2 | Who is online and where; join them there | realtime.js, friends.js | 1 + 2 | part: who is online and where, and going there; tested on a fake server only |
+| M3 | Visit a friend's island; leave a heart, once a day | friends.js | 2 + 9 | part: visiting and the heart from the list of friends work; their character on the island comes with area 9 |
+| M4 | Send a present from your things, with a note; open what came | friends.js gifts | 2 | done (accounts_test) |
+| M5 | Private messages: 280 letters, unread counts, delivered live; hide and report, block | chat.js | 2 | done (accounts_test) |
 | M6 | Island chat: a bubble over your head, a log, quick phrases, faces | world chat.js, multiplayer.js | 9 | open |
 | M7 | See friends walk, ride, dress and decorate live; follow them; name tags | multiplayer.js | 9 | open |
 | M8 | Together: high five, hug, hold hands, sit, ball, flying disc, fireworks at night, group photo; the other one says yes first | social.js | 9 | open |
@@ -250,27 +250,27 @@ Last updated: at the skeleton and core stage, before the nine areas are merged.
 
 | # | Feature | From | Area | State |
 |---|---|---|---|---|
-| N1 | Name, character | settings | 2 | part |
-| N2 | Spanish help on or off (English side) | settings es | 2 | part: `app.t` follows it |
-| N3 | Daily review time | settingsCard | 5 + 2 | open |
-| N4 | Sounds, buzz, music volume, game music, answer sounds | settings, sound.js | 2 + 3 | part: values kept |
-| N5 | Voice: choose it (best ones starred), speed, test, how to get a better one on iPhone, Android and computer | settings voice | 2 | part: `app.speech` ranks them |
-| N6 | Reminders: every 2, 3 or 4 hours between two times; as a calendar file | settings every, makeICS | 2 | open |
-| N7 | Notifications on this phone: on, off, test; what to do on iPhone | pushBox, push.ts | 1 + 2 | part: off in the preview on purpose; calls exist for after the switch |
-| N8 | How to put it on the home screen | settings | 2 | open |
-| N9 | Weather on the islands | settings | 2 + 6 | open |
-| N10 | Doors to island, fields, farm, kitchen, companions, shop, friends | settings grid | 2 | open |
+| N1 | Name, character | settings | 2 | done |
+| N2 | Spanish help on or off (English side) | settings es | 2 | done |
+| N3 | Daily review time | settingsCard | 5 + 2 | done: Me, Learning |
+| N4 | Sounds, buzz, music volume, game music, answer sounds | settings, sound.js | 2 + 3 | done: Me, Sound and voice |
+| N5 | Voice: choose it (best ones starred), speed, test, how to get a better one on iPhone, Android and computer | settings voice | 2 | done |
+| N6 | Reminders: every 2, 3 or 4 hours between two times; as a calendar file | settings every, makeICS | 2 | done |
+| N7 | Notifications on this phone: on, off, test; what to do on iPhone | pushBox, push.ts | 1 + 2 | done on the phone's side; off in the preview on purpose, so not yet tried for real |
+| N8 | How to put it on the home screen | settings | 2 | done |
+| N9 | Weather on the islands | settings | 2 + 6 | part: the switch is there, the weather isn't (H9) |
+| N10 | Doors to island, fields, farm, kitchen, companions, shop, friends | settings grid | 2 | part: every door exists as soon as its screen does |
 | N11 | The island phone: map, missions, chat, friends, shop, bag, decorate, farm, kitchen, companions, trophies, diary, wardrobe, village, camera, taxes, settings, list, with marks for what's waiting | phone.js | 2 + 6 | **changed** SPEC: one place, no second menu inside the game. Every door must still exist |
 
 ## O. Sound
 
 | # | Feature | From | Area | State |
 |---|---|---|---|---|
-| O1 | A quiet beat while a game is on, one a side | sound.js game | 3 | open |
-| O2 | Right answers play two notes on the beat, higher in a run; a miss is a soft low tap; a flourish at the end | sound.js cue | 3 | open |
-| O3 | The beat dips when the app speaks and stops while it listens | sound.js | 1 + 3 | part: `app.speech.talking()` and `app.speech.listening()` tell |
-| O4 | Island radio with stations | sound.js music | 3 + 6 | open |
-| O5 | No other sound effects | user's wish | all | rule: review at each merge |
+| O1 | A quiet beat while a game is on, one a side | sound.js game | 3 | done (learn_test) |
+| O2 | Right answers play two notes on the beat, higher in a run; a miss is a soft low tap; a flourish at the end | sound.js cue | 3 | done (learn_test) |
+| O3 | The beat dips when the app speaks and stops while it listens | sound.js | 1 + 3 | done |
+| O4 | Island radio with stations | sound.js music | 3 + 6 | done: it comes on with the island; stations and volume in Me |
+| O5 | No other sound effects | user's wish | all | done at this merge: the church bells swing without a sound |
 
 ## P. For whoever runs it
 
@@ -278,4 +278,4 @@ Last updated: at the skeleton and core stage, before the nine areas are merged.
 |---|---|---|---|---|
 | P1 | Daily review of answers she said should count | review/fetch.js, mark.js, fixes.js | 1 | done: untouched, the remake reads the same fixes |
 | P2 | Reminder sender | server/push.ts | 1 | done: untouched |
-| P3 | Preview a date or hour with `?date=` and `?time=` | events.js, timeOfDay.js | 9 + 6 | open |
+| P3 | Preview a date or hour with `?date=` and `?time=` | events.js, timeOfDay.js | 9 + 6 | part: `?time=` works, `?date=` not yet |

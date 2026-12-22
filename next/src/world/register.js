@@ -5,3 +5,4 @@ import world from "./index.js";
 const radio = (side) => import("../learn/player/sound.js").then((m) => m.music.island(side)).catch(() => {});
 app.on("world", () => radio(app.side));
 world.on("close", () => radio(null));
+app.world = world; // for the console and the tests
