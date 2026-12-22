@@ -69,6 +69,7 @@ export async function finish(meta, to = NEXT) { // to: where index.html, sw.js a
   const outs = Object.fromEntries(Object.entries(meta.outputs).map(([f, o]) => [f.replace(/^.*?(?=dist\/)/, ""), { ...o, imports: o.imports.map((i) => ({ ...i, path: i.path.replace(/^.*?(?=dist\/)/, "") })) }])), first = new Set();
   const add = (f) => { if (first.has(f) || !outs[f]) return; first.add(f); outs[f].imports.forEach((i) => i.kind === "import-statement" && add(i.path)); };
   add("dist/main.js"); add("dist/main-css.css");
+  add(Object.keys(outs).find((f) => outs[f].entryPoint === "src/screens/home.js")); // nearly every start is Today: asked for with the rest it saves two trips
   const all = Object.keys(outs).filter((f) => !f.endsWith(".map"));
   // Drop chunks an older build left behind
   for (const d of ["c", "a"]) for (const f of await readdir(path.join(to, "dist", d)).catch(() => [])) if (!outs[`dist/${d}/${f}`]) await rm(path.join(to, "dist", d, f));

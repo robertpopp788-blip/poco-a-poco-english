@@ -90,10 +90,10 @@
 .li-item { display: grid; gap: var(--s3); } .li-item > .big { height: 190px; display: grid; place-items: center; } .li-item > .big > .li-pic { width: 190px; height: 190px; } .li-item .c { text-align: center; }
 .li-yes { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; border-radius: var(--r2); corner-shape: var(--corner); background: var(--good-soft); color: var(--on-good-soft); font: 700 var(--t3)/1.2 var(--font); padding: 8px 16px; }
 .li-door { width: 100%; text-align: left; } .li-door > .li-pic { width: 52px; height: 52px; }
-.li-room { display: block; width: 100%; height: auto; aspect-ratio: 12 / 5; object-fit: cover; border-radius: var(--r3); corner-shape: var(--corner); background: var(--soft); }
-@media (max-width: 560px) { .li-room { aspect-ratio: 2 / 1; } } @media (min-width: 900px) { .li-room { aspect-ratio: 4 / 1; object-position: 50% 80%; } }
 .li-tile small { display: grid; }
 .li-shut { display: flex; align-items: center; gap: var(--s3); padding: var(--s3) var(--s4); border-radius: var(--r2); background: var(--pop); color: var(--on-pop); font-weight: 650; } .li-shut .help { color: inherit; }
+.li-room { display: block; width: 100%; height: auto; aspect-ratio: 12 / 5; object-fit: cover; border-radius: var(--r3); corner-shape: var(--corner); background: var(--soft); }
+@media (max-width: 560px) { .li-room { aspect-ratio: 2 / 1; } } @media (min-width: 900px) { .li-room { aspect-ratio: 4 / 1; object-position: 50% 80%; } }
 .li-keeper { display: grid; gap: 6px; max-width: 62ch; }
 
 /* ---------- kitchen ---------- */

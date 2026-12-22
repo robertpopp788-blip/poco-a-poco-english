@@ -106,8 +106,8 @@ function village(root, id, params, ctx) {
   const v0 = shops.view(id), holder = el("div.li-grid");
   const page = Screen(root, ctx, { title: app.side === "es" ? v0.es : [v0.en, ""], wide: true });
   page.classList.add("li-village");
-  const room = el("img.li-room", { src: app.own(`art/shops/${id}.webp`), alt: "", width: 1200, height: 500, decoding: "async", onerror: () => { room.dataset.gone = 1; room.remove(); } }); // the shop from the inside: art3d/shops
   const line = (l) => ({ id: l.id, name: [l.en, l.es], price: l.price, off: l.off, left: l.left, special: l.special, stop: !l.why ? null : { why: l.why === "carrots" ? [`Need ${l.price - ECO().carrots} more`, `Te faltan ${l.price - ECO().carrots}`] : l.why === "closed" || l.why === "sunday" || l.why === "dayoff" ? opensAt(shops.view(id), now()) : A.SHOPWHY[l.why], owned: l.why === "owned", short: l.why === "carrots" ? l.price - ECO().carrots : 0, tax: l.why === "taxes" } });
+  const room = el("img.li-room", { src: app.own(`art/shops/${id}.webp`), alt: "", width: 1200, height: 500, decoding: "async", onerror: () => { room.dataset.gone = 1; room.remove(); } }); // the shop from the inside: art3d/shops
   const open = (l) => counter(line(l), { buy: () => A.buyAt(id, l.id), again: () => { const n = shops.view(id).stock.find((x) => x.id === l.id); return n && line(n); }, done: draw, holder });
   function draw() {
     const v = shops.view(id), hi = v.greeting, left = v.friend < 15 ? (v.visits < 5 ? [5 - v.visits, 10] : v.visits < 12 ? [12 - v.visits, 15] : null) : null;
