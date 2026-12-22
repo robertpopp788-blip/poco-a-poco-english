@@ -19,7 +19,7 @@ export default {
       slots.replaceChildren(...Array.from({ length: n }, (_, i) => right[i] === " " && !v[i] ? h("i.sp") : h("i", { class: (v[i] ? "on" : i === v.length ? "at" : ""), text: v[i] || (i === 0 && item.start) || "" })));
       slots.style.setProperty("--n", n);
     };
-    const show = (cls, html) => { const f = h("span.pl-typed", { class: cls, html }); (S ? S.gap : field).replaceChildren(f); if (S) { S.gap.classList.remove("typing"); S.gap.classList.add(cls); } return f; };
+    const show = (cls, html) => { const f = h("span.pl-typed", { class: cls, html }); (S ? S.gap : field).replaceChildren(f); if (S) { S.gap.className = "pl-gap " + cls; } return f; };
     const finish = async (r, typed) => {
       locked = true; go.hide();
       const ok = r !== "no", clean = normT(typed) === normT(right);

@@ -39,7 +39,7 @@ export default function (el, params, ctx) {
   const keep = o.restore || null, queue = o.items.map((i, k) => { const s = keep?.items?.[k]; return s && s.id === i.id ? { ...i, ...s, type: i.type } : { ...i }; });
   const total = keep ? keep.total : o.total || queue.reduce((n, x) => n + size(x), 0);
   const g = garland(side, total), t0 = Date.now() - (keep?.secs || 0) * 1000;
-  const r = { id: o.id, kind: o.kind, title: o.title, side, lang, total, done: keep?.done || 0, right: keep?.right || 0, best: keep?.best || 0, streak: 0, missed: [], newCount: keep?.newCount ?? queue.filter((x) => x.isNew).length, queue, item: null, ended: false, gone: false, extra: {} };
+  const r = { id: o.id, kind: o.kind, title: o.title, side, lang, total, done: keep?.done || 0, right: keep?.right || 0, best: keep?.best || 0, streak: 0, missed: [], newCount: keep?.newCount ?? queue.filter((x) => x.isNew).length, queue, item: null, ended: false, gone: false, extra: {}, garland: g };
   (keep?.marks || []).forEach((m, k) => m && g.set(k, m));
   ctx.title(title);
 
@@ -131,7 +131,7 @@ export default function (el, params, ctx) {
   /** One answer inside a longer game (a line of a paragraph, a card of a deck). at: the element it landed on. */
   function tick(ok, { at, id, count = true, mark, quiet: silent = false, bonus = false } = {}) {
     if (!x || r.gone) return;
-    if (count) { const k = spot(); r.done++; if (ok) r.right++; if (g.one) { g.set(k, ok ? mark || "full" : ""); g.set(spot(), r.done < total ? "now" : ""); } if (!ok) g.nudge(k); progress(); }
+    if (count) { const k = spot(); r.done++; if (ok) r.right++; if (g.one) { g.set(k, ok ? mark || "full" : ""); if (r.done < total) g.set(spot(), "now"); } if (!ok) g.nudge(k); progress(); }
     if (!silent) { hit(ok, ok ? at : null); if (!ok && at) wobble(at); }
     emit("answer", { ok, streak: r.streak, kind: o.kind, id: id ?? x.item.id, bonus });
     if (!bonus) stash();
@@ -177,6 +177,7 @@ export default function (el, params, ctx) {
     sheet.replaceChildren(h("div.pl-fbin", {}, h("div.pl-fbt", {}, h("span.pl-ic", { html: iconSvg(ok ? "check" : "bulb") }), words(head, "b")),
       ...[body && h("div.pl-fbb", {}, node(body)), why && h("div.pl-why", {}, node(why)), node(res.extra)].filter(Boolean)), next);
     sheet.hidden = false; main.hidden = true; minor.replaceChildren();
+    me.el.querySelector(".pl-gap, .pl-sentence, .pl-typed, .pl-line")?.scrollIntoView({ block: "center" });
     anim(sheet, [{ transform: "translateY(100%)" }, { transform: "none" }], { duration: 300 });
     if (!/^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName)) next.focus({ preventScroll: true });
     const go = () => { if (goOn === go && Date.now() - fbAt > 250) { goOn = null; advance(); } };
