@@ -1,0 +1,70 @@
+/* What stands around the everyday screens: the dock, and the drawn island behind everything (the 3D island covers it when it runs).
+   Importing this file puts both in place. */
+import app from "../core/app.js";
+import world from "../world/index.js";
+import { daysPlayed } from "../core/unlock.js";
+import { el, Icon } from "../ui/index.js";
+import { Scene, isNight } from "../ui/scene.js";
+import { dot } from "./more.js";
+import "../ui/scene.css";
+import "./shell.css";
+
+/* ---------- the dock ---------- */
+const TABS = [
+  ["today", "today", "Today", ["home", {}]], ["learn", "learn", "Learn", ["learn", {}]],
+  ["island", "island", "Island", ["home", { walk: true }]], ["me", "me", "Me", ["me", {}]]
+];
+const OF = { learn: "learn", boards: "learn", geo: "learn", reviews: "learn", trouble: "learn", me: "me", settings: "me", account: "me", password: "me", friends: "me", chat: "me", overseer: "me" };
+const tabOf = (c) => (!c ? "" : c.name === "home" ? (c.params?.walk || c.params?.place ? "island" : "today") : OF[c.name] || "island");
+const dock = el("nav.dock", { "aria-label": "Main" }, TABS.map(([id, ic, name, go]) => {
+  const b = el("button", { type: "button", "data-tab": id }, el("span.i", Icon(ic)), el("span", name));
+  b.addEventListener("click", () => {
+    const c = app.current(), here = tabOf(c);
+    if (here === id && c.name === go[0]) return;
+    app.go(...go, { replace: !!c && ["learn", "me"].includes(c.name) }); // the tabs take each other's place, so Back leads home
+  });
+  return b;
+}));
+function drawDock() {
+  const now = tabOf(app.current());
+  dock.querySelectorAll("button").forEach((b) => {
+    const id = b.dataset.tab, n = dot(id);
+    if (id === now) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
+    b.querySelector(".dot")?.remove(); if (n) b.append(el("span.dot", n > 99 ? "99+" : String(n)));
+  });
+}
+document.body.append(dock);
+app.on("screen", drawDock); app.on("dots", drawDock);
+
+/* ---------- the drawn island ---------- */
+/* It has more in it the more days were played, on any side. */
+export const grown = () => { const d = app.S ? daysPlayed(app.S) : 0; return [1, 3, 7, 14, 30].filter((n) => d >= n).length; };
+let scene = null, shown = "";
+export function drawScene() {
+  const side = app.side || "en", want = [side, grown(), isNight()].join();
+  if (want === shown) return;
+  shown = want;
+  const s = Scene(side, { grow: grown() });
+  s.hidden = !!scene?.hidden; scene?.remove(); scene = s;
+  document.getElementById("world").prepend(s);
+}
+drawScene();
+for (const e of ["side", "state", "wake", "day"]) app.on(e, drawScene);
+world.on?.("ready", () => { scene.hidden = true; });
+for (const e of ["close", "fail"]) world.on?.(e, () => { scene.hidden = false; });
+
+/* ---------- what the interface covers ----------
+   cover(panel): the world keeps its middle in the part still in sight. A panel beside the dock (laptop) or along the bottom (phone). */
+export const wide = matchMedia("(min-width: 900px)");
+export function cover(panel) {
+  const st = document.body.style, r = panel?.getBoundingClientRect(), d = dock.getBoundingClientRect();
+  const left = wide.matches ? Math.round(r ? r.right : d.width + 20) : 0, bottom = wide.matches ? 0 : Math.round(r ? innerHeight - r.top : d.height);
+  st.setProperty("--clear-l", left + "px"); st.setProperty("--clear-b", bottom + "px");
+  world.inset?.({ left, bottom });
+  app.emit("view", { left, bottom });
+}
+
+/* The place is opened once the first screen has settled: the island must never hold up the lesson. */
+let calm = false, asked = null;
+app.on("idle", () => { calm = true; if (asked) { const a = asked; asked = null; world.open(...a); } });
+export function openPlace(place, opts) { if (calm) world.open(place, opts); else asked = [place, opts]; }

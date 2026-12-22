@@ -28,7 +28,7 @@ next/models/  next/fonts/   finished files, committed
 2. **Use the shared pieces**: `localStorage`, `fetch` and `WebSocket` in any file in the bundle are the guarded ones (core/guard.js): in the preview they use the preview's keys and can't write to the cloud. Don't work around them. In an inline script or a worker they are the real ones: don't use them there.
 3. **S has v90's shape.** Read app.js in the root for what a field means. New fields go in `app.S.next.<your area>`. `S.life.<area>`, `S.eco`, `S.mission`, `S.trouble`, `S.mem` keep their v90 meaning exactly.
 4. **Paths**: `app.asset("art/a1/apple.jpg")` for a file of the repo root, `app.own("models/en.glb")` for a file of next/. In css: `url(~~/art/x.png)` and `url(~/fonts/x.woff2)`.
-5. **Styles**: `import "./shop.css"` in the module that needs them. Tokens only (ui/tokens.css). ui/main.css is the first screen's.
+5. **Styles**: read `src/ui/README.md` first (the look, the rules, every component; see them in `test/gallery.html`). `import "./shop.css"` in the module that needs them. Tokens only (ui/tokens.css). ui/main.css is the first screen's.
 
 ## Old modules
 `import "../../../farm-state.js"` runs an old root file; it sets its `window.POCO_FARM` as always. `import core from "../../../memory.js?core"` gives only its `module.exports` (the pure logic its own test uses), without the old page code: use this for memory.js, missions.js, life/events.js, life/npc.js. Old modules find the live game in `window.POCO_APP` (core/app.js makes it: S, save, ECO, today, bi, side, me, look, onSave, toast). If one needs more there, add it from your code: `POCO_APP.lib.x = ...`. Never edit a root file.
@@ -91,4 +91,5 @@ A row in core/systems.js (ask area 1, or add it and say so below): id, name, whe
 
 ## Requests between areas
 Write here what you need from someone else: `- [ ] 7 → 6: colliders as circles too`. Tick it when it's done. To reach the others the line must be on `t3/next`: the integrator collects them from your branches, so commit this file on yours.
-
+- [ ] 2 → 1: in index.html, before the stylesheet: `<link rel="preload" href="fonts/display.woff2" as="font" type="font/woff2" crossorigin>` and the same for `fonts/text.woff2` (55 KB together); both belong in the service worker's first list. `#toast` in index.html is no longer needed (ui makes its own).
+- 2 → 3, 4, 5, 10: the kit is ready on `t3/next-ui` (`git merge t3/next-ui`), README in src/ui/. The names of the first version still work; `Stage` is now the whole full-screen frame, `Pick` is easy/hard, `Page` is the frame of an ordinary screen.
