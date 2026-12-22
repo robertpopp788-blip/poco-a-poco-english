@@ -12,6 +12,7 @@
      cloud.choice        null or { whole, mine, theirs }: two copies to pick from      cloud.pick("mine" | "theirs")
      cloud.useCopy(S)    load a backup or an old copy, here and in the account; false = no room to keep the present one
      cloud.eraseDevice({ force })  this device forgets everything and the account keeps it      cloud.eraseAccount()  starts the account over; a copy stays here
+     cloud.blocks()  cloud.block(id, on)   who she has blocked: blocks.js, event "blocked"
    Testing with a local fake server: open the page with ?cloud=http://127.0.0.1:PORT (this machine only). */
 import { PREVIEW } from "./mode.js";
 import { oldStorage } from "./guard.js";
@@ -20,6 +21,7 @@ import { on, emit } from "./bus.js";
 import * as router from "./router.js";
 import * as copies from "./copies.js";
 import { settle } from "./eco.js";
+import { blocker } from "./blocks.js";
 
 const W = globalThis, SESSION = "pocoapoco.session", OWNER = "pocoapoco.owner", QUEUE = "pocoapoco.protestq", BASE = "pocoapoco.base"; // whose progress is on this device
 const read = (j) => { try { return JSON.parse(j); } catch (e) { return null; } };
@@ -137,9 +139,9 @@ let attached = false, fresh = false; // fresh: signed in just now
 function attach() {
   if (attached) return; attached = true;
   on("save", (S) => { if (over && S) { S.next.epoch = over; over = null; } if (S && held && S.savedAt === +held.at && !held.none) return; dirty = true; if (readOnly || !real?.user()) return; if (!timer) timer = setTimeout(push, 1500); });
-  on("wake", () => { if (real?.user() && Date.now() - lastPull > 30000) sync(); });
+  on("wake", () => { blocking.fresh(); if (real?.user() && Date.now() - lastPull > 30000) sync(); });
   let late = 0; on("old:page", () => { clearTimeout(late); late = setTimeout(() => { if (real?.user()) sync(); }, 4000); }); // v90 wrote on this device: a moment later it writes over the account, whatever is there
-  addEventListener("online", () => { if (real?.user()) sync(); });
+  addEventListener("online", () => { blocking.fresh(); if (real?.user()) sync(); });
 }
 /* Compare with the cloud, then keep it up to date. Safe to call any time. */
 function sync() {
@@ -168,6 +170,7 @@ function sync() {
 /* Once a visit, after the first sync: the parts of v90's start that need the account. */
 async function visit() {
   if (!real?.on || !real.user() || !St.state.S) return;
+  blocking.blocks();
   cloud.admin = await real.admin.is().catch(() => false);
   if (!readOnly) { real.protests.flush(); real.push.update(St.state.S.settings.times).catch(() => {}); }
   cloud.reviews = await real.protests.reviewedSince(St.state.S.revSeen || 0).catch(() => []);
@@ -181,6 +184,8 @@ on("protest", async (row) => {
   try { await (await api()).protests.flush(); } catch (e) { /* it waits */ }
 });
 const enter = (how) => async (...a) => { await api(); await real[how](...a); fresh = true; over = null; lastPull = 0; const r = await sync(); visit(); return r; };
+
+const blocking = blocker({ readOnly, me: () => cloud.user()?.id || null, chat: async () => (await api()).chat });
 
 export const cloud = {
   get on() { return !!(real ? real.on : true); }, readOnly, get status() { return status; }, admin: false,
@@ -207,6 +212,7 @@ export const cloud = {
   seen() { St.state.S.revSeen = Math.max(St.state.S.revSeen || 0, ...cloud.reviews.map((r) => r.id)); cloud.reviews = []; St.save(); emit("cloud", { status }); },
   user: () => (real ? real.user() : (() => { const s = read(localStorage.getItem(SESSION)); return s && s.id ? { id: s.id, email: s.email } : null; })()),
   recovering: () => !!real?.recovering(),
+  blocks: blocking.blocks, block: blocking.block,
   api, sync, signIn: enter("signIn"), signUp: enter("signUp"), setPassword: enter("setPassword"),
   recover: async (email) => (await api()).recover(email),
   /* Everything on this device goes; it stays in the account. Sends what's still unsent first, and refuses if it can't (force: true to go anyway). */

@@ -21,6 +21,12 @@ What changes on the way, all done by the script:
 - `manifest.json`: v90's `start_url` (`./index.html`), `scope` and icons, and no `id`, as v90 has none. With another `start_url` or an `id`, an icon already on a home screen would be a different app.
 - The worker stays at `/sw.js` with the same scope, so reminders go on without asking again. Its caches are called `poco-game-*`. At its first start it deletes the preview's (`poco-next-*`), and after 30 days v90's (`pocoapoco-v*`).
 
+## The daily review of answers
+
+`fixes.js` at the root is not built into the remake. The game reads it while it runs: network first, the last copy without a connection, and never kept for good. So after the switch the review edits **only `fixes.js`** and pushes it: no build, no `VERSION`, nothing else. An answer approved in the morning counts at the next start, or when somebody comes back to the open game after a few hours. A phone that still has an older copy only misses the newest answers. A damaged file is ignored piece by piece and never stops a lesson.
+
+Until the switch nothing changes: v90 keeps `fixes.js` for each `VERSION`, so the review still raises the number in the root `sw.js`. Both ways stand in `review/README.md`; on the day, whoever runs the review follows its second part.
+
 ## The preview's way out
 
 Whoever has `/next/` on a phone opens it from the preview's own cache, so a redirect alone would never be seen. Every start asks for a new `/next/sw.js`: that one deletes the preview's files, unregisters itself and loads the page again, now from the network. The page goes on to the game. If the person had played in the preview, it first says that this was on a copy, offers it as a file, and then clears `pocoapoco.next.*`. Keep `/next/` for at least half a year: some phone will open it late.
@@ -62,8 +68,9 @@ What v90 doesn't show: things only the remake has (Name it's own records, what w
 
 ## A month later
 
-Take v90's own code away from the site: `app.js`, `ui*.js`, `styles.css` and the other files only v90 loads. Two groups must stay:
+Take v90's own code away from the site: `app.js`, `ui*.js`, `styles.css` and the other files only v90 loads. Three groups must stay:
 
+- what the remake reads while it runs: `fixes.js`;
 - what the remake shows: `art/`, `pics/`, `flags/`, `voice/`, and the models it borrows (`world/life/collect-3d.glb`);
 - what its build reads: the lessons, boards, maps and account code at the root (`data.js`, `words*.js`, `boards*.js`, `es/`, `geo.js`, `flags.js`, `*map.js`, `cloud.js`, `realtime.js`, `config.js`, `world/catalog.js` and so on, about 30 files).
 

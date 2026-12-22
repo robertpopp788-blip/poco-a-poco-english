@@ -25,7 +25,7 @@ export async function release(to, version = "91") {
   await cp(path.join(NEXT, "switch"), path.join(to, "next"), { recursive: true });
   // The page: icons beside it, open to search engines, the real save's side. The manifest keeps v90's start_url and scope and has no id, so an icon
   // already on a home screen stays the same app
-  const swap = (s, list) => { for (const [a, b] of list) { if (!s.includes(a)) throw new Error("not found: " + a); s = s.replaceAll(a, b); } return s; };
+  const swap = (s, list) => { s = s.replace(/\r\n/g, "\n"); /* git on Windows may write the files that way */ for (const [a, b] of list) { if (!s.includes(a)) throw new Error("not found: " + a); s = s.replaceAll(a, b); } return s; };
   await writeFile(path.join(to, "index.html"), swap(await readFile(path.join(NEXT, "index.html"), "utf8"), [["../icon-", "icon-"], ['localStorage.getItem("pocoapoco.next.side") || ', ""], ['  <meta name="robots" content="noindex"><!-- the preview; take this out at the switch -->\n', ""]]));
   const now = JSON.parse(await readFile(path.join(NEXT, "manifest.json"), "utf8")), was = JSON.parse(await readFile(path.join(ROOT, "manifest.json"), "utf8")), { id, ...rest } = now; void id;
   await writeFile(path.join(to, "manifest.json"), JSON.stringify({ ...rest, name: "Poco a Poco", short_name: was.short_name, start_url: was.start_url, scope: was.scope, icons: was.icons }, null, 2) + "\n");

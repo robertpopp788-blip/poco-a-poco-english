@@ -59,7 +59,7 @@ const SYN = [
   "fire|dismiss", "earn|make", "lend|loan", "chore|task", "meal|food", "journey|trip", "customer|client", "sad|upset"
 ].map((g) => g.split("|"));
 let FIX = { words: {}, sentences: {}, synonyms: [] };
-/** Hands over window.POCO_FIXES (fixes.js), once it has loaded. */
+/** Hands over the answers of the daily review (core/content.js, fixes). A newer list may come during a visit: what it adds counts from then on. */
 export function useFixes(f) {
   if (!f || f === FIX) return;
   FIX = { words: f.words || {}, sentences: f.sentences || {}, synonyms: f.synonyms || [] };
