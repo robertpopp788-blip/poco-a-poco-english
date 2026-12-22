@@ -20,3 +20,4 @@ for (const id of ["fields", "wardrobe", "pets", "taxes", "trophies", "diary"]) {
 addSystem({ id: "farm", icon: "barn", hue: 3, title: "Farm", titleEs: "Granja", order: 1 }); addSystem({ id: "bag", icon: "bag", hue: 1, title: "Bag", titleEs: "Bolsa", order: 3 });
 addSystem({ id: "jobs", icon: "job", hue: 4, title: "Crew", titleEs: "Equipo", order: 70 }); addSystem({ id: "museum", icon: "museum", hue: 6, title: "Collection", titleEs: "Colección", order: 80 });
 app.on("world", (w) => import("./world.js").then((m) => m.default(w)));
+screen(() => import("./screens/decorate.js"), ["decorate"]);

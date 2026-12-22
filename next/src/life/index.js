@@ -3,6 +3,7 @@
      app.life.wish()       what the player is saving for                          app.life.WishBar      the same as a bar (a promise of an element)
      app.life.act          every action (actions.js)                              event "island" { type, ... } after each one */
 import app from "../core/app.js";
+import world from "../world/index.js";
 import { addNote, setDot } from "../screens/more.js";
 import { ECO, mine, today, item } from "./eco.js";
 import { report, merge } from "./catchup.js";
@@ -14,6 +15,9 @@ import { low, nameOf, days } from "./words.js";
 
 const t = (p) => app.t(p[0], p[1]);
 export const round = () => R.list(ECO(), today(), { seed: act.seedFor, open: app.unlocked });
+
+/* Choosing a spot by walking there needs the 3D island; without it the bag picks a free one. */
+const carry = (id, uid) => app.go("decorate", { id, uid });
 
 /* The days away are told once: kept in the save until the card has been read. */
 function came() {
@@ -39,4 +43,4 @@ function count() { setDot("island", (mine().back ? 1 : 0) + round().filter((j) =
 app.on("eco:ready", came);
 for (const e of ["day", "state", "wake"]) app.on(e, () => app.S && setTimeout(came, 0));
 app.on("island", count);
-app.life = { round, headline, wish, act, goals, addExtra, note, item, nameOf, WishBar: (o) => import("./kit.js").then((k) => k.WishBar(o)) };
+app.life = { round, headline, wish, act, goals, addExtra, note, item, nameOf, world, get carry() { return world.flat ? null : carry; }, WishBar: (o) => import("./kit.js").then((k) => k.WishBar(o)) };

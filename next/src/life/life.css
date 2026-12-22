@@ -166,3 +166,10 @@
 .li-spot { flex: 1; font: 900 var(--t4)/1 var(--font-big); } .li-count { display: inline-flex; align-items: center; gap: 6px; font: 700 var(--t3)/1 var(--font); }
 @media (min-width: 900px) { .li-card { inset: auto 0; top: 50%; translate: 0 -50%; height: fit-content; border-radius: var(--r3); } }
 .li-cook .stage-top > div { flex: 1; } .li-cook .stage-top .steps { width: 100%; }
+
+/* ---------- arranging the island: two strips over the world ---------- */
+.li-arr { pointer-events: none; } .li-arr > * { pointer-events: auto; }
+.li-arrtop { position: absolute; inset: calc(10px + var(--safe-t)) var(--gutter) auto; display: flex; align-items: center; gap: var(--s3); pointer-events: none; } .li-arrtop .icon-btn { flex: none; pointer-events: auto; border-radius: 99px; }
+.li-arrtop .li-say { display: grid; gap: 2px; margin: 0; padding: 9px 20px 11px; border-radius: 24px; background: var(--night); color: var(--on-night); font: 600 var(--t3)/1.2 var(--font); } .li-arrtop .li-say:empty { display: none; } .li-arrtop .li-say .help { font: 500 var(--t1)/1.2 var(--font); color: var(--on-night-2); }
+.li-arrbar { position: absolute; left: 0; right: 0; bottom: calc(var(--clear-b, 0px) + var(--s3)); margin: 0 auto; width: min(560px, calc(100% - 2 * var(--gutter))); display: flex; gap: var(--s2); } .li-arrbar:empty { display: none; }
+.li-arrbar .btn { flex: 1; min-width: 0; padding-inline: var(--s3); } .li-arrbar .btn.main { flex: 1.5; }

@@ -1,0 +1,116 @@
+/* What a hand can do outside: feed, water, pick, plant, collect, pick up, dig, fish, look into a shop. Each is one thing for the world's one button.
+   All of it comes from the round (round.js), so the button, the Farm screen and Today always say the same.
+   At home the button is never empty while something needs hands: it holds the next job, walks there and does it. */
+import { app, T, L, Pic, Find, burst, collect } from "../kit.js";
+import world from "../../world/index.js";
+import { ECO, crops, farm, item, pets, shops, today, save, emit } from "../eco.js";
+import * as A from "../actions.js";
+import * as P from "../place.js";
+import * as R from "../round.js";
+import { farmName, hourName, nameOf } from "../words.js";
+
+const MOVE = { pick: "pick", clear: "pull", plant: "pick", water: "give", feed: "give", buyfeed: "give", collect: "pick", meal: "give" };
+const ICON = { pick: "sprout", clear: "sprout", plant: "sprout", water: "sprout", feed: "paw", buyfeed: "paw", collect: "paw", meal: "paw", tax: "letter" };
+export const me = () => world.actor("player");
+export const say = (pair, ms) => world.say("player", T(pair), { ms });
+const button = () => document.querySelector(".w-act") || document.querySelector(".w-flat") || document.body;
+export const walking = () => { const c = app.current(); return c?.name === "home" && !!(c.params?.walk || c.params?.place); };
+export const arranging = () => app.current()?.name === "decorate";
+
+/* The result, where the thumb already is: the picture and the number, or why not. */
+export function show(r, art) {
+  if (!r.ok) { say(r.why || r.text); return r; }
+  const g = r.got?.[0];
+  burst(button(), g ? Pic(g.id) : art || null, g ? `+${g.n}` : r.cost ? `−${r.cost}` : L(r.text));
+  if (r.recipes?.length) setTimeout(() => app.toast(T([`New recipe: ${r.recipes.map((x) => nameOf(x)[0]).join(", ")}`, `Receta nueva: ${r.recipes.map((x) => nameOf(x)[1]).join(", ")}`]), { icon: "pot" }), 700);
+  return r;
+}
+
+/* The jobs of today by the place they happen at. */
+export class Jobs {
+  look() { this.list = app.S?.eco ? app.life.round() : []; this.by = new Map(); for (const j of this.list) if (!this.by.has(j.id)) this.by.set(j.id, j); this.can = !!ECO()?.inv?.watering_can_big; }
+  at(id) { return this.by.get(id) || null; }
+  next() { return this.list.find((j) => j.cost <= ECO().carrots) || this.list[0] || null; }
+}
+const price = (n) => (n ? [`, ${n} ${n === 1 ? "carrot" : "carrots"}`, `, ${n} ${n === 1 ? "zanahoria" : "zanahorias"}`] : ["", ""]);
+const label = (j, can) => { const c = price(j.cost), whole = j.kind === "water" && can && !j.poor, n = whole ? farmName(j.farm) : j.kind === "buyfeed" ? ["Animal feed", "Alimento"] : j.name; return T([n[0] + c[0], n[1] + c[1]]); };
+export function run(j) {
+  if (j.kind === "tax") return app.go("taxes");
+  me()?.play?.(MOVE[j.kind]);
+  const r = show(A.doJob(j), j.kind === "meal" ? Pic(j.pet) : j.kind === "feed" ? Pic("feed") : null);
+  if (r.ok && j.kind === "meal") world.actor("pet:" + j.pet)?.play?.("eat");
+  return r;
+}
+
+/* spots: { plots: Map(id -> { at: [x, y, z], stand }), pens: Map(id -> { at, stand }) } -> things for world.add */
+export function homeThings(jobs, spots, guest) {
+  const list = [], on = (j) => j && !guest() && !arranging();
+  const job = (id, o) => list.push({ id, radius: 1.35, priority: 1, label: () => label(jobs.at(id), jobs.can), action: () => T(R.verb(jobs.at(id))), get icon() { return ICON[jobs.at(id)?.kind]; }, when: () => !!on(jobs.at(id)), run: () => run(jobs.at(id)), ...o });
+  for (const [id, s] of spots.plots) job(id, { at: s.at, stand: s.stand });
+  for (const [id, s] of spots.pens) job(id, { at: s.at, stand: s.stand, radius: 2, priority: 2 });
+  for (const p of ECO().pets?.owned || []) job("pet:" + p.id, { get at() { return world.actor("pet:" + p.id) ? "pet:" + p.id : null; }, priority: 2 });
+  /* The next job, wherever she stands. */
+  const next = () => (walking() ? on(jobs.next()) && jobs.next() : null), where = (j) => spots.plots.get(j.id) || spots.pens.get(j.id) || (world.actor(j.id) ? { at: j.id } : null);
+  const head = () => { const p = me()?.position; return p ? [p.x, p.y, p.z] : [0, 0, 0]; };
+  list.push({
+    id: "life:next", get at() { return world.flat ? [0, 0] : head(); }, radius: 4, priority: -4,
+    get mark() { const j = jobs.next(), w = j && where(j), p = Array.isArray(w?.at) ? w.at : w ? world.actor(w.at)?.position : null, h = head(); return Array.isArray(p) ? [p[0], p[1] + 0.75, p[2]] : p ? [p.x, p.y + 0.9, p.z] : [h[0], h[1] + 1.75, h[2]]; },
+    get icon() { return ICON[jobs.next()?.kind]; },
+    when: () => !!next(), label: () => label(jobs.next(), jobs.can), action: () => T(R.verb(jobs.next())),
+    async run() { const j = jobs.next(); if (world.flat || !where(j)) return run(j); if (await world.walkTo(j.id)) { const now = jobs.at(j.id); if (now && !jobs.busy) run(now); } }
+  });
+  return list;
+}
+
+/* ---------- what stands around ---------- */
+const USE = { sit: ["Sit", "Sentarse", "sit"], sleep: ["Nap", "Siesta", "sleep"], dance: ["Dance", "Bailar", "dance"], look: ["Look", "Mirar", "think"], splash: ["Splash", "Chapotear", "jump"], swing: ["Swing", "Columpiarse", "jump"], bounce: ["Jump", "Saltar", "jump"], slide: ["Slide", "Deslizarse", "cheer"],
+  paint: ["Paint", "Pintar", "give"], play: ["Play", "Jugar", "cheer"], read: ["Read", "Leer", "think"], eat: ["Smell", "Oler", "nod"], cook: ["Cook", "Cocinar", ""] };
+export function placedThings(list, at, guest, lift) {
+  const out = [];
+  for (const p of list) {
+    const it = item(p.id); if (!it?.r) continue; const s = at(p), n = [it.en, it.es], u = USE[it.use];
+    out.push({ id: "arrange:" + p.uid, at: s.at, stand: s.stand, radius: it.r + 1, priority: 0, icon: "swap", label: T(n), action: T(["Pick up", "Mover"]), when: () => arranging() && !app.current().params.id && !guest(), run: () => lift(p) });
+    if (u && it.cat !== "farm") out.push( // below the next job: tap it, or come back when the round is done
+      { id: "enjoy:" + p.uid, at: s.at, stand: s.stand, radius: it.r + 0.75, priority: -6, label: T(n), action: T([u[0], u[1]]), when: () => !arranging(),
+      run() { if (it.use === "cook") return app.go("kitchen"); me()?.play?.(u[2]); if (u[2] === "dance" || u[2] === "jump") for (const x of ["pet", "pet:" + ECO().pets?.active]) world.actor(x)?.play?.("hop"); app.life.note("use"); } });
+  }
+  return out;
+}
+
+/* ---------- piers, shops, the museum ---------- */
+export function placeThings(place, has) {
+  const list = [], first = (...names) => names.find(has), add = (o) => list.push({ radius: 2, ...o });
+  const pier = first("fishing", "pier", "dock");
+  if (pier && place !== "house" && place !== "sea") add({ id: "life:fish", at: pier, icon: "fish", priority: place === "home" ? 0 : pier === "dock" ? 0 : 1, label: T(["The pier", "El muelle"]), action: T(["Fish", "Pescar"]), when: () => app.unlocked("fishing") && !arranging(), run: () => app.go("fishing") });
+  const boat = first("reina"); if (boat) add({ id: "life:sea", at: boat, icon: "boat", priority: 2, label: "La Reina", action: T(["Go out to sea", "Salir al mar"]), when: () => app.unlocked("deepsea"), run: () => app.go("sea") });
+  if (place === "house" && has("kitchen")) add({ id: "life:kitchen", at: "kitchen", icon: "pot", priority: 1, label: T(["Kitchen", "Cocina"]), action: T(["Cook", "Cocinar"]), when: () => app.unlocked("kitchen") && !arranging(), run: () => app.go("kitchen") });
+  const hall = first("museum"); if (hall) add({ id: "life:museum", at: hall, hit: "bld_museum", icon: "museum", priority: 1, label: T(["Museum", "Museo"]), action: T(["Go in", "Entrar"]), when: () => app.unlocked("museum"), run: () => app.go("museum") });
+  for (const s of shops.core.SHOPS || shops.core.shops || []) {
+    if (s.island !== place) continue; const at = first("shop_" + s.id, place === "geo" ? "-" : s.id); if (!at) continue;
+    const v = () => shops.view(s.id), open = () => v()?.open;
+    add({ id: "shop:" + s.id, at, hit: "bld_" + s.id, icon: "shop", priority: 1, action: T(["Look inside", "Entrar"]), when: () => app.unlocked("villages") && !!v(),
+      label: () => (open() ? T([s.en, s.es]) : T([`${s.en}, closed. Opens at ${hourName(v().opens)}`, `${s.es}, cerrado. Abre a las ${hourName(v().opens)}`])), run: () => app.go("shop", { id: s.id }) });
+  }
+  return list;
+}
+
+/* ---------- on the beach, and under the grass ---------- */
+function foundText(r) {
+  const it = r.item, [en, es] = [it.en, it.es], low = (x) => x.charAt(0).toLowerCase() + x.slice(1);
+  if (r.kind !== "fossil") return r.isNew ? [`${en}. Your first one!`, `${es}. ¡Es nuevo!`] : [`${en}. You have ${r.count} now.`, `${es}. Ya tienes ${r.count}.`];
+  if (r.assembled) return [`That's all of it! Your ${low(en)} is ready for the museum.`, `¡Está completo! Tu fósil (${low(es)}) ya puede ir al museo.`];
+  return r.dup ? [`Another piece of ${low(en)}. You have that one already.`, `Otra pieza de ${low(es)}. Esa ya la tienes.`] : [`A piece of ${low(en)}: ${r.have} of ${r.of}.`, `Una pieza de ${low(es)}: ${r.have} de ${r.of}.`];
+}
+export function findThing(place, s, log, stand, done) {
+  const dig = s.kind === "fossil";
+  return { id: "find:" + s.key, at: s.at, stand, radius: 1.5, priority: 3, icon: dig ? "museum" : "bag", label: T(dig ? ["Soft ground", "Tierra suelta"] : ["Something in the sand", "Algo en la arena"]), action: T(dig ? ["Dig", "Cavar"] : ["Pick up", "Recoger"]),
+    when: () => !log()[s.key] && !arranging(),
+    run() {
+      if (dig && !shops.has("shovel")) return say(["You need a shovel. The hardware store on English Island has one.", "Necesitas una pala. La venden en la ferretería de la isla de Inglés."]);
+      const l = log(); if (l[s.key]) return; l[s.key] = true;
+      const r = collect.catch(s.reward, s.id); if (!r.ok) { delete l[s.key]; return; }
+      save(); me()?.play?.("pick"); burst(button(), Find(s.reward, s.id), r.isNew ? L(["New!", "¡Nuevo!"]) : "+1"); say(foundText(r), 4600);
+      emit("island", { type: "find", kind: s.reward, id: s.id, place }); done();
+    } };
+}
+export { farm, crops, pets, P, today };

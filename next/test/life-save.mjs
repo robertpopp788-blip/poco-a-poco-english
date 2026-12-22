@@ -31,6 +31,7 @@ export async function lifeSave(kind = "rich") {
   }
   const from = JSON.parse(JSON.stringify(kind === "away" ? lifeSave.away : kept));
   S.eco = { ...from.eco, wear: { player: { head: "sunhat", dress: "dye_mint" }, pet: { scarf: "scarf_sky" } } }; S.next = { ...S.next, ...from.next };
+  S.eco.placed = [["coop", 5, 9.6], ["sheeppen", -3.2, 11.4], ["barn", 6.4, 1.6, 5.8], ["bench", -2.6, 6.8, 0.4], ["lantern", -1.4, 7.4], ["flowerbed", 8.2, 6.4], ["cherry", 9.6, 8.4]].filter(([id]) => S.eco.inv[id]).map(([id, x, z, rot = 0], i) => ({ id, uid: "out" + i, x, z, rot }));
   S.eco.day = { date: "2026-12-20", earned: 70, runs: {}, paid: {} }; S.eco.week = undefined; delete S.eco.week;
   S.eco.offshore = { records: { }, stars: 4, trips: 0, date: "2026-12-20", released: 2 };
   Object.assign(S.life.collect, { bag: { "beach:conch": 1, "beach:olive": 2, "fossil:trex_skull": 1 }, found: { ...S.life.collect.found }, donated: { ...S.life.collect.donated } });
