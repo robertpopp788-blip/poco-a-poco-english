@@ -4,13 +4,13 @@
 import TR from "../../../../translate.js?core";
 import "./types.js";
 import app from "../../core/app.js";
-import { startRound, registerRound } from "../player.js";
+import { startRound, registerRound, meaning } from "../player.js";
 import { state, side as openSide, P, save, streak } from "../../core/state.js";
 import { today } from "../../core/dates.js";
 import content from "../../core/content.js";
 import { t, esc } from "../../core/i18n.js";
 import { checkTyped, checkEs, esMatch, bareEs, esWordRe, escRe } from "../../core/answers.js";
-import { SKILLS, LESSON, buildQueue, record, overload, finishLesson, emptyLesson, doneToday, dueItems, DUE_CAP } from "../../core/progress.js";
+import { SKILLS, LESSON, buildQueue, shuffle, record, overload, finishLesson, emptyLesson, doneToday, dueItems, DUE_CAP } from "../../core/progress.js";
 import { payLesson } from "../../core/eco.js";
 import { canListen } from "../../core/speech.js";
 import { grammarMode, tilesOf, checkTiles, cleanFull, hintOf, wordsIn } from "./check.js";
@@ -20,12 +20,19 @@ const isEs = () => openSide() === "es";
 const NOUN = { vocab: ["words", "palabras"], grammar: ["questions", "preguntas"], speaking: ["phrases", "frases"], translate: ["paragraphs", "párrafos"] };
 
 /* ---------- grammar ---------- */
+/* A step of the ladder can wear two costumes, taken in turn, so a round of new sentences isn't the same question seven times:
+   pick (the word that fits, or the strip that is right) and build (by ear, or from what it means). */
+let turn = Math.floor(Math.random() * 4);
+/** What a sentence means, where the learner wants to see it. */
+const knownMeaning = (it) => (isEs() || helpOn() ? meaning(it) : "");
+const stripsOf = (it) => { const s = it.s.replace(/\s*\([^)]*\)\s*$/, ""), at = s.indexOf("___"), words = [it.a[0], ...shuffle(it.d).slice(0, 2)], options = words.map((w) => ({ text: s.replace("___", w), w, at })); return { options, right: options[0].text }; };
 const tipOf = (it) => ({ title: it.topic, text: it.tip, help: !isEs() && helpOn() ? it.tipEs || "" : "" });
 export function grammarItem(q, force) {
   const it = q.it, lang = isEs() ? "es" : "en", mode = force || grammarMode(q, state.S.items[it.id], canListen), full = cleanFull(it);
   const base = { id: it.id, ref: it, isNew: q.isNew, practice: q.practice, full, tip: tipOf(it) };
+  if (mode === "pick" && !q.retry && turn++ % 2) return { ...base, type: "spot", ...stripsOf(it) };
   if (mode === "pick") return { ...base, type: "pick", s: it.s, options: [it.a[0], ...it.d], right: it.a[0] };
-  if (mode === "build") { const w = tilesOf(it, lang); return { ...base, type: "build", tiles: w.bank, trap: w.trap, s: it.s, hint: hintOf(it), check: (mine) => checkTiles(it, mine, lang) }; }
+  if (mode === "build") { const w = tilesOf(it, lang), from = !force && knownMeaning(it); return { ...base, type: "build", ...(from && turn++ % 2 ? { from, means: "" } : {}), tiles: w.bank, trap: w.trap, s: it.s, hint: hintOf(it), check: (mine) => checkTiles(it, mine, lang) }; }
   if (mode === "say") return { ...base, type: "say", text: full, gap: { s: it.s, accept: it.a }, tip: null, instead: () => grammarItem(q, "build") };
   return { ...base, type: "type", s: it.s, answers: it.a, show: it.a[0], check: (v) => (lang === "es" ? checkEs(v, it.a) : checkTyped(v, it.a, false)), note: (v, r) => (r === "accent" ? `Watch the accent: ${esMatch(v, it.a)}` : undefined) };
 }
@@ -54,7 +61,8 @@ const sayTip = (it) => (it.tip && (isEs() || helpOn()) ? `<p>${esc(it.tip)}</p>`
 export function speakingItem(q) {
   const it = q.it, s = state.S.items[it.id], box = s ? s.box : 0, base = { id: it.id, ref: it, isNew: q.isNew, practice: q.practice, text: it.text };
   if (it.kind === "talk") return { ...base, type: "talk", min: it.min, tip: isEs() || helpOn() ? it.tip : "", noRetry: true };
-  return { ...base, type: "say", stage: q.retry || !canListen ? 0 : box <= 1 ? 0 : box <= 3 ? 1 : 2, need: box >= 3 ? 0.85 : 0.7, tip: sayTip(it) };
+  const stage = q.retry || !canListen ? 0 : box <= 1 ? 0 : box <= 3 ? 1 : 2, from = stage && knownMeaning(it);
+  return { ...base, type: "say", stage, need: box >= 3 ? 0.85 : 0.7, tip: sayTip(it), ...(from && turn++ % 2 ? { from, means: "" } : {}) };
 }
 
 /* ---------- translate ---------- */
@@ -81,7 +89,17 @@ export function translateItem(q, done) {
 /* ---------- a lesson ---------- */
 const MAKE = { grammar: (q) => grammarItem(q), speaking: speakingItem };
 const byId = (skill) => new Map(content.now()[skill].map((it) => [it.id, it]));
-const missLine = { grammar: (it) => ({ text: cleanFull(it), say: cleanFull(it) }), speaking: (it) => ({ text: it.text, say: it.text }), translate: (it) => ({ text: it.title, sub: t("comes back tomorrow").main }) };
+const missLine = { grammar: (it) => ({ text: cleanFull(it), sub: knownMeaning(it), say: cleanFull(it) }), speaking: (it) => ({ text: it.text, sub: knownMeaning(it), say: it.text }), translate: (it) => ({ text: it.title, sub: t("comes back tomorrow").main }) };
+/* A round with speaking ends on the sentences and what they mean. */
+export const speakPairs = (list) => { const cards = list.filter((it) => it.kind !== "talk" && meaning(it)).map((it) => ({ id: it.id, word: it.text, right: meaning(it) })); return cards.length < 4 ? null : { type: "dash", id: "dash", key: openSide() + ":speaking", style: "pairs", cards }; };
+/** Days from now until an item comes back, and in words. */
+export const inDays = (it) => { const s = state.S.items[it.id]; return s ? Math.max(1, Math.round((new Date(s.due + "T12:00") - new Date(today() + "T12:00")) / 864e5)) : 1; };
+/** The reviews she got right: how many stay with her longer now, and when they come back. null when there were none. */
+function kept(refs, missed, fresh) {
+  const S = state.S.items, l = [...new Set(refs)].filter((it) => it && S[it.id] && !missed.has(it.id) && !fresh.has(it.id)); if (!l.length) return null;
+  const d = l.map(inDays), a = Math.min(...d), b = Math.max(...d), n = l.length, when = a === b ? [a === 1 ? "tomorrow" : `in ${a} days`, a === 1 ? "mañana" : `en ${a} días`] : [`in ${a} to ${b} days`, `en ${a} a ${b} días`];
+  return { n, text: t(`remembered. ${n === 1 ? "It comes" : "They come"} back ${when[0]}.`, `${n === 1 ? "recordada. Vuelve" : "recordadas. Vuelven"} ${when[1]}.`) };
+}
 /** What grew: topics (or levels) with one more item known than before the round. */
 function growth(list, group, sub) {
   const count = () => { const m = new Map(); list().forEach((it) => { const g = group(it), e = m.get(g) || { n: 0, of: 0 }; e.of++; if ((state.S.items[it.id]?.box || 0) >= 1) e.n++; m.set(g, e); }); return m; };
@@ -100,10 +118,11 @@ export function lessonEnd(o) {
   else if (w.trend === "down") notes.push(t(`Next time a little easier: ${n} new, more review.`, `La próxima, más fácil: ${n} nuevas y más repaso.`));
   else if (w.trend === "same" && skill !== "translate" && acc >= 0.85) notes.push(t(`One more round like this and you get ${n + 1} new ones.`, `Otra ronda así y te tocan ${n + 1} nuevas.`));
   const S = byId(skill), days = streak(), step = app.nextStep();
-  const view = { pct: Math.round(acc * 100), reward: carrots, notes, grew: o.grew?.() || [], isNew: sum.newCount > 0, score: o.score,
+  const last = step?.again; // nothing new is left today: one button offers more, not two
+  const items = (sum.items || []).filter((x) => x.ref), view = { pct: Math.round(acc * 100), reward: carrots, kept: skill === "translate" ? null : kept(items.map((x) => x.ref), new Set(sum.missedIds), new Set(items.filter((x) => x.isNew).map((x) => x.ref.id))), notes, grew: o.grew?.() || [], isNew: sum.newCount > 0, score: o.score,
     missed: [...new Set(sum.missedIds)].map((id) => S.get(id)).filter(Boolean).map(o.miss || missLine[skill]),
     day: daily ? SKILLS.map((k) => ({ icon: k, name: LESSON[k][0], done: doneToday(k), now: k === skill && mode === "normal" && SKILLS.filter(doneToday).length > was })) : null,
-    next: step && !(step.again && step.id === skill) ? { id: "next", icon: step.icon, title: step.again ? t(`Another round: ${step.title}`, `Otra ronda: ${step.titleEs}`) : t(`Next: ${step.title}`, `Sigue: ${step.titleEs || step.title}`), go: () => app.go(step.go[0], step.go[1], { replace: true }) } : null,
+    next: step && !last ? { id: "next", icon: step.icon, title: t(`Next: ${step.title}`, `Sigue: ${step.titleEs || step.title}`), go: () => app.go(step.go[0], step.go[1], { replace: true }) } : null,
     again: { id: "again", title: t("One more round", "Otra ronda"), go: () => (o.again ? o.again() : startLesson(skill, { mode: "extra" })) } };
   if (w.goal) { view.goal = true; view.title = t("Today's three are done!", "¡Las tres de hoy, listas!"); view.line = t(`${days} ${days === 1 ? "day" : "days"} in a row.`, `${days} ${days === 1 ? "día" : "días"} de racha.`); }
   return view;
@@ -124,12 +143,12 @@ export function startLesson(skill, { mode = "normal", restore = null } = {}) {
     id: "lesson:" + skill, kind: "lesson", title: t(LESSON[skill][0], LESSON[skill][1]), items, restore,
     resume: { skill, mode }, again: skill === "grammar" ? (x) => grammarItem({ it: x.ref, practice: x.practice, retry: true }) : skill === "speaking" ? (x) => speakingItem({ it: x.ref, practice: x.practice, retry: true }) : undefined,
     onAnswer: (x, ok, first, res) => first && record(skill, x.ref, ok, !!x.practice, res.hard),
-    finale: skill === "grammar" ? (r) => grammarDash(refs, r.missed.map((m) => m.ref)) : undefined,
+    finale: skill === "grammar" ? (r) => grammarDash(refs, r.missed.map((m) => m.ref)) : skill === "speaking" ? () => speakPairs(refs) : undefined,
     onEnd(sum) {
       if (!sum.total) return { pct: 100, score: "", title: t("All caught up!", "¡Vas al día!"), line: t("Nothing to review right now.", "Nada que repasar por ahora.") };
       const tr = skill === "translate", a = tr ? acc ?? sum.acc : null;
       const v = lessonEnd({ skill, mode, sum, grew, acc: a ?? undefined, ...(tr ? { correct: a >= 0.8 ? 1 : 0, total: 1, score: Math.round(a * 100) + "%" } : {}) });
-      if (tr && mode === "normal") v.notes.push(a >= 0.8 ? t("This paragraph comes back in a few days.", "Este párrafo vuelve en unos días.") : t("This paragraph comes back tomorrow.", "Este párrafo vuelve mañana."));
+      if (tr && mode === "normal") { const n = inDays(refs[0]); v.notes.push(n > 1 ? t(`This paragraph comes back in ${n} days.`, `Este párrafo vuelve en ${n} días.`) : t("This paragraph comes back tomorrow.", "Este párrafo vuelve mañana.")); }
       if (sum.extra.dash) v.tags = [{ icon: "checks", text: `Quick finish ${sum.extra.dash.n}/${sum.extra.dash.of}${sum.extra.dash.best ? ", your best" : ""}` }];
       if (sum.right === sum.total || tr) v.line = v.goal ? v.line : null;
       return v;

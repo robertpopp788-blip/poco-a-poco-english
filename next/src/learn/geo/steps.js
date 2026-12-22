@@ -22,7 +22,7 @@ export function boards() {
 /* The ones with a score, for a save from before the last boards were kept (boards/last.js). */
 export const played = () => boards().flat().filter((x) => x.easy || x.hard).map((x) => ({ ...x, id: "old|" + x.id, at: Math.max(...[x.easy, x.hard].map((b) => (b?.at ? new Date(b.at + "T12:00").getTime() : 0))) }));
 
-const SUB = { president: "A name comes up, you find his number.", map: "Press each capital and watch the map fill with colour.", pin: "One place at a time. Type its capital.", flag: "A country comes up, you find its flag.", twins: "The ones that are easy to mix up, side by side." };
+const SUB = { president: "A name comes up, you find his number.", map: "Press each capital and watch the map fill with color.", pin: "One place at a time. Type its capital.", flag: "A country comes up, you find its flag.", twins: "The ones that are easy to mix up, side by side." };
 const step = (x, hard, sub, more) => ({ kind: "board", id: x.id + (hard ? ":hard" : ""), icon: x.icon, title: x.title, titleEs: "", sub: (hard ? "Hard. " : "") + sub, go: ["board", { ...x.params, hard }], ...more });
 /* The game with the least finished comes next, at the level the switch is on. */
 export function fresh(hard) {

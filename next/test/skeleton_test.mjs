@@ -10,11 +10,11 @@ if (shots) await page.screenshot({ path: shots + "/skeleton-home.png" });
 async function play() {
   await page.waitForFunction(() => document.querySelectorAll(".screen").length === 1);
   for (let i = 0; i < 60; i++) {
-    await page.waitForSelector(".pl-ex .pl-chip, .pl-t-rule, .pl-t-dash, .pl-end", { timeout: 8000 }); await new Promise((r) => setTimeout(r, 420));
+    await page.waitForSelector(".pl-ex .pl-chip, .pl-strip, .pl-t-rule, .pl-t-dash, .pl-end", { timeout: 8000 }); await new Promise((r) => setTimeout(r, 420));
     if (await page.$(".pl-end")) return true;
     if (await page.$(".pl-t-rule")) { await page.click(".pl-main"); continue; }
     if (await page.$(".pl-t-dash")) { await page.click("[data-id=skip]"); continue; }
-    await page.evaluate(() => { const it = document.querySelector(".pl").round.item; [...document.querySelectorAll(".pl-chip")].find((c) => c.dataset.w === (it.right ?? it.answer)).click(); });
+    await page.evaluate(() => { const it = document.querySelector(".pl").round.item; [...document.querySelectorAll(".pl-chip, .pl-strip")].find((c) => c.dataset.w === (it.right ?? it.answer)).click(); });
     await page.waitForSelector(".pl-next"); await new Promise((r) => setTimeout(r, 320)); await page.evaluate(() => document.querySelector(".pl-next")?.click());
   } return false;
 }

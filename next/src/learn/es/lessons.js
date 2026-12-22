@@ -9,13 +9,14 @@ import content from "../../core/content.js";
 import * as pr from "../../core/progress.js";
 import { canListen, canSpeak } from "../../core/speech.js";
 import { esc } from "../../core/i18n.js";
-import { registerExercise, registerRound, startRound } from "../player.js";
-import { grammarItem, translateItem, lessonEnd, startLesson } from "../player/lessons.js";
+import { registerExercise, registerRound, startRound, player } from "../player.js";
+import { grammarItem, translateItem, lessonEnd, startLesson, speakPairs, inDays } from "../player/lessons.js";
 import { cleanFull } from "../player/check.js";
 import { checkEs, checkTyped, esWordAnswers, enAnswers, bareEs } from "./check.js";
 import { grammarMode, vocabMode, speakStage, speakPass } from "./schedule.js";
 import * as I from "./items.js";
 import { meaningOf } from "./meanings.js";
+player.means.es = meaningOf; // for the games that go by meaning, and the list of missed ones
 import { NAMES, LESSONS } from "./names.js";
 import { typing, hear, verb, gender, speaking, talking, story } from "./exercises.js";
 
@@ -91,13 +92,13 @@ export function start(skill, { mode = "normal", restore } = {}) {
   return startRound({
     id: "lesson:" + skill, kind: "lesson", title: NAMES[skill], items, restore, again, resume: { skill, mode },
     onAnswer: (x, ok, first, res) => first && pr.record(skill, x.ref, ok, !!x.practice, res.hard),
-    finale: skill === "grammar" ? (r) => dash([...new Set([...r.missed.map((m) => m.ref), ...refs])].map((it) => ({ id: it.id, s: it.s, options: [it.a[0], it.d[0]], right: it.a[0] })), "es:grammar") : undefined,
+    finale: skill === "grammar" ? (r) => dash([...new Set([...r.missed.map((m) => m.ref), ...refs])].map((it) => ({ id: it.id, s: it.s, options: [it.a[0], it.d[0]], right: it.a[0] })), "es:grammar") : skill === "speaking" ? () => speakPairs(refs) : undefined,
     onEnd(sum) {
       if (!sum.total) return { pct: 100, score: "", title: "All caught up!", line: "Nothing to review right now.", next: nextLesson(), again: skill === "translate" ? null : extra };
       if (skill === "reading") return storyEnd(sum, mode, grew, extra);
       const tr = skill === "translate", a = tr ? acc ?? sum.acc : null;
       const v = lessonEnd({ skill, mode, sum, grew, acc: a ?? undefined, again: extra, ...(tr ? { correct: a >= 0.8 ? 1 : 0, total: 1, score: Math.round(a * 100) + "%" } : {}), ...(skill === "vocab" ? { miss: (it) => ({ text: it.es, sub: I.plainMeaning(it.en), say: it.es }) } : tr ? {} : { miss: (it) => { const text = it.text || cleanFull(it); return { text, sub: meaningOf(it.id), say: text }; } }) });
-      if (tr && mode === "normal") v.notes.push(a >= 0.8 ? "This paragraph comes back in a few days." : "This paragraph comes back tomorrow.");
+      if (tr && mode === "normal") { const n = inDays(refs[0]); v.notes.push(n > 1 ? `This paragraph comes back in ${n} days.` : "This paragraph comes back tomorrow."); }
       if (sum.right === sum.total || tr) v.line = v.goal ? v.line : null;
       return v;
     }

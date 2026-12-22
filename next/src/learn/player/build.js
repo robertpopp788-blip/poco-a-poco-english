@@ -1,6 +1,7 @@
 /* BUILD: hear a sentence and put its words on the line. One tile may be a trap. Tap to place, tap to take back, drag to move.
    Keys: type a word (or its number) to place it, Space takes the nearest one, Backspace takes the last one back, Enter checks.
-   item = { full, tiles: ["I", "went", …, "goed"], trap?, s? (the sentence with its gap, shown on request), hint?, check(words) -> bool, tip } */
+   item = { full, tiles: ["I", "went", …, "goed"], trap?, s? (the sentence with its gap, shown on request), hint?, check(words) -> bool, tip,
+            from?: what it means: she builds it from the meaning, and the sound is only there if she asks } */
 import { t } from "../../core/i18n.js";
 import { shuffle } from "../../core/progress.js";
 import { canSpeak } from "../../core/speech.js";
@@ -31,7 +32,7 @@ export default {
       const mine = built(), ok = item.check(mine.map((b) => b.dataset.w));
       if (ok) {
         mine.forEach((b, i) => { b.classList.add("ok"); x.later(() => x.pop(b, 1.1), i * 45); });
-        return x.settle({ ok, at: line, say: item.full, words: mine, body: item.trap ? h("span", {}, "You left out the trap: ", h("s", { text: item.trap })) : null });
+        return x.settle({ ok, at: line, say: item.full, words: mine, });
       }
       // A miss: the words that were in place stay, the others walk to where they belong.
       const want = item.full.split(/\s+/), pool = tiles.slice(), order = want.map((w) => { const k = pool.findIndex((b) => b.dataset.w === w); return k < 0 ? null : pool.splice(k, 1)[0]; }).filter(Boolean);
@@ -44,12 +45,12 @@ export default {
       await new Promise((r) => x.later(r, 420));
       x.settle({ ok, say: item.full, words: order, why: whyHtml(item.tip, item.s ? item.full.split(/\s+/).filter((w) => !item.s.includes(w)) : []) });
     }
-    x.el.append(...[h("p.pl-ask-l", {}, x.words(item.label || t(canSpeak ? "Listen and build it" : "Build the sentence", canSpeak ? "Escucha y ármala" : "Arma la oración"))), item.hint ? clue(item.hint) : null, item.prompt ? h("p.pl-sub", { text: item.prompt }) : null, line, peek, bank].filter(Boolean));
+    x.el.append(...[h("p.pl-ask-l", {}, x.words(item.label || (item.from ? t("Build it in " + (x.lang === "es" ? "Spanish" : "English"), "Ármala en inglés") : null) || t(canSpeak ? "Listen and build it" : "Build the sentence", canSpeak ? "Escucha y ármala" : "Arma la oración"))), item.hint ? clue(item.hint) : null, item.from ? h("p.pl-from", { text: item.from, lang: x.lang === "es" ? "en" : "es" }) : null, item.prompt ? h("p.pl-sub", { text: item.prompt }) : null, line, peek, bank].filter(Boolean));
     tiles.forEach((b, i) => x.rise(b, 40 + i * 35));
     const show = () => { peek.replaceChildren(sentence(item.s, { lang: x.lang }).el); x.rise(peek.firstChild); };
     x.minor([canSpeak && heard(x, item.full), canSpeak && heardSlow(x, item.full), item.s && canSpeak && { id: "peek", icon: "eye", label: t("Show the gap", "Ver la frase"), run: (b) => { b.remove(); show(); } }]);
     if (!canSpeak && item.s) show();
-    if (canSpeak && item.say !== false) x.later(() => x.speak(item.full), 300);
+    if (canSpeak && item.say !== false && !item.from) x.later(() => x.speak(item.full), 300);
     x.keys = (e, typing) => {
       if (typing) return false;
       if (e.key === "Backspace") { const b = built().pop(); if (buf) buf = ""; else if (b) back(b); return true; }

@@ -30,7 +30,7 @@ export default {
       }
       if (typed.trim()) { const f = show("no", h("i", { text: typed }).innerHTML); x.wobble(f); x.buzz([30, 50, 30]); await new Promise((d) => x.later(d, 620)); }
       const f = show("fixed", letters(typed, right)); x.pop(f, 1.06);
-      x.settle({ ok, value: typed, verdict: r, say: item.say || item.full || right, words: S?.words, body: (typed.trim() ? `<s>${h("i", { text: typed.trim() }).innerHTML}</s> ` : "") + `<b>${h("i", { text: right }).innerHTML}</b>` + (item.detail ? `<div>${item.detail}</div>` : ""), why: whyHtml(item.tip, [right, typed]), extra: typed.trim() && item.protest ? item.protest(x, typed) : null });
+      x.settle({ ok, value: typed, verdict: r, say: item.say || item.full || right, words: S?.words, body: (typed.trim() ? `<s>${h("i", { text: typed.trim() }).innerHTML}</s>` : "") + (item.detail ? `<div>${item.detail}</div>` : ""), why: whyHtml(item.tip, [right, typed]), extra: typed.trim() && item.protest ? item.protest(x, typed) : null });
     };
     const check = () => { if (locked) return; const v = inp.value, r = item.check(v, x); if (r === "empty") return inp.focus(); finish(r, v); };
     const go = x.main(t("Check", "Revisar"), check, { disabled: true });

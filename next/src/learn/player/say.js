@@ -2,7 +2,8 @@
    item = { text, stage: 0 | 1 | 2, need: 0.7 (share of the words), tip?: html, 
             gap?: { s, accept: [answers] }   the sentence is shown with its gap, she says the whole thing
             ask?: { prompt, start }          only the meaning is shown, she says the word
-            judge?(heard, attempts) -> { ok, again? }   instead of the share of words }
+            judge?(heard, attempts) -> { ok, again? }   instead of the share of words
+            from?: what it means                she says it from the meaning: the words are hidden, and the sound is there if she wants it }
    Without a microphone (or when it fails) she rates herself. Space starts and stops listening. */
 import { t } from "../../core/i18n.js";
 import { canListen, canSpeak, listen, stopListening } from "../../core/speech.js";
@@ -14,7 +15,8 @@ const LABEL = [t("Listen, then say it", "Escucha y repite"), t("Read it out loud
 export default {
   render(_, item, x) {
     const { h } = x, stage = item.gap || item.ask ? 1 : item.stage || 0, tipBox = h("div.pl-tipbox"), sub = h("p.pl-heard", { "aria-live": "polite" });
-    const S = sentence(item.gap ? item.gap.s : item.text, { lang: x.lang }), W = S.words, hidden = stage === 2 || !!item.ask;
+    const quote = (s) => h("p.pl-hearing", {}, x.words(t("I heard:", "Oí:")), " ", h("q", { text: s, lang: x.lang }));
+    const S = sentence(item.gap ? item.gap.s : item.text, { lang: x.lang }), W = S.words, hidden = stage === 2 || !!item.ask || !!item.from;
     if (hidden) S.el.classList.add("hush");
     let tries = 0, on = null, got = "", done = false;
     /* Colours the words heard so far. sure: a finished try, the missing ones are marked too. */
@@ -36,7 +38,7 @@ export default {
     function start() {
       if (done) return;
       x.touched = true; got = ""; mic.classList.add("on"); say(t("Listening…", "Te escucho…")); if (!hidden) W.forEach((w) => w.classList.remove("hit", "lost"));
-      on = listen({ onText: (s) => { if (x.dead || done) return; got = s; mic.classList.toggle("loud"); sub.textContent = item.gap || item.ask ? `“${s}”` : ""; if (item.ask) return; paint(s); }, onEnd: (s, err) => { if (!x.dead && !done) heardIt(s || got, err); } });
+      on = listen({ onText: (s) => { if (x.dead || done) return; got = s; mic.classList.toggle("loud"); sub.replaceChildren(quote(s)); if (item.ask) return; paint(s); }, onEnd: (s, err) => { if (!x.dead && !done) heardIt(s || got, err); } });
     }
     const stop = (drop) => { on?.(drop); on = null; mic.classList.remove("on"); if (drop) say(t("Tap and say it", "Toca y dilo")); };
     function heardIt(s, err) {
@@ -47,10 +49,9 @@ export default {
       const r = spoken(item.text, s, x.lang), pct = Math.round(r.score * 100);
       const v = item.judge ? item.judge(s, tries) : item.gap ? { ok: item.gap.accept.some((a) => heardAll(a, s)) && r.score >= 0.75 } : item.ask ? { ok: heardAll(item.text, s) } : { ok: r.score >= (item.need || 0.7) };
       if (stage === 2) S.el.classList.remove("hush"); paint(s, true);
-      if (!item.gap && !item.ask) sub.innerHTML = `<b>${pct}%</b>`; else sub.textContent = `“${s}”`;
-      if (pct < 30 && !item.gap && !item.ask) sub.textContent = "";
-      if (v.ok) return finish(true, { title: item.gap || item.ask ? undefined : pct === 100 ? t("Every word!", "¡Todas las palabras!") : t(`Clear! ${pct}%`, `¡Claro! ${pct}%`) });
-      if (tries >= 2) return finish(false, { body: item.gap || item.ask ? `<b>${h("i", { text: item.text }).innerHTML}</b>` : null, why: item.tip || null });
+      sub.replaceChildren(quote(s));
+      if (v.ok) return finish(true, { body: pct === 100 ? null : quote(s), title: item.gap || item.ask ? undefined : pct === 100 ? t("Every word!", "¡Todas las palabras!") : t(`I understood you! ${pct}%`, `¡Se entendió! ${pct}%`) });
+      if (tries >= 2) return finish(false, { body: h("div", {}, item.gap || item.ask ? h("b", { text: item.text }) : null, quote(s)), why: item.tip || null });
       if (!item.gap && !item.ask) {
         say(t("Almost! Tap a marked word to hear it, then try again.", "¡Casi! Toca una palabra marcada para oírla y repite."));
         W.forEach((w) => { if (w.classList.contains("lost")) { w.setAttribute("role", "button"); w.tabIndex = 0; w.onclick = () => !done && x.speak(w.textContent.replace(/[.,!?;:“”"]/g, ""), { slow: true, words: [w] }); } });
@@ -64,14 +65,14 @@ export default {
     };
     const offer = () => {};
     const box = h("div.pl-micbox", {}, mic, state);
-    x.el.append(h("p.pl-ask-l", {}, x.words(item.label || (item.gap ? t("Say the whole sentence", "Di la oración completa") : LABEL[stage]))),
-      h("div.pl-card", {}, item.ask ? h("p.pl-word", { text: item.ask.prompt }) : null, S.el, item.gap ? clue(S.hint) : null, item.ask?.start ? h("p.pl-clue", {}, h("span", { text: "starts with" }), h("b", { text: item.ask.start })) : null, sub, ears), tipBox, box);
+    x.el.append(h("p.pl-ask-l", {}, x.words(item.label || (item.from ? t("Say it in " + (x.lang === "es" ? "Spanish" : "English"), "Dilo en inglés") : item.gap ? t("Say the whole sentence", "Di la oración completa") : LABEL[stage]))),
+      h("div.pl-card", {}, item.ask ? h("p.pl-word", { text: item.ask.prompt }) : item.from ? h("p.pl-prompt", { text: item.from, lang: x.lang === "es" ? "en" : "es" }) : null, S.el, item.gap ? clue(S.hint) : null, item.ask?.start ? h("p.pl-clue", {}, h("span", { text: "starts with" }), h("b", { text: item.ask.start })) : null, sub, ears), tipBox, box);
     if (item.tip && stage === 0) tipBox.append(h("div.pl-tip", { html: item.tip }));
     if (!canListen) rate();
     else x.minor([hidden && !item.ask && { id: "peek", icon: "eye", label: t("Show the words", "Ver las palabras"), run: (b) => { b.remove(); S.el.classList.remove("hush"); } },
       (item.gap || item.ask) && { id: "show", label: t("Show me", "Muéstrame"), run: () => finish(false, { body: `<b>${h("i", { text: item.text }).innerHTML}</b>`, why: item.tip || null }) },
       { id: "self", label: item.instead ? t("Can't talk now", "No puedo hablar") : t("No mic?", "¿Sin micrófono?"), run: () => (item.instead ? x.swap(item.instead()) : rate()) }]);
-    if (canSpeak && stage !== 1) x.later(() => hear(), 350);
+    if (canSpeak && stage !== 1 && !item.from) x.later(() => hear(), 350);
     x.keys = (e) => { if (e.key !== " " || !canListen || e.target.closest?.(".pl-minor, .pl-ears")) return false; if (mic.isConnected) mic.click(); return true; };
     x.off(() => stopListening(true));
   }

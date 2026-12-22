@@ -43,7 +43,7 @@ Last updated: with all ten areas merged.
 |---|---|---|---|---|
 | B1 | Pick a side first: English, Geography or Spanish; sign in from there | pickSide | 2 | done |
 | B2 | Name; choose the level yourself (A1, A2, B1; Spanish also B2) | onboarding | 2 | done |
-| B3 | Level check: 5 questions a level (2 words, 3 grammar), 4 right to go on, "I don't know", the result with each level's score, start there or elsewhere | placement | 5 | done: the same questions and pass mark, stops as soon as a level is decided; the words known are shown, not a score per level |
+| B3 | Level check: 5 questions a level (2 words, 3 grammar), 4 right to go on, "I don't know", the result with each level's score, start there or elsewhere | placement | 5 | done: the same questions and pass mark, stops as soon as a level is decided; each level's score is shown (4 of 4 right; a level without one right answer is left out) and the words known |
 | B4 | Retake the level check or jump to a level later; old progress stays | settings level, retest | 5 + 2 | done: from Me |
 | B5 | Switch side from anywhere; each side keeps its own progress; the phone opens to the last one | setSide, switchLine | 2 | done: Me, or by boat |
 | B6 | Today: greeting by time of day, name, streak, how many lessons are left | home | 2 | done |

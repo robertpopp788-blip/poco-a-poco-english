@@ -3,6 +3,7 @@
      lessons()   what there is and how much, for the Learn screen: [{ id, icon, name, daily?, done?, n?, isNew?, due?, left?, total?, sub?, go: [screen, params] }] */
 import { startLesson, lessonSize } from "../player/lessons.js";
 import { startWords, startSort, startParagraph, unsorted, nextPara } from "./words.js";
+import "./meanings.js";
 import { t } from "../../core/i18n.js";
 import { P } from "../../core/state.js";
 import { doneToday, dueItems, LESSON, SKILLS } from "../../core/progress.js";
