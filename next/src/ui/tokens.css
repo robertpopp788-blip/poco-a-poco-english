@@ -1,0 +1,12 @@
+/* Design tokens (area 2 owns this file; these are first values so everyone can start). Components use only these. */
+body {
+  --font: system-ui, sans-serif; --font-big: system-ui, sans-serif;
+  --t1: 15px; --t2: 17px; --t3: 20px; --t4: 26px; --t5: 36px; --t6: 52px;                                   /* text sizes */
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 36px; --s7: 56px;                         /* spaces */
+  --r1: 10px; --r2: 16px; --r3: 24px; --round: 999px; --tap: 48px; --wide: 560px;
+  --ok: #15803d; --ok-soft: #dcfce7; --no: #b91c1c; --no-soft: #fee2e2; --sun: #ffc300; --carrot: #e8710a;
+  --ink: #2a1a2e; --ink-2: #5d4a63; --paper: #fffaf5; --card: #ffffff; --line: #eadfe6; --shade: 0 2px 0 rgba(42,26,46,.08), 0 8px 24px rgba(42,26,46,.10);
+  --main: #b8327c; --main-ink: #ffffff; --soft: #fde8f2; --sky-1: #bfe6f7; --sky-2: #fdf1e4; --bar: #bfe6f7;
+}
+body[data-side="geo"] { --main: #5b2bd0; --soft: #ece6ff; --sky-1: #6b3df0; --sky-2: #ffb457; --bar: #6b3df0; }
+body[data-side="es"] { --main: #1f4fb8; --soft: #e4ecff; --sky-1: #9cc9f2; --sky-2: #ffe3a3; --bar: #9cc9f2; }
