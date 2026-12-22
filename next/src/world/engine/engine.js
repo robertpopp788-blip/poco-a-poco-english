@@ -1,0 +1,427 @@
+// The running world: renderer, loop, one open place. index.js is the door to it.
+import { Box3, DirectionalLight, Group, HemisphereLight, Ray, Scene, SRGBColorSpace, Vector3, WebGLRenderer } from "three";
+import { Actor } from "./actors.js";
+import { breathe, merge, scenery, survey, triangles } from "./batch.js";
+import { Rig } from "./camera.js";
+import { clock } from "./clock.js";
+import { blank, noise, U } from "./glsl.js";
+import { Guide } from "./guide.js";
+import { Hud } from "./hud.js";
+import { input } from "./input.js";
+import { dispose, model } from "./load.js";
+import { Plan, Shadow } from "./maps.js";
+import { air, mood, parse } from "./moods.js";
+import { Nav } from "./nav.js";
+import { material, paint } from "./paint.js";
+import { cols, extent, instances, marks, standIn } from "./place.js";
+import { Quality } from "./quality.js";
+import { sea, sky } from "./sky.js";
+
+const v = new Vector3(), v2 = new Vector3(), ray = new Ray();
+const coarse = matchMedia("(pointer: coarse)").matches;
+const COLOURS = { top: "uTop", horizon: "uHorizon", sun: "uSun", shade: "uShade", bounce: "uBounce", shallow: "uShallow", deep: "uDeep", sand: "uSand", cloud: "uCloud" };
+export const MOOD = { en: "cozy", home: "cozy", house: "indoor", geo: "fiesta", es: "talavera", sea: "sea" };
+
+export class Engine {
+  constructor(host, shell) {
+    this.host = host; this.shell = shell; this.models = shell.models; this.app = shell.app;
+    this.scene = new Scene(); this.rig = new Rig(); this.clock = clock(); this.t = 0; this.frames = 0;
+    this.actors = new Map(); this.holds = new Set(); this.stats = { draws: 0, tris: 0, ms: 0 };
+    this.fixed = []; this.live = false; this.lost = false; this.awake = 0; this.frozen = false;
+    this.sky = sky(); this.sea = sea(); this.scene.add(this.sky, this.sea);
+    // For anything a builder left unpainted, so it isn't black.
+    this.hemi = new HemisphereLight(); this.lamp = new DirectionalLight(); this.scene.add(this.hemi, this.lamp, this.lamp.target);
+    this.guide = new Guide(this.scene); this.nav = new Nav({ region: [-2, -2, 2, 2] });
+    U.uNoise.value = noise(); U.uGround.value ||= blank(0, 0, 255, 255); U.uLamps.value ||= blank();
+    this.shadow = new Shadow(coarse ? 1536 : 2048, 1); this.cast = new Shadow(coarse ? 512 : 1024, 2);
+    U.uShadow.value = this.shadow.texture; U.uCast.value = this.cast.texture;
+    this.hud = new Hud(host, { act: () => this.act(), far: () => this.goal && this.walkTo(this.goal, { run: true }) });
+    this.quality = new Quality(() => this.#size());
+    const query = matchMedia("(prefers-reduced-motion: reduce)"), motion = () => { this.reduce = this.rig.reduce = query.matches; };
+    motion(); query.addEventListener("change", motion);
+    this.#renderer();
+    new ResizeObserver(() => { this.#size(); this.#kick(); }).observe(host);
+    document.addEventListener("visibilitychange", () => { this.keys.release(); this.#kick(); });
+  }
+
+  // ---------- renderer ----------
+  #renderer() {
+    const canvas = document.createElement("canvas"); canvas.className = "w-cv"; canvas.setAttribute("aria-hidden", "true");
+    const r = new WebGLRenderer({ canvas, antialias: true, alpha: false, stencil: false, powerPreference: "high-performance" }); // throws without WebGL
+    r.outputColorSpace = SRGBColorSpace; r.info.autoReset = false; r.setClearColor(0x9fd4ee, 1);
+    this.renderer = r; this.canvas = canvas; this.lost = false;
+    this.host.prepend(canvas);
+    canvas.addEventListener("webglcontextlost", e => {
+      e.preventDefault(); if (this.renderer !== r) return;
+      this.lost = true; this.shell.cover(true); clearTimeout(this.rescue);
+      this.rescue = setTimeout(() => this.#remake(), 3500); // some phones never give it back by themselves
+    });
+    canvas.addEventListener("webglcontextrestored", () => {
+      if (this.renderer !== r) return;
+      clearTimeout(this.rescue); this.lost = false;
+      setTimeout(() => this.#revived()); // after three.js has set itself up again
+    });
+    this.keys?.dispose();
+    this.keys = input(canvas, {
+      wake: () => this.wake(), off: () => !this.live || this.frozen || this.holds.size > 0,
+      tap: (x, y) => this.#tap(x, y), hold: on => { if (on) this.#interrupt(); },
+      zoom: f => { this.rig.zoomBy(f); this.wake(); }, twist: a => { this.rig.turnBy(a); this.wake(); }, act: () => this.act(),
+    });
+    this.#size();
+  }
+  #remake() {
+    this.renderer.dispose(); this.canvas.remove();
+    try { this.#renderer(); this.#revived(); } catch (e) { this.shell.fail(e); }
+  }
+  #revived() {
+    this.dirty(); if (!this.live) return;
+    try { this.last = 0; this.tick(performance.now()); } catch (e) { return this.shell.fail(e); }
+    this.shell.cover(false); this.#kick();
+  }
+  #size() {
+    const w = this.host.clientWidth || innerWidth, h = this.host.clientHeight || innerHeight;
+    if (!w || !h) return;
+    this.renderer.setPixelRatio(this.quality.ratio); this.renderer.setSize(w, h, false);
+    this.w = w; this.h = h; this.rig.size(w, h); this.hud.size(w, h); this.wake();
+    if (this.live && !this.lost) { this.rig.update(0, this.player.walker, [0, 0], false); this.draw(); }
+  }
+
+  // ---------- places ----------
+  /** spec: the place's module. Resolves true when it is on screen, false when another place was opened meanwhile. */
+  async open(name, spec, { at, turn: heading, progress = () => {} } = {}) {
+    const turn = this.turn = (this.turn || 0) + 1, stale = () => turn !== this.turn;
+    this.live = false; this.close(true);
+    const file = typeof spec.glb === "function" ? spec.glb(this.app) : spec.glb;
+    let root;
+    try { root = spec.model ? await spec.model(this.app) : file ? await model(file, progress) : new Group(); } catch (e) {
+      if (!e.missing) throw e;
+      console.info(`${file} isn't there yet: showing the grey-box place instead`);
+      ({ root, spec } = await standIn(spec));
+    }
+    if (stale()) return dispose(root), false;
+    if (spec.keep) for (const o of [...root.children]) if (spec.keep(o.name, this.app) === false) { root.remove(o); dispose(o); }
+    await breathe();
+    const s = survey(root), found = marks(s.marks), indoor = (spec.mood?.base || spec.mood || MOOD[name]) === "indoor";
+    const ground = triangles(s.parts.filter(p => p.ground).map(p => p.mesh)), things = triangles(s.parts.filter(p => !p.ground && !p.far).map(p => p.mesh));
+    const region = extent(ground, spec.bounds);
+    this.spec = spec; this.mood = mood(spec.mood || MOOD[name] || "cozy");
+    this.spots = { ...found.spots, ...spec.spots }; this.boxes = s.boxes; this.dynamic = s.dynamic; this.region = region;
+    await breathe(); if (stale()) return false;
+    this.nav = new Nav({ region, bounds: spec.bounds, colliders: [...(spec.colliders || []), ...cols(s.cols)], ground: ground.length ? ground : null });
+    await breathe(); if (stale()) return false;
+    const shore = triangles(s.parts.filter(p => p.ground && !p.deck).map(p => p.mesh)), plan = new Plan(region, ground, things, { indoor, shore });
+    await breathe();
+    const meshes = await merge(s.parts);
+    if (stale()) { plan.dispose(); meshes.forEach(m => m.geometry.dispose()); return false; }
+    this.plan = plan; plan.use(); this.lamps = new Set(); this.groundTris = ground; this.thingTris = things; this.shoreTris = shore;
+    for (const l of found.lamps) this.lampAt(l.at, l);
+    this.place = name; this.root = new Group(); this.root.name = "place " + name; this.fixed = meshes;
+    this.root.add(...meshes); this.#movable(s.dynamic);
+    this.people = new Group(); this.scene.add(this.root, this.people);
+    this.box = new Box3(); for (const m of meshes) if (!m.userData.far && m.userData.box) this.box.union(m.userData.box);
+    if (this.box.isEmpty()) this.box.set(new Vector3(region[0], 0, region[1]), new Vector3(region[2], 3, region[3]));
+    this.box.min.y = Math.max(this.box.min.y, -0.6);
+    this.sea.visible = !indoor; U.uIndoor.value = indoor ? 1 : 0;
+    this.sea.position.set((region[0] + region[2]) / 2, 0, (region[1] + region[3]) / 2);
+    this.rig.setup({ view: spec.view, shots: [...found.shots, ...(spec.shots || [])], indoor, roof: (x, z) => this.plan.roof(x, z) });
+    this.frameSubs = new Set(); this.closers = new Set(); this.frozen = this.shell.frozen;
+    this.setTime(true);
+
+    const spawn = Array.isArray(spec.spawn) ? { at: spec.spawn } : spec.spawn || {};
+    const spot = this.spots[at] || this.spots[spawn.at], face = heading == null && (spot?.look || this.where(spawn.face));
+    this.player = this.addActor("player", { model: "player", at: this.where(at) || this.where(spawn.at) || [0, 0], turn: heading ?? 0, me: this.app?.me, solid: false, face });
+    try { await spec.build?.(this.ctx = this.#ctx(name)); } catch (e) { console.error("place " + name, e); }
+    if (stale()) return false;
+    await Promise.race([this.player.ready, new Promise(r => setTimeout(r, 2500))]);
+    if (stale()) return false;
+    this.dirty(); this.rig.snap(this.player.walker); this.cutNow();
+    try { await Promise.race([this.renderer.compileAsync(this.scene, this.rig.cam), new Promise(r => setTimeout(r, 4000))]); } catch (e) { /* then the first frame compiles */ }
+    if (stale()) return false;
+    this.live = true;
+    if (!this.reduce && heading == null) { this.rig.dist.set(this.rig.dist.x * 1.22); this.rig.pitch.set(this.rig.pitch.x + 0.05); } // drift in
+    this.last = 0; this.tick(performance.now()); this.#kick();
+    if (spec.later) this.#later(spec, turn);
+    return true;
+  }
+  #movable(list) {
+    for (const o of list.values()) { o.updateWorldMatrix(true, false); const m = o.matrixWorld.clone(); this.root.add(o); m.decompose(o.position, o.quaternion, o.scale); paint(o); }
+  }
+  // The rest of the scenery, once the first picture is up.
+  async #later(spec, turn) {
+    await new Promise(r => setTimeout(r, 300));
+    for (const f of [].concat(typeof spec.later === "function" ? spec.later(this.app) : spec.later)) {
+      try {
+        const root = await model(f); if (turn !== this.turn) return dispose(root);
+        if (spec.keep) for (const o of [...root.children]) if (spec.keep(o.name, this.app) === false) root.remove(o);
+        const s = survey(root), meshes = await merge(s.parts); if (turn !== this.turn) return;
+        for (const [k, b] of s.boxes) this.boxes.set(k, b);
+        for (const [k, o] of s.dynamic) this.dynamic.set(k, o);
+        this.root.add(...meshes); this.fixed.push(...meshes); this.#movable(s.dynamic);
+        const list = cols(s.cols); if (list.length) this.nav.block("later " + f, list);
+        const m = marks(s.marks); Object.assign(this.spots, m.spots); for (const l of m.lamps) this.lampAt(l.at, l);
+        const more = triangles(s.parts.filter(p => !p.ground && !p.far).map(p => p.mesh)), all = new Float32Array(this.thingTris.length + more.length);
+        all.set(this.thingTris); all.set(more, this.thingTris.length); this.thingTris = all;
+        await breathe(); if (turn !== this.turn) return;
+        const old = this.plan; this.plan = new Plan(this.region, this.groundTris, all, { indoor: this.mood.indoor, shore: this.shoreTris }); this.plan.use(); old.dispose();
+        this.dirtyLamps = true; this.dirty();
+      } catch (e) { console.error(`place ${this.place}: ${f}`, e); }
+    }
+    this.shell.emit("later", { place: this.place });
+  }
+  close(keep) {
+    if (!keep) this.turn = (this.turn || 0) + 1;
+    this.live = false; this.goal = this.chosen = this.near = this.following = null;
+    this.hud.action(null); this.hud.hush(); this.guide.setGoal(null); this.rig.hold(null);
+    if (!this.root) return;
+    for (const f of this.closers) { try { f(); } catch (e) { console.error(e); } }
+    for (const a of [...this.actors.values()]) a.remove();
+    this.scene.remove(this.root, this.people); dispose(this.root); this.plan.dispose();
+    U.uGround.value = blank(0, 0, 255, 255); U.uLamps.value = blank();
+    this.root = this.people = this.player = this.ctx = this.plan = this.place = null;
+    this.fixed = []; this.boxes = new Map(); this.dynamic = new Map(); this.spots = {}; this.thingTris = this.groundTris = this.shoreTris = null;
+    this.renderer.renderLists.dispose();
+  }
+  #ctx(place) {
+    const e = this;
+    return {
+      place, app: this.app, world: this.shell.world, root: this.root, nav: this.nav, paint, material,
+      node: n => e.dynamic.get(n) || null, box: n => e.boxes.get(n)?.clone() || null,
+      load: async f => paint(await model(f)),
+      instances: (o, list) => { const g = instances(o, list); e.root.add(g); e.dirty(); return g; },
+      lamp: (at, o) => e.lampAt(at, o), cast: (id, o) => e.addActor(id, o),
+      add: o => { const off = e.shell.world.add({ place, ...o }); e.closers.add(off); return off; },
+      block: (id, shapes) => e.nav.block(id, shapes), height: (x, z) => e.nav.height(x, z), free: (x, z, r = 0.35) => e.nav.free(x, z, r),
+      spot: n => e.spots[n] || null, frame: f => { e.frameSubs.add(f); return () => e.frameSubs.delete(f); },
+      light: () => e.time, on: (n, f) => { const off = e.shell.world.on(n, f); e.closers.add(off); return off; },
+      onClose: f => e.closers.add(f), dirty: () => e.dirty(),
+    };
+  }
+  /** Something that casts a shadow changed. */
+  dirty() { this.shadowed = false; this.wake(); }
+  lampAt(at, { r = 5, color = "#ffb060", on = true } = {}) {
+    const l = { at, r, rgb: parse(color), on }, change = () => { this.dirtyLamps = true; this.wake(); };
+    this.lamps.add(l); change();
+    return { set: x => { l.on = !!x; change(); }, remove: () => { this.lamps.delete(l); change(); } };
+  }
+  addActor(id, o = {}) { this.actors.get(id)?.remove(); const a = new Actor(this, id, o); this.actors.set(id, a); this.people.add(a.group); this.wake(); return a; }
+  say(id, text, o) { return this.shell.world.say(id, text, o); }
+
+  // ---------- where things are ----------
+  /** Anything that names a place -> [x, z] */
+  where(ref) {
+    if (ref == null) return null;
+    if (Array.isArray(ref)) return ref.length > 2 ? [ref[0], ref[2]] : ref;
+    if (this.actors.has(ref)) return this.actors.get(ref).at;
+    if (this.spots?.[ref]) return this.spots[ref].at;
+    const thing = this.shell.things.get(ref); if (thing) return this.where(thing.at);
+    const b = this.boxes?.get(ref); return b ? [(b.min.x + b.max.x) / 2, (b.min.z + b.max.z) / 2] : null;
+  }
+  /** Where to stand for it, and what to look at. */
+  target(ref, who) {
+    const thing = typeof ref === "string" ? this.shell.things.get(ref) : null, r = thing ? thing.at : ref;
+    if (typeof r === "string" && this.actors.has(r)) { // beside a person, on the side we come from
+      const a = this.actors.get(r).at, d = Math.hypot(who.at[0] - a[0], who.at[1] - a[1]) || 1, gap = Math.min(d, 1.15);
+      return { at: [a[0] + (who.at[0] - a[0]) / d * gap, a[1] + (who.at[1] - a[1]) / d * gap], look: a };
+    }
+    const spot = typeof r === "string" ? this.spots[r] : null, at = this.where(r) || who.at;
+    return { at: this.where(thing?.stand) || at, look: this.where(thing?.look) || spot?.look || (thing?.hit && this.where(thing.hit)) || (thing?.stand ? at : null) };
+  }
+  // Where the pin goes: above a person's head, above the thing, or at the door.
+  mark(thing) {
+    const who = typeof thing.at === "string" && this.actors.get(thing.at);
+    if (who) return [who.position.x, who.position.y + (who.height || 1.25) + 0.3, who.position.z];
+    if (thing.mark) return thing.mark;
+    if (Array.isArray(thing.at) && thing.at.length > 2) return [thing.at[0], thing.at[1] + 0.35, thing.at[2]];
+    const b = thing.hit && this.boxes.get(thing.hit);
+    if (b && b.max.y - b.min.y < 2.6) return [(b.min.x + b.max.x) / 2, b.max.y + 0.3, (b.min.z + b.max.z) / 2];
+    const w = this.where(thing.at), look = this.target(thing.id, this.player).look, near = look && Math.hypot(look[0] - w[0], look[1] - w[1]) < 6;
+    return [near ? w[0] + (look[0] - w[0]) * 0.25 : w[0], this.nav.height(w[0], w[1]) + (thing.height ?? 1.95), near ? w[1] + (look[1] - w[1]) * 0.25 : w[1]];
+  }
+
+  // ---------- what the player does ----------
+  #interrupt() { this.chosen = null; this.follow(null); this.player?.walker.halt(); }
+  follow(id) {
+    if (!this.player) return;
+    if (id && this.actors.has(id)) { this.chosen = null; this.player.follow(id, { gap: 1.5, side: 0 }); this.following = id; }
+    else if (this.following) { this.player.leader = this.following = null; this.player.walker.halt(); }
+  }
+  async walkTo(ref, { run } = {}) {
+    if (!this.live) return false;
+    this.follow(null);
+    const id = typeof ref === "string" && this.shell.things.has(ref) ? ref : null, t = this.target(ref, this.player), w = this.player.walker;
+    this.chosen = id; this.wake();
+    const going = new Promise(done => w.go(t.at, { face: t.look, done }));
+    w.fast = run ?? w.left() > 7; // nobody wants to stroll across the whole island
+    const ok = await going;
+    if (ok) this.shell.emit("arrive", { id: id || (typeof ref === "string" ? ref : null) });
+    return ok;
+  }
+  act() {
+    const t = this.near; if (!t || !this.live || this.frozen || this.hud.act.dataset.on !== "1") return false;
+    const look = this.target(t.id, this.player).look || this.where(t.at);
+    this.player.walker.halt(); this.keys.release();
+    if (look && Math.hypot(look[0] - this.player.at[0], look[1] - this.player.at[1]) > 0.3) this.player.face(look);
+    this.shell.emit("action", { id: t.id });
+    try { Promise.resolve(t.run?.(t)).catch(e => console.error("action " + t.id, e)); } catch (e) { console.error("action " + t.id, e); }
+    return true;
+  }
+  #here(t) { return (!t.place || t.place === this.place) && (!t.when || t.when()) ? this.where(t.at) : null; }
+  #ray(x, y) {
+    const { cam } = this.rig; v.set(x / this.w * 2 - 1, 1 - y / this.h * 2, 0.5).unproject(cam);
+    ray.origin.copy(cam.position); ray.direction.copy(v).sub(cam.position).normalize(); return ray;
+  }
+  /** Where a finger points on the land: marched over the height map. */
+  ground(x, y) {
+    const r = this.#ray(x, y), { x: ox, y: oy, z: oz } = r.origin, d = r.direction; if (d.y > -0.02) return null;
+    const h = (p, q) => { const { x0, z0, nx, nz, step } = this.nav.grid; if (p < x0 || q < z0 || p > x0 + nx * step || q > z0 + nz * step) return 0; const k = this.nav.h[this.nav.index(p, q)]; return k === k ? Math.max(0, k) : 0; };
+    let a = Math.max(0, (oy - Math.max(3, this.box.max.y)) / -d.y), b = a; const end = oy / -d.y + 0.01;
+    for (; b < end; b += 0.25) { if (oy + d.y * b <= h(ox + d.x * b, oz + d.z * b)) break; a = b; }
+    for (let i = 0; i < 6; i++) { const m = (a + b) / 2; if (oy + d.y * m <= h(ox + d.x * m, oz + d.z * m)) b = m; else a = m; }
+    return [ox + d.x * b, oz + d.z * b];
+  }
+  project(x, y, z) {
+    const { cam } = this.rig; v.set(x, y, z).applyMatrix4(cam.matrixWorldInverse); const front = v.z < -0.1; v.applyMatrix4(cam.projectionMatrix);
+    return [(v.x + 1) / 2 * this.w, (1 - v.y) / 2 * this.h, front];
+  }
+  #tap(x, y) {
+    if (!this.live || this.frozen) return;
+    const list = [...this.shell.things.values()].filter(t => this.#here(t)); let best = null, score = 1;
+    // People and small things: near enough on the screen is a hit.
+    const near = (at, h, hit) => {
+      const [ax, ay, front] = this.project(at[0], at[1] + h / 2, at[2]), tall = Math.abs(ay - this.project(at[0], at[1] + h, at[2])[1]); if (!front) return;
+      const s = Math.hypot((x - ax) / Math.max(26, tall * 0.75), (y - ay) / Math.max(30, tall * 1.25)); if (s < score) { score = s; best = hit; }
+    };
+    for (const a of this.actors.values()) if (a !== this.player && !a.hidden) near([a.position.x, a.position.y, a.position.z], a.height || 1.2, { actor: a.id, thing: list.filter(t => t.at === a.id).sort((p, q) => (q.priority || 0) - (p.priority || 0))[0] });
+    for (const t of list) if (!t.hit && !this.actors.has(t.at)) { const p = this.where(t.at); near([p[0], this.nav.height(...p), p[1]], 0.9, { thing: t }); }
+    if (!best) { // buildings
+      const r = this.#ray(x, y); let far = Infinity;
+      for (const t of list) { const b = t.hit && this.boxes.get(t.hit); if (b && r.intersectBox(b, v2)) { const d = r.origin.distanceTo(v2); if (d < far) { far = d; best = { thing: t }; } } }
+    }
+    const id = best && (best.thing?.id || best.actor), g = !best && this.ground(x, y), to = g && this.nav.nearest(g[0], g[1], this.player.at);
+    this.shell.emit("tap", { x, y, id: best?.thing?.id || null, actor: best?.actor || null, at: to || null });
+    if (best) {
+      if (this.near && this.near === best.thing) { this.hud.nudge(); this.player.face(this.where(id)); } else this.walkTo(id);
+    } else if (to) { this.guide.tapped(to[0], this.nav.height(...to), to[1]); this.walkTo(to); }
+  }
+  // Best thing to do here. The one she walked to wins, then priority, then the closest one she faces; the current one is a little sticky.
+  #choose() {
+    let best = null, top = -Infinity; const [x, z] = this.player.at, h = this.player.heading, w = this.player.walker;
+    if (!this.frozen) for (const t of this.shell.things.values()) {
+      const at = this.#here(t); if (!at) continue;
+      const stand = this.where(t.stand) || at, d = Math.min(Math.hypot(at[0] - x, at[1] - z), Math.hypot(stand[0] - x, stand[1] - z));
+      if (d > t.radius + (this.near === t ? 0.3 : 0)) continue;
+      const face = d < 0.5 ? 1 : (Math.sin(h) * (at[0] - x) + Math.cos(h) * (at[1] - z)) / d;
+      const s = (t.priority || 0) * 4 - d + face * 0.5 + (this.near === t ? 0.35 : 0) + (this.chosen === t.id ? 50 : 0);
+      if (s > top) { top = s; best = t; }
+    }
+    if (best && w.path && w.left() > 2.5 && this.chosen !== best.id) best = null; // only passing by
+    if (best !== this.near) { this.near = best; this.shell.emit("near", { id: best?.id || null }); }
+    this.hud.action(best);
+  }
+  setGoal(ref) { this.goal = ref || null; this.guide.setGoal(null); this.goalAt = null; this.wake(); }
+  #goal() {
+    const ref = this.goal, thing = typeof ref === "string" ? this.shell.things.get(ref) : null;
+    if (thing ? !this.#here(thing) : !this.where(ref)) { if (this.goalAt) { this.goalAt = null; this.guide.setGoal(null); } return null; }
+    const t = this.target(ref, this.player).at;
+    if (!this.goalAt || Math.hypot(t[0] - this.goalAt[0], t[1] - this.goalAt[1]) > 1.2) { this.goalAt = t; this.guide.setGoal(t); }
+    return { key: String(ref), label: thing?.label, at: thing ? this.mark(thing) : [t[0], this.nav.height(...t) + 1.6, t[1]] };
+  }
+
+  // ---------- light ----------
+  setTime(force) {
+    const time = this.clock.now(), old = this.time;
+    if (!force && old && Math.abs(time.hour - old.hour) < 0.008) return;
+    this.time = time; const a = air(this.mood, time);
+    for (const k in COLOURS) U[COLOURS[k]].value.set(...a[k]);
+    U.uDir.value.set(...a.dir); U.uOrb.value.set(...a.orb); U.uNight.value = a.night; U.uMoon.value = a.moon; U.uPlayer.value.w = this.mood.indoor ? 0 : 1;
+    if (!this.sunDir || Math.hypot(...a.dir.map((q, i) => q - this.sunDir[i])) > 0.004) { this.sunDir = a.dir; this.dirty(); }
+    this.hemi.color.setRGB(...a.shade); this.hemi.groundColor.setRGB(...a.bounce); this.hemi.intensity = 3;
+    this.lamp.color.setRGB(...a.sun); this.lamp.intensity = 3; this.lamp.position.set(...a.dir);
+    if (!old || old.phase !== time.phase) this.shell.emit("time", time);
+  }
+
+  // ---------- loop ----------
+  hold(why, on) { on ? this.holds.add(why) : this.holds.delete(why); if (on) this.keys.release(); this.last = 0; this.#kick(); }
+  get running() { return this.live && !this.lost && !this.holds.size && !document.hidden; }
+  wake() { this.awake = performance.now(); }
+  #kick() { cancelAnimationFrame(this.raf); this.last = 0; if (this.running) { this.wake(); this.raf = requestAnimationFrame(this.loop); } }
+  loop = now => {
+    if (!this.running) return;
+    this.raf = requestAnimationFrame(this.loop);
+    // Nothing is happening: half the frames are plenty, and kind to the battery.
+    const idle = now - this.awake > 2500; if (idle && this.last && now - this.last < 30) return;
+    if (this.last && !idle && !this.idle) this.quality.frame(now - this.last);
+    this.idle = idle;
+    try { this.tick(now); this.trouble = 0; } catch (e) { console.error("world", e); if (++this.trouble > 4) { this.live = false; this.shell.fail(e); } }
+  };
+  trouble = 0;
+  tick(now) {
+    const dt = this.last ? Math.max(0, Math.min(0.1, (now - this.last) / 1000)) : 0, t0 = performance.now();
+    this.last = now; this.frames++; this.advance(dt); this.draw(); this.stats.ms = performance.now() - t0;
+  }
+  advance(dt) {
+    const p = this.player, w = p.walker, { rig } = this; this.t += dt;
+    if (this.frames % 60 === 0) this.setTime();
+    // Keys and a held finger point relative to the camera.
+    let steer = null, fast; const f = this.keys.finger, s = Math.sin(rig.heading), c = Math.cos(rig.heading), k = this.frozen ? null : this.keys.keys();
+    if (k) { steer = [k[0] * c + k[1] * s, -k[0] * s + k[1] * c]; fast = this.keys.fast; if (this.following || this.chosen) this.#interrupt(); }
+    else if (f && !this.frozen) {
+      const [px, py] = this.project(w.x, w.y + 0.4, w.z), dx = f.x - px, dy = f.y - py, d = Math.hypot(dx, dy);
+      if (d > 26) {
+        const g = this.ground(f.x, f.y), gx = g ? g[0] - w.x : dx * c + dy * s, gz = g ? g[1] - w.z : -dx * s + dy * c, l = Math.hypot(gx, gz) || 1, q = Math.min(1, d / 60);
+        steer = [gx / l * q, gz / l * q]; fast = d > 74;
+      }
+    }
+    p.update(dt, steer, fast);
+    let busy = w.moving || !!steer || !!w.path;
+    for (const a of this.actors.values()) {
+      if (a !== p) a.update(dt);
+      const near = Math.abs(a.position.x - p.position.x) < 26 && Math.abs(a.position.z - p.position.z) < 34;
+      a.talking = this.hud.bubbles.has(a.id) ? 1 : 0;
+      if (near) { a.animate(dt, this.t, this.reduce); busy ||= a.moving || !!a.talking; }
+    }
+    for (const fn of this.frameSubs) fn(dt, this.t);
+    if (busy) this.wake();
+    rig.update(dt, w, [w.vx, w.vz], w.moving);
+    this.#choose();
+    const goal = this.goal ? this.#goal() : null;
+    const pin = this.near ? { key: this.near.id, at: this.mark(this.near) } : goal ? { key: "goal " + goal.key, at: goal.at } : null;
+    this.guide.update(dt, { nav: this.nav, player: p, pin, cam: rig.cam, reduce: this.reduce, hide: this.frozen });
+    this.goalView = goal && this.near?.id !== this.goal && !this.frozen ? goal : null;
+    if (!this.reduce) U.uTime.value = this.t % 4000;
+  }
+  // Only the pieces between the camera and the player get the dissolving paint: the rest stays cheap.
+  cutNow() {
+    const c = this.rig.cam.position, p = this.player.position, b = this.tmpBox ||= new Box3();
+    ray.origin.copy(c); ray.direction.set(p.x, p.y + 0.6, p.z).sub(c); const far = ray.direction.length(); ray.direction.divideScalar(far);
+    for (const m of this.fixed) {
+      const u = m.userData; if (!u.merged || u.far) continue;
+      const cut = b.copy(u.box).expandByScalar(0.8).containsPoint(c) || (!!ray.intersectBox(b, v2) && v2.distanceTo(c) < far - 0.6);
+      if (!!u.cut !== cut) { u.cut = cut; m.material = scenery({ double: u.double, cut }); }
+    }
+  }
+  draw() {
+    const { renderer: r, scene, rig } = this, p = this.player.position;
+    if (this.dirtyLamps) { this.dirtyLamps = false; this.plan.setLamps([...this.lamps]); }
+    r.info.reset();
+    if (!this.shadowed) { this.shadowed = true; this.shadow.render(r, scene, this.sunDir, this.box, U.uShadowM, U.uShadowT, 0.055); this.stats.shadow = r.info.render.triangles; r.info.reset(); }
+    // People: a small map that follows the view.
+    this.cast.render(r, scene, this.sunDir, { at: v.set(rig.fx.x, p.y, rig.fz.x), r: coarse ? 9 : 12 }, U.uCastM, U.uCastT, 0.05);
+    U.uPlayer.value.set(p.x, p.y, p.z, U.uPlayer.value.w); U.uFog.value.set(rig.distance + 16, 0.0125);
+    const [sx, sy] = this.project(p.x, p.y + 0.62, p.z), ratio = r.getPixelRatio(), size = this.h / (2 * Math.tan(rig.cam.fov * Math.PI / 360)) / rig.distance;
+    v.set(p.x, p.y + 0.6, p.z).applyMatrix4(rig.cam.matrixWorldInverse);
+    U.uCut.value.set(sx * ratio, (this.h - sy) * ratio, Math.max(46, 1.75 * size) * ratio, -v.z - 0.45);
+    this.cutNow();
+    r.render(scene, rig.cam);
+    this.stats.draws = r.info.render.calls; this.stats.tris = r.info.render.triangles;
+    this.hud.draw((x, y, z) => this.project(x, y, z), id => { const a = this.actors.get(id); return a && !a.hidden ? [a.position.x, a.position.y + (a.height || 1.25) + 0.12, a.position.z] : null; }, this.goalView);
+  }
+  photo() {
+    const { pin, dots, ring } = this.guide, was = [pin.visible, dots.visible, ring.visible];
+    pin.visible = dots.visible = ring.visible = false; this.draw();
+    const url = this.canvas.toDataURL("image/jpeg", 0.92); // same task as the drawing, so the picture is still there
+    [pin.visible, dots.visible, ring.visible] = was; return url;
+  }
+  /** Jump ahead (tests). */
+  skip(seconds) { for (let i = 0; i < seconds * 30; i++) this.advance(1 / 30); this.draw(); }
+}
