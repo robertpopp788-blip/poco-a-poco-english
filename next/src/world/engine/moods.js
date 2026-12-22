@@ -59,13 +59,15 @@ export function air(m, time) {
   // One light in the sky at a time: the sun fades out before the moon fades in, so shadows never swing across.
   const d = time.darkness, moon = d > 0.5;
   const dim = m.indoor ? 1 : Math.min(1, Math.abs(d - 0.5) * 4);
+  // Between the two, the sky itself lights everything, softly pink: dusk is bright, never muddy.
+  out.shade = out.shade.map((v, i) => v * (1 + (1 - dim) * [0.62, 0.42, 0.5][i])); out.bounce = out.bounce.map(v => v * (1 + (1 - dim) * 0.35));
   out.sun = out.sun.map(v => v * dim);
   const p = Math.max(0, Math.min(1, (time.hour - time.sunrise) / (time.sunset - time.sunrise)));
   // The light always comes from the front left, so houses are lit where we look at them and shadows fall to the right.
   const unit = d => { const l = Math.hypot(...d); return d.map(v => v / l); };
   out.dir = unit(m.indoor ? [-0.45, 1.1, 0.7] : moon ? [-0.6, 0.85, 0.42] : [-1.05 + 0.5 * p, 1.2 - 0.62 * time.warmth, 0.62]);
   // The sun and moon you can see hang over the water in the north, where the camera looks.
-  out.orb = unit(moon ? [-0.3, 0.3, -1] : [time.morning ? 0.55 : -0.42, 0.1 + 0.5 * Math.sin(Math.PI * p) * (1 - time.warmth), -1]);
+  out.orb = unit(moon ? [-0.2, 0.19, -1] : [time.morning ? 0.55 : -0.42, 0.1 + 0.5 * Math.sin(Math.PI * p) * (1 - time.warmth), -1]);
   out.moon = moon && !m.indoor ? Math.min(1, (d - 0.5) * 4) : 0;
   out.night = d;
   return out;

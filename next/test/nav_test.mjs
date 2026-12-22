@@ -1,7 +1,7 @@
-// node next/test/world/nav_test.mjs : walking and path finding without a browser.
+// node next/test/nav_test.mjs : walking and path finding without a browser.
 import assert from "node:assert/strict";
-import { Nav, rasterGround, gridFor, shape, edt, BODY } from "../../src/world/engine/nav.js";
-import { Walker, wrap } from "../../src/world/engine/walker.js";
+import { Nav, rasterGround, gridFor, shape, edt, BODY } from "../src/world/engine/nav.js";
+import { Walker, wrap } from "../src/world/engine/walker.js";
 let n = 0;
 const test = (name, fn) => { fn(); n++; console.log("ok", name); };
 const quad = (x0, z0, x1, z1, y0, y1 = y0) => [x0, y0, z0, x0, y1, z1, x1, y1, z1, x0, y0, z0, x1, y1, z1, x1, y0, z0]; // y0 at the back, y1 in front
@@ -92,6 +92,15 @@ test("furniture that appears on the way is walked around", () => {
   nav.block("table", [{ box: [0, 0, 1, 6] }]);
   let hit = 9; walk(w, 20, null, q => hit = Math.min(hit, nav.dist(q.x, q.z)));
   assert.ok(ok && hit > BODY - 0.05); nav.block("table", null); assert.ok(nav.free(0, 0));
+});
+test("somebody standing in the way is walked round, even in a narrow gap", () => {
+  const nav = new Nav({ region: [-9, -9, 9, 9], colliders: [{ box: [4, -5, 0.4, 9] }, { box: [4, 5, 0.4, 9] }] }), w = new Walker(nav, [-6, 0], 0, { id: "player" });
+  for (const [x, z] of [[0, 0], [0.2, 0.05], [4, 0]]) { // the last one stands right in the one-metre gap
+    nav.movers.set("bun", { x, z, r: 0.27, v: 0 }); w.place(-6, 0);
+    let ok, near = 9; w.go([7, 0], { run: true, done: v => ok = v }); const t = walk(w, 20, null, q => near = Math.min(near, Math.hypot(q.x - x, q.z - z)));
+    assert.ok(ok && t < 7, `${x}: ${ok} after ${t} s`); if (x < 1) assert.ok(near > 0.5, "touched: " + near);
+  }
+  assert.ok(nav.free(0, 0) && nav.free(4, 0), "and leaves the map as it was");
 });
 test("a big island plans fast", () => {
   const r = rng(3), colliders = [...Array(220)].map(() => [r() * 60 - 30, r() * 60 - 30, 0.5 + r()]);

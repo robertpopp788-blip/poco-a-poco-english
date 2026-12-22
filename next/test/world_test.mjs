@@ -1,0 +1,111 @@
+/* node next/test/world_test.mjs    the world engine in real Chrome, on the grey-box place: walking, the one button, the camera, pausing, losing the graphics card */
+import { browser, check, finish } from "./lib.mjs";
+import { build } from "./world/serve.mjs";
+await build();
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+async function open(size, q = "") {
+  const b = await browser({ ...size, keep: true }); b.go = async (query) => { await b.page.goto(b.url + "test/world/?" + query, { waitUntil: "load" }); await b.page.waitForFunction("window.ready", { timeout: 40000 }); };
+  await b.go("place=test&time=12:00" + q); return b;
+}
+const st = (p) => p.evaluate(() => JSON.parse(JSON.stringify(world.state())));
+const on = (p, x, y, z) => p.evaluate((a) => world.engine.project(...a), [x, y, z]);
+const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+const still = (p) => p.waitForFunction("!world.state().moving && !world.actor('player').walker.path", { timeout: 15000 });
+const place = (p, at) => p.evaluate((a) => { world.actor("player").place(a); world.engine.rig.snap(world.engine.player.walker); }, at);
+
+{ // ---------- a phone ----------
+  const b = await open({ width: 390, height: 844 }), { page } = b;
+  let s = await st(page);
+  check("opens at the dock", s.ready && dist(s.player, [2, 15.5]) < 0.2, s);
+  check("the drawn picture has gone", !(await page.$(".w-cover")) || await page.waitForFunction("!document.querySelector('.w-cover')", { timeout: 2000 }).then(() => true, () => false));
+  check("draws and triangles within budget", s.stats.draws < 60 && s.stats.tris < 180000, s.stats);
+
+  await place(page, [0, 7]); await wait(300);
+  const ran = await page.evaluate(() => { window.runs = []; for (const id of ["t:hall", "t:cafe", "t:shop", "t:bun"]) { const t = world.thing(id), r = t.run; t.run = () => { runs.push(id); r(); }; } return true; });
+  // tap the ground
+  let [x, y] = await on(page, 1.5, 0.65, 3.5); await page.touchscreen.tap(x, y); await wait(150);
+  check("a tap starts walking", (await st(page)).moving); await still(page);
+  s = await st(page); check("and ends where she tapped", dist(s.player, [1.5, 3.5]) < 0.35, s.player);
+  // tap a person: walks there, nothing opens by itself
+  await place(page, [0, 4]); await wait(300);
+  [x, y] = await on(page, -3, 1.3, 1.5); await page.touchscreen.tap(x, y); await wait(200); await still(page); await wait(250);
+  s = await st(page); check("tapping Bun walks up to Bun", s.action === "t:bun" && dist(s.player, [-3, 1.5]) < 1.6, s);
+  check("nothing opened by itself", (await page.evaluate("runs.length")) === 0 && ran);
+  const label = await page.$eval(".w-act", (e) => ({ text: e.innerText.replace(/\s+/g, " "), on: e.dataset.on, r: e.getBoundingClientRect().toJSON() }));
+  check("one button says what it does", label.on === "1" && label.text === "Talk Bun" && label.r.height >= 44 && label.r.bottom <= 844, label);
+  await page.tap(".w-act"); check("the button does it", (await page.evaluate("runs.join()")) === "t:bun");
+  check("a speech bubble inside the screen", await page.$eval(".w-say", (e) => { const r = e.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.top >= 0 && getComputedStyle(e).visibility === "visible"; }));
+  // tap a house by its wall
+  await place(page, [-5, 3]); await wait(400);
+  [x, y] = await on(page, -9, 2.4, -1.5); await page.touchscreen.tap(x, y); await wait(200); await still(page); await wait(250);
+  check("tapping a house walks to its door", (await st(page)).action === "t:cafe", (await st(page)).action);
+  // hold to run
+  await place(page, [0, 9]); await wait(200); [x, y] = await on(page, 0, 0.6, 9);
+  const c = await page.createCDPSession(), touch = (type, pts) => c.send("Input.dispatchTouchEvent", { type, touchPoints: pts });
+  await touch("touchStart", [{ x, y: y - 200 }]); await wait(900);
+  const speed = await page.evaluate("world.actor('player').walker.speed"); await touch("touchEnd", []); await wait(400);
+  s = await st(page); check("holding a finger runs that way, letting go stops", speed > 5.5 && s.player[1] < 5.5 && !s.moving, { speed, at: s.player });
+  // pinch
+  const d0 = await page.evaluate("world.engine.rig.distance");
+  await touch("touchStart", [{ x: 150, y: 400, id: 1 }, { x: 240, y: 400, id: 2 }]); for (let i = 1; i <= 6; i++) await touch("touchMove", [{ x: 150 - i * 12, y: 400, id: 1 }, { x: 240 + i * 12, y: 400, id: 2 }]); await touch("touchEnd", []); await wait(700);
+  const d1 = await page.evaluate("world.engine.rig.distance"); check("spreading two fingers comes closer, without walking", d1 < d0 * 0.7 && !(await st(page)).moving, { d0, d1 });
+  // the goal
+  await place(page, [9, 1.5]); await page.evaluate(() => world.guide("t:cafe")); await wait(600);
+  check("a trail to the goal", (await page.evaluate("world.engine.guide.dots.count")) > 5); check("an arrow while it's out of sight", (await page.$eval(".w-far", (e) => e.dataset.on)) === "1");
+  await page.tap(".w-far"); await wait(300); await still(page); await wait(300);
+  check("tapping the arrow goes there", (await st(page)).action === "t:cafe"); check("no arrow once there", (await page.$eval(".w-far", (e) => e.dataset.on)) === "0");
+  // pausing
+  const frames = () => page.evaluate("world.engine.frames"), f0 = await page.evaluate(() => { world.pause("a"); world.pause("b"); world.resume("a"); return world.engine.frames; }); await wait(300);
+  check("covered: nothing is drawn", (await frames()) === f0); await page.evaluate(() => world.resume("b")); await wait(300); check("uncovered: it goes on", (await frames()) > f0);
+  // a purchase
+  await place(page, [5, 6]); await page.evaluate(() => world.refresh()); s = await st(page); check("refresh keeps her where she is", s.ready && dist(s.player, [5, 6]) < 0.1, s.player);
+  // opening again and again leaves nothing behind
+  const mem = () => page.evaluate(() => { const m = world.engine.renderer.info.memory; return [m.geometries, m.textures, world.engine.actors.size, document.querySelectorAll("canvas").length]; });
+  const m1 = await mem(); for (let i = 0; i < 4; i++) await page.evaluate(() => world.refresh()); const m2 = await mem();
+  check("opening places again leaks nothing", m2.every((v, i) => v <= m1[i] + 1), { m1, m2 });
+  await page.evaluate(() => { world.open("test", { fresh: true }); return world.open("test", { fresh: true }); }); check("opening twice at once ends in one world", (await st(page)).ready && (await page.$$eval("canvas", (l) => l.length)) === 1);
+  check("no errors", !page.errors.filter((e) => !/404/.test(e)).length && !page.outside.length, page.errors);
+  // the graphics card goes away, and comes back
+  page.errors.length = 0;
+  await page.evaluate(() => { window.gl = world.engine.renderer.getContext().getExtension("WEBGL_lose_context"); gl.loseContext(); }); await wait(300);
+  check("context lost: the drawn picture covers it", !!(await page.$(".w-cover"))); await page.evaluate(() => gl.restoreContext()); await wait(900);
+  const lit = () => page.evaluate(() => { world.engine.draw(); const g = world.engine.renderer.getContext(), p = new Uint8Array(4 * 64), w = g.drawingBufferWidth, h = g.drawingBufferHeight, seen = new Set(); for (let i = 0; i < 12; i++) { g.readPixels((w * (i + 1) / 13) | 0, (h * 0.5) | 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, p); seen.add([p[0], p[1], p[2]].join()); } return seen.size; });
+  check("context back: it draws again", (await lit()) > 4 && !(await page.$(".w-cover")), await lit());
+  await page.evaluate(() => world.engine.renderer.getContext().getExtension("WEBGL_lose_context").loseContext()); await wait(4600);
+  check("context never comes back: a new one takes over", (await st(page)).ready && (await lit()) > 4 && !(await page.$(".w-cover")));
+  await b.done();
+}
+{ // ---------- a laptop ----------
+  const b = await open({ width: 1280, height: 800 }), { page } = b;
+  await place(page, [5, 7]); await wait(200);
+  await page.keyboard.down("w"); await wait(900); const walk = await page.evaluate("world.actor('player').walker.speed"); await page.keyboard.down("Shift"); await wait(500); const run = await page.evaluate("world.actor('player').walker.speed"); await page.keyboard.up("Shift"); await page.keyboard.up("w"); await wait(400);
+  check("keys walk, shift runs, letting go stops", walk > 3 && walk < 4.3 && run > 5.5 && !(await st(page)).moving, { walk, run });
+  // Hold every direction against everything for a while: never inside a wall, never off the island
+  const worst = await page.evaluate(() => { const e = world.engine, w = e.player.walker; let d = 9; for (let i = 0; i < 60; i++) { const a = i * 2.4; for (let k = 0; k < 40; k++) { w.update(1 / 30, [Math.sin(a), Math.cos(a)], true); d = Math.min(d, e.nav.dist(w.x, w.z)); } } return d; });
+  check("never in a wall or the water", worst > 0.22, worst);
+  await place(page, [9.3, 0.9]); await page.evaluate(() => world.walkTo("t:shop")); await wait(300); await page.evaluate(() => { window.runs = 0; world.thing("t:shop").run = () => runs++; });
+  await page.keyboard.press("e"); await page.keyboard.press("Enter"); await page.keyboard.press("Space"); check("E, Enter and Space press the button", (await page.evaluate("runs")) === 3, await page.evaluate("runs"));
+  await page.evaluate(() => { const i = document.body.appendChild(document.createElement("input")); i.id = "i"; i.style.cssText = "position:fixed;top:0;z-index:9"; i.focus(); }); await page.keyboard.type("we"); check("typing somewhere else is left alone", (await page.evaluate("runs")) === 3 && (await page.$eval("#i", (e) => e.value)) === "we"); await page.evaluate(() => document.getElementById("i").remove());
+  await page.evaluate(() => world.freeze(true)); await wait(150); check("frozen: no button", (await page.$eval(".w-act", (e) => e.dataset.on)) === "0"); await page.evaluate(() => world.freeze(false));
+  // The camera: she is always on the screen and it never jerks
+  const cam = await page.evaluate(() => {
+    const e = world.engine, w = e.player.walker, r = e.rig; w.place(2, 15); r.snap(w); let edge = 1, jerk = 0, lv = null, lp = null; w.go([0, -8.3], { run: true });
+    for (let i = 0; i < 600; i++) {
+      if (i === 200) w.go([9, 2.2], { run: true }); if (i === 380) w.go([-6, -13.4], { run: true });
+      e.advance(1 / 60); const p = e.project(w.x, w.y + 0.6, w.z); edge = Math.min(edge, p[0] / e.w, 1 - p[0] / e.w, p[1] / e.h, 1 - p[1] / e.h);
+      const c = r.cam.position.clone(); if (lp) { const v = c.clone().sub(lp).multiplyScalar(60); if (lv) jerk = Math.max(jerk, v.clone().sub(lv).length() * 60); lv = v; } lp = c;
+    } return { edge, jerk };
+  });
+  check("the player stays well inside the picture", cam.edge > 0.17, cam); check("the camera never jerks (m/s²)", cam.jerk < 60, cam);
+  const photo = await page.evaluate(() => world.photo().length); check("photo", photo > 20000, photo);
+  check("no errors", !page.errors.filter((e) => !/404/.test(e)).length, page.errors);
+  await b.done();
+}
+{ // ---------- no WebGL at all ----------
+  const b = await browser({ width: 390, height: 844, keep: true }), { page } = b;
+  await page.evaluateOnNewDocument(() => { const g = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (t, ...a) { return /webgl/.test(t) ? null : g.call(this, t, ...a); }; });
+  await page.goto(b.url + "test/world/?place=test", { waitUntil: "load" }); await page.waitForFunction("window.ready", { timeout: 20000 }); await wait(300);
+  check("without WebGL: the drawn picture and buttons", await page.evaluate(() => world.flat && !!document.querySelector(".w-cover") && document.querySelectorAll(".w-flat button").length >= 1), await page.evaluate(() => document.getElementById("world").innerHTML.slice(0, 300)));
+  await b.done();
+}
+finish();
