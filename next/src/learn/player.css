@@ -1,6 +1,7 @@
 /* The round: a strip of land that wakes up as she answers, and the paper she works on in front of it. Tokens only. */
 .pl { --sky-h: clamp(104px, calc(var(--vh, 100vh) * .19), 190px); position: absolute; inset: var(--vt, 0) 0 auto; height: var(--vh, 100%); overflow: hidden; display: grid; grid-template: var(--sky-h) minmax(0, 1fr) auto / minmax(0, 1fr); background: var(--paper); color: var(--ink); outline: 0; transition: grid-template-rows var(--slow) var(--out); }
 .pl.keys { --sky-h: 62px; }
+.pl-keeper { position: absolute; left: 0; bottom: 0; width: 1px; height: 1px; padding: 0; border: 0; opacity: 0; font-size: 16px; pointer-events: none; }
 .pl-ic { display: inline-flex; font-size: 1.15em; }
 .pl-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .pl-help { display: block; font: 500 var(--t1)/1.3 var(--font); color: var(--ink-2); letter-spacing: 0; }
@@ -52,7 +53,6 @@
 .pl-w, .pl-gw { border-radius: 8px; }
 .pl-gw { white-space: nowrap; }
 .pl-w.saying, .pl-gw.saying { background: var(--pop); color: var(--on-pop); box-shadow: 0 0 0 4px var(--pop); }
-.pl-gw.saying .pl-gap { color: inherit; }
 .pl-gap { display: inline-block; min-width: 2.7em; padding: 0 .28em; border-radius: var(--r1); background: var(--paper-2); box-shadow: inset 0 -4px 0 var(--ink-2); text-align: center; line-height: 1.24; }
 .pl-gap.in, .pl-gap.ok, .pl-gap.fixed, .pl-gap.no { min-width: 0; box-shadow: none; }
 .pl-gap.in { background: var(--pop); color: var(--on-pop); }
@@ -197,7 +197,7 @@
 .pl-dock:not(:has(.pl-main:not([hidden]), .press)) { display: none; }
 .pl-minor { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--s2) var(--s3); }
 .pl-main { width: 100%; }
-.pl-fb { position: relative; z-index: 5; grid-area: 2/1/4/2; align-self: end; max-height: 82%; overflow: auto; display: grid; gap: var(--s4); padding: var(--s4) max(var(--gutter), calc(50% - 340px)) calc(var(--s4) + var(--safe-b)); background: var(--good-soft); color: var(--on-good-soft); }
+.pl-fb { position: relative; z-index: 5; grid-area: 3/1; max-height: calc(var(--vh, 100vh) * .6); overflow: auto; display: grid; gap: var(--s4); padding: var(--s4) max(var(--gutter), calc(50% - 340px)) calc(var(--s4) + var(--safe-b)); background: var(--good-soft); color: var(--on-good-soft); }
 .pl-fb.no { background: color-mix(in oklab, var(--pop) 38%, var(--paper)); color: var(--ink); } /* a miss is a lamp going on, not an alarm */
 .pl-fbin { display: grid; gap: var(--s2); font: 600 var(--t3)/1.4 var(--font); }
 .pl-fbt { display: flex; align-items: center; gap: 10px; font: 900 var(--t4)/1.05 var(--font-big); } .pl-fbt b { font-weight: inherit; }
@@ -206,6 +206,8 @@
 .pl-fuse { display: none; } .pl-fb.auto:not(.held) .pl-fuse { display: block; position: absolute; inset: auto 0 0; height: 5px; background: currentColor; opacity: .55; transform-origin: 0 0; animation: pl-fuse var(--wait) linear forwards; }
 @keyframes pl-fuse { from { transform: scaleX(0); } }
 .pl-more summary { display: inline-block; min-height: 32px; padding: 5px 0; font-weight: 700; text-decoration: underline; text-underline-offset: .28em; cursor: pointer; }
+/* The sheet takes the place of what isn't needed any more, so the sentence stays in view. */
+.pl:is(.fb-ok, .fb-no) :is(.pl-dock, .pl-ears, .pl-tipbox, .pl-again, .pl-bank, .pl-chips.used, .pl-micbox, .pl-heard, .pl-t-pick .pl-ask-l) { display: none; }
 .pl-protest { font: 500 var(--t2)/1.4 var(--font); }
 .pl-cheer { position: absolute; z-index: 6; left: 50%; top: calc(var(--sky-h) * .72); padding: 9px 20px 11px; border-radius: 99px; background: var(--pop); color: var(--on-pop); font: 900 var(--t4)/1 var(--font-big); white-space: nowrap; opacity: 0; pointer-events: none; }
 .pl-burst { position: fixed; z-index: 50; pointer-events: none; } .pl-burst i { position: absolute; width: 15px; height: 10px; margin: -5px -7px; border-radius: 60% 0 60% 0; background: var(--hue); }
@@ -241,6 +243,7 @@
   .pl-ex { padding: var(--s4) 0; } .pl-pal { width: 104px; }
   .pl-main, .pl-next, .pl-ebtns .main { max-width: 420px; justify-self: center; } .pl-ebtns > div { display: grid; justify-items: center; }
 }
+@media (max-height: 790px) { .pl-pal { width: 70px; bottom: 15%; } }
 @media (max-height: 720px) { .pl-pic { width: 120px; } .pl { --sky-h: 96px; } .pl-pal { width: 62px; } .pl-mic { width: 88px; height: 88px; } }
 @media (prefers-reduced-motion: reduce) { .pl-sun, .pl-sun .rays { transition: none; } .pl-mic.on .pl-ring { animation: none; opacity: .7; scale: 1.2; } }
 .pl.keys .pl-minor { flex-wrap: nowrap; justify-content: flex-start; }

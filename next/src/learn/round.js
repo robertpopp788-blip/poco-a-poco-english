@@ -34,12 +34,12 @@ export default function (el, params, ctx) {
   const o = player.round;
   // Opened again after the page was reloaded, or by the browser's back: go on with the round that was kept, or go home.
   if (!o || o.closed) { app.content.load(app.side || "en").then(async () => { await import("./player/lessons.js"); if (app.side === "en") await import("./en/words.js"); if (!resumeRound()) app.go("home", {}, { replace: true }); }).catch(() => app.go("home", {}, { replace: true })); return; }
-  const S = state.S, side = openSide() || "en", lang = o.lang || (side === "es" ? "es" : "en"), title = String(o.title?.main ?? o.title ?? "Round");
+  const side = openSide() || "en", lang = o.lang || (side === "es" ? "es" : "en"), title = String(o.title?.main ?? o.title ?? "Round");
   const scored = (x) => !x.intro && !x.uncounted, size = (x) => (scored(x) && !x.retry ? x.count || 1 : 0);
   const keep = o.restore || null, queue = o.items.map((i, k) => { const s = keep?.items?.[k]; return s && s.id === i.id ? { ...i, ...s, type: i.type } : { ...i }; });
   const total = keep ? keep.total : o.total || queue.reduce((n, x) => n + size(x), 0);
   const g = garland(side, total), t0 = Date.now() - (keep?.secs || 0) * 1000;
-  const r = { id: o.id, kind: o.kind, title: o.title, side, lang, total, done: keep?.done || 0, right: keep?.right || 0, best: keep?.best || 0, streak: 0, missed: [], newCount: keep?.newCount ?? queue.filter((x) => x.isNew).length, queue, item: null, ended: false, gone: false, extra: {} };
+  const r = { id: o.id, kind: o.kind, title: o.title, side, lang, total, done: keep?.done || 0, right: keep?.right || 0, best: keep?.best || 0, streak: 0, missed: [], newCount: keep?.newCount ?? queue.filter((x) => x.isNew).length, queue, item: null, ended: false, gone: false, extra: {}, garland: g };
   (keep?.marks || []).forEach((m, k) => m && g.set(k, m));
   ctx.title(title);
 
@@ -48,7 +48,9 @@ export default function (el, params, ctx) {
   const stage = h("main.pl-stage"), minor = h("div.pl-minor"), main = h("button.press.btn.main.pl-main", { hidden: true }), dock = h("footer.pl-dock", {}, minor, main), sheet = h("section.pl-fb", { hidden: true, "aria-live": "polite" });
   const cheer = h("div.pl-cheer", { "aria-hidden": "true" }), pal = h("div.pl-pal", {}, Figure(COMPANION[side])), sky = h("div.pl-sky", { "aria-hidden": "true", html: SUN });
   sky.append(pal); sky.insertAdjacentHTML("beforeend", HILLS);
-  const root = h("div.pl", { "data-kind": o.kind, "aria-label": title }, sky, top, stage, dock, sheet, cheer);
+  /* A phone closes its keyboard when the field it writes in goes away. This one holds it open between two typed answers. */
+  const keeper = h("input.pl-keeper", { tabindex: "-1", "aria-hidden": "true", autocomplete: "off", autocapitalize: "off" });
+  const root = h("div.pl", { "data-kind": o.kind, "aria-label": title }, sky, top, stage, dock, sheet, cheer, keeper);
   root.round = r; r.root = root; root.tabIndex = -1; el.append(root); player.live = r;
   root.style.setProperty("--p", total ? r.done / total : 0);
   root.focus({ preventScroll: true });
@@ -77,7 +79,7 @@ export default function (el, params, ctx) {
   function apiFor(item, def, k) {
     const alive = (f) => (...a) => { if (!me.dead) return f(...a); };
     const me = {
-      item, first: !item.retry, ctx, el: null, round: r, side, lang, S, total, def, offs: [], dead: false, settled: false, k,
+      item, first: !item.retry, ctx, el: null, round: r, side, lang, total, get S() { return state.S; }, def, offs: [], dead: false, settled: false, k,
       h, words, t, esc, icon: iconSvg, pop, wobble, burst, fly, glide, buzz, calm, rise,
       later: (f, ms) => { const id = setTimeout(alive(f), ms); me.offs.push(() => clearTimeout(id)); return id; },
       wait: (ms) => new Promise((ok) => me.later(ok, ms)),
@@ -97,6 +99,8 @@ export default function (el, params, ctx) {
         return res;
       },
       settle, tick, next: () => advance(),
+      /** Keeps a phone's keyboard up while the field she wrote in is replaced. */
+      hold() { if (/^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName)) { keeper.value = ""; keeper.focus({ preventScroll: true }); } },
       swap: (other) => { queue.unshift({ ...item, ...other }); advance(); },
       keep(v) { me.kept = v; stash(); },
       quietly(res) { settle({ ...res, bare: true }); }
@@ -117,7 +121,7 @@ export default function (el, params, ctx) {
     if (item.retry) me.el.append(h("p.pl-again", {}, h("span.pl-ic", { html: iconSvg("refresh") }), words(t("Once more", "Otra vez"))));
     const out = def.render(me.el, item, me); if (typeof out === "function") me.off(out);
     anim(me.el, [{ opacity: 0, transform: "translateX(30px)" }, { opacity: 1, transform: "none" }], { duration: 260 });
-    if (!root.contains(document.activeElement)) root.focus({ preventScroll: true });
+    if (!root.contains(document.activeElement) || document.activeElement === keeper) root.focus({ preventScroll: true });
   }
   function hit(ok, at) {
     r.streak = ok ? r.streak + 1 : 0; r.best = Math.max(r.best, r.streak);
@@ -131,7 +135,7 @@ export default function (el, params, ctx) {
   /** One answer inside a longer game (a line of a paragraph, a card of a deck). at: the element it landed on. */
   function tick(ok, { at, id, count = true, mark, quiet: silent = false, bonus = false } = {}) {
     if (!x || r.gone) return;
-    if (count) { const k = spot(); r.done++; if (ok) r.right++; if (g.one) { g.set(k, ok ? mark || "full" : ""); g.set(spot(), r.done < total ? "now" : ""); } if (!ok) g.nudge(k); progress(); }
+    if (count) { const k = spot(); r.done++; if (ok) r.right++; if (g.one) { g.set(k, ok ? mark || "full" : ""); if (r.done < total) g.set(spot(), "now"); } if (!ok) g.nudge(k); progress(); }
     if (!silent) { hit(ok, ok ? at : null); if (!ok && at) wobble(at); }
     emit("answer", { ok, streak: r.streak, kind: o.kind, id: id ?? x.item.id, bonus });
     if (!bonus) stash();
@@ -140,7 +144,7 @@ export default function (el, params, ctx) {
   function settle(res) {
     const me = x; if (!me || me.settled || r.gone) return;
     me.settled = busy = true; stopListening(true);
-    const item = me.item, ok = !!res.ok, counts = !item.uncounted && !item.count, before = { streak: r.streak, item: JSON.stringify(S.items?.[item.id] ?? null) };
+    const item = me.item, ok = !!res.ok, counts = !item.uncounted && !item.count, before = { streak: r.streak, item: JSON.stringify(state.S.items?.[item.id] ?? null) };
     if (!item.intro) {
       if (!item.retry) {
         const k = me.k;
@@ -156,7 +160,7 @@ export default function (el, params, ctx) {
     undo = ok ? null : () => {
       if (x !== me || ok) return; undo = null;
       if (item.retry) { if (g.one && item.k >= 0) g.set(item.k, "mended"); o.onAnswer?.(item, true, false, res); } else {
-        const was = JSON.parse(before.item); if (S.items) { if (was) S.items[item.id] = was; else delete S.items[item.id]; }
+        const S = state.S, was = JSON.parse(before.item); if (S.items) { if (was) S.items[item.id] = was; else delete S.items[item.id]; }
         if (counts) { r.right++; if (g.one) g.set(me.k, "full"); }
         r.missed = r.missed.filter((m) => m !== item); const again = queue.findIndex((q) => q.retry && q.id === item.id); if (again >= 0) queue.splice(again, 1);
         o.onAnswer?.(item, true, true, { ...res, ok: true, overturned: true });
@@ -177,6 +181,7 @@ export default function (el, params, ctx) {
     sheet.replaceChildren(h("div.pl-fbin", {}, h("div.pl-fbt", {}, h("span.pl-ic", { html: iconSvg(ok ? "check" : "bulb") }), words(head, "b")),
       ...[body && h("div.pl-fbb", {}, node(body)), why && h("div.pl-why", {}, node(why)), node(res.extra)].filter(Boolean)), next);
     sheet.hidden = false; main.hidden = true; minor.replaceChildren();
+    me.el.querySelector(".pl-gap, .pl-sentence, .pl-typed, .pl-line")?.scrollIntoView({ block: "center" });
     anim(sheet, [{ transform: "translateY(100%)" }, { transform: "none" }], { duration: 300 });
     if (!/^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName)) next.focus({ preventScroll: true });
     const go = () => { if (goOn === go && Date.now() - fbAt > 250) { goOn = null; advance(); } };
@@ -196,7 +201,7 @@ export default function (el, params, ctx) {
   /* ---------- keys ---------- */
   document.addEventListener("keydown", (e) => {
     if (r.ended || e.metaKey || e.ctrlKey || e.altKey || document.querySelector("dialog[open]")) return;
-    const typing = /^(INPUT|TEXTAREA)$/.test(e.target.tagName) && !e.target.readOnly;
+    const typing = /^(INPUT|TEXTAREA)$/.test(e.target.tagName) && !e.target.readOnly && e.target !== keeper;
     if (goOn) { if (e.key === "Enter" || (e.key === " " && !typing)) { if (e.target.closest?.(".pl-fbin button, .pl-top")) return; e.preventDefault(); if (!e.repeat) goOn(); } return; }
     if (x && !busy && x.keys && x.keys(e, typing)) { e.preventDefault(); return; }
     const onButton = e.target.tagName === "BUTTON" && root.contains(e.target);

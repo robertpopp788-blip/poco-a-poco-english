@@ -32,7 +32,7 @@ export default {
       start: () => !locked, move: (e) => { const r = gap.getBoundingClientRect(); gap.classList.toggle("near", Math.hypot(e.clientX - r.left - r.width / 2, e.clientY - r.top - r.height / 2) < 90); },
       drop: (e, under) => { const near = gap.classList.contains("near") || card.contains(under); gap.classList.remove("near"); if (near) choose(c); c.style.transform = ""; }
     }));
-    x.el.append(h("p.pl-ask-l", {}, x.words(item.label || t("Fill the gap", "Completa la frase"))), card, tip, h("div.pl-chips", { class: opts.some((w) => w.length > 14) ? "long" : "" }, chips));
+    x.el.append(h("p.pl-ask-l", {}, x.words(item.label || t("Fill the gap", "Completa la frase"))), card, tip, h("div.pl-chips", { class: (opts.some((w) => w.length > 14) ? "long " : "") + (gap ? "used" : "") }, chips));
     chips.forEach((c, i) => x.rise(c, 60 + i * 60));
     x.minor([hintButton(x, tip, item.tip)]);
     x.keys = (e, typing) => { const c = !typing && /^[1-9]$/.test(e.key) && chips[+e.key - 1]; if (c) choose(c); return !!c; };

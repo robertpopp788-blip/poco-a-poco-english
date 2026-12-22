@@ -19,11 +19,12 @@ export default {
       slots.replaceChildren(...Array.from({ length: n }, (_, i) => right[i] === " " && !v[i] ? h("i.sp") : h("i", { class: (v[i] ? "on" : i === v.length ? "at" : ""), text: v[i] || (i === 0 && item.start) || "" })));
       slots.style.setProperty("--n", n);
     };
-    const show = (cls, html) => { const f = h("span.pl-typed", { class: cls, html }); (S ? S.gap : field).replaceChildren(f); if (S) { S.gap.classList.remove("typing"); S.gap.classList.add(cls); } return f; };
+    const show = (cls, html) => { const f = h("span.pl-typed", { class: cls, html }); (S ? S.gap : field).replaceChildren(f); if (S) { S.gap.className = "pl-gap " + cls; } return f; };
     const finish = async (r, typed) => {
       locked = true; go.hide();
       const ok = r !== "no", clean = normT(typed) === normT(right);
       if (ok) {
+        x.hold();
         const f = show("ok", clean ? h("i", { text: right }).innerHTML : letters(typed, right));
         return x.settle({ ok, at: f, value: typed, verdict: r, say: item.say || item.full || right, words: S?.words, title: item.note?.(typed, r) || (r === "close" ? t("Almost! Check the spelling.", "¡Casi! Revisa cómo se escribe.") : r === "accent" ? t("Yes! Watch the accent.") : undefined), body: item.detail, wait: r === "ok" ? 0 : 2600 });
       }
@@ -41,7 +42,7 @@ export default {
     if (field) x.on(field, "click", () => inp.focus());
     x.minor([item.hear && heard(x, item.hear), item.listen && null, hintButton(x, tip, item.tip), item.dontKnow && { id: "idk", label: t("I don't know yet", "No sé"), run: () => { if (!locked) { inp.blur(); finish("no", ""); } } }]);
     if (item.listen || item.hear) x.later(() => x.speak(item.listen || item.hear, { word: item.word }), 280);
-    x.later(() => inp.focus({ preventScroll: true }), 60);
+    inp.focus({ preventScroll: true }); // at once: a phone only opens its keyboard inside a tap
   }
 };
 export { heardSlow };

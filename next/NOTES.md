@@ -68,7 +68,6 @@ Open it with `app.go("shop", { tab: "hats" })`; params must be plain data. `ctx.
 
 **Names, so we can link to each other** (a screen nobody has registered shows "isn't built yet"):
 area 2 `welcome home learn me settings account password friends chat overseer` · area 3 `lesson {skill, mode}` `round` · area 4 `board {set, id, mode, hard}` (learn/boards/screen.js lists the sets) `boards {id, n}` (the words of a board to look at; without n its shelf on Learn) `geo {game, region?, groups?, group?, set?}` (the atlas: a game with its map, faces or flags, and mixes) · area 5 `lesson:es` `levelcheck {name, start}` `reviews` `warmup` `trouble {cat}` · area 9 `villagers {id}` `quests` `calendar` `album` · area 10 `shop {id}` `bag` `wardrobe` `pets` `farm` `fields {farm}` `kitchen` `jobs` `taxes` `fishing` `museum` `missions` `trophies` `diary`
-
 **What the everyday screens offer you** (area 2, `src/screens/`; the comments at the top of `more.js` and `shelves.js` are the full contract):
 - Tabs of the dock: Today = `go("home")`, Learn, Island = `go("home", { walk: true })`, Me. The dock and the drawn island are there on every screen that isn't `full`.
 - `go("home", { place, at, visit })` opens a place and lets her walk. `go("learn", { shelf, open })`. `go("me", { tab })`: you friends account learning sound reminders more. `go("chat", { id, name })`.
@@ -76,6 +75,7 @@ area 2 `welcome home learn me settings account password friends chat overseer` �
 - `addShelf({...})` from `screens/shelves.js`: what Learn shows and searches. Working shelves for all sides are there; the same `side` + `id` replaces one.
 - Board names Learn uses: `board { set: "words", id: "b2" | "a1-4", n, mode: "tap" | "one" | "see", hard }` (`n`: which board of the level, from 1), `{ set: "presidents", id: "13-24", mode: "find" | "order" | "random", hard }`, `{ set: "us" | "eu" | "af", id: "11-20" | "1-50", mode: "map" | "type", hard }`, `{ set: "flags", id: "eu", mode: "one" | "tap" | "type", hard }`, `{ set: "looks", id: "lk1", mode: the same or "see", hard }`.
 - `go("levelcheck", { name, start: true })` comes from the first minute: when it ends, `await app.begin({ name, level })` and `app.reset("home")`. Without `start` it comes from Me: change the level of someone who already plays (`skills[k].ptr = firstIdx(...)`, `P().level`). Until that screen exists the button isn't shown.
+area 2 `welcome home learn me settings account password friends chat` · area 3 `lesson {skill, mode}` (skill grammar, translate, speaking; on the English side also words, sort, paragraph. mode normal, extra, practice; one left half way today goes on where it was) `round` · area 4 `board {set, id, mode, hard}` `boards {set}` `geo {game}` · area 5 `lesson:es` `levelcheck` `reviews` `trouble {cat}` · area 9 `villagers {id}` `quests` `calendar` `album` · area 10 `shop {id}` `bag` `wardrobe` `pets` `farm` `fields {farm}` `kitchen` `jobs` `taxes` `fishing` `museum` `missions` `trophies` `diary`
 
 ## Add an exercise
 ```js
@@ -83,7 +83,7 @@ import { registerExercise, startRound } from "../player.js";
 registerExercise("pick-flag", { render(stage, item, api) { ...; button.onclick = () => api.answer(code); }, check: (item, value) => ({ ok: value === item.code, answer: item.name }) });
 startRound({ id: "flags:eu:one", kind: "board", title: "Flags of Europe", items: [{ type: "pick-flag", code: "fr" }], onAnswer(item, ok, first) {}, onEnd: (r) => ({ reward: app.pay(...), isNew: true, again, next: { title, go } }) });
 ```
-The comment at the top of learn/player.js is the full contract. Area 3 may add to it, not change it.
+The comment at the top of learn/player.js is the full contract. Area 3 may add to it, not change it. **learn/README.md** lists the games that exist already (pick, build, type, say, talk, lines, sort, dash...), what the api offers, and how a round is resumed.
 
 ## Add a place, and things to do there
 `next/src/world/places/<place>.js` exports `{ glb, spawn, bounds, colliders, spots, build(ctx) }`. From any area:
@@ -93,7 +93,7 @@ The comment at the top of learn/player.js is the full contract. Area 3 may add t
 A row in core/systems.js (ask area 1, or add it and say so below): id, name, when a new player gets it (`earned`), and how to tell an old save has it (`used`). Hide the way in while `!app.unlocked(id)`; `app.on("unlock", ({ system }) => ...)` introduces it.
 
 ## Events
-`ready` first screen drawn · `idle` the rest may load · `content {side}` · `side {side, was}` · `state S` another save took over · `save S` · `save:failed` · `screen {name, params, full}` · `offline` something couldn't load · `wake` back to the front · `day {day}` midnight passed · `answer {ok, streak, kind, id}` · `round:end {kind, id, pct, isNew}` · `goal {kind}` · `carrots {n, amount, why, thing, total, hatched}` · `unlock {system, name, nameEs, line, lineEs}` · `eco:ready` · `world {place}` · `me` · `toast {text}` · `cloud {...}`
+`ready` first screen drawn · `idle` the rest may load · `content {side}` · `side {side, was}` · `state S` another save took over · `save S` · `save:failed` · `screen {name, params, full}` · `offline` something couldn't load · `wake` back to the front · `day {day}` midnight passed · `answer {ok, streak, kind, id}` · `round:end {kind, id, pct, isNew}` · `round:leave {kind, id, done, total}` · `goal {kind}` · `carrots {n, amount, why, thing, total, hatched}` · `unlock {system, name, nameEs, line, lineEs}` · `eco:ready` · `world {place}` · `me` · `toast {text}` · `cloud {...}`
 
 ## Tests
 `next/test/fake-cloud.mjs` is a fake account server for this machine: open the page with `?cloud=` and its address, and everything that needs an account can be tried, writes too. `next/test/old-save.mjs` is a made-up v90 save with something in every corner. Set `LOUD=1` to see every check.
@@ -129,7 +129,6 @@ Write here what you need from someone else: `- [ ] 7 → 6: colliders as circles
 - [ ] 2 → 6: the drawn island (`.scene`, first child of `#world`) hides on your `ready` and comes back on `close` and `fail`. `world.inset({ left, bottom })` is called whenever Today opens, closes or resizes; `body` also has `--clear-l` and `--clear-b`. At the top 66 px are the pills (130 px while walking).
 - [ ] 2 → 7, 10: visiting a friend is `go("home", { place: "home", visit: <their id> })`; `world.open("home", { visit })` gets the id, `(await app.cloud.api()).isl.visit(id)` the island.
 - [ ] 2 → 10: from friends come the events `visit { id }`, `friend { id }`, `gift:sent { item }` (the old game counted them for goals, and dishes for the kitchen).
-
 - [ ] 4 → 3: put the garland on the round (`garland: g` in round.js's `r`). Boards mark what needed help on it (learn/boards/play.js works without it, only without those marks).
 - [ ] 4 → 3: in `tick`, after the last answer of a round with up to 12 pieces, `g.set(spot(), "")` empties the last piece that was just won. `if (r.done < total) g.set(spot(), "now")` keeps it.
 - [x] 4 → 5: the Trouble boards of the capitals can also be played on the map and typed one by one, as in v90 (E13): `app.go("board", { set: "caps", id: "us", mode: "map" | "type", trouble: true })`. Two buttons next to Practise on "caps:us", "caps:eu", "caps:af"?
@@ -143,3 +142,9 @@ Write here what you need from someone else: `- [ ] 7 → 6: colliders as circles
 - 5 → all: new fields are `S.next.mem` (pace per side, a helping half done) and `S.next.es` (best of the two quick games). `S.mem` and `S.trouble` keep v90's shape and rules.
 - [ ] 5 → 1: seen with t3/next, t3/next-ui, t3/next-learn and t3/next-boards merged together (on t3/next-es-memory): offline_test goes offline once 25 files are saved, but there are 95 now, so the lesson isn't there yet (wait for all of them); cloud_test's "the preview is read only" meets the reads of area 2's news (progress, is_admin, protests); skeleton_test still looks for the first `.opt` choices.
 - [ ] 5 → 2, 4: shelves_test fails on two titles since the boards of area 4 are in ("titles are one language", "Spanish: titles in English").
+- [x] 4 → 3: the garland on the round, and `tick` keeps the last piece.
+- 3 → 2: Learn's lesson rows: `const { lessons } = await import("../learn/en/index.js")`, then `lessons()` gives each lesson and extra with its name, icon, how many questions, and where to go. A review round is `app.go("lesson", { skill, mode: "practice" })`. The step from `app.nextStep()` can have `resume: true` ("Grammar: 4 to go").
+- [ ] 3 → 2: Settings, Sound: switches for `S.settings.gameMusic` and `S.settings.answerSounds` (on unless false) and a slider with `volume(0..1)`, all from `learn/player/sound.js`; call `refresh()` after a change.
+- 3 → 5: `lesson` plays both languages until you register `lesson:es`. `grammarItem`, `speakingItem`, `lessonEnd` in learn/player/lessons.js work for Spanish; give your own exercises to `startRound` and the garland is tiles.
+- [ ] 3 → 6: the island radio is `music` in learn/player/sound.js: `music.island(side)` when a place opens, `music.island(null)` when the world closes, `music.stations()`, `next()`, `stop()`. Rounds take over and give it back by themselves. Import it lazily.
+- [ ] 3 → 1: PARITY C20: an answer she says should count is checked on the phone and counts from then on (S.extra, S.protests); `app.on("protest", row)` has the row if you want to send it to the daily review again.

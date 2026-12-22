@@ -20,7 +20,7 @@ export function sentence(s, { gap, lang, tag = "p" } = {}) {
   return { el, gap: slot, words: out, hint };
 }
 /** The verb or clue to use, under the sentence. */
-export const clue = (hint) => (hint ? h("p.pl-clue", {}, h("span", { text: "use" }), h("b", { text: hint })) : null);
+export const clue = (hint) => (hint ? h("p.pl-clue", {}, /^[\p{L}]+$/u.test(hint) ? h("span", { text: "use" }) : null, h("b", { text: hint })) : null);
 
 /** The rule behind a question, short: { title, text, help }. The examples ("go → went") stand out. */
 export function tipHtml(tip, { title = true } = {}) {
