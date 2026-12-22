@@ -1,9 +1,6 @@
 /* Area 10: carrots, shops, wardrobe, farm, fields, kitchen, jobs, fishing, museum, missions, trophies. Keep this file tiny. */
 import app from "../core/app.js";
-import { system } from "../core/unlock.js";
 import { SYSTEMS, addSystem } from "../screens/more.js";
-import { OPENING } from "./opening.js";
-OPENING.forEach(system);
 const screen = (load, names, o) => names.forEach((n) => app.screen(n, { load, ...o }));
 screen(() => import("./screens/farm.js"), ["farm", "fields"]);
 screen(() => import("./screens/shop.js"), ["shop"]);

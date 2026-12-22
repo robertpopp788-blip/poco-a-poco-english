@@ -36,23 +36,34 @@ export default async function (root, params, ctx) {
   let busy = false;
   const handfuls = () => R.groups(round(), { can: !!ECO().inv.watering_can_big, carrots: ECO().carrots });
   async function doGroup(g, b) {
-    if (g.jobs.length < 2 || g.kind === "water") { const from = spot(g); from?.scrollIntoView({ block: "center" }); return run(g, from || b); }
+    // Watering with the big can is one go for each field
+    const list = g.kind === "water" ? g.jobs.filter((j, i, l) => l.findIndex((x) => x.farm === j.farm) === i) : g.jobs;
+    if (list.length < 2) { const from = spot(g); from?.scrollIntoView({ block: "center" }); return run(g, from || b); }
     busy = true; b.disabled = true; spot(g)?.scrollIntoView({ block: "center" });
     // One after another, so every tomato is seen coming out of the ground
-    for (const j of g.jobs) { if (ctx.signal.aborted) return; done(A.doJob(j), spot(j) || b); if (!app.calm()) await new Promise((r) => setTimeout(r, Math.min(130, 900 / g.jobs.length))); }
+    const all = {}; for (const j of list) { if (ctx.signal.aborted) return; const r = done(A.doJob(j), spot(j) || b); for (const x of r.ok ? r.got : []) all[x.id] = (all[x.id] || 0) + x.n; if (!app.calm()) await new Promise((r) => setTimeout(r, Math.min(130, 900 / list.length))); }
     busy = false; draw(); page.querySelector("#next-job")?.focus({ preventScroll: true, focusVisible: false });
+    basket(Object.entries(all));
+  }
+  /* What one press brought in, in one look. */
+  let shown = 0;
+  function basket(got) {
+    if (!got.length) return;
+    page.querySelector(".li-basket")?.remove(); clearTimeout(shown);
+    const b = el("div.li-basket", { role: "status" }, el("b", words(T(["In your bag", "En tu bolsa"]))), el("div.li-bits.big", got.map(([id, n]) => el("span", { "aria-label": `${n} ${nameOf(id)[0]}` }, Pic(id), el("b.num", String(n))))));
+    next.before(b); shown = setTimeout(() => b.remove(), 6000);
   }
   function drawNext() {
     if (busy) return;
-    const list = handfuls(), g = list[0];
+    const g = handfuls()[0];
     if (!g) {
       const w = !crops.farms().some((f) => f.unlocked) && wish(), step = w && !w.ready && app.nextStep();
       if (step) return next.replaceChildren(el("p.small.dim", `A lesson pays for your ${low(w.name)[0]}`), Button(`Earn ${w.left} more`, () => app.go(...step.go), { wide: true, kind: "main", icon: "learn" }));
       const s = R.soonest(ECO(), today()), when = s && dayName(addD(today(), s.days), today());
       return next.replaceChildren(el("p.li-rest", s ? cropPic(s.crop, "growing") : Icon("check"), el("span", words(T(s ? [`All done. ${nameOf(s.crop)[0]} is ready ${when[0]}.`, `Todo listo. ${nameOf(s.crop)[1]}: ${when[1]}.`] : ["All done for today.", "Todo listo por hoy."])))));
     }
-    const b = Button(L(R.groupLine(g)), () => doGroup(g, b), { wide: true, icon: Pic(g.art), end: g.cost ? Carrots(g.cost) : null, id: "next-job" });
-    next.replaceChildren(el("p.small.dim", list.length > 1 ? `${list.length - 1} more after this` : "The last thing for today"), b);
+    const b = Button(T(R.groupLine(g)), () => doGroup(g, b), { wide: true, icon: Pic(g.art), end: g.cost ? Carrots(g.cost) : null, id: "next-job" });
+    next.replaceChildren(b);
   }
 
   /* ---------- fields ---------- */
@@ -75,13 +86,13 @@ export default async function (root, params, ctx) {
   }
   function field(f) {
     const js = R.field(ECO(), f), empty = f.plots.some((p) => p.stage === "empty"), ready = js.filter((j) => j.kind === "pick").length, dry = js.filter((j) => j.kind === "water").length;
-    const sub = ready ? [`${ready} ready to pick`, `${ready} por cosechar`] : dry ? (f.kind === "fish" ? [`${dry} to feed`, `${dry} por alimentar`] : [`${dry} to water`, `${dry} por regar`]) : empty ? ["Room to plant", "Hay lugar para sembrar"] : ["Growing", "Creciendo"];
+    const sub = ready ? ["Ready to pick", "Listo para cosechar"] : dry ? (f.kind === "fish" ? ["The fish are hungry", "Los peces tienen hambre"] : ["Thirsty", "Tiene sed"]) : empty ? ["Room to plant", "Hay lugar para sembrar"] : ["Growing", "Creciendo"];
     const bed = el("div.li-bed", { class: f.kind }, f.plots.map((p) => plot(f, p, js.find((j) => j.plot === p.id))));
     // One finger along the bed: the same job on every plot it passes
     bed.addEventListener("click", (e) => { const b = e.target.closest(".li-plot"); if (b && !sweep?.moved) doPlot(b); sweep = null; });
     bed.addEventListener("pointerdown", (e) => { const b = e.target.closest(".li-plot"); sweep = b?.dataset.do ? { kind: b.dataset.do, id: b.dataset.plot, moved: false } : null; });
     return el("section.li-field", { "data-farm": f.key },
-      el("header.li-head", Pic("farm_" + f.key), el("div", el("h2.title", L(farmName(f.key))), el("p.small.dim", L(sub))), Button(T(["Improve", "Mejorar"]).main, () => improve(f.key), { kind: "soft", small: true, "aria-label": `Improve the ${low(farmName(f.key))[0]}` })),
+      el("header.li-head", Pic("farm_" + f.key), el("div", el("h2.title", L(farmName(f.key))), el("p.small.dim", words(T(sub)))), Button(T(["Improve", "Mejorar"]).main, () => improve(f.key), { kind: "soft", small: true, "aria-label": `Improve the ${low(farmName(f.key))[0]}` })),
       empty && f.crops.length > 1 && el("div.li-seeds", { role: "group", "aria-label": "What to plant" }, f.crops.map((c) => el("button.li-seed", { type: "button", "data-id": "seed:" + c.id, "aria-pressed": String(seedOf(f) === c.id), "aria-label": `${c.en}, ${money(c.seed)}, ${days(c.days)[0]}`, onclick: () => { seeds[f.key] = c.id; draw(); root.querySelector(`[data-id="seed:${c.id}"]`)?.focus({ preventScroll: true }); } }, Pic(c.id), Carrots(c.seed), el("small", days(c.days)[0])))),
       bed);
   }
@@ -158,5 +169,6 @@ export default async function (root, params, ctx) {
   }
   draw();
   if (params.farm) root.querySelector(`[data-farm="${params.farm}"]`)?.scrollIntoView({ block: "center" });
+  if (app.life.promised) { app.life.promised = false; setTimeout(() => { if (!ctx.signal.aborted) page.querySelector("#next-job")?.click(); }, app.calm() ? 60 : 450); } // pressed on the coming-back card: one press does it
   ctx.on("day", draw); ctx.on("state", draw); ctx.on("eco:ready", draw);
 }

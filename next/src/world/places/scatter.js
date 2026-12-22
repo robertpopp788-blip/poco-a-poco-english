@@ -33,6 +33,7 @@ export function stepOut(ctx, from) {
   const { world } = ctx, nav = world.engine?.nav, door = ctx.spot(from)?.at; if (!nav) return;
   for (const id of ["player", "pet"]) {
     const a = world.actor(id), w = a?.walker; if (!w || a.held || a.model?.anim?.held || nav.free(w.x, w.z, 0.3)) continue;
-    const [x, z] = nav.nearest(w.x, w.z, door); w.place(x, z, w.heading); a.sync();
+    const p = id === "pet" && world.actor("player")?.walker, [x, z] = p ? nav.beside(p.x, p.z, p.heading) : nav.nearest(w.x, w.z, door);
+    w.place(x, z, w.heading); a.sync();
   }
 }

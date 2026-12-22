@@ -5,6 +5,8 @@ import { Box3, BufferGeometry, Matrix4, Mesh, Vector3 } from "three";
 import { Paint } from "./paint.js";
 
 const NX = 28, NY = 20, M = new Matrix4(), V = new Vector3(), B = new Box3();
+/* The chair she sits in stays. */
+const under = (b, p) => b.max.y - p.y < 1.4 && p.x > b.min.x && p.x < b.max.x && p.z > b.min.z && p.z < b.max.z;
 export class Veil {
   constructor() { this.gone = new Map(); this.boxes = new WeakMap(); this.mask = new Uint8Array(NX * NY); this.count = 0; }
   clear() { this.gone.clear(); }
@@ -30,7 +32,7 @@ export class Veil {
     const seen = new Map(), at = cam.position;
     for (const m of fixed) {
       const u = m.userData; if (u.ground || u.far || !m.visible || !this.#near(u.box)) continue;
-      if (u.things) { for (const t of u.things) if (!t.low && this.#near(t.box)) put(t.owner, t.box, { m, t }); } else if (!m.isInstancedMesh) put(m, u.box, { o: m });
+      if (u.things) { for (const t of u.things) if (!t.low && !under(t.box, p) && this.#near(t.box)) put(t.owner, t.box, { m, t }); } else if (!m.isInstancedMesh) put(m, u.box, { o: m });
     }
     for (const o of loose) {
       if (fixed.includes(o) || !o.visible || o.isInstancedMesh || o.userData.stays) continue;

@@ -3,6 +3,7 @@
 import { app, el, Screen, Head, Pic, Carrots, Buy, Button, Icon, Sheet, T, L, burst, words, money, put, WishBar } from "../kit.js";
 import { ECO, crops, farm, items, item, shops, jobs } from "../eco.js";
 import * as A from "../actions.js";
+import * as P from "../place.js";
 import { about } from "../about.js";
 import { priceOf, setWish, wish } from "../wish.js";
 import { farmName, hourName, nameOf, weekday } from "../words.js";
@@ -76,10 +77,10 @@ function counter(x, { buy, again, done, holder }) {
         const res = buy(); if (!res.ok) { x = again(); draw(); return app.toast(T(res.why)); }
         x = again() || x; done(); draw(res); burst(box.querySelector(".big"), null, `−${res.cost}`);
       }, { kind: r ? "soft" : "main", wide: true }),
-      !gone && !x.stop && !r ? el("p.small.dim.c", `You'll have ${money(have - x.price)} left`) : null,
-      x.stop?.tax ? Button("See the bill", () => { sheet.close(); app.go("taxes"); }, { wide: true, kind: "soft" }) : null,
-      x.stop?.short && priceOf(ECO(), x.id) ? Button(saving ? "Saving for this" : "Save for this", () => { if (!saving) setWish(x.id); sheet.close(); done(); }, { wide: true, kind: saving ? "pop" : "soft", icon: saving ? "check" : "star" }) : null,
-      r && next(x.id, sheet), r ? Button("Done", () => sheet.close(), { wide: true, kind: gone ? "main" : "soft" }) : null);
+      !gone && !x.stop && !r ? el("p.small.dim.c", words(T([`You'll have ${money(have - x.price)} left`, `Te quedarán ${have - x.price} zanahorias`]))) : null,
+      x.stop?.tax ? Button(T(["See the bill", "Ver la cuenta"]), () => { sheet.close(); app.go("taxes"); }, { wide: true, kind: "soft" }) : null,
+      x.stop?.short && priceOf(ECO(), x.id) ? Button(T(saving ? ["Saving for this", "Ahorrando para esto"] : ["Save for this", "Ahorrar para esto"]), () => { if (!saving) setWish(x.id); sheet.close(); done(); }, { wide: true, kind: saving ? "pop" : "soft", icon: saving ? "check" : "star" }) : null,
+      r && next(x.id, sheet), r ? Button(T(["Done", "Listo"]), () => sheet.close(), { wide: true, kind: gone ? "main" : "soft" }) : null);
     if (r) box.querySelector(".btn:last-child")?.focus({ preventScroll: true, focusVisible: false });
   };
   draw();
@@ -87,12 +88,15 @@ function counter(x, { buy, again, done, holder }) {
 }
 /* After buying: straight to where it is used. */
 function next(id, sheet) {
-  const it = item(id), go = (label, ...a) => Button(label, () => { sheet.close(); app.go(...a); }, { wide: true, kind: "main", end: Icon("next") });
-  if (id.startsWith("farm_")) return go("Plant something", "farm", { farm: id.slice(5) });
-  if (farm.species[id]) return go("Choose an animal", "farm");
-  if (it?.slot) return go("Wear it", "wardrobe");
-  if (it?.meal) return go("Meet your companion", "pets");
-  if (it?.r || it?.finish || /^(wall|floor)_/.test(id)) return go("Put it on the island", "bag");
+  const it = item(id), go = (label, ...a) => Button(T(label), () => { sheet.close(); app.go(...a); }, { wide: true, kind: "main", end: Icon("next") });
+  if (id.startsWith("farm_")) return go(["Plant something", "Sembrar algo"], "farm", { farm: id.slice(5) });
+  if (it?.animal) return go(["See it at home", "Verlo en casa"], "home", { walk: true, place: "home" });
+  if (it?.slot) return go(["Wear it", "Ponérmelo"], "wardrobe");
+  if (it?.meal) return go(["Meet your companion", "Conócelo"], "home", { walk: true, place: "home" });
+  if (P.FINISH(id)) return Button(T(["See it in the cottage", "Verlo en la casita"]), () => { sheet.close(); if (ECO()[P.FINISH(id)] !== id) P.finish(id); app.go("home", { walk: true, place: "house" }); }, { wide: true, kind: "main", end: Icon("next") });
+  if (P.canPlace(id) && P.spare(id) > 0) return go(P.inside(id) ? ["Put it in the cottage", "Ponerlo en la casita"] : ["Put it on the island", "Ponerlo en la isla"], "decorate", { id });
+  if (farm.species[id]) return go(["Choose an animal", "Elegir un animal"], "shop", { item: farm.species[id].animal });
+  if (id === "rod") return go(["Go fishing", "Ir a pescar"], "fishing");
   return null;
 }
 const opensLine = (s) => {
