@@ -5,7 +5,7 @@ import { ECO, crops, farm, items, item, shops, jobs } from "../eco.js";
 import * as A from "../actions.js";
 import * as P from "../place.js";
 import { about } from "../about.js";
-import { priceOf, setWish, wish } from "../wish.js";
+import { choices, priceOf, setWish, wish } from "../wish.js";
 import { farmName, nameOf, openTill, opensAt } from "../words.js";
 
 const CATS = [["fields", "Fields", "farm_flowers"], ["farm", "Animals", "chicken"], ["companions", "Companions", "kitten"], ["cozy", "Outdoors", "bench"], ["home", "Home", "sofa"], ["wear", "Clothes", "sunhat"], ["land", "Land", "land2"], ["villages", "Villages", "shop"]];
@@ -37,7 +37,7 @@ export default async function (root, params, ctx) {
   function draw() {
     last = cat;
     const w = WishBar({ onTap: () => open(entry(wish().id)) });
-    top.replaceChildren(...(w ? [w] : []));
+    top.replaceChildren(...(w ? [w, Button(T(["Change my goal", "Cambiar mi meta"]), choose, { kind: "quiet", small: true, class: "li-change" })] : []));
     nav.replaceChildren(...CATS.filter(([c]) => c !== "villages" || app.unlocked("villages")).map(([c, name, art]) => el("button.li-cat", { type: "button", "aria-pressed": String(c === cat), onclick: () => { cat = c; draw(); nav.querySelector('[aria-pressed="true"]').focus({ preventScroll: true }); } }, c === "villages" ? Icon("shop") : Pic(art), el("span", name))));
     nav.querySelector('[aria-pressed="true"]')?.scrollIntoView({ inline: "center", block: "nearest" });
     if (cat === "villages") { holder.className = "li-more"; holder.replaceChildren(...street()); }
@@ -51,6 +51,12 @@ export default async function (root, params, ctx) {
   function open(x) {
     if (x.go) return x.go === "jobs" ? app.go("jobs") : app.go("shop", { id: x.go, item: x.id });
     counter(x, { buy: () => (x.id.startsWith("farm_") ? A.openField(x.id.slice(5)) : A.buy(x.id)), again: () => entry(x.id), done: draw, holder });
+  }
+  /* Her own goal: everything one can save for, the cheapest first. */
+  function choose() {
+    const now = wish()?.id, box = el("div.li-grid.small"), s = Sheet(box, { title: "What are you saving for?", sub: T(["It stays your goal until you buy it or pick another.", "Será tu meta hasta que lo compres o elijas otra."]), width: 640 });
+    box.append(...choices().map((id) => { const x = entry(id), on = id === now; return el("button.li-tile", { type: "button", "data-id": id, "aria-pressed": String(on), class: on ? "on" : "", onclick: () => { if (wish()?.id !== id) setWish(id); s.close(); draw(); } }, el("span.p", Pic(id)), el("b", L(x.name)), Carrots(x.price)); }));
+    box.querySelector(".on")?.scrollIntoView({ block: "center" });
   }
   /* The street: which village shops are open, till when. */
   function street() {
@@ -88,7 +94,7 @@ function counter(x, { buy, again, done, holder }) {
 /* After buying: straight to where it is used. */
 function next(id, sheet) {
   const it = item(id), go = (label, ...a) => Button(T(label), () => { sheet.close(); app.go(...a); }, { wide: true, kind: "main", end: Icon("next") });
-  if (id.startsWith("farm_")) return go(["Plant something", "Sembrar algo"], "farm", { farm: id.slice(5) });
+  if (id.startsWith("farm_")) return go(["See your new field", "Ver tu campo nuevo"], "home", { walk: true, place: "home", field: id.slice(5) });
   if (it?.animal) return go(["See it at home", "Verlo en casa"], "home", { walk: true, place: "home" });
   if (it?.slot) return go(["Wear it", "Ponérmelo"], "wardrobe");
   if (it?.meal) return go(["Meet your companion", "Conócelo"], "home", { walk: true, place: "home" });

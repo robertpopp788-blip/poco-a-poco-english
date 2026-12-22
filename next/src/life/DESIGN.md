@@ -8,7 +8,7 @@ One sentence: **learning pays carrots, carrots plant something, and something yo
    ^                                                        │ it grows overnight
    └── tomorrow's reason to open the app <── pick, collect, cook, share <┘
 ```
-- **The wish** ties learning to the island. There is always exactly one thing you are saving for (chosen for you, or pinned in the shop). Its bar fills on the lesson's end screen, on Today and in the shop: "Flower field, 64 of 100". It is the only bar that follows the player around.
+- **The wish** ties learning to the island. There is always exactly one thing you are saving for (chosen for you, or picked by you in the shop). It stays until you buy it or change it: when there is enough it says so, and no dearer one takes its place. Its bar fills on the lesson's end screen, on Today and in the shop: "Flower field, 64 of 100". It is the only bar that follows the player around.
 - **Carrots come from learning** (plus missions and trophies, as before) and only leave through the shop, wages, meals and taxes. Nothing harvested is ever sold: harvest feeds, cooks, gifts and fills the museum.
 - **Growth is visible.** Every spend changes the island at once (a bed of soil, a new animal) and again the next day.
 

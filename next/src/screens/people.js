@@ -4,6 +4,7 @@ import app from "../core/app.js";
 import { add, el, ask, Button, Field, IconButton, List, Row, Sheet, words } from "../ui/index.js";
 import { Figure, COMPANION } from "../ui/figures.js";
 import { setDot } from "./more.js";
+import { src } from "../life/pic.js";
 
 const t = app.t, me = () => app.cloud?.user?.()?.id;
 const oops = (e) => app.toast(e?.readOnly ? t("Not in the preview: nothing is sent from here.", "En la vista previa no se manda nada.") : e?.status === 429 ? t("Slow down: wait a minute.", "Más despacio: espera un minuto.") : t("Couldn't connect. Try again.", "No se pudo conectar. Inténtalo de nuevo."));
@@ -99,7 +100,7 @@ export async function friends(box, { ctx }) {
 export function give(api, f) {
   const e = app.eco(), items = spare(e);
   if (!items.length) return app.toast(t("You have nothing to spare yet.", "Todavía no tienes nada de sobra."));
-  const pic = (x) => el("label.gv-i", el("input", { type: "radio", name: "gift", value: x.id }), el("img", { src: app.asset(`art/items/${x.id}.png`), alt: "", loading: "lazy", onerror: (e) => { e.target.style.visibility = "hidden"; } }), el("span", words(t(x.en, x.es))), e.inv[x.id] > 1 && el("b.num", "×" + e.inv[x.id]));
+  const pic = (x) => el("label.gv-i", el("input", { type: "radio", name: "gift", value: x.id }), el("img", { src: src(x.id), alt: "", loading: "lazy", onerror: (e) => { e.target.style.visibility = "hidden"; } }), el("span", words(t(x.en, x.es))), e.inv[x.id] > 1 && el("b.num", "×" + e.inv[x.id]));
   const what = el("fieldset.gv", { onchange: () => { ok.disabled = false; } }, el("legend", words(t("Which one?", "¿Cuál?"))), items.map(pic)), note = Field(t("A note, if you like", "Una nota, si quieres"), { maxlength: 140 });
   const ok = Button(t("Send it", "Mandar"), async () => {
     const id = what.querySelector("input:checked")?.value, item = items.find((x) => x.id === id);

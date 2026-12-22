@@ -1,4 +1,5 @@
-/* The wish: the one thing the player is saving for. Picked for them, or pinned in the shop (S.next.life.wish).
+/* The wish: the one thing the player is saving for. Hers (S.next.life.wish), or picked for her (S.next.life.goal). Either way it stays until she
+   buys it or changes it: reached, it says "You can get it now", and nothing dearer pushes in front of it.
    Its bar is how a lesson turns into something on the island, so it shows on the end screen, on Today and in the shop. */
 import { ECO, mine, save, emit, pets, crops, item, farms } from "./eco.js";
 import { farmName, nameOf } from "./words.js";
@@ -29,9 +30,17 @@ export function priceOf(e, id) {
 /* Things that need something else first aren't offered on their own (a second companion before a bunkhouse...). */
 const makesSense = (e, id) => id === "bunkhouse" || id === "tavern" ? (e.jobs?.workers || []).length > 0 : id === "land3" ? e.land.size === 2 : id === "land4" ? e.land.size === 3 : id === "golden_rod" ? !!e.inv.rod : true;
 
+/* The pick itself isn't something she did, so it asks for no save of its own: it goes along with the next one. */
 export function wishId(e = ECO()) {
-  const m = mine();
-  if (m.wish && priceOf(e, m.wish) !== null) return m.wish;
+  const m = mine(), still = (id) => !!id && priceOf(e, id) !== null;
+  if (still(m.wish)) return m.wish;
+  if (still(m.goal)) return m.goal;
+  const id = suggest(e); if (e === ECO() && (m.goal || null) !== id) { if (id) m.goal = id; else delete m.goal; delete m.wish; }
+  return id;
+}
+/* Everything there is to save for, the cheapest first: for the player who wants to choose. */
+export const choices = (e = ECO()) => [...new Set([...PATH, ...DREAMS])].filter((id) => priceOf(e, id) > 0 && makesSense(e, id)).sort((a, b) => priceOf(e, a) - priceOf(e, b));
+function suggest(e) {
   const can = (id) => priceOf(e, id) !== null && makesSense(e, id), first = PATH.find(can) || null;
   if (first && priceOf(e, first) * RICH > e.carrots) return first;
   // Small change for her: the first dream she still has to save for, or else the greatest one.
@@ -47,7 +56,7 @@ export function wish(e = ECO()) {
 }
 export function setWish(id) {
   const m = mine();
-  if (id && m.wish !== id) m.wish = id; else delete m.wish;
+  if (id && m.wish !== id) m.wish = id; else if (m.wish) { m.goal = m.wish; delete m.wish; }
   save(); emit("goal", wish());
   return wish();
 }

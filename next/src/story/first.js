@@ -53,6 +53,7 @@ export async function start(place) {
   const e = world.engine, x = door(place), take = () => { const a = world.actor(g.id); if (a && a !== run.a) { run.a = a; run.home = a.home; run.from = [...a.at]; a.home = "player"; } return a; }; take();
   if (x) { run.trail = true; world.guide(x[0], app.t(x[1], x[2] || "")); }
   /* Whose steps count: hers, two metres of them. Then she knows, whatever happens next. */
+  if (!e.player) return run.end(); // the place is being drawn again (a field was bought)
   let way = 0, at = e.player.at; const step = () => {
     const n = e.player?.at; if (!n) return; if (e.player.moving) way += Math.hypot(n[0] - at[0], n[1] - at[1]); at = n; if (way > .25) run.hide?.();
     if (way > 2 && !run.knows) { run.knows = true; learned(); }

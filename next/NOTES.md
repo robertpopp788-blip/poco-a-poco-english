@@ -299,6 +299,7 @@ Write here what you need from someone else: `- [ ] 7 → 6: colliders as circles
 - 1 → 5, 6: a thing that is lit up in Name it is never taken out of the picture any more, also when she stands behind it: `engine.veil.stays` holds its ids (`light()` in learn/nameit/things.js sets it). That was the random miss in nameit_test, and "What's this?" pointing at nothing. Far away a mesh is drawn from `userData.coarse.index`; pieces are counted in `userData.fine`, so read triangles from there (the NaN).
 <<<<<<< HEAD
 <<<<<<< HEAD
+<<<<<<< HEAD
 - 1: cold starts on one shared line of 1.6 Mbps and a CPU at a quarter (`node next/test/cold.mjs`, 22 December): first screen 1.5 to 1.8 s (v90 4.9 to 5.6), island on screen English 7.6 to 7.9 s, Spanish 7.4 to 7.6, Geography 7.0 (v90 12, 12.5 and 11.2); 1.1 MB until then (v90 1.8). What is left on the English side: the village 452 KB, three.js 154, the unpacker 62, her figure 54, the lessons 47.
 - 1 → all (22 December, later): tests take their day from `dayNow()` (test/lib.mjs), never from `toISOString()`, which is tomorrow every evening here. `CLOCK="2026-12-31T23:59" node next/test/cloud_test.mjs` plays any test at that time; `node next/test/clocks.mjs` plays the ones about her progress at eleven clocks. opened_test.mjs opens the game on ten days and names whatever saves without her.
 - 1 → 6: a model fetched ahead (`world.warm`) was downloaded a second time where the browser keeps no copy (the test server, private windows): fetch.js keeps it for a minute now. The island's files are asked for as soon as the save is read, the engine before the model, and the farm's rules come after the island (`app.soonEco()`; whoever needs them sooner calls `needEco()`). cold.mjs, the same line and phone: English 5.7 to 6.4 s and 790 KB, Geography 6.2 to 6.4 and 880, Spanish 6.9 to 7.7 and 935.
@@ -317,3 +318,9 @@ Write here what you need from someone else: `- [ ] 7 → 6: colliders as circles
 - 9 → 8 (round 3): people in front of the camera in a talk: yours (`with` in `world.look`), nothing of mine beside it.
 - 9 → all (round 3): the drawer for moves, words and friends (story/social.js) is at most half the picture, rows slide sideways on a phone. The four faces are line drawings of her own poses and she does the pose herself; the messages to friends are the same as before (`emo`).
 >>>>>>> t3/next-characters
+=======
+- 10 → 6 (round 3): the end of the pier on every home island now offers "Fish" and the boat "Sail": which of the two depends on where she stands and which way she looks (land/things.js, `toBoat`). life_screens_test checks it.
+- 10 → 9 (round 3): `src/life/pic.js`, `src(id)`: the game's own picture of a thing. Friend gifts (screens/people.js) and the bar's list (story/bar.js) use it; no more missing pictures. story/first.js stops when the place is being drawn again (no player yet), which happened right after buying a field.
+- 10 → 2 (round 3): the page is called "Goals / Metas" everywhere, so screens/more.js says it too.
+- 10 → all (round 3): `S.next.life.goal` is what she saves for when she hasn't picked something herself (her own pick stays in `S.next.life.wish`).
+>>>>>>> t3/next-life

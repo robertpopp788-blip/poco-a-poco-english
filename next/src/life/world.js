@@ -6,8 +6,7 @@
 import { app } from "./kit.js";
 import world from "../world/index.js";
 import { ECO, collect, crops, farm, item, today } from "./eco.js";
-import { nameOf } from "./words.js";
-import { wallFree } from "./place.js";
+import { farmName, nameOf } from "./words.js";
 import * as T3 from "./land/things.js";
 import { Crew } from "./land/crew.js";
 import { onGrass } from "./land/soil.js";
@@ -53,10 +52,10 @@ class Land {
     const { ctx, place } = this, on = (e, f) => this.offs.push(app.on(e, f));
     on("island", (e) => this.changed(e || {}));
     for (const e of ["day", "state", "eco:ready"]) on(e, () => this.soon());
-    on("screen", () => this.guest());
+    on("screen", () => { this.guest(); this.newField(); });
     if (ctx) { const [{ Models }, m] = await Promise.all([import("./land/models.js"), DRAWN[place]?.()]); if (this.over) return; this.host = m; this.models = new Models(ctx, world.engine); if (place === "home") this.crew = new Crew(this); }
     await this.guest(); if (this.over) return;
-    this.berth().catch((e) => console.info("no boat", e)); this.doors(); this.all(); if (ctx) { setTimeout(() => !this.over && this.finds().catch((e) => console.error("finds", e)), 400); this.extras().catch((e) => console.error("extras", e)); } // after the first look around
+    this.berth().catch((e) => console.info("no boat", e)); this.doors(); this.all(); this.newField(); if (ctx) { setTimeout(() => !this.over && this.finds().catch((e) => console.error("finds", e)), 400); this.extras().catch((e) => console.error("extras", e)); } // after the first look around
   }
   /* The air mail at the Geography quay, and a cake in the cottage on a companion's birthday. */
   async extras() {
@@ -76,6 +75,17 @@ class Land {
     const c = this.ctx, at = this.place === "home" && !guest && app.unlocked("deepsea") && c?.spot("reina")?.at; if (!at) return;
     const boat = await c.load("models/reina.glb"); if (this.over) return; const { Box3 } = await import("three");
     boat.position.set(at[0], 0.02, at[1]); boat.rotation.y = 0; c.root.add(boat); boat.updateMatrixWorld(true); world.engine.boxes.set("bld_reina", new Box3().setFromObject(boat)); c.dirty();
+  }
+  /* A field was just bought: she walks to it and the camera shows it, before anything else (go("home", { place: "home", field: "garden" })). */
+  async newField() {
+    const c = app.current(), key = this.place === "home" && c?.name === "home" && c.params?.field; if (!key || world.flat || !this.host) return;
+    let f = null; for (let i = 0; i < 60 && !(f = this.host.fieldsFor()[key])?.plots.length; i++) { await new Promise((r) => setTimeout(r, 100)); if (this.over) return; } // the raft is still on its way
+    if (!f || c.params.field !== key) return; c.params.field = null; const mid = [0, 1, 2].map((i) => f.plots.reduce((a, p) => a + p[i], 0) / f.plots.length), n = farmName(key), me = T3.me();
+    world.look({ at: mid, dist: 9.5, pitch: 34, yaw: mid[0] < 0 ? -18 : 18, ms: app.calm() ? 1 : 1300 });
+    const w = me?.walker; if (w && Math.hypot(w.x - f.stand[0], w.z - f.stand[1]) > 9) { const near = this.ctx.nav.nearest(f.stand[0] + (f.stand[0] < mid[0] ? -3 : 3), f.stand[1]); if (near) { w.halt(); w.x = near[0]; w.z = near[1]; me.sync?.(); } } // not a long walk with the camera elsewhere
+    await world.walkTo([f.stand[0], f.stand[1]], { face: [mid[0], mid[2]] }); if (this.over) return;
+    if (!app.calm()) { this.models?.drops(mid, "#ffe08a", 12); me?.play?.("cheer"); } T3.say([`Your ${n[0].toLowerCase()}! Let's plant something.`, `¡Tu campo nuevo! Vamos a sembrar algo.`], 4200);
+    this.jobs.look(); setTimeout(() => { if (!this.over && app.current()?.name === "home") world.look(null); }, 2600);
   }
   /* Look again at what there is to do, once the place has drawn the change. */
   soon() { this.jobs.look(); clearTimeout(this.timer); this.timer = setTimeout(() => !this.over && this.all(), 250); }
@@ -102,7 +112,7 @@ class Land {
 
   /* ---------- what was put out ---------- */
   out() { return (this.place === "home" ? (guest ? theirs : ECO())?.placed : this.place === "house" ? (guest ? theirs : ECO())?.indoor : null) || []; }
-  placed() { this.offer("placed", this.host ? T3.placedThings(this.out().filter((p) => p.uid !== this.held), (p) => ({ at: this.pos(p, 0.9), stand: this.stand(p.x, p.z, (item(p.id)?.r || 0.6) + 0.45) }), () => !!guest, (p) => app.go("decorate", { id: p.id, uid: p.uid }), this.ctx) : []); }
+  placed() { this.offer("placed", this.host ? T3.placedThings(this.out().filter((p) => p.uid !== this.held), (p) => ({ at: this.pos(p, 0.9), stand: this.stand(p.x, p.z, (item(p.id)?.r || 0.6) + 0.45) }), () => !!guest, this.ctx) : []); }
   redraw() { return this.host?.redraw({ hide: [...this.moving, this.held].filter(Boolean) }); }
 
   /* ---------- what the tide brought ---------- */
@@ -159,26 +169,7 @@ class Land {
     this.moving.delete(key); if (!this.over) await this.redraw();
   }
 
-  /* ---------- decorating: a thing walks in front of the player until it is put down (screens/decorate.js) ---------- */
-  async carry(id, uid) {
-    const it = item(id), c = this.ctx, m = this.models; if (!m || !this.host) return null;
-    const old = uid && this.out().find((p) => p.uid === uid), o = await m.one(this.host.FURNITURE || this.host.THINGS, "item_" + id); if (!o) return null;
-    this.held = uid || null; this.placed(); await this.redraw();
-    const { Group } = await import("three"), g = new Group(); o.position.set(0, 0, 0); g.add(o); c.root.add(g);
-    const wall = it.hang && this.place === "house", reach = Math.max(0.9, it.r + 0.55), step = (v) => Math.round(v * 4) / 4; let rot = +old?.rot || 0, spot = null, was = null;
-    const look = () => {
-      const p = T3.me(); if (!p) return; let x = step(p.at[0] + Math.sin(p.heading) * reach), z = step(p.at[1] + Math.cos(p.heading) * reach), ok;
-      if (wall) { // pictures go on the nearest of the two walls you can see
-        if (z + 4.5 < x + 5) { x = Math.max(-4.2, Math.min(4.2, x)); z = -4.5; rot = 0; } else { x = -5; z = Math.max(-3.8, Math.min(3.2, z)); rot = Math.PI / 2; }
-        ok = wallFree(id, { x, z }, uid);
-      } else ok = c.free(x, z, Math.min(0.75, it.r * 0.7)) && this.room(id, x, z, uid);
-      spot = { x, z, rot: +rot.toFixed(3), ok }; g.position.set(x, wall ? this.host.room?.hang ?? 2.55 : c.height(x, z) + 0.03, z); g.rotation.y = rot;
-      if (was !== ok) { was = ok; this.onSpot?.(ok); }
-    };
-    look(); const off = c.frame(look);
-    const stop = () => { off(); g.removeFromParent(); this.held = null; this.onSpot = null; c.dirty(); };
-    return { get spot() { return spot; }, canTurn: !wall, turn: () => { rot = (rot + Math.PI / 4) % (Math.PI * 2); look(); world.engine.wake(); }, onSpot: (f) => { this.onSpot = f; f(was); }, stop, back: () => { stop(); if (!this.over) { this.redraw(); this.placed(); } } };
-  }
+  /* ---------- decorating (land/arrange.js, screens/decorate.js) ---------- */
   /* It is down: the camera comes close and stays on it, so buying ends with seeing it stand there. */
   async admire(uid) {
     const p = this.out().find((x) => x.uid === uid), c = this.ctx, me = T3.me(); if (!p || !c) return; const it = item(p.id), hung = it.hang && this.place === "house", y = c.height(+p.x, +p.z) || 0;
@@ -190,18 +181,8 @@ class Land {
     world.look({ at: [+p.x, y + (hung ? 2.1 : 0.35 + (it.r || 0.6) * 0.3), +p.z], dist: 5.2 + (it.r || 0.6) * 3.2, pitch: this.place === "house" ? 24 : 17, yaw, ms: app.calm() ? 100 : 1500 });
     if (!beside) me?.face([+p.x, +p.z]); if (!app.calm()) { this.models?.drops([+p.x, y + 0.7, +p.z], "#ffe08a", 12); if (!beside) setTimeout(() => !this.over && me?.play?.("cheer"), 500); }
   }
-  /* Nowhere to put it where she stands: she takes a few steps to where there is room. */
-  async roomier(id, held) {
-    const c = this.ctx, me = T3.me(), it = item(id), reach = Math.max(0.9, it.r + 0.55); if (!me || !c) return;
-    const [mx, mz] = me.at; if (this.place !== "house" && c.free(mx, mz + reach, Math.min(0.75, it.r * 0.7)) && this.room(id, mx, mz + reach)) return me.face([mx, mz + 2]); // toward us, so it isn't hidden behind her
-    if (held.spot?.ok) return;
-    for (let r = 0.8; r < 9; r += 0.8) for (let k = 0; k < 16; k++) {
-      const a = (k / 16) * Math.PI * 2, x = me.at[0] + Math.sin(a) * r, z = me.at[1] + Math.cos(a) * r; if (!c.free(x, z, 0.4)) continue;
-      const near = c.nav.nearest(x, z, me.at); if (!near || Math.hypot(near[0] - x, near[1] - z) > 0.3) continue;
-      const tx = x + Math.sin(a) * reach, tz = z + Math.cos(a) * reach;
-      if (c.free(tx, tz, Math.min(0.75, it.r * 0.7)) && this.room(id, tx, tz)) return me.walkTo([x, z], { face: [tx, tz] });
-    }
-  }
+  /* Nobody stands in a sofa: she takes a step aside, and whoever is with her. */
+  aside() { for (const id of ["player", "pet"]) { const w = world.actor(id)?.walker, c = this.ctx; if (!w || c.free(w.x, w.z, 0.3)) continue; const n = c.nav.nearest(w.x, w.z); if (n) { w.x = n[0]; w.z = n[1]; world.actor(id).sync?.(); } } }
   /* Room for it: nothing else there, and not in front of a door. */
   room(id, x, z, uid) {
     const it = item(id), r = it.r || 0.6, near = (px, pz, d) => Math.hypot(px - x, pz - z) < d;
