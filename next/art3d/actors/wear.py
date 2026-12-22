@@ -5,7 +5,7 @@ import numpy as np
 from toon import Toon, Ball, TAU, mix
 from parts import *
 
-REF = {"hat": (0, 0, 1.055), "face": (0, -.31, 1.05), "back": (0, .19, .56), "neck": (0, 0, .725)}
+REF = {"hat": (0, 0, 1.055), "face": (0, -.31, 1.05), "back": (0, .19, .56), "neck": (0, 0, .725), "hand": (-.31, -.03, .39)}
 
 
 def piece(name, sock):
@@ -26,22 +26,18 @@ def sunhat():
 
 
 def crown():
+    """A crown of flowers and leaves."""
     t = piece("wear_crown", "hat")
-    n, prof = 5, []
-    seg = 30
-    v, f = [], []
-    for k, (r, z0) in enumerate(((.3, 1.29), (.315, 1.29), (.325, 0), (.3, 0))):
-        for i in range(seg):
-            a = TAU * i / seg
-            top = 1.41 + .1 * abs(math.cos(a * n / 2)) ** 1.6
-            v.append((math.sin(a) * r, -math.cos(a) * r * .93, z0 or top))
-    f = [(k * seg + i, k * seg + (i + 1) % seg, ((k + 1) % 4) * seg + (i + 1) % seg, ((k + 1) % 4) * seg + i) for k in range(4) for i in range(seg)]
-    t.add(v, f, SUN, "head", ao=.5)
-    t.torus((0, 0, 1.3), .312, .021, "#f0a92e", "head", seg=26, ring=6, sy=.93)
+    n = 11
+    at = lambda a, dr=0, dz=0: (math.sin(a) * (.345 + dr), -math.cos(a) * (.345 + dr) * .94, 1.315 + .035 * math.cos(a) + dz)
+    t.torus((0, 0, 1.315), .34, .024, LEAF, "head", seg=26, ring=5, sy=.94, r3=(-.1, 0, 0))
     for i in range(n):
         a = TAU * i / n
-        t.ball((math.sin(a) * .325, -math.cos(a) * .325 * .93, 1.525), .028, "#fff3c4", "head", seg=8, rings=6)
-        t.ball((math.sin(a) * .322, -math.cos(a) * .322 * .93, 1.385), (.03, .03, .036), (HOT, TEAL, BLUE, HOT, TEAL)[i], "head", seg=8, rings=6)
+        big = i % 2 == 0
+        c = (HOT, WHITE, SUN, "#ff9ec1", WHITE, ORANGE, "#b79bea", WHITE, SUN, "#ff9ec1", WHITE)[i]
+        flower(t, at(a, .02), .1 if big else .078, c, "head", SUN if c not in (SUN,) else ORANGE, r3=(-.25, 0, a))
+        q = at(a + math.pi / n, .012, .02)
+        t.ball(q, (.03, .016, .06), "#4f9f5c", "head", seg=7, rings=5, r3=(0, .7 * (-1) ** i, a))
     return t
 
 
@@ -123,4 +119,14 @@ def scarf():
     return t
 
 
-MAKERS = {"wear_" + f.__name__: f for f in (sunhat, crown, beanie, bow, glasses, backpack, pbow, ptophat, pglasses, pbag, scarf)}
+def rod():
+    """The fishing rod, in the right hand."""
+    t = piece("wear_rod", "hand")
+    x, y, z = REF["hand"]
+    t.tube([(x, y + .12, z - .1), (x, y - .12, z + .06)], .024, DARKWOOD, "foreR", seg=7, steps=2)
+    t.tube([(x, y - .1, z + .05), (x, y - .5, z + .42), (x, y - 1.0, z + .72)], [.016, .011, .005], WOOD, "foreR", seg=6, steps=7)
+    t.ball((x + .03, y - .06, z + .005), (.03, .035, .035), RED, "foreR", seg=9, rings=6)
+    return t
+
+
+MAKERS = {"wear_" + f.__name__: f for f in (sunhat, crown, beanie, bow, glasses, backpack, pbow, ptophat, pglasses, pbag, scarf, rod)}

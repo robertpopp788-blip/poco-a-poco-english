@@ -11,7 +11,7 @@ const cam = new THREE.PerspectiveCamera(22, 1 / 1.15, .1, 50);
 const H = rows * cell * 1.15;
 let k = 0;
 for (const id of ids) {
-  const g = await l.loadAsync(`/next/assets/actors/${id}.glb`);
+  const g = await l.loadAsync(`/next/models/actors/${id}.glb`);
   const s = new THREE.Scene(); s.background = new THREE.Color("#cfe6c8");
   s.add(new THREE.HemisphereLight("#fff8ee", "#b8a0a8", 2.1)); const sun = new THREE.DirectionalLight("#fff0d8", 2.0); sun.position.set(2, 4, 3); s.add(sun);
   const mat = new THREE.MeshLambertMaterial({ vertexColors: true });

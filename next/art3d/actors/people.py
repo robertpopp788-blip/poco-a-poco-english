@@ -46,7 +46,7 @@ def girl():
     braid(t, [(.25, .06, .9), (.33, -.06, .78), (.315, -.16, .62), (.28, -.2, .47)], .085, H, "earL", n=5, tie=HOT)
     t.J["earL"] = np.array([.25, .06, .92])
     ribbon(t, (.283, -.225, .475), .075, HOT, "earL", tails=False)
-    flower(t, (-.285, -.17, 1.215), .088, WHITE, "head", SUN, r3=(.35, 0, -.95))
+    flower(t, (-.285, -.17, 1.215), .088, WHITE, "head", SUN, r3=(.35, 0, -.95), zone="hair")
     # The dress: a bell with an embroidered hem and puffed sleeves.
     wav = lambda a, z: .035 * math.cos(a * 9) * max(0, (.42 - z) / .24)
     t.lathe([(.1, .235), (.30, .2), (.318, .215), (.3, .28), (.245, .38), (.183, .5), (.178, .56), (.19, .63), (.165, .71), (.09, .745)], D, "chest", seg=30, steps=13, wave=wav,
@@ -97,4 +97,4 @@ def boy():
     for i in range(8):
         a = TAU * i / 8
         t.ball((math.sin(a) * .068, y - .001 + .01 * abs(math.sin(a)), .53 + math.cos(a) * .068), (.0095, .012, .019), SUN, "chest", seg=6, rings=4, r3=(0, a, 0), ao=.3)
-    return sockets(t, back=(0, .2, .56), hat=1.03, hat_dz=.01)
+    return sockets(t, back=(0, .2, .56), hat=1.03, hat_dz=.045)

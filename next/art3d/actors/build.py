@@ -1,5 +1,5 @@
 """Builds the cast. blender -b --factory-startup --python next/art3d/actors/build.py -- [names...]
-One small GLB per character in next/assets/actors/, and the list the game reads in next/src/world/actors/cast.json."""
+One small GLB per character in next/models/actors/, and the list the game reads in next/src/world/actors/cast.json."""
 import bpy
 import json
 import sys
@@ -8,7 +8,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(HERE))
-OUT = HERE.parents[1] / "assets" / "actors"
+OUT = HERE.parents[1] / "models" / "actors"
 CAST = HERE.parents[1] / "src" / "world" / "actors" / "cast.json"
 from toon import export
 
