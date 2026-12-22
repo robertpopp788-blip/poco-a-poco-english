@@ -6,7 +6,7 @@ import app from "../core/app.js";
 import world from "../world/index.js";
 import { addNote, setDot } from "../screens/more.js";
 import { ECO, mine, today, item } from "./eco.js";
-import { report, merge } from "./catchup.js";
+import { report, merge, absent } from "./catchup.js";
 import * as act from "./actions.js";
 import * as R from "./round.js";
 import { goals, addExtra, note, friends } from "./goals.js";
@@ -31,7 +31,7 @@ function came() {
 /* The one line for Today: coming back first, then what needs hands, then what will be ready. */
 export function headline() {
   const b = mine().back;
-  if (b) return { id: "back", icon: "island", hue: 4, title: t(["Welcome back", "Qué bueno que volviste"]), sub: b.quiet ? t(["The island rested while you were away.", "La isla descansó mientras no estabas."]) : t(["See what the island did meanwhile", "Mira qué hizo la isla mientras tanto"]), go: ["back"] };
+  if (b) return { id: "back", icon: "island", hue: 4, title: t(absent(b) ? ["Welcome back", "Qué bueno que volviste"] : ["News from your island", "Noticias de tu isla"]), sub: b.quiet ? t(["The island rested while you were away.", "La isla descansó mientras no estabas."]) : t(["See what the island did meanwhile", "Mira qué hizo la isla mientras tanto"]), go: ["back"] };
   const list = R.groups(round(), { can: !!ECO().inv.watering_can_big, carrots: ECO().carrots }), j = list[0];
   if (j) { const l = R.groupLine(j); return { id: "round", icon: j.kind === "meal" ? "paw" : j.kind === "pick" ? "barn" : j.kind === "tax" ? "letter" : "sprout", hue: 3, title: t(l), sub: j.kind === "tax" ? "" : t(["On your farm", "En tu granja"]), go: j.kind === "tax" ? ["taxes"] : ["farm"] }; }
   return null;

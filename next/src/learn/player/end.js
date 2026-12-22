@@ -25,7 +25,7 @@ function titleOf(sum, pct) {
   if (pct >= 60) return one([t("Good work!", "¡Buen trabajo!"), t("Getting there!", "¡Ahí vas!"), t("Good round!", "¡Buena ronda!")]);
   return one([t("You kept going!", "¡Seguiste adelante!"), t("A tough one!", "¡Estuvo difícil!"), t("That's how it sticks!", "¡Así se aprende!")]);
 }
-const WHY = { first: () => t("First finish!", "¡Primera vez!"), new: () => t("for new material", "por material nuevo"), again: () => t("for practicing today", "por practicar hoy") };
+const WHY = { first: () => t("First finish!", "¡Primera vez!"), new: () => t("for new material", "por material nuevo"), again: () => t("for practicing today", "por practicar hoy"), done: () => t("Today's carrot for this is already yours", "Ya tienes la zanahoria de hoy por esto") };
 /* Missed ones in sight at once; the rest open with a tap. A laptop has room for two columns, unless each has a story to tell. */
 const shown = (list) => (!matchMedia("(min-width: 900px)").matches ? 3 : list.some((m) => String(m.sub || "").length > 44 || m.text.length > 44) ? 4 : 12);
 const tx = (v) => (v?.nodeType ? v : words(v));

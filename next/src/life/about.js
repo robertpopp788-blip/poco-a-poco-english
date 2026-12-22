@@ -24,10 +24,10 @@ export function about(id) {
   if (it.finish === "wall" || id.startsWith("wall_")) return ["New walls for your cottage.", "Paredes nuevas para tu casita."];
   if (it.finish === "floor" || id.startsWith("floor_")) return ["A new floor for your cottage.", "Piso nuevo para tu casita."];
   if (it.slot) return it.who === "pet" ? ["Your companion wears it.", "Lo usa tu compañero."] : ["You wear it.", "Lo usas tú."];
-  if (it.feeds) return [`${days(it.feeds)[0]} of meals for your companion${it.gift ? ", or a gift for a neighbour" : ""}.`, `${days(it.feeds)[1]} de comida para tu compañero${it.gift ? ", o un regalo" : ""}.`];
+  if (it.feeds) return [`${days(it.feeds)[0]} of meals for your companion${it.gift ? ", or a gift for a neighbor" : ""}.`, `${days(it.feeds)[1]} de comida para tu compañero${it.gift ? ", o un regalo" : ""}.`];
   if (it.cat === "spice") return ["For the kitchen shelf, or a gift.", "Para la cocina, o de regalo."];
   if (it.cat === "toy") return ["Your companion plays with it.", "Tu compañero juega con él."];
-  if (it.cat === "flowers" || it.gift) return ["A gift a neighbour will remember.", "Un regalo que se recuerda."];
+  if (it.cat === "flowers" || it.gift) return ["A gift a neighbor will remember.", "Un regalo que se recuerda."];
   if (it.cat === "produce" || it.cat === "basket") return ["For cooking and for gifts.", "Para cocinar y para regalar."];
   if (it.cat === "home") return it.use ? ["For your cottage. Your companion can use it.", "Para tu casita. Tu compañero puede usarlo."] : ["For your cottage.", "Para tu casita."];
   if (it.r) return it.use && it.use !== "none" ? ["For your island. Your companion can use it.", "Para tu isla. Tu compañero puede usarlo."] : ["For your island.", "Para tu isla."];

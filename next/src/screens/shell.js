@@ -30,7 +30,7 @@ function drawDock() {
   dock.querySelectorAll("button").forEach((b) => {
     const id = b.dataset.tab, n = dot(id);
     if (id === now) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
-    b.querySelector(".dot")?.remove(); if (n) b.append(el("span.dot", n > 99 ? "99+" : String(n)));
+    b.querySelector(".dot")?.remove(); if (n) b.append(id === "me" ? el("span.dot", n > 99 ? "99+" : String(n)) : el("span.dot.plain", { role: "img", "aria-label": "Something waits here" })); // a number is for messages, never a count of chores
   });
 }
 document.body.append(dock);
@@ -63,6 +63,17 @@ export function cover(panel) {
   world.inset?.({ left, bottom });
   app.emit("view", { left, bottom });
 }
+
+/* Is there a page (or Today) over the island? body.covered hides what floats on it (shell.css), and the event "covered" { on, all } tells the
+   world, so it can rest. all: next to nothing of it is in sight (a phone). */
+let covered = "";
+function look() {
+  const top = document.querySelector("#screen > :last-child :is(.page, .today)"), on = !!top && !document.body.classList.contains("full"), all = on && !wide.matches && !top.matches(".today");
+  if (covered === (covered = `${on} ${all}`)) return;
+  document.body.classList.toggle("covered", on); app.emit("covered", { on, all });
+}
+let soon = 0; const later = () => { soon = soon || requestAnimationFrame(() => { soon = 0; look(); }); };
+new MutationObserver(later).observe(document.getElementById("screen"), { childList: true, subtree: true }); app.on("screen", later);
 
 /* The place is opened once the first screen has settled: the island must never hold up the lesson. */
 let calm = !!app.idle, asked = null; // a new player gets here after the welcome, long after "idle"

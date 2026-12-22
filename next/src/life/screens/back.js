@@ -4,13 +4,14 @@ import { app, el, Screen, Head, Pic, Carrots, Button, Icon, T, words } from "../
 import { ECO, mine, save } from "../eco.js";
 import * as R from "../round.js";
 import { round } from "../index.js";
+import { absent } from "../catchup.js";
 import { and, days, low, nameOf } from "../words.js";
 
 export default async function (root, params, ctx) {
   await app.needEco();
   if (ctx.signal.aborted) return;
   const b = mine().back; if (!b) return app.go("farm", {}, { replace: true });
-  const foot = el("div.li-next.stack"), page = Screen(root, ctx, { title: ["Welcome back", "Qué bueno que volviste"], sub: null, foot, purse: false });
+  const foot = el("div.li-next.stack"), page = Screen(root, ctx, { title: absent(b) ? ["Welcome back", "Qué bueno que volviste"] : ["News from your island", "Noticias de tu isla"], sub: null, foot, purse: false });
   const say = (pair, cls = "") => el("p", { class: cls }, words(T(pair))), pal = ECO().pets?.active;
   page.fill(
     el("div.li-hello", pal && Pic(pal), say(hello(), "lead")),
@@ -22,6 +23,7 @@ export default async function (root, params, ctx) {
   function good() { return [...new Set(b.ready.concat(b.goods).map((x) => x.id))]; }
   function hello() {
     const who = pal ? low(nameOf(pal)) : null, [en, es] = days(b.days);
+    if (!absent(b)) return ["A little has changed since you were here.", "Algo cambió desde que estuviste aquí."];
     if (b.quiet) return [`${en} away, and everyone is fine. The island had a good rest.`, `${es} fuera, y todos están bien. La isla descansó.`];
     return who ? [`It's so good to see you! Your ${who[0]} kept an eye on the island for ${en}.`, `¡Qué gusto verte! Tu isla estuvo bien cuidada ${es}.`] : [`It's so good to see you after ${en}!`, `¡Qué gusto verte después de ${es}!`];
   }

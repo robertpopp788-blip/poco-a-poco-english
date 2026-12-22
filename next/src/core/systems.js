@@ -28,7 +28,7 @@ const dishes = (S) => Object.keys(E(S).inv || {}).some((k) => k.startsWith("dish
     earned: (S) => any(L(S, "collect").found) || any(E(S).fish), used: (S) => any(L(S, "collect").donated) },
   { id: "reviews", name: "Warm up", nameEs: "Calentamiento", line: "A minute a day, so what you learned doesn't fade.", lineEs: "Un minuto al día, para que no se te olvide.",
     earned: (S) => Object.values(S.mem?.decks || {}).some((d) => d?.learned), used: (S) => Object.values(S.mem?.decks || {}).some((d) => d?.checks > 0) },
-  { id: "quests", name: "Favours", nameEs: "Favores", line: "The villagers have a question or two for you.", lineEs: "La gente del pueblo tiene una o dos preguntas para ti.",
+  { id: "quests", name: "Favors", nameEs: "Favores", line: "The villagers have a question or two for you.", lineEs: "La gente del pueblo tiene una o dos preguntas para ti.",
     earned: (S) => daysPlayed(S) >= 3, used: (S) => sum(L(S, "quests").count) > 0 },
   { id: "fishing", name: "Fishing", nameEs: "Pesca", line: "A rod from the shop, and any pier.", lineEs: "Una caña de la tienda y cualquier muelle.",
     earned: (S) => total(S) >= 250 && (E(S).carrots || 0) >= 150, used: (S) => !!E(S).inv?.rod || any(E(S).fish) },

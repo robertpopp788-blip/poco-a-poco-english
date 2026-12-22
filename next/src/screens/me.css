@@ -38,7 +38,7 @@
   .me:not(.has-pane) .me-pane { display: none; }
 }
 @media (min-width: 900px) {
-  .page.me.wide > .panel-in { display: grid; grid-template-columns: 330px minmax(0, 1fr); gap: 44px; overflow: hidden; padding: calc(var(--eave) + 18px) 0 0 32px; }
+  .page.me.wide > .panel-in { display: grid; grid-template-columns: 20.625rem minmax(0, 1fr); gap: 44px; overflow: hidden; padding: calc(var(--eave) + 18px) 0 0 32px; }
   .me-nav { overflow: hidden auto; scrollbar-width: none; padding: 8px 4px 24px 0; }
   .me-pane { overflow: hidden auto; scrollbar-width: thin; scrollbar-color: var(--line) #0000; padding: 14px 40px 36px 0; }
   .me-body, .me-pane > .page-head { max-width: 600px; }
@@ -80,3 +80,5 @@
 /* ---------- every account ---------- */
 .ov { display: grid; gap: var(--s3); padding-bottom: var(--s5); border-bottom: 2px solid var(--line); }
 .ov-strip { display: grid; grid-template-columns: repeat(14, 1fr); gap: 3px; margin-top: 6px; } .ov-strip i { height: 14px; border-radius: 4px; background: var(--paper-2); } .ov-strip i.on { background: var(--good); }
+.fr-hello { display: flex; justify-content: center; gap: var(--s3); height: 118px; overflow: hidden; padding: 14px var(--s4) 0; margin-bottom: var(--s4); border-radius: var(--r2); corner-shape: var(--corner); background: var(--paper-2); }
+.fr-hello .figure { width: 112px; min-width: 0; flex: 0 1 112px; }

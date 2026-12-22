@@ -32,6 +32,8 @@ export function watch(e, date) {
   if (before?.e === e && before.date === date) return;
   before = { e, was: photo(e), from, date };
 }
+/* Really away: three days or more. A day or two is nobody's absence: then there is only something to tell when somebody was lost. */
+export const absent = (r) => r.days >= 3;
 /* What happened since. -> null when there is nothing to tell, else
    { from, to, days, ready: [{ id, n }], goods: [{ id, n }], crew: [{ pet, en, es, date }], animals: [{ name, kind }], plants: [{ id, n }],
      companions: [id], bill, spent, tip: { id, price, days, pen|farm } | null, quiet } */
@@ -59,7 +61,7 @@ export function report(e) {
     bill: jobs.core.taxView(e, date).total, spent: Math.max(0, was.carrots - e.carrots), tip: tip(e, { companions, animals, thin, plants, dry, was })
   };
   const news = animals.length + companions.length + out.plants.length + out.ready.length + out.goods.length + crew.length;
-  return gone >= 2 || animals.length || companions.length || out.plants.length ? { ...out, quiet: !news } : null;
+  return absent(out) || animals.length || companions.length || out.plants.length ? { ...out, quiet: !news } : null;
 }
 /* One thing in the shop that would have helped, and only if it isn't already there. */
 function tip(e, { companions, animals, thin, plants, dry, was }) {

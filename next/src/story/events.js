@@ -7,6 +7,7 @@ import app from "../core/app.js";
 import { hash } from "./dice.js"; // first: the old file needs its helpers
 import core from "../../../life/events.js?core";
 import { ofSide } from "./people.js";
+import { size } from "../ui/units.js";
 
 export { core };
 export const seed = hash;
@@ -64,7 +65,7 @@ export function tournament(d = new Date()) {
     if (s.tour?.date !== k) s.tour = { date: k, catches: [] };
     if (!s.tour.done) {
       const got = core.observe(s.tour, app.S.eco.fish, k, fishes());
-      if (got.length) { const big = got.reduce((a, c) => (c.cm > a.cm ? c : a)), r = core.standings(k, s.tour.catches); setTimeout(() => app.toast(app.t(`Tournament: ${big.cm} cm. You're number ${r.rank}!`, `Torneo: ${big.cm} cm. ¡Vas en el lugar ${r.rank}!`), { icon: "fish" }), 2700); }
+      if (got.length) { const big = got.reduce((a, c) => (c.cm > a.cm ? c : a)), r = core.standings(k, s.tour.catches); setTimeout(() => app.toast(app.t(`Tournament: ${size(big.cm)}. You're number ${r.rank}!`, `Torneo: ${size(big.cm)}. ¡Vas en el lugar ${r.rank}!`), { icon: "fish" }), 2700); }
     }
   }
   if (JSON.stringify(s.tour || null) !== was) app.save();

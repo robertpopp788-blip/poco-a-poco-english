@@ -1,12 +1,16 @@
 /* Friends and messages. The rules are v90's (friends.js, chat.js): six-character codes, one heart a day, a gift is one unused thing,
    messages up to 280 characters, block and report.   app.cloud.api() gives isl and chat, app.cloud.live() who is online. */
 import app from "../core/app.js";
-import { el, ask, Button, Field, IconButton, List, Row, Sheet, words } from "../ui/index.js";
+import { add, el, ask, Button, Field, IconButton, List, Row, Sheet, words } from "../ui/index.js";
+import { Figure, COMPANION } from "../ui/figures.js";
 import { setDot } from "./more.js";
 
 const t = app.t, me = () => app.cloud?.user?.()?.id;
 const oops = (e) => app.toast(e?.readOnly ? t("Not in the preview: nothing is sent from here.", "En la vista previa no se manda nada.") : e?.status === 429 ? t("Slow down: wait a minute.", "Más despacio: espera un minuto.") : t("Couldn't connect. Try again.", "No se pudo conectar. Inténtalo de nuevo."));
-const nobody = (box) => box.append(el("p", words(t("With an account you can visit your friends' islands, send gifts and write to each other.", "Con una cuenta puedes visitar las islas de tus amistades, mandar regalos y escribirse."))), app.cloud?.on ? el("div.acts", Button(t("Sign in", "Entrar"), () => app.go("me", { tab: "account" }), { icon: "cloud" })) : null);
+/* Without an account: what friends are for, and the way in. */
+const nobody = (box) => add(box, el("div.fr-hello", { "aria-hidden": "true" }, Object.values(COMPANION).map((k) => Figure(k, { mood: "happy" }))),
+  List([Row({ icon: "boat", hue: 4, title: t("Visit their islands", "Visita sus islas"), sub: "Walk around and see what they made" }), Row({ icon: "gift", hue: 2, title: t("Send a gift or a heart", "Manda un regalo o un corazón") }), Row({ icon: "chat", hue: 3, title: t("Write to each other", "Escríbanse") })]),
+  el("p", words(t("You need an account for this. It also keeps your progress safe.", "Para esto necesitas una cuenta. También guarda tu progreso."))), app.cloud?.on ? el("div.acts", Button(t("Sign in", "Entrar"), () => app.go("me", { tab: "account" }), { icon: "cloud" })) : null);
 
 /* ---------- what may be said (chat.js) ---------- */
 export const MAX = 280;
@@ -76,11 +80,11 @@ export async function friends(box, { ctx }) {
     if (v === code) return app.toast(t("That's your own code.", "Ese es tu propio código."));
     try { const f = await api.isl.addFriend(v); app.toast(list.some((x) => x.user_id === f.user_id) ? t("You're friends already", "Ya son amigos") : t("Friend added", "Amistad agregada"), { icon: "check" }); live?.refresh?.(); app.emit("friend", { id: f.user_id }); ctx.redraw(); } catch (e) { if (e.status === 404) app.toast(t("Nobody has that code.", "Nadie tiene ese código.")); else oops(e); }
   };
-  const visit = async (id) => { try { const isle = await api.isl.visit(id); if (!isle) return app.toast(t("This island isn't there yet.", "Esa isla todavía no está.")); app.emit("visit", { id }); app.go("home", { place: "home", visit: id }); } catch (e) { oops(e); } };
+  const visit = async (id, name) => { try { const isle = await api.isl.visit(id); if (!isle) return app.toast(t("This island isn't there yet.", "Esa isla todavía no está.")); app.emit("visit", { id }); app.go("home", { place: "home", visit: id, name }); } catch (e) { oops(e); } };
   const one = (f) => {
     const on = online().get(f.user_id), w = on && whereabouts(on.loc, f.user_id, list, me()), n = got.from.get(f.user_id) || 0;
     const heart = Button(f.sent_today ? "Heart sent" : t("Heart", "Corazón"), async () => { try { const ok = await api.isl.send(f.user_id, "heart"); app.toast(ok ? t("Heart sent", "Corazón enviado") : t("One heart a day. Tomorrow again!", "Un corazón al día. ¡Mañana otro!"), { icon: "heart" }); heart.disabled = true; } catch (e) { oops(e); } }, { kind: "soft", small: true, icon: "heart", disabled: !!f.sent_today });
-    return el("article.fr-one", Row({ icon: "boat", hue: 4, title: f.name || "Friend", sub: w ? w.text : "", end: w?.go ? Button(t("Join", "Ir"), w.go, { kind: "pop", small: true }) : Button(t("Visit", "Visitar"), () => visit(f.user_id), { kind: "soft", small: true }) }),
+    return el("article.fr-one", Row({ icon: "boat", hue: 4, title: f.name || "Friend", sub: w ? w.text : "", end: w?.go ? Button(t("Join", "Ir"), w.go, { kind: "pop", small: true }) : Button(t("Visit", "Visitar"), () => visit(f.user_id, f.name || ""), { kind: "soft", small: true }) }),
       el("div.acts", Button(n ? `${n} new` : t("Write", "Escribir"), () => app.go("chat", { id: f.user_id, name: f.name || "" }), { kind: n ? "pop" : "soft", small: true, icon: "chat" }), heart, Button(t("Gift", "Regalo"), () => give(api, f), { kind: "soft", small: true, icon: "gift" }), Button(t("Mailbox", "Buzón"), () => app.go("mailbox", { owner: f.user_id, name: f.name || "" }), { kind: "soft", small: true, icon: "letter" })));
   };
   const who = el("section.block"), draw = () => who.replaceChildren(el("h3", words(t("My friends", "Mis amistades"))), ...(list.length ? list.slice().sort((a, b) => online().has(b.user_id) - online().has(a.user_id)).map(one) : [el("p", words(t("Give your code to a friend, or type theirs.", "Dale tu código a una amistad o escribe el suyo.")))]));

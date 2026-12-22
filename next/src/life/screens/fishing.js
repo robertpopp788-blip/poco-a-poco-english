@@ -6,6 +6,7 @@ import { ECO, FISH, offshore } from "../eco.js";
 import * as A from "../actions.js";
 import { createLine, roll, deepRoll } from "../games/line.js";
 import { nameOf } from "../words.js";
+import { heavy } from "../../ui/units.js";
 
 const ROD = [1.15, 2.6, -4.5]; // the tip of La Reina's left rod, on her own model
 const NS = "http://www.w3.org/2000/svg", S = (tag, at = {}, html = "") => { const n = document.createElementNS(NS, tag); for (const k in at) n.setAttribute(k, at[k]); n.innerHTML = html; return n; };
@@ -26,6 +27,7 @@ export default async function (root, params, ctx) {
   const right = el("span.li-count");
   const stage = Stage({ top: StageTop(() => app.back(), el("b.li-spot", deep ? "La Reina" : L(["The pier", "El muelle"])), right), class: "li li-fish" }, pad);
   root.append(stage);
+  let real = null; // at the pier in 3D (land/pier.js): then nothing at all is drawn here
   let out = null; // far out in 3D: { tip() } once the real sea is behind the screen
   const pal = e.pets?.active, caught = () => Object.values(ECO().fish || {}).reduce((a, b) => a + b, 0);
   let g = null, prize = null, tension = 0;
@@ -35,6 +37,7 @@ export default async function (root, params, ctx) {
   let W = 400, H = 600; const Y = 0.42; // the water line
   const at = (id) => svg.querySelector("#" + id);
   function scene() {
+    if (real) return svg.replaceChildren();
     const r = pad.getBoundingClientRect(); H = 600; W = Math.max(280, (r.width / Math.max(1, r.height)) * H); svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
     const y = H * Y, deck = Math.min(150, W * 0.3);
     svg.innerHTML = `<g class="drawn"><rect class="sky" width="${W}" height="${y + 6}"/>${night ? `<circle class="moon" cx="${W * 0.8}" cy="70" r="30"/><g class="stars">${[[0.12, 50], [0.3, 96], [0.46, 40], [0.62, 104], [0.92, 130], [0.7, 30]].map(([x, z]) => `<circle cx="${W * x}" cy="${z}" r="2.6"/>`).join("")}</g>` : `<circle class="sun" cx="${W * 0.8}" cy="76" r="34"/><path class="cloud" d="M${W * 0.34} 92a18 18 0 0 1 34-9 22 22 0 0 1 40 8 14 14 0 0 1 2 28h-72a14 14 0 0 1-4-27z"/>`}
@@ -52,6 +55,7 @@ export default async function (root, params, ctx) {
   const xOf = (c) => { const from = tip()[0] + 14; return from + c * (W - 40 - from); };
 
   function paint() {
+    if (real) { real.draw(g, tension, frame); if (g) { pulls(); hint(); } return; }
     if (!g) return;
     if (out) return paintOut();
     const y = H * Y, [tx0, ty0] = tip(), [bx, by] = base(), calm = app.calm(), pull = g.phase === "play" ? tension : g.phase === "bite" ? 0.35 : 0, back = g.phase === "swing" ? 46 + 18 * g.swing : 0;
@@ -65,8 +69,17 @@ export default async function (root, params, ctx) {
     at("string").setAttribute("d", ["land", "away"].includes(g.phase) ? "" : `M${tx} ${ty}Q${(tx + fx) / 2} ${Math.min(y, (ty + fy) / 2 + (g.phase === "play" && g.held ? 0 : 36))} ${fx} ${fy - (show ? 18 : 0)}`);
     const h = at("hooked"); h.style.display = g.phase === "play" ? "" : "none"; if (g.phase === "play") h.setAttribute("transform", `translate(${fx} ${fy}) scale(${deep ? 1.7 : 1}) rotate(${g.running ? 12 : -14})`);
     at("rings").innerHTML = g.phase === "bite" ? `<ellipse class="ring" cx="${fx}" cy="${y + 4}" rx="${20 + (g.t * 40) % 30}" ry="6"/>` : g.phase === "swing" ? `<ellipse class="ring aim" cx="${xOf(g.swing)}" cy="${y + 8}" rx="26" ry="8"/>` : "";
-    if (g.phase === "play") { tension += (g.tension - tension) * 0.4; bar.style.setProperty("--t", g.tension); bar.style.setProperty("--p", g.progress); bar.classList.toggle("hot", g.tension > 0.76 || g.running); }
-    hint();
+    pulls(); hint();
+  }
+  function pulls() { if (g.phase !== "play") return; tension += (g.tension - tension) * 0.4; bar.style.setProperty("--t", g.tension); bar.style.setProperty("--p", g.progress); bar.classList.toggle("hot", g.tension > 0.76 || g.running); }
+  /* The pier itself, as soon as it stands behind this screen: at once when she walked up to it, else between two casts. */
+  async function pier() {
+    const late = setTimeout(() => stage.classList.remove("soon"), app.calm() ? 0 : 1600); stage.classList.add("soon");
+    try {
+      const { open } = await import("../land/pier.js"), p = await open(ctx.signal); if (!p || ctx.signal.aborted) return;
+      while (g && !["ready", "land", "away"].includes(g.phase) && !ctx.signal.aborted) await new Promise((r) => setTimeout(r, 200)); // never in the middle of a catch
+      if (ctx.signal.aborted) return; real = p; stage.classList.add("out"); svg.replaceChildren(); if (prize) p.fresh(bigFish(prize.id));
+    } catch (e) { console.info("the drawn pier", e); } finally { clearTimeout(late); stage.classList.remove("soon"); }
   }
   /* Out on the real sea the boat has her own rods: only the line and the fish are drawn, from the tip to far behind her. */
   function paintOut() {
@@ -77,7 +90,7 @@ export default async function (root, params, ctx) {
     at("string").setAttribute("d", gone ? "" : `M${tx} ${ty}Q${(tx + fx) / 2} ${(ty + fy) / 2 + slack} ${fx} ${fy - 8}`);
     const h = at("hooked"); h.style.display = play ? "" : "none"; if (play) h.setAttribute("transform", `translate(${fx} ${fy}) scale(${1.35 + 0.35 * (1 - u)}) rotate(${g.running ? 12 : -14})`);
     at("rings").innerHTML = g.phase === "bite" ? `<ellipse class="ring" cx="${fx}" cy="${fy}" rx="${22 + (g.t * 40) % 34}" ry="${7 + (g.t * 12) % 10}"/>` : "";
-    if (play) { tension += (g.tension - tension) * 0.4; bar.style.setProperty("--t", g.tension); bar.style.setProperty("--p", g.progress); bar.classList.toggle("hot", g.tension > 0.76 || g.running); }
+    pulls();
     hint();
   }
   /* La Reina on the open sea is a place of its own (world/places/sea.js). It lies behind this screen; leaving goes back to where we were. */
@@ -99,7 +112,7 @@ export default async function (root, params, ctx) {
   let was = "";
   function hint() {
     let k = g.phase; if (k === "play") k = g.running ? "run" : g.tension > 0.76 ? "tight" : "reel"; if (k === "wait" && deep) k = "trolling"; if (k === "wait" && g.early && g.t < 1.2) k = "early";
-    if (k === was) return; was = k; const s = SAY[k]; put(say, s && s[0][0] ? [el("b", L(s[0])), el("small", L(s[1]) || (app.side === "en" ? s[0][1] : ""))] : null); say.dataset.k = k; bar.hidden = g.phase !== "play";
+    if (k === was) return; was = k; const s = SAY[k]; put(say, s && s[0][0] ? [el("b", L(s[0])), el("small", app.side === "en" ? s[0][1] : L(s[1]))] : null); say.dataset.k = k; bar.hidden = g.phase !== "play";
   }
 
   /* ---------- a turn ---------- */
@@ -108,8 +121,9 @@ export default async function (root, params, ctx) {
     prize = deep ? deepRoll(offshore, night) : roll(list); g = createLine({ deep, rarity: prize.rarity, golden: !!ECO().inv.golden_rod });
     pad.querySelector(".li-card")?.remove(); pad.classList.remove("over"); was = ""; tension = 0;
     put(right, deep ? null : [Icon("fish"), el("span.num", String(caught()))]);
-    g.on = (p) => { if (p === "land") setTimeout(landed, app.calm() ? 0 : 250); if (p === "away") setTimeout(lost, 250); };
-    scene(); at("hooked").innerHTML = `<path class="shade dark" d="M-46 0c14-22 48-24 70-4l20-14c4 10 4 26 0 36l-20-14c-22 20-56 18-70-4z" transform="scale(-1 1)"/>`;
+    real?.fresh(bigFish(prize.id));
+    g.on = (p) => { if (p === "land") { real?.land(); setTimeout(landed, app.calm() ? 0 : real ? 1300 : 250); } if (p === "away") setTimeout(lost, 250); };
+    scene(); if (!real) at("hooked").innerHTML = `<path class="shade dark" d="M-46 0c14-22 48-24 70-4l20-14c4 10 4 26 0 36l-20-14c-22 20-56 18-70-4z" transform="scale(-1 1)"/>`;
     paint(); pad.focus({ preventScroll: true, focusVisible: false });
   }
   const card = (...kids) => { pad.classList.add("over"); pad.querySelector(".li-card")?.remove(); const c = el("section.li-card", kids.flat().filter(Boolean)); pad.append(c); bar.hidden = true; put(say); c.querySelector(".btn")?.focus({ preventScroll: true, focusVisible: false }); return c; };
@@ -144,7 +158,7 @@ export default async function (root, params, ctx) {
   function sail() { const r = A.board(); if (!r.ok) return port(); start(); }
   function aboard() {
     const r = A.landDeep(prize), f = prize.fish, pen = 3 - (ECO().offshore.stars || 0), done = (x) => { app.toast(T(x.text), { icon: "check" }); if (x.pennant) app.toast("The gold pennant flies on La Reina", { icon: "star" }); port(); };
-    const c = card(r.best && el("span.chip.pop", r.first ? L(["New!", "¡Nuevo!"]) : L(["Your biggest", "Tu récord"])), el("img.fish", { src: bigFish(f.id), alt: "" }), el("h1.display", tr(f)), el("p.lead.num", `${prize.kg} kg`),
+    const c = card(r.best && el("span.chip.pop", r.first ? L(["New!", "¡Nuevo!"]) : L(["Your biggest", "Tu récord"])), el("img.fish", { src: bigFish(f.id), alt: "" }), el("h1.display", tr(f)), el("p.lead.num", heavy(prize.kg)),
       el("p", pen > 0 ? `Let it go for stars: ${pen} more for the gold pennant. Or keep it to eat.` : "Let it go, or keep it to eat."),
       Button(T(["Let it go", "Liberarlo"]), () => done(A.letGoFish(prize)), { wide: true, kind: "main", end: el("span.li-price", Icon("star"), `+${prize.stars}`) }),
       Button("Keep it", () => done(A.keepFish(prize)), { wide: true, kind: "soft", end: el("span.small", `${prize.meals} ${prize.meals === 1 ? "meal" : "meals"}`) }),
@@ -154,7 +168,7 @@ export default async function (root, params, ctx) {
   async function photo(f) {
     const cv = document.createElement("canvas"), x = cv.getContext("2d"), i = new Image(); cv.width = 1080; cv.height = 1080; i.src = bigFish(f.id); await i.decode();
     const css = getComputedStyle(pad), c = (n) => css.getPropertyValue(n).trim(); x.fillStyle = c("--sky-2"); x.fillRect(0, 0, 1080, 1080); x.fillStyle = c("--sea-1"); x.fillRect(0, 560, 1080, 520); x.drawImage(i, 110, 260, 860, 860 * (i.height / i.width)); x.fillStyle = c("--night"); x.fillRect(0, 880, 1080, 200);
-    x.fillStyle = c("--on-night"); x.textAlign = "center"; x.font = `800 62px ${css.fontFamily}`; x.fillText(`${tr(f)}, ${prize.kg} kg`, 540, 972); x.font = `600 38px ${css.fontFamily}`; x.fillText(`La Reina, ${app.today()}`, 540, 1034);
+    x.fillStyle = c("--on-night"); x.textAlign = "center"; x.font = `800 62px ${css.fontFamily}`; x.fillText(`${tr(f)}, ${heavy(prize.kg)}`, 540, 972); x.font = `600 38px ${css.fontFamily}`; x.fillText(`La Reina, ${app.today()}`, 540, 1034);
     el("a", { href: cv.toDataURL("image/png"), download: `la-reina-${f.id}.png` }).click();
   }
 
@@ -165,12 +179,12 @@ export default async function (root, params, ctx) {
   addEventListener("keydown", (ev) => { if ((ev.key !== " " && ev.key !== "Enter") || !free(ev)) return; ev.preventDefault(); if (!ev.repeat) g.press(); }, { signal: ctx.signal });
   addEventListener("keyup", (ev) => { if (ev.key === " " || ev.key === "Enter") g?.release(); }, { signal: ctx.signal });
   addEventListener("blur", () => g?.release(), { signal: ctx.signal });
-  let prev = performance.now(), raf = requestAnimationFrame(function tick(t) { if (g && !document.hidden) { g.step((t - prev) / 1000); paint(); } prev = t; raf = requestAnimationFrame(tick); });
+  let prev = performance.now(), frame = 0, raf = requestAnimationFrame(function tick(t) { frame = Math.min(0.1, (t - prev) / 1000); prev = t; if (!document.hidden && (g || real)) { g?.step(frame); paint(); } raf = requestAnimationFrame(tick); });
   ctx.signal.addEventListener("abort", () => cancelAnimationFrame(raf));
-  addEventListener("resize", () => { const k = g && at("hooked")?.innerHTML; scene(); if (k) at("hooked").innerHTML = k; }, { signal: ctx.signal });
+  addEventListener("resize", () => { const k = g && !real && at("hooked")?.innerHTML; scene(); if (k) at("hooked").innerHTML = k; }, { signal: ctx.signal });
   Object.defineProperty(root, "line", { get: () => g }); // the browser test plays it
 
   if (deep) { port(); sailOut(); }
-  else if (!e.inv.rod) { scene(); ["rod", "string", "float"].forEach((i) => at(i).remove()); card(Pic("rod"), el("h1.display", "You need a rod"), el("p", "One rod fishes from every pier, for ever."), Button("See it in the shop", () => app.go("shop", { item: "rod" }, { replace: true }), { wide: true, kind: "main", end: Carrots(150) }), Button("Not now", () => app.back(), { wide: true, kind: "quiet" })); }
-  else start();
+  else if (!e.inv.rod) { pier(); scene(); ["rod", "string", "float"].forEach((i) => at(i).remove()); card(Pic("rod"), el("h1.display", "You need a rod"), el("p", "One rod fishes from every pier, for ever."), Button("See it in the shop", () => app.go("shop", { item: "rod" }, { replace: true }), { wide: true, kind: "main", end: Carrots(150) }), Button("Not now", () => app.back(), { wide: true, kind: "quiet" })); }
+  else { start(); pier(); }
 }

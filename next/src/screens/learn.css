@@ -4,7 +4,7 @@
 .ln-grabs { display: flex; align-items: center; gap: 6px; font: 600 var(--t1)/1.2 var(--font); color: var(--ink-2); white-space: nowrap; }
 .ln-grabs svg { display: block; width: 28px; height: 28px; } .ln-grabs b { display: block; font: 900 1.4rem/1 var(--font-big); color: var(--ink); } .ln-grabs small { display: block; font: inherit; }
 .learn h1 .help { margin-top: 4px; }
-.ln-lessons { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s2); margin-top: var(--s4); }
+.ln-lessons { display: grid; grid-template-columns: repeat(auto-fit, minmax(6rem, 1fr)); gap: var(--s2); margin-top: var(--s4); }
 .ln-lesson { --bg: var(--hue); --fg: var(--on-hue); --ec: var(--hue-edge); flex-direction: column; justify-content: center; gap: 6px; padding: 14px 4px 12px; text-align: center; }
 .ln-lesson .ic { font-size: 30px; }
 .ln-lesson b { display: block; font: 800 var(--t2)/1.1 var(--font); }
@@ -35,10 +35,14 @@
 .ln-game[aria-pressed="true"] { background: var(--pop); color: var(--on-pop); }
 .ln-game[aria-pressed="true"] small { color: inherit; }
 
-.ln-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s4); margin: var(--s5) 0 var(--s3); }
-.ln-head > .dim { flex: none; }
+.ln-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s4); margin: var(--s5) 0 var(--s3); }
+.ln-head > div:first-child { min-width: 0; } .ln-head small { display: block; margin-top: 3px; font: 500 var(--t1)/1.2 var(--font); }
 .ln-head .help { display: inline; margin-left: 10px; }
-.ln-all { margin: 0 0 var(--s3); }
+.ln-head .pick { flex: none; align-self: center; margin: 0; } .ln-head .pick button { min-height: 44px; padding: 0 14px; }
+.ln-door { display: flex; align-items: center; gap: var(--s4); width: 100%; min-height: 104px; margin: 0 0 var(--s4); padding: 12px 14px 12px 18px; --bg: var(--pop); --fg: var(--on-pop); --ec: var(--pop-edge); text-align: left; }
+.ln-door .ln-dt { flex: 1; min-width: 0; } .ln-door b { display: block; font: 900 1.625rem/1 var(--font-big); } .ln-door small { display: block; margin-top: 6px; font: 600 var(--t1)/1.25 var(--font); }
+.ln-door .ln-cover { flex: none; width: auto; height: auto; background: none; color: inherit; overflow: visible; } .ln-door .ln-cover.pics img { width: 64px; height: 64px; } .ln-door .ln-cover.wide img { width: 50px; } .ln-door .ln-cover.icon .ic { font-size: 68px; }
+.ln-door > .ic { flex: none; font-size: 24px; }
 .ln-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s3); }
 .ln-card { display: grid; grid-template: "c c" auto "t t" 1fr "r r" auto / 1fr auto; gap: 0; padding: 6px 6px 10px; text-align: left; align-items: start; }
 .ln-grid.one { grid-template-columns: minmax(0, 1fr); max-width: 520px; }
@@ -50,6 +54,7 @@
 .ln-t b { display: block; font: 800 var(--t2)/1.12 var(--font); text-wrap: balance; }
 .ln-t small { display: block; margin-top: 3px; font: 500 var(--t1)/1.2 var(--font); color: color-mix(in oklab, var(--on-soft), var(--soft) 22%); }
 .ln-r { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; grid-area: r; padding: 8px 8px 0; min-height: 28px; }
+.ln-r > small { flex-basis: 100%; font: 600 var(--t1)/1.2 var(--font); color: color-mix(in oklab, var(--on-soft), var(--soft) 22%); }
 .ln-best { display: inline-flex; align-items: center; gap: 5px; font: 900 1.25rem/1 var(--font-big); }
 .ln-best .ic { color: #e08a00; fill: currentColor; font-size: 18px; }
 .ln-cover { position: relative; display: flex; align-items: center; justify-content: center; height: 92px; border-radius: calc(var(--r2) - 6px); corner-shape: var(--corner); background: var(--hue, var(--paper-2)); color: var(--on-hue, var(--ink)); overflow: hidden; }
@@ -69,9 +74,13 @@
 .ln-was { margin-top: -6px; text-align: center; }
 .ln-open .rows .btn { width: 100%; }
 
+@media (max-width: 899px) { .ln-head .help { display: block; margin: 3px 0 0; } .ln-head { gap: var(--s3); margin-top: var(--s4); } }
+/* Phone: what else there is to practice is one row to push along, so the boards come soon */
+@media (max-width: 899px) { .ln-extra { display: flex; margin-inline: calc(var(--gutter) * -1); padding: 0 var(--gutter) 8px; overflow: auto hidden; scrollbar-width: none; scroll-padding-inline: var(--gutter); } .ln-more { flex: none; min-height: 56px; padding-right: 16px; } .ln-more b { white-space: nowrap; } .ln-main { margin-top: var(--s5); } }
+@media (max-width: 420px) { .ln-door .ln-cover.pics img:first-child, .ln-door .ln-cover.wide img:first-child { display: none; } .ln-door { gap: 10px; } }
 @media (max-width: 899px) { .learn.finding :is(.ln-lessons, .ln-extra, .ln-games, .ln-levels, h1) { display: none; } .learn.finding .ln-main { margin-top: 0; } }
 @media (min-width: 900px) {
-  .learn > .panel-in { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 40px; padding: calc(var(--eave) + 26px) 0 0 36px; overflow: hidden; }
+  .learn > .panel-in { display: grid; grid-template-columns: 18.75rem minmax(0, 1fr); gap: 40px; padding: calc(var(--eave) + 26px) 0 0 36px; overflow: hidden; }
   .ln-side { overflow: hidden auto; padding: 0 6px 32px 0; scrollbar-width: none; }
   .ln-main { margin: 0; padding: 4px 36px 32px 4px; overflow: hidden auto; scrollbar-width: thin; scrollbar-color: var(--line) #0000; }
   .ln-lessons { grid-template-columns: 1fr; gap: var(--s3); }
@@ -85,3 +94,5 @@
   .ln-grid { grid-template-columns: repeat(auto-fill, minmax(188px, 1fr)); gap: var(--s4); }
   .ln-cover { height: 108px; } .ln-cover.pics img { width: 72px; height: 72px; }
 }
+.ln-open #play > .tx { text-align: left; } .ln-open #play .end { font-size: .9em; }
+@media (max-width: 420px) { .ln-open #play { font-size: 1.375rem; } }

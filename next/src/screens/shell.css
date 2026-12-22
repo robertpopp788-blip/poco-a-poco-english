@@ -1,4 +1,8 @@
 /* The drawn island keeps its middle in the part of the screen that isn't covered. */
 .scene > svg { width: calc(100% + var(--clear-l)); height: calc(100% - max(0px, var(--clear-b) - 60px)); }
+/* Today or a page over the island (body.covered, shell.js): everything that floats on the island waits, its buttons, names, arrows and hands. */
+body.covered :is(.w-hud > *, .soc-b) { visibility: hidden !important; pointer-events: none !important; }
+/* A phone: the action button keeps clear of the hand button at the left, however long its words are. */
+@media (max-width: 899px) { body:has(.soc-b:not([hidden])) .w-act { left: calc(var(--gutter) + 58px) !important; right: var(--gutter) !important; width: fit-content !important; max-width: none !important; margin-inline: auto !important; translate: none !important; } }
 /* The island's button belongs to the island: with a page open it would peek out from under it */
 body[data-screen]:not([data-screen="home"], [data-screen="decorate"]) .w-act { visibility: hidden; pointer-events: none; }
