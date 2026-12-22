@@ -16,7 +16,7 @@ import "./life/register.js";
 
 const part = (name, f) => { try { return f(); } catch (e) { console.error("start: " + name, e); } }; // one part that fails doesn't stop the others
 part("load", St.load);
-part("dress", dress); app.emit("loaded");
+part("dress", dress);
 let day = app.today();
 const newDay = () => { if (day !== app.today()) { day = app.today(); app.emit("day", { day }); } };
 document.addEventListener("visibilitychange", () => { if (document.hidden) return; app.emit("wake"); newDay(); });
