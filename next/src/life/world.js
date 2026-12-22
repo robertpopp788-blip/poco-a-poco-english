@@ -112,7 +112,9 @@ class Land {
 
   /* ---------- what was put out ---------- */
   out() { return (this.place === "home" ? (guest ? theirs : ECO())?.placed : this.place === "house" ? (guest ? theirs : ECO())?.indoor : null) || []; }
-  placed() { this.offer("placed", this.host ? T3.placedThings(this.out().filter((p) => p.uid !== this.held), (p) => ({ at: this.pos(p, 0.9), stand: this.stand(p.x, p.z, (item(p.id)?.r || 0.6) + 0.45) }), () => !!guest, this.ctx) : []); }
+  placed() { this.offer("placed", this.host ? T3.placedThings(this.out().filter((p) => p.uid !== this.held), (p) => ({ at: this.pos(p, 0.9), stand: this.stand(p.x, p.z, (item(p.id)?.r || 0.6) + 0.45) }), () => !!guest, this.ctx) : []); this.rooms(); }
+  /* The television, the radio and the washstand: where a wall is free (land/rooms.js). */
+  async rooms() { if (this.place !== "house" || !this.host || !this.ctx || world.flat) return; const { fixtures } = await import("./land/rooms.js"); if (this.over) return; const l = await fixtures(this); if (l && !this.over) this.offer("rooms", l.map((x) => ({ ...x }))); }
   redraw() { return this.host?.redraw({ hide: [...this.moving, this.held].filter(Boolean) }); }
 
   /* ---------- what the tide brought ---------- */

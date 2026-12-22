@@ -33,8 +33,8 @@ for (const side of ["en", "es", "geo"]) {
   const text = (t) => page.evaluate((t) => { const n = [...document.querySelectorAll("dialog[open] button, .screen:last-child button")].find((x) => !x.disabled && x.innerText.replace(/\s+/g, " ").includes(t)); n?.click(); return !!n; }, t);
   await b.go("farm");
   const jobs = await S(() => app.life.round().length), eggs = await S(() => app.S.eco.inv.freshegg || 0);
-  await tap(".li-next .btn"); await sleep(900);
-  check("the farm's button collects everything", await S(() => app.S.eco.inv.freshegg || 0) > eggs && await S(() => app.life.round().length) < jobs);
+  await tap(".li-next .btn"); await sleep(900); check("the farm's button feeds the hungry first", await S(() => !app.life.round().some((j) => j.kind === "meal" && j.care))); for (let i = 0; i < 4 && !/Collect/.test(await S(() => document.querySelector(".li-next").innerText)); i++) { await tap(".li-next .btn"); await sleep(600); } await tap(".li-next .btn"); await sleep(900);
+  check("then it collects everything", await S(() => app.S.eco.inv.freshegg || 0) > eggs && await S(() => app.life.round().length) < jobs);
   for (let i = 0; i < 24 && await S(() => app.life.round().some((j) => j.kind !== "tax")); i++) { if (await page.$(".li-next .btn:not([disabled])")) await tap(".li-next .btn"); await sleep(420); if (await S(() => app.current().name !== "farm")) break; }
   check("pressing it to the end leaves nothing hungry, thirsty or ripe", await S(() => !app.life.round().some((j) => ["collect", "feed", "meal", "pick", "water"].includes(j.kind))), await S(() => app.life.round().map((j) => j.id + j.kind).join()));
 
@@ -55,6 +55,25 @@ for (const side of ["en", "es", "geo"]) {
   await S(() => { app.life.goals(); app.S.mission.en.w.days = []; app.S.mission.en.d.list = [{ id: "lessons", ev: "lesson", goal: 2, pay: 15, n: 0 }, { id: "ace", ev: "ace", goal: 1, pay: 20, n: 0 }]; app.emit("round:end", { kind: "lesson", id: "lesson:grammar", pct: 80 }); app.emit("round:end", { kind: "check", pct: 100 }); app.emit("round:end", { kind: "board", id: "x", pct: 95 }); }); await sleep(300);
   check("a finished lesson and a good board count for goals", await S(() => { const m = app.S.mission.en; return m.w.days.length === 1 && m.d.list[0].n === 1 && !!m.d.list[1].done; }), await S(() => JSON.stringify(app.S.mission.en)));
   check("a day: no errors", !real(b).length, real(b).slice(0, 3).join(" | ")); await b.done();
+}
+
+/* ---------- Today and the cottage ---------- */
+{
+  const b = await island({}), { page } = b, S = (f, ...a) => page.evaluate(f, ...a), sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  await b.go("home"); await sleep(1200);
+  const l = await S(() => { const y = (e) => e?.getBoundingClientRect().top, c = document.querySelector(".td-first"), h = [...document.querySelectorAll(".today button, .today a")].find((x) => /harvest is ready/.test(x.textContent)); return { say: c?.innerText || "", care: y(c), harvest: y(h), start: y(document.querySelector("#next-step")), low: c?.getBoundingClientRect().bottom, h: innerHeight }; });
+  check("Today: companions and taxes stand under Start, before the harvest", /companions/.test(l.say) && /taxes/.test(l.say) && l.care > l.start && l.care < l.harvest && l.low < l.h, JSON.stringify(l));
+  await S(() => document.querySelector(".td-first button, button.td-first").click()); await sleep(500); check("and one press goes there", await S(() => app.current().name === "farm" && /Feed/.test(document.querySelector(".li-next")?.innerText || "")), await S(() => document.querySelector(".li-next")?.innerText));
+  await S(() => { app.S.eco.pets.owned.forEach((p) => { p.through = app.today(); }); for (const p of Object.values(app.S.eco.farm.pens)) p.animals.forEach((a) => { a.hunger = 0; }); app.save(); app.go("home"); }); await sleep(900);
+  if (await S(() => app.life.round().every((j) => !j.care || j.kind === "tax"))) { await S(() => document.querySelector(".td-first button, button.td-first").click()); await sleep(500); check("only the bill left: straight to it", await S(() => app.current().name === "taxes"), await S(() => app.current().name)); }
+  await S(() => app.go("home", { place: "house" })); check("the cottage has a TV, a radio and a washstand", await page.waitForFunction(() => app.world.place === "house" && ["tv", "radio", "wash"].every((x) => app.world.thing("house:" + x)), { timeout: 60000 }).then(() => true, () => false));
+  await S(() => app.world.thing("house:tv").run()); await sleep(900); const one = await S(() => document.querySelector(".li-tv h2")?.innerText); await S(() => [...document.querySelectorAll(".li-tv .btn")][0].click()); check("the TV has another show", one && await S(() => document.querySelector(".li-tv h2").innerText) !== one); { const w = await look(page); check("the TV is whole", !w.length, w.join("; ")); } await page.keyboard.press("Escape"); await sleep(500);
+  await S(() => app.world.thing("house:radio").run()); await sleep(900); check("the radio plays the island's records", await S(() => /Island radio/.test(document.querySelector("dialog")?.innerText || ""))); await page.keyboard.press("Escape"); await sleep(500);
+  await S(() => { app.S.eco.inv.desk = 1; app.S.eco.indoor = [{ uid: "d1", id: "desk", x: 2.2, z: -3.8, rot: 0 }]; app.save(); app.emit("island", { type: "place" }); }); await S(() => app.go("home", { place: "home" })); await page.waitForFunction(() => app.world.place === "home", { timeout: 60000 }).catch(() => 0); await S(() => app.go("home", { place: "house" })); await page.waitForFunction(() => app.world.place === "house" && app.world.thing("enjoy:d1"), { timeout: 60000 }).catch(() => 0);
+  await S(() => app.world.thing("enjoy:d1").run()); await page.waitForSelector(".li-draw canvas", { timeout: 9000 }).catch(() => 0); await sleep(900);
+  const r = await S(() => { const q = document.querySelector(".li-draw canvas")?.getBoundingClientRect(); return q && [q.x, q.y, q.width, q.height]; }); check("the desk opens to draw", !!r);
+  if (r) { await page.mouse.move(r[0] + 60, r[1] + 60); await page.mouse.down(); await page.mouse.move(r[0] + 160, r[1] + 120, { steps: 6 }); await page.mouse.up(); check("a line is drawn, and taken back", await S(() => { const c = document.querySelector(".li-draw canvas"), ink = () => c.getContext("2d").getImageData(0, 0, c.width, c.height).data.some((v, i) => i % 4 === 3 && v > 0), had = ink(); document.querySelector(".li-draw .row2 .btn").click(); return had && !ink(); })); const w = await look(page); check("the desk is whole", !w.length, w.join("; ")); }
+  check("Today and the cottage: no errors", !real(b).length, real(b).slice(0, 3).join(" | ")); await b.done();
 }
 
 /* ---------- coming back ---------- */
@@ -78,7 +97,7 @@ for (const side of ["en", "es", "geo"]) {
 {
   const b = await island({}), { page } = b, S = (f, ...a) => page.evaluate(f, ...a), still = () => page.waitForFunction(() => !app.life.world.state().moving, { timeout: 30000 }).catch(() => {});
   await b.go("home", { place: "home" }); await page.waitForFunction(() => app.life.world.state().ready && app.life.world.thing("life:next"), { timeout: 60000 }); await sleep(1500);
-  await S(() => app.life.act.meal(app.S.eco.pets.active)); // or the one beside her asks first
+  await S(() => { for (const p of app.S.eco.pets.owned) try { app.life.act.meal(p.id); } catch {} }); // the hungry come first
   await S(() => app.life.world.walkTo([1, 11])); await still(); await sleep(400);
   const eggs = await S(() => app.S.eco.inv.freshegg || 0); check("the button holds the next job", await S(() => app.life.world.state().action) === "life:next", await S(() => JSON.stringify(app.life.world.state())));
   await S(() => document.querySelector(".w-act").click()); await sleep(600); await still(); await sleep(700);

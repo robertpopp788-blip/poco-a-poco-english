@@ -71,14 +71,17 @@ export function homeThings(jobs, spots, guest) {
 /* ---------- what stands around ---------- */
 const USE = { sit: ["Sit", "Sentarse", "sit"], sleep: ["Nap", "Siesta", "sleep"], dance: ["Dance", "Bailar", "dance"], look: ["Look", "Mirar", "think"], splash: ["Splash", "Chapotear", "jump"], swing: ["Swing", "Columpiarse", "jump"], bounce: ["Jump", "Saltar", "jump"], slide: ["Slide", "Deslizarse", "cheer"],
   paint: ["Paint", "Pintar", "give"], play: ["Play", "Jugar", "cheer"], read: ["Read", "Leer", "think"], eat: ["Smell", "Oler", "nod"], cook: ["Cook", "Cocinar", ""] };
+/* In the cottage v90's furniture could do more than its catalog says. go: a page of its own, when it is there. */
+const INSIDE = { desk: ["Draw", "Dibujar", "think"], table: ["Pour tea", "Servir té", "give"], plantpot: ["Water", "Regar", "give"], aquarium: ["Look", "Mirar", "nod"], toybox: ["Play", "Jugar", "jump"], rug: ["Dance", "Bailar", "dance"], pondrug: ["Dance", "Bailar", "dance"], clock: ["Listen", "Escuchar", "nod"],
+  dresser: ["Dress up", "Vestirse", "", "wardrobe"], stove: ["Cook", "Cocinar", "", "kitchen"], fridge: ["Look inside", "Abrir", "", "kitchen"], picture: ["Photos", "Fotos", "", "album"], portrait_flower: ["Photos", "Fotos", "", "album"] };
 export function placedThings(list, at, guest, ctx) {
   const out = [];
   for (const p of list) {
-    const it = item(p.id); if (!it?.r) continue; const s = at(p), n = [it.en, it.es], u = USE[it.use];
+    const it = item(p.id); if (!it?.r) continue; const s = at(p), n = [it.en, it.es], u = INSIDE[p.id] || USE[it.use]; if (u?.[3] && (guest() || !app.unlocked(u[3]) || !app.hasScreen(u[3]))) continue;
     if (u && it.cat !== "farm") out.push( // below the next job: tap it, or come back when the round is done
       { id: "enjoy:" + p.uid, at: s.at, stand: s.stand, radius: it.r + 0.75, get priority() { return seated(p.uid) ? 20 : -6; }, get mark() { return seated(p.uid) ? [0, -60, 0] : undefined; }, // no pin over her while she sits
         label: T(n), action: () => T(seated(p.uid) ? ["Get up", "Levantarse"] : [u[0], u[1]]), when: () => !arranging() && (!seated() || seated(p.uid)),
-      run() { if (it.use === "cook" && !guest()) return app.go("kitchen"); if (seated(p.uid)) return up(); if (!(SEATS[p.id] && sit(ctx, p))) me()?.play?.(u[2]); if (u[2] === "dance" || u[2] === "jump") for (const x of ["pet"]) world.actor(x)?.play?.("hop"); app.life.note("use"); import("../enjoy.js").then((m) => { const x = m.use(p.id); if (x) say(x, 3600); }); } });
+      run() { if (u[3]) return app.go(u[3]); if (it.use === "cook" && !guest()) return app.go("kitchen"); if (seated(p.uid)) return up(); if (!(SEATS[p.id] && sit(ctx, p))) me()?.play?.(u[2]); if (u[2] === "dance" || u[2] === "jump") for (const x of ["pet"]) world.actor(x)?.play?.("hop"); app.life.note("use"); import("../enjoy.js").then((m) => { const x = m.use(p.id); if (x) say(x, 3600); }); } });
   }
   return out;
 }

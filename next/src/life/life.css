@@ -216,3 +216,8 @@
 
 /* the day's postcard */
 .li-postcard { display: grid; gap: var(--s3); justify-items: center; text-align: center; } .li-postcard img { width: min(70%, 240px); border-radius: var(--r2, 14px); box-shadow: 0 6px 18px rgb(0 0 0 / .18); } .li-postcard + .btn { margin-top: var(--s4); }
+/* The television and the drawing desk. */
+.li-screen { overflow: hidden; border: 10px solid var(--on-soft); border-radius: var(--r2); corner-shape: var(--corner); line-height: 0; } .li-screen svg { width: 100%; height: auto; }
+.li-draw canvas { width: 100%; height: auto; max-height: 48vh; object-fit: contain; border: 3px solid var(--line); border-radius: var(--r2); corner-shape: var(--corner); background: #fffaf0; touch-action: none; cursor: crosshair; }
+.li-pens { display: flex; justify-content: center; gap: var(--s2); } .li-pens button { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 99px; } .li-pens i { width: 32px; height: 32px; border-radius: 99px; background: var(--ink); } .li-pens [aria-pressed="true"] { box-shadow: inset 0 0 0 4px var(--ink); }
+.li-draw .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s2); }
