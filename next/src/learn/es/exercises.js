@@ -10,7 +10,8 @@ import { sentence, tipHtml, hintButton, keycap } from "../player/bits.js";
 import { draggable } from "../player/dom.js";
 import typeGame from "../player/type.js";
 import pickGame from "../player/pick.js";
-import { scoreSpoken, heardAll, wordsEs, accentMarks } from "./check.js";
+import { wordsEs, accentMarks } from "./check.js";
+import { compareSpoken, heardAll, heardInGap, spokenNote, inWords } from "../player/spoken.js";
 import * as I from "./items.js";
 import { letters } from "./typing.js";
 import { Mic, selfCheck, canMic } from "./mic.js";
@@ -99,7 +100,8 @@ export const gender = {
 /* ---------- speaking ---------- */
 /* "I can't talk now" holds for the rest of the round: the next sentences open on the self check straight away. */
 let hushed = null;
-/** Say a sentence. item = { text, stage: 0 hear and repeat | 1 read it, then compare | 2 from memory, need, tip,
+const told = (diffs) => diffs.map((d) => inWords(d)[0]).join(" ");
+/** Say a sentence. item = { text, english: shown small before she speaks, stage: 0 hear and repeat | 1 read it, then compare | 2 from memory, need, tip,
       gap?: { s, accept }  say it with the gap filled     ask?: prompt  only the meaning is shown, say the word } */
 export const speaking = {
   render(_, item, x) {
@@ -109,21 +111,23 @@ export const speaking = {
     const sounds = el("div", { hidden: stage === 1 }, ears(x, item.text)), foot = el("div.es-foot"), note = item.tip && el("div.pl-tip", { html: tipHtml(item.tip).replace(/(\p{L})-(?=\p{L})/gu, "$1\u2011") }); // "CÓ-mo" stays on one line
     const show = () => { S.el.classList.remove("es-veil"); sounds.hidden = !!item.ask && !over; };
     const fill = (tone) => { if (item.gap && S.gap) { S.gap.textContent = item.gap.accept[0]; S.gap.className = "pl-gap in " + tone; } };
-    const paint = (txt, sure) => { if (item.gap) return 0; const r = scoreSpoken(item.text, txt); r.words.forEach(([, ok], i) => { const w = S.words[i]; if (!w) return; if (ok && !w.classList.contains("hit")) x.pop(w, 1.1); w.classList.toggle("hit", ok); w.classList.toggle("lost", !!sure && !ok); }); return r.words.filter((w) => w[1]).length; };
+    const paint = (txt, sure) => { const r = compareSpoken(item.text, txt); if (!item.gap) r.words.forEach(([, ok], i) => { const w = S.words[i]; if (!w) return; if (ok && !w.classList.contains("hit")) x.pop(w, 1.1); w.classList.toggle("hit", ok); w.classList.toggle("lost", !!sure && !ok); }); return r; };
     const end = (r) => { over = true; mic.off(); foot.remove(); show(); fill(r.ok ? "ok" : "fixed"); x.settle({ at: S.el, words: S.words, ...r }); };
-    const n = item.text.split(/\s+/).length;
     const mic = Mic({
       lang: "es", hint: item.gap ? "Fill the gap in your head, then say it all" : stage === 1 && !item.ask ? "Tap and read it out loud" : "Tap and say it", onSelf: (quiet) => { if (quiet) hushed = x.round; self(); },
       onText: (txt) => { if (!hidden) paint(txt); },
       onHeard: (txt) => {
         tries++;
-        const { score } = scoreSpoken(item.text, txt), gap = !item.gap || item.gap.accept.some((a) => heardAll(a, txt)), ok = item.ask ? heardAll(item.text, txt) : gap && score >= (item.gap ? 0.75 : item.need || 0.7), k = paint(txt, true);
+        const c = paint(txt, true), n = spokenNote(c), diffs = told(n.diffs), gap = !item.gap || item.gap.accept.some((a) => heardAll(a, txt)), ok = item.ask ? heardAll(item.text, txt) : gap && c.score >= (item.gap ? 0.75 : item.need || 0.7);
         if (!item.ask) show();
-        if (ok) return end({ ok, title: item.gap || item.ask ? undefined : k === n ? "Every word came through!" : `${k} of ${n} words came through`, wait: 1600 });
-        if (tries >= 2) return end({ ok: false, title: "We'll practice this one again", body: el("p", { lang: "es" }, item.text), say: item.text, why: item.tip ? tipHtml(item.tip) : null });
-        if (item.gap || item.ask) return mic.hint(item.ask ? "Not that one. Once more?" : gap ? "That word is right. Now the whole sentence" : "Look at the gap again, then say it all");
+        if (ok) return end({ ok, title: item.gap || item.ask ? undefined : n.tier === "all" ? "Every word came through!" : n.count[0], body: diffs && !item.ask ? el("p.es-heard", diffs) : null, wait: diffs ? 4200 : 1600 });
+        const inGap = item.gap && !gap && heardInGap(item.gap.s, item.gap.accept[0], txt);
+        if (tries >= 2) return end({ ok: false, title: item.gap || item.ask || n.tier === "none" ? "It didn't come through this time" : n.count[0], body: el("div", el("p", { lang: "es" }, item.text), diffs && !item.ask && !item.gap ? el("p.es-heard", diffs) : null, inGap ? el("p.es-heard", `In the gap I heard “${inGap}”.`) : null, el("p.es-heard", "We'll practice this one again.")), say: item.text, why: item.tip ? tipHtml(item.tip) : null });
+        if (item.ask) return mic.hint("Not that one. Once more?");
+        if (item.gap) return mic.hint(gap ? "The gap is right. Now the whole sentence" : inGap ? `I heard “${inGap}” in the gap. Look at it again, then say it all` : "Look at the gap again, then say it all");
         S.words.forEach((w) => { if (w.classList.contains("lost")) { w.setAttribute("role", "button"); w.tabIndex = 0; w.onclick = () => say(w.textContent.replace(/[^\p{L}\s]/gu, ""), { slow: true }); w.onkeydown = (e) => { if (e.key === "Enter") { e.stopPropagation(); w.onclick(); } }; } });
-        mic.hint("Almost. Tap a marked word to hear it, then try again");
+        mic.hint(n.tier === "none" ? "None of it came through yet. Listen once, then say it slowly" : n.tier === "some" ? `${n.count[0]}. Tap a marked word to hear it, then try again` : `Nearly. ${diffs} Once more?`);
+        if (n.tier === "none") sounds.classList.add("es-look");
       }
     });
     function self() {
@@ -132,7 +136,7 @@ export const speaking = {
       check = selfCheck({ model: item.text, quiet: hushed === x.round, onRate: (ok, hard) => end({ ok, hard, noRetry: true, title: ok && !hard ? "Good. Your own call" : "It comes back tomorrow", wait: 1300 }) });
       foot.replaceChildren(check.el);
     }
-    x.el.append(top(item.gap ? "Say the whole sentence" : item.ask ? "Say it in Spanish" : ["Listen, then say it", "Read it out loud", "Say it from memory"][stage]), card(item.ask && el("p.es-word", item.ask), S.el, item.gap && S.hint && el("p.pl-clue", el("span", "use"), el("b", { lang: "es" }, S.hint)), sounds), note && stage === 0 && !item.gap ? note : "", foot);
+    x.el.append(top(item.gap ? "Say the whole sentence" : item.ask ? "Say it in Spanish" : ["Listen, then say it", "Read it out loud", "Say it from memory"][stage]), card(item.ask && el("p.es-word", item.ask), S.el, item.english && !item.gap && !item.ask && el("p.es-mean.es-before", item.english), item.gap && S.hint && el("p.pl-clue", el("span", "use"), el("b", { lang: "es" }, S.hint)), sounds), note && stage === 0 && !item.gap ? note : "", foot);
     foot.append(mic.el);
     if (stage === 2 && canMic()) x.minor([{ id: "peek", icon: "eye", label: t("Show the words"), run: (b) => { b.remove(); show(); } }]);
     if (!canMic() || hushed === x.round) self();

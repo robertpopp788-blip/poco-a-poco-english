@@ -19,6 +19,18 @@
 .nm-h small { font-size: var(--t2); } .nm-end { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); } .nm-out { display: grid; grid-template-columns: 1fr 1fr; gap: 14px var(--s3); padding: 6px 6px 0 0; } .nm-out li { position: relative; display: grid; } .nm-out .nm-tag { display: block; max-width: none; padding-left: 14px; line-height: 1.3; } .nm-out .nm-tag > i { display: none; } .nm-out .nm-tag small { display: block; padding: 0; } .nm-out .chip { position: absolute; right: -6px; top: -14px; padding: 2px 8px; }
 .nm-pay { font: 900 var(--t5)/1 var(--font-big); }
 
+/* on Geography Island: a picture, and what is asked about it */
+.nm-q { display: flex; align-items: center; gap: var(--s4); } .nm-q > div:last-child { flex: 1; min-width: 0; display: grid; gap: 6px; }
+.nm-q > :is(.nm-face, .nm-flagpic, .nm-art, .nm-shape) { flex: none; width: 124px; border-radius: 12px; overflow: hidden; } .nm-face { height: 142px; width: 112px !important; object-fit: cover; object-position: 50% 18%; } .nm-flagpic { border-radius: 6px !important; box-shadow: 0 0 0 1px rgb(0 0 0 / .18); }
+.nm-art { background: #cfe9fb; line-height: 0; width: 148px !important; } .nm-art svg { width: 100%; } .nm-shape { height: 112px; } .nm-shape svg { width: 100%; height: 100%; } .nm-shape path { fill: var(--hue-2); stroke: var(--ink); stroke-width: var(--w, 1); stroke-linejoin: round; } .nm-shape circle { fill: #fff; stroke: #1b0f3a; stroke-width: calc(var(--w, 1) * 1.6); }
+.nm-arm { flex: none; padding: 10px 26px 11px 14px; background: #a9713f; color: #fff6e0; clip-path: polygon(0 0, calc(100% - 18px) 0, 100% 50%, calc(100% - 18px) 100%, 0 100%); font: 900 var(--t4)/1 var(--font-big); max-width: 52%; overflow-wrap: anywhere; }
+.nm-clue { font-size: var(--t5); line-height: 1.05; overflow-wrap: anywhere; } .nm-does { font: 600 var(--t3)/1.4 var(--font); margin-top: 6px; } .nm-fact { font: 500 var(--t2)/1.45 var(--font); } .nm-q .nm-word > .display { font-size: var(--t5); }
+.nm-out.geo { grid-template-columns: 1fr; gap: 9px; } @media (max-width: 899px) { .nm-panel:has(.nm-out.geo) { max-height: 86%; } } .nm-out.geo .nm-tag small { display: inline; margin-left: 8px; }
+
+.nm-named-h { display: flex; align-items: center; gap: var(--s3); margin: var(--s5) 0 var(--s3); } .nm-named { display: grid; grid-template-columns: repeat(auto-fill, minmax(156px, 1fr)); gap: var(--s3); } .nm-named li { display: grid; }
+.nm-named button { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 8px 14px 8px 8px; text-align: start; } .nm-named b { display: block; font: 700 var(--t2)/1.2 var(--font); overflow-wrap: anywhere; } .nm-named small { display: block; font: 500 var(--t1)/1.25 var(--font); }
+.nm-mini { flex: none; width: 52px; border-radius: 6px; line-height: 0; } span.nm-mini { background: #cfe9fb; overflow: hidden; } .nm-mini.pres { height: 58px; width: 46px; object-fit: cover; object-position: 50% 15%; }
+
 /* the tags */
 .nm-tags { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
 .nm-tag { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 0 6px; max-width: 240px; padding: 7px 14px 8px 10px; border-radius: 12px; background: var(--soft); color: var(--on-soft); font: 800 var(--t2)/1.15 var(--font); }

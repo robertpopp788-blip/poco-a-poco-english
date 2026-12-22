@@ -11,6 +11,8 @@ import * as Q from "../src/learn/es/schedule.js";
 import * as M from "../src/learn/memory/core.js";
 import * as H from "../src/learn/memory/helpings.js";
 import * as T from "../src/learn/memory/trouble.js";
+import * as L from "../src/learn/player/spoken.js";
+import patch from "../src/core/packs/es-patch.js";
 import { meaningOf } from "../src/learn/es/meanings.js";
 import { levelCheck, questions } from "../src/learn/memory/level.js";
 
@@ -24,6 +26,7 @@ const rng = (seed) => () => { seed |= 0; seed = (seed + 0x6d2b79f5) | 0; let t =
 const win = {}; const ctx = vm.createContext({ window: win, console });
 ["es/vocab", "es/grammar", "es/speaking", "es/reading", "es/paras", "es/content", "data", "words", "words2", "words3", "es/boards_lo", "es/boards_hi", "es/boards"].forEach((f) => vm.runInContext(fs.readFileSync(path.join(ROOT, f + ".js"), "utf8"), ctx, { filename: f }));
 const C = win.ES_CONTENT;
+const before = JSON.parse(JSON.stringify({ g: C.grammar, v: C.vocab, hi: win.ES_BOARDS_HI, lo: win.ES_BOARDS_LO })); patch(win); // the remake's repairs, as core/packs/es.js lays them on
 C.translate = win.ES_PARAS.map((p, n) => ({ id: "etp" + n, s: p.s }));
 ["vocab", "grammar", "reading", "speaking", "translate"].forEach((k) => C[k].forEach((it, i) => (it.i = i)));
 
@@ -79,6 +82,40 @@ section("The same answers as v90's app.js");
   C.vocab.forEach((v) => { for (let k = 0; k < 6; k++) { const x = spoil(v.es), a = K.esAnswers(v.es, true); n++; if (v90.checkEs(x, v90.esAnswers(v.es, true)) !== K.checkEs(x, a)) diff++; } });
   C.speaking.forEach((s) => { const h = K.wordsEs(s.text).filter(() => r() > 0.2); if (JSON.stringify(v90.alignWords(v90.wordsEs(s.text), h)) !== JSON.stringify(K.alignWords(K.wordsEs(s.text), h))) diff++; });
   ok(n > 7000 && !diff, `${n} typed answers and every spoken sentence judged alike (${diff} differ)`);
+}
+
+section("The repairs to the content");
+{
+  const ids = (l) => l.map((x) => x.id).join(), all = JSON.stringify([C.grammar, C.vocab, C.reading, C.speaking, C.translate, win.ES_BOARDS_HI, win.ES_BOARDS_LO]);
+  ok(ids(before.g) === ids(C.grammar) && ids(before.v) === ids(C.vocab), "every item keeps its id, so what is saved about it stays"); ok(!/oxxo|whatsapp|fortnight/i.test(all), "no brands, and American English");
+  const words = (B) => Object.values(B).flatMap((l) => l.flatMap((b) => (b.w || []).map((r) => r[1]))).join(); ok(words(before.hi) === words(win.ES_BOARDS_HI) && words(before.lo) === words(win.ES_BOARDS_LO), "no Spanish word on a board changed: the save goes by it");
+  const other = (l, was) => l.filter((x, i) => JSON.stringify({ ...x, i: 0 }) !== JSON.stringify({ ...was[i], i: 0 })).length, changed = other(C.grammar, before.g) + other(C.vocab, before.v); ok(changed === 3, `only what was meant to change did (${changed})`);
+  const mole = C.grammar.find((x) => x.id === "eg3-0-2"); ok(/m[aá]s rico que ayer/.test(mole.s) && mole.a[0] === "está" && mole.full === mole.s.replace("___", "está") && /better today/.test(meaningOf(mole.id)), "the mole tastes better today: only está fits, and the English says so");
+  ok(C.grammar.find((x) => x.id === "eg1-3-3").full === "Hay una tienda en la esquina." && meaningOf("eg1-3-3") === "There's a store on the corner.", "a store on the corner"); ok(Object.values(win.ES_BOARDS_HI).flat().some((b) => b.w.some((r) => r[1] === "quincena" && r[0] === "pay every two weeks")), "quincena is pay every two weeks");
+}
+
+section("Honest listening");
+{
+  const say = (t, h, l) => { const c = L.compareSpoken(t, h, l), n = L.spokenNote(c); return { c, n, told: n.diffs.map((d) => L.inWords(d)[0]).join(" ") }; };
+  let x = say("Hola, mucho gusto.", "hola mucho susto"); ok(x.c.right === 2 && x.c.total === 3 && x.n.tier === "most" && x.told === "I heard “susto” where it says “gusto”.", "mucho susto is not mucho gusto: " + x.told);
+  x = say("Quiero dos tacos de pastor, por favor.", "hoy no hay nadie aquí"); ok(x.c.right === 0 && x.n.tier === "none" && !x.n.diffs.length, "none right is called none, with no list of seven");
+  x = say("Me gustan los tacos.", "me gusta los tacos"); ok(x.told === "I heard “gusta” where it says “gustan”.", "one letter can be a whole lesson"); x = say("Me llamo Ana.", "me Ana"); ok(x.told === "I didn't hear “llamo”.", "a word left out");
+  for (const [t, h] of [["Había mucho tráfico.", "avia mucho trafico"], ["Tengo veinte años.", "tengo 20 años"], ["¿Nos vemos a las ocho en el café?", "nos vemos a las 8:00 en el café"], ["¿Por qué no vienes?", "porque no vienes"], ["Quiero un café.", "quiero 1 café"], ["Son treinta y cinco pesos.", "son 35 pesos"]]) ok(say(t, h).n.tier === "all", `what a phone can't help is forgiven: ${h}`);
+  let bad = C.speaking.filter((s) => { const c = L.compareSpoken(s.text, K.deaccent(s.text).replace(/[^a-z0-9ñ\s]/g, "")); return c.right !== c.total || c.score !== 1 || c.words.length !== s.text.split(/\s+/).length; }); ok(!bad.length, "every sentence said as it is written comes through whole: " + bad.map((s) => s.id));
+  bad = C.speaking.filter((s) => { const w = s.text.split(/\s+/), i = w.findIndex((v) => v.replace(/[^\p{L}]/gu, "").length > 3); if (i < 0) return false; const v = [...w]; v[i] = "zapato"; return w[i].toLowerCase().includes("zapato") ? false : L.compareSpoken(s.text, v.join(" ")).words[i][1] !== false; }); ok(!bad.length, "and one other word is always noticed, in its place: " + bad.map((s) => s.id));
+  ok(!L.heardAll("tienes", "tiene hambre") && L.heardAll("tienes", "tú tienes hambre"), "a gap wants its own form"); ok(L.heardInGap("Nosotros ___ tacos los martes. (comer)", "comemos", "nosotros come tacos los martes") === "come", "and says what was heard in it");
+  x = say("I work at a hotel.", "I walk at a hotel", "en"); ok(x.told === "I heard “walk” where it says “work”.", "English the same way"); ok(["it is 3 o'clock"].every((h) => say("It's three o'clock.", h, "en").n.tier === "all") && say("They're going to the store.", "their going to the store", "en").n.tier === "all" && say("I can't come.", "I cannot come", "en").n.tier === "all", "short forms, digits and words that sound alike");
+  bad = [...win.CONTENT.speaking].filter((s) => L.compareSpoken(s.text, s.text.toLowerCase().replace(/[.,!?]/g, ""), "en").score !== 1); ok(!bad.length, "every English sentence comes through whole");
+}
+
+section("Translating into Spanish");
+{
+  const ways = win.ES_PARAS.flatMap((p) => p.s.map((s) => s[1].split(" | ").map((v) => v.trim()))); let bad = ways.filter((w) => w.some((v) => L.compareWritten(w, v).verdict !== "ok" || L.compareWritten(w, v.toLowerCase().replace(/[.,¿?¡!]/g, "")).verdict !== "ok")); ok(ways.length > 120 && !bad.length, `every accepted version of ${ways.length} sentences is right, without its marks too: ${bad[0]}`);
+  bad = ways.filter((w) => !["ok", "accent"].includes(L.compareWritten(w, K.deaccent(w[0])).verdict)); ok(!bad.length, "a missing accent is right, and named"); const R = ["Me levanto a las seis todos los días.", "Todos los días me levanto a las seis."], v = (t, w = R) => L.compareWritten(w, t);
+  ok(v("todos los dias me levanto a las 6").verdict === "accent" && v("todos los dias me levanto a las 6").model === R[1], "the nearest version is the one that is shown"); ok(v("Yo me levanto a las seis todos los días").verdict === "ok", "yo may be there or not");
+  ok(v("Me levanta a las seis todos los días").verdict === "close" && v("Me levanta a las seis todos los días").words.find((x) => x[1] === "miss")[0] === "levanto", "another person of the verb is not right yet"); ok(v("Tengo dos hermanas y un hermano.", ["Tengo dos hermanos y una hermana."]).verdict === "no", "two sisters are not two brothers");
+  const h = v("Tengo dos hermanas y un hermano.", ["Tengo dos hermanos y una hermana."]); ok(h.mine.filter((x) => !x[1]).map((x) => x[0]).join(" ") === "hermanas un hermano." && h.diffs[0].got === "hermanas" && h.diffs[0].want === "hermanos", "what is different is marked in hers too"); ok(!v("Yo me levanto a las seis todos los días").mine.some((x) => !x[1]), "and yo isn't");
+  ok(v("Me lebanto a las seis todos los días.").words.find((x) => x[1] === "slip")?.[0] === "levanto", "a slip in a long word is called a slip"); ok(v("I get up at six").verdict === "no" && v("").verdict === "empty" && v("Tomo el autobús", ["Tomo el camión"]).verdict === "ok", "English isn't Spanish, nothing is nothing, autobús is camión");
 }
 
 section("Spanish content for the games");

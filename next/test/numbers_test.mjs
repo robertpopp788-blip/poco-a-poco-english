@@ -42,7 +42,7 @@ const now = async (side) => {
     app.go("me"); for (let i = 0; i < 50 && !document.querySelector(".screen:last-child .me-top p"); i++) await new Promise((r) => setTimeout(r, 60)); o.me = document.querySelector(".screen:last-child .me-top p")?.textContent;
     const wait = async (q, n = 1) => { for (let i = 0; i < 80 && document.querySelectorAll(".screen:last-child " + q).length < n; i++) await new Promise((r) => setTimeout(r, 60)); return [...document.querySelectorAll(".screen:last-child " + q)].map((x) => x.getAttribute("aria-label") || x.textContent); };
     app.go("museum"); o.museum = (await wait("section .num", 1)).map((x) => /^(\d+) of (\d+)$/.exec(x)).filter(Boolean).reduce((a, x) => [a[0] + +x[1], a[1] + +x[2]], [0, 0]);
-    app.go("learn"); o.grabs = +(await wait(".ln-grabs b"))[0].replace(/\D/g, "");
+    app.go("learn"); o.grabs = +(await wait(".ln-grabs b"))[0].replace(/\D/g, ""); { const mine = Object.values(app.content.now()?.boards || {}).flatMap((A) => A.all || [A]).filter((B) => B.mine); o.mine = { n: mine.length, pay: mine.reduce((n, B) => n + app.payTag(`wb:${B.key}:${B.n}`, false).n, 0) }; } // the boards v90 didn't have
     if (app.side !== "geo") { o.done = (o.shelves = await wait("[id^=shelf-]")).map((x) => /(\d+) of (\d+) bo/.exec(x)).filter(Boolean).reduce((a, x) => [a[0] + +x[1], a[1] + +x[2]], [0, 0]); }
     return o;
   });
@@ -61,8 +61,8 @@ for (const s of ["en", "geo", "es"]) {
   check(`${n}: finds given to the museum`, s === "geo" || same(nums(a.museum).slice(1, 3), b.museum), [a.museum, b.museum]);
   if (s !== "geo") check(`${n}: level, learned and strong of every lesson`, a.skills.length === 3 && a.skills.every((x, i) => x.includes(`${b.skills[i].level} Learned ${b.skills[i].learned}/${b.skills[i].of} `) && x.includes(`(long-term) ${b.skills[i].strong} `)), [a.skills, b.skills]);
   // The remake has Trouble boards for flags and presidents as well, one carrot a day each; this save has both
-  check(`${n}: carrots still to earn`, a.grabs > 0 && a.grabs + (s === "geo" ? 2 : 0) === b.grabs, [a.grabs, b.grabs]);
-  if (s !== "geo") check(`${n}: boards finished`, a.done?.[0] > 0 && same(a.done, b.done), [a.done, b.done]);
+  check(`${n}: carrots still to earn`, a.grabs > 0 && a.grabs + (s === "geo" ? 2 : 0) === b.grabs - b.mine.pay, [a.grabs, b.grabs, b.mine]);
+  if (s !== "geo") check(`${n}: boards finished`, a.done?.[0] > 0 && same(a.done, [b.done[0], b.done[1] - b.mine.n]), [a.done, b.done]);
 }
 check("the Geography days written down nowhere else are still there", same(is.geo.row, [3, 4, 7]), is.geo.row);
 check("Me says them", /3 days in a row, best 4, 7 days played/.test(is.geo.me), is.geo.me);

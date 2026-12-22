@@ -142,7 +142,7 @@
 .pl-w.hit { color: var(--good); } .pl-w.lost { background: var(--bad-soft); color: var(--on-bad-soft); box-shadow: 0 0 0 3px var(--bad-soft); }
 .pl-w.lost[role] { cursor: pointer; }
 .pl-heard { min-height: 1.4em; font: 700 var(--t3)/1.35 var(--font); }
-.pl-heard:empty { display: none; } .pl-hearing { font: 600 var(--t2)/1.35 var(--font); } .pl-hearing .pl-words { display: inline; } .pl-hearing .pl-help { display: inline; margin-left: .4em; } .pl-hearing q { font-weight: 700; }
+.pl-heard:empty { display: none; } .pl-told { display: grid; gap: 4px; } .pl-resay { justify-self: start; } .pl-resay.on { background: var(--pop); color: var(--on-pop); } .pl-hearing { font: 600 var(--t2)/1.35 var(--font); } .pl-hearing .pl-words { display: inline; } .pl-hearing .pl-help { display: inline; margin-left: .4em; } .pl-hearing q { font-weight: 700; }
 .pl-micbox { display: grid; justify-items: center; gap: var(--s3); padding-bottom: var(--s4); }
 .pl-mic { position: relative; display: grid; place-items: center; width: 108px; height: 108px; border-radius: 50%; background: var(--main); color: var(--on-main); box-shadow: 0 var(--edge-big) 0 var(--main-edge); font-size: 44px; transition: scale var(--fast); }
 .pl-mic:active { translate: 0 var(--edge-big); box-shadow: none; }
@@ -179,14 +179,22 @@
 .pl-ln.good .pl-own { color: var(--good); }
 .pl-ln.past .pl-src { display: none; }
 .pl-page:not(.both) .pl-ln:not(.now, .past) { display: none; }
-.pl-page.both .pl-ln { padding: var(--s3) 0; border-top: 2px solid var(--line); } .pl-page.both .pl-ln .pl-src { display: block; }
-.pl-was { margin-top: 3px; font: 500 var(--t2)/1.4 var(--font); }
+.pl-page.both .pl-ln { padding: var(--s2) 0; border-top: 2px solid var(--line); } .pl-page.both .pl-compare > * { padding: var(--s2) var(--s3); font-size: var(--t2); } .pl-page.both .pl-ln .pl-src { display: block; }
+/* What she is told about her line, above it: a lamp for a miss, not an alarm. Under it hers and a good one, side by side where there is room. */
+.pl-verdict { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--s2) 10px; padding: var(--s3) var(--s4); border-radius: var(--r1); corner-shape: var(--corner); font: 900 var(--t4)/1.05 var(--font-big); text-align: left; }
+.pl-verdict > div { flex: 1; display: grid; gap: 6px; min-width: 0; } .pl-verdict p { font: 600 var(--t3)/1.35 var(--font); } .pl-verdict .pl-n { width: 100%; padding-left: 36px; }
+.pl-verdict.yes { background: var(--good-soft); color: var(--on-good-soft); } .pl-verdict.notyet { background: color-mix(in oklab, var(--pop) 38%, var(--paper)); color: var(--ink); } .pl-verdict .pl-help { color: inherit; }
+.pl-compare { display: grid; gap: var(--s2); margin-top: var(--s2); } .pl-compare > .pl-model { margin: 0; }
+.pl-page.told h2, .pl-page.told .past, .pl-page.both h2, .pl-lnhead { display: none; }
+.pl-yours, .pl-model { display: grid; align-content: start; gap: 2px; }
+.pl-yours { padding: var(--s3) var(--s4); border-radius: var(--r1); corner-shape: var(--corner); background: var(--soft); color: var(--on-soft); font: 600 var(--t3)/1.45 var(--font); } .pl-yours small { font: 600 var(--t1)/1.3 var(--font); }
 .pl-model { margin-top: var(--s3); padding: var(--s3) var(--s4); border-radius: var(--r1); corner-shape: var(--corner); background: var(--paper-2); font: 600 var(--t3)/1.45 var(--font); }
 .pl-model small { font: 600 var(--t1)/1.3 var(--font); color: var(--ink-2); }
 .pl .key { font-weight: 800; box-shadow: inset 0 -.32em 0 color-mix(in oklab, var(--good) 34%, #0000); } .pl .key.miss { box-shadow: inset 0 -.32em 0 color-mix(in oklab, var(--bad) 34%, #0000); }
 .pl-lights { display: flex; flex-wrap: wrap; gap: 6px; min-height: 16px; margin-bottom: var(--s2); }
 .pl-lights i { width: 16px; height: 16px; border-radius: 50%; background: var(--paper-2); box-shadow: inset 0 0 0 2px var(--line); }
 .pl-lights i.on { background: var(--good); box-shadow: none; } .pl-lights.all i.on { background: var(--pop); }
+.pl-lead { font: 600 var(--t2)/1.35 var(--font); color: var(--ink-2); text-wrap: balance; } .pl-writebox .es-letters { margin-top: var(--s2); }
 .pl-write { width: 100%; min-height: 92px; padding: 14px 16px; border: 3px solid var(--ink); border-radius: var(--r1); background: var(--soft); color: var(--on-soft); font: 600 var(--t3)/1.35 var(--font); outline: 0; resize: none; field-sizing: content; }
 .pl-write:focus { border-color: var(--main); box-shadow: 0 0 0 4px color-mix(in oklab, var(--main) 28%, #0000); }
 .pl-write::placeholder { color: color-mix(in oklab, var(--on-soft), var(--soft) 30%); opacity: 1; }
@@ -289,4 +297,7 @@
 @media (prefers-reduced-motion: reduce) { .pl-sun, .pl-sun .rays { transition: none; } .pl-mic.on .pl-ring { animation: none; opacity: .7; scale: 1.2; } }
 .pl.keys .pl-minor { flex-wrap: nowrap; justify-content: flex-start; }
 .pl-deck { width: 100%; max-width: 380px; justify-self: center; }
-@media (min-width: 900px) { .pl-sort { grid-template-columns: 110px minmax(0, 1fr) 110px; } .pl-ln.now .pl-src { font-size: var(--t5); } .pl-write { font-size: var(--t4); min-height: 116px; } .pl-ln .pl-src, .pl-own, .pl-was { font-size: var(--t3); } .pl-chip { font-size: var(--t4); } .pl-page h2 { font-size: var(--t5); } }
+@media (min-width: 700px) { .pl-compare { grid-template-columns: 1fr 1fr; }
+  .pl-wide { max-width: 1060px !important; } .pl-page.both { gap: 0; } .pl-page.both .pl-ln, .pl-page.both .pl-lnhead { display: grid; grid-template-columns: 5fr 6fr 6fr; gap: var(--s2) var(--s4); align-items: center; } .pl-lnhead > small { padding: 0 var(--s3); font: 600 var(--t1)/1.3 var(--font); color: var(--ink-2); }
+  .pl-page.both .pl-compare { grid-column: 2/4; gap: var(--s4); margin: 0; } .pl-page.both .pl-compare small { display: none; } .pl-page.both .good .pl-own { grid-column: 2/4; padding: 0 var(--s3); } .pl-page.both .pl-ln .pl-src { font-size: var(--t2); } .pl-verdict .pl-n { width: auto; padding: 6px 0 0; } }
+@media (min-width: 900px) { .pl-sort { grid-template-columns: 110px minmax(0, 1fr) 110px; } .pl-ln.now .pl-src { font-size: var(--t5); } .pl-write { font-size: var(--t4); min-height: 116px; } .pl-ln .pl-src, .pl-own { font-size: var(--t3); } .pl-chip { font-size: var(--t4); } .pl-page h2 { font-size: var(--t5); } }

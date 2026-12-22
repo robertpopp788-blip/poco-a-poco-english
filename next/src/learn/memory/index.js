@@ -93,7 +93,7 @@ function families(decks) {
 /** Three wrong answers for a choice, from the same set, never one that would also be right. */
 export function choicesFor(id, rng = Math.random) {
   const c = catalog(), it = c.items[id];
-  const wrong = C.shuffle(it.pool().filter((x) => x !== id && c.items[x].answer !== it.answer && c.items[x].prompt !== it.prompt), rng)
+  const wrong = C.shuffle(it.pool().filter((x) => x !== id && c.items[x].answer !== it.answer && (!it.prompt || c.items[x].prompt !== it.prompt)), rng)
     .map((x) => c.items[x].answer).filter((a, i, all) => all.indexOf(a) === i && it.check(a) === "no").slice(0, 3);
   return C.shuffle([it.answer, ...wrong], rng);
 }
@@ -117,6 +117,7 @@ export function seen(game, raw, o = {}) {
   RUN.ids.set(id, !!o.ok);
   C.seen(mem(), id, { ok: !!o.ok, ms: ms > 0 && ms < 60000 ? ms : 0, hint: !!o.hint, easy: !!o.easy, day: day() });
   if (!o.easy) pace(ms);
+  note(id, !!o.ok);
   dayRec().act = true;
   app.save();
 }
@@ -197,6 +198,7 @@ export function reviewed(q, { ok, ms = 0, easy = false }) {
   const m = mem(), sm = sideRec(), was = H.keepsFor(m.items[q.id]);
   C.seen(m, q.id, { ok, ms: ms < 60000 ? ms : 0, easy, day: day() });
   if (ok && !easy) pace(ms);
+  note(q.id, ok);
   dayRec().act = true;
   let set = null; const o = H.answered(S(), q.deck.key, q, ok);
   if (o) {
@@ -218,12 +220,31 @@ export function reviewDone(secs, n) {
   return award();
 }
 /** An answer outside a set (the Trouble board): the item learns from it, no set is touched. */
-export function touched(id, { ok, ms = 0, easy = false }) { C.seen(mem(), id, { ok, ms: ms < 60000 ? ms : 0, easy, day: day() }); dayRec().act = true; app.save(); }
-/** Items worth putting on a trouble board: missed before and not back yet, the shakiest first. */
-export function slipping(key, n = 24) {
-  const c = catalog(), it = mem().items;
-  return Object.keys(c.items).filter((id) => T.boardOf(id)[0] === key && it[id] && it[id].l > 0 && H.keepsFor(it[id]) < 14).sort((a, b) => it[a].s - it[b].s || it[b].l - it[a].l).slice(0, n);
+export function touched(id, { ok, ms = 0, easy = false }) { C.seen(mem(), id, { ok, ms: ms < 60000 ? ms : 0, easy, day: day() }); note(id, ok); dayRec().act = true; app.save(); }
+/* The last misses of every game, newest first (S.next.mem.missed): what the Trouble board offers. One leaves the list when it is answered right. */
+const MISSED = 40;
+function note(id, ok) { const o = H.own(S()), l = (o.missed || []).filter((x) => x !== id); if (!ok) l.unshift(id); o.missed = l.slice(0, MISSED); }
+/** Missed the last time it was asked, the newest first. A new word that went wrong at its first sight is here too, and the words missed in a lesson. */
+export function missedLately(key) {
+  const c = catalog(), it = mem().items, own = (id) => c.items[id] && T.boardOf(id)[0] === key, list = (H.own(S()).missed || []).filter(own);
+  const older = Object.keys(c.items).filter((id) => own(id) && it[id] && it[id].n === 0).sort((a, b) => (it[a].t < it[b].t ? 1 : it[a].t > it[b].t ? -1 : 0));
+  return [...new Set([...list, ...lessonMisses(key, c), ...older])];
 }
+/* Vocabulary lessons keep their own schedule. A word that fell back there is the board's word when it is spelled the same and means the same. */
+function lessonMisses(key, c) {
+  if (!key.startsWith("words:")) return [];
+  const es = key === "words:es", items = S().items || {}, V = (content.now()?.vocab || []).filter((v) => items[v.id]?.wrong > 0 && items[v.id].box <= 1 && items[v.id].last);
+  if (!V.length) return []; const by = new Map(), cut = (x) => String(x).toLowerCase().split(/[/,;(]/).map((w) => w.trim().replace(/^(el|la|los|las|to|an?|the) /, "")).filter(Boolean);
+  for (const id in c.items) if (c.items[id].kind === "word" && T.boardOf(id)[0] === key) { const w = cut(c.items[id].answer)[0]; if (!by.has(w)) by.set(w, []); by.get(w).push(id); }
+  return V.sort((a, b) => (items[a.id].last < items[b.id].last ? 1 : -1)).map((v) => { const mean = cut(es ? v.en : v.es); return (by.get(cut(es ? v.es : v.en)[0]) || []).find((id) => cut(c.items[id].prompt).some((m) => mean.includes(m))); }).filter(Boolean);
+}
+/** Items worth putting on a trouble board: just missed first, then the ones that slipped before and aren't back yet, the shakiest first. */
+export function slipping(key, n = 24) {
+  const c = catalog(), it = mem().items, now = missedLately(key), have = new Set(now);
+  return [...now, ...Object.keys(c.items).filter((id) => !have.has(id) && T.boardOf(id)[0] === key && it[id] && it[id].l > 0 && H.keepsFor(it[id]) < 14).sort((a, b) => it[a].s - it[b].s || it[b].l - it[a].l)].slice(0, n);
+}
+/** Everything of a board that she has met, the weakest first; then what is still new, in the order of the boards. */
+export const known = (key) => { const it = mem().items, all = itemsOf(key), met = all.filter((id) => it[id]); return [...met.sort((a, b) => H.keepsFor(it[a]) - H.keepsFor(it[b])), ...all.filter((id) => !it[id])]; };
 export const itemsOf = (key) => Object.keys(catalog().items).filter((id) => T.boardOf(id)[0] === key);
 
 /* ---------- medals and achievements ---------- */
