@@ -1,0 +1,29 @@
+@import "./tokens.css";
+/* First-screen styles and the components of ui/index.js. Styles of one screen go in that screen's own css file, imported by its module. */
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; }
+body { font: 500 var(--t2)/1.45 var(--font); color: var(--ink); background: linear-gradient(var(--sky-1), var(--sky-2)); -webkit-tap-highlight-color: transparent; }
+h1, h2, h3, p { margin: 0; } h1, h2, h3, .big { font-family: var(--font-big); line-height: 1.15; text-wrap: balance; }
+h1 { font-size: var(--t5); } h2 { font-size: var(--t4); } h3 { font-size: var(--t3); }
+button, input, select, textarea { font: inherit; color: inherit; } button { cursor: pointer; } [hidden] { display: none !important; }
+:focus-visible { outline: 3px solid var(--main); outline-offset: 2px; }
+#world, #screen { position: fixed; inset: 0; } body.full #world { visibility: hidden; }
+#screen { pointer-events: none; }
+.screen { position: absolute; inset: 0; overflow: auto; outline: 0; pointer-events: auto; display: flex; flex-direction: column; align-items: center; gap: var(--s4);
+  padding: calc(var(--s4) + env(safe-area-inset-top)) var(--s4) calc(var(--s5) + env(safe-area-inset-bottom)); }
+.screen > * { width: 100%; max-width: var(--wide); } body.full .screen { background: linear-gradient(var(--sky-1), var(--sky-2)); }
+.screen[data-screen="home"] { pointer-events: none; } .screen[data-screen="home"] > * { pointer-events: auto; }
+.btn { min-height: var(--tap); padding: var(--s3) var(--s5); border: 0; border-radius: var(--round); background: var(--main); color: var(--main-ink); font-weight: 700; font-size: var(--t2); box-shadow: 0 3px 0 rgba(0,0,0,.18); display: inline-flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+.btn:active { transform: translateY(2px); box-shadow: 0 1px 0 rgba(0,0,0,.18); } .btn.soft { background: var(--card); color: var(--main); } .btn.wide { width: 100%; }
+.btn:disabled { opacity: .5; } .help { font-size: var(--t1); font-weight: 500; opacity: .85; }
+.card { background: var(--card); border-radius: var(--r3); padding: var(--s5); box-shadow: var(--shade); display: flex; flex-direction: column; gap: var(--s3); }
+.chip { display: inline-flex; align-items: center; gap: var(--s2); min-height: 32px; padding: 0 var(--s3); border-radius: var(--round); background: var(--soft); font-size: var(--t1); font-weight: 700; }
+.meter { height: 12px; border-radius: var(--round); background: rgba(0,0,0,.12); overflow: hidden; } .meter > i { display: block; height: 100%; border-radius: inherit; background: var(--ok); transition: width .3s; }
+.row { display: flex; align-items: center; gap: var(--s3); } .grow { flex: 1; min-width: 0; } .icon { width: 1.3em; height: 1.3em; flex: none; }
+dialog.sheet { border: 0; padding: var(--s5); color: inherit; background: var(--card); width: 100%; max-width: var(--wide); margin: auto auto 0; border-radius: var(--r3) var(--r3) 0 0; max-height: 86dvh; } dialog.sheet::backdrop { background: rgba(20,10,25,.45); }
+dialog.sheet.middle { margin: auto; border-radius: var(--r3); width: calc(100% - 2 * var(--s4)); }
+.list { list-style: none; margin: 0; padding: 0; } .list > li + li { border-top: 1px solid var(--line); } .list > li > * { width: 100%; min-height: var(--tap); padding: var(--s3) 0; }
+#toast { position: fixed; left: 50%; top: calc(var(--s4) + env(safe-area-inset-top)); transform: translate(-50%, -200%); max-width: min(92vw, 420px); padding: var(--s3) var(--s5); border-radius: var(--round); background: var(--ink); color: #fff; font-weight: 700; transition: transform .25s; z-index: 50; } #toast.on { transform: translate(-50%, 0); }
+.opts { display: grid; gap: var(--s3); } .opt { min-height: 60px; border: 2px solid var(--line); border-radius: var(--r2); background: var(--card); font-size: var(--t3); font-weight: 700; padding: var(--s3); } .opt.right { background: var(--ok-soft); border-color: var(--ok); } .opt.wrong { background: var(--no-soft); border-color: var(--no); }
+.input { width: 100%; min-height: 60px; border: 2px solid var(--line); border-radius: var(--r2); background: var(--card); font-size: var(--t3); padding: 0 var(--s4); }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
