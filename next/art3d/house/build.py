@@ -18,8 +18,8 @@ scene.reset(); s = scene.Scene("house"); M = HERE.parent.parent / "models"
 H, W, T = 3.7, p["wood"], p["trim"]
 R = np.random.default_rng(4)
 
-# the base: a soft slab the room sits on, with a rim of foundation stone
-s.add("ground_base", slab(rounded(10.9, 9.9, .5, 6), .5, "#e9cdbb", r=.12), .12, -.12 + 0, z=-.53)
+# the base: a soft slab the room sits on. Not "ground": without any, the engine lets her walk at 0, inside house.js bounds
+s.add("plinth", slab(rounded(10.9, 9.9, .5, 6), .5, "#e9cdbb", r=.12), .12, -.12 + 0, z=-.53)
 # floor boards, nearly white: the game multiplies them with the floor's colour
 g = Geo(); y = -4.5
 for r in range(18):
@@ -56,7 +56,13 @@ s.add("panelling", join(panel_line(10).move(0, 4.5), panel_line(9.0, (-2.25, .66
 s.add("rail", join(box(10.3, .26, .14, W, .04).move(-.1, 4.56, H - .02), box(.26, 9.3, .14, W, .04).move(-5.06, -.05, H - .02), box(.24, .24, H + .06, light(W, .1), .05).move(-5.06, 4.56), box(.2, .24, H + .06, light(W, .1), .05).move(5.06, 4.56), box(.24, .2, H + .06, light(W, .1), .05).move(-5.06, -4.56)), z=0)
 
 # the window: sky, a hill, curtains
-q = panel(rounded(1.9, 1.5, .12, 4), .05, "#ffe9b0", r=0).mat("glow")
+# behind the glass: sky, hills, a cloud, a moon. Own object, because the game tints it with the hour of the day
+view = box(1.9, .03, 1.5, "#ffffff", 0).move(0, .0, -.75).grad("#fdf3dc", "#a9def5", -.6, .7)
+view += slab([(-.95, -.75), (.95, -.75), (.95, -.2), (.6, -.12), (.2, -.26), (-.2, -.42), (-.95, -.5)], .004, "#a8d98c", r=0).turn(x=pi / 2).move(0, -.02) + slab([(-.95, -.75), (.7, -.75), (.3, -.6), (-.2, -.34), (-.6, -.28), (-.95, -.36)], .004, "#86c777", r=0).turn(x=pi / 2).move(0, -.03)
+view += join(*(slab(circle(r, 12), .004, "#ffffff", r=0).turn(x=pi / 2).move(x, -.02 - i * .002, z) for i, (x, z, r) in enumerate([(-.5, .3, .12), (-.36, .36, .15), (-.2, .3, .11)])))
+s.add("dyn_view", view.mat("flat"), WX, 4.46, z=WZ)
+s.add("dyn_moon", (slab(circle(.13, 16), .004, "#fff6d6", r=0) + join(*(slab(circle(.018, 6), .004, "#ffffff", r=0).move(x, y) for x, y in [(-.6, .1), (-.3, .5), (.05, .32), (.75, .05), (-.75, .52), (.2, .02)])) + Geo()).turn(x=pi / 2).move(.5, 0, .4).mat("flat"), WX, 4.42, z=WZ)
+q = Geo()
 for x in (-.95, 0, .95): q += box(.09 if x else .06, .12, 1.58, T, .02).move(x, -.05, -.79)
 for z in (-.79, 0, .73): q += box(1.98, .12 if z else .1, .08, T, .02).move(0, -.05, z)
 q += box(2.3, .34, .08, T, .03).move(0, -.15, -.86)

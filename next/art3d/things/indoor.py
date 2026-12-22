@@ -56,7 +56,7 @@ def i_table():
     g = table(p, .56, .62, cloth=p["cloth"]); z = .66
     pot = lathe([(.08, 0), (.14, .05), (.13, .14), (.06, .19), (0, .2)], CREAM, 14, soft=60) + ball(.025, p["gold"], 6).move(0, 0, .21) + tube([(.12, 0, .07), (.19, 0, .12), (.22, 0, .18)], [.03, .022, .018], CREAM, 6) + ring(.05, .014, CREAM, 10, 5).turn(x=pi / 2).move(-.16, 0, .1)
     cup = lathe([(.03, 0), (.06, .04), (.065, .08), (.055, .08), (.04, .03)], CREAM, 10) + slab(circle(.1, 12), .012, p["roof5"], r=0)
-    return g + pot.move(.02, .1, z) + cup.move(-.26, -.12, z) + cup.copy().move(.27, -.16, z)
+    return g + pot.move(.02, .1, z) + cup.copy().move(-.26, -.12, z) + cup.move(.27, -.16, z)
 
 
 def i_bookshelf():

@@ -56,19 +56,23 @@ const HERD = { chicken: [[-0.55, 0.35], [0.1, 0.55], [0.5, 0.1], [-0.05, 0.05], 
   sheep: [[0.35, 0.25], [-0.45, 0.55], [0.6, -0.4]], goat: [[-0.1, 0.45], [0.6, 0.35], [-0.6, 0.15]], pig: [[0.45, 0.3], [-0.35, 0.45], [0.7, -0.3]], cow: [[-0.05, 1.15]] };
 const GROWN = { chicken: 1.15, duck: 1.2, rabbit: 1.2, sheep: 1.15, goat: 1.15, pig: 1.2, cow: 1.15 };
 
-/* What a list of placed things looks like: models and solids. defs = Map(id -> catalog item). */
-export function placements(list, defs, { pens = {}, animals = {} } = {}) {
+/* The animals before their house p = { id, x, z, rot }: [{ model: "animal_chicken", at, turn, scale }]. */
+export function herd(p, kind, n) {
+  const turn = num(p.rot), c = Math.cos(turn), s = Math.sin(turn);
+  return (HERD[kind] || []).slice(0, n).map(([a, b], i) => ({ model: "animal_" + kind, at: [p.x + a * c + b * s, p.z - a * s + b * c], turn: turn + ((i * 1.7) % 1.8) - 0.9, scale: GROWN[kind], up: 0.02, pen: p.id }));
+}
+
+/* What a list of placed things looks like: models and solids. defs = Map(id -> catalog item). hide: uids to leave out, "pen:coop" = its animals. */
+export function placements(list, defs, { pens = {}, animals = {}, hide = new Set() } = {}) {
   const models = [], solids = [], lights = [], items = [];
   for (const p of Array.isArray(list) ? list : []) {
-    const def = p && defs.get(p.id); if (!def?.r || !Number.isFinite(p.x) || !Number.isFinite(p.z)) continue;
+    const def = p && !hide.has(p.uid) && defs.get(p.id); if (!def?.r || !Number.isFinite(p.x) || !Number.isFinite(p.z)) continue;
     const turn = def.hang ? (p.x <= -4.9 ? Math.PI / 2 : 0) : num(p.rot), at = [p.x, p.z];
     items.push({ uid: p.uid, id: p.id, at, turn, r: def.r, def });
     models.push({ model: "item_" + p.id, at, turn, up: def.hang ? 2.55 : def.rug ? 0.012 : 0, uid: p.uid });
     const s = solidOf(def, p.x, p.z, turn); if (s) solids.push(s);
     if (LIGHTS[p.id]) lights.push({ at, up: LIGHTS[p.id][0], r: LIGHTS[p.id][1] });
-    const herd = animals[p.id], spots = HERD[herd]; if (!spots) continue;
-    const n = Math.min(spots.length, pens[p.id]?.animals?.length ?? pens[p.id] ?? 0), c = Math.cos(turn), sn = Math.sin(turn);
-    for (let i = 0; i < n; i++) { const [a, b] = spots[i]; models.push({ model: "animal_" + herd, at: [p.x + a * c + b * sn, p.z - a * sn + b * c], turn: turn + ((i * 1.7) % 1.8) - 0.9, scale: GROWN[herd], up: 0.02, pen: p.id }); }
+    if (animals[p.id] && !hide.has("pen:" + p.id)) models.push(...herd(p, animals[p.id], pens[p.id]?.animals?.length ?? pens[p.id] ?? 0));
   }
   return { models, solids, lights, items };
 }
