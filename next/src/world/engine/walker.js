@@ -8,7 +8,7 @@ const ease = (k, dt) => 1 - Math.exp(-k * dt);
 
 export class Walker {
   constructor(nav, at = [0, 0], heading = 0, { id, radius = BODY, walk = WALK, run = RUN } = {}) {
-    Object.assign(this, { nav, id, radius, walk, run, x: at[0], z: at[1], heading, vx: 0, vz: 0, turn: 0, speed: 0, path: null, moving: false, stale: 0, tries: 0 });
+    Object.assign(this, { nav, id, radius, walk, run, x: at[0], z: at[1], heading, vx: 0, vz: 0, turn: 0, speed: 0, path: null, moving: false, stale: 0, thin: 0, tries: 0 });
     this.y = nav.height(this.x, this.z);
   }
   get at() { return [this.x, this.z]; }
@@ -21,7 +21,7 @@ export class Walker {
   /** Walk to a point. Returns false when we are already as close as we can get. */
   go(to, { run = false, face = null, done = null } = {}) {
     this.halt();
-    const path = this.nav.path(this.at, to);
+    const path = this.nav.path(this.at, to, this.id);
     this.fast = run; this.look = face; this.goal = to; this.tries = 0; this.stale = 0;
     this.version = this.nav.version;
     this.done = done;
@@ -79,9 +79,9 @@ export class Walker {
     if (this.path) {
       this.stale = this.speed < 0.2 * want ? this.stale + dt : Math.max(0, this.stale - dt);
       if (this.stale > 0.35) {
-        this.stale = 0;
+        this.stale = 0; this.thin = 1; // held up by somebody: squeeze past
         if (this.left() < 0.8 || ++this.tries > 2) this.#arrive(this.left() < 0.8);
-        else this.path = nav.path(this.at, this.goal);
+        else this.path = nav.path(this.at, this.goal, this.id);
         if (this.path && !this.path.length) this.#arrive(false);
       }
     }
@@ -99,7 +99,7 @@ export class Walker {
   #step(dt) {
     const { x, z } = this;
     if (this.vx || this.vz) {
-      [this.x, this.z] = this.nav.move(x, z, this.vx * dt, this.vz * dt, this.radius, this.id);
+      [this.x, this.z] = this.nav.move(x, z, this.vx * dt, this.vz * dt, this.radius, this.thin > 0 ? undefined : this.id); this.thin -= dt;
       const mx = this.x - x, mz = this.z - z;
       this.speed = Math.hypot(mx, mz) / dt;
       // Along a wall, keep the speed we really have, so letting go doesn't spring sideways.

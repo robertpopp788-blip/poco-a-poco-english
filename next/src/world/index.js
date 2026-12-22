@@ -37,13 +37,14 @@ function start() {
 }
 async function show(name, o) {
   const spec = await PLACES[name]();
-  if (world.flat) { try { await spec.build?.(flatCtx(name)); } catch (e) { /* it wanted 3D */ } await flatten(); app.emit("world", { place: name }); return; }
+  const without = async () => { try { await spec.build?.(flatCtx(name)); } catch (e) { /* it wanted 3D */ } await flatten(); app.emit("world", { place: name }); };
+  if (world.flat) return without();
   const file = typeof spec.glb === "function" ? spec.glb(app) : spec.glb;
   if (file && !engine) import("./engine/load.js").then((l) => l.fetchModel(file)).catch(() => {}); // both downloads at once
   let e, ok;
   try { e = await start(); } catch (x) {
     if (/import|fetch|load/i.test(String(x.message)) && !/webgl/i.test(String(x.message))) { if (place === name) place = null; app.emit("offline", { screen: "world" }); throw x; }
-    return shell.fail(x);
+    shell.fail(x); return without();
   }
   if (place !== name) return;
   try { ok = await e.open(name, spec, { ...o, progress: (p) => sheet?.progress(p) }); } catch (x) { if (place === name) { place = null; app.emit("offline", { screen: "world" }); } throw x; }

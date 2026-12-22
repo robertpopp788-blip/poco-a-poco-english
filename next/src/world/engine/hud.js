@@ -8,7 +8,7 @@ export class Hud {
   constructor(host, on) {
     this.root = el("div.w-hud"); this.on = on; this.w = this.h = 1; this.bubbles = new Map(); this.key = null;
     this.act = el("button.w-act", { type: "button", "data-on": "0", "aria-keyshortcuts": "E", onclick: () => on.act() });
-    this.far = el("button.w-far", { type: "button", "data-on": "0", onclick: () => on.far(), html: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5l8 7-8 7"/></svg>' });
+    this.far = el("button.w-far", { type: "button", "data-on": "0", onclick: () => on.far(), html: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15M13 5.500l6.500 6.500-6.500 6.500"/></svg>' });
     this.speech = el("div", { role: "status", style: "display:contents" });
     this.root.append(this.speech, this.far, this.act); host.append(this.root);
     this.arrow = this.far.firstChild; this.inset = { top: 0, right: 0, bottom: 0, left: 0 };

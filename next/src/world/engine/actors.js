@@ -89,7 +89,7 @@ export class Actor {
     const w = this.walker;
     this.group.position.set(w.x, w.y, w.z); this.group.rotation.y = w.heading; this.group.visible = !this.hidden;
     const { movers } = w.nav;
-    if (this.solid && !this.hidden) movers.set(this.id, { x: w.x, z: w.z, r: w.radius * 0.9 }); else movers.delete(this.id);
+    if (this.solid && !this.hidden) movers.set(this.id, { x: w.x, z: w.z, r: w.radius * 0.9, v: w.speed }); else movers.delete(this.id);
   }
   animate(dt, t, reduce) {
     if (!this.model || this.hidden) return;

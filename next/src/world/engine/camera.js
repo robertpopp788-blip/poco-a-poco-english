@@ -61,9 +61,9 @@ export class Rig {
     const calm = this.reduce;
     // Look ahead, gently. Coming toward the camera needs more, there is less to see below her.
     const k = calm ? 0 : this.indoor ? 0.12 : 0.36, lx = clamp(vel[0] * k, -2.5, 2.5), lz = clamp(vel[1] * k * (vel[1] > 0 ? 1.35 : 0.9), -2.2, 3.2);
-    this.ax.to(lx, 1.7, dt); this.az.to(lz, 1.7, dt);
+    this.ax.to(lx, 2.1, dt); this.az.to(lz, 2.1, dt);
     if (moving && this.twist) this.twist *= Math.exp(-0.55 * dt); // comes back by itself when you walk on
-    const h = this.held, t = h || this.target(p, [this.ax.x, this.az.x]), o = h ? h.omega : 5.2, slow = h ? h.omega : 1.9;
+    const h = this.held, t = h || this.target(p, [this.ax.x + vel[0] * 0.16, this.az.x + vel[1] * (vel[1] > 0 ? 0.24 : 0.12)]), o = h ? h.omega : 5.2, slow = h ? h.omega : 1.9;
     const x = this.fx.to(t.x, o, dt), z = this.fz.to(t.z, o, dt), y = this.fy.to(t.y, h ? o : 3.2, dt);
     const zoom = this.z.to(h ? 1 : this.zoom, 9, dt), near = clamp((1 - zoom) / (1 - this.min || 1), 0, 1), farther = clamp((zoom - 1) / (this.max - 1 || 1), 0, 1);
     const dist = this.dist.to(t.dist, slow, dt) * zoom * (this.back || 1);
@@ -77,7 +77,7 @@ export class Rig {
     let need = 0;
     if (this.roof && !h) {
       const s = Math.sin(turn), c = Math.cos(turn); need = 9;
-      for (const side of [-0.7, 0, 0.7]) {
+      for (const side of [-1.3, 0, 1.3]) {
         let m = 0;
         for (let d = 1.2; d < Math.min(dist, 14); d += 0.5) {
           const top = this.roof(p.x + s * d + c * side, p.z + c * d - s * side) - (p.y + 0.55);
@@ -97,7 +97,7 @@ export class Rig {
     cam.updateProjectionMatrix();
     // Slide the picture out from under sheets and buttons by shifting the lens, so nothing tilts.
     const i = this.inset;
-    const ox = this.ox.to((i.left - i.right) / this.w, 6, dt), oy = this.oy.to((i.bottom - i.top) / this.h + (this.h > this.w ? 0.05 : 0.02), 6, dt);
+    const ox = this.ox.to((i.left - i.right) / this.w, 6, dt), oy = this.oy.to((i.bottom - i.top) / this.h + (this.h > this.w ? 0.05 : 0.02) - (h ? 0 : 0.2 * near), 6, dt);
     cam.projectionMatrix.elements[8] -= ox; cam.projectionMatrix.elements[9] -= oy;
     cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();
     cam.updateMatrixWorld();

@@ -63,7 +63,7 @@ float dots(vec2 p) { // ordered 4x4
 #endif
 void main() {
   #ifdef CUT
-    if (uCut.w > 0. && vDepth < uCut.w && (vFx.w > .5 || vW.y > uPlayer.y + .7)) {
+    if (uCut.w > 0. && vDepth < uCut.w && (vFx.w > .5 || vW.y > uPlayer.y + 1.5)) {
       float d = length((gl_FragCoord.xy - uCut.xy) * vec2(1., .82)) / uCut.z;
       if (smoothstep(.62, 1.05, d) + .02 < dots(gl_FragCoord.xy) + smoothstep(uCut.w * .955, uCut.w, vDepth)) if (d < 1.05) discard;
     }

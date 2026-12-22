@@ -410,7 +410,7 @@ export class Engine {
     U.uPlayer.value.set(p.x, p.y, p.z, U.uPlayer.value.w); U.uFog.value.set(rig.distance + 16, 0.0125);
     const [sx, sy] = this.project(p.x, p.y + 0.62, p.z), ratio = r.getPixelRatio(), size = this.h / (2 * Math.tan(rig.cam.fov * Math.PI / 360)) / rig.distance;
     v.set(p.x, p.y + 0.6, p.z).applyMatrix4(rig.cam.matrixWorldInverse);
-    U.uCut.value.set(sx * ratio, (this.h - sy) * ratio, Math.max(46, 1.75 * size) * ratio, -v.z - 0.45);
+    U.uCut.value.set(sx * ratio, (this.h - sy) * ratio, Math.max(44, 1.35 * size) * ratio, -v.z - 0.45);
     this.cutNow();
     r.render(scene, rig.cam);
     this.stats.draws = r.info.render.calls; this.stats.tris = r.info.render.triangles;

@@ -79,6 +79,16 @@ function edt1(f, n, d, v, w) {
   }
   for (let q = 0, i = 0; q < n; q++) { while (w[i + 1] < q) i++; d[q] = (q - v[i]) ** 2 + f[v[i]]; }
 }
+/** Nobody falls through the gaps between a dock's planks: a one-cell slit between two cells of the same height is closed. */
+function planks(h, nx, nz) {
+  const out = h.slice();
+  for (let j = 1; j < nz - 1; j++) for (let i = 1; i < nx - 1; i++) {
+    const k = j * nx + i;
+    for (const s of [1, nx]) { const a = h[k - s], b = h[k + s]; if (Math.abs(a - b) < 0.12 && !(h[k] > a - 0.25)) { out[k] = (a + b) / 2; break; } }
+  }
+  return out;
+}
+
 /** Distance in cells from every cell to the nearest cell where mask is truthy. */
 export function edt(mask, nx, nz) {
   const big = 1e8, n = Math.max(nx, nz), f = new Float64Array(n), d = new Float64Array(n), v = new Int32Array(n + 1), w = new Float64Array(n + 2);
@@ -94,7 +104,7 @@ export class Nav {
   constructor({ region, bounds, colliders = [], ground, sea = 0.02, step = STEP }) {
     this.grid = gridFor(region, step);
     const { nx, nz, x0, z0 } = this.grid, n = nx * nz;
-    this.h = ground ? rasterGround(ground, this.grid) : new Float32Array(n);
+    this.h = ground ? planks(rasterGround(ground, this.grid), nx, nz) : new Float32Array(n);
     this.bounds = bounds || null;
     // What the ground itself allows: there is some, it's dry, and it isn't a cliff.
     const base = this.base = new Float32Array(n), mask = new Uint8Array(n), h = this.h;
@@ -234,8 +244,17 @@ export class Nav {
     }
     return this.dist(bx, bz) >= r - 0.03;
   }
-  /** Points to walk through, last one is where you end up. Empty when there is nowhere to go. */
-  path(from, to) {
+  /** Points to walk through, last one is where you end up. Empty when there is nowhere to go. People standing about are walked around, if there is room. */
+  path(from, to, self) {
+    const people = [...this.movers].filter(([id, m]) => id !== self && !(m.v > 0.3) && Math.hypot(m.x - from[0], m.z - from[1]) > m.r + BODY + 0.05).map(([, m]) => m);
+    if (!people.length) return this.#route(from, to);
+    const { d } = this, was = [], end = this.nearest(to[0], to[1], from);
+    for (const m of people) this.#cells(m.x - FAR, m.z - FAR, m.x + FAR, m.z + FAR, (k, x, z) => { const e = Math.hypot(x - m.x, z - m.z) - m.r - 0.06; if (e < d[k]) { was.push(k, d[k]); d[k] = e; } });
+    const out = this.#route(from, to), last = out.at(-1);
+    for (let i = was.length - 2; i >= 0; i -= 2) d[was[i]] = was[i + 1];
+    return last && Math.hypot(last[0] - end[0], last[1] - end[1]) < 0.9 ? out : this.#route(from, to);
+  }
+  #route(from, to) {
     const { nx, x0, z0, step } = this.grid, { area, d } = this;
     to = this.nearest(to[0], to[1], from);
     if (this.clear(from[0], from[1], to[0], to[1], BODY + 0.02)) return [to];
@@ -263,8 +282,8 @@ export class Nav {
       for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) {
         if (!i && !j) continue;
         const m = k + j * nx + i;
-        if (!area[m] || closed[m] === run) continue;
-        if (i && j && (!area[k + i] || !area[k + j * nx])) continue;
+        if (!area[m] || closed[m] === run || d[m] < BODY) continue;
+        if (i && j && (!area[k + i] || !area[k + j * nx] || d[k + i] < BODY || d[k + j * nx] < BODY)) continue;
         // Walk down the middle of a path rather than scraping along the houses.
         const tight = Math.max(0, 1 - d[m] / 1.1), c = g[k] + (i && j ? 1.4142 : 1) * (1 + 1.3 * tight);
         if (seen[m] === run && g[m] <= c) continue;

@@ -39,7 +39,7 @@ export function sky() {
         if (band > 0.) {
           float n = texture2D(uNoise, vec2(q.x, q.y * 1.25 + .13)).r * .72 + texture2D(uNoise, vec2(q.x * 2.7, q.y * 4.2)).r * .28;
           float lo = texture2D(uNoise, vec2(q.x, (q.y - .035) * 1.25 + .13)).r * .72 + texture2D(uNoise, vec2(q.x * 2.7, (q.y - .035) * 4.2)).r * .28;
-          float m = smoothstep(.555, .64, n) * band;
+          float m = smoothstep(.5, .575, n) * band;
           vec3 cloud = mix(mix(uCloud, uHorizon, .45) * .94, uCloud * 1.05, smoothstep(-.06, .09, lo - n + .05));
           c = mix(c, cloud, m * .88);
         }
@@ -93,8 +93,10 @@ export function sea() {
         c = mix(c, skyAt(r), clamp(f * .85, 0., .8));
         // Glints: a road of light under the sun or moon.
         vec3 h = normalize(V + uOrb);
-        float s = pow(max(dot(normalize(vec3(n.x * 1.9, 1., n.z * 1.9)), h), 0.), mix(220., 90., uMoon));
-        c += (uSun * 1.5 + vec3(.2, .26, .4) * uMoon) * smoothstep(.18, .8, s) * free;
+        float road = pow(max(dot(normalize(vec3(n.x, 1., n.z)), h), 0.), mix(90., 46., uMoon));
+        float bit = texture2D(uNoise, vW.xz * vec2(.21, .5) + vec2(t * .011, -t * .016)).g * .6 + texture2D(uNoise, vW.xz * vec2(.34, .83) - vec2(t * .013, t * .009)).g * .4;
+        float spark = smoothstep(.7 - .24 * road, .82 - .24 * road, bit) * road;
+        c += (uSun * 1.1 + vec3(.5, .52, .6) * uMoon) * (spark * smoothstep(8., 26., dist) + road * .12) * free;
 
         // Lamps on the shore light the water too.
         c += texture2D(uLamps, uv).rgb * uNight * .55 * (.6 + .8 * net);
@@ -105,7 +107,7 @@ export function sea() {
         float foam = smoothstep(lip + .07, lip - .05, m);
         float phase = fract(t * .045 + (a.g - .5) * .25), at = mix(2.7, .5, phase);
         foam = max(foam, smoothstep(.17, .05, abs(m + wob * .75 - at)) * sin(phase * 3.1416) * smoothstep(.4, .62, b.r + .12) * .8);
-        c = mix(c, (uHorizon * .55 + uSun * .5 * free + uShade * .35) * 1.02, foam * .9 * step(m, 4.));
+        c = mix(c, mix(uSand, vec3(1.), .6) * mix(1., .78, uNight) * mix(.86, 1., free), foam * .9 * step(m, 4.));
         gl_FragColor = finish(haze(c, ray, dist), 1.);
       }`,
   });
