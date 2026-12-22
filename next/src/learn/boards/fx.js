@@ -19,7 +19,7 @@ export function burst(el, { n = 14, far = 100 } = {}) {
   if (calm() || !el?.isConnected) return;
   const r = el.getBoundingClientRect(), box = document.createElement("div");
   box.className = "bd-burst"; box.setAttribute("aria-hidden", "true"); box.style.left = r.left + r.width / 2 + "px"; box.style.top = r.top + r.height / 2 + "px";
-  (el.closest(".stage") || document.body).append(box);
+  (el.closest(".pl") || document.body).append(box);
   for (let i = 0; i < n; i++) {
     const p = document.createElement("i"); p.dataset.hue = 1 + (i % 6); box.append(p);
     const a = (i / n) * 6.283 + Math.random() * 0.5, d = far * (0.6 + Math.random() * 0.6), x = Math.cos(a) * d, y = Math.sin(a) * d * 0.85;

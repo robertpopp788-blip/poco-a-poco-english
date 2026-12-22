@@ -4,7 +4,7 @@ import { today, addDays, INTERVALS } from "../boards/score.js";
 import * as D from "./data.js";
 
 let app = { S: null, save() {} };
-export const bind = (a) => { app = a; };
+export const bind = (a) => { app = a; D.ready(); };
 const S = () => app.S;
 const save = () => app.save();
 
