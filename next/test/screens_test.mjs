@@ -37,7 +37,7 @@ const look = (page) => page.evaluate(() => {
   for (const e of (open || document).querySelectorAll(open ? "*" : "#screen *, .dock *")) {
     const r = e.getBoundingClientRect(); if (!r.width || !r.height || e.closest("svg, .scene, .sr, [aria-hidden=true]") || e.offsetParent === null && getComputedStyle(e).position !== "fixed") continue;
     const cs = getComputedStyle(e), own = [...e.childNodes].filter((n) => n.nodeType === 3 && n.data.trim()).map((n) => n.data).join(" ");
-    if ((r.right > W + 1 || r.left < -1) && !e.closest(".ln-extra")) out.push(`outside: ${e.className} ${e.textContent.slice(0, 20)}`);
+    if (r.right > W + 1 || r.left < -1) out.push(`outside: ${e.className} ${e.textContent.slice(0, 20)}`);
     if (own && parseFloat(cs.fontSize) < 14.9 && !e.closest(".dot")) out.push(`small text ${cs.fontSize}: ${own.slice(0, 20)}`);
     if (/ · /.test(own)) out.push(`two in one line: ${own.slice(0, 40)}`);
     if (/^(BUTTON|SELECT|SUMMARY)$/.test(e.tagName) && (r.height < 43.5 || r.width < 43.5)) out.push(`hard to tap ${Math.round(r.width)}x${Math.round(r.height)}: ${(e.textContent || e.ariaLabel || "").slice(0, 20)}`);
@@ -148,6 +148,46 @@ for (const [width, height] of [[360, 640], [1280, 800]]) {
   check(S("in a lesson the dock can't be reached with Tab"), await page.$eval(".dock", (x) => getComputedStyle(x).visibility) === "hidden");
   check(S("no errors"), !page.errors.length, page.errors); check(S("nothing left this machine"), !page.outside.length, page.outside);
   await done();
+}
+
+/* ---------- the day's lessons in a row, what comes back, one message at a time ---------- */
+for (const [width, height, calm] of [[360, 640, false], [1280, 800, true]]) {
+  const phone = width < 900, S = (n) => `${n} (${width})`, { page, done } = await browser({ width, height, storage: { "pocoapoco.next.v1": SAVE, "pocoapoco.next.side": "en", "pocoapoco.next.copied": "1" } }), { tap, at, text } = tools(page);
+  if (calm) await page.emulateMediaFeatures([{ name: "prefers-reduced-motion", value: "reduce" }]);
+  const run = (f, ...a) => page.evaluate(f, ...a), seen = (sel) => page.$eval(sel, (x) => { const r = x.getBoundingClientRect(), b = document.querySelector(".dock").getBoundingClientRect(), low = innerWidth < 900 ? b.top : innerHeight, m = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return r.height > 0 && r.top >= 0 && r.bottom <= low + 1 && x.contains(m); });
+  await at("home"); await page.waitForSelector("#all-now");
+  // forty sentences are due: both pages say what a round asks
+  await run(async () => { const c = await app.content.load("en"); c.grammar.slice(0, 44).forEach((it) => { app.S.items[it.id] = { box: 2, due: app.addDays(app.today(), -2), seen: 3 }; }); app.save(); app.emit("state"); }); await sleep(200);
+  const here = (await page.$eval(".td-l", (x) => x.innerText)).match(/(\d+) to review/)?.[1];
+  await run(() => app.go("learn")); await at("learn"); await page.waitForSelector("#lesson-grammar"); const there = (await page.$eval("#lesson-grammar", (x) => x.innerText)).match(/(\d+) to review/)?.[1];
+  check(S("Today and Learn say the same number to review"), here === there && +here > 0 && +here < 12, [here, there]);
+  if (phone) check("every tool of Learn is on the page, nothing to push sideways", await page.$eval(".ln-extra", (x) => x.scrollWidth <= x.clientWidth + 1 && x.children.length >= 4 && [...x.children].every((b) => b.getBoundingClientRect().right <= innerWidth && b.getBoundingClientRect().left >= 0)));
+  // when the next check is
+  await run(() => app.setSide("geo")); await at("home");
+  const next = await run(() => { app.memory.plan(); const d = app.today(); app.S.mem.decks["geo:pres:1-12"] = { tried: app.addDays(d, -5), learned: app.addDays(d, -5), last: app.addDays(d, -5), next: app.addDays(d, 2), medal: 1 }; return app.memory.plan().upcoming.map((x) => [x.deck.key, x.next]); }); await run(() => app.go("learn")); await at("learn"); await page.waitForSelector("#checks", { timeout: 4000 }).catch(() => {});
+  const line = await page.$eval("#checks", (x) => x.innerText).catch(() => ""); check(S("Learn says when the next check is"), /Next check/.test(line) && /Presidents 1.{1,3}12/.test(line) && /(today|tomorrow|in \d+ days|now)/i.test(line), [line, next]);
+  await run(() => app.setSide("en")); await at("home"); await page.waitForSelector("#all-now");
+  // coming back after days away: right under Start, above the dock
+  await run(() => { app.S.next.life = { ...app.S.next.life, back: { from: app.addDays(app.today(), -9), days: 9, quiet: true } }; app.emit("state"); }); await page.waitForSelector(".td-first .row"); await sleep(200);
+  check(S("the way to Welcome back is in sight"), /Welcome back/.test(await page.$eval(".td-first", (x) => x.innerText)) && await seen(".td-first .row"));
+  await run(() => { delete app.S.next.life.back; app.emit("state"); }); await sleep(100);
+  // an extra round left half way: the day stays done
+  await run(() => { const d = app.today(); app.S.days[d] = { grammar: { c: 5, n: 5 }, translate: { c: 1, n: 1 }, speaking: { c: 3, n: 3 } }; app.S.next.round = { en: { kind: "lesson", id: "lesson:grammar", title: "Grammar", params: { skill: "grammar", mode: "extra" }, day: d, items: [{ id: "x" }], marks: [], done: 4, total: 7 } }; app.emit("state"); }); await sleep(200);
+  check(S("done stays done: an extra round left half way is only an offer"), /Today’s lessons are done/.test(await text()) && !/to go/.test(await text()) && /Go on/.test(await page.$eval("#next-step", (x) => x.innerText)), await text());
+  check(S("and nothing is left to do in a row"), !(await page.$("#all-now")));
+  await run(() => app.go("home", { walk: true })); await sleep(300); check(S("the island says the same"), !/to go/.test(await page.$eval("#next-step", (x) => x.innerText)) && /Another round/.test(await page.$eval("#next-step", (x) => x.innerText)));
+  await run(() => { app.S.next.round.en.params.mode = "normal"; delete app.S.days[app.today()].grammar; app.go("home"); }); await sleep(300); check(S("one of the day's three left half way still says how much is left"), /Grammar: 3 to go/.test(await text())); await run(() => { delete app.S.next.round; });
+  // my things: the daily ones first
+  await run(() => app.go("home", { walk: true })); await tap("#menu"); await page.waitForSelector("dialog .sys-day"); check(S("My things: the few of every day first, the rest under their names"), await run(() => { const l = [...document.querySelectorAll(".sys-day button")].map((b) => b.id.slice(4)); return l.length <= 4 && l.every((x) => ["farm", "missions", "bag", "shop"].includes(x)) && document.querySelectorAll(".sys-all section").length >= 2; }) && !(await look(page)).length, await look(page));
+  // one message at a time
+  const said = () => run(() => [...document.querySelectorAll(".toast:not(.gone)")].map((x) => x.innerText));
+  await run(() => { app.toast("Trophy: one", { news: true }); app.toast("Trophy: two", { news: true }); }); await sleep(700); check(S("news waits while a sheet is open"), !(await said()).length, await said());
+  await run(() => document.querySelector("dialog[open]").close()); await sleep(700); check(S("then one at a time"), (await said()).join() === "Trophy: one", await said());
+  await run(() => app.toast("Copied")); check(S("an answer to a tap comes at once, alone"), (await said()).join() === "Copied", await said());
+  await run(() => { window.__full = document.body.classList.contains("full"); document.body.classList.add("full"); }); await sleep(3900); check(S("nothing over a round or its score"), !(await said()).length, await said());
+  await run(() => document.body.classList.remove("full")); await sleep(700); check(S("it comes when the round is over"), /^Trophy/.test((await said()).join()) && (await said()).length === 1, await said());
+  await sleep(1300); const was = (await said())[0]; await run(() => app.go("learn")); await at("learn"); check(S("read, it doesn't linger over the next page"), !!was && !(await said()).includes(was), await said());
+  check(S("no errors in a row"), !page.errors.length, page.errors); await done();
 }
 
 /* ---------- someone who set their browser to bigger text (22 instead of 16) ---------- */

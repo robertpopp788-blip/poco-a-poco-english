@@ -14,8 +14,9 @@ const set = () => import("./settings.js");
 /* What the account line says. */
 export function cloudLine() {
   const c = app.cloud || {}, u = c.user?.();
-  if (!u) return "Keep your progress on every phone";
-  return { preview: "Signed in, saved on this device only", saved: "Saved to your account", busy: "Checking your account", waiting: "Not sent yet, waiting for a connection", choose: "Two copies: pick one" }[c.status] || "Signed in";
+  if (!u) return t("Keep your progress on every phone", "Guarda tu progreso en cualquier teléfono");
+  const l = { preview: ["Signed in, saved on this device only", "Con tu cuenta, guardado solo en este dispositivo"], saved: ["Saved to your account", "Guardado en tu cuenta"], busy: ["Checking your account", "Revisando tu cuenta"], waiting: ["Not sent yet, waiting for a connection", "Falta enviarlo, esperando conexión"], choose: ["Two copies: pick one", "Dos copias: elige una"] }[c.status] || ["Signed in", "Con tu cuenta"];
+  return t(...l);
 }
 const TABS = [
   { id: "you", icon: "me", hue: 2, title: ["Name and character", "Nombre y personaje"], load: set },
@@ -46,7 +47,7 @@ export default async function (root, params, ctx) {
       app.PREVIEW && el("p.me-note.small", Icon("info"), el("span", "A preview, on a copy of your progress")),
       el("nav.rows", { "aria-label": "Me" }, app.hasScreen("progress") && el("button.row.me-row", { type: "button", id: "to-progress", onclick: () => app.go("progress") }, Badge({ icon: "growth", hue: 5 }), el("span.t", words(t("Your progress", "Tu progreso"))), el("span.go", Icon("next"))), TABS.filter((x) => !x.when || x.when()).map((x) => {
         const c = x.count?.(), here = x.id === id;
-        return el("button.row.me-row", { type: "button", id: "tab-" + x.id, "aria-current": here ? "page" : null, onclick: () => app.go("me", { tab: x.id }, { replace: wide.matches }) }, Badge({ icon: x.icon, hue: x.hue }), el("span.t", x.sub ? x.title[0] : words(t(...x.title)), x.sub && el("small", x.sub())), c ? el("span.chip.pop", String(c)) : el("span.go", Icon("next")));
+        return el("button.row.me-row", { type: "button", id: "tab-" + x.id, "aria-current": here ? "page" : null, onclick: () => app.go("me", { tab: x.id }, { replace: wide.matches }) }, Badge({ icon: x.icon, hue: x.hue }), el("span.t", x.sub ? x.title[0] : words(t(...x.title)), x.sub && el("small", words(x.sub()))), c ? el("span.chip.pop", String(c)) : el("span.go", Icon("next")));
       })));
   };
   drawNav();
@@ -61,7 +62,7 @@ async function fill(pane, tab, params, ctx, back) {
     const m = await tab.load(); if (ctx.signal.aborted) return;
     body.replaceChildren();
     await m[tab.id](body, { params, ctx, title: pane.querySelector("h2") });
-  } catch (e) { console.error("me " + tab.id, e); body.replaceChildren(el("p", "This couldn't open. Check the connection and try again.")); }
+  } catch (e) { console.error("me " + tab.id, e); body.replaceChildren(el("p", words(t("This couldn't open. Check the connection and try again.", "No se pudo abrir. Revisa la conexión e intenta otra vez.")))); }
 }
 async function alone(root, tab, params, ctx) {
   document.body.classList.add("full"); // no dock and no island to go to yet

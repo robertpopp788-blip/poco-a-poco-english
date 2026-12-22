@@ -103,5 +103,5 @@ const news = async () => { const c = app.cloud; if (!c?.on || !c.api || !c.user?
 let told = 0;
 app.on("cloud", () => { if (app.cloud?.status !== "busy" && Date.now() - told > 20000) { told = Date.now(); news(); } });
 app.on("wake", () => { if (Date.now() - told > 60000) { told = Date.now(); news(); } });
-addNote(60, () => { const n = app.cloud?.reviews?.length; return n ? { icon: "check", hue: 3, title: n === 1 ? "Your report was answered" : `${n} of your reports were answered`, go: ["me", { tab: "reports" }] } : null; });
-addNote(70, () => (dot("me") ? { icon: "chat", hue: 4, title: "Something new from your friends", go: ["me", { tab: "friends" }] } : null));
+addNote(60, () => { const n = app.cloud?.reviews?.length; return n ? { icon: "check", hue: 3, title: n === 1 ? app.t("Your report was answered", "Respondieron tu aviso") : app.t(`${n} of your reports were answered`, `Respondieron ${n} de tus avisos`), go: ["me", { tab: "reports" }] } : null; });
+addNote(70, () => (dot("me") ? { icon: "chat", hue: 4, title: app.t("Something new from your friends", "Algo nuevo de tus amistades"), go: ["me", { tab: "friends" }] } : null));

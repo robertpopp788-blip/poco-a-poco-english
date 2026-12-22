@@ -25,7 +25,7 @@ const FORMS = {
 export function account(box, { params, title, ctx }) {
   const c = app.cloud || {};
   if (c.user?.()) return signedIn(box, ctx);
-  if (!c.on) return void box.append(el("p", "Accounts aren't available here. Your progress is safe on this device."));
+  if (!c.on) return void box.append(el("p", words(t("Accounts aren't available here. Your progress is safe on this device.", "Aquí no hay cuentas. Tu progreso está seguro en este dispositivo."))));
   const form = (mode) => {
     const F = FORMS[mode], last = localStorage.getItem(LAST) || "";
     if (title) title.replaceChildren(words(t(...F.title)));
@@ -55,23 +55,23 @@ export function account(box, { params, title, ctx }) {
 }
 function signedIn(box, ctx) {
   const c = app.cloud, line = el("p");
-  const draw = () => { if (c.user()) line.replaceChildren(Icon(c.status === "waiting" ? "clock" : "check"), " ", cloudLine()); };
+  const draw = () => { if (c.user()) line.replaceChildren(Icon(c.status === "waiting" ? "clock" : "check"), el("span", words(cloudLine()))); };
   draw(); ctx.on("cloud", draw);
   box.append(el("div.block", el("p.lead", c.user().email || "Signed in"), line), el("div.acts", Button(t("Sign out", "Salir"), async () => {
-    if (!await ask(t("Sign out?", "¿Salir?"), { yes: t("Sign out", "Salir"), no: t("Stay", "Quedarme"), text: "This clears the progress on this device. It stays safe in your account." })) return;
+    if (!await ask(t("Sign out?", "¿Salir?"), { yes: t("Sign out", "Salir"), no: t("Stay", "Quedarme"), text: t("This clears the progress on this device. It stays safe in your account.", "Se borra el progreso de este dispositivo. En tu cuenta sigue seguro.") })) return;
     try { await c.signOut(); } catch (e) {
       if (!e.unsaved) return app.toast(e.message);
-      if (await ask("Sign out anyway?", { yes: "Sign out", no: "Stay", danger: true, text: "Your last progress hasn't reached your account yet, and it would be lost. With a connection it takes a moment." })) await c.signOut({ force: true });
+      if (await ask(t("Sign out anyway?", "¿Salir de todos modos?"), { yes: t("Sign out", "Salir"), no: t("Stay", "Quedarme"), danger: true, text: t("Your last progress hasn't reached your account yet, and it would be lost. With a connection it takes a moment.", "Lo último que hiciste no ha llegado a tu cuenta y se perdería. Con conexión tarda un momento.") })) await c.signOut({ force: true });
     }
   }, { kind: "soft", icon: "leave" })));
 }
 /* Answers she reported as right ("I was right"), looked at since the last time. */
 export function reports(box) {
   const list = app.cloud?.reviews || [];
-  if (!list.length) return void box.append(el("p", "Nothing new. When you report an answer, what was decided appears here."));
+  if (!list.length) return void box.append(el("p", words(t("Nothing new. When you report an answer, what was decided appears here.", "Nada nuevo. Cuando reportes una respuesta, aquí verás qué se decidió."))));
   box.append(el("ul.block", list.map((r) => {
     const yes = /^approved/.test(r.verdict || ""), why = (r.verdict || "").split(":").slice(1).join(":").trim();
-    return el("li.card", { class: yes ? "good" : "" }, el("b", yes ? "You were right" : "Not this time"), el("p", `“${r.answer}”`), el("p.small", `The answer was “${r.expected}”`), why && el("p.small", why));
+    return el("li.card", { class: yes ? "good" : "" }, el("b", words(yes ? t("You were right", "Tenías razón") : t("Not this time", "Esta vez no"))), el("p", `“${r.answer}”`), el("p.small", `The answer was “${r.expected}”`), why && el("p.small", why));
   })));
   app.cloud.seen?.();
 }

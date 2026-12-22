@@ -2,10 +2,11 @@
    goes through all of them, also through the words inside the boards. Phone: one column. Laptop: lessons and search stay at the left
    while the boards fill the rest.   go("learn", { shelf: "b2" | "flags", open: item id }) */
 import app from "../core/app.js";
-import { SKILLS, LESSON, buildQueue, doneToday, dueItems, boardLevel } from "../core/progress.js";
+import { SKILLS, LESSON, doneToday, boardLevel } from "../core/progress.js";
 import { el, Button, Field, Icon, Page, Pick, Reward, Ring, Row, Sheet, words, carrotSvg } from "../ui/index.js";
 import { shelves, search, standing, upForGrabs, fullTitle } from "./shelves.js";
 import { isHard, setHard, levelPick, bestLabel } from "../learn/boards/level.js";
+import { inside, dueNow, AllNow } from "./inside.js";
 import "./shell.js";
 import "./learn.css";
 
@@ -21,7 +22,7 @@ export default async function (root, params, ctx) {
   let list = shelves(), on = list.find((s) => s.id === params.shelf) || list.find((s) => s.id === (geo ? mine().shelf : boardLevel()?.key)) || list[0];
   const find = Field(null, { type: "search", placeholder: geo ? "Name, place or flag" : t("Find a board or a word", "").main, "aria-label": "Search", enterkeyhint: "search", autocomplete: "off", id: "find" });
   const tabs = el("div", { class: geo ? "ln-games" : "ln-levels", role: "group", "aria-label": geo ? "Games" : "Levels" }), hall = el("div.ln-hall");
-  inn.replaceChildren(el("div.ln-side", el("div.ln-top", el("h1.display.big", words(t("Learn", "Aprender"))), el("p.ln-grabs", el("i", { html: carrotSvg(), "aria-hidden": "true" }), el("span", el("b", upForGrabs(list).toLocaleString("en")), el("small", "to earn")))), find, geo ? tabs : lessons(), more), el("div.ln-main", geo ? null : tabs, hall));
+  inn.replaceChildren(el("div.ln-side", el("div.ln-top", el("h1.display.big", words(t("Learn", "Aprender"))), el("p.ln-grabs", el("i", { html: carrotSvg(), "aria-hidden": "true" }), el("span", el("b", upForGrabs(list).toLocaleString("en")), el("small", "to earn")))), find, geo ? tabs : lessons(), geo ? null : AllNow(), checks(), more), el("div.ln-main", geo ? null : tabs, hall));
 
   function drawTabs() {
     const at = tabs.contains(document.activeElement) && document.activeElement.id; // the keyboard stays on the level it pressed
@@ -60,7 +61,7 @@ export default async function (root, params, ctx) {
 }
 
 const lessons = () => el("div.ln-lessons", SKILLS.map((k, i) => {
-  const d = doneToday(k), due = dueItems(k).length, fresh = d ? 0 : buildQueue(k, "normal").filter((x) => x.isNew).length;
+  const d = doneToday(k), { back: due, fresh } = d ? {} : inside(k);
   return el("button.press.ln-lesson", { type: "button", "data-hue": [1, 3, 4][i], id: "lesson-" + k, onclick: () => app.go("lesson", { skill: k, mode: d ? "extra" : "normal" }) }, Icon(d ? "check" : k), el("span", el("b", words(t(...LESSON[k]))), el("small", d ? "Done today" : due ? `${due} to review` : k === "translate" ? "A paragraph" : fresh ? `${fresh} new` : "Practice")));
 }));
 /* What else there is to play besides the three of the day and the boards: { id, icon, name, sub, go }. The lists are each side's own. */
@@ -68,9 +69,17 @@ const SIDE = { en: () => import("../learn/en/index.js"), es: () => import("../le
 async function extras(side) {
   const own = SIDE[side] ? (await SIDE[side]().then((m) => m.lessons(), (e) => (console.error("lessons", e), []))).filter((x) => !x.daily) : [];
   const LINE = { vocab: "A few new ones", reading: "One short read", gender: "Two doors", verbs: "Who does what?" };
-  const sub = (x) => (x.left ? `${x.left} to sort` : x.due ? `${x.due} to review` : LINE[x.id] || x.sub || (x.n ? `${x.n} new` : "Practice"));
+  const sub = (x) => (x.left ? `${x.left} to sort` : x.due ? `${Math.min(x.due, dueNow(x.id === "words" ? "vocab" : x.id))} to review` : LINE[x.id] || x.sub || (x.n ? `${x.n} new` : "Practice"));
   const all = [["reviews", "checks", "Warm up", "Calentamiento", "What you know"], ["trouble", "trouble", "Trouble board", "Lo que me cuesta", "Easy to mix up"], ["nameit", "tag", "Name it", "¿Cómo se dice?", "On the island"]].filter(([n]) => app.hasScreen(n) && app.unlocked(n)).map(([id, icon, en, es, s]) => ({ id, icon, name: t(en, es), sub: s, go: [id] })).concat(own.map((x) => ({ ...x, sub: sub(x) })), side === "geo" && app.hasScreen("geo") ? { id: "best", icon: "trophy", name: "Best scores", sub: "Every board", go: ["geo", { game: "best" }] } : []);
   return all.length ? el("div.ln-extra", all.map((x) => el("button.press.btn.soft.ln-more", { type: "button", id: "extra-" + x.id, onclick: () => app.go(...x.go) }, Icon(x.icon), el("span", el("b", x.name.main ?? x.name), x.name.help ? el("small", { lang: "es" }, x.name.help) : el("small", x.sub))))) : null;
+}
+/* When something she learned is asked again: the next three sets, soonest first, as on v90's Today. The way to all of them. */
+function checks() {
+  const p = app.memory?.plan?.(), day = app.today(); if (!p) return null;
+  const name = (d) => (d.range ? d.name.replace(/ \d+$/, " " + d.range) : d.name.replace(/(\d) to (\d)/, "$1–$2")), away = (k) => Math.round((new Date(k + "T12:00") - new Date(day + "T12:00")) / 864e5);
+  const l = [...p.due.map((x) => [x.deck, 0]), ...p.upcoming.map((x) => [x.deck, away(x.next)])].slice(0, 3); if (!l.length) return null;
+  return el("button.ln-checks", { type: "button", id: "checks", onclick: () => app.go("reviews") }, el("b", words(t(l.length === 1 ? "Next check" : "Next checks", l.length === 1 ? "Próximo repaso" : "Próximos repasos"))),
+    l.map(([d, n]) => el("span", el("span", name(d)), el("em", n < 1 ? "today" : n === 1 ? "tomorrow" : `in ${n} days`))), Icon("next"));
 }
 const grid = (cards) => el("div.ln-grid", { class: cards.length === 1 ? "one" : "" }, cards);
 
