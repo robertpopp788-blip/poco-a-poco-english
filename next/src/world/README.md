@@ -7,7 +7,7 @@ Try it: `node next/test/world/serve.mjs` and open `http://127.0.0.1:8123/next/te
 `place=` en, geo, es, home, house, sea, test · `time=21:30` · `stats` · `nav` paints where you can't walk red · `goal=cafe` · `side=es`.
 Screenshots: `node next/test/world/shot.mjs out.png "place=en&time=12:00" 390x844 "js to run first"` (repeat the four for more), saved in `next/shots/`.
 Check your place: `node next/test/world/roam.mjs geo` walks to 60 random points and reports walks that don't arrive, the most draws and triangles, and how close to the edge she gets.
-`node next/test/world/load.mjs geo -v` times it on a slow phone with a slow connection, cold and warm.
+`node next/test/world/load.mjs geo -v` times the island alone on a slow phone with a slow connection, cold and warm. `node next/test/world/start.mjs geo -p` does the same with the whole game, with a list of what took the time.
 While a place's GLB doesn't exist, the grey-box island `places/test.js` stands in for it. That file is also the shortest full example.
 
 1 unit = 1 metre. Y is up. **The camera looks north (toward -Z), from the south**, so fronts face **+Z** (Blender: fronts face -Y).
@@ -105,7 +105,7 @@ ctx.height(x, z), ctx.free(x, z, r = 0.35)                // ground height; is t
 ctx.spot("cafe")            // { at: [x, z], look }
 ctx.shot({ at, r, dist, pitch, yaw, lift })               // a framing near a place that is only known now
 ctx.scenery(meshes)         // Promise<{ show(), remove() }>: your meshes melted into the scenery (few draws, shadows, fades out of the way)
-ctx.frame((dt, t) => {})    // every drawn frame. Use it only for things that move because something happened
+ctx.frame((dt, t) => {})    // every drawn frame. Use it only for things that move because something happened. A clock that runs without moving anything calls ctx.world.engine.wake(), or the island goes to rest
 ctx.light()                 // { hour, darkness 0..1, warmth 0..1, phase, isNight }
 ctx.on(event, fn), ctx.onClose(fn), ctx.app, ctx.place
 ```
@@ -172,7 +172,14 @@ Without a model the engine shows a simple peg figure. The player is the actor `p
 ## How the light works
 Every surface, the sea, the sky and the haze read the same few colours from `engine/moods.js`: sky top, horizon, sun, shade, bounce, shallow and
 deep water, for noon, golden hour and night. Colour grading happens inside the materials, so there is no post-processing pass.
-Shadows are two maps: scenery (redrawn only when the light or the view moves on) and people (small, every frame).
+Shadows are two maps: scenery (only when the light or something in it changes, then a few things in every frame, out of sight, until the new one is whole) and people (small, only when somebody or the view moves).
+`stats` counts everything a frame draws, shadows too (`shade`: how much of it they are). `world.engine.most()` gives the most a frame can take where she stands, with every shadow due at once: that is what the tests hold to 60 draws and 180,000 triangles.
+
+**Rest.** Something moves, or a finger, a key or the wheel: every frame. After 2.5 seconds of nothing: 30 a second. After 8 (30 in the rain) the sea and the breathing slow down and stop, and one look a second is left. Covered (`world.pause`): none.
+Anything that moves wakes it by itself: people, boats, the camera, `world.*` calls. `engine.wake()` for the rest, `engine.nudge()` for one single look.
+
+**Opening never hangs.** Every file is asked for three times, each time given up after 10 silent seconds; an unpacker that doesn't answer is replaced; the maps are worked out in a worker (`engine/field.js`), or here if it is lost.
+When nothing arrives and nothing gets done for 25 seconds, the drawn picture says "The island didn't load" with a button to try again (`world/index.js`, test/stall_test.mjs). The first drawing waits until the graphics card has every program, the shadows' too: before, that froze the page for up to 50 seconds on a busy machine.
 Everybody costs their triangles twice (once for the shadow): people of 4,000 triangles or less keep a busy square within budget.
 Lamps close together share their light instead of adding up, but a `lamp_*` left at the origin still shines there.
 **What stands in front of her** goes away as a whole or not at all (`engine/veil.js`): a house, a tree, a lamp post fades out when it covers enough of her, with

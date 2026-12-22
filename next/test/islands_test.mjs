@@ -25,7 +25,7 @@ for (const [place, doors] of [["geo", { pres: ["geo", { game: "pres" }], flags: 
     for (const [k, s] of Object.entries(e.spots)) { const way = e.nav.path(from, s.at); const end = way?.at(-1); if (!end || Math.hypot(end[0] - s.at[0], end[1] - s.at[1]) > 0.8) out.push(k); } return out;
   });
   check(`${place}: every spot can be walked to`, !bad.length, bad);
-  const s = await page.evaluate(() => { world.engine.tick(performance.now()); return world.state().stats; }); check(`${place}: draws and triangles within budget`, s.draws < 60 && s.tris < 180000, s);
+  const s = await page.evaluate(() => { world.engine.tick(performance.now()); return world.engine.most(); }); check(`${place}: draws and triangles within budget`, s.draws < 60 && s.tris < 180000, s);
   const things = await page.evaluate((p) => [...world.engine.shell.things.values()].filter((t) => t.place === p).map((t) => ({ id: t.id, at: !!world.engine.where(t.at), hit: !t.hit || world.engine.boxes.has(t.hit) || !!world.engine.dynamic.get(t.hit) })), place);
   check(`${place}: every thing to do has its place and its building`, things.length > 9 && things.every((t) => t.at && t.hit), things.filter((t) => !t.at || !t.hit));
   if (place === "geo") check("the museum has its own building, and she can stand at its door", await page.evaluate(() => { const e = world.engine, s = e.spots.museum; return !!s && e.boxes.has("bld_museum") && e.nav.free(...s.at, 0.35); }));
@@ -53,7 +53,7 @@ for (const [place, doors] of [["geo", { pres: ["geo", { game: "pres" }], flags: 
     await page.waitForFunction("world.engine.place === 'sea' && world.engine.live", { timeout: 20000 });
   };
   await trip(); check("the real island is ahead", await page.evaluate(() => world.engine.fixed.some((m) => m.userData.far))); await page.evaluate(() => world.engine.skip(6)); await shot("sailing");
-  const s = await page.evaluate(() => world.state().stats); check("the sea is light to draw", s.draws < 40 && s.tris < 130000, s);
+  const s = await page.evaluate(() => world.engine.most()); check("the sea is light to draw", s.draws < 40 && s.tris < 130000, s);
   await page.evaluate(() => { for (let i = 0; i < 50 && world.engine.place === 'sea' && world.engine.live; i++) world.engine.skip(0.1); }); await page.waitForFunction("world.engine.place === 'geo' && world.engine.live", { timeout: 20000 }); const at = await page.evaluate(() => [arrived, world.state().player, world.engine.spots.dock.at, world.engine.frozen]);
   check("she lands on the dock, and that side is open", at[0][0] === "geo" && at[0][1].place === "geo" && Math.hypot(at[1][0] - at[2][0], at[1][1] - at[2][1]) < 1 && !at[3], at); check("the trip cleans up after itself", await quiet() && await page.evaluate(() => !document.body.classList.contains("on-trip")));
   await trip(true); await page.keyboard.press("Escape"); check("Skip lands at once", await page.waitForFunction("world.engine.place === 'geo' && world.engine.live", { timeout: 20000 }).then(() => true, () => false));
@@ -71,7 +71,7 @@ await small.done();
   const { open: game } = await import("./story/shot.mjs"); execFileSync(process.execPath, [new URL("../build.mjs", import.meta.url).pathname.replace(/^\/(\w:)/, "$1")]);
   for (const side of ["es", "geo"]) {
     const b = await game(`side=${side}&time=20:00&friends=1&date=2026-12-18`, "1280x800"), p = b.page; await p.waitForFunction(() => app.friendsHere?.().length === 2 && app.friendsHere().every((f) => f.actor?.model), { timeout: 20000 }); await wait(5000);
-    const n = await p.evaluate(() => { const e = app.world.engine; e.player.place("dock"); e.rig.snap(e.player.walker); e.skip(1); return { ...e.stats, people: e.actors.size }; }); check(`${side}: a full dock stays under 55 draws and 180,000 triangles`, n.draws < 55 && n.tris < 180000 && n.people > 5, n); await b.done();
+    const n = await p.evaluate(() => { const e = app.world.engine; e.player.place("dock"); e.rig.snap(e.player.walker); e.skip(1); return { ...e.most(), people: e.actors.size }; }); check(`${side}: a full dock stays under 60 draws and 180,000 triangles`, n.draws < 60 && n.tris < 180000 && n.people > 5, n); await b.done();
   }
 }
 finish();

@@ -1,7 +1,7 @@
 // Models: one decoder, shared downloads, retry after a lost connection.
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { DRACOLoader } from "three/examples/jsm/loaders/DRACOLoader.js";
-import { fetchModel } from "./fetch.js";
+import { fetchModel, life, patient } from "./fetch.js";
 
 export { fetchModel };
 
@@ -12,10 +12,15 @@ function loader() {
     gltf = new GLTFLoader().setDRACOLoader(draco); }
   return gltf;
 }
+/** Start unpacking a model that will be asked for in a moment, and the unpackers with it. */
+const ahead = new Map();
+export function early(file) { loader(); draco.preload(); if (file && !ahead.has(file)) { const p = model(file); ahead.set(file, p); p.catch(() => {}); setTimeout(() => ahead.get(file) === p && ahead.delete(file) && p.then(dispose, () => {}), 20000); } }
 /** A fresh scene graph every time: the caller owns it and disposes it. */
 export async function model(file, progress) {
-  const data = await fetchModel(file, progress);
-  const { scene, animations } = await loader().parseAsync(data.slice ? data.slice(0) : data, "");
+  const p = ahead.get(file); if (p) { ahead.delete(file); if (progress) fetchModel(file, progress).catch(() => {}); return p; }
+  const data = await fetchModel(file, progress), read = () => loader().parseAsync(data.slice ? data.slice(0) : data, "");
+  // An unpacker that doesn't answer (phones do stop workers) is replaced by a new one.
+  const { scene, animations } = await patient(read(), 12, file).catch(e => { console.warn(e); const old = draco; gltf = null; setTimeout(() => old?.dispose(), 1000); return patient(read(), 20, file); }); life.beat();
   scene.userData.animations = animations;
   return scene;
 }

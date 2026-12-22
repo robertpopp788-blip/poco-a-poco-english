@@ -38,12 +38,14 @@ export class Hud {
     const main = said?.main ?? String(said), small = help ?? said?.help;
     const node = el("div.w-say", name && el("b", name), el("span", main), small && el("span.help", small));
     this.speech.append(node);
-    const b = { node, w: node.offsetWidth, h: node.offsetHeight }; this.bubbles.set(id, b);
+    const b = { node, w: node.offsetWidth, h: node.offsetHeight, until: performance.now() + Math.min(7000, 900 + 55 * main.length) }; this.bubbles.set(id, b);
     if (this.bubbles.size > 3) this.hush(this.bubbles.keys().next().value);
     const hide = () => { if (this.bubbles.get(id) === b) this.hush(id); };
     if (ms !== Infinity) b.timer = setTimeout(hide, ms ?? Math.min(9000, 1900 + 62 * (main.length + (small?.length || 0) * 0.4)));
     return hide;
   }
+  /** Are they saying it right now? The words may stand there longer. */
+  talking(id) { return this.bubbles.get(id)?.until > performance.now(); }
   hush(id) {
     const ids = id === undefined ? [...this.bubbles.keys()] : [id];
     for (const k of ids) { const b = this.bubbles.get(k); if (!b) continue; clearTimeout(b.timer); this.bubbles.delete(k); b.node.classList.add("off"); setTimeout(() => b.node.remove(), 160); }

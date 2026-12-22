@@ -23,6 +23,7 @@ const isOld = (f) => /\.js$/.test(f) && under(ROOT, f) && !under(NEXT, f) && !f.
 const poco = {
   name: "poco",
   setup(b) {
+    b.onResolve({ filter: /^three$/ }, (a) => (a.kind === "dynamic-import" && under(SRC, a.importer) ? { path: path.join(SRC, "world/three.js") } : null)); // only what is used, see there
     b.onResolve({ filter: /\?core$/ }, (a) => ({ path: path.resolve(a.resolveDir, a.path.slice(0, -5)), namespace: "core" }));
     b.onLoad({ filter: /.*/, namespace: "core" }, async (a) => {
       // life/*.js ask for their helper file with require("./util.js"): they get its exports the same way

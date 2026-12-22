@@ -2,33 +2,12 @@
 //
 // Everything becomes one field D(x, z): how far the nearest wall, shore, cliff or prop is.
 // Walking slides along that field, path finding runs on it, and both can never disagree.
+import { edt, rasterGround, walk } from "./field.js";
+export { edt, rasterGround };
 const STEP = 0.25;            // metres per cell
 const FAR = 4;                // distances above this don't matter
+const SEA = 0.02;             // stand above this
 export const BODY = 0.3;      // the player's radius
-
-/** Highest upward surface under every cell. tris: flat xyz triples, 9 numbers a triangle. */
-export function rasterGround(tris, grid) {
-  const { nx, nz, x0, z0, step } = grid;
-  const h = new Float32Array(nx * nz).fill(NaN);
-  for (let t = 0; t + 8 < tris.length; t += 9) {
-    const ax = tris[t], ay = tris[t + 1], az = tris[t + 2], bx = tris[t + 3], by = tris[t + 4], bz = tris[t + 5],
-      cx = tris[t + 6], cy = tris[t + 7], cz = tris[t + 8];
-    const area = (bz - az) * (cx - ax) - (bx - ax) * (cz - az); // > 0 when it faces up
-    if (area < 1e-9) continue;
-    const i0 = Math.max(0, Math.ceil((Math.min(ax, bx, cx) - x0) / step)), i1 = Math.min(nx - 1, Math.floor((Math.max(ax, bx, cx) - x0) / step));
-    const j0 = Math.max(0, Math.ceil((Math.min(az, bz, cz) - z0) / step)), j1 = Math.min(nz - 1, Math.floor((Math.max(az, bz, cz) - z0) / step));
-    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
-      const x = x0 + i * step, z = z0 + j * step;
-      const u = ((bz - z) * (cx - x) - (bx - x) * (cz - z)) / area;
-      const v = ((cz - z) * (ax - x) - (cx - x) * (az - z)) / area;
-      const w = 1 - u - v;
-      if (u < -1e-4 || v < -1e-4 || w < -1e-4) continue;
-      const y = u * ay + v * by + w * cy, k = j * nx + i;
-      if (!(h[k] >= y)) h[k] = y;
-    }
-  }
-  return h;
-}
 
 export function gridFor([x0, z0, x1, z1], step = STEP) {
   const m = 1; // a blocked rim, so nothing ever samples outside
@@ -68,59 +47,12 @@ export function inside(poly, x, z) {
   return odd;
 }
 
-// Exact squared distance transform along one line (Felzenszwalb and Huttenlocher).
-function edt1(f, n, d, v, w) {
-  let k = 0; v[0] = 0; w[0] = -Infinity; w[1] = Infinity;
-  for (let q = 1; q < n; q++) {
-    let s;
-    do s = (f[q] + q * q - f[v[k]] - v[k] * v[k]) / (2 * q - 2 * v[k]); while (s <= w[k] && --k >= 0);
-    if (k < 0) k = 0; else k++;
-    v[k] = q; w[k] = k ? s : -Infinity; w[k + 1] = Infinity;
-  }
-  for (let q = 0, i = 0; q < n; q++) { while (w[i + 1] < q) i++; d[q] = (q - v[i]) ** 2 + f[v[i]]; }
-}
-/** Nobody falls through the gaps between a dock's planks: a one-cell slit between two cells of the same height is closed. */
-function planks(h, nx, nz) {
-  const out = h.slice();
-  for (let j = 1; j < nz - 1; j++) for (let i = 1; i < nx - 1; i++) {
-    const k = j * nx + i;
-    for (const s of [1, nx]) { const a = h[k - s], b = h[k + s]; if (Math.abs(a - b) < 0.12 && !(h[k] > a - 0.25)) { out[k] = (a + b) / 2; break; } }
-  }
-  return out;
-}
-
-/** Distance in cells from every cell to the nearest cell where mask is truthy. */
-export function edt(mask, nx, nz) {
-  const big = 1e8, n = Math.max(nx, nz), f = new Float64Array(n), d = new Float64Array(n), v = new Int32Array(n + 1), w = new Float64Array(n + 2);
-  const out = new Float32Array(nx * nz);
-  for (let i = 0; i < out.length; i++) out[i] = mask[i] ? 0 : big;
-  for (let i = 0; i < nx; i++) { for (let j = 0; j < nz; j++) f[j] = out[j * nx + i]; edt1(f, nz, d, v, w); for (let j = 0; j < nz; j++) out[j * nx + i] = d[j]; }
-  for (let j = 0; j < nz; j++) { for (let i = 0; i < nx; i++) f[i] = out[j * nx + i]; edt1(f, nx, d, v, w); for (let i = 0; i < nx; i++) out[j * nx + i] = Math.sqrt(d[i]); }
-  return out;
-}
-
 export class Nav {
-  /** { region: [x0, z0, x1, z1], bounds?, colliders?, ground?: tris, sea?: number (stand above this) } */
-  constructor({ region, bounds, colliders = [], ground, sea = 0.02, step = STEP }) {
-    this.grid = gridFor(region, step);
-    const { nx, nz, x0, z0 } = this.grid, n = nx * nz;
-    this.h = ground ? planks(rasterGround(ground, this.grid), nx, nz) : new Float32Array(n);
-    this.bounds = bounds || null;
-    // What the ground itself allows: there is some, it's dry, and it isn't a cliff.
-    const base = this.base = new Float32Array(n), mask = new Uint8Array(n), h = this.h;
-    for (let j = 0, k = 0; j < nz; j++) for (let i = 0; i < nx; i++, k++) {
-      const y = h[k];
-      mask[k] = i === 0 || j === 0 || i === nx - 1 || j === nz - 1 || !(y >= (ground ? sea : -1)) ||
-        Math.abs(h[k + 1] - y) > 0.31 * step / 0.25 || Math.abs(h[k - 1] - y) > 0.31 * step / 0.25 ||
-        Math.abs(h[k + nx] - y) > 0.31 * step / 0.25 || Math.abs(h[k - nx] - y) > 0.31 * step / 0.25 ? 1 : 0;
-    }
-    const e = edt(mask, nx, nz);
-    for (let k = 0; k < n; k++) base[k] = Math.min(FAR, (e[k] - 0.5) * step);
-    // Soften the stair-steps of a diagonal shore. Never past the real edge: only between free cells.
-    if (ground) for (let j = 1; j < nz - 1; j++) for (let i = 1; i < nx - 1; i++) {
-      const k = j * nx + i;
-      if (e[k] > 1.5) base[k] = Math.min(base[k], (4 * e[k] + e[k - 1] + e[k + 1] + e[k - nx] + e[k + nx]) / 8 * step - 0.5 * step);
-    }
+  /** { region: [x0, z0, x1, z1], bounds?, colliders?, ground?: tris, sea?: number (stand above this), sums?: what a worker made of `ask` } */
+  static ask(region, ground) { return { ground: ground || null, grid: gridFor(region), sea: SEA, far: FAR }; }
+  constructor({ region, bounds, colliders = [], ground, sea = SEA, step = STEP, sums }) {
+    this.grid = gridFor(region, step); this.bounds = bounds || null;
+    const { h, base } = sums || walk(ground || null, this.grid, sea, FAR); this.h = h; this.base = base;
     if (bounds) this.#outline(bounds);
     for (const c of colliders) this.#stamp(base, shape(c));
     this.d = base.slice();

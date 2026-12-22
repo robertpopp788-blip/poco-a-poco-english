@@ -1,5 +1,7 @@
 // Fingers, mouse and keys, turned into: tap(x, y), steer, zoom, twist, act.
 const HOLD = 210, SLOP = 12;
+// A finger that is gone again before we get here can't be held on to, and that is fine.
+const grab = (el, e) => { try { el.setPointerCapture(e.pointerId); } catch {} };
 export function input(el, on) {
   const pts = new Map(), keys = new Set();
   let down = null, timer = 0, two = null, steer = null, used = false;
@@ -10,8 +12,8 @@ export function input(el, on) {
   const L = {
     pointerdown(e) {
       on.wake?.();
-      if (e.pointerType === "mouse" && e.button) { if (e.button === 2 || e.button === 1) { el.setPointerCapture?.(e.pointerId); two = { mouse: true, x: at(e).x }; pts.set(e.pointerId, at(e)); } return; }
-      el.setPointerCapture?.(e.pointerId);
+      if (e.pointerType === "mouse" && e.button) { if (e.button === 2 || e.button === 1) { grab(el, e); two = { mouse: true, x: at(e).x }; pts.set(e.pointerId, at(e)); } return; }
+      grab(el, e);
       pts.set(e.pointerId, at(e));
       if (pts.size === 1) { down = { ...at(e), t: performance.now() }; used = false; timer = setTimeout(begin, HOLD); }
       else { end(); used = true; two = pts.size === 2 ? pair() : null; }

@@ -19,7 +19,7 @@ const place = (p, at) => p.evaluate((a) => { world.actor("player").place(a); wor
   let s = await st(page);
   check("opens at the dock", s.ready && dist(s.player, [2, 15.5]) < 0.2, s);
   check("the drawn picture has gone", !(await page.$(".w-cover")) || await page.waitForFunction("!document.querySelector('.w-cover')", { timeout: 2000 }).then(() => true, () => false));
-  check("draws and triangles within budget", s.stats.draws < 60 && s.stats.tris < 180000, s.stats);
+  const heavy = await page.evaluate("world.engine.most()"); check("draws and triangles within budget, all shadows counted", heavy.draws < 60 && heavy.tris < 180000, heavy);
 
   await place(page, [0, 7]); await wait(300);
   const ran = await page.evaluate(() => { window.runs = []; for (const id of ["t:hall", "t:cafe", "t:shop", "t:bun"]) { const t = world.thing(id), r = t.run; t.run = () => { runs.push(id); r(); }; } return true; });
@@ -58,6 +58,14 @@ const place = (p, at) => p.evaluate((a) => { world.actor("player").place(a); wor
   // pausing
   const frames = () => page.evaluate("world.engine.frames"), f0 = await page.evaluate(() => { world.pause("a"); world.pause("b"); world.resume("a"); return world.engine.frames; }); await wait(300);
   check("covered: nothing is drawn", (await frames()) === f0); await page.evaluate(() => world.resume("b")); await wait(300); check("uncovered: it goes on", (await frames()) > f0);
+  // left alone: half the frames, then the sea comes to rest and a look a second is enough; the first touch wakes everything
+  await page.evaluate(() => { world.guide(null); world.hush(); }); await place(page, [0, 7]); await wait(300); await page.evaluate(() => world.engine.wake()); const rate = async (ms) => { const a = await frames(); await wait(ms); return ((await frames()) - a) / ms * 1000; };
+  await page.waitForFunction("performance.now() - world.engine.awake > 2700", { timeout: 15000 }); const half = await rate(1500); await page.waitForFunction("world.engine.resting", { timeout: 15000 }); const rest = await rate(4000), sea = await page.evaluate(async () => { const e = world.engine, a = e.t; await new Promise((r) => setTimeout(r, 1500)); return e.t - a; });
+  check("left alone: 30 frames a second, then one", half > 15 && half < 40 && rest <= 1.6 && sea === 0, { half, rest, sea });
+  const quick = await page.evaluate(async () => { const e = world.engine, n = e.frames, t = performance.now(); world.engine.canvas.dispatchEvent(new PointerEvent("pointerdown", { pointerId: 9, clientX: 200, clientY: 300, bubbles: true })); await new Promise((r) => { const f = () => (e.frames > n + 1 ? r() : requestAnimationFrame(f)); f(); }); const ms = performance.now() - t; world.engine.canvas.dispatchEvent(new PointerEvent("pointercancel", { pointerId: 9, bubbles: true })); return ms; });
+  check("a finger wakes it at once", quick < 150, quick); await page.waitForFunction("world.engine.resting", { timeout: 15000 }); check("so does somebody setting off", await page.evaluate(async () => { const a = world.actor("bun"), e = world.engine; a.walkTo([a.at[0] + 1.5, a.at[1] + 1]); return !e.resting; }));
+  await page.evaluate(() => world.pause("sheet")); await wait(200); const cov = await rate(1500); await page.evaluate(() => { world.engine.wake(); world.engine.news(); world.resume("nobody"); }); check("covered: not one frame, whatever happens meanwhile", cov === 0 && (await rate(1200)) === 0, cov); await page.evaluate(() => world.resume("sheet")); await wait(200); check("and there again when it's gone", (await rate(500)) > 20);
+  check("still shadows are drawn a few at a time, and only when something changed", await page.evaluate(() => { const e = world.engine; for (let i = 0; i < 40; i++) e.draw(); const a = e.shadow.left, tex = e.shadow.texture; e.dirty(); const steps = []; for (let i = 0; i < 40; i++) { e.draw(); if (e.shadow.left) steps.push(e.stats.shade[1]); } return !a && e.shadow.texture !== tex && steps.length >= 1 && !e.shadow.left; }));
   // a purchase
   await place(page, [5, 6]); await page.evaluate(() => world.refresh()); s = await st(page); check("refresh keeps her where she is", s.ready && dist(s.player, [5, 6]) < 0.1, s.player);
   // opening again and again leaves nothing behind

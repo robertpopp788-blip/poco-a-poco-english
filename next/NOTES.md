@@ -149,7 +149,7 @@ Pages: [art3d/README-places.md](art3d/README-places.md). Tests: `places_test`, `
 
 ## Requests between areas
 - 7 → 10: `land/seat.js` is on t3/next-art-en with two seats changed: she naps against the pillows, and along the hammock. The rest fits the new furniture as you had it.
-- [ ] 7 → 6: scenery is drawn whole for the soft shadow map; on a full home island that is 195,000 triangles once in a while, more than the picture itself (115,000).
+- [x] 7 → 6: scenery is drawn whole for the soft shadow map; on a full home island that is 195,000 triangles once in a while, more than the picture itself (115,000).
 - [x] 8 → 7: names on the buildings of the English island, with `kit/letters.py` (above).
 Write here what you need from someone else: `- [ ] 7 → 6: colliders as circles too`. Tick it when it's done. To reach the others the line must be on `t3/next`: the integrator collects them from your branches, so commit this file on yours.
 - [x] 2 → 1: in index.html, before the stylesheet: `<link rel="preload" href="fonts/display.woff2" as="font" type="font/woff2" crossorigin>` and the same for `fonts/text.woff2` (55 KB together); both belong in the service worker's first list. `#toast` in index.html is no longer needed (ui makes its own).
@@ -226,6 +226,11 @@ Write here what you need from someone else: `- [ ] 7 → 6: colliders as circles
 - [ ] 6 → 9: the first walk: `world.guide("en:grammar", app.t("Grammar Workshop", "..."))` lays the trail and puts the name on the pin (without a name: the thing's own label), `await world.teach()` shows the hand on the ground and resolves true when she has walked, false when she knew. Once per save (`S.next.walked`, set by her first own steps), so calling it every time is fine. It hides during a talk by itself.
 - [ ] 6 → 9: the weather is there: `app.on("weather", ({ rain, wet, rainbow }) => ...)`, 0 to 1, when it starts and stops. Good for a greeting.
 - [ ] 6 → 7, 8: a new lesson building only needs `today: () => flagged.lesson(...)` (world/today.js) to get its flag.
+- [ ] 6 → 2: when a page or sheet covers the whole island, `world.pause("your name")`, and `world.resume("your name")` when it goes. Not one frame is drawn then, whatever happens. Behind a half sheet it goes to rest by itself after 8 seconds (one look a second).
+- [ ] 6 → 1, 5: a cold start on the Spanish side loads `packs/es.js` (130 KB zipped) beside the island. The boards in it (`es/boards*.js`, about 45 KB) could come when a board is opened: that is a quarter of a second for the island.
+- [ ] 6 → 1: Chrome loads `icon-192.png` twice at the start (34 KB, before the island's files). A small icon (32 px) for the tab would do.
+- 6 → all: `await import("three")` gives only what is listed in `world/three.js` (build.mjs). With a bare one anywhere in the game the whole library came along: 40 KB more for everybody. Something missing? Add it to the list.
+- 6 → all: frames, draws and triangles in tests: `world.engine.most()` (every shadow counted), not `stats`.
 - The build writes the first screen's code files into index.html (`modulepreload`), so they load beside main.js. In a merge conflict there: take either side and build.
 - [x] 1 → 7, 9: the first island is 956 KB with its people, zipped, and about 1.05 MB where models aren't zipped; the target is 900 KB. The village model (324 KB) and the villagers in sight (30 KB each) are what is left to trim.
 - Numbers of old players: `app.days()` is the only way to a side's days (Geography's come partly from the dates of old scores: `geoDays` in core/state.js, never `S.geo.days` alone). `app.levelNow("grammar")` -> { level, learned, strong, of }. test/numbers_test.mjs opens one save in v90 and here and compares.

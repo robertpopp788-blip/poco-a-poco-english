@@ -35,10 +35,11 @@ export class Actor {
   }
   // The model may still be downloading: nobody is shown until it is here, and the walking doesn't wait.
   wear(model, o) {
-    const put = m => {
+    const put = async m => {
       if (this.gone) { m?.dispose?.(); return; }
+      paint(m.object); if (this.world.live) await this.world.ready?.(m.object); if (this.gone) { m.dispose?.(); return; }
       this.unwear(); this.model = m; this.height = m.height ?? 1.25; if (m.radius && !o.radius) this.walker.radius = m.radius;
-      paint(m.object); this.group.add(m.object); this.world.dirty?.();
+      this.group.add(m.object); this.world.dirty?.();
       return this;
     };
     this.ready = model?.then ? model.then(put).catch(e => { console.error("actor " + this.id, e); return put(peg(o)); }) : Promise.resolve(put(model || peg(o)));
@@ -54,14 +55,20 @@ export class Actor {
   walkTo(to, { run = false, face } = {}) {
     this.leader = null;
     const spot = this.world.target(to, this);
-    return new Promise(done => this.walker.go(spot.at, { run, face: face ? this.world.where(face) : spot.look, done }));
+    this.world.wake?.(); return new Promise(done => this.walker.go(spot.at, { run, face: face ? this.world.where(face) : spot.look, done }));
   }
   follow(id, { gap = 1.35, side = 0.5 } = {}) { this.leader = id || null; this.gap = gap; this.side = side; this.wait = 0; if (!id) this.walker.halt(); return this; }
-  face(to, now) { const p = this.world.where(to); if (!p) return this; this.walker.face(p); if (now) { this.walker.heading = this.walker.aim ?? this.walker.heading; this.walker.aim = null; } return this; }
+  face(to, now) { const p = this.world.where(to); if (!p) return this; this.world.wake?.(); this.walker.face(p); if (now) { this.walker.heading = this.walker.aim ?? this.walker.heading; this.walker.aim = null; } return this; }
   stop() { this.leader = null; this.walker.halt(); return this; }
   say(text, o) { return this.world.say(this.id, text, o); }
-  play(name, o) { return this.model?.play?.(name, o); }
-  set(o) { Object.assign(this, o); return this; }
+  play(name, o) {
+    const r = this.model?.play?.(name, o); this.world.wake?.();
+    if (r?.then) { this.acting = r; const end = () => { if (this.acting === r) this.acting = null; }; r.then(end, end); }
+    return r;
+  }
+  /** Something about them moves (more than breathing). */
+  get lively() { return this.walker.moving || !!this.walker.path || this.talking > 0 || !!this.acting; }
+  set(o) { Object.assign(this, o); this.world.wake?.(); return this; }
   remove() { if (this.gone) return; this.gone = true; this.walker.halt(); this.unwear(); this.group.removeFromParent(); this.world.actors.delete(this.id); this.world.nav.movers.delete(this.id); this.world.hud.hush(this.id); }
 
   #keepUp(dt) {

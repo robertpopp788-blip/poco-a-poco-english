@@ -34,17 +34,24 @@ export function survey(root) {
   return { parts, boxes, dynamic, marks, cols };
 }
 
+/* The numbers of an attribute as they are meant (files may pack them), three to a corner. */
+function flat(a) {
+  if (!a.isInterleavedBufferAttribute && a.itemSize === 3 && a.array instanceof Float32Array) return a.array;
+  const out = new Float32Array(a.count * 3); for (let i = 0; i < a.count; i++) { out[i * 3] = a.getX(i); out[i * 3 + 1] = a.getY(i); out[i * 3 + 2] = a.getZ(i); } return out;
+}
+function moved(p, count, e, out, at) {
+  for (let i = 0; i < count * 3; i += 3) { const x = p[i], y = p[i + 1], z = p[i + 2]; out[at + i] = e[0] * x + e[4] * y + e[8] * z + e[12]; out[at + i + 1] = e[1] * x + e[5] * y + e[9] * z + e[13]; out[at + i + 2] = e[2] * x + e[6] * y + e[10] * z + e[14]; }
+}
 /** World-space triangles of some meshes, for the walking map. */
 export function triangles(meshes) {
   let n = 0;
   for (const m of meshes) n += (m.geometry.index || m.geometry.attributes.position).count;
-  const out = new Float32Array(n * 3), v = new Vector3(); let k = 0;
+  const out = new Float32Array(n * 3); let k = 0;
   for (const m of meshes) {
     const p = m.geometry.attributes.position, idx = m.geometry.index, c = idx ? idx.count : p.count;
-    const w = new Float32Array(p.count * 3);
-    for (let i = 0; i < p.count; i++) v.fromBufferAttribute(p, i).applyMatrix4(m.matrixWorld).toArray(w, i * 3);
+    const w = new Float32Array(p.count * 3); moved(flat(p), p.count, m.matrixWorld.elements, w, 0); const index = idx?.array;
     const flip = m.matrixWorld.determinant() < 0;
-    for (let i = 0; i < c; i++) { const s = flip ? (i % 3 === 1 ? i + 1 : i % 3 === 2 ? i - 1 : i) : i, a = (idx ? idx.getX(s) : s) * 3; out[k++] = w[a]; out[k++] = w[a + 1]; out[k++] = w[a + 2]; }
+    for (let i = 0; i < c; i++) { const s = flip ? (i % 3 === 1 ? i + 1 : i % 3 === 2 ? i - 1 : i) : i, a = (index ? index[s] : s) * 3; out[k++] = w[a]; out[k++] = w[a + 1]; out[k++] = w[a + 2]; }
   }
   return out;
 }
@@ -92,23 +99,20 @@ export async function merge(parts, { cell = 15 } = {}) {
     let nv = 0, ni = 0;
     for (const { mesh } of g.list) { nv += mesh.geometry.attributes.position.count; ni += (mesh.geometry.index || mesh.geometry.attributes.position).count; }
     const pos = new Float32Array(nv * 3), nor = new Int8Array(nv * 4), col = new Uint16Array(nv * 4), fx = new Uint8Array(nv * 4), idx = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni);
-    const v = new Vector3(), n3 = new Matrix3(); let vo = 0, io = 0;
+    const n3 = new Matrix3(), root = v => (v <= 0 ? 0 : v >= 1 ? 65535 : Math.sqrt(v) * 65535); let vo = 0, io = 0;
     for (const { mesh, kind, color, owner, deck } of g.list) {
       const { position, normal, color: vc } = mesh.geometry.attributes, index = mesh.geometry.index, count = position.count, k = FX[kind] || FX.matte;
       if (!normal) mesh.geometry.computeVertexNormals();
-      const N = mesh.geometry.attributes.normal, flip = mesh.matrixWorld.determinant() < 0;
-      n3.getNormalMatrix(mesh.matrixWorld);
-      for (let i = 0; i < count; i++) {
-        const a = vo + i;
-        v.fromBufferAttribute(position, i).applyMatrix4(mesh.matrixWorld).toArray(pos, a * 3);
-        v.fromBufferAttribute(N, i).applyMatrix3(n3).normalize();
-        nor[a * 4] = v.x * 127; nor[a * 4 + 1] = v.y * 127; nor[a * 4 + 2] = v.z * 127;
-        const r = vc ? vc.getX(i) : 1, gg = vc ? vc.getY(i) : 1, b = vc ? vc.getZ(i) : 1;
-        col[a * 4] = Math.sqrt(Math.min(1, r * color.r)) * 65535; col[a * 4 + 1] = Math.sqrt(Math.min(1, gg * color.g)) * 65535; col[a * 4 + 2] = Math.sqrt(Math.min(1, b * color.b)) * 65535; col[a * 4 + 3] = 65535;
-        fx[a * 4] = k[0]; fx[a * 4 + 1] = k[1]; fx[a * 4 + 2] = k[2]; fx[a * 4 + 3] = g.ground ? (deck ? 20 : 0) : 255;
+      const N = flat(mesh.geometry.attributes.normal), C = vc && flat(vc), flip = mesh.matrixWorld.determinant() < 0, last = g.ground ? (deck ? 20 : 0) : 255, { r, g: gr, b: bl } = color;
+      const e = n3.getNormalMatrix(mesh.matrixWorld).elements; moved(flat(position), count, mesh.matrixWorld.elements, pos, vo * 3);
+      for (let i = 0, a = vo * 4, j = 0; i < count; i++, a += 4, j += 3) {
+        const x = N[j], y = N[j + 1], z = N[j + 2], nx = e[0] * x + e[3] * y + e[6] * z, ny = e[1] * x + e[4] * y + e[7] * z, nz = e[2] * x + e[5] * y + e[8] * z, l = 127 / (Math.sqrt(nx * nx + ny * ny + nz * nz) || 1);
+        nor[a] = nx * l; nor[a + 1] = ny * l; nor[a + 2] = nz * l;
+        col[a] = root(C ? C[j] * r : r); col[a + 1] = root(C ? C[j + 1] * gr : gr); col[a + 2] = root(C ? C[j + 2] * bl : bl); col[a + 3] = 65535;
+        fx[a] = k[0]; fx[a + 1] = k[1]; fx[a + 2] = k[2]; fx[a + 3] = last;
       }
-      const c = index ? index.count : count;
-      for (let i = 0; i < c; i++) { const s = flip ? (i % 3 === 1 ? i + 1 : i % 3 === 2 ? i - 1 : i) : i; idx[io + i] = vo + (index ? index.getX(s) : s); }
+      const c = index ? index.count : count, I = index?.array;
+      for (let i = 0; i < c; i++) { const s = flip ? (i % 3 === 1 ? i + 1 : i % 3 === 2 ? i - 1 : i) : i; idx[io + i] = vo + (I ? I[s] : s); }
       if (!g.ground && !g.far) {
         let t = list.at(-1); if (t?.owner !== owner) list.push(t = { owner, name: owner.name, start: io, count: 0, low: owner.userData.low || tall.get(owner) < 0.7 || whole.get(owner).max.y < 0.9 /* a raft in the water covers nobody */, box: new Box3() });
         t.count += c; t.box.union(b.copy(mesh.geometry.boundingBox).applyMatrix4(mesh.matrixWorld));
