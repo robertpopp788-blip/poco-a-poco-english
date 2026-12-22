@@ -9,7 +9,7 @@ What learning earns: carrots, shops, bag, decorating, farm, fields, kitchen, cre
 | `eco.js`, `actions.js`, `place.js` | the only way to change the save: `plant, water, pick, feed, meal, buy, cook, hire, payTax, landFish, put, move, away …` each gives `{ ok, text, got, cost, why }` and emits `island` |
 | `round.js` | the ordered list of what needs hands today. The world's button, Farm and Today all read it |
 | `catchup.js`, `screens/back.js` | the card after days away |
-| `goals.js`, `wish.js`, `opening.js` | missions, the thing you save for, what opens when |
+| `goals.js`, `wish.js` | missions, the thing you save for. What opens when is in core/systems.js |
 | `world.js`, `land/` | the islands: `things.js` what the button offers, `crew.js` companions at home, `sites.js` and `models.js` finds, `../enjoy.js` using what you put out |
 | `games/`, `screens/fishing.js`, `screens/stove.js` | the line and the stove: rules without a screen, then the picture |
 | `screens/` | farm · shop (and the ten village shops) · bag · decorate · kitchen · crew (jobs, taxes) · collection (museum, trophies, diary) · goals |

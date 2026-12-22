@@ -13,7 +13,7 @@ async function start(storage, o = {}) { const r = await load([...files, "src/cor
   st.storeSide("en"); await app.content.load("en"); await app.begin({ name: "Test", level: 2 }); un.adopt();
   const S = app.S; check("a new save starts at the level", S.skills.grammar.ptr === app.content.get("en").grammar.findIndex((x) => x.lvl === 2) && S.level === 2 && S.settings.times.length === 5, S.skills);
   check("the first side picked sets the character", app.me === "girl");
-  check("new players start small", un.unlocked("friends") && !un.unlocked("shop") && !un.unlocked("boards") && S.next.from === "new");
+  check("new players start small", un.unlocked("friends") && !un.unlocked("shop") && !un.unlocked("farm") && S.next.from === "new");
   check("today's step is a lesson", app.nextStep().kind === "lesson" && app.nextStep().n === 1);
   const q = pr.buildQueue("grammar", "normal"); check("three new things", q.length === 3 && q.every((x) => x.isNew));
   q.forEach((x) => pr.record("grammar", x.it, true)); const f = pr.finishLesson("grammar", { correct: 3, total: 3, newCount: 3 });
@@ -21,13 +21,17 @@ async function start(storage, o = {}) { const r = await load([...files, "src/cor
   const pay = app.payLesson("grammar", 1, "normal", 3); check("new material pays 41", pay.amount === 41 && S.eco.carrots === 41, pay);
   check("a repeat pays 1, once a day", app.payLesson("grammar", 1, "practice", 0).amount === 1 && app.payLesson("grammar", 1, "practice", 0).amount === 0);
   check("a board's first finish pays 30 to 40", app.pay("wb:a1:1", "first", 0.5).amount === 35 && app.payTag("wb:a1:2", false).n === 40 && app.payTag("wb:a1:2", true).n === 1);
-  const seen = []; app.on("unlock", (x) => seen.push(x.system));
-  un.check(); check("boards open after the first lesson", seen.join() === "boards");
+  const seen = [], today = () => seen.splice(0).join(); app.on("unlock", (x) => seen.push(x.system));
+  un.check(); un.check(); check("the shop opens with the first carrots", today() === "shop");
   pr.finishLesson("translate", { correct: 1, total: 1 }); check("three lessons are the day's goal", pr.finishLesson("speaking", { correct: 1, total: 2 }).goal);
-  un.check(); un.check(); un.check(); check("then the island, and no more than two a day", seen.join() === "boards,home", seen);
-  r.setNow(day(T, 1) + "T09:00"); S.days[day(T, 1)] = { grammar: {} }; un.check(); un.check(); un.check(); check("the next day two more", seen.join() === "boards,home,shop,reviews", seen);
-  let k = 2; for (; k < 30 && un.next(); k++) { r.setNow(day(T, k) + "T09:00"); S.days[day(T, k)] = { grammar: {} }; if (k === 9) app.eco().pets = { owned: [{ id: "bunny" }, { id: "cat" }] }; un.check(); un.check(); }
-  check("all of it within two weeks", k <= 14 && !un.next(), [k, un.next()?.id]);
+  Object.assign(S.eco, { carrots: 400, total: 400 }); for (let i = 0; i < 5; i++) un.check(); check("nothing more that day, whatever she earns", today() === "" && !un.unlocked("farm") && !un.unlocked("fishing"));
+  const on = (k, f) => { r.setNow(day(T, k) + "T09:00"); S.days[day(T, k)] = { grammar: {} }; f?.(); for (let i = 0; i < 4; i++) un.check(); return today(); };
+  const week = [1, 2, 3].map((k) => on(k)); check("then one thing a day", week.join() === "missions,farm,quests", week);
+  check("what she starts using by herself is that day's new thing", on(4, () => { S.eco.inv.rod = 1; }) === "" && un.unlocked("fishing") && S.next.open.fishing === day(T, 4));
+  check("a chat with a villager or a look at the goals opens nothing", on(5, () => { S.life = { npc: { people: { bun: { met: T } } }, events: { seen: { a: T } } }; S.mission = { en: { d: { date: T, list: [{ id: "ace", n: 0 }] } } }; }) === "villages" && !un.unlocked("jobs"));
+  check("then the calendar", on(6) === "calendar"); check("and then only for something she did", on(7) === "" && on(8) === "" && un.next().id === "kitchen");
+  check("a first find opens the museum", on(9, () => { S.life.collect = { found: { "beach:conch": T } }; }) === "museum"); check("a second companion the crew, a set learned the warm-ups, one a day", on(10, () => { S.eco.pets = { owned: [{ id: "bunny" }, { id: "kitten" }] }; S.mem = { decks: { x: { learned: T } }, items: {} }; }) === "reviews" && on(11) === "jobs");
+  check("nothing closes again", S.next.open.shop === T && un.unlocked("shop"));
   st.flush(); check("only the preview's keys", Object.keys(r.storage.dump()).every((x) => x.startsWith("pocoapoco.next.") || x === "pocoapoco.other"), Object.keys(r.storage.dump()));
   const put = "https://x.supabase.co/rest/v1/progress?on_conflict=user_id";
   check("nothing can be written to the cloud", !g.allowed(put, { method: "POST" }) && !g.allowed(put, { method: "PATCH" }) && !g.allowed(put, { method: "DELETE" }) && !g.allowed("https://x.supabase.co/rest/v1/rpc/send_message", { method: "POST" }) && !g.allowed("https://x.supabase.co/functions/v1/push", { method: "POST" }) && !g.allowed("https://x.supabase.co/auth/v1/signup", { method: "POST" }));
@@ -44,7 +48,7 @@ async function start(storage, o = {}) { const r = await load([...files, "src/cor
 { // someone from v90
   const old = oldSave(T), [{ default: app }, , un, , , st, r] = await start({ "pocoapoco.v1": old, "pocoapoco.side": "geo", "pocoapoco.me": "boy" });
   st.load(); check("copied once", app.side === "geo" && app.me === "boy" && app.S.eco.carrots === 845); un.adopt();
-  check("everything they used is open", ["boards", "home", "shop", "wardrobe", "fishing", "quests", "trophies", "pets", "museum", "calendar", "nameit", "trouble"].every((k) => app.unlocked(k)), Object.keys(app.S.next.open));
+  check("everything is open, as it was; La Reina waits for a fisher", un.SYSTEMS.every((s) => app.unlocked(s.id) === (s.id !== "deepsea")), Object.keys(app.S.next.open));
   app.pay("pres:type", "again"); st.flush(); check("the old key is as it was", r.storage.getItem("pocoapoco.v1") === JSON.stringify(old)); r.close();
 }
 { // after the switch, and with a broken save

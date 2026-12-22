@@ -1,6 +1,7 @@
 /* Geography progress, in the same shape v90 uses: S.pres, S.flags, S.caps / capsEu / capsAf, S.geo.days, S.trouble.
    Only S.next.* is new (S.next.won: which capitals are coloured in on the maps). No DOM. */
 import { today, addDays, INTERVALS } from "../boards/score.js";
+import { geoDays as daysOf } from "../../core/state.js";
 import * as D from "./data.js";
 
 let app = { S: null, save() {} };
@@ -81,13 +82,8 @@ export function counts() {
   things().forEach((done, k) => { const [g, x] = k.split(":"), key = g === "flags" && D.LOOKS[x] ? "looks" : g; n[key][1]++; if (done) n[key][0]++; });
   return n;
 }
-// Days with a finished round. Older rounds are recovered from the dates saved with them.
-export function geoDays() {
-  const s = S(), d = Object.assign({}, (s.geo || {}).days), add = (k) => { if (k) d[k] = d[k] || 1; };
-  Object.values((s.pres || {}).items || {}).forEach((x) => add(x.last));
-  [(s.pres || {}).best, (s.flags || {}).bests, (s.caps || {}).bests, (s.capsEu || {}).bests, (s.capsAf || {}).bests].forEach((b) => Object.values(b || {}).forEach((x) => add(x.at)));
-  return d;
-}
+// Days with a finished round, the old ones recovered from the dates of their scores.
+export const geoDays = () => daysOf(S());
 export function geoRound() { const g = (S().geo = S().geo || {}); g.days = g.days || {}; g.days[today()] = (g.days[today()] || 0) + 1; save(); }
 
 /* Trouble board: items picked by hand (S.trouble["caps:us"] = { ids, run }). The board's own page is area 5's. */

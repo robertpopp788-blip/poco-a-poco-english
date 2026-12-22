@@ -17,7 +17,7 @@ export function startOffline() {
     const r = await sw.ready; if (r !== reg) return;
     reg.active?.postMessage("check");
     setTimeout(() => {
-      reg.active?.postMessage("warm"); if (state.S && unlocked("home")) reg.active?.postMessage("life");
+      reg.active?.postMessage("warm"); if (state.S && unlocked("shop")) reg.active?.postMessage("life");
       reg.active?.postMessage({ keep: performance.getEntriesByType("resource").map((x) => x.name).filter((x) => x.startsWith(location.origin)) });
     }, 8000);
   }).catch((e) => console.warn("offline", e));

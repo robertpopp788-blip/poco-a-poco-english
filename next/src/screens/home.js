@@ -4,6 +4,7 @@
      go("home", { place, at })   the same, at another place (world/). visit: a friend's id, with place "home"  */
 import app from "../core/app.js";
 import world from "../world/index.js";
+import { SIDES } from "../core/state.js";
 import { SKILLS, LESSON, doneToday, buildQueue } from "../core/progress.js";
 import { lessonPay } from "../core/eco.js";
 import { daysPlayed } from "../core/unlock.js";
@@ -17,7 +18,8 @@ const t = app.t, plural = (n, one, many = one + "s") => `${n} ${n === 1 ? one : 
 let lastSide = null;
 
 export default function (root, params, ctx) {
-  const { place, at } = params, walk = !!(params.walk || place);
+  const { place, at } = params; if (app.side && SIDES[place] && place !== app.side) return void app.setSide(place, { params }); // an island is its side: the look comes along
+  const walk = !!(params.walk || place);
   root.classList.add("hud");
   let panel = null;
   const draw = () => {
@@ -37,7 +39,7 @@ export default function (root, params, ctx) {
   root.addEventListener("click", (e) => { if (e.target === root && !walk) app.go("home", { walk: true }); }, { signal: ctx.signal });
 
   if (place) openPlace(place, { at, visit: params.visit });
-  else if (!world.place || lastSide !== app.side) openPlace(app.side, {});
+  else if (!world.place || lastSide !== app.side || (SIDES[world.place] && world.place !== app.side)) openPlace(app.side, {});
   lastSide = app.side;
 }
 
@@ -74,8 +76,8 @@ export function dayGrid(n = 35) {
     Array.from({ length: n }, (_, i) => app.addDays(first, i)).map((d) => el("i", { class: `${have[d] ? "on" : ""} ${d === now ? "now" : ""} ${d > now ? "later" : ""}`, title: d }, String(+d.slice(8)))));
 }
 function days() {
-  const n = app.streak(), best = app.bestStreak();
-  Sheet(el("div", el("p.days-n", el("b.display.huge", String(n)), el("span.lead", words(t(n === 1 ? "day in a row" : "days in a row", n === 1 ? "día seguido" : "días seguidos")), el("small.dim", `Best: ${best}`))), dayGrid()), { title: t("Your days", "Tus días"), width: 460 });
+  const n = app.streak(), best = app.bestStreak(), all = Object.keys(app.days()).length;
+  Sheet(el("div", el("p.days-n", el("b.display.huge", String(n)), el("span.lead", words(t(n === 1 ? "day in a row" : "days in a row", n === 1 ? "día seguido" : "días seguidos")), el("small.dim", `Best: ${best}. ${plural(all, "day")} played.`))), dayGrid()), { title: t("Your days", "Tus días"), width: 460 });
 }
 
 /* ---------- Today ---------- */
