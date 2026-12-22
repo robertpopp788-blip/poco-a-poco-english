@@ -46,6 +46,7 @@ export const fieldSpot = (key) => fields().find((f) => f.key === key)?.spot || n
 export const things = () => (now ? now.items : []);
 export const show = async (who) => { friend = who || null; if (now) await now.ctx.world.refresh(); };
 export const draws = true;
+export const before = (o) => o.visit && import("../../life/world.js").then((m) => m.prepare("home", o.visit));
 export const redraw = async (o) => { if (now) await now.again(o?.hide); };
 export const fieldsFor = () => Object.fromEntries((now ? now.beds() : []).map((f) => [f.key, { at: f.at, stand: now.ctx.spot(f.spot)?.at || f.at, plots: f.plots.map((p) => [p.at[0], p.y, p.at[1]]), soil: false }]));
 

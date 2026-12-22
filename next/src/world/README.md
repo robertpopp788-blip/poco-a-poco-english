@@ -135,7 +135,8 @@ world.guide("cafe" | null)                  // the goal: a quiet trail on the gr
 world.follow("friend-1" | null)             // the player keeps up with someone until the next tap or key
 world.actor("player"); world.say("bun", "Hello!", { ms, help })   // -> hide()
 world.look({ at, dist, pitch, yaw, ms } | null)              // borrow the camera (a talk, a reveal); null gives it back
-world.inset({ bottom: 240 })                // pixels covered by your sheet: the picture moves out from under it
+world.inset({ bottom: 240 })                // pixels covered by your screen: the picture and the button move out from under it
+world.cover("talk", { bottom: 300 } | null) // the same for a panel that comes and goes: null gives back what the screen under it wants now
 world.photo()                               // data URL
 world.freeze(true)                          // no walking, no action button (a talk, decorating)
 world.state()                               // { place, ready, player: [x, z], moving, action, time, stats }

@@ -31,7 +31,7 @@ export function photo() {
   const albumB = el("button.press.cam-c.cam-side", { type: "button", onclick: () => { close(); app.go("album"); } }, words(t("Album", "Álbum")));
   const panel = el("div.cam-panel", poses, filters, el("div.cam-go", frameB, shutter, albumB));
   const box = el("section.cam", { role: "dialog", "aria-label": "Photo mode", tabindex: "-1" }, view, flash, IconButton("close", "Close photo mode", () => close(), { kind: "night", class: "cam-x" }), panel);
-  const fit = () => { const r = panel.getBoundingClientRect(), wide = innerWidth > innerHeight && innerWidth > 900; world.inset({ bottom: wide ? 0 : innerHeight - r.top }); };
+  const fit = () => { const r = panel.getBoundingClientRect(), wide = innerWidth > innerHeight && innerWidth > 900; world.cover("photo", { bottom: wide ? 0 : innerHeight - r.top, left: 0 }); };
 
   /* drag, pinch, wheel, arrow keys */
   const fingers = new Map(); let gap = 0;
@@ -68,7 +68,7 @@ export function photo() {
   }
   function close() {
     if (!open) return; open = null; off.forEach((f) => f()); e.canvas.style.filter = ""; M.rest(p); M.rest(world.actor("pet")); world.actor("pet")?.follow("player", { gap: 1.25 });
-    world.look(null); world.freeze(false); world.inset({ bottom: 0 }); box.remove(); document.body.classList.remove("camera"); app.emit("view", {}); app.emit("photo", { open: false });
+    world.look(null); world.freeze(false); world.cover("photo", null); box.remove(); document.body.classList.remove("camera"); app.emit("view", {}); app.emit("photo", { open: false });
   }
   open = { close };
   addEventListener("keydown", keys, true); addEventListener("resize", fit);

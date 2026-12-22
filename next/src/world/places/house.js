@@ -19,6 +19,7 @@ let friend = null, now = null;
 const W = globalThis, eco = () => friend || (app.S ? app.eco() : {});
 export const things = () => (now ? now.items : []);
 export const draws = true;
+export const before = (o) => o.visit && import("../../life/world.js").then((m) => m.prepare("house", o.visit));
 export const redraw = async (o) => { if (now) await now.again(o?.hide); };
 export const show = async (who) => { friend = who || null; if (now) await now.ctx.world.refresh(); };
 

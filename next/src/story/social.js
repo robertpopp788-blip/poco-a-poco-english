@@ -19,6 +19,8 @@ const NAMES = { wave: ["Hello", "Hola"], heart: ["Heart", "Corazón"], laugh: ["
 const art = (k, s) => el("span.fart", { html: `<svg viewBox="0 0 48 48" width="${s}" height="${s}" aria-hidden="true">${ART[k]}</svg>`, role: "img", "aria-label": NAMES[k][0] });
 for (const k in ART) L.FACES[k] = { say: () => ({ main: art(k, 44) }) };
 
+export const face = (id, k) => world.say(id, L.FACES[k].say, { ms: 2600, name: "" });
+
 let btn = null, panel = null, tab = null, off = [];
 export function start(place) {
   stop(); if (world.flat || place === "sea" || !world.engine?.live) return;
@@ -28,12 +30,12 @@ export function start(place) {
 }
 export function stop() { shut(); btn?.remove(); btn = null; off.forEach((f) => f()); off = []; T.stop(); L.leave(); }
 /* Only while she is out walking. */
-function see() { const c = app.current(), on = c?.name === "home" && (c.params?.walk || innerWidth >= 900) && !document.body.matches(".camera, .talking"); if (btn) btn.hidden = !on; if (!on) shut(); dress(); }
+function see() { const c = app.current(), on = c?.name === "home" && (c.params?.walk || c.params?.place || innerWidth >= 900) && !document.body.matches(".camera, .talking"); if (btn) btn.hidden = !on; if (!on) shut(); dress(); }
 function dress(e) {
   if (!btn) return; const n = L.friends().length, u = L.unread(); btn.classList.toggle("has", n > 0); btn.dataset.n = panel ? "" : u || n || "";
   if (panel && e) { if (e.type === "chat") chat(); else draw(); }
 }
-function shut() { if (!panel) return; panel.remove(); panel = null; btn?.setAttribute("aria-expanded", "false"); world.inset({ bottom: 0 }); app.emit("view", {}); dress(); }
+function shut() { if (!panel) return; panel.remove(); panel = null; btn?.setAttribute("aria-expanded", "false"); world.cover("moves", null); app.emit("view", {}); dress(); }
 let who = null, log = null;
 function show(id) {
   who = id || null; if (!panel) { panel = document.body.appendChild(el("section.soc", { role: "dialog", "aria-label": "Moves and friends" })); panel.addEventListener("keydown", (e) => { if (e.key === "Escape") { shut(); btn?.focus(); } if (e.target.tagName === "INPUT" || /^Arrow|^ $|^Enter$/.test(e.key)) e.stopPropagation(); }); }
@@ -44,7 +46,7 @@ function draw() {
   const body = !n ? el("div", moves()) : Tabs([{ id: "moves", title: t("Moves", "Gestos"), draw: (p) => p.append(moves()) }, { id: "say", title: t("Say", "Decir"), draw: (p) => p.append(say()) }, { id: "friends", title: t("Together", "Juntos"), draw: (p) => p.append(friends()) }], { on: tab || "moves", onOpen: (x) => { tab = x; fit(); } });
   panel.replaceChildren(el("header.soc-h", el("h2.title", words(n ? t(`${n === 1 ? L.friends()[0].name + " is" : n + " friends are"} here`, n === 1 ? `${L.friends()[0].name} está aquí` : `Hay ${n} amistades aquí`) : t("Moves", "Gestos"))), IconButton("close", "Close", () => { shut(); btn?.focus(); }, { kind: "bare" })), body); fit();
 }
-const fit = () => requestAnimationFrame(() => { if (panel) world.inset({ bottom: innerWidth < 900 ? innerHeight - panel.getBoundingClientRect().top : 0 }); });
+const fit = () => requestAnimationFrame(() => { if (panel) world.cover("moves", innerWidth < 900 ? { bottom: innerHeight - panel.getBoundingClientRect().top } : null); });
 function moves() {
   return el("div", el("div.soc-g", M.MOVES.map(([id, en, es]) => el("button.press.soc-m", { type: "button", onclick: () => M.play(id) }, words(t(en, es))))),
     el("div.soc-x", Button(t("Take a photo", "Tomar una foto"), () => { shut(); import("./photo.js").then((m) => m.photo()); }, { icon: "camera", id: "photo" }), T.night() ? Button(t("Fireworks", "Fuegos artificiales"), () => T.launch(), { kind: "soft", icon: "star" }) : ""));

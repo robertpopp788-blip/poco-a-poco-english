@@ -77,7 +77,7 @@ export function placedThings(list, at, guest, lift) {
     out.push({ id: "arrange:" + p.uid, at: s.at, stand: s.stand, radius: it.r + 1, priority: 0, icon: "swap", label: T(n), action: T(["Pick up", "Mover"]), when: () => arranging() && !app.current().params.id && !guest(), run: () => lift(p) });
     if (u && it.cat !== "farm") out.push( // below the next job: tap it, or come back when the round is done
       { id: "enjoy:" + p.uid, at: s.at, stand: s.stand, radius: it.r + 0.75, priority: -6, label: T(n), action: T([u[0], u[1]]), when: () => !arranging(),
-      run() { if (it.use === "cook") return app.go("kitchen"); me()?.play?.(u[2]); if (u[2] === "dance" || u[2] === "jump") for (const x of ["pet"]) world.actor(x)?.play?.("hop"); app.life.note("use"); import("../enjoy.js").then((m) => { const x = m.use(p.id); if (x) say(x, 3600); }); } });
+      run() { if (it.use === "cook" && !guest()) return app.go("kitchen"); me()?.play?.(u[2]); if (u[2] === "dance" || u[2] === "jump") for (const x of ["pet"]) world.actor(x)?.play?.("hop"); app.life.note("use"); import("../enjoy.js").then((m) => { const x = m.use(p.id); if (x) say(x, 3600); }); } });
   }
   return out;
 }
@@ -91,7 +91,7 @@ export function placeThings(place, has, guest = () => false) {
   const pier = first("fishing", "pier", "dock");
   if (pier && place !== "house" && place !== "sea") add({ id: "life:fish", at: pier, icon: "fish", priority: place === "home" ? 0 : pier === "dock" ? 0 : 1, label: T(["The pier", "El muelle"]), action: T(["Fish", "Pescar"]), when: () => app.unlocked("fishing") && !arranging() && !guest(), run: () => app.go("fishing") });
   if (place === "home" && has("pier")) add({ id: "life:sea", at: "pier", hit: "bld_reina", icon: "boat", priority: 0.2, radius: 1.6, label: "La Reina", action: T(["Set out", "Zarpar"]), when: () => app.unlocked("deepsea") && !arranging() && !guest(), run: () => app.go("sea") });
-  if (place === "house" && has("kitchen")) add({ id: "life:kitchen", at: "kitchen", icon: "pot", priority: 1, label: T(["Kitchen", "Cocina"]), action: T(["Cook", "Cocinar"]), when: () => app.unlocked("kitchen") && !arranging(), run: () => app.go("kitchen") });
+  if (place === "house" && has("kitchen")) add({ id: "life:kitchen", at: "kitchen", icon: "pot", priority: 1, label: T(["Kitchen", "Cocina"]), action: T(["Cook", "Cocinar"]), when: () => app.unlocked("kitchen") && !arranging() && !guest(), run: () => app.go("kitchen") });
   if (place === "home") { // the crew's two houses stand there once they are bought
     if (has("tavern")) add({ id: "life:tavern", at: "tavern", hit: "bld_tavern", icon: "job", priority: 1, label: T(["The tavern", "La taberna"]), action: T(["Go in", "Entrar"]), when: () => !arranging() && !guest(), run: () => app.go("jobs") });
     if (has("bunkhouse")) add({ id: "life:bunkhouse", at: "bunkhouse", hit: "bld_bunkhouse", icon: "job", priority: 1, label: T(["Bunkhouse", "Dormitorio"]), action: T(["See your crew", "Ver tu equipo"]), when: () => !arranging() && !guest(), run: () => app.go("jobs") });

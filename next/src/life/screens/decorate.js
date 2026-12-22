@@ -16,7 +16,8 @@ export default async function (root, params, ctx) {
   const bar = el("div.li-arrbar", { role: "group", "aria-label": "Arrange" }), top = el("header.li-arrtop", IconButton("back", "Back", () => app.back(), { kind: "night" }), el("p.li-say", { "aria-live": "polite" }));
   root.append(top, bar);
   const say = (pair) => top.lastChild.replaceChildren(...[].concat(words(T(pair))));
-  const inset = () => { const b = bar.offsetHeight; world.inset({ bottom: Math.round(innerHeight - (bar.getBoundingClientRect().top || innerHeight)) || b }); };
+  const inset = () => { const b = bar.offsetHeight; if (!ctx.signal.aborted) world.cover("arrange", { left: 0, bottom: Math.round(innerHeight - (bar.getBoundingClientRect().top || innerHeight)) || b }); };
+  ctx.signal.addEventListener("abort", () => world.cover("arrange", null));
   let held = null, down = false; ctx.signal.addEventListener("abort", () => { if (held && !down) held.back(); });
   if (world.place !== place) { say(["One moment", "Un momento"]); openPlace(place, {}); }
   while (!ctx.signal.aborted && !(here()?.place === place && (here().plots || here().sets.size > 1 || world.flat))) await new Promise((r) => setTimeout(r, 120));
