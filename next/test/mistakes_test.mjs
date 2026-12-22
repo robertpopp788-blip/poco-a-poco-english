@@ -25,13 +25,13 @@ const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "../..");
   const files = readdirSync(path.join(root, "next/art/words")).filter((f) => f.endsWith(".svg"));
   check("every drawing is there, none is left over", A.DRAWN.length === files.length && A.DRAWN.every(([f]) => files.includes(f + ".svg")), [A.DRAWN.length, files.length]);
   check("the drawings are light", files.every((f) => readFileSync(path.join(root, "next/art/words", f)).length < 15000), files.filter((f) => readFileSync(path.join(root, "next/art/words", f)).length >= 15000));
-  const have = vocab.filter((v) => Pi.pictureOf(v.en, v.es)).length; check("many more lesson words have one", have >= 185, have);
+  const have = vocab.filter((v) => Pi.pictureOf(v.en, v.es)).length; check("many more lesson words have one", have >= 260, have);
 
   /* ---------- boards for beginners ---------- */
   const boards = P.allBoards(), mine = boards.filter((B) => B.mine), all = mine.flatMap((B) => B.list.map((w) => [B, w]));
-  check("three more boards for A1, one for A2, after v90's", mine.map(P.boardThing).join() === "wb:a1:2,wb:a1:3,wb:a1:4,wb:a2:2" && boards.filter((B) => B.key === "b2").every((B) => !B.mine));
+  check("three more boards for A1 and for A2, one for B1, after v90's", mine.map(P.boardThing).join() === "wb:a1:2,wb:a1:3,wb:a1:4,wb:a2:2,wb:a2:3,wb:a2:4,wb:b1:2" && boards.filter((B) => B.key === "b2").every((B) => !B.mine));
   check("24 words each", mine.every((B) => B.list.length === 24 && B.about && B.aboutEs));
-  const wrong = all.filter(([B, w]) => { const v = vocab.find((x) => x.en === w.en); return !v || v.lvl !== { a1: 1, a2: 2 }[B.key] || v.es.replace(/ \(.*/, "") !== w.es; }); check("words the lessons of that level teach, said the same way", !wrong.length, wrong.map(([, w]) => w.en));
+  const wrong = all.filter(([B, w]) => { const v = vocab.find((x) => x.en === w.en); return !v || v.lvl !== { a1: 1, a2: 2, b1: 3 }[B.key] || ![v.es, v.es.replace(/ \(.*/, ""), ...v.es.split(" / ")].includes(w.es); }); check("words the lessons of that level teach, said the same way", !wrong.length, wrong.map(([, w]) => w.en));
   const art = all.filter(([, w]) => !existsSync(path.join(root, w.pic))); check("each with its drawing", !art.length, art.map(([, w]) => w.pic));
   const gap = all.filter(([, w]) => w.ex.split("___").length !== 2); check("each with a sentence with one gap", !gap.length, gap.map(([, w]) => w.en));
   const twice = all.filter(([B, w]) => boards.some((o) => o !== B && o.list.some((x) => x.en === w.en))); check("no word on two boards", !twice.length, twice.map(([, w]) => w.en));

@@ -60,6 +60,7 @@
 .pl-sub { font: 600 var(--t3)/1.35 var(--font); color: var(--ink-2); }
 .pl-clue { display: inline-flex; align-items: baseline; gap: 8px; font: 500 var(--t2)/1.2 var(--font); color: var(--ink-2); }
 .pl-clue b { font-weight: 800; font-size: var(--t3); color: var(--ink); }
+.pl-t-build > .pl-clue { align-self: center; }
 .pl-pic { width: min(44vw, 190px); aspect-ratio: 1; object-fit: cover; border-radius: var(--r2); }
 .pl.keys .pl-pic { width: 84px; }
 
