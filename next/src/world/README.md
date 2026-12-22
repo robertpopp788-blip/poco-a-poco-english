@@ -1,0 +1,160 @@
+# World engine
+
+One canvas, one place at a time. `world/index.js` is a tiny shell with no three.js in it, so any screen may import it.
+The engine itself (`world/engine/`) loads the first time a place opens.
+
+Try it: `bash next/test/world/serve.sh` and open `http://localhost:8123/next/test/world/` (grey-box place `test`).
+Add `?place=en`, `?time=21:30`, `?stats` to the address.
+
+1 unit = 1 metre. Y is up. **The camera looks north (toward -Z), from the south**, so fronts face **+Z** (Blender: fronts face -Y).
+The player is about 1.25 m tall. Doors 1.5 m, houses 3 to 5 m, landmarks up to 9 m. Paths at least 2 m wide.
+
+---
+
+## A place
+
+`next/src/world/places/<name>.js` (found automatically, nothing to register):
+
+```js
+export const glb = "en.glb";              // next/models/en.glb. Leave out for a place made in code
+export const later = ["en-details.glb"];  // optional, streamed in after the first picture
+export const mood = "cozy";               // cozy (en, home) | fiesta (geo) | talavera (es) | sea | indoor
+export const spawn = { at: [0, 8], face: [0, 0] };        // [x, z]; or a spot name: "dock"
+export const bounds = [[-20, 10], [0, 14], ...];          // walkable outline, [x, z]. Optional, see "Where you can walk"
+export const colliders = [
+  [3, -4, 1.1],                                           // round: x, z, radius (tree, well, lamp post)
+  { box: [0, -9, 5, 3.4], turn: 0.3 },                    // x, z, width, depth, turn in radians (like rotation.y)
+  { line: [[-4, 2], [4, 2]], r: 0.15 },                   // fence, hedge, wall
+];
+export const spots = {
+  cafe: { at: [-6, 2], look: [-8, 1] },                   // where you stand, what you face
+};
+export const view = { dist: 17, pitch: 35, yaw: 0 };      // optional camera defaults
+export const shots = [                                    // optional: the camera eases to this framing near here
+  { at: [0, -14], r: 6, dist: 21, pitch: 24, yaw: 0, lift: 2 },
+];
+export function build(ctx) { ... }                        // optional: people, moving parts, things to do. May be async
+```
+
+Everything except `build` can also come **from the GLB**, which is easier to keep right. Name your Blender objects:
+
+| Name | Meaning |
+|---|---|
+| `ground*` | Ground you can stand on: lawns, sand, paths, bridges, steps, docks. The engine reads its height, so hills, terraces and steps just work (up to 45°). It gets shadows and casts none |
+| `col_*` | Collider, never drawn. A cube becomes a box with its turn, a cylinder or sphere a circle. Name cylinders `col_cyl_*` |
+| `spot_<name>` | Empty: a spot. Its Blender -Y direction is what you face |
+| `lamp_*` | Empty: a warm light that comes on at night. Custom prop `r` = reach in metres (5), `color` = "#ffb060" |
+| `shot_*` | Empty: a camera shot, custom props `r`, `dist`, `pitch`, `yaw`, `lift` |
+| `dyn_*` | Kept as its own object, so code can move or hide it: `ctx.node("dyn_boat")` |
+| `far*` | Distant scenery (other islands): no shadow, drawn in the haze |
+| anything else | Scenery. The engine merges all of it into a few big draws. Keep good names on buildings (`bld_cafe`): tapping works through `ctx.box("bld_cafe")` |
+
+Custom props need "export custom properties" (`export_extras=True`).
+
+### Where you can walk
+Walkable = there is `ground*` under you, above the water, not steeper than 45° and inside `bounds` (if given), minus `colliders`
+and `col_*`. Leave a 0.35 m margin only where you want one: the engine keeps the player's body out of walls itself.
+Give every solid prop a collider. Small flowers and grass need none.
+Path finding uses the same map, so if a gap is narrower than 0.75 m nobody walks through it. Check with `?nav` in the test page.
+
+### Materials: the material name decides how it is drawn
+The engine replaces every GLB material with its own paint, so Blender only supplies **base colour, vertex colours (COLOR_0,
+multiplied with the base colour) and optionally a base colour texture**. Roughness, metal and Blender lights are ignored.
+
+| Material name starts with | Look |
+|---|---|
+| (anything) | Matte painted surface, soft light |
+| `leaf` | Foliage: softer, lit from behind |
+| `glow` | Window panes, lamps, lanterns: normal by day, warm light at night. Its colour is the colour it glows |
+| `gloss` | Glazed tile, metal, wet wood: a soft highlight |
+| `flat` | No light at all: signs with writing, screens |
+
+All untextured materials end up in one draw together, whatever their colours. A textured or see-through material is its
+own draw, so share one atlas per place. Vertex colours are the best tool we have: paint gradients (darker at the foot of a
+wall, lighter at the tip of a leaf). Smooth shading on round things; the engine keeps your normals.
+Colours: use the real sRGB colour you want at midday. The engine adds the light, the coloured shadows and the evening.
+
+### Budgets
+A whole place: 120,000 triangles and 600 KB as Draco GLB. In view the engine aims for 60 draws and 180,000 triangles with shadows.
+Merging is automatic, so spend triangles, not objects. Don't model the sea, sky, sun, moon or stars: the engine has them.
+Sea level is **y = 0**. Beaches should dip below the water (to about -0.6) so the shore line and foam look right; the lawn
+sits at 0.4 to 1.2.
+
+### `ctx`, what `build(ctx)` gets
+```js
+ctx.root                    // Group for your own objects. Whatever is in here is disposed with the place
+ctx.node("dyn_boat")        // a dyn_* object from the GLB;  ctx.box("bld_cafe") -> THREE.Box3 of any named object
+ctx.paint(object)           // give a mesh or model the engine's materials (do this for everything you add), returns it
+ctx.material({ kind: "matte", color: "#fff", map })       // one paint material, shared when the settings are the same
+ctx.load("boat.glb")        // Promise<Group>, painted, cached
+ctx.instances(object, [{ at: [x, y, z], turn, scale, color }])   // many copies in one draw
+ctx.lamp([x, y, z], { r: 5, color: "#ffb060" })           // -> { set(on), remove() }
+ctx.cast(id, {...})         // a person or animal, see Actors
+ctx.add({...})              // a thing to do, removed when the place closes
+ctx.block(id, shapes)       // colliders that change (furniture, a placed table). ctx.block(id, null) removes them
+ctx.height(x, z), ctx.free(x, z, r = 0.35)                // ground height; is there room to stand
+ctx.spot("cafe")            // { at: [x, z], look }
+ctx.frame((dt, t) => {})    // every drawn frame. Use it only for things that move because something happened
+ctx.light()                 // { hour, darkness 0..1, warmth 0..1, phase, isNight }
+ctx.on(event, fn), ctx.onClose(fn), ctx.app, ctx.place
+```
+
+## Things the player can do: one button
+
+```js
+const remove = world.add({
+  id: "cafe", place: "en",
+  at: "cafe",              // a spot name, [x, z], or an actor id
+  radius: 2,               // how near counts
+  label: "Chat Café",      // the name of the thing (string, t() result, or a function)
+  action: "Speak",         // the verb on the button (same)
+  icon: "chat",            // optional icon name from ui
+  hit: "bld_cafe",         // optional: tapping this object walks here (an actor needs none)
+  priority: 0,             // bigger wins when several are near
+  when: () => true,        // optional: hide it for now
+  run() { app.go("lesson", ...) },
+});
+```
+Works before the place, or the engine, has loaded. The engine picks the best one near the player, shows **one** marker and **one**
+button (E, Enter or Space on a keyboard). Tapping the thing only walks there. Nothing opens by itself.
+
+## world
+```js
+await world.open("en", { at: "dock" })      // spot name, [x, z] or nothing for `spawn`. Resolves when the island is on screen
+world.close(); world.pause("why"); world.resume("why")      // paused while any reason is left
+world.walkTo("cafe" | [x, z], { run })      // -> Promise<true when arrived>
+world.guide("cafe" | null)                  // the goal: a quiet trail on the ground, a pin, an arrow at the edge when off screen
+world.follow("friend-1" | null)             // the player keeps up with someone until the next tap or key
+world.actor("player"); world.say("bun", "Hello!", { ms, help })   // -> hide()
+world.look({ at, dist, pitch, yaw, ms } | null)              // borrow the camera (a talk, a reveal); null gives it back
+world.inset({ bottom: 240 })                // pixels covered by your sheet: the picture moves out from under it
+world.photo()                               // data URL
+world.freeze(true)                          // no walking, no action button (a talk, decorating)
+world.state()                               // { place, ready, player: [x, z], moving, action, time, stats }
+world.on("ready" | "close" | "arrive" | "action" | "time" | "tap" | "fail", fn) -> off
+```
+`fail` comes with a reason when 3D can't run: show the 2D backdrop.
+
+## Actors (area 9)
+The engine walks people around (path finding, turning, slopes, soft bumping). A **model** only has to look alive:
+```js
+world.models.define("player", async (opts) => ({
+  object,                                   // Object3D, feet at y = 0, facing +Z
+  height: 1.25, radius: 0.3,
+  update(dt, m) {},                         // m = { speed (m/s), run 0..1, turn (rad/s), talking, t, reduce }
+  play(name, opts) {},                      // optional: wave, cheer, sit...
+  dispose() {},
+}));
+const bun = ctx.cast("bun", { model: "bun", at: "cafe", face: [0, 0], name: "Bun", solid: true, ...opts });
+bun.walkTo([x, z] | spot, { run }) ; bun.follow("player", { gap: 1.4 }) ; bun.face([x, z] | "player") ; bun.stop()
+bun.say("Hi!") ; bun.play("wave") ; bun.set({ hidden }) ; bun.remove()
+bun.object, bun.at /* [x, z] */, bun.heading, bun.moving
+```
+Without a model the engine shows a simple peg figure. The player is the actor `player`, created with `opts.me`.
+
+## How the light works
+Every surface, the sea, the sky and the haze read the same few colours from `engine/moods.js`: sky top, horizon, sun, shade, bounce, shallow and
+deep water, for noon, golden hour and night. Colour grading happens inside the materials, so there is no post-processing pass.
+Shadows are two maps: scenery (redrawn only when the light or the view moves on) and people (small, every frame).
+Between the camera and the player, scenery dissolves in a soft circle, so she is never hidden.
+Moods can be tuned per place with `export const mood = { base: "cozy", noon: { horizon: "#ffe" } }`.
