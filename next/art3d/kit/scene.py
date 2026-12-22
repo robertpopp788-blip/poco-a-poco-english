@@ -83,7 +83,7 @@ class Scene:
         return self
 
     # -- out
-    def export(self, path, extras=None):
+    def export(self, path, extras=None, bits=(13, 8, 9)):
         out = bpy.data.collections.new(self.name); bpy.context.scene.collection.children.link(out)
         n = 0
         def link(name, data, m=None):
@@ -111,7 +111,7 @@ class Scene:
         bpy.ops.export_scene.gltf(filepath=str(path), export_format="GLB", use_selection=True, export_extras=True, export_texcoords=False,
             export_vertex_color="ACTIVE", export_cameras=False, export_lights=False, export_animations=False, export_yup=True,
             export_draco_mesh_compression_enable=True, export_draco_mesh_compression_level=10,
-            export_draco_position_quantization=13, export_draco_normal_quantization=8, export_draco_color_quantization=9)
+            export_draco_position_quantization=bits[0], export_draco_normal_quantization=bits[1], export_draco_color_quantization=bits[2])
         print(f"BUILT {path.name}: {n} triangles, {path.stat().st_size / 1024:.0f} KB, {len(self.things) + len(self.copies)} objects")
         for o in list(out.objects): bpy.data.objects.remove(o)
         bpy.data.collections.remove(out)

@@ -119,7 +119,7 @@ def balustrade(s, pts, y, col="#fff6e6", h=.72, gap=.36, posts=True):
         with s.at(x0, y, z0, a):
             s.box(l / 2, 0, 0, l, .1, .24, col, b=.02); s.box(l / 2, h - .1, 0, l, .1, .26, col, b=.03, bottom=True)
             n = max(1, round(l / gap))
-            for i in range(n): s.lathe(l * (i + .5) / n, .1, 0, [(.05, 0), (.09, .16), (.045, .36), (.07, h - .2)], col, 6, cap=False)
+            for i in range(n): s.lathe(l * (i + .5) / n, .1, 0, [(.05, 0), (.095, .17), (.05, h - .2)], col, 5, cap=False)
             if posts:
                 for x in (0, l): s.box(x, 0, 0, .34, h + .08, .34, col, b=.04)
 

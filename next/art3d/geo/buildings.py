@@ -99,7 +99,7 @@ def terrace(poly_w, depth, h, stair_w, run):
 
 def terrace_rail(poly_w, depth, h, stair_w):
     s = Solid("rail"); a = poly_w / 2 - .15; e = stair_w / 2 + .3
-    for k in (-1, 1): balustrade(s, [(k * e, -.12), (k * (e + a) / 2, -.12), (k * a, -.12), (k * a, -depth * .5), (k * a, -depth + .2)][::k], h, "#fffaf0", h=.62, gap=.42)
+    for k in (-1, 1): balustrade(s, [(k * e, -.12), (k * (e + a) / 2, -.12), (k * a, -.12), (k * a, -depth * .5), (k * a, -depth + .2)][::k], h, "#fffaf0", h=.62, gap=.52)
     return s
 
 
@@ -134,7 +134,7 @@ SIGNALS = [("#e4007c", "#fff6e0", "cross"), ("#ffc300", "#2f63d6", "half"), ("#f
 
 def flag(g, x, y, z, w, h, k, yaw=0, wave=.09):
     """A signal flag flying to +x, both sides painted. Made-up patterns, in the way of the harbour alphabet."""
-    a, b, kind = SIGNALS[k % len(SIGNALS)]; n, m = 12, 8
+    a, b, kind = SIGNALS[k % len(SIGNALS)]; n, m = 8, 6
     def col(u, v):
         if kind == "cross": return b if abs(u - .5) < .13 or abs(v - .5) < .17 else a
         if kind == "half": return b if u > .5 else a
@@ -191,8 +191,8 @@ def tower():
     for k in (-1, 1):
         a, b = np.array([k * 2.42, 0, 11.0]), np.array([k * 1.5, 0, 6.8])
         g += tube([a, b], .014, P["ink"], 4)
-        for i in range(4): q = a + (b - a) * (.03 + .235 * i); flag(g, q[0], q[1], q[2] - .86, 1.12 - .06 * i, .78, i * 2 + (k > 0) + (3 if k > 0 else 0), yaw=(-.12 if k > 0 else pi + .12))
-    flag(g, .05, 0, 11.45, 1.75, 1.05, 0)
+        for i in range(4): q = a + (b - a) * (.03 + .235 * i); flag(g, q[0], q[1], q[2] - .86, 1.45 - .07 * i, .86, i * 2 + (k > 0) + (3 if k > 0 else 0), yaw=(-.12 if k > 0 else pi + .12))
+    flag(g, .05, 0, 11.45, 2.2, 1.3, 0)
     return g
 
 
@@ -218,7 +218,7 @@ def map_house():
         with s.at(0, .3, .16): o = arch(-.6, .6, 0, 1.45); s.plate(o, 0, "#2f63d6"); s.band(o, K_grow(o, .13), .04, "#fffaf0", t=.1); door_leaves(s, o, "#2f63d6")
     g = s.geo()
     y, R = 5.65, 2.2
-    g += globe(R, spin=1.25, n=36).move(0, 0, y)
+    g += globe(R, spin=1.25, n=30).move(0, 0, y)
     m = ring(R + .28, .085, GOLD, 40, 6).turn(x=pi / 2).turn(y=.41); g += m.move(0, 0, y)
     for k in (-1, 1): a = np.array([sin(.41), 0, cos(.41)]) * k; g += tube([a * (R - .1) + (0, 0, y), a * (R + .55) + (0, 0, y)], .07, GOLD, 8) + ball(.15, GOLD, 10).move(*(a * (R + .6) + (0, 0, y - .15)))
     return g
@@ -258,10 +258,10 @@ def twin(second=False):
     b, H = a + .36, 1.95
     def S(k):
         def f(u, v):
-            q = b * (.09 + .91 * (v ** 1.0) * (.62 + .38 * v)); zz = H * (1 - v) ** 1.35 + .0
+            v = min(max(v, 0), 1); q = b * (.1 + .9 * (.78 * sin(v * pi / 2) + .22 * v ** 5)); zz = H * (1 - v)
             x, yy = (2 * u - 1) * q, -q; c, t = cos(k * pi / 2), sin(k * pi / 2); return (x * c - yy * t, x * t + yy * c, zz)
         return f
-    for k in range(4): g += K.scales(S(k), 7, lambda i: max(2, int(2 + i * .95)), ["#e4007c", "#d1146f", "#f23a92"], seed=k + 4 * second).move(0, 0, y + .3)
+    for k in range(4): g += K.scales(S(k), 6, lambda i: 3 + (i > 1) + (i > 3), ["#e4007c", "#d1146f", "#f23a92"], seed=k + 4 * second).move(0, 0, y + .3)
     for k in range(4):
         pts = [np.array(S(k)(0, v)) + (0, 0, y + .36) for v in np.linspace(0, 1, 8)]; g += tube(pts, .06, "#ffb3d0", 6)
     g += lathe([(.2, 0), (.24, .08), (.1, .16), (.08, .3)], GOLD, 10).move(0, 0, y + 2.2)
@@ -276,8 +276,8 @@ def ring_pts(r, x, y, n=16): return [(x + r * cos(tau * i / n), y + r * sin(tau 
 def house(w, d, h, wall, roof, seed=0, front=False, floors=2, shop=None, dcol=None):
     """A townhouse from the kit: plaster, tiled roof, tall windows. front=True turns the gable to the street."""
     g = K.walls(w, d, h, wall, P["foot"], .3, seed=seed); rise = 1.15 + .1 * (seed % 3); roofs = [roof, light(roof, .18), dark(roof, .1)]
-    if front: g += K.gable(d, w, h, rise, wall).turn(z=pi / 2) + K.gable_roof(d, w, rise, roofs, over=.22, ends=.2, rows=5, trim="#fffaf0", seed=seed, z=h).turn(z=pi / 2)
-    else: g += K.gable(w, d, h, rise, wall) + K.gable_roof(w, d, rise, roofs, over=.3, ends=.12, rows=6, trim="#fffaf0", seed=seed, z=h)
+    if front: g += K.gable(d, w, h, rise, wall).turn(z=pi / 2) + K.gable_roof(d, w, rise, roofs, over=.22, ends=.2, rows=4, tile=.62, trim="#fffaf0", seed=seed, z=h).turn(z=pi / 2)
+    else: g += K.gable(w, d, h, rise, wall) + K.gable_roof(w, d, rise, roofs, over=.3, ends=.12, rows=5, tile=.62, trim="#fffaf0", seed=seed, z=h)
     y = -d / 2
     dx = -w * .24 if seed % 2 else w * .24
     g += K.door(P, .85, 1.5, dcol or roof, seed % 2 and "arch" or "square").move(dx, y)
@@ -295,13 +295,13 @@ def stall(colors, goods=(), w=2.3, d=1.35):
     g = box(w, d * .62, .72, P["wood"], .05).move(0, -.1).mottle(.08, .4) + box(w + .2, d * .74, .09, light(P["wood"], .45), .03, floor=True).move(0, -.1, .72)
     for x in (-1, 1):
         for y in (-1, 1): g += cyl(.055, 2.05, "#fffaf0", 7).move(x * (w / 2 + .02), y * d / 2)
-    g += K.vault(d + .5, w + .2, .42, colors, 7, over=.05, z=2.02).turn(z=0) if False else K.vault(w, d + .1, .42, colors, 7, over=.22, z=2.0)
+    g += K.vault(w, d + .1, .42, colors, 7, over=.22, z=2.0)
     for i, q in enumerate(goods): g += q.copy().move(-w * .34 + w * .68 * i / max(1, len(goods) - 1), -.14, .8)
     return g
 
 
 def globe_small(r=.3, stand=True):
-    g = globe(r, n=16, step=16, spin=.4).move(0, 0, r + .18) + ring(r + .06, .02, GOLD, 18, 4).turn(x=pi / 2).turn(y=.41).move(0, 0, r + .18)
+    g = globe(r, n=12, step=25, spin=.4).move(0, 0, r + .18) + ring(r + .06, .02, GOLD, 18, 4).turn(x=pi / 2).turn(y=.41).move(0, 0, r + .18)
     return g + lathe([(.2, 0), (.17, .05), (.04, .09), (.04, .18)], P["wood2"], 10) if stand else g
 
 
@@ -327,7 +327,7 @@ def armillary():
     """The world-tour kiosk: a standing globe inside golden rings, on a stone foot."""
     g = lathe([(.72, 0), (.72, .16), (.5, .22), (.42, .3), (.36, .62), (.5, .72), (.5, .84)], "#fffaf0", 16, soft=30)
     g += ring(.6, .02, "#2f63d6", 20, 4).move(0, 0, .2)
-    z = 1.62; g += globe(.5, n=22, step=13, spin=2.0).move(0, 0, z) + tube([(0, 0, .8), (0, 0, 1.14)], .06, GOLD, 8)
+    z = 1.62; g += globe(.5, n=16, step=18, spin=2.0).move(0, 0, z) + tube([(0, 0, .8), (0, 0, 1.14)], .06, GOLD, 8)
     for t in ((0, .41), (pi / 2, .41), (.55, 0)): g += ring(.7, .03, GOLD, 28, 5).turn(x=t[0], y=t[1]).move(0, 0, z)
     return g
 
@@ -379,7 +379,7 @@ def compass(r=3.5):
     s = Solid("compass")
     s.lathe(0, -.12, 0, [(r, 0), (r, .16), (r - .05, .175)], "#fffaf0", 48); s.lathe(0, .0, 0, [(r - .16, .056), (r - .16, .064)], "#f6b48c", 48); s.lathe(0, 0, 0, [(r - .34, .06), (r - .34, .072)], "#ffefd2", 48)
     def point(a, L, w, c1, c2, y):
-        with s.at(0, y, 0, a): s.face([(0, 0, 0), (w, 0, w), (0, 0, L)], c1); s.face([(0, 0, 0), (0, 0, L), (-w, 0, w)], c2)
+        with s.at(0, y, 0, a): s.face([(0, 0, 0), (0, 0, L), (w, 0, w)], c1); s.face([(0, 0, 0), (-w, 0, w), (0, 0, L)], c2)
     for i in range(4): point(pi / 4 + i * pi / 2, r * .62, .34, "#f6a36b", "#fbc99a", .078)
     for i in range(4): c = "#e4007c" if i == 2 else "#2f63d6"; point(i * pi / 2, r * .87, .46, c, light(c, .45), .086)
     s.lathe(0, 0, 0, [(.3, .086), (.3, .1), (.24, .11)], GOLD, 20)

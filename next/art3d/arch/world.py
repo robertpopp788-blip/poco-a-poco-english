@@ -40,7 +40,7 @@ class Shore(Land):
     def height(self, p):
         p = np.asarray(p, float).reshape(-1, 2); z = super().height(p)
         if self.canals:
-            k = smoothstep(.12, -.12, self.wet(p)) if False else np.clip((.15 - self.wet(p)) / .3, 0, 1)
+            k = np.clip((.15 - self.wet(p)) / .3, 0, 1)
             z = z * (1 - k) + np.minimum(z, self.canals[0][2]) * k
         return z
     def turf(self, p):
@@ -104,7 +104,7 @@ class Island:
         if stones: self.s.add("ground_stones", stones, z=0)
         self.s.bake(rays=rays, strength=strength)
         self.layout["coast"] = [[round(float(x), 2), round(float(-y), 2)] for x, y in self.land.coast[::2]]
-        self.s.export(ROOT / f"models/{self.name}.glb")
+        self.s.export(ROOT / f"models/{self.name}.glb", bits=(13, 7, 7))
         out = ROOT / f"src/world/places/layout/{self.name}.json"; out.parent.mkdir(parents=True, exist_ok=True)
         out.write_text(json.dumps(self.layout, separators=(",", ":")) + "\n", encoding="utf8")
 

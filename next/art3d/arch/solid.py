@@ -95,15 +95,15 @@ class Solid:
                 if a[i] == a[k]: p = [a[i], b[k], b[i]]
                 elif b[i] == b[k]: p = [a[i], a[k], b[i]]
                 self.face(p, c, kind)
-        if cap0: self.face(rows[0][::-1], cap0, kind)
-        if cap1: self.face(rows[-1], cap1, kind)
+        if cap0 is not None: self.face(rows[0][::-1], cap0, kind)
+        if cap1 is not None: self.face(rows[-1], cap1, kind)
 
     # ---------- solids ----------
     def box(self, x, y, z, w, h, d, col, b=.04, top=None, bottom=False, kind=None):
         """Centred on x, z and standing on y. b softens the upper edges and corners so they catch the light."""
         a, e = w / 2, d / 2
         b = min(b, a * .8, e * .8, h * .45)
-        col = rgb(col); top = rgb(top) if top else col
+        col = rgb(col); top = rgb(top) if top is not None else col
         def sq(o, yy): return [(x - a + o, yy, z + e - o), (x + a - o, yy, z + e - o), (x + a - o, yy, z - e + o), (x - a + o, yy, z - e + o)]
         if b <= .001:
             self.rings([sq(0, y), sq(0, y + h)], col, cap1=top, cap0=col if bottom else None, kind=kind)

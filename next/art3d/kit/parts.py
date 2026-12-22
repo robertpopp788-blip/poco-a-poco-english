@@ -61,7 +61,7 @@ def scales(S, rows, cols, colors, lift=.055, round_=.5, seed=0, stagger=True, st
             pts = [(a, v0 - ov * .2, .012, hi), (b, v0 - ov * .2, .012, hi)]
             for q in range(steps + 1):
                 t = q / steps; u = b + (a - b) * t; f = (u - u0) / (u1 - u0)
-                drop = ov * round_ * (1 - (2 * f - 1) ** 2) ** .5 if round_ else ov * .12
+                drop = ov * round_ * max(0, 1 - (2 * f - 1) ** 2) ** .5 if round_ else ov * .12
                 pts.append((u, v0 + ov * (1.12 - round_ * .6) + drop * .75, lift, lo if .15 < f < .85 else mix(lo, hi, .4)))
             for u, v, up, cc in pts:
                 over = max(v - 1, 0)
