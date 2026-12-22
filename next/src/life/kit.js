@@ -8,7 +8,7 @@ import "./life.css";
 
 addIcons({
   drop: '<path class="d" d="M12 3c4 5 6 7.7 6 11a6 6 0 0 1-12 0c0-3.3 2-6 6-11z"/><path d="M12 3c4 5 6 7.7 6 11a6 6 0 0 1-12 0c0-3.3 2-6 6-11z"/>',
-  bowl: '<path class="d" d="M3 11h18l-2.5 8h-13z"/><path d="M3 11h18l-2.5 8h-13zM7.5 11c0-3 2-4.5 4.5-4.5s4.5 1.5 4.5 4.5"/>',
+  bowl: '<path class="d" d="M4 13h16l-2 7H6z"/><path d="M4 13h16l-2 7H6zM8.5 9.5v0M12 7v0M15.5 9.5v0M12 10v0"/>',
   moon: '<path class="d" d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10z"/><path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10z"/>',
   knife: '<path class="d" d="M3 15C8 6 14 4 21 4l-9 11z"/><path d="M3 15C8 6 14 4 21 4l-9 11zM12 15l-4.5 5"/>'
 });
@@ -43,9 +43,12 @@ export function Purse() {
 }
 /* A button with its price. When it can't be used it says why, in words, where the button would be:  stop = { why: [en, es] } */
 export function Buy(label, price, stop, run, { kind = "soft", wide, ...o } = {}) {
-  if (stop) return el("span.li-why", { class: wide ? "wide" : "" }, stop.owned && Icon("check"), words(T(stop.why)));
+  if (stop) return el("span.li-why", { class: wide ? "wide" : "" }, stop.owned ? Icon("check") : Carrots(price), el("span", words(T(stop.why))));
   return Button(label ? T(label) : null, run, { kind, small: !wide, wide, end: Carrots(price), class: "li-buy", ...o });
 }
+
+/* Replace what a box holds; anything empty (null, false, 0) is left out. */
+export const put = (box, ...kids) => { box.replaceChildren(...kids.flat(9).filter(Boolean)); return box; };
 
 /* ---------- the frame ---------- */
 /* An ordinary screen. draw(page.body-ish) fills it; page.redraw() keeps the place you had scrolled to. */
@@ -54,7 +57,7 @@ export function Screen(root, ctx, { title, sub, wide, tabs, foot, purse = true, 
   const page = Page({ title: T(title), sub: T(sub), back, end: coins, wide, foot, class: "li" }, tabs, holder);
   root.append(page);
   page.holder = holder; page.purse = coins;
-  page.fill = (...kids) => { const y = page.body.scrollTop; holder.replaceChildren(...kids.flat(9).filter((x) => x != null && x !== false)); page.body.scrollTop = y; coins?.sync(); };
+  page.fill = (...kids) => { const y = page.body.scrollTop; holder.replaceChildren(...kids.flat(9).filter(Boolean)); page.body.scrollTop = y; coins?.sync(); };
   ctx.on("carrots", () => coins?.sync());
   return page;
 }
@@ -87,7 +90,8 @@ export function tell(r, from, live) {
 export function WishBar({ onTap = () => app.go("shop", { item: wish()?.id }), quiet } = {}) {
   const w = wish(); if (!w) return null;
   return el("button.li-wish", { type: "button", onclick: onTap, class: w.ready ? "ready" : "" }, Pic(w.art),
-    el("span.t", el("small", words(T(w.ready ? ["You can get it now", "Ya te alcanza"] : ["Saving for", "Ahorrando para"]))), el("b", L(w.name)), Meter(w.have, w.price, L(w.name), { tone: w.ready ? "good" : "carrot" })),
+    el("span.t", el("small", L(w.ready ? ["You can get it now", "Ya te alcanza"] : ["Saving for", "Ahorrando para"])), el("b", L(w.name)), Meter(w.have, w.price, L(w.name), { tone: w.ready ? "good" : "carrot" })),
     el("span.n.num", quiet ? null : w.ready ? Carrots(w.price) : [String(w.have), el("small", `of ${w.price}`)]));
 }
 export { app, el, Button, Chip, Icon, Meter, Sheet, words, farmName, nameOf, collect };
+export const carrotPic = () => el("span", { style: { display: "grid", width: "34px" }, html: carrotSvg() });

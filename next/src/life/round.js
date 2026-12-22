@@ -22,11 +22,13 @@ export function pens(e) {
   }
   return out;
 }
+/* Who eats today. A companion with a job also needs tomorrow's breakfast waiting in a bowl, or they are too hungry to work in the
+   morning (v90's rule), so with a bowl theirs is one meal more. */
 export function meals(e, date) {
-  const active = e.pets?.active;
-  return (e.pets?.owned || []).map((p) => ({ p, m: pets.mood(p, date), type: pets.types.get(p.id) })).filter(({ m }) => m.missed)
-    .sort((a, b) => b.m.warning - a.m.warning || (b.p.id === active) - (a.p.id === active))
-    .map(({ p, m, type }) => job({ kind: "meal", id: "pet:" + p.id, pet: p.id, art: p.id, name: [type.en, type.es], cost: type.meal, urgent: m.warning && !pets.isStarter(p) }));
+  const active = e.pets?.active, cap = pets.capacity(e), works = (id) => id !== active && (e.jobs?.workers || []).some((w) => w.pet === id);
+  return (e.pets?.owned || []).map((p) => { const m = pets.mood(p, date), days = (m.missed ? 1 : 0) + (cap > 0 && works(p.id) && (m.missed || m.reserve < 1) ? 1 : 0); return { p, m, days, type: pets.types.get(p.id) }; }).filter(({ m, days }) => days && !m.dead)
+    .sort((a, b) => b.m.warning - a.m.warning || (b.p.id === active) - (a.p.id === active) || b.m.missed - a.m.missed)
+    .map(({ p, m, type, days }) => job({ kind: "meal", id: "pet:" + p.id, pet: p.id, art: p.id, name: [type.en, type.es], days, cost: type.meal * days, urgent: m.warning && !pets.isStarter(p) }));
 }
 /* One field, plot by plot: what a gardener's hands would do next. seed(plot) suggests what to plant again. */
 export function field(e, f, seed) {
@@ -68,16 +70,41 @@ export const VERB = {
   pick: ["Pick", "Cosechar"], water: ["Water", "Regar"], clear: ["Clear", "Limpiar"], plant: ["Plant", "Sembrar"], tax: ["Pay", "Pagar"]
 };
 export const verb = (j) => (j.fish && j.kind === "water" ? ["Feed", "Alimentar"] : j.fish && j.kind === "pick" ? ["Catch", "Pescar"] : j.fish && j.kind === "plant" ? ["Add", "Poner"] : VERB[j.kind]);
+const PRODUCT = { freshegg: ["eggs", "los huevos"], fluff: ["fluff", "la pelusa"], wool: ["wool", "la lana"], milk: ["milk", "la leche"], truffle: ["truffles", "las trufas"], honey: ["honey", "la miel"] };
 /* A whole line: "Feed the kitten", "Pick tomato". */
 export function line(j) {
   const v = verb(j), [en, es] = low(j.name);
-  if (j.kind === "collect") return [`Collect ${en} ×${j.n}`, `Recoge ${es} ×${j.n}`];
+  if (j.kind === "collect") return PRODUCT[j.art] ? [`Collect the ${PRODUCT[j.art][0]}`, `Recoge ${PRODUCT[j.art][1]}`] : [`Collect the ${en}`, `Recoge: ${es}`];
   if (j.kind === "feed") return [`Feed the ${en}`, `Alimenta: ${es}`];
   if (j.kind === "buyfeed") return ["The feed bag is empty", "El saco de alimento está vacío"];
   if (j.kind === "meal") return [`Feed your ${en}`, `Dale de comer: ${es}`];
   if (j.kind === "clear") return [`Clear the dry ${en}`, `Quita la planta seca: ${es}`];
   if (j.kind === "tax") return ["Pay the tax collector", "Paga al cobrador"];
   return [`${v[0]} the ${en}`, `${v[1]}: ${es}`];
+}
+/* The same list in handfuls, for a screen's one button: all that is ripe in a field, everyone's dinner, all the eggs and wool.
+   Watering a whole field at once stays the big can's job (can: true). -> jobs, each with `jobs` (the single ones inside) */
+export function groups(list, { can, carrots = Infinity } = {}) {
+  const by = new Map();
+  for (const j of list) {
+    const alone = j.kind === "tax" || j.kind === "buyfeed" || j.poor || (j.kind === "water" && !can), k = alone ? j.kind + j.id : j.kind + (j.farm || "");
+    if (by.has(k)) by.get(k).push(j); else by.set(k, [j]);
+  }
+  return [...by.values()].map((jobs) => {
+    let left = carrots; // only what can be paid for today
+    const can2 = jobs.filter((j) => !j.cost || (left -= j.cost) >= 0), use = can2.length ? can2 : jobs.slice(0, 1);
+    return { ...use[0], jobs: use, n: use.reduce((a, j) => a + j.n, 0), cost: use.reduce((a, j) => a + j.cost, 0), urgent: use.some((j) => j.urgent) };
+  });
+}
+export function groupLine(g) {
+  if (g.jobs.length < 2 && !(g.kind === "water" && !g.poor)) return line(g);
+  const f = g.farm && low(farmName(g.farm)), k = g.jobs.length, v = verb(g);
+  if (g.kind === "collect") return ["Collect it all", "Recoge todo"];
+  if (g.kind === "feed") return ["Feed the animals", "Alimenta a los animales"];
+  if (g.kind === "meal") return ["Feed your companions", "Dales de comer a todos"];
+  if (g.kind === "water" && k < 2) return line(g);
+  if (g.kind === "water") return [`${v[0]} the ${f[0]}`, `${v[1]}: ${f[1]}`];
+  return [`${v[0]} ${k} in the ${f[0]}`, `${v[1]} ${k}: ${f[1]}`];
 }
 /* When will the next thing be ready, if everything is looked after? -> { crop, days } or null */
 export function soonest(e, date) {

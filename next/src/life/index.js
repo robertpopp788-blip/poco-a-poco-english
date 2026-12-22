@@ -26,8 +26,8 @@ function came() {
 export function headline() {
   const b = mine().back;
   if (b) return { id: "back", icon: "island", hue: 4, title: t(["Welcome back", "Qué bueno que volviste"]), sub: b.quiet ? t(["The island rested while you were away.", "La isla descansó mientras no estabas."]) : t([`What happened in ${days(b.days)[0]}`, `Lo que pasó en ${days(b.days)[1]}`]), go: ["back"] };
-  const list = round(), j = list[0];
-  if (j) { const l = R.line(j); return { id: "round", icon: j.kind === "meal" ? "paw" : j.kind === "pick" ? "barn" : j.kind === "tax" ? "letter" : "sprout", hue: 3, title: t(l), sub: list.length > 1 ? t([`and ${list.length - 1} more on your farm`, `y ${list.length - 1} más en tu granja`]) : "", go: j.kind === "tax" ? ["taxes"] : ["farm"] }; }
+  const list = R.groups(round(), { can: !!ECO().inv.watering_can_big, carrots: ECO().carrots }), j = list[0];
+  if (j) { const l = R.groupLine(j); return { id: "round", icon: j.kind === "meal" ? "paw" : j.kind === "pick" ? "barn" : j.kind === "tax" ? "letter" : "sprout", hue: 3, title: t(l), sub: list.length > 1 ? t([`and ${list.length - 1} more on your farm`, `y ${list.length - 1} más en tu granja`]) : "", go: j.kind === "tax" ? ["taxes"] : ["farm"] }; }
   return null;
 }
 const ready = () => { const w = wish(); return w?.ready ? { icon: "shop", hue: 1, title: t([`You can get: ${low(w.name)[0]}`, `Ya te alcanza: ${low(w.name)[1]}`]), sub: t([`${w.price} carrots`, `${w.price} zanahorias`]), go: ["shop", { item: w.id }] } : null; };

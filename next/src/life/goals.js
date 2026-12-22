@@ -59,7 +59,7 @@ const TEXT = {
   checks: ["Clear today's quick checks", "Termina los repasos de hoy", "", "", "check"],
   lessons: ["Finish # @", "Termina # lecciones", "", "", "learn"],
   learn: ["Learn something new", "Aprende algo nuevo", "A new ~ with 90% on the first try", "Algo nuevo con 90% al primer intento", "star"],
-  ace: ["Get 90% on a board", "Saca 90% en un tablero", "", "", "target"],
+  ace: ["Get 90% on a board", "Saca 90% en un tablero", "", "", "goal"],
   best: ["Beat one of your best scores", "Supera uno de tus récords", "", "", "trophy"],
   fish: ["Catch a fish", "Pesca un pez", "From any pier", "Desde cualquier muelle", "fish"],
   place: ["Place something on your island", "Pon algo en tu isla", "", "", "home"],
@@ -72,10 +72,10 @@ const TEXT = {
   medal: ["Move a ~ up a medal", "Sube un tablero de medalla", "Pass a quick check on an older one", "Aprueba un repaso de uno anterior", "medal"],
   lots: ["Finish # @", "Termina # lecciones", "", "", "learn"],
   fish5: ["Catch # fish", "Pesca # peces", "", "", "fish"],
-  harvest: ["Harvest something", "Cosecha algo", "", "", "leaf"],
-  harvest5: ["Harvest # times", "Cosecha # veces", "", "", "leaf"],
-  taxes: ["Pay your taxes on time", "Paga tus impuestos a tiempo", "", "", "coins"],
-  outing: ["Take the crew out", "Invita a tu equipo", "The tavern opens at 5 pm", "La taberna abre a las 5 pm", "crew"],
+  harvest: ["Harvest something", "Cosecha algo", "", "", "sprout"],
+  harvest5: ["Harvest # times", "Cosecha # veces", "", "", "sprout"],
+  taxes: ["Pay your taxes on time", "Paga tus impuestos a tiempo", "", "", "letter"],
+  outing: ["Take the crew out", "Invita a tu equipo", "The tavern opens at 5 pm", "La taberna abre a las 5 pm", "job"],
   cook: ["Cook a dish", "Cocina un platillo", "", "", "pot"],
   cook3: ["Cook # dishes", "Cocina # platillos", "", "", "pot"]
 };

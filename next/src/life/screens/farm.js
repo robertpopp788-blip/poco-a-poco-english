@@ -7,7 +7,7 @@ import * as R from "../round.js";
 import { round } from "../index.js";
 import { addD, dnum } from "../rules/dates.js";
 import { dayName, days, farmName, low, nameOf } from "../words.js";
-import { wishId } from "../wish.js";
+import { wish, wishId } from "../wish.js";
 
 const SHORT = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"], KORT = ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"];
 const seeds = {};      // the seed picked for each field, while the game is open
@@ -30,24 +30,29 @@ export default async function (root, params, ctx) {
     return r;
   };
   const run = (j, from) => (j.kind === "tax" ? app.go("taxes") : done(A.doJob(j), from));
+  const spot = (j) => root.querySelector(`[data-id="${CSS.escape(j.id)}"]`);
 
-  /* ---------- the next job ---------- */
+  /* ---------- the next handful ---------- */
+  let busy = false;
+  const handfuls = () => R.groups(round(), { can: !!ECO().inv.watering_can_big, carrots: ECO().carrots });
+  async function doGroup(g, b) {
+    if (g.jobs.length < 2 || g.kind === "water") { const from = spot(g); from?.scrollIntoView({ block: "center" }); return run(g, from || b); }
+    busy = true; b.disabled = true; spot(g)?.scrollIntoView({ block: "center" });
+    // One after another, so every tomato is seen coming out of the ground
+    for (const j of g.jobs) { if (ctx.signal.aborted) return; done(A.doJob(j), spot(j) || b); if (!app.calm()) await new Promise((r) => setTimeout(r, Math.min(130, 900 / g.jobs.length))); }
+    busy = false; draw(); page.querySelector("#next-job")?.focus({ preventScroll: true, focusVisible: false });
+  }
   function drawNext() {
-    const list = round(), j = list[0];
-    next.replaceChildren();
-    if (!j) {
+    if (busy) return;
+    const list = handfuls(), g = list[0];
+    if (!g) {
+      const w = !crops.farms().some((f) => f.unlocked) && wish(), step = w && !w.ready && app.nextStep();
+      if (step) return next.replaceChildren(el("p.small.dim", `A lesson pays for your ${low(w.name)[0]}`), Button(`Earn ${w.left} more`, () => app.go(...step.go), { wide: true, kind: "main", icon: "learn" }));
       const s = R.soonest(ECO(), today()), when = s && dayName(addD(today(), s.days), today());
-      next.append(el("p.li-rest", s ? cropPic(s.crop, "growing") : Icon("check"), el("span", words(T(s ? [`All done. ${nameOf(s.crop)[0]} is ready ${when[0]}.`, `Todo listo. ${nameOf(s.crop)[1]}: ${when[1]}.`] : ["All done for today.", "Todo listo por hoy."])))));
-      return;
+      return next.replaceChildren(el("p.li-rest", s ? cropPic(s.crop, "growing") : Icon("check"), el("span", words(T(s ? [`All done. ${nameOf(s.crop)[0]} is ready ${when[0]}.`, `Todo listo. ${nameOf(s.crop)[1]}: ${when[1]}.`] : ["All done for today.", "Todo listo por hoy."])))));
     }
-    const b = Button(L(R.line(j)), () => {
-      const from = root.querySelector(`[data-id="${CSS.escape(j.id)}"]`);
-      from?.scrollIntoView({ block: "center", behavior: app.calm() ? "auto" : "smooth" });
-      run(j, from || b);
-    }, { wide: true, icon: Pic(j.art), end: j.cost ? Carrots(j.cost) : null, id: "next-job" });
-    if (list.length > 1) live.textContent ||= `${list.length - 1} more after this`;
-    next.append(live, b);
-    if (document.activeElement === document.body) b.focus({ preventScroll: true, focusVisible: false });
+    const b = Button(L(R.groupLine(g)), () => doGroup(g, b), { wide: true, icon: Pic(g.art), end: g.cost ? Carrots(g.cost) : null, id: "next-job" });
+    next.replaceChildren(el("p.small.dim", list.length > 1 ? `${list.length - 1} more after this` : "The last thing for today"), b);
   }
 
   /* ---------- fields ---------- */
@@ -106,13 +111,15 @@ export default async function (root, params, ctx) {
   }
 
   /* ---------- animals and companions ---------- */
-  const food = (d, max = 7, low = 1) => el("span.li-days", { class: d <= low ? "low" : "", role: "img", "aria-label": `Food for ${days(d)[0]}` }, Array.from({ length: Math.min(7, max) }, (_, i) => el("i", { class: i < d ? "on" : "" })));
+  const tile = (id, pic, cls, label, tap, ...more) => el("button.li-plot", { type: "button", class: cls, "data-id": id, "aria-label": label, onclick: tap }, pic, ...more);
+  const dish = () => el("span.d", Icon("bowl"));
+  /* Tapping a pen does its job, like tapping a plot; with nothing to do it opens the animals' names. */
   function pen(id, p, js) {
-    const mineJobs = js.filter((j) => j.pen === id), j = mineJobs[0], kind = farm.species[id].animal === "egg" ? "chicken" : farm.species[id].animal, left = farm.days(p), hungry = p.animals.some((a) => a.hunger > 0);
-    const eggs = id === "coop" ? ECO().coop.eggs.length : 0, names = p.animals.map((a) => a.name).join(", ");
-    return el("div.li-pen", { "data-id": "pen:" + id }, el("button.home", { type: "button", "aria-label": `${nameOf(id)[0]}: names and more`, onclick: () => penSheet(id) }, Pic(p.animals.length ? kind : id), p.animals.length > 1 && el("span.chip.pop.n.num", `×${p.animals.length}`)),
-      el("div.t", el("b", nameOf(id)[0]), !p.animals.length ? el("small", eggs ? `${eggs} ${eggs === 1 ? "egg" : "eggs"} to hatch: finish a lesson` : "No animals yet") : hungry ? el("small.bad", `${p.animals.length > 1 ? "They are" : names + " is"} hungry`) : el("small", names), p.animals.length > 0 && food(left, p.limit)),
-      j ? Button(j.kind === "collect" ? `Collect ${j.n}` : j.kind === "buyfeed" ? "Buy feed" : "Feed", () => run(j, root.querySelector(`[data-id="pen:${id}"] .home`)), { kind: j.kind === "collect" ? "pop" : "soft", small: true, end: j.cost ? Carrots(j.cost) : null }) : !p.animals.length && !eggs ? Button("Shop", () => app.go("shop", { cat: "farm" }), { kind: "soft", small: true }) : null);
+    const j = js.find((x) => x.pen === id), a = farm.species[id].animal, kind = a === "egg" ? "chicken" : a, left = farm.days(p), eggs = id === "coop" ? ECO().coop.eggs.length : 0, name = nameOf(id)[0], n = p.animals.length;
+    const say = !n ? (eggs ? `${eggs} ${eggs === 1 ? "egg" : "eggs"}` : "Empty") : j?.kind === "collect" ? `+${j.n}` : j ? "Hungry" : left > 1 ? days(left)[0] : "Fed";
+    const tap = (ev) => { const b = ev.currentTarget; if (j) run(j, b); else if (n) penSheet(id); else if (eggs) live.textContent = "Finish a lesson and the egg hatches."; else penSheet(id); };
+    return tile("pen:" + id, Pic(n ? kind : id), j?.kind === "collect" ? "ready" : j?.urgent ? "late" : "", `${name}, ${n} ${n === 1 ? "animal" : "animals"}. ${j?.kind === "collect" ? `Collect ${j.n}` : j ? "Hungry, feed them" : say}`, tap,
+      el("span.w", say), j && j.kind !== "collect" ? dish() : n > 1 && el("span.x", String(n)));
   }
   function penSheet(id) {
     const p = ECO().farm.pens[id], box = el("div.rows"), d = Sheet(box, { title: nameOf(id)[0], sub: p.animals.length ? "Tap a name to change it" : null });
@@ -125,14 +132,13 @@ export default async function (root, params, ctx) {
     for (const [iid, n] of [["feeder", 3], ["silo", 7]]) if (p.limit < n) box.append(one(iid, `Holds ${n} days of food`, id));
   }
   function animals(js) {
-    const e = ECO(), pens = Object.entries(e.farm.pens);
-    if (!pens.length) return null;
+    const e = ECO(), pens = Object.entries(e.farm.pens); if (!pens.length) return null;
     const it = item("feed"), stop = A.blocked("feed");
-    return el("section", Head(["Animals", "Animales"], el("span.li-price", el("span.small.dim", `Feed: ${e.farm.feed}`), Buy(null, it.price, stop, (ev) => done(A.buyFeed(), ev.currentTarget), { "aria-label": `Buy a feed bag, ${it.portions} portions, ${money(it.price)}` }))), el("div.li-pens", pens.map(([id, p]) => pen(id, p, js))));
+    return el("section", Head(["Animals", "Animales"], el("div.li-bag", el("span", `Feed bag: ${e.farm.feed}`), Buy(null, it.price, stop, (ev) => done(A.buyFeed(), ev.currentTarget), { icon: "plus", "aria-label": `Buy a feed bag, ${it.portions} portions, ${money(it.price)}` }))), el("div.li-bed.grass", pens.map(([id, p]) => pen(id, p, js))));
   }
   function friends(js) {
     const ms = js.filter((j) => j.kind === "meal"); if (!ms.length) return null;
-    return el("section", Head(["Companions", "Compañeros"], Button("Bowls", () => app.go("pets"), { kind: "quiet", small: true })), el("div.li-pens", ms.map((j) => el("div.li-pen", { "data-id": j.id }, el("div.home", Pic(j.art)), el("div.t", el("b", L(j.name)), el(j.urgent ? "small.bad" : "small", j.urgent ? "Very hungry" : "Hasn't eaten today")), Button("Feed", () => run(j, root.querySelector(`[data-id="${j.id}"] .home`)), { kind: "soft", small: true, end: Carrots(j.cost) })))));
+    return el("section", Head(["Hungry companions", "Compañeros con hambre"]), el("div.li-bed.grass", ms.map((j) => tile(j.id, Pic(j.art), j.urgent ? "late" : "", `Feed ${j.name[0]}, ${money(j.cost)}`, (ev) => run(j, ev.currentTarget), el("span.w", Carrots(j.cost))))));
   }
 
   /* ---------- fields you don't have yet ---------- */
@@ -147,7 +153,7 @@ export default async function (root, params, ctx) {
 
   function draw() {
     const js = R.list(ECO(), today(), { seed: A.seedFor }), all = crops.farms().filter((f) => f.unlocked);
-    page.fill(friends(js), animals(js), all.map(field), offers(all.length));
+    page.fill(live, animals(js), friends(js), all.map(field), offers(all.length));
     drawNext();
   }
   draw();

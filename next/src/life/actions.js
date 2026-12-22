@@ -208,6 +208,35 @@ export function landFish(id) {
   return yes("fish", nameOf(id), { id, first, n: e.fish[id], got: [{ id, n: 1 }] });
 }
 
+/* La Reina, with v90's rules: 25 carrots a trip, two a day, your working fisher is the captain. */
+export const FARE = 25, TRIPS = 2;
+export const seaNight = () => hour() < 6 || hour() >= 18;
+export const captain = () => jobs.working().find((w) => w.job === "fisher")?.pet || null;
+export const tripsLeft = () => { const o = ECO().offshore; return TRIPS - (o?.date === today() ? o.trips || 0 : 0); };
+export function seaBlocked() {
+  if (!captain()) return no("Your fisher is the captain, and needs a working day", "Tu pescador es el capitán y necesita un día de trabajo", { need: "captain" });
+  if (tripsLeft() <= 0) return no("Both trips are done today", "Ya hiciste los dos viajes de hoy", { need: "tomorrow" });
+  return ECO().carrots < FARE ? short(FARE) : null;
+}
+export function board() {
+  const stop = seaBlocked(); if (stop) return stop;
+  const e = ECO(), n = TRIPS - tripsLeft(), log = (e.offshore ||= { records: {}, stars: 0 });
+  log.trips = n + 1; log.date = today(); e.carrots -= FARE;
+  return yes("board", ["Off we go", "Vámonos"], { cost: FARE });
+}
+/* c: what games/line.js deepRoll gave. The record is written at once; then keep it or let it go. */
+export function landDeep(c) {
+  const e = ECO(), log = (e.offshore ||= { records: {}, stars: 0 }), f = c.fish, old = log.records[f.id], best = !old || old.kg < c.kg, first = !e.fish[f.id];
+  if (best) log.records[f.id] = { kg: c.kg, date: today(), night: seaNight() };
+  e.fish[f.id] = (e.fish[f.id] || 0) + 1;
+  return yes("sea", [f.en, f.es], { id: f.id, best, first, kg: c.kg });
+}
+export function letGoFish(c) {
+  const log = ECO().offshore, had = log.stars || 0; log.stars = had + c.stars; log.released = (log.released || 0) + 1;
+  return yes("release", [`+${c.stars} ${c.stars === 1 ? "star" : "stars"}`, `+${c.stars} ${c.stars === 1 ? "estrella" : "estrellas"}`], { stars: log.stars, pennant: had < 3 && log.stars >= 3 });
+}
+export function keepFish(c) { const e = ECO(); e.inv.sea_meal = (e.inv.sea_meal || 0) + c.meals; return yes("keep", [`${c.meals} ${c.meals === 1 ? "meal" : "meals"} for your companion`, `${c.meals} ${c.meals === 1 ? "ración" : "raciones"} para tu compañero`], { meals: c.meals, got: [{ id: "sea_meal", n: c.meals }] }); }
+
 /* ---------- the round ---------- */
 /* Do a job from round.js. "plant" uses its suggested crop; "tax" and "goal" open their screens instead (the caller does that). */
 export function doJob(j) {
@@ -215,7 +244,7 @@ export function doJob(j) {
     case "collect": return collect(j.pen);
     case "feed": return feed(j.pen);
     case "buyfeed": { const r = buyFeed(); return r.ok ? { ...feed(j.pen), cost: r.cost } : r; }
-    case "meal": return meal(j.pet);
+    case "meal": return meal(j.pet, j.days || 1);
     case "pick": return pick(j.plot);
     case "water": return j.poor ? (() => { const r = buyFeed(); return r.ok ? { ...water(j.plot), cost: r.cost } : r; })() : ECO().inv.watering_can_big ? waterField(j.farm) : water(j.plot);
     case "clear": return clearPlot(j.plot);
