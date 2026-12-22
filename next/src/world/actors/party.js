@@ -1,7 +1,7 @@
 /* What stands on an island because of the day: a tree with lights, an ofrenda, market stalls, bunting in a country's colors, fireworks.
    story/events.js says what is on; the models are models/events.glb (art3d/party). Each piece looks for room by itself near its spot,
    so a changed island needs no change here. All of it is merged into one or two draws. */
-import { Color, Group } from "three";
+import { Color, Group, Vector3 } from "three";
 import app from "../../core/app.js";
 import world from "../index.js";
 import { active } from "../../story/events.js";
@@ -17,7 +17,7 @@ const SET = {
   muertos: { es: [["ofrenda", "church", "fountain"], ["petals", "dock", "church"]] },
   newyear: { en: [["lights", "stage"], ["balloons", "green"]], es: [["lights", "mariachi"], ["balloons", "fountain"]], geo: [["lights", "photo"], ["balloons", "waltz"]], home: [["balloons", "mailbox"], ["balloons", "tree"]] },
   friendship: { en: [["hearts", "green"], ["hearts", "stage"]], es: [["hearts", "fountain"], ["hearts", "mariachi"]], home: [["hearts", "mailbox"], ["hearts", "tree"]] },
-  nation: { geo: [["flags", "flagpole"], ["flags", "photo", "waltz"]] },
+  nation: { geo: [["flags", "flagpole"], ["flags", "signs", "photo"]] },
   grito: { es: [["flags", "church", "fountain"], ["flags", "mariachi"]] },
   birthday: { home: [["balloons", "mailbox"], ["balloons", "tree"]] },
   market: { en: [["stall_a", "stage", "green"], ["stall_b", "stage", "green"]], es: [["stall_c", "mercado", "fountain"], ["stall_a", "mercado", "fountain"]], geo: [["stall_a", "signs", "waltz"], ["stall_b", "signs", "photo"]] },
@@ -106,9 +106,12 @@ async function build(me) {
   me.lamps = lampAt.map(([at, r]) => e.lampAt(at, { r, color: "#ffb869" })); e.dirty(); app.emit("party", { place });
 }
 
-/* Fireworks, high behind what she looks at. One at a time; in calm mode they stand still. */
+/* Fireworks, one at a time, always where the camera sees them; in calm mode they stand still. */
+const ray = new Vector3();
 function works(me) {
   const { e } = me; if (!active(me.place).some((x) => x.fireworksNow) || !e.player || !e.running) return;
   const t = Date.now(); if (t < me.next) return; me.next = t + (app.calm() ? 7000 : 2600);
-  me.fx ||= new Fx(e, app.calm()); const s = Math.floor(t / 100), [x, z] = e.player.at; me.fx.firework(x + ((s * 7) % 13) - 6, z - 11 - (s % 5), s, { big: s % 4 === 0, y: 2 });
+  me.fx ||= new Fx(e, app.calm()); const s = Math.floor(t / 100), { cam } = e.rig, far = 20 + s % 6;
+  ray.set(((s * 7) % 13) / 9 - .67, .62, .5).unproject(cam).sub(cam.position).normalize().multiplyScalar(far).add(cam.position);
+  me.fx.firework(ray.x, ray.z, s, { big: s % 4 === 0, y: Math.max(e.nav.height(ray.x, ray.z) || 0, ray.y - 9) });
 }

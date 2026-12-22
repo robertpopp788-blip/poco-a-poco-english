@@ -31,6 +31,7 @@ function seat(name) {
   const [dx, dz, t] = b, at = [s.at[0] + dx + Math.sin(t) * .1, s.at[1] + dz + Math.cos(t) * .1];
   return { at, face: [at[0] + Math.sin(t) * 2, at[1] + Math.cos(t) * 2], spot: name, seat: true, y: e.nav.height(...s.at) };
 }
+const settle = (p, x) => (x.sit && seat(x.spot)) || stand(p, x.spot, hash(p.id));
 /* The guide's own spot, or just beside where you arrive. */
 function guideSpot(g) {
   const e = E(); if (e.spots.guide) return { at: e.spots.guide.at, face: e.spots.guide.look, spot: "guide" };
@@ -51,7 +52,7 @@ async function plan() {
   const free = there ? people.filter((p) => !p.shop && !p.stand).sort((a, b) => rank(a) - rank(b)).slice(0, CROWD) : rest;
   const was = here.folk; here.folk = new Map(); here.on = there?.x.uid || "";
   const g = guideOf(side); if (g) { const s = guideSpot(g); if (s) here.folk.set(g.id, s); }
-  for (const p of [...keepers, ...free]) { const x = there && !p.shop ? { spot: there.spot } : spotOf(p, true), s = (x.sit && seat(x.spot)) || stand(p, x.spot, hash(p.id)); if (s) here.folk.set(p.id, was.get(p.id)?.spot === x.spot ? was.get(p.id) : s); }
+  for (const p of [...keepers, ...free]) { const x = there && !p.shop ? { spot: there.spot } : spotOf(p, true), s = settle(p, x); if (s) here.folk.set(p.id, was.get(p.id)?.spot === x.spot ? was.get(p.id) : s); }
   here.ready = true;
   if (here.asked && !here.folk.has(here.asked)) bring(here.asked);
   look();
@@ -77,13 +78,13 @@ function look() {
   if (phase(e.time.hour) !== here.phase) plan();
 }
 /** Somebody at a certain spot, whatever the hour (tests, events). */
-export function put(id, spot) { leave(id); const s = stand(person(id), spot, hash(id)); if (s) { here.folk.set(id, s); enter(id, s); } return s; }
+export function put(id, spot) { leave(id); const p = person(id), s = settle(p, Object.values(p.day).flat().find((x) => x.spot === spot) || { spot }); if (s) { here.folk.set(id, s); enter(id, s); } return s; }
 /** She is looking for somebody: they are out, whatever the crowd. -> where they stand */
 export function bring(id) {
   if (!here?.ready) return null; const p = person(id), has = here.folk.get(id); if (has) return has.at; if (!p || p.side !== here.place) return null;
-  const l = p.day[here.phase] || Object.values(p.day)[0], s = l && stand(p, l[0].spot, hash(id)); if (!s) return null; here.folk.set(id, s); here.asked = id; look(); return s.at;
+  const l = p.day[here.phase] || Object.values(p.day)[0], s = l && settle(p, l[0]); if (!s) return null; here.folk.set(id, s); here.asked = id; look(); if (!world.actor(id) && Math.hypot(s.at[0] - E().player.at[0], s.at[1] - E().player.at[1]) < NEAR) enter(id, s); return s.at;
 }
-export const whereIs = (id) => here?.folk.get(id)?.spot || null;
+export const whereIs = (id) => here?.folk.get(id)?.spot || null; world.whereIs = whereIs;
 
 export function pet() {
   const e = E(); if (!e?.live || !e.player) return;

@@ -5,6 +5,7 @@ import { el, Page, List, Row, Button, IconButton, Icon, Card, Sheet, words } fro
 import { ofSide, person, phase, PORTRAIT } from "../people.js";
 import { SPOTS } from "../spots.js";
 import * as H from "../hearts.js";
+import * as E from "../events.js";
 import * as V from "../voice.js";
 import { face, hearts, picture } from "../bar.js";
 import { seek } from "../seek.js";
@@ -29,7 +30,7 @@ export default function (root, params, ctx) {
   }
   function one(p) {
     const n = H.hearts(p.id), met = H.met(p.id), known = (H.look(p.id)?.likes || []).map(H.item).filter(Boolean), mail = H.letters().filter((m) => m.from === p.id), r = met ? H.request(p.id) : null, pts = H.look(p.id)?.points || 0;
-    const now = p.day[phase(new Date().getHours())]?.[0], at = now && SPOTS[p.side]?.[now.spot], here = p.side === app.side;
+    const now = app.world?.whereIs?.(p.id) || p.day[phase(E.now().getHours())]?.[0].spot, at = now && SPOTS[p.side]?.[now], here = p.side === app.side;
     const next = [[4, t("a photo together", "una foto juntos")], [5, p.shop && t("10% off in the shop", "10% de descuento en la tienda")], [6, t("a letter", "una carta")], [8, t("a secret", "un secreto")], [10, t("best friends", "mejores amistades")]].filter((x) => x[1] && x[0] > n)[0];
     const find = here && Button(t(`Go and see ${p.name}`, `Ir a ver a ${p.name}`), () => seek(p.id), { icon: "walk", wide: true });
     return Page({ title: p.name, sub: role(p), back: app.back, class: "story", foot: find || null },

@@ -5,6 +5,7 @@ import * as E from "./events.js";
 import * as H from "./hearts.js";
 import { person } from "./people.js";
 import { addNote } from "../screens/more.js";
+import * as Buddy from "./buddy.js";
 
 globalThis.POCO_LIFE_NPC ||= {}; Object.assign(globalThis.POCO_LIFE_NPC, { discount: H.discount, shopped: H.shopped });
 const event = ({ side, day }) => { const m = E.mission(side, day); return m ? [m] : []; };
@@ -17,7 +18,7 @@ export function announce(place) {
   s.seen[x.uid] = k; for (const id in s.seen) if (s.seen[id] < E.core.addDays(k, -40)) delete s.seen[id];
   app.save(); app.toast(app.t(x.title[0], x.title[1]), { icon: "calendar" }); return x;
 }
-export function start(place) { offer(); setTimeout(() => { if (globalThis.document && !document.body.classList.contains("talking")) announce(place); }, 2600); }
+export function start(place) { offer(); Buddy.start(place); setTimeout(() => { if (globalThis.document && !document.body.classList.contains("talking")) announce(place); }, 2600); }
 
 let queue = 0; const tell = (en, es, icon) => { queue = Math.max(queue, Date.now()); const wait = queue - Date.now(); queue += 3200; setTimeout(() => app.toast(app.t(en, es), { icon }), wait + 900); };
 app.on("letter", ({ id }) => tell(`A letter from ${person(id).name}`, `Una carta de ${person(id).name}`, "letter"));

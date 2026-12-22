@@ -29,6 +29,7 @@ function view([ax, az], [px, pz]) {
     const yaw = wrap(d + off), far = 6.2 * (rig.back || 1), y = yaw * Math.PI / 180, q = pitch * Math.PI / 180, cam = [at[0] + Math.sin(y) * Math.cos(q) * far, at[1] + Math.cos(y) * Math.cos(q) * far], up = 1.55 + Math.sin(q) * far;
     let hid = 0;
     for (const [x, z] of [[ax, az], [px, pz]]) for (const w of [-.9, 0, .9]) for (let k = .12; k < 1; k += .06) if ((rig.roof?.(x + (cam[0] - x) * k + Math.cos(y) * w * k, z + (cam[1] - z) * k - Math.sin(y) * w * k) || -9) - ground > 1 + (up - 1) * k) hid += w ? .4 : 1;
+    for (let i = 0; i < 16; i++) if ((rig.roof?.(cam[0] + Math.cos(i * .785) * (i < 8 ? .55 : 1.1), cam[1] + Math.sin(i * .785) * (i < 8 ? .55 : 1.1)) || -9) - ground > up - 1.2) hid += .5; // a lamp right in front of the lens
     const cost = hid * 40 + Math.abs(yaw) * .35 + Math.abs(Math.abs(off) - 58) * .5 + (pitch - 12) * 2;
     if (!best || cost < best.cost) best = { cost, at, dist: 6.2, pitch, yaw, lift: innerWidth > innerHeight ? .1 : .8 };
   }

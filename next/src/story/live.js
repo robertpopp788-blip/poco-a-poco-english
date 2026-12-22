@@ -74,7 +74,7 @@ function step1(id, p) {
     if (friends().length >= CROWD) return;
     f.actor = e.addActor("friend:" + id, { make: () => world.models.make("player", { look: f.look }), at: [p.x, p.z], turn: p.r, solid: false, name: f.name });
     f.tag = room.tags.appendChild(el("button.ftag", { type: "button", onclick: () => tell({ type: "tap", id }) }, f.name));
-    f.act = world.add({ id: "friend:" + id, place: room.place, at: "friend:" + id, radius: 1.7, priority: 2, icon: "friends", label: f.name, action: app.t("Together", "Juntos"), run: () => tell({ type: "tap", id }) });
+    f.act = world.add({ id: "friend:" + id, place: room.place, at: "friend:" + id, radius: 1.7, priority: 2, icon: "friends", label: f.name, action: app.t("Together", "Juntos"), when: () => !document.querySelector(".tog"), run: () => tell({ type: "tap", id }) });
     body(f); app.toast(app.t(`${f.name} is here!`, `¡${f.name} está aquí!`), { icon: "friends" }); tell({ type: "friends" });
   }
   const w = f.actor.walker, d = Math.hypot(p.x - w.x, p.z - w.z); f.turn = p.r;
