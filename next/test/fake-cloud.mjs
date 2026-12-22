@@ -51,7 +51,7 @@ export async function fakeCloud({ users = {} } = {}) {
     if (p === "/auth/v1/signup") { if (users[body.email]) return say(400, { msg: "User already registered" }); users[body.email] = { password: body.password }; return say(200, session(body.email)); }
     if (p === "/auth/v1/token") { const e = body.email || String(body.refresh_token).slice(2); return !users[e] || (body.password && users[e].password !== body.password) ? say(400, { error_description: "Invalid login credentials" }) : say(200, session(e)); }
     const email = String(req.headers.authorization || "").replace("Bearer t:", ""); if (!users[email]) return say(401, {});
-    if (c.more[p]) { const r = c.more[p](body, email, req.method, u); return r?.status ? say(r.status, r) : say(200, r); }
+    if (c.more[p]) { const r = await c.more[p](body, email, req.method, u); return r?.status ? say(r.status, r) : say(200, r); }
     if (c.slow) await new Promise((r) => setTimeout(r, c.slow));
     if (p === "/rest/v1/progress") {
       const row = c.rows[email], q = u.searchParams, cut = (x) => Object.fromEntries((q.get("select") || "json,at,updated").split(",").map((k) => [k, x[k]])), prefer = String(req.headers.prefer || "");
