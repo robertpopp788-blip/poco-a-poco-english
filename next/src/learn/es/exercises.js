@@ -146,13 +146,13 @@ const selfKey = (e, check) => e.key === "Enter" && !e.repeat && !e.target.closes
 /** Talk about something. Every word counts, right or wrong. item = { text, min, tip, english, lvl } - at A1 the English stands under the question */
 export const talking = {
   render(_, item, x) {
-    let over = false, check = null;
+    let over = false, check = null, fin = null; // fin: "I'm done", there from the first word on
     const n = el("b.num", "0"), jar = Meter(0, item.min, "Words said"), count = (txt) => { const k = wordsEs(txt).length; if (k >= item.min && +n.textContent < item.min) x.burst(jar, { n: 14 }); n.textContent = k; jar.set(k); return k; };
     const box = el("div.es-talk", el("p.lead", n, ` of ${item.min} words`), jar), foot = el("div.es-foot");
     const end = (r) => { over = true; mic.off(); foot.remove(); x.settle({ at: box, noRetry: true, ...r }); };
-    const mic = Mic({ lang: "es", talk: true, hint: "Tap, talk, and tap again when you're done", onText: count, onSelf: (quiet) => { if (quiet) hushed = x.round; self(); }, onHeard: (txt) => { const k = count(txt), ok = k >= item.min; end({ ok, title: ok ? `${k} words. That's real talking!` : `${k} words. A little more next time`, body: el("p", { lang: "es" }, "“" + txt + "”"), wait: 2600 }); } });
+    const mic = Mic({ lang: "es", talk: true, hint: "Tap and talk. Pauses are fine", onText: (txt) => { if (count(txt) && !fin) fin = x.main(t("I'm done"), () => mic.done()); }, onSelf: (quiet) => { if (quiet) hushed = x.round; self(); }, onHeard: (txt) => { const k = count(txt), ok = k >= item.min; end({ ok, title: ok ? `${k} words. That's real talking!` : `${k} words. A little more next time`, body: el("p", { lang: "es" }, "“" + txt + "”"), wait: 2600 }); } });
     function self() {
-      if (over || check) return; mic.off(); box.hidden = true;
+      if (over || check) return; mic.off(); fin?.hide(); box.hidden = true;
       check = selfCheck({ talk: true, quiet: hushed === x.round, onRate: (ok, hard) => end({ ok, hard, title: ok && !hard ? "Good. Your own call" : "It comes back tomorrow", wait: 1300 }) }); foot.replaceChildren(check.el);
     }
     x.el.append(top("Talk about it. Mistakes don't matter"), card(sentence(item.text, { lang: "es" }).el, item.lvl === 1 && item.english && el("p.es-mean", item.english), item.tip && el("p.es-aside", item.tip)), box, foot); foot.append(mic.el);
