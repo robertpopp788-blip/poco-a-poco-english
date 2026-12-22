@@ -1,5 +1,8 @@
 /* Learn. Phone: one column. Laptop: search and lessons at the left, the boards beside them, each scrolling by itself. */
 .learn .field { margin-top: var(--s4); }
+.ln-top { display: flex; align-items: center; justify-content: space-between; gap: var(--s4); }
+.ln-grabs { display: flex; align-items: center; gap: 6px; font: 600 var(--t1)/1.2 var(--font); color: var(--ink-2); white-space: nowrap; }
+.ln-grabs svg { display: block; width: 28px; height: 28px; } .ln-grabs b { display: block; font: 900 1.4rem/1 var(--font-big); color: var(--ink); } .ln-grabs small { display: block; font: inherit; }
 .learn h1 .help { margin-top: 4px; }
 .ln-lessons { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s2); margin-top: var(--s4); }
 .ln-lesson { --bg: var(--hue); --fg: var(--on-hue); --ec: var(--hue-edge); flex-direction: column; justify-content: center; gap: 6px; padding: 14px 4px 12px; text-align: center; }
@@ -31,6 +34,7 @@
 .ln-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s4); margin: var(--s5) 0 var(--s3); }
 .ln-head > .dim { flex: none; }
 .ln-head .help { display: inline; margin-left: 10px; }
+.ln-all { margin: 0 0 var(--s3); }
 .ln-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s3); }
 .ln-card { display: grid; grid-template: "c c" auto "t t" 1fr "r r" auto / 1fr auto; gap: 0; padding: 6px 6px 10px; text-align: left; align-items: start; }
 .ln-grid.one { grid-template-columns: minmax(0, 1fr); max-width: 520px; }

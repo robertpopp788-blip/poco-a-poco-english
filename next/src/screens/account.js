@@ -55,7 +55,7 @@ export function account(box, { params, title, ctx }) {
 }
 function signedIn(box, ctx) {
   const c = app.cloud, line = el("p");
-  const draw = () => { line.replaceChildren(Icon(c.status === "waiting" ? "clock" : "check"), " ", cloudLine()); };
+  const draw = () => { if (c.user()) line.replaceChildren(Icon(c.status === "waiting" ? "clock" : "check"), " ", cloudLine()); };
   draw(); ctx.on("cloud", draw);
   box.append(el("div.block", el("p.lead", c.user().email || "Signed in"), line), el("div.acts", Button(t("Sign out", "Salir"), async () => {
     if (!await ask(t("Sign out?", "¿Salir?"), { yes: t("Sign out", "Salir"), no: t("Stay", "Quedarme"), text: "This clears the progress on this device. It stays safe in your account." })) return;

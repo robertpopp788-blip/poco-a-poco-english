@@ -6,6 +6,7 @@ import app from "../core/app.js";
 import world from "../world/index.js";
 import { SKILLS, LESSON, doneToday, buildQueue } from "../core/progress.js";
 import { lessonPay } from "../core/eco.js";
+import { daysPlayed } from "../core/unlock.js";
 import { el, Button, IconButton, Icon, Panel, Pill, Reward, Row, Sheet, words } from "../ui/index.js";
 import { Figure, COMPANION } from "../ui/figures.js";
 import { cover, openPlace } from "./shell.js";
@@ -20,6 +21,7 @@ export default function (root, params, ctx) {
   root.classList.add("hud");
   let panel = null;
   const draw = () => {
+    if (!app.S) return; // signed out a moment ago
     root.replaceChildren(top(walk));
     panel = walk ? null : today();
     root.append(panel || strip() || "");
@@ -107,7 +109,7 @@ function today() {
     bits.push(el("p.td-k", done && Icon("check"), kicker), el("h1.display.big", words(t(s.title, s.titleEs))), line && el("p.td-l", line),
       Button(label, () => app.go(...s.go), { wide: true, id: "next-step", icon: "play", end: pay ? Reward(pay) : null }));
   }
-  const p = Panel({ class: "today" }, ...bits, lang && path(), notes(), el("div.td-days", dayGrid(14)));
+  const p = Panel({ class: "today" }, ...bits, lang && path(), lang && !daysPlayed() && el("p.td-tip", words(t("Three short lessons a day. What you learn keeps coming back, so it sticks.", "Tres lecciones cortas al día. Lo que aprendes regresa, para que no se olvide."))), notes(), el("div.td-days", dayGrid(14)));
   p.append(el("div.td-pal", { "aria-hidden": "true" }, el("p", words(greet(done))), Figure(COMPANION[app.side] || "bunny", { mood: done ? "happy" : "" })));
   return p;
 }

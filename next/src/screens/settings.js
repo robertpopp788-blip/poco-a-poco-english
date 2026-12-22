@@ -34,8 +34,7 @@ export async function learning(box, { ctx }) {
     box.append(block(t("Your level", "Tu nivel"), List(CODE.slice(0, app.side === "es" ? 4 : 3).map((x, i) => Row({ text: x, hue: [3, 2, 5, 6][i], title: LEVELS[i], end: i + 1 === now ? Icon("check") : null, onTap: () => to(i + 1), "aria-current": i + 1 === now ? "true" : null }))),
       app.hasScreen("levelcheck") && el("div.acts", Button(t("Check my level", "Ver mi nivel"), () => app.go("levelcheck", {}), { kind: "soft", icon: "level" }))));
   }
-  box.append(...settingsFor("learning"));
-  if (!box.childNodes.length) box.append(el("p", "Geography needs no settings. Pick any game in Learn."));
+  box.append(Toggle(t("Bigger tiles on the boards", "Fichas más grandes en los tableros"), !!app.S.next.bigTiles, (v) => { app.S.next.bigTiles = v; app.save(); }, { icon: "boards", hue: 2, sub: "The board scrolls instead of fitting the screen" }), ...settingsFor("learning"));
 }
 
 /* ---------- sound and voice ---------- */

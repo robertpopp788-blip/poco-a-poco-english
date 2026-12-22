@@ -32,7 +32,7 @@ page.outside.length = 0;
 await page.evaluate((S) => { localStorage.clear(); localStorage.setItem("pocoapoco.side", "en"); localStorage.setItem("pocoapoco.v1", JSON.stringify(S)); localStorage.setItem("pocoapoco.session", JSON.stringify({ access: "a", refresh: "r", exp: Date.now() + 9e5, id: "00000000-0000-4000-8000-000000000001", email: "me@test.test" })); }, big);
 const real = await page.evaluate(() => localStorage.getItem("pocoapoco.session"));
 await open(""); await page.mouse.click(5, 5); await page.evaluate(async () => { await app.cloud.sync(); app.pay("wb:c2:2", "first", 1); app.flush(); (await app.cloud.live()).here({ w: "en" }); }); await new Promise((r) => setTimeout(r, 2500));
-check("the preview is read only", await page.evaluate(() => app.cloud.readOnly) && page.outside.every((u) => /progress\?select|protests\?select|rpc\/is_admin/.test(u)), page.outside);
+check("the preview is read only", await page.evaluate(() => app.cloud.readOnly) && page.outside.every((u) => /progress\?select|protests\?select|rpc\/(is_admin|chat_unread)$|gifts\?select/.test(u)), page.outside);
 check("the old session is left alone and its renewal key not copied", (await page.evaluate(() => localStorage.getItem("pocoapoco.session"))) === real && !(await page.evaluate(() => localStorage.getItem("pocoapoco.next.session") || "")).includes("refresh"));
 check("no errors", !page.errors.filter((e) => !/Failed to load|ERR_FAILED/.test(e)).length, page.errors);
 await done(); await c.close(); finish();
