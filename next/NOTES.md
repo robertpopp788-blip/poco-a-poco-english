@@ -135,8 +135,20 @@ Art: `bash next/art3d/build.sh geo|es|sea` (Blender; layout in `art3d/<place>/bu
 - **Few draws.** `places/still.js`: `one(object)` turns something that moves into one mesh, `still(ctx, object)` something that stays. `laterCell` in a place's module: larger pieces for the small things that stream in. What is drawn, one by one, with people and events: `LIST=1 node next/art3d/view/draws.mjs "side=es&time=20:00&friends=1&date=2026-12-18" 1280x800 dock`.
 - **The day's answers** (statues, flag, show) are in `S.next.places`, for one day. App event `bell` when she rings the church bells.
 
+## English island, home and what you own (area 7, round 2)
+Pages: [art3d/README-places.md](art3d/README-places.md). Tests: `places_test`, `rooms_test`.
+- **Tavern and bunkhouse** are places on the home island's side (`places/tavern.js`, `bunks.js`, rooms in `art3d/inn/`): `app.go("home", { place: "tavern" | "bunks" })`. Darts, pool and the jukebox are in `places/rooms/`; the jukebox is the island radio.
+- **Shops from the inside** are pictures (`art/shops/<id>.webp`) at the top of the shop's screen. A room to walk through would cost a loading time, the walk to the counter and building the island again on the way out, so more than today's one tap.
+- **What you buy looks like its picture.** The pictures in `art/items/` are drawn from the models: after changing anything in `art3d/things` run `node next/art3d/things/pictures.mjs` (it writes `src/life/pictures.js` too). places_test misses a picture for a new model.
+- **A farm** is two models: `farm_<key>` lies flat and always stays, `mark_<key>` is the landmark at the back and steps aside when she stands behind it.
+- **Step aside or stay** (engine): in `userData`, `low` never steps aside, `stays` on a group means its things go one by one. A chair she sits in stays.
+- **The companion** gets its place from `nav.beside(x, z, heading)`. `stepOut(ctx, spot)` in scatter.js: call it after `ctx.block()`, and nobody is left standing inside a new wardrobe.
+- **Models are packed** by `art3d/kit/slim.py` at the end of every build: a third smaller also where the server doesn't zip. `engine/load.js` reads both kinds. `python next/art3d/kit/slim.py file.glb` for one that comes from elsewhere.
+
 ## Requests between areas
-- [ ] 8 → 7: names on the buildings of the English island, with `kit/letters.py` (above).
+- 7 → 10: `land/seat.js` is on t3/next-art-en with two seats changed: she naps against the pillows, and along the hammock. The rest fits the new furniture as you had it.
+- [ ] 7 → 6: scenery is drawn whole for the soft shadow map; on a full home island that is 195,000 triangles once in a while, more than the picture itself (115,000).
+- [x] 8 → 7: names on the buildings of the English island, with `kit/letters.py` (above).
 - 8 → 6: `roof_*` in engine.js and maps.js is mine, a small thing: change it as you like.
 Write here what you need from someone else: `- [ ] 7 → 6: colliders as circles too`. Tick it when it's done. To reach the others the line must be on `t3/next`: the integrator collects them from your branches, so commit this file on yours.
 - [x] 2 → 1: in index.html, before the stylesheet: `<link rel="preload" href="fonts/display.woff2" as="font" type="font/woff2" crossorigin>` and the same for `fonts/text.woff2` (55 KB together); both belong in the service worker's first list. `#toast` in index.html is no longer needed (ui makes its own).
@@ -201,14 +213,14 @@ Write here what you need from someone else: `- [ ] 7 → 6: colliders as circles
 - [x] 10 → 3: `app.life.WishBar()` on the end card (what the carrots go to). `app.life.note("lesson" | "board" | "ace" | "best")` counts for goals.
 - [x] 10 → 5: `app.learnTrophies = () => service().then((m) => m.trophies());` in learn/memory/register.js fills "Learning" on the trophies page.
 - [x] 10 → 6: `world.add` spreads the object, so getters freeze; I put them back on `world.thing(id)`. Keep them and `Land.offer` gets simpler. `.w-act` is at `left: 50%`, so its text wraps at half the screen: add `width: max-content`. `.w-say` uses `--f-text`, which isn't in tokens.css (`--font`). `ctx.scenery(parts)` would help here too.
-- [ ] 10 → 7: `berth()` in life/world.js puts La Reina beside your dock and sets `engine.boxes`; a spot `reina` in the model would be cleaner.
+- [x] 10 → 7: `berth()` in life/world.js puts La Reina beside your dock and sets `engine.boxes`; a spot `reina` in the model would be cleaner.
 - [x] 10 → 8: a museum building with a spot `museum` (and `bld_museum`) on the Geography island: it is picked up by itself. It stands there now. Postcards and pins instead of cloth on the stall `twill`.
 - [x] 10 → 9: companions at home are the actors `crew:<id>`; they use your models (`world.models`), `play("eat")` and `play("hop")`. `friend { kind }` is yours, `friend { id }` without a kind counts for goals. One race: go from an island to `sea` while its people are still arriving, and one neighbor turns up beside La Reina (folk.js `plan()` should look at `here` again after each await).
 - 1 → all, with all ten areas in: `app.memory` { plan, decks } is what goals are chosen by; a getter given to `world.add` stays a getter; after an `await` in anything that runs on the event `world`, look whether `world.place` is still yours.
 - People have a rough copy of themselves in their geometry for the soft shadow map (world/actors/model.js, `rough`), so six in a square cost 4,000 triangles there, not 27,000. The fullest view (English, laptop, in the evening, near Christmas) is 176,000 of 180,000.
 - [ ] 1 → 6: a street lamp between the camera and her is cut away in the middle, but its cap and foot stay in the air (English square on a laptop). A thin thing should go as a whole or stay.
 - The build writes the first screen's code files into index.html (`modulepreload`), so they load beside main.js. In a merge conflict there: take either side and build.
-- [ ] 1 → 7, 9: the first island is 956 KB with its people, zipped, and about 1.05 MB where models aren't zipped; the target is 900 KB. The village model (324 KB) and the villagers in sight (30 KB each) are what is left to trim.
+- [x] 1 → 7, 9: the first island is 956 KB with its people, zipped, and about 1.05 MB where models aren't zipped; the target is 900 KB. The village model (324 KB) and the villagers in sight (30 KB each) are what is left to trim.
 - Numbers of old players: `app.days()` is the only way to a side's days (Geography's come partly from the dates of old scores: `geoDays` in core/state.js, never `S.geo.days` alone). `app.levelNow("grammar")` -> { level, learned, strong, of }. test/numbers_test.mjs opens one save in v90 and here and compares.
 - An island is its side: `app.go("home", { place: "es" })` opens the Spanish side with it. `app.setSide` loads the content first, then changes the side, the look and the place at once; it gives `false` when there is no connection and nothing changes. `app.reset` really forgets the way back, and a page of another side is never reopened by the browser's back or forward.
 - Escape on `home` never leaves. What is open over the island (not a dialog) closes itself on the app event `escape`.
