@@ -120,3 +120,36 @@ export async function sail(app, to) {
     else await app.go("home", { walk: true, place: to }, { replace: true });
   })().finally(() => { sailing = null; }));
 }
+
+/* A camera that stays behind, and takes the bends slowly. */
+export const tall = () => innerHeight > innerWidth;
+export function chase({ dist, pitch, side = 0, lift = 0 }) {
+  let yaw = null, was = 0;
+  return (k, o, t) => {
+    const want = o.rotation.y + Math.PI + side * Math.PI / 180, dt = Math.max(0, t - was); was = t;
+    yaw = yaw === null ? want : yaw + wrap(want - yaw) * (1 - Math.exp(-1.3 * dt));
+    return { at: [o.position.x, 0.4, o.position.z], dist: dist * (tall() ? 0.92 : 1), pitch, yaw: yaw * 180 / Math.PI, lift };
+  };
+}
+
+/* ---------- the bikes ----------
+   Lent at a rack: "Ride" gets on, then she steers as always, only faster, and "Get off" is the button wherever nothing else is near.
+   The bike goes back to its rack by itself. */
+export async function bikes(ctx, { spot, at, turn = 0 }) {
+  const { app, world } = ctx; let bike, on = null;
+  try { bike = (await ctx.load("models/rides.glb")).getObjectByName("dyn_bike"); } catch (e) { return; }
+  const rack = () => { ctx.root.add(bike); bike.position.set(at[0], ctx.height(...at), at[1]); bike.rotation.set(0, turn, 0.12); ctx.dirty(); };
+  const off = () => {
+    if (!on) return; const { me, was, stop, gone } = on; on = null; stop(); gone(); Object.assign(me.walker, was); me.group.rotation.z = 0;
+    if (me.model) { me.model.object.position.y = 0; me.model.hold?.(null); } if (!me.gone) rack();
+  };
+  rack(); ctx.onClose(off);
+  ctx.add({ id: ctx.place + ":bike", at: spot, look: at, radius: 1.7, icon: "play", label: app.t("Bike", "Bici"), action: app.t("Ride", "Pasear"), when: () => !on, run() {
+    const me = world.actor("player"), w = me.walker, was = { walk: w.walk, run: w.run }; let lean = 0;
+    w.walk = was.walk * 1.7; w.run = was.run * 1.55; me.group.add(bike); bike.position.set(0, 0, 0); bike.rotation.set(0, 0, 0);
+    if (me.model) { me.model.object.position.y = 0.3; me.model.hold?.("sit"); }
+    const stop = ctx.frame((dt) => { lean += (Math.max(-0.2, Math.min(0.2, -w.turn * 0.09 * Math.min(1, w.speed / 3))) - lean) * Math.min(1, dt * 6); me.group.rotation.z = lean; });
+    const gone = ctx.add({ id: ctx.place + ":bike-off", at: "player", radius: 9, priority: -4, icon: "walk", label: app.t("Bike", "Bici"), action: app.t("Get off", "Bajar"), when: () => !!on, run: off });
+    on = { me, was, stop, gone };
+  } });
+}
