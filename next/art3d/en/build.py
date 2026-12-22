@@ -39,7 +39,7 @@ sh = local(SHOPS, 0, -3.4)
 land.path([(-2.52, 0.34), (-6.72, -0.4), (-10.08, -2.9), door_["cafe"], local(CAFE, 0, -3.6)], 1.9)
 land.path([(-2.86, 1.68), (-5.88, 3.36), (sh[0] + 1.4, sh[1] - .3), (sh[0] - 1.6, sh[1] - .9)], 1.8).path([local(SHOPS, -4, -3.2), local(SHOPS, 0, -3.3), local(SHOPS, 3.8, -3.2)], 1.9)
 land.path([(-2.02, 2.52), (-3.36, 5.54), door_["grammar"], local(WORK, -.55, -2.3)], 1.8).path([(2.52, 2.18), (6.22, 4.03), door_["translate"], local(BOOK, 0, -2.3)], 1.8).path([(2.86, 0), (7.56, -0.84), local(MARKET, -1.2, -3.5), local(MARKET, 2.4, -3.1)], 1.9)
-land.path([(1.0, -7.3), (-3.36, -7.7), (-7.4, -8.4)], 1.6).path([(1.5, -9.2), (4.4, -9.6), local((*BIKES, -.35), 0, -.6)], 1.6)
+land.path([(1.0, -7.3), (-3.36, -7.7), (-7.4, -8.4)], 1.6).path([(.9, -7.0), (3.6, -8.0), (5.7, -9.6)], 1.6)
 land.water(*POND, 2.7, 1.85)
 
 s = scene.Scene("en", land)
@@ -105,8 +105,8 @@ for i, (x, y, c) in enumerate(((12.94, -11.93, (p["cloth"], p["cloth2"])), (16.3
 # lamps along the paths and over the doors
 s.asset("lamp_post", lamp_post(p))
 for i, (x, y) in enumerate(((3.7, -11.9), (-1.3, -6.0), (-7.3, 1.4), (-4.7, 6.4), (8.2, 3.7), (9.4, 1.0), (4.1, 8.3))):
-    s.put("lamp_post", x, y); s.wall(x, y, .16); s.lamp(x, y, 2.3, r=5.5, up=True)
-for b, x, y, z in ((CAFE, -.72, -4.0, 1.7), (WORK, -.55, -2.6, 1.9), (BOOK, 0, -2.7, 1.9), (MARKET, 0, -1.4, 2.0), (SHOPS, 0, -2.8, 1.8)): s.lamp(*local(b, x, y), z, r=5, up=True)
+    s.put("lamp_post", x, y); s.wall(x, y, .16); s.lamp(x, y, 2.3, r=4.4, up=True)
+for b, x, y, z in ((CAFE, -.72, -4.0, 1.7), (WORK, -.55, -2.6, 1.9), (BOOK, 0, -2.7, 1.9), (MARKET, 0, -1.4, 2.0), (SHOPS, 0, -2.8, 1.8)): s.lamp(*local(b, x, y), z, r=4, up=True)
 s.lamp(*FAIR, 2.6, r=5, up=True, color="#ffc070")
 
 # trees: a few kinds, many places. Tall behind, low in front.
@@ -161,7 +161,7 @@ for n, x, y, look in (("start", .4, -3.6, TREE), ("green", 0, -1.2, (0, 5)), ("s
                       ("bench_pond", POND[0] - .4, POND[1] + 2.4, POND), ("bench_hill", HB[0] - .1, HB[1] - .6, (0, 0)), ("beach_a", 16.4, -12.4, (18, -18)), ("beach_b", -21.4, -11, (-24, -16))): s.spot(n, x, y, look=look)
 for n, x, y, look in (("dock", 2, -18.2, (2, -8)), ("boat", 2, -18, (6, -18.6)), ("pier", 1.4, -19.2, (0, -23))): s.spot(n, x, y, look=look, z=PZ)
 sandy = lambda q: np.minimum(land.shore(q) - .5, land.sandy(q) - land.shore(q) - .35)        # finds and fossils lie on the sand, clear of everything
-for i, (x, y) in enumerate(land.points(8, sandy, 5, 21, [(c[1], c[2], max(c[3], c[4]) + .5) for c in s.cols])): s.spot(f"find_{i + 1}" if i < 6 else f"dig_{i - 5}", x, y, look=(0, 0))
-s.shot("start", .4, -3.0, r=3.5, dist=19, pitch=24, lift=2.6); s.shot("tree", 2.8, 10.4, r=4, dist=22, pitch=22, lift=2.6); s.shot("dock", 2, -17, r=6, dist=21, pitch=24, lift=1)
+for i, (x, y) in enumerate(land.points(8, sandy, 2.6, 21, [(c[1], c[2], max(c[3], c[4]) + .5) for c in s.cols])): s.spot(f"find_{i + 1}" if i < 6 else f"dig_{i - 5}", x, y, look=(0, 0))
+s.shot("shops", *local(SHOPS, -.5, -4), r=4.5, dist=14, pitch=33, yaw=32); s.shot("start", .4, -3.0, r=3.5, dist=19, pitch=24, lift=2.6); s.shot("tree", 2.8, 10.4, r=4, dist=22, pitch=22, lift=2.6); s.shot("dock", 2, -17, r=6, dist=21, pitch=24, lift=1)
 M = HERE.parent.parent / "models"
 s.bake().export(M / "en.glb", later=(M / "en-more.glb", ("carousel", "dyn_carousel", "bikes", "zip_", "terrace", "parasol", "lily", "reeds", "rock", "shell", "star", "petal", "daisies", "tulips", "whites", "tuft", "blocks", "bench", "dyn_swing", "stones")))
