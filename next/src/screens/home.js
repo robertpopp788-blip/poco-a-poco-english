@@ -26,7 +26,7 @@ export default function (root, params, ctx) {
   const fit = () => { if (panel) trim(panel); cover(panel); };
   const draw = () => {
     if (!app.S) return; // signed out a moment ago
-    root.replaceChildren(params.visit ? guest(params) : top(walk));
+    root.replaceChildren(params.visit ? guest(params) : top(walk, place));
     panel = walk ? null : today();
     root.append(panel || (!params.visit && strip()) || "");
     fit();
@@ -51,18 +51,18 @@ export default function (root, params, ctx) {
 
 /* ---------- on the world ---------- */
 const ISLAND = { en: ["English Island", "Isla de Inglés"], es: ["Spanish Island", "Isla de Español"], geo: ["Geography Island", "Isla de Geografía"] };
-function top(walk) {
+function top(walk, place) {
   const n = app.streak(), carrots = app.S?.eco?.carrots || 0;
   return el("header.hud-top",
     Pill("fire", n, { onTap: days, "aria-label": `${plural(n, "day")} in a row`, class: "hud-streak" }),
-    isle(walk), el("span.hud-gap"),
+    isle(walk, place), el("span.hud-gap"),
     Pill("carrot", carrots.toLocaleString("en"), { onTap: carrotsInfo, "aria-label": plural(carrots, "carrot"), id: "carrots" }),
     walk && systems().length ? IconButton("bag", t("My things", "Mis cosas"), menu, { kind: "night", id: "menu" }) : null);
 }
 /* The lasting way to her own island, and from there back to the island of this side. */
-function isle(walk) {
+function isle(walk, place) {
   if (!app.unlocked("home")) return null;
-  const there = app.current()?.params?.place === "home" || (world.place === "home" && !app.current()?.params?.place), [en, es] = there ? ISLAND[app.side] || ISLAND.en : ["My island", "Mi isla"], name = words(t(en, es));
+  const there = (place || world.place) === "home", [en, es] = there ? ISLAND[app.side] || ISLAND.en : ["My island", "Mi isla"], name = words(t(en, es));
   return el("button.pill.hud-isle", { type: "button", id: there ? "main-island" : "my-island", class: walk ? "small" : "", "aria-label": en, onclick: () => app.go("home", { place: there ? app.side : "home" }) }, Icon(there ? "island" : "home"), el("span", name));
 }
 /* At a friend's: whose island it is and the way home. Your own lesson, carrots and things wait. */
@@ -146,7 +146,7 @@ const doors = () => {
 /* The boards played last, one tap to play again the same way. */
 const again = () => {
   const l = app.S && app.content.now() ? lastPlayed(2) : []; if (!l.length) return null;
-  return el("section.td-again", el("h2.td-h", words(t("Play again", "Otra vez"))), el("div", l.map((x) => el("button.press.td-one", { type: "button", "data-again": x.id, onclick: () => app.go(...x.go) }, el("span", el("b", x.title), el("small", x.way + (x.hard ? ", hard" : ""))), x.best && el("b.num", `${x.best.pct}%`)))));
+  return el("section.td-again", el("h2.td-h", words(t("Play again", "Otra vez"))), el("div", l.map((x) => el("button.press.td-one", { type: "button", "data-again": x.id, onclick: () => app.go(...x.go) }, el("b", x.title), el("small", x.way + (x.hard ? ", hard" : "")), x.best && el("b.num", `${x.best.pct}%`)))));
 };
 /* A laptop shows the whole panel at once: what matters least leaves first when the screen is low. A phone scrolls. */
 const LAST = [".td-days", ".td-notes > :nth-child(3)", ".td-notes > :nth-child(2)", ".td-tip", ".td-notes", ".td-again"];

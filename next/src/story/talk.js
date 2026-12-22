@@ -8,6 +8,7 @@ import * as H from "./hearts.js";
 import * as V from "./voice.js";
 import * as Q from "./quests.js";
 import { news } from "./events.js";
+import { far } from "../ui/units.js";
 
 const CLOCK = () => app.now?.hour ?? new Date().getHours();
 let games = null; // geo-games.js, only on that side
@@ -111,7 +112,7 @@ function play(c, k) {
   }
   if (k === "signs") {
     const all = g.signs();
-    const sign = (s) => beat(c, en(`${s.title}. Which one is the farthest?`), { rows: s.rows.map((r) => ({ title: r.city, sub: r.place, end: `${r.km.toLocaleString("en-US")} km` })), picks: [pick(en("Ask me one"), () => question(c, [g.signQ(s.k)], 0, [], k), { icon: "bulb", kind: "main" }), ...all.filter((o) => o !== s).map((o) => pick(en(o.title), () => sign(o))), bye] });
+    const sign = (s) => beat(c, en(`${s.title}. Which one is the farthest?`), { rows: s.rows.map((r) => ({ title: r.city, sub: r.place, end: far(r.km) })), picks: [pick(en("Ask me one"), () => question(c, [g.signQ(s.k)], 0, [], k), { icon: "bulb", kind: "main" }), ...all.filter((o) => o !== s).map((o) => pick(en(o.title), () => sign(o))), bye] });
     return beat(c, en(G.say), { picks: [...all.map((s) => pick(en(s.title), () => sign(s))), bye] });
   }
   return beat(c, en(G.say), { picks: [pick(en("Start"), () => question(c, games.round(k), 0, [], k), { kind: "main" }), bye] });

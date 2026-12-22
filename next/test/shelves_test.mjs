@@ -24,7 +24,15 @@ if (!app.S) { check("the save is there", false); } else {
   check("capitals: 5, 2 and 3 groups and all of them, map and typing", [6, 3, 4].join() === ["us", "eu", "af"].map((k) => find(k).length).join() && find("us").at(-1).modes[0].best.pct === 80 && find("us")[0].modes[1].best.pct === 99);
   check("flags: eight sets, three ways, look-alikes one more", find("flags").length === 8 && find("flags")[0].modes.length === 3 && find("looks").length === 3 && find("looks")[0].modes.at(-1).id === "see");
   check("easy and hard are paid apart in Geography", find("presidents")[1].modes[0].pay(true).n === 1 && find("presidents")[1].modes[0].pay(false).n === 40);
-  check("search: a president, a state, a country", hit("lincoln", geo)[0] === "13–24" && hit("texas", geo).length === 2 && hit("cote divoire", geo).length + hit("cote", geo).length >= 1);
+  check("search: a president, a state, a country", hit("lincoln", geo)[0].replace(/\u2060/g, "") === "13–24" && hit("texas", geo).length === 2 && hit("cote divoire", geo).length + hit("cote", geo).length >= 1);
+  /* one switch for easy and hard, and how a board stands each way */
+  const p2 = find("presidents")[1], eu = find("flags").find((x) => x.id === "flags:eu");
+  check("a hard best is a hard best, and the easy carrots still show", sh.standing(p2, true).best.pct === 90 && !sh.standing(p2, true).open && !sh.standing(p2, false).best && sh.standing(p2, false).open === 40);
+  check("one flag at a time is the same both ways", sh.standing(eu, true).best?.pct === 70 && sh.standing(eu, false).best?.pct === 70);
+  delete app.S.next.learn; app.S.flags.hard = true; check("the switch starts from what the old game had", sh.hardNow() === true); sh.setHard(false); check("and is kept in one place", sh.hardNow() === false && app.S.next.learn.hard === false && app.S.flags.hard === true); delete app.S.flags.hard;
+  check("each game says what easy and hard mean for it", find("us")[0].level[1][0] === "No hints" && /again/.test(p2.level[1][0]));
+  app.S.pres.best["1-12"] = { pct: 88, secs: 30, at: "2026-03-02" }; app.S.flags.bests["am:tap:hard"] = { pct: 95, secs: 30, at: "2026-03-05" };
+  const l = sh.lastPlayed(2); check("the boards played last, newest first, ready to start", l.length === 2 && l[0].go[1].set === "flags" && l[0].go[1].hard === true && l[0].best.pct === 95 && l[1].go[1].id === "1-12" && !l[1].hard && /^Presidents/.test(l[1].title), l);
   await start("es");
   const es = sh.shelves("es"), a1 = es[0].items();
   check("Spanish: ten boards a level, each with its own record", es.length === 6 && a1.length === 10 && a1[3].done && a1[3].modes[1].best.pct === 60 && !a1[0].done && a1[3].modes[0].go()[1].id === "a1-4", a1.map((x) => x.title));

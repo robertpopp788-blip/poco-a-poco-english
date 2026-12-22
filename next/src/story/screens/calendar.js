@@ -5,6 +5,7 @@ import * as E from "../events.js";
 import * as H from "../hearts.js";
 import { face } from "../bar.js";
 import "../story.css";
+import { size } from "../../ui/units.js";
 const t = app.t, NAMES = { en: ["English Island", "Isla de Inglés"], es: ["Spanish Island", "Isla de Español"], geo: ["Geography Island", "Isla de Geografía"], home: ["your island", "tu isla"], house: ["your house", "tu casa"] };
 const HUE = { market: 3, fiesta: 1, tournament: 2, fullmoon: 6, meteors: 6, birthday: 1, muertos: 3, christmas: 4, posadas: 3, newyear: 6, nation: 2, friendship: 1 };
 addIcons(Object.fromEntries(Object.entries(E.core.ICONS).map(([k, d]) => ["ev-" + k, `<path d="${d}"/>`])));
@@ -33,7 +34,7 @@ export default function (root, params, ctx) {
   function cups() {
     const s = app.S?.life?.events || {}, live = s.tour && s.tour.date === app.today() && !s.tour.done ? E.core.standings(s.tour.date, s.tour.catches) : null, won = (s.cups || []).slice(-6).reverse(); if (!live && !won.length) return "";
     const C = { 1: ["gold", "oro"], 2: ["silver", "plata"], 3: ["bronze", "bronce"] };
-    return [el("h3.title", words(t("Fishing tournament", "Torneo de pesca"))), live ? el("ol.tour", live.rows.map((r) => el("li", { class: r.you ? "you" : "" }, el("span", r.you ? "You" : r.name[0]), el("b.num", `${r.cm} cm`)))) : "", won.length ? List(won.map((c) => ({ icon: "trophy", hue: c.rank === 1 ? 3 : 2, title: C[c.rank] ? t(`${cap(C[c.rank][0])} cup`, `Copa de ${C[c.rank][1]}`) : t("Ribbon", "Listón"), sub: long(c.date, { month: "long", day: "numeric", year: "numeric" }), end: `${c.cm} cm` }))) : ""];
+    return [el("h3.title", words(t("Fishing tournament", "Torneo de pesca"))), live ? el("ol.tour", live.rows.map((r) => el("li", { class: r.you ? "you" : "" }, el("span", r.you ? "You" : r.name[0]), el("b.num", size(r.cm))))) : "", won.length ? List(won.map((c) => ({ icon: "trophy", hue: c.rank === 1 ? 3 : 2, title: C[c.rank] ? t(`${cap(C[c.rank][0])} cup`, `Copa de ${C[c.rank][1]}`) : t("Ribbon", "Listón"), sub: long(c.date, { month: "long", day: "numeric", year: "numeric" }), end: `${c.cm} cm` }))) : ""];
   }
   draw(); for (const e of ["day", "state"]) ctx.on(e, draw);
 }

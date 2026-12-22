@@ -41,6 +41,9 @@ export const setHard = (v) => { hardNow(); app.S.next.learn.hard = !!v; app.save
 const STAY = { words: [["Found ones stay, with hints", "Se quedan, con pistas"], ["They close again, no hints", "Se cierran, sin pistas"]], pres: [["Faces you find stay"], ["They close again"]], caps: [["Hints help you out"], ["No hints"]], flags: [["Flags you find stay"], ["They close again"]] };
 export const bestText = (pct, hard = null) => (hard === null ? `Best: ${pct}%` : `Best, ${hard ? "hard" : "easy"}: ${pct}%`);
 
+/* A board's name where its shelf isn't in sight: "Presidents 1–12", "A1 Food and drink" */
+export const fullTitle = (s, it) => (s.short ? `${s.short} ${it.title}` : /^(Set|Both|All|Random|\d)/.test(it.title) ? `${s.title} ${it.title.replace(/^[A-Z]/, (c) => c.toLowerCase())}` : it.title);
+
 /* The boards played last, newest first, each ready for one press: [{ id, set, mode, title, titleEs, way, wayEs, icon, hard, best: { pct } | null,
    at (ms), go: [screen, params] }], the shape of area 4's lastBoards() (learn/boards/last.js), which keeps every round and is asked first.
    Without it the best scores say when they were made. */
@@ -49,7 +52,7 @@ export function lastPlayed(n = 3) {
   const out = [];
   for (const s of shelves()) for (const it of s.items()) for (const m of it.modes) for (const hard of m.same ? [false] : [false, true]) {
     const b = hard ? m.bestHard : m.best; if (!b?.at) continue;
-    const go = m.go(hard); out.push({ id: it.id, set: go[1].set, mode: m.id, title: s.short ? `${s.short} ${it.title}` : /^(Set|Both|All|Random|\d)/.test(it.title) ? `${s.title} ${it.title.toLowerCase()}` : it.title, titleEs: "", way: m.short, wayEs: "", icon: s.icon, hard, best: b, at: Date.parse(b.at + "T12:00"), go });
+    const go = m.go(hard); out.push({ id: it.id, set: go[1].set, mode: m.id, title: fullTitle(s, it), titleEs: "", way: m.short, wayEs: "", icon: s.icon, hard, best: b, at: Date.parse(b.at + "T12:00"), go });
   }
   return out.sort((a, b) => b.at - a.at).slice(0, n);
 }

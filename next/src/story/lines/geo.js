@@ -39,7 +39,7 @@ intro: Mind your feet, that's Portugal. I'm Fold. I *collect* maps.
 > Here it is! >> Yes! I drew a duck on it. Now it's official.
 > That's a coffee stain. >> Coffee Lake. Very deep. Don't swim after midnight.
 2: Some countries look like *things*. Italy is a boot. What do you see in the others?
-> Chile is a long ribbon. >> And over four thousand kilometers of it! I had to buy a second table.
+> Chile is a long ribbon. >> And over 2,600 miles of it! I had to buy a second table.
 > They're all potatoes. >> Many are! That's why we learn the neighbors, not only the shape.
 3: Every flat map *lies* a little. You can't peel an orange and keep it whole.
 > What does this one lie about? >> Greenland. It looks as big as Africa. Africa is about fourteen times bigger!
@@ -159,7 +159,7 @@ intro: Just landed! I'm Marco. I bring one little thing from *every* place.
 > Teach me one! >> "Asante." It's "thank you" in Swahili. Say it well and doors open.
 > But you sell snow globes. >> A stork has to eat! Buy the globe, keep the word.
 h2: I brought you a *pebble* from very far away. It looks like the pebbles here. That's the point.
-h6: Every autumn I leave, and every spring I land on the same roof. The roof has never asked where I've been. It just creaks.
+h6: Every fall I leave, and every spring I land on the same roof. The roof has never asked where I've been. It just creaks.
 h10: I've got a nest on three coasts, but when they ask where I *live*, I say your name.
 letter: Dear {player}, this letter has flown farther than most birds. It's tired. Let it sleep on your table. Marco
 

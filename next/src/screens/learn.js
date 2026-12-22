@@ -4,7 +4,7 @@
 import app from "../core/app.js";
 import { SKILLS, LESSON, buildQueue, doneToday, dueItems, boardLevel } from "../core/progress.js";
 import { el, Button, Field, Icon, Page, Pick, Reward, Ring, Row, Sheet, words, carrotSvg } from "../ui/index.js";
-import { shelves, search, standing, upForGrabs, hardNow, setHard, bestText } from "./shelves.js";
+import { shelves, search, standing, upForGrabs, hardNow, setHard, bestText, fullTitle } from "./shelves.js";
 import "./shell.js";
 import "./learn.css";
 
@@ -76,7 +76,7 @@ const door = (s) => { const [title, line, pics = [], wide] = s.door || ["See the
 function card(x, shelf, hit) {
   const hard = hardNow(), { best, open } = standing(x, hard), other = standing(x, !hard), name = hard ? "Easy" : "Hard";
   return el("button.press.ln-card", { type: "button", "data-hue": shelf.hue, "data-item": x.id, onclick: () => openItem(x, shelf) }, cover(x),
-    el("span.ln-t", el("b", hit !== undefined && shelf.short ? `${shelf.short} ` : hit !== undefined ? `${shelf.title}, ` : "", x.title), el("small", hit || x.sub)),
+    el("span.ln-t", el("b", hit !== undefined && shelf.short ? `${shelf.short} ` : hit !== undefined ? `${shelf.title}, ` : "", hit !== undefined && !shelf.short ? x.title.replace(/^(All|Both|Random|Set)/, (w) => w.toLowerCase()) : x.title), el("small", hit || x.sub)),
     el("span.ln-r", best ? el("span.ln-best", { class: best.pct === 100 ? "full" : "" }, best.pct === 100 && Icon("star"), `${best.pct}%`) : open ? Reward(open) : null, medals?.chip(x.id), !best && other.best ? el("small", `${name}: ${other.best.pct}%`) : best && !other.best && other.open ? el("small", `${name}: +${other.open}`) : null));
 }
 const cover = (x) => el("span.ln-cover", { class: x.pics?.length ? (x.wide ? "wide" : "pics") : x.icon ? "icon" : "words", "aria-hidden": "true" },
@@ -94,7 +94,7 @@ function openItem(x, shelf) {
       Button(t(first.title, first.titleEs), () => play(first), { wide: true, id: "play", icon: "play", end: p?.n ? Reward(p.n) : null }), pct(first) ? el("p.small.dim.ln-was", bestText((hard && !first.same ? first.bestHard : first.best).pct, x.hard && !first.same ? hard : null)) : "", x.hard && standing(x, !hard).open && !first.pay?.(hard)?.isNew ? el("p.small.dim.ln-was", `${hard ? "Easy" : "Hard"} still pays ${standing(x, !hard).open} the first time`) : "", medals?.line(x.id) || "",
       el("div.rows", rest.map((m) => Row({ icon: m.icon, hue: shelf.hue, title: t(m.title, m.titleEs), end: m.see ? Icon("next") : pct(m) || (m.pay?.(hard)?.isNew ? Reward(m.pay(hard).n) : Icon("next")), onTap: () => play(m) }))));
   };
-  const d = Sheet(body, { title: x.titleEs && app.helpOn() ? t(x.title, x.titleEs) : x.title, sub: [shelf.short || shelf.title, x.sub].filter(Boolean).join(", "), width: 540 });
+  const d = Sheet(body, { title: x.titleEs && app.helpOn() ? t(x.title, x.titleEs) : shelf.short ? x.title : fullTitle(shelf, x), sub: [shelf.short, x.sub].filter(Boolean).join(", "), width: 540 });
   draw();
   body.querySelector("#play").focus({ focusVisible: false }); // Enter starts
 }

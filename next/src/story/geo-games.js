@@ -21,7 +21,7 @@ export const GAMES = {
   tour: { spot: "balloon", who: "geo_snap", icon: "camera", name: "The capitals tour", action: "Take the tour", ask: "The capitals tour", say: "Five capitals, one photo each. Tell me where we've landed!" },
   quiz: { spot: "quiz", who: "marco", icon: "trophy", name: "The quiz stand", action: "Play", ask: "A quick quiz", say: "Five questions, all mixed up. Ready? I've already lost a feather from the excitement." },
   globe: { spot: "world", who: "geo_map", icon: "world", name: "The big globe", action: "Spin it", ask: "Spin the globe", say: "Give it a spin and see where it stops.", one: true },
-  signs: { spot: "signs", who: "ines", icon: "map", name: "The signposts", action: "Read", ask: "Read the signposts", say: "Every arm points to a capital. The numbers are kilometers from Washington, D.C." }
+  signs: { spot: "signs", who: "ines", icon: "map", name: "The signposts", action: "Read", ask: "Read the signposts", say: "Every arm points to a capital. The numbers say how far it is from Washington, D.C." }
 };
 export const hostOf = (id) => Object.keys(GAMES).find((k) => GAMES[k].who === id) || null;
 export const seed = hash; // keeps the dice loaded before the old file

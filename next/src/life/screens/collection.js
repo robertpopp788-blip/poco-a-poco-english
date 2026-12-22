@@ -4,6 +4,7 @@ import { app, el, Screen, Head, Pic, Find, Button, Icon, Sheet, T, L, put, words
 import { Tabs } from "../../ui/index.js";
 import { ECO, today, farm, items, offshore } from "../eco.js";
 import { dayName, nameOf } from "../words.js";
+import { heavy } from "../../ui/units.js";
 
 const HUE = { beach: 2, fossil: 1, fish: 6, deep: 5 };
 const tr = (o) => (app.side === "es" ? app.gx(o.es) : o.en);
@@ -33,7 +34,7 @@ export default async function (root, params, ctx) {
     const it = collect.info(kind, x.id), p = kind === "fossil" && collect.pieces(x.id), known = x.found || x.donated, rec = ECO().offshore?.records?.[x.id], box = el("div.li-item");
     put(box, el("div.big", { class: known ? "" : "secret" }, pic(kind, x.id)), known ? el("p", tr(it.fact)) : el("p", words(T(WHERE[kind]))),
       el("p.small.dim", collect.rarityName(it.rarity).split(" · ")[0]), p && p.of.length > 1 && el("div.li-got", p.of.map((k) => el("span.chip", { class: p.have.includes(k) || known ? "good" : "" }, (p.have.includes(k) || known) && Icon("check"), tr(p.names[k])))),
-      rec && el("p", `Biggest: ${rec.kg} kg, ${dayName(rec.date, today())[0]}`), x.have > 0 && !x.donated && Button("Give it to the museum", () => { s.close(); give({ ...x, kind }); }, { wide: true, kind: "main" }));
+      rec && el("p", `Biggest: ${heavy(rec.kg)}, ${dayName(rec.date, today())[0]}`), x.have > 0 && !x.donated && Button("Give it to the museum", () => { s.close(); give({ ...x, kind }); }, { wide: true, kind: "main" }));
     const s = Sheet(box, { title: known ? tr(it) : "Not found yet", width: 460 });
   }
 
@@ -49,7 +50,7 @@ export default async function (root, params, ctx) {
       medals?.room(), learned.length > 0 && learning(learned, cup),
       el("section", Head(["Museum trophies", "Trofeos del museo"]), el("div.li-more", t.sort((a, b) => !!b.got - !!a.got).map((x) => cup("trophy", x.en, [x.desc.en.replace(/\.$/, ""), x.title && `Title: ${x.title.en}`, x.decor && x.decor.en].filter(Boolean).join(". "), x.prog, x.got)))),
       el("section", Head(["Farm and kitchen", "Granja y cocina"]), el("div.li-more", Object.values(farm.species).filter((s, i, a) => a.findIndex((z) => z.product === s.product) === i).map((s) => steps("medal", `${nameOf(s.product)[0]} collector`, made[s.product] || 0, "collected")), steps("sprout", "Good harvest", got, "picked"), steps("fish", "Fisher", fish, "caught"), cup("pot", "Cookbook", "Cook every dish once", [dishes, items.filter((i) => i.cat === "dish").length], dishes >= items.filter((i) => i.cat === "dish").length))),
-      recs.length > 0 && el("section", Head(["Deep-sea records", "Récords de alta mar"]), el("div.li-case", { style: { "--hue": "var(--hue-5)" } }, recs.map((f) => { const r = e.offshore.records[f.id]; return el("div.li-find.wide", pic("deep", f.id), el("b", app.side === "es" ? f.es : f.en), el("span", `${r.kg} kg, ${dayName(r.date, today())[0]}`)); }))),
+      recs.length > 0 && el("section", Head(["Deep-sea records", "Récords de alta mar"]), el("div.li-case", { style: { "--hue": "var(--hue-5)" } }, recs.map((f) => { const r = e.offshore.records[f.id]; return el("div.li-find.wide", pic("deep", f.id), el("b", app.side === "es" ? f.es : f.en), el("span", `${heavy(r.kg)}, ${dayName(r.date, today())[0]}`)); }))),
       chicks.length > 0 && el("section", Head([`${chicks.length} ${chicks.length === 1 ? "chick" : "chicks"} hatched`, "Pollitos nacidos"]), el("div.li-got", chicks.slice(-12).map((c) => el("div", Pic("chicken"), el("span", dayName(c.born, today())[0]))))));
   }
 

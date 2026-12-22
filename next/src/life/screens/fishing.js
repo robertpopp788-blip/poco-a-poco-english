@@ -6,6 +6,7 @@ import { ECO, FISH, offshore } from "../eco.js";
 import * as A from "../actions.js";
 import { createLine, roll, deepRoll } from "../games/line.js";
 import { nameOf } from "../words.js";
+import { heavy } from "../../ui/units.js";
 
 const ROD = [1.15, 2.6, -4.5]; // the tip of La Reina's left rod, on her own model
 const NS = "http://www.w3.org/2000/svg", S = (tag, at = {}, html = "") => { const n = document.createElementNS(NS, tag); for (const k in at) n.setAttribute(k, at[k]); n.innerHTML = html; return n; };
@@ -144,7 +145,7 @@ export default async function (root, params, ctx) {
   function sail() { const r = A.board(); if (!r.ok) return port(); start(); }
   function aboard() {
     const r = A.landDeep(prize), f = prize.fish, pen = 3 - (ECO().offshore.stars || 0), done = (x) => { app.toast(T(x.text), { icon: "check" }); if (x.pennant) app.toast("The gold pennant flies on La Reina", { icon: "star" }); port(); };
-    const c = card(r.best && el("span.chip.pop", r.first ? L(["New!", "¡Nuevo!"]) : L(["Your biggest", "Tu récord"])), el("img.fish", { src: bigFish(f.id), alt: "" }), el("h1.display", tr(f)), el("p.lead.num", `${prize.kg} kg`),
+    const c = card(r.best && el("span.chip.pop", r.first ? L(["New!", "¡Nuevo!"]) : L(["Your biggest", "Tu récord"])), el("img.fish", { src: bigFish(f.id), alt: "" }), el("h1.display", tr(f)), el("p.lead.num", heavy(prize.kg)),
       el("p", pen > 0 ? `Let it go for stars: ${pen} more for the gold pennant. Or keep it to eat.` : "Let it go, or keep it to eat."),
       Button(T(["Let it go", "Liberarlo"]), () => done(A.letGoFish(prize)), { wide: true, kind: "main", end: el("span.li-price", Icon("star"), `+${prize.stars}`) }),
       Button("Keep it", () => done(A.keepFish(prize)), { wide: true, kind: "soft", end: el("span.small", `${prize.meals} ${prize.meals === 1 ? "meal" : "meals"}`) }),
@@ -154,7 +155,7 @@ export default async function (root, params, ctx) {
   async function photo(f) {
     const cv = document.createElement("canvas"), x = cv.getContext("2d"), i = new Image(); cv.width = 1080; cv.height = 1080; i.src = bigFish(f.id); await i.decode();
     const css = getComputedStyle(pad), c = (n) => css.getPropertyValue(n).trim(); x.fillStyle = c("--sky-2"); x.fillRect(0, 0, 1080, 1080); x.fillStyle = c("--sea-1"); x.fillRect(0, 560, 1080, 520); x.drawImage(i, 110, 260, 860, 860 * (i.height / i.width)); x.fillStyle = c("--night"); x.fillRect(0, 880, 1080, 200);
-    x.fillStyle = c("--on-night"); x.textAlign = "center"; x.font = `800 62px ${css.fontFamily}`; x.fillText(`${tr(f)}, ${prize.kg} kg`, 540, 972); x.font = `600 38px ${css.fontFamily}`; x.fillText(`La Reina, ${app.today()}`, 540, 1034);
+    x.fillStyle = c("--on-night"); x.textAlign = "center"; x.font = `800 62px ${css.fontFamily}`; x.fillText(`${tr(f)}, ${heavy(prize.kg)}`, 540, 972); x.font = `600 38px ${css.fontFamily}`; x.fillText(`La Reina, ${app.today()}`, 540, 1034);
     el("a", { href: cv.toDataURL("image/png"), download: `la-reina-${f.id}.png` }).click();
   }
 

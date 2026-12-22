@@ -80,7 +80,7 @@ export async function ride(ctx, { on, seats, seconds, move, view, text, back, po
 
 /* ---------- the Ecocat ---------- */
 export const ISLES = {
-  en: { icon: "speaking", name: ["English Island", "Isla de Inglés"], sub: ["A cosy bay with a blossom tree", "Una bahía con un árbol en flor"] },
+  en: { icon: "speaking", name: ["English Island", "Isla de Inglés"], sub: ["A cozy bay with a blossom tree", "Una bahía con un árbol en flor"] },
   geo: { icon: "landmark", name: ["Geography Island", "Isla de Geografía"], sub: ["Presidents, flags and capitals", "Presidentes, banderas y capitales"] },
   es: { icon: "reading", name: ["Spanish Island", "Isla de Español"], sub: ["A plaza, a canal and a market", "Una plaza, un canal y un mercado"] },
   home: { icon: "home", name: ["My island", "Mi isla"], sub: ["Yours, as you like it", "Tuya, a tu gusto"] }

@@ -16,7 +16,7 @@ import { speak } from "./follow.js";
 
 const TITLE = (pct) => (pct === 100 ? t("Flawless!", "¡Impecable!") : pct >= 85 ? t("Beautiful round!", "¡Qué buena ronda!") : pct >= 60 ? t("Good work!", "¡Buen trabajo!") : t("You kept going!", "¡Seguiste adelante!"));
 const LINE = (pct) => (pct >= 85 ? null : pct >= 60 ? t("The ones you missed come back tomorrow.", "Las que fallaste vuelven mañana.") : t("Mistakes are how it sticks. These come back tomorrow.", "Así se aprende. Vuelven mañana."));
-const WHY = { first: t("First finish!", "¡Primera vez!"), new: t("for new material", "por material nuevo"), again: t("for practising today", "por practicar hoy"), done: t("Today's carrot for this is already yours", "Ya tienes la zanahoria de hoy por esto") };
+const WHY = { first: t("First finish!", "¡Primera vez!"), new: t("for new material", "por material nuevo"), again: t("for practicing today", "por practicar hoy"), done: t("Today's carrot for this is already yours", "Ya tienes la zanahoria de hoy por esto") };
 const tx = (v) => (v?.nodeType ? v : words(v));
 
 function count(el, to, ms = 700) {

@@ -29,7 +29,7 @@ const bests = (p) => ["a1", "a2", "b1", "b2", "c1", "c2"].some((k) => Object.key
     when: (S) => any(geoDays(S)), earned: (S) => daysPlayed(S) >= 3 && any(geoDays(S)), used: (S) => Object.values(S.trouble || {}).some((x) => any(x?.ids)) },
   { id: "fishing", name: "Fishing", nameEs: "Pesca", line: "Cast a line from the dock.", lineEs: "Lanza el anzuelo desde el muelle.",
     earned: days(4), used: (S) => any(E(S).fish) || !!E(S).inv?.rod },
-  { id: "quests", name: "Favours", nameEs: "Favores", line: "The villagers have a question or two for you.", lineEs: "La gente del pueblo tiene una o dos preguntas para ti.",
+  { id: "quests", name: "Favors", nameEs: "Favores", line: "The villagers have a question or two for you.", lineEs: "La gente del pueblo tiene una o dos preguntas para ti.",
     earned: days(4), used: (S) => any(L(S, "quests").count) || any(L(S, "npc").people) },
   { id: "trophies", name: "Medals and trophies", nameEs: "Medallas y trofeos", line: "Everything you've made stick, on one shelf.", lineEs: "Todo lo que ya no se te olvida, en un estante.",
     earned: days(5), used: (S) => Object.values(S.mem?.sides || {}).some((x) => any(x?.ach)) },

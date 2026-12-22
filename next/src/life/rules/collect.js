@@ -62,7 +62,7 @@ const BEACH = [
     "Crabs grow by climbing out of their old shell, so an empty one may be a crab's outgrown coat.",
     "Los cangrejos crecen saliéndose de su caparazón viejo, así que uno vacío puede ser su abrigo de antes."],
   ["sea_bean", "Sea bean", "Ojo de venado", "uncommon", "A", { es: "au wi", geo: "au wi", home: "au wi", en: "wi" },
-    "Sea beans are tropical seeds that can float in the ocean for years and wash up thousands of kilometers away.",
+    "Sea beans are tropical seeds that can float in the ocean for years and wash up thousands of miles away.",
     "El ojo de venado es una semilla tropical que puede flotar años en el mar y llegar a playas a miles de kilómetros."],
   ["nautilus", "Nautilus shell", "Concha de nautilo", "legendary", "N", { geo: "all", home: "all" },
     "A nautilus fills the chambers of its shell with gas to float up and down, like a submarine.",
@@ -136,7 +136,7 @@ const FOSSILS = [
 /* ---------- fish and deep-sea catches: the lists live in shop.js and world/catalog.js; the curator's facts live here ---------- */
 const FISH_FACTS = {
   goby: ["Some gobies share a burrow with a shrimp: the shrimp digs, and the goby keeps watch.", "Algunos gobios comparten su casa con un camarón: el camarón cava y el gobio vigila."],
-  sardine: ["Sardines swim in huge schools that can stretch for kilometers.", "Las sardinas nadan en cardúmenes enormes que pueden medir kilómetros."],
+  sardine: ["Sardines swim in huge schools that can stretch for miles.", "Las sardinas nadan en cardúmenes enormes que pueden medir kilómetros."],
   minnow: ["In Mexico, little charales from lakes like Pátzcuaro are fried crispy and eaten as a snack.", "En México, los charales de lagos como el de Pátzcuaro se comen fritos y crujientes como botana."],
   clownfish: ["Every clownfish is born male, and the biggest one in a group can become female.", "Todos los peces payaso nacen machos, y el más grande del grupo puede volverse hembra."],
   puffer: ["A pufferfish gulps water until it is round as a ball and very hard to swallow.", "El pez globo traga agua hasta quedar redondo como una pelota y así es muy difícil de tragar."],
@@ -152,7 +152,7 @@ const FISH_FACTS = {
   swordfish: ["A swordfish warms its eyes and brain with a special organ, so it can see well in cold, deep water.", "El pez espada calienta sus ojos y su cerebro con un órgano especial para ver bien en el agua fría y profunda."],
   bluefin: ["A bluefin tuna can cross the whole Atlantic Ocean in a couple of months.", "Un atún rojo puede cruzar todo el océano Atlántico en un par de meses."],
   yellowfin: ["Yellowfin tuna often swim alongside dolphins.", "El atún aleta amarilla muchas veces nada junto con delfines."],
-  wahoo: ["A wahoo can sprint at about eighty kilometers per hour.", "El peto puede nadar a unos ochenta kilómetros por hora."],
+  wahoo: ["A wahoo can sprint at about fifty miles per hour.", "El peto puede nadar a unos ochenta kilómetros por hora."],
   mahi: ["Mahi-mahi and dorado are two names for the same fish, and mahi-mahi means strong-strong in Hawaiian.", "Lampuga, dorado y mahi-mahi son nombres del mismo pez; mahi-mahi quiere decir fuerte-fuerte en hawaiano."],
   dorado: ["Dorado means golden in Spanish, and out of the water its bright colors fade fast.", "Dorado quiere decir de oro, y fuera del agua sus colores brillantes se apagan muy rápido."]
 };

@@ -46,7 +46,7 @@ export default async function (root, params, ctx) {
     box.append(...[el("div.big", Pic(d.id)),
       d.plate ? Button(`Share with your ${who}`, () => act(() => A.share(d.id)), { wide: true, kind: "main", icon: Pic(pal), end: el("span.small", days(d.plate)[0]) }) : el("p.li-why.wide", pal ? `Your ${who} is full` : "No companion here"),
       d.farmFeed && herd ? Button("Give it to the farm animals", () => act(() => A.feedFarm(d.id)), { wide: true, kind: "soft", end: el("span.small", `${d.farmFeed} portions`) }) : null,
-      el("p.small.dim.c", "It also keeps as a gift for a neighbour.")].filter(Boolean));
+      el("p.small.dim.c", "It also keeps as a gift for a neighbor.")].filter(Boolean));
   }
   draw();
   const d = params.dish && kitchen.recipes().find((x) => x.id === params.dish); if (d) (d.owned && !d.ready ? eat : open)(d);

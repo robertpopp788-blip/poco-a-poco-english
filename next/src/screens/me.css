@@ -75,3 +75,5 @@
 /* ---------- every account ---------- */
 .ov { display: grid; gap: var(--s3); padding-bottom: var(--s5); border-bottom: 2px solid var(--line); }
 .ov-strip { display: grid; grid-template-columns: repeat(14, 1fr); gap: 3px; margin-top: 6px; } .ov-strip i { height: 14px; border-radius: 4px; background: var(--paper-2); } .ov-strip i.on { background: var(--good); }
+.fr-hello { display: flex; justify-content: center; gap: var(--s3); height: 118px; overflow: hidden; padding: 14px var(--s4) 0; margin-bottom: var(--s4); border-radius: var(--r2); corner-shape: var(--corner); background: var(--paper-2); }
+.fr-hello .figure { width: 112px; min-width: 0; flex: 0 1 112px; }

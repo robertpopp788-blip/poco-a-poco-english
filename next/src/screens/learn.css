@@ -74,6 +74,7 @@
 .ln-was { margin-top: -6px; text-align: center; }
 .ln-open .rows .btn { width: 100%; }
 
+@media (max-width: 899px) { .ln-head .help { display: block; margin: 3px 0 0; } .ln-head { gap: var(--s3); margin-top: var(--s4); } }
 /* Phone: what else there is to practice is one row to push along, so the boards come soon */
 @media (max-width: 899px) { .ln-extra { display: flex; margin-inline: calc(var(--gutter) * -1); padding: 0 var(--gutter) 8px; overflow: auto hidden; scrollbar-width: none; scroll-padding-inline: var(--gutter); } .ln-more { flex: none; min-height: 56px; padding-right: 16px; } .ln-more b { white-space: nowrap; } .ln-main { margin-top: var(--s5); } }
 @media (max-width: 420px) { .ln-door .ln-cover.pics img:first-child, .ln-door .ln-cover.wide img:first-child { display: none; } .ln-door { gap: 10px; } }

@@ -46,9 +46,9 @@
 .td-path.four { grid-template-columns: repeat(4, 1fr); } .td-path.four li + li::before { display: none; } .td-path.four i { background: var(--soft); color: var(--on-soft); }
 .td-path.four .done i { background: var(--good); color: var(--on-good); }
 .td-again > div { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: var(--s3); }
-.td-one { justify-content: space-between; gap: 8px; min-height: 60px; padding: 9px 12px; text-align: left; }
-.td-one > span { min-width: 0; } .td-one b { display: block; font: 800 var(--t2)/1.12 var(--font); } .td-one small { display: block; margin-top: 3px; font: 500 var(--t1)/1.15 var(--font); }
-.td-one .num { flex: none; font: 900 1.25rem/1 var(--font-big); }
+.td-one { align-content: space-between; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 8px; min-height: 60px; padding: 9px 12px; text-align: left; }
+.td-one b { flex: 1 0 100%; font: 800 var(--t2)/1.12 var(--font); } .td-one small { flex: 1; min-width: 0; font: 500 var(--t1)/1.15 var(--font); }
+.td-one b.num { flex: none; font: 900 1.25rem/1 var(--font-big); }
 .today .cut { display: none; }
 .td-days { display: none; margin-top: var(--s5); }
 
