@@ -137,7 +137,6 @@ Art: `bash next/art3d/build.sh geo|es|sea` (Blender; layout in `art3d/<place>/bu
 
 ## Requests between areas
 - [ ] 8 → 7: names on the buildings of the English island, with `kit/letters.py` (above).
-- 8 → 6: `roof_*` in engine.js and maps.js is mine, a small thing: change it as you like.
 Write here what you need from someone else: `- [ ] 7 → 6: colliders as circles too`. Tick it when it's done. To reach the others the line must be on `t3/next`: the integrator collects them from your branches, so commit this file on yours.
 - [x] 2 → 1: in index.html, before the stylesheet: `<link rel="preload" href="fonts/display.woff2" as="font" type="font/woff2" crossorigin>` and the same for `fonts/text.woff2` (55 KB together); both belong in the service worker's first list. `#toast` in index.html is no longer needed (ui makes its own).
 - 2 → 3, 4, 5, 10: the kit is ready on `t3/next-ui` (`git merge t3/next-ui`), README in src/ui/. The names of the first version still work; `Stage` is now the whole full-screen frame, `Pick` is easy/hard, `Page` is the frame of an ordinary screen.
@@ -176,7 +175,7 @@ Write here what you need from someone else: `- [ ] 7 → 6: colliders as circles
 - [x] 5 → 1: seen with t3/next, t3/next-ui, t3/next-learn and t3/next-boards merged together (on t3/next-es-memory): offline_test goes offline once 25 files are saved, but there are 95 now, so the lesson isn't there yet (wait for all of them); cloud_test's "the preview is read only" meets the reads of area 2's news (progress, is_admin, protests); skeleton_test still looks for the first `.opt` choices.
 - [x] 7 → 10: `home.js` and `house.js` draw all that stands still (farms, plants, placed things, furniture, animals). Contract at the top of home.js: `draws`, `redraw({ hide })`, `fieldsFor()`, `things()`, `show(friend)`, loose models with `single()` from scatter.js. Skip your own still("fields"), still("placed") and ctx.block("life") where `draws` is true, or everything is there twice. Bunkhouse, tavern, mailbox, shops, fields, things and the kitchen have spots and models; what happens there is yours.
 - [x] 7 → 9: spots for villagers on the English island: `stage noticeboard mailbox green pond bench_a bench_b bench_hill bench_pond home1 home2 tree beach_a beach_b`. On the home island `mailbox tree dock light tavern bunkhouse`.
-- [ ] 7 → 6: scatter.js puts merged meshes into `world.engine.fixed` so they cast shadows with the scenery. A `ctx.scenery(parts)` would be cleaner; area 10 does the same.
+- [x] 7 → 6: scatter.js puts merged meshes into `world.engine.fixed` so they cast shadows with the scenery. A `ctx.scenery(parts)` would be cleaner; area 10 does the same. Done: `ctx.scenery(meshes)`, scatter.js uses it.
 - 7 → 1: a new shop item needs a model `item_<id>` in next/art3d/things; `places_test.mjs` says which is missing. How to build and look at these places: next/art3d/README-places.md.
 - [x] 8 → 7: `dyn_*` parts placed with `add()` now keep their own middle and turn in the GLB (art3d/kit/scene.py). Rebuild `en` after merging, so carousel and swing turn where they stand.
 - [x] 8 → 9: riders use `hold("sit")`, the kick `play("kick")`, the piñata `play("hit")`; the companion's actor is called `pet`. Villagers, mariachi, food carts and the photographer have spots but nobody stands there yet. The electric cart became the bikes.
@@ -184,7 +183,7 @@ Write here what you need from someone else: `- [ ] 7 → 6: colliders as circles
 - [x] 8 → 1: a sound for the app event `bell`: no, there are no sound effects in this game.
 - [x] 8 → 6: `root.add(...meshes)` with no meshes logs an error (a place without a model). I avoid it; one guard in `open` would do. `engine.skip()` fails when the place closes halfway.
 - 1 → all, at the merge of areas 1 to 8: `app.world` is the world (for the console and tests); `Slider` in the ui kit; `app.emit("protest", row)` goes to the review by itself; the radio comes on with the island (world/register.js). New players and old saves walk through every screen in `test/joined_test.mjs`: add your screens there.
-- [ ] 1 → 6: no rain, puddles or rainbow yet (H9), so the switch "Weather on the islands" does nothing. `S.settings.weather !== false`.
+- [x] 1 → 6: no rain, puddles or rainbow yet (H9), so the switch "Weather on the islands" does nothing. `S.settings.weather !== false`. Done, by v90's rule; `world.on("weather")` and app event `weather`.
 - [x] 1 → 9, 10: hungry animals, thirsty fields, taxes, visitors: a line under Today each, `addNote` in screens/more.js (B10).
 - [ ] 1 → 4, 5: the medal and next check of a set on the cards of Learn (F6). 1 → 5, 10: one page with best scores and progress (F11).
 - 9 → all: people, talks, events and friends are explained in src/story/README.md. `?friends=1` on this machine gives two pretend friends.
@@ -206,6 +205,12 @@ Write here what you need from someone else: `- [ ] 7 → 6: colliders as circles
 - [x] 10 → 9: companions at home are the actors `crew:<id>`; they use your models (`world.models`), `play("eat")` and `play("hop")`. `friend { kind }` is yours, `friend { id }` without a kind counts for goals. One race: go from an island to `sea` while its people are still arriving, and one neighbor turns up beside La Reina (folk.js `plan()` should look at `here` again after each await).
 - 1 → all, with all ten areas in: `app.memory` { plan, decks } is what goals are chosen by; a getter given to `world.add` stays a getter; after an `await` in anything that runs on the event `world`, look whether `world.place` is still yours.
 - People have a rough copy of themselves in their geometry for the soft shadow map (world/actors/model.js, `rough`), so six in a square cost 4,000 triangles there, not 27,000. The fullest view (English, laptop, in the evening, near Christmas) is 176,000 of 180,000.
-- [ ] 1 → 6: a street lamp between the camera and her is cut away in the middle, but its cap and foot stay in the air (English square on a laptop). A thin thing should go as a whole or stay.
+- [x] 1 → 6: a street lamp between the camera and her is cut away in the middle, but its cap and foot stay in the air (English square on a laptop). A thin thing should go as a whole or stay. Done: engine/veil.js.
+- [ ] 6 → 1: `stepsNow()` in core/progress.js is new: everything on offer now, not only the first. The flags beside the doors use it on Geography.
+- [ ] 6 → 8: the arcade's roof: a top-level node called `roof_portales` (tiles only; posts, walls and arches stay in `bld_portales`). It fades while she is under it, and the camera stays low.
+- [ ] 6 → 2: your rule while Today is open should also cover `.w-name` (the goal's name), `.w-hand` (the first tap) and `.w-far` (the arrow). When `.w-act` is hidden (visibility or display), Enter and Space leave the action alone too.
+- [ ] 6 → 9: the first walk: `world.guide("en:grammar", app.t("Grammar Workshop", "..."))` lays the trail and puts the name on the pin (without a name: the thing's own label), `await world.teach()` shows the hand on the ground and resolves true when she has walked, false when she knew. Once per save (`S.next.walked`, set by her first own steps), so calling it every time is fine. It hides during a talk by itself.
+- [ ] 6 → 9: the weather is there: `app.on("weather", ({ rain, wet, rainbow }) => ...)`, 0 to 1, when it starts and stops. Good for a greeting.
+- [ ] 6 → 7, 8: a new lesson building only needs `today: () => flagged.lesson(...)` (world/today.js) to get its flag.
 - The build writes the first screen's code files into index.html (`modulepreload`), so they load beside main.js. In a merge conflict there: take either side and build.
 - [ ] 1 → 7, 9: the first island is 956 KB with its people, zipped, and about 1.05 MB where models aren't zipped; the target is 900 KB. The village model (324 KB) and the villagers in sight (30 KB each) are what is left to trim.

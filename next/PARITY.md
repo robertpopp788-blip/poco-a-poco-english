@@ -157,13 +157,13 @@ Last updated: with all ten areas merged.
 | H1 | Three villages and your own island, in 3D, each in its style; a cottage you can enter; bunkhouse; tavern at night | world.js, layouts | 6, 7, 8 | done: three islands, yours in four sizes, the cottage. Bunkhouse and tavern stand there but can't be entered yet (area 10) |
 | H2 | Walk by tapping, dragging or keys; the camera follows; pinch, wheel and buttons to zoom; you show through walls | world.js input | 6 | done (world_test) |
 | H3 | One action button for the nearest thing; tapping something walks there; Enter or E on a laptop; no popups | actions.js | 6 | done (world_test) |
-| H4 | Buildings are lessons and games, with their name and what's due over them | places, islandInfo | 6 + 7 + 8 | part: names and one tap to each lesson and game; not what's due over them |
+| H4 | Buildings are lessons and games, with their name and what's due over them | places, islandInfo | 6 + 7 + 8 | done, quieter: names on the button, and a small flag beside every door that has something today (a lesson not done, a new board, Geography's next game). No numbers over the roofs |
 | H5 | Your companion follows, talks (its own lines), tells you when it's hungry | companions.js | 9 | done: walks along, has its own lines and says when it is hungry (people_test) |
 | H6 | Sail by Ecocat to any island, with the trip and the arrival at the dock | world.js, routes | 8 | done (islands_test) |
-| H7 | Where you stood is kept when you leave a building | LAST | 6 | part: she stays where she was while a screen or a round is open; another island starts at its dock |
+| H7 | Where you stood is kept when you leave a building | LAST | 6 | done: closing a screen, a round or a house, and coming back to an island, puts her where she stood. By boat she lands at the dock (islands_test) |
 | H8 | Day, golden hour, dusk, night and dawn by the local clock; lamps and windows light up; stars | timeOfDay.js, nightSky.js | 6 | done |
-| H9 | Rain now and then with puddles and a rainbow; can be turned off | nature.js, settings weather | 6 | open: no rain yet, and the switch "Weather on the islands" has nothing to switch (area 6) |
-| H10 | Shake a tree for an apple or coconut, crab and shell on the beach, flowers, puddles | nature.js | 6 + 9 | **changed**, agreed: the crab goes, it is clutter. Flowers are there; the tree that gives fruit and the shells come with area 10, puddles with H9 |
+| H9 | Rain now and then with puddles and a rainbow; can be turned off | nature.js, settings weather | 6 | done: v90's rule to the minute (world_test compares them), puddles, a rainbow by day, and the switch |
+| H10 | Shake a tree for an apple or coconut, crab and shell on the beach, flowers, puddles | nature.js | 6 + 9 | **changed**, agreed: the crab goes, it is clutter. Flowers are there, puddles come with the rain; the tree that gives fruit and the shells come with area 10 |
 | H11 | Detail adjusts itself to the phone | quality.js | 6 | done |
 | H12 | A friend's island, drawn from what they published, with their character and companion | visit | 6 + 9 | done against a fake server: their island with their things, their character and companion when they are there |
 
@@ -258,7 +258,7 @@ Last updated: with all ten areas merged.
 | N6 | Reminders: every 2, 3 or 4 hours between two times; as a calendar file | settings every, makeICS | 2 | done |
 | N7 | Notifications on this phone: on, off, test; what to do on iPhone | pushBox, push.ts | 1 + 2 | done on the phone's side; off in the preview on purpose, so not yet tried for real |
 | N8 | How to put it on the home screen | settings | 2 | done |
-| N9 | Weather on the islands | settings | 2 + 6 | part: the switch is there, the weather isn't (H9) |
+| N9 | Weather on the islands | settings | 2 + 6 | done: Settings, Weather on the islands (H9) |
 | N10 | Doors to island, fields, farm, kitchen, companions, shop, friends | settings grid | 2 | done: the Island tab leads to all of it |
 | N11 | The island phone: map, missions, chat, friends, shop, bag, decorate, farm, kitchen, companions, trophies, diary, wardrobe, village, camera, taxes, settings, list, with marks for what's waiting | phone.js | 2 + 6 | **changed** SPEC: one place, no second menu inside the game. Every door must still exist |
 

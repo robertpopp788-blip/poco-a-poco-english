@@ -69,7 +69,7 @@ function blur(src, nx, nz, r) {
 
 /** Everything known from above: ground height, contact shade, how far the shore is, roofs, lamps. */
 export class Plan {
-  constructor([x0, z0, x1, z1], ground, things, { indoor = false, shore = ground, over: above = [] } = {}) {
+  constructor([x0, z0, x1, z1], ground, things, { indoor = false, shore = ground } = {}) {
     const rim = indoor ? 2 : RIM, step = STEP * Math.max(1, Math.ceil(Math.max(x1 - x0, z1 - z0) / 110));
     const nx = Math.ceil((x1 - x0 + 2 * rim) / step), nz = Math.ceil((z1 - z0 + 2 * rim) / step), n = nx * nz;
     // Cell centres sit on texel centres.
@@ -77,7 +77,7 @@ export class Plan {
     const h = this.h = ground?.length ? rasterGround(ground, g) : new Float32Array(n).fill(indoor ? 0 : -1);
     const top = this.top = new Float32Array(n).fill(-1e3), low = new Float32Array(n).fill(1e3);
     const px = (x) => Math.round((x - g.x0) / step), pz = (z) => Math.round((z - g.z0) / step);
-    const add = (things) => { for (let t = 0; t < things.length; t += 9) {
+    for (let t = 0; t < things.length; t += 9) {
       const xs = [things[t], things[t + 3], things[t + 6]], ys = [things[t + 1], things[t + 4], things[t + 7]], zs = [things[t + 2], things[t + 5], things[t + 8]];
       const hi = Math.max(...ys), lo = Math.min(...ys);
       // Triangles are small next to a cell or flat enough: their box is all we need.
@@ -88,8 +88,7 @@ export class Plan {
         if (wide && !over(xs, zs, g.x0 + i * step, g.z0 + j * step)) continue;
         if (hi > top[k]) top[k] = hi; if (lo < low[k]) low[k] = lo;
       }
-    } };
-    add(things); if (above.length) { this.top = top.slice(); add(above); } // roof_*: it shades like the rest, but the camera needn't rise over it
+    }
     const beach = shore?.length ? rasterGround(shore, g) : h; // docks and bridges stand over water: no beach around them
     const ao = new Float32Array(n), land = new Uint8Array(n);
     for (let k = 0; k < n; k++) {

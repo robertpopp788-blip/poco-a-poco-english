@@ -22,6 +22,7 @@ import { ghostly, trim, Veil } from "./veil.js";
 import { Weather } from "./weather.js";
 
 const v = new Vector3(), v2 = new Vector3(), ray = new Ray();
+const isRoof = p => /^roof/i.test(p.owner.name); // it fades when she is under it, so the camera needn't climb over it
 const FAR = 17; // metres from the camera
 const coarse = matchMedia("(pointer: coarse)").matches;
 const COLOURS = { top: "uTop", horizon: "uHorizon", sun: "uSun", shade: "uShade", bounce: "uBounce", shallow: "uShallow", deep: "uDeep", sand: "uSand", cloud: "uCloud" };
@@ -71,7 +72,7 @@ export class Engine {
     this.keys = input(canvas, {
       wake: () => this.wake(), off: () => !this.live || this.frozen || this.holds.size > 0,
       tap: (x, y) => this.#tap(x, y), hold: on => { if (on) this.#interrupt(); },
-      zoom: f => { this.rig.zoomBy(f); this.wake(); }, twist: a => { this.rig.turnBy(a); this.wake(); }, act: () => this.act(),
+      zoom: f => { this.rig.zoomBy(f); this.wake(); }, twist: a => { this.rig.turnBy(a); this.wake(); }, act: key => (key && !this.hud.shown ? false : this.act()),
     });
     this.#size();
   }
@@ -108,14 +109,14 @@ export class Engine {
     if (spec.keep) for (const o of [...root.children]) if (spec.keep(o.name, this.app) === false) { root.remove(o); dispose(o); }
     await breathe();
     const s = survey(root), found = marks(s.marks), indoor = (spec.mood?.base || spec.mood || MOOD[name]) === "indoor";
-    const ground = triangles(s.parts.filter(p => p.ground).map(p => p.mesh)), solid = s.parts.filter(p => !p.ground && !p.far), roof = p => /^roof_/.test(p.owner?.name || ""), things = triangles(solid.filter(p => !roof(p)).map(p => p.mesh)), over = triangles(solid.filter(roof).map(p => p.mesh));
+    const ground = triangles(s.parts.filter(p => p.ground).map(p => p.mesh)), solid = s.parts.filter(p => !p.ground && !p.far), things = triangles(solid.map(p => p.mesh));
     const region = extent(ground, spec.bounds);
     this.spec = spec; this.mood = mood(spec.mood || MOOD[name] || "cozy");
     this.spots = { ...found.spots, ...spec.spots }; this.boxes = s.boxes; this.dynamic = s.dynamic; this.region = region;
     await breathe(); if (stale()) return false;
     this.nav = new Nav({ region, bounds: spec.bounds, colliders: [...(spec.colliders || []), ...cols(s.cols)], ground: ground.length ? ground : null });
     await breathe(); if (stale()) return false;
-    const shore = triangles(s.parts.filter(p => p.ground && !p.deck).map(p => p.mesh)), plan = new Plan(region, ground, things, { indoor, shore, over });
+    const shore = triangles(s.parts.filter(p => p.ground && !p.deck).map(p => p.mesh)), plan = new Plan(region, ground, solid.some(isRoof) ? triangles(solid.filter(p => !isRoof(p)).map(p => p.mesh)) : things, { indoor, shore });
     await breathe();
     const meshes = await merge(s.parts);
     if (stale()) { plan.dispose(); meshes.forEach(m => m.geometry.dispose()); return false; }
@@ -157,7 +158,7 @@ export class Engine {
   // null: no sky here at all. Otherwise: is the weather switched on?
   #outside() { return this.mood.indoor || this.place === "sea" ? null : this.app?.S?.settings?.weather !== false; }
   // While the camera is borrowed (a talk, a ride) it is about what the camera looks at.
-  #veil(dt, now) { const { rig } = this, lent = !!rig.held; this.veil.update(dt, { cam: rig.cam, player: lent ? v2.set(rig.fx.x, rig.fy.x, rig.fz.x) : this.player.position, height: this.player.height ?? 1.25, fixed: this.fixed, loose: lent ? [] : this.root.children, now, w: this.w, h: this.h }); }
+  #veil(dt, now) { const { rig } = this, lent = !!rig.held; this.veil.update(dt, { cam: rig.cam, player: lent ? v2.set(rig.fx.x, rig.fy.x, rig.fz.x) : this.player.position, height: this.player.height ?? 1.25, fixed: this.fixed, loose: lent ? [] : this.root.children, ground: (x, z) => this.nav.height(x, z) || 0, now, w: this.w, h: this.h }); }
   /** The camera goes there at once, and what is in the way is gone at once. */
   jump() { this.rig.snap(this.player.walker); this.player.sync(); this.#veil(0, true); }
   // Far away the scenery is drawn with fewer triangles, once those are worked out.
@@ -200,7 +201,7 @@ export class Engine {
     if (!keep) this.turn = (this.turn || 0) + 1;
     this.live = false; this.goal = this.chosen = this.near = this.following = null;
     this.hud.action(null); this.hud.hush(); this.guide.setGoal(null); this.rig.hold(null);
-    this.veil.clear(); this.signs = null;
+    this.veil.clear(); this.signs = null; this.lesson?.done(false);
     if (!this.root) return;
     for (const f of this.closers) { try { f(); } catch (e) { console.error(e); } }
     for (const a of [...this.actors.values()]) a.remove();
@@ -216,6 +217,14 @@ export class Engine {
       place, app: this.app, world: this.shell.world, root: this.root, nav: this.nav, paint, material,
       node: n => e.dynamic.get(n) || null, box: n => e.boxes.get(n)?.clone() || null,
       load: async f => paint(await model(f)),
+      scenery: async list => {
+        for (const m of list) m.updateWorldMatrix(true, false);
+        const meshes = list.length ? await merge(list.map(mesh => ({ mesh, ground: false, far: false }))) : [], heap = new Group(); if (meshes.length) heap.add(...meshes);
+        return {
+          show() { if (heap.parent) return; e.root.add(heap); e.fixed.push(...meshes); e.dirty(); },
+          remove() { heap.removeFromParent(); e.fixed = e.fixed.filter(m => !meshes.includes(m)); dispose(heap); e.dirty(); },
+        };
+      },
       instances: (o, list) => { const g = instances(o, list); e.root.add(g); e.dirty(); return g; },
       lamp: (at, o) => e.lampAt(at, o), cast: (id, o) => e.addActor(id, o),
       add: o => { const off = e.shell.world.add(o.place ? o : Object.defineProperties({ place }, Object.getOwnPropertyDescriptors(o))); e.closers.add(off); return off; },
@@ -347,13 +356,32 @@ export class Engine {
     if (best !== this.near) { this.near = best; this.shell.emit("near", { id: best?.id || null }); }
     this.hud.action(best);
   }
-  setGoal(ref) { this.goal = ref || null; this.guide.setGoal(null); this.goalAt = null; this.wake(); }
+  setGoal(ref, name) { this.goal = ref || null; this.goalName = name; this.guide.setGoal(null); this.goalAt = null; this.wake(); }
   #goal() {
     const ref = this.goal, thing = typeof ref === "string" ? this.shell.things.get(ref) : null;
     if (thing ? !this.#here(thing) : !this.where(ref)) { if (this.goalAt) { this.goalAt = null; this.guide.setGoal(null); } return null; }
     const t = this.target(ref, this.player).at;
     if (!this.goalAt || Math.hypot(t[0] - this.goalAt[0], t[1] - this.goalAt[1]) > 1.2) { this.goalAt = t; this.guide.setGoal(t); }
-    return { key: String(ref), label: thing?.label, at: thing ? this.mark(thing) : [t[0], this.nav.height(...t) + 1.6, t[1]] };
+    return { key: String(ref), label: this.goalName ?? thing?.label ?? this.actors.get(ref)?.name, at: thing ? this.mark(thing) : [t[0], this.nav.height(...t) + 1.6, t[1]] };
+  }
+  /** Show once, on the ground, that a tap walks there. Resolves true when she has walked, false when she knew already or the place closed. */
+  teach({ at } = {}) {
+    if (this.knows || !this.live) return Promise.resolve(false);
+    this.lesson?.done(false); this.wake(); const app = this.app, say = (a, b) => (app?.t ? app.t(a, b) : { main: a, help: b });
+    this.hud.teach(coarse ? say("Tap the ground to walk", "Toca el suelo para caminar") : say("Click the ground to walk, or use the arrow keys", "Haz clic en el suelo para caminar, o usa las flechas"));
+    return new Promise(r => { this.lesson = { at: at && this.where(at), way: 0, done: ok => { this.lesson = null; this.hud.teach(null); r(ok); } }; });
+  }
+  get knows() { return !!this.app?.S?.next?.walked; }
+  #lesson(dt, w, own) {
+    if (own && w.moving && !this.knows) { this.way = (this.way || 0) + w.speed * dt; if (this.way > 1.5) { const S = this.app?.S; if (S) { (S.next ||= {}).walked = 1; this.app.save?.(); } this.lesson?.done(true); this.way = 0; } }
+    const l = this.lesson; if (!l) return; if (l.at && !this.frozen) { l.spot = l.at; return; }
+    if (this.frames % 15 && l.spot) return;
+    // On the trail to the goal if there is one, else where the ground is free: in sight, not under a sheet or the button.
+    const p = this.player.at, i = this.hud.inset, clear = ([x, z]) => { const [sx, sy, front] = this.project(x, this.nav.height(x, z), z); return front && sx > i.left + 40 && sx < this.w - i.right - 40 && sy > i.top + 70 && sy < this.h - i.bottom - 190 && this.nav.free(x, z, 0.4); };
+    if (l.spot && clear(l.spot) && Math.hypot(l.spot[0] - p[0], l.spot[1] - p[1]) > 1.4) return;
+    const list = [], h = this.rig.heading; if (this.goalAt) { let left = 3.4, a = p; for (const b of this.nav.path(p, this.goalAt)) { const d = Math.hypot(b[0] - a[0], b[1] - a[1]); if (d >= left) { list.push([a[0] + (b[0] - a[0]) * left / d, a[1] + (b[1] - a[1]) * left / d]); break; } left -= d; a = b; } }
+    for (const r of [3, 2.2, 4]) for (const a of [0.5, -0.5, 0, 1.1, -1.1, 1.7, -1.7]) list.push([p[0] - Math.sin(h + a) * r, p[1] - Math.cos(h + a) * r]);
+    l.spot = list.find(q => clear(q) && this.nav.path(p, q).length) || null;
   }
 
   // ---------- light ----------
@@ -421,9 +449,11 @@ export class Engine {
     rig.update(dt, w, [w.vx, w.vz], w.moving); this.weather.update(dt, rig, this.h, this.reduce);
     this.#veil(dt);
     this.#choose();
+    this.#lesson(dt, w, !!steer || !!w.path);
     const goal = this.goal ? this.#goal() : null;
     const pin = this.near ? { key: this.near.id, at: this.mark(this.near) } : goal ? { key: "goal " + goal.key, at: goal.at } : null;
     this.guide.update(dt, { nav: this.nav, player: p, pin, cam: rig.cam, reduce: this.reduce, hide: this.frozen });
+    if (goal) goal.top = goal.at[1] + 0.98 * this.guide.pin.scale.x;
     this.goalView = goal && this.near?.id !== this.goal && !this.frozen ? goal : null;
     if (!this.reduce) U.uTime.value = this.t % 4000;
   }
@@ -438,7 +468,7 @@ export class Engine {
     this.#near();
     r.render(scene, rig.cam);
     this.stats.draws = r.info.render.calls; this.stats.tris = r.info.render.triangles;
-    this.hud.draw((x, y, z) => this.project(x, y, z), id => { const a = this.actors.get(id); return a && !a.hidden ? [a.position.x, a.position.y + (a.height || 1.25) + 0.12, a.position.z] : null; }, this.goalView);
+    this.hud.draw((x, y, z) => this.project(x, y, z), id => { const a = this.actors.get(id); return a && !a.hidden ? [a.position.x, a.position.y + (a.height || 1.25) + 0.12, a.position.z] : null; }, this.goalView, this.lesson?.spot && !this.frozen ? [this.lesson.spot[0], this.nav.height(...this.lesson.spot), this.lesson.spot[1]] : null);
   }
   photo() {
     const { pin, dots, ring } = this.guide, was = [pin.visible, dots.visible, ring.visible];

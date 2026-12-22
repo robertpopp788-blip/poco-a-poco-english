@@ -6,14 +6,14 @@ import { Paint } from "./paint.js";
 
 const NX = 28, NY = 20, M = new Matrix4(), V = new Vector3(), B = new Box3();
 export class Veil {
-  constructor() { this.gone = new Map(); this.boxes = new WeakMap(); this.mask = new Uint8Array(NX * NY); this.count = 0; }
-  clear() { this.gone.clear(); }
+  constructor() { this.gone = new Map(); this.hung = new Map(); this.boxes = new WeakMap(); this.mask = new Uint8Array(NX * NY); this.count = 0; }
+  clear() { this.gone.clear(); this.hung.clear(); }
 
   /** Look every few frames; fade every frame. fixed: merged scenery. loose: boats, rides. now: no fading (a jump). */
-  update(dt, { cam, player, height, fixed, loose, now, w, h }) {
-    if (now || --this.count <= 0) { this.count = 6; this.#look(cam, player, height, fixed, loose, w / h); }
+  update(dt, { cam, player, height, fixed, loose, now, w, h, ground }) {
+    if (now || --this.count <= 0) { this.count = 6; this.#look(cam, player, height, fixed, loose, w / h, ground); }
     for (const [key, g] of this.gone) {
-      const k = now ? g.want : g.want > g.k ? Math.min(1, g.k + dt / 0.22) : Math.max(0, g.k - dt / 0.35);
+      const k = now || g.want === g.k ? g.want : g.want > g.k ? Math.min(1, g.k + dt / 0.22) : Math.max(0, g.k - dt / 0.35);
       if (k === g.k && k !== 0) continue;
       g.k = k; g.show(k); if (!k && !g.want) this.gone.delete(key);
     }
@@ -21,7 +21,7 @@ export class Veil {
   /** The whole scenery again for a moment (its shadow), then back. */
   whole(fixed, on) { for (const m of fixed) if (m.userData.things) on ? full(m) : trim(m); }
 
-  #look(cam, p, height, fixed, loose, aspect) {
+  #look(cam, p, height, fixed, loose, aspect, ground) {
     cam.updateMatrixWorld(); M.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
     const tall = Math.max(1, height), mid = V.set(p.x, p.y + tall * 0.5, p.z).applyMatrix4(cam.matrixWorldInverse).z, e = cam.projectionMatrix.elements;
     V.set(p.x, p.y + tall * 0.5, p.z).applyMatrix4(M); const sy = e[5] / -mid, sx = e[0] / -mid;
@@ -34,17 +34,32 @@ export class Veil {
     }
     for (const o of loose) {
       if (fixed.includes(o) || !o.visible || o.isInstancedMesh || o.userData.stays) continue;
-      let b = this.boxes.get(o); if (!b || !b.at.equals(o.position)) { b = new Box3().setFromObject(o); b.at = o.position.clone(); this.boxes.set(o, b); }
-      if (!b.isEmpty() && b.max.y - b.min.y > 0.7 && this.#near(b)) put(o, b, { o });
+      const b = this.#box(o); if (!b.isEmpty() && b.max.y - b.min.y > 0.7 && this.#near(b)) put(o, b, { o });
     }
     function put(key, box, part) { let s = seen.get(key); if (!s) seen.set(key, s = { box: new Box3(), parts: [] }); s.box.union(box); s.parts.push(part); }
     const keep = new Set();
     for (const [key, { box, parts }] of seen) {
       const g = this.gone.get(key), inside = B.copy(box).expandByScalar(0.35).containsPoint(at) && box.max.y - box.min.y < 12 && Math.max(box.max.x - box.min.x, box.max.z - box.min.z) < 13;
-      const [body, wide] = inside ? [1, 1] : this.#cover(parts);
-      if (g ? body > 0.06 || wide > 0.34 : body > 0.15 || wide > 0.52) { keep.add(key); if (g) g.want = 1; else this.gone.set(key, fader(parts, 1)); }
+      const under = /^roof/i.test(key.name || "") && p.x > box.min.x && p.x < box.max.x && p.z > box.min.z && p.z < box.max.z && p.y < box.max.y; // a roof over her head
+      const [body, wide] = inside || under ? [1, 1] : this.#cover(parts);
+      if (g ? body > 0.06 || wide > 0.34 : body > 0.15 || wide > 0.52) { keep.add(key); if (g) g.want = 1; else this.gone.set(key, fader(parts, 1));
+        // What hangs on it (lanterns in a tree, a swing) goes along, it can't stay in the air.
+        for (const [k2, p2] of this.#hanging(key, box, fixed, loose, ground)) { keep.add(k2); const h = this.gone.get(k2); if (h) h.want = 1; else this.gone.set(k2, fader(p2, 1)); }
+      }
     }
     for (const [key, g] of this.gone) if (!keep.has(key)) g.want = 0;
+  }
+  #box(o) { let b = this.boxes.get(o); if (!b || !b.at.equals(o.position)) { b = new Box3().setFromObject(o); b.at = o.position.clone(); this.boxes.set(o, b); } return b; }
+  #hanging(key, box, fixed, loose, ground) {
+    if (!this.hung.has(key)) {
+      const out = new Map(), up = b => { b.getCenter(V); return box.containsPoint(V) && b.min.y > ground(V.x, V.z) + 0.3; };
+      if (box.max.y - box.min.y > 2) {
+        for (const m of fixed) for (const t of m.userData.things || []) if (t.owner !== key && up(t.box)) out.has(t.owner) ? out.get(t.owner).push({ m, t }) : out.set(t.owner, [{ m, t }]);
+        for (const o of loose) if (o !== key && !fixed.includes(o) && !o.isInstancedMesh && !o.userData.stays && up(this.#box(o))) out.set(o, [{ o }]);
+      }
+      this.hung.set(key, out);
+    }
+    return this.hung.get(key);
   }
   // Could this box be in the window, in front of her? Its eight corners on the screen.
   #near(b) {

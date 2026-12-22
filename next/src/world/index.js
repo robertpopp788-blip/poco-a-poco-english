@@ -55,7 +55,7 @@ async function show(name, o) {
   if (place !== name) return;
   try { ok = await e.open(name, spec, { ...o, progress: (p) => sheet?.progress(p) }); } catch (x) { if (place === name) { place = null; app.emit("offline", { screen: "world" }); } throw x; }
   if (!ok || place !== name) return;
-  if (shell.goal) e.setGoal(shell.goal);
+  if (shell.goal) e.setGoal(shell.goal, shell.goalName);
   shell.cover(false); emit("ready", { place: name }); app.emit("world", { place: name });
 }
 
@@ -97,7 +97,9 @@ const world = {
     return engine?.live ? engine.walkTo(ref, o) : false;
   },
   /* The goal: a quiet trail, a pin, an arrow when it's out of sight. null clears it. Remembered between places. */
-  guide(ref) { shell.goal = ref || null; if (engine?.live) engine.setGoal(ref); },
+  guide(ref, name) { shell.goal = ref || null; shell.goalName = name; if (engine?.live) engine.setGoal(ref, name); },
+  /* The very first steps: a hand shows a tap on the ground, once in a lifetime of the save (S.next.walked). -> true when she has walked */
+  async teach(o) { await opening?.catch(() => {}); return engine?.live ? engine.teach(o) : false; },
   follow(id) { if (engine?.live) engine.follow(id); },
   actor: (id) => engine?.actors.get(id) || null,
   say(id, text, o = {}) {
