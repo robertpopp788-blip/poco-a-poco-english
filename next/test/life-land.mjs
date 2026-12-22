@@ -2,7 +2,7 @@
      node test/life-land.mjs [home|en|es|geo] [390x844] [--kind=rich|away|new] [--side=en]      -> shots/land-*.png */
 import { island } from "./life-save.mjs";
 import { mkdir } from "node:fs/promises";
-const args = process.argv.slice(2), opt = Object.fromEntries(args.filter((a) => a.startsWith("--")).map((a) => a.slice(2).split("="))), rest = args.filter((a) => !a.startsWith("--"));
+const args = process.argv.slice(2), opt = Object.fromEntries(args.filter((a) => a.startsWith("--")).map((a) => /^--([^=]+)=?([^]*)$/.exec(a).slice(1))), rest = args.filter((a) => !a.startsWith("--"));
 const place = rest[0] || "home", [width, height] = (rest[1] || "390x844").split("x").map(Number), wait = (ms) => new Promise((r) => setTimeout(r, ms));
 await mkdir(new URL("../shots/", import.meta.url), { recursive: true });
 const b = await island({ kind: opt.kind, side: opt.side || (place === "es" || place === "geo" ? place : "en"), width, height }), { page } = b;

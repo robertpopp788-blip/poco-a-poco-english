@@ -1,7 +1,7 @@
 /* node next/test/life-shots.mjs <[tag=]screen[:json]> ... [--side=es] [--kind=away] [--w=390x844] [--full] : pictures of island life in next/shots/ */
 import { island } from "./life-save.mjs";
 import { mkdir } from "node:fs/promises";
-const args = process.argv.slice(2), opt = Object.fromEntries(args.filter((a) => a.startsWith("--")).map((a) => a.slice(2).split("="))), names = args.filter((a) => !a.startsWith("--"));
+const args = process.argv.slice(2), opt = Object.fromEntries(args.filter((a) => a.startsWith("--")).map((a) => /^--([^=]+)=?([^]*)$/.exec(a).slice(1))), names = args.filter((a) => !a.startsWith("--"));
 await mkdir(new URL("../shots/", import.meta.url), { recursive: true });
 for (const size of (opt.w || "390x844,1280x800").split(",")) {
   const [width, height] = size.split("x").map(Number), b = await island({ kind: opt.kind, side: opt.side, width, height });
