@@ -9,7 +9,7 @@ const PARTS = [
   [/^(oak|gold|round|cypress|laurel|jacaranda|willow)/, "tree"], [/^(bloom|landmark_tree)/, "blossom"], [/^palm/, "palm"], [/^pine/, "pine"], [/^bush/, "bush"],
   [/^(daisies|whites|bed_|bougainvillea|rose_arch|patch_a)/, "flowers"], [/^tulips/, "tulip"], [/^agave/, "agave"], [/^(pot_|sill_plant)/, "plant"], [/^rock/, "rock"],
   [/^(streetlamp|pierlamp|post_|walk1_lamp)/, "streetlight"], [/^lantern/, "lantern"], [/^signpost|^bld_signs$/, "sign"], [/^mailbox/, "mailbox"], [/^bench/, "bench"], [/^parasol/, "umbrella"],
-  [/^pond$/, "pond"], [/^landmark_light$/, "lighthouse"], [/^cafe_table/, "table"], [/^ground_dock($|_)/, "dock"], [/^dyn_swing$/, "swing"], [/^dyn_trajinera/, "trajinera"],
+  [/^pond$/, "pond"], [/^landmark_light$/, "lighthouse"], [/^cafe_table/, "table"], [/^ground_dock$/, "dock"], [/^dyn_swing$/, "swing"], [/^dyn_trajinera/, "trajinera"],
   [/^dyn_wall$/, "wall"], [/^dyn_floor$/, "floor"], [/^window$/, "window"], [/^bld_door$/, "door"],
   [/^bld_cottage$/, "cottage"], [/^bld_bunkhouse$/, "bunkhouse"], [/^bld_tavern$/, "tavern"], [/^bld_home/, "house"], [/^bld_fountain$/, "fountain"], [/^bld_church$/, "church"],
   [/^(green_rose|ground|bld|dyn|raft|spot|col|tuft|reeds|lily)/, null]
@@ -31,6 +31,15 @@ export function wordFor(name, place) {
 }
 /* People and animals: the guides, your companion, you. Neighbours have names, not words. */
 export const actorWord = (id, { me, pet } = {}) => (id === "player" ? (me === "boy" ? "boy" : "girl") : id === "pet" ? old.fromId(pet) : id === "guide_bunny" ? "rabbit" : id === "guide_parrot" ? "parrot" : id === "guide_ajo" ? "axolotl" : id.startsWith("friend:") ? "friend" : id.startsWith("crew:") ? old.fromId(id.slice(5)) : null);
+
+/* ---------- the same thing elsewhere ---------- */
+const norm = (s) => String(s).toLowerCase().replace(/[’‘']/g, "").replace(/[^a-z0-9áéíóúüñ\s]/g, " ").replace(/\s+/g, " ").trim(), bare = (s) => norm(String(s).trim().replace(/^(el|la|los|las|an?|the)\s+/i, ""));
+const senses = (s) => String(s || "").split(/[/,;()|]/).map(bare).filter(Boolean);
+/** Is this row of a board or a lesson (the word learned, what it means) the thing itself? The spelling and the meaning must both be its own. */
+export function sameThing(key, learn, spelled, means) {
+  const w = word(key), en = [w.en, ...w.enAlt], es = [w.bare, ...w.esAlt], own = (learn === "en" ? es : en).map(bare);
+  return senses(spelled).includes(bare(learn === "en" ? w.en : w.bare)) && senses(means).some((x) => own.includes(x));
+}
 
 /* ---------- a round ---------- */
 /* Too big, or everywhere: they can be touched, but nobody is asked to go and find them. */
