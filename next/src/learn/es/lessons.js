@@ -57,15 +57,20 @@ const SMALL = new Set("a al con de del e el en la las le les lo los me mi mis no
 function intoSpanish(q, done) {
   const it = q.it, ways = it.s.map((x) => String(x[1]).split(" | ").map((v) => v.trim())), read = (k, v) => compareWritten(ways[k], v);
   const marked = (r) => r.words.map(([w, how]) => (how === "ok" ? esc(w) : how === "accent" ? `<span class="key">${esc(w)}</span>` : `<span class="key miss">${esc(w)}</span>`)).join(" ");
-  const about = (r) => { const slip = r.words.find((w) => w[1] === "slip"), n = r.words.filter((w) => w[1] === "accent").length, plain = (w) => w.replace(/[^\p{L}\p{N}]/gu, "");
-    return r.verdict === "accent" ? (n > 1 ? "Right. Mind the accents:" : "Right. Mind the accent:") : slip && r.words.filter((w) => w[1] === "miss").length === 0 && !r.extra.length ? `So close. Look at the spelling of “${plain(slip[0])}”:` : r.extra.length && r.words.every((w) => w[1] === "ok") ? `Without “${r.extra[0].raw.toLowerCase()}”:` : "One good way, with what was different:"; };
+  const yours = (r) => r.mine.map(([w, ok]) => (ok ? esc(w) : `<span class="key miss">${esc(w)}</span>`)).join(" "), bare = (w) => w.replace(/[^\p{L}\p{N}]/gu, "").toLowerCase();
+  // What is different, in words: an accent and a slip of the pen are still right; another word isn't yet
+  const about = (r) => { const of = (k) => r.words.filter((w) => w[1] === k).map((w) => bare(w[0])), accent = of("accent"), slip = of("slip"), gone = r.diffs.filter((d) => !d.got), other = r.diffs.filter((d) => d.got), more = r.extra.map((x) => x.raw.toLowerCase());
+    if (r.verdict === "accent") return { head: accent.length > 1 ? "Right! Mind the accents." : `Right! Mind the accent on “${accent[0]}”.` };
+    if (r.verdict === "close" && slip.length && !r.diffs.length && !more.length) return { right: true, stay: true, head: `Right! It's spelled “${slip[0]}”.` };
+    if (r.verdict === "ok" || r.score < 0.45) return {};
+    return { say: [...other.map((d) => `You wrote “${d.got}”. Here it's “${d.want}”.`), gone.length && `Missing: ${gone.slice(0, 3).map((d) => `“${d.want}”`).join(", ")}.`, more.length && `It doesn't need “${more[0]}”.`].filter(Boolean).slice(0, 2) }; };
   return { id: it.id, ref: it, isNew: q.isNew, practice: q.practice, type: "lines", title: it.title, count: it.s.length, noRetry: true, back: true,
     lead: "You know this one. Now the other way round, into Spanish.", tools: (box) => letters(box),
     lines: it.s.map((x, k) => ({ text: x[0], model: ways[k][0], lang: "en", to: "es" })),
     live: (k, v) => read(k, v).words.filter(([w]) => !SMALL.has(deaccent(w).replace(/[^a-z]/g, ""))).map((w) => w[1] !== "miss"),
     help: (k) => helpWords(ways[k][0]).slice(0, 5).map(({ w, m }) => ({ w: m, m: w })),
-    judge(k, v) { const r = read(k, v); return { ok: r.verdict !== "no" && r.verdict !== "empty", close: r.verdict === "close", score: r.score, model: r.model, html: r.verdict === "ok" && plainEs(v) === plainEs(r.model) ? null : r.score < 0.25 ? esc(r.model) : marked(r), title: r.verdict === "ok" || r.verdict === "no" ? undefined : about(r), stay: r.verdict === "accent" }; },
-    review: { ask: "Other words can be right too. You decide: does yours say the same?",
+    judge(k, v) { const r = read(k, v); return { ok: r.verdict !== "no" && r.verdict !== "empty", close: r.verdict === "close", score: r.score, model: r.model, html: r.verdict === "ok" && plainEs(v) === plainEs(r.model) ? null : r.score < 0.25 ? esc(r.model) : marked(r), mine: r.score < 0.25 ? undefined : yours(r), stay: r.verdict === "accent", ...about(r) }; },
+    review: { ask: "Other words can be right too. You decide: do yours say the same?",
       check: (all, mine) => { const n = it.s.map((_, k) => read(k, mine[k])), size = (r) => r.words.length, score = n.reduce((a, r) => a + r.score * size(r), 0) / n.reduce((a, r) => a + size(r), 0); return { score, title: score >= 0.85 ? "That's real Spanish!" : score >= 0.5 ? "Close! Compare them." : "Compare them", share: `${Math.round(score * 100)}% of the words` }; },
       done: (got, score) => { done(got ? Math.max(score, 0.8) : Math.min(score, 0.5)); return { ok: got }; } } };
 }

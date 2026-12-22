@@ -11,7 +11,7 @@
             back?: into the language she learns, where "close" isn't right yet
             lead?: a line above the first sentence       tools?(textarea) -> what stands under the box, such as the Spanish letters
             help?(k) -> [{ w, m }]                       words that help
-            review?: { check(all her lines, as a list too) -> { score, ok, title, share?: "80% of the words" }, ask?: the question, done(got, score) -> result } she marks herself at the end }
+            review?: { check(all her lines, as a list too) -> { score, ok, title, share?: "80% of the words" }, ask?: what to say when not every line was right, done(got, score) -> result } she marks herself at the end }
    A line that isn't right says so, kindly: hers and a good one side by side, what is different marked in both and said in words. No flower,
    no streak, and it waits for her. The end never leads her to claim a point: "I got it" is the big button only when every line was right.
    The lines that weren't are left in round.extra.lines, for the end screen. */
@@ -76,7 +76,7 @@ export default {
       x.round.extra.lines = L.flatMap((l, i) => { if (rights[i]) return []; const good = said[i].model || l.model, own = l.lang === x.lang; return [{ text: own ? l.text : good, sub: own ? good : l.text, say: own ? l.text : good }]; });
       if (!R) { x.quietly(item.finish(mine)); return x.next(); }
       rows.forEach((row, i) => { const o = row.querySelector(".pl-own"), r = said[i], ok = rights[i]; row.classList.toggle("good", ok); row.classList.toggle("soft", !ok); o.textContent = mine[i]; o.lang = L[i].to; o.hidden = !ok || !!r.close; if (o.hidden) row.append(compare(i, r)); });
-      page.classList.remove("told"); page.classList.add("both"); x.el.classList.add("pl-wide"); page.insertBefore(h("div.pl-lnhead", {}, h("small"), h("small", {}, x.words(t("You wrote", "Escribiste"))), h("small", {}, x.words(t("A good one", "Una buena forma")))), rows[0]); head(all, all ? res.title : t(`${n} of ${L.length} lines say the same`, `${n} de ${L.length} líneas dicen lo mismo`), [all ? t("Yours says it all. Other words are fine.", "La tuya lo dice todo. Otras palabras también valen.") : t("Read the marked ones once more. Tomorrow it comes back, so you can get them all.", "Lee otra vez las marcadas. Mañana vuelve, para que te salgan todas.")]);
+      page.classList.remove("told"); page.classList.add("both"); x.el.classList.add("pl-wide"); page.insertBefore(h("div.pl-lnhead", {}, h("small"), h("small", {}, x.words(t("You wrote", "Escribiste"))), h("small", {}, x.words(t("A good one", "Una buena forma")))), rows[0]); head(all, all ? res.title : t(`${n} of ${L.length} lines say the same`, `${n} de ${L.length} líneas dicen lo mismo`), [all ? t("Yours says it all. Other words are fine.", "La tuya lo dice todo. Otras palabras también valen.") : R.ask || t("Read the marked ones once more. Tomorrow it comes back, so you can get them all.", "Lee otra vez las marcadas. Mañana vuelve, para que te salgan todas.")]);
       ask.append(h("small.pl-n", { text: res.share || `${Math.round(res.score * 100)}% of the key words` }));
       const stage = x.el.parentElement; if (stage) stage.scrollTop = 0; x.el.focus?.();
       const mark = (got) => { const out = R.done(got, res.score); x.quietly({ ...out, noRetry: true }); x.next(); };

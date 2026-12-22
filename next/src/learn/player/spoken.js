@@ -106,16 +106,19 @@ const TWINS = [["carro", "coche", "auto"], ["camion", "autobus"], ["celular", "t
 const twin = (a, b) => TWINS.some((g) => g.includes(a) && g.includes(b));
 const accents = (s) => String(s).toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
 /** compareWritten(["Trabajo en una oficina.", …every accepted way], typed) -> against the one she came nearest to:
-      { model, score, verdict: "ok" | "accent" | "close" | "no" | "empty", words: [[word, "ok" | "accent" | "slip" | "miss"]], extra } */
+      { model, score, verdict: "ok" | "accent" | "close" | "no" | "empty", words: [[word, "ok" | "accent" | "slip" | "miss"]], extra,
+        mine: [[her word, right?]], diffs: [{ want, got }] the words that are another one or missing } */
 export function compareWritten(models, typed) {
-  const mine = tokens(typed); if (!mine.length) return { model: models[0], score: 0, verdict: "empty", words: rawWords(models[0]).map((w) => [w, "miss"]), extra: [] };
+  const mine = tokens(typed); if (!mine.length) return { model: models[0], score: 0, verdict: "empty", words: rawWords(models[0]).map((w) => [w, "miss"]), extra: [], mine: [], diffs: [] };
   let best = null;
   for (const model of models) {
     const want = tokens(model), r = line(want, mine, (a, b) => written(a, b) || twin(a.w, b.w)), extra = r.extra.filter((x) => !PRONOUN.has(x.w));
     const how = r.pairs.map((p) => (p.ok ? (p.got && p.want.w === p.got.w && !p.got.digit && !p.want.digit && accents(p.want.raw) !== accents(p.got.raw) ? "accent" : "ok") : p.got && p.want.w.length >= 5 && lev(p.want.w, p.got.w) <= 1 && p.want.w.slice(-2) === p.got.w.slice(-2) ? "slip" : "miss"));
     const good = how.filter((h) => h === "ok" || h === "accent").length + how.filter((h) => h === "slip").length * 0.75, score = Math.max(0, good - extra.length * 0.5) / want.length;
-    if (!best || score > best.score + 1e-9) { let off = 0; best = { model, score, extra, how, words: rawWords(model).map((w) => { const n = tokens(w).length, h = how.slice(off, off + n); off += n; return [w, ["miss", "slip", "accent"].find((k) => h.includes(k)) || "ok"]; }) }; }
+    if (!best || score > best.score + 1e-9) { let off = 0; best = { model, score, extra, how, pairs: r.pairs, words: rawWords(model).map((w) => { const n = tokens(w).length, h = how.slice(off, off + n); off += n; return [w, ["miss", "slip", "accent"].find((k) => h.includes(k)) || "ok"]; }) }; }
   }
-  const { how, ...out } = best, bad = how.filter((h) => h === "miss").length;
+  const { how, pairs, ...out } = best, bad = how.filter((h) => h === "miss").length, off = new Set(out.extra); pairs.forEach((p, i) => p.got && (how[i] === "miss" || how[i] === "slip") && off.add(p.got));
+  let at = 0; out.mine = rawWords(typed).map((w) => { const n = tokens(w).length, own = mine.slice(at, at + n); at += n; return [w, !own.some((t) => off.has(t))]; });
+  out.diffs = pairs.filter((_, i) => how[i] === "miss").map((p) => ({ want: low(p.want.raw), got: p.got && low(p.got.raw) }));
   return { ...out, verdict: out.extra.length || bad || how.includes("slip") ? (out.score >= 0.7 ? "close" : "no") : how.includes("accent") ? "accent" : "ok" };
 }
