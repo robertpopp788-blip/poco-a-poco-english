@@ -209,14 +209,13 @@ def portales(kinds, w=3.1):
     y0 = .16; h, zb = 3.35, .5                                         # wall height, back wall's face
     for n, kd in enumerate(kinds):
         c, c2 = BAYS[kd]; x = -W / 2 + w * (n + .5)
-        s.box(x, y0, -1.2, w, h + .55, 3.4 - .3, c, b=0)
+        s.box(x, y0, -1.24, w, 2.92, 3.05, c, b=0)
         with s.at(x, y0, zb):
             dr = arch(-.5, .5, 0, 1.75, rise=.12) if kd != "cafe" else arch(-.55, .55, 0, 1.5)
             wn = [arch(k * 1.02 - .3, k * 1.02 + .3, .72, 1.75, rise=.1) for k in (-1, 1)]
-            s.wall([(-w / 2, 0), (w / 2, 0), (w / 2, h), (-w / 2, h)], [dr, *wn], .22, c)
+            s.wall([(-w / 2, 0), (w / 2, 0), (w / 2, h - .06), (-w / 2, h - .06)], [dr, *wn], .22, c)
             door(s, dr, .22, c2, WHITE, wide=.1, panes=True)
             for o in wn: window(s, o, .22, WHITE, WHITE, WHITE, bars=(1, 1), wide=.09)
-            s.box(0, 0, .03, w, .5, .05, mix(c, "#7a3b50", .22), b=0) if False else None
         with s.at(x, y0, 2.3):                                       # its two arches
             r = w / 4 - .17; arches = [(-w / 4, r, 1.55), (w / 4, r, 1.55)]
             s.plate(notched(w, 2.86, arches), 0, c); s.plate(notched(w, 2.86, arches)[::-1], -.3, mix(c, "#7a3b50", .2))
@@ -378,7 +377,7 @@ def bridge(L=7.6, w=3.0, rise=1.0, base=0.0):
         with s.at(k * a, 0, 0, k * pi / 2):
             s.plate(o, .22, WHITE); s.plate(o[::-1], -.02, WHITE)
             top = [(L / 2 - L * i / m, f(i / m) + .5) for i in range(m + 1)]
-            for (x0, y0), (x1, y1) in zip(top, top[1:]): s.face([(x0, y0, .22), (x0, y0, -.02), (x1, y1, -.02), (x1, y1, .22)][::-1] if False else [(x1, y1, .26), (x0, y0, .26), (x0, y0, -.06), (x1, y1, -.06)], CLAY)
+            for (x0, y0), (x1, y1) in zip(top, top[1:]): s.face([(x1, y1, .26), (x0, y0, .26), (x0, y0, -.06), (x1, y1, -.06)], CLAY)
             s.tube([(x, y + .01, .1) for x, y in top], .13, CLAY, 6)
             for i in range(13):
                 t = pi * (i + .5) / 13; tile_at(s, -(r + .17) * cos(t), -1.0 + (1.5 + .17) * sin(t), .235, .3, BLUE if i % 2 else SUN, t)
@@ -393,7 +392,7 @@ def trajinera(c="#e8408f", c2="#ffc93c"):
     s = Solid("trajinera"); L, w = 5.4, 1.7
     side = [(-L / 2, .42), (-L / 2 + .7, .02), (-L / 2 + 1.0, -.16), (L / 2 - 1.0, -.16), (L / 2 - .7, .02), (L / 2, .42), (L / 2, .52), (L / 2 - .8, .36), (-L / 2 + .8, .36), (-L / 2, .52)]
     for k in (-1, 1):
-        with s.at(k * w / 2, 0, 0, k * pi / 2): s.plate([(k * -x, y) for x, y in side][::1 if k < 0 else -1], .06, c2 if False else "#2f7fc0", t=.12)
+        with s.at(k * w / 2, 0, 0, k * pi / 2): s.plate([(k * -x, y) for x, y in side][::1 if k < 0 else -1], .06, "#2f7fc0", t=.12)
         s.tube([(k * w / 2, y + .02, z) for z, y in ((-L / 2, .52), (-L / 2 + .8, .36), (L / 2 - .8, .36), (L / 2, .52))], .06, c2, 6)
     for (z0, y0), (z1, y1) in zip(side[:5], side[1:6]): s.both([(-w / 2, y0, z0), (w / 2, y0, z0), (w / 2, y1, z1), (-w / 2, y1, z1)], "#2f7fc0")
     s.box(0, .06, 0, w - .1, .1, L - 1.4, P["wood"], b=.01)

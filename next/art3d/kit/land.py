@@ -227,6 +227,7 @@ class Land:
                 n = max(6, int(tau * k / .75))
                 fill += [(x + k * cos(tau * i / n), y + k * sin(tau * i / n)) for i in range(n)]
         fill = np.array(fill); d = self.shore(fill); fill = fill[d > -self.skirt + .5]
+        e = self.turf(fill); fill = fill[(e < -.28) | (e > .45)]           # none on the rim, or the edge gets teeth
         keep, cells = [], {}
         for v in base: cells.setdefault((int(v[0] // .5), int(v[1] // .5)), []).append(v)
         for v in fill[::-1]:
@@ -243,7 +244,7 @@ class Land:
         mid = P2[F].mean(1)
         s, gr, tr = self.shore(mid), self.turf(mid), self.trail(mid)
         ok = s > -self.skirt - .05
-        kind = np.where(gr > 0, 0, np.where(tr < 0, 1, 2)); kind[~ok] = 9
+        kind = np.where(gr > -.04, 0, np.where(tr < 0, 1, 2)); kind[~ok] = 9
         Z = self.height(P2); turf = self.turf(P2)
         out = []
         # grass, with its rolled edge

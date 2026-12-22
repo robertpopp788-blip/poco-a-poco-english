@@ -148,24 +148,6 @@ def blob(s, x, y, z, r, col, seed=0, sy=.8, n=9, m=6, bump=.12, top=None):
             elif j == m - 1: p = p[:3]
             s.face(p, [shade(q) for q in p], "leaf")
 
-def laurel(s, x, y, z, h=3.3, r=1.35, seed=0, col="#3f8f55"):
-    """The clipped Indian laurel of Mexican plazas: whitewashed foot, straight trunk, a tight drum of leaves."""
-    s.cyl(x, y - .1, z, .19, .95, "#fdf6ea", 8); s.tube([(x, y + .8, z), (x, y + h - r * .7, z)], .17, BARK, 7, .14, cap=False)
-    lo, hi = dark(col, .25), light(mix(col, "#ffe27a", .25), .05)
-    n, rows, y0 = 12, [], y + h - r * .75
-    for q, u in [(.0, 0), (.6, .0), (.96, .16), (1.03, .5), (.96, .86), (.6, 1.12), (0, 1.2)]:
-        rows.append([(x + r * q * (1 + .05 * sin(5 * tau * i / n + seed + u * 4)) * sin(tau * i / n), y0 + r * u, z + r * q * (1 + .05 * sin(5 * tau * i / n + seed + u * 4)) * cos(tau * i / n)) for i in range(n)])
-    rows[0], rows[-1] = [rows[0][0]] * n, [rows[-1][0]] * n
-    s.rings(rows, lambda i, j: mix(lo, hi, min(1, j / 5)), kind="leaf")
-
-def bougainvillea(s, pts, r=.42, seed=0, cols=("#e0218a", "#f0479f", "#c4187a")):
-    """Magenta masses spilling along points, with a few green leaves showing through."""
-    rnd = random.Random(seed)
-    for k, (x, y, z) in enumerate(pts):
-        c = cols[k % len(cols)]
-        blob(s, x, y, z, r * rnd.uniform(.8, 1.2), c, seed * 5 + k, sy=.8, n=7, m=5, bump=.2, top=light(c, .3))
-        if k % 3 == 1: blob(s, x + rnd.uniform(-.3, .3), y - r * .5, z + .05, r * .5, "#5a9b52", seed + k, n=6, m=4)
-
 def bed(s, poly, y, soil="#8a5a48", rim="#f4e8d2", flowers=("#ffb21e", "#ff8a1f"), gap=.42, size=.17, seed=0, green="#5fa957"):
     """A planted bed with a low stone rim and neat rows of flowers."""
     if rim: s.prism(poly, y - .3, y + .16, rim, rim, b=.03)

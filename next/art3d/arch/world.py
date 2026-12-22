@@ -116,13 +116,7 @@ class Island:
         if stones: self.s.add("ground_stones", stones, z=0)
         self.s.bake(rays=rays, strength=strength)
         self.layout["coast"] = [[round(float(x), 2), round(float(-y), 2)] for x, y in self.land.coast[::2]]
-        s, late = self.s, lambda n: n.startswith(tuple(later)) if later else False
-        things, copies = s.things, s.copies
-        s.things, s.copies = [t for t in things if not late(t[0])], [c for c in copies if not late(c[0])]
-        s.export(ROOT / f"models/{self.name}.glb")
-        if later:
-            s.things, s.copies, s.empties, s.cols = [t for t in things if late(t[0])], [c for c in copies if late(c[0])], [], []
-            s.export(ROOT / f"models/{self.name}-more.glb")
+        self.s.export(ROOT / f"models/{self.name}.glb", later and (ROOT / f"models/{self.name}-more.glb", tuple(later)))
         out = ROOT / f"src/world/places/layout/{self.name}.json"; out.parent.mkdir(parents=True, exist_ok=True)
         out.write_text(json.dumps(self.layout, separators=(",", ":")) + "\n", encoding="utf8")
 
