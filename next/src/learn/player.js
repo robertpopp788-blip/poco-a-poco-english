@@ -26,7 +26,6 @@ import { today } from "../core/dates.js";
 const types = new Map(), openers = new Map();
 export const registerExercise = (type, def) => types.set(type, def);
 export const exercise = (type) => types.get(type);
-/** round: what is being played (or was played last). live: the round on screen, or null. */
 /** How a question looks to her: two of one kind in a row are enough. Writing a word is one kind, in either direction. */
 export function lookOf(x) {
   if (x.look) return x.look;
@@ -35,6 +34,7 @@ export function lookOf(x) {
   if (type === "type") return x.listen ? "dictate" : x.s ? "gap" : "write";
   return type;
 }
+/** round: what is being played (or was played last). live: the round on screen, or null. */
 export const player = { round: null, live: null, means: {} };
 /** What a sentence means, in the language she already speaks: player.means[side] = { "g1-0-0": "Soy de México.", … }, by the item's id (or a function of it).
     The round shows it after every answer (on the English side only with Spanish help on); some games ask by it. "" when nobody wrote one. */
