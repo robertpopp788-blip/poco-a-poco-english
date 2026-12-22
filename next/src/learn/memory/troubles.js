@@ -25,17 +25,18 @@ export default async function (root, params, ctx) {
   };
   const cats = keys.length > 1 ? el("div.mm-cats", keys.map((k) => Chip(NAME[k] + (ids(k).length ? " " + ids(k).length : ""), { on: k === key, onTap: () => app.go("trouble", { cat: k }, { replace: true }) }))) : null;
   const add = () => adder(key, () => ctx.redraw()), many = ready.length > 1;
+  /* The capitals can be found on the map or typed one after another as well: area 4's games, which count the same three in a row. */
+  const way = (text, mode, icon) => Button(text, () => app.go("board", { set: "caps", id: key.slice(5), mode, trouble: true }), { kind: "soft", small: true, icon });
   const body = list.length ? [
     ready.length ? el("div.card.good.mm-grad", el("p.lead", t(many ? `${ready.length} are ready to leave the board.` : "One is ready to leave the board.", many ? `${ready.length} ya pueden salir del tablero.` : "Una ya puede salir del tablero.")), Button(many ? t("Take them off", "Quitarlas") : t("Take it off", "Quitarla"), () => off(ready), { kind: "good" })) : null,
+    key.startsWith("caps:") ? el("div.mm-ways", way("On the map", "map", "map"), way("Type", "type", "type")) : null,
     el("div.mm-board", list.map(tile))
   ] : el("div.mm-none", el("div.mm-empty", { "aria-hidden": "true" }, dots(1), dots(3), dots(2)), el("p.lead", t("Nothing here yet.", "Aquí no hay nada todavía.")),
     el("p", t("Put the ones that keep slipping here and practise only those. Three right in a row and one is ready to leave.", "Pon aquí las que se te escapan y practica solo esas. Con tres aciertos seguidos, una ya puede salir.")));
   const n = Math.min(20, list.length);
-  /* The capitals can be found on the map or typed one after another as well: area 4's games, which count the same three in a row. */
-  const way = (text, mode, icon) => Button(text, () => app.go("board", { set: "caps", id: key.slice(5), mode, trouble: true }), { kind: "soft", icon });
   root.append(Page({
     title: t("Trouble board", "Tablero de problemas"), back: () => app.back(), wide: true, class: "mm-page", end: list.length ? Button(t("Add"), add, { kind: "soft", small: true }) : null,
-    foot: list.length ? el("div.mm-foot", key.startsWith("caps:") ? el("div.mm-ways", way("On the map", "map", "map"), way("Type", "type", "type")) : null, Button(t(`Practise ${n}`, `Practicar ${n}`), () => play(key, ctx), { icon: "play", wide: true })) : Button(t("Pick some", "Elegir algunas"), add, { wide: true })
+    foot: list.length ? Button(t(`Practise ${n}`, `Practicar ${n}`), () => play(key, ctx), { icon: "play", wide: true }) : Button(t("Pick some", "Elegir algunas"), add, { wide: true })
   }, cats, body));
 }
 

@@ -44,13 +44,14 @@ const type = (page, v) => page.evaluate((v) => { const i = document.querySelecto
   // From Me, for someone who plays already: only the place moves
   await page.evaluate(() => { app.S.items["ev1-0"] = { box: 3, due: app.today(), seen: 4 }; app.save(); }); await b.go("levelcheck"); await b.tap("I'll choose my level"); await b.tap("B1"); await b.tap("Start here");
   check("a level picked later keeps what was learned", await b.until(() => document.body.dataset.screen === "home" && app.S.es.level === 3 && app.S.items["ev1-0"].box === 3 && app.S.es.skills.grammar.ptr > 0));
+  await b.go("levelcheck", { start: true }); check("from the welcome the boat leaves at once", await b.says("This is new to me") && !(await page.evaluate(() => document.body.innerText.includes("Where do we start?"))));
   check("no errors", !page.errors.length, page.errors); await b.done();
 }
 
 /* ---------- lessons ---------- */
 {
   const b = await open({}), { page } = b; await b.side("es", 1);
-  await page.evaluate(() => { const past = app.addDays(app.today(), -1), G = app.content.get("es").grammar.filter((g) => /[áéíóúñ]/.test(g.a[0]) && !/\s/.test(g.a[0])).slice(0, 3); G.forEach((it) => (app.S.items[it.id] = { box: 2, due: past, last: past, seen: 3 })); app.save(); });
+  await page.evaluate(() => { const past = app.addDays(app.today(), -1), G = app.content.get("es").grammar.filter((g) => /^[^áéíóúñ]+[áéíóúñ].+$/.test(g.a[0]) && !/\s/.test(g.a[0])).slice(0, 3); G.forEach((it) => (app.S.items[it.id] = { box: 2, due: past, last: past, seen: 3 })); app.save(); });
   await b.go("lesson", { skill: "grammar", mode: "normal" }); await b.ready();
   let q = await b.item(); check("an item she half knows is typed", q.type === "es-type", q);
   check("with a row of Spanish letters", (await page.evaluate(() => [...document.querySelectorAll(".es-letter")].map((e) => e.innerText).join(""))) === "áéíóúñ");
@@ -111,6 +112,7 @@ for (const side of ["es", "en", "geo"]) {
   const n = await page.evaluate(() => document.querySelectorAll(".mm-t").length); await b.tap("Take it off"); check(side + ": it leaves when she takes it off", await b.until((n) => document.querySelectorAll(".mm-t").length === n - 1, n));
   await b.tap("Practise"); await b.ready(); const q = await b.item(); await type(page, q.answers[0]); await page.evaluate(() => document.querySelector(".pl-main:not([hidden])")?.click());
   check(side + ": right answers in a row are counted", await b.until(() => /in a row|Ready to leave/.test(document.querySelector(".mm-keep")?.innerText || "")));
+  if (side === "geo") for (const [name, sel] of [["On the map", ".pl svg path"], ["Type", ".pl input"]]) { await page.evaluate(() => app.reset("home")); await wait(300); await b.go("trouble", { cat: "caps:us" }); await b.tap(name); check("the capitals' board also opens: " + name, await b.until((sel) => document.body.dataset.screen === "round" && document.querySelector(".screen " + sel), sel)); await wait(600); await b.shot("geo-trouble-" + name.replace(/ /g, "")); }
   check(side + ": no errors", !noPics().length, noPics()); await b.done();
 }
 
@@ -118,7 +120,7 @@ for (const side of ["es", "en", "geo"]) {
 const storage = await learned("es");
 for (const [width, height] of [[360, 640], [390, 844], [1280, 800]]) {
   const b = await open({ width, height, storage }), { page } = b, bad = [];
-  for (const [n, p] of [["reviews"], ["trouble"], ["levelcheck"], ["levelcheck", { go: 1 }], ...["grammar", "speaking", "reading", "gender", "verbs"].map((skill) => ["lesson", { skill }])]) {
+  for (const [n, p] of [["reviews"], ["trouble"], ["levelcheck"], ["levelcheck", { start: true }], ...["grammar", "speaking", "reading", "gender", "verbs"].map((skill) => ["lesson", { skill }])]) {
     await page.evaluate(() => app.reset("home")); await wait(250); await b.go(n, p); await wait(400);
     (await page.evaluate(() => {
       const out = [], W = innerWidth; if (document.documentElement.scrollWidth > W) out.push("wider than the screen");

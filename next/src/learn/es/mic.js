@@ -115,7 +115,7 @@ export function selfCheck({ model = "", talk = false, quiet = false, onRate }) {
   }
   async function record() {
     hush();
-    try { await rec.start(); } catch (e) { if (!over) { first(); box.append(el("p.small.dim", "The recorder didn't start. Just say it out loud.")); } return; }
+    try { await rec.start(); } catch (e) { if (!over) { first(); box.append(el("p.es-aside", "The recorder didn't start. Just say it out loud.")); } return; }
     if (over) return rec.drop();
     const t = Button("Stop", async () => { const url = await rec.stop(); if (!over) rate(url); }, { icon: "pause", kind: "danger", wide: true });
     box.replaceChildren(el("p.lead", { role: "status" }, "Recording"), t); t.focus({ preventScroll: true });
@@ -126,7 +126,7 @@ export function selfCheck({ model = "", talk = false, quiet = false, onRate }) {
     box.replaceChildren(el("p.lead", { tabIndex: -1 }, url ? "Hear both. How did it go?" : "How did it go?"),
       el("div.es-both", url && Button("Hear me", () => { hush(); player.currentTime = 0; player.play().catch(() => {}); }, { icon: "play", kind: "soft", small: true }), model1(true)),
       el("div.es-rate", ...[[talk ? "I said enough" : "Clear", true, false], [talk ? "A little" : "Almost", true, true], ["Not yet", false, false]].map(([x, ok, hard]) => Button(x, pick(ok, hard), { kind: "soft" }))),
-      el("p.small.dim", "Your call. Almost and Not yet bring it back tomorrow."));
+      el("p.es-aside", "Your call. Almost and Not yet bring it back tomorrow."));
     box.firstChild.focus({ preventScroll: true }); // on the question, not on an answer
   }
   first();

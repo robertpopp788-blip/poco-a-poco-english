@@ -1,4 +1,5 @@
-/* The "levelcheck" screen: a short crossing by boat that finds where to start. app.go("levelcheck", { name })
+/* The "levelcheck" screen: a short crossing by boat that finds where to start. app.go("levelcheck", { name, start })
+   start: the first page was somewhere else already (welcome), so the boat leaves at once.
    A right answer takes the boat one stone on. A miss never moves it back and is never counted out loud. "New to me" is as good an answer
    as any, and someone brand new skips it all in one tap. The rules are in level.js. At the end another level can still be picked. */
 import app from "../../core/app.js";
@@ -46,7 +47,7 @@ export default async function (root, params, ctx) {
   let c = null, busy = false, timer = 0, keys = null, over = false;
   root.append(stage);
   /* Stopping early is fine: it keeps the place reached so far. */
-  const stop = () => { if (!c || over) return false; if (c.asked > 1) result(c.stop().level); else first(); return true; };
+  const stop = () => { if (!c || over) return false; if (c.asked > 1) result(c.stop().level); else if (params.start) return false; else first(); return true; };
   const leave = () => { if (!stop()) app.back(); };
   const put = (...kids) => { body.replaceChildren(...kids.flat().filter(Boolean)); stage.body.scrollTop = 0; if (!app.calm()) body.animate([{ opacity: 0, transform: "translateX(18px)" }, { opacity: 1, transform: "none" }], { duration: 220, easing: "cubic-bezier(.2,.8,.2,1)" }); };
 
@@ -109,7 +110,7 @@ export default async function (root, params, ctx) {
     await app.reset("home");
   }
   addEventListener("keydown", (e) => { if (!e.metaKey && !e.ctrlKey && !e.altKey) keys?.(e); }, { signal: ctx.signal });
-  ctx.onBack(() => { if (stop()) return true; if (over) { first(); return true; } return false; });
-  if (params.go) begin(); else first();
+  ctx.onBack(() => { if (stop()) return true; if (over) { params.start ? begin() : first(); return true; } return false; });
+  if (params.start) begin(); else first();
   return () => { clearTimeout(timer); hush(); };
 }

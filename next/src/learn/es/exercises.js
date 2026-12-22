@@ -153,7 +153,7 @@ export const talking = {
       if (over || check) return; mic.off(); box.hidden = true;
       check = selfCheck({ talk: true, quiet: hushed === x.round, onRate: (ok, hard) => end({ ok, hard, title: ok && !hard ? "Good. Your own call" : "It comes back tomorrow", wait: 1300 }) }); foot.replaceChildren(check.el);
     }
-    x.el.append(top("Talk about it. Mistakes don't matter"), card(sentence(item.text, { lang: "es" }).el, item.tip && el("p.dim", item.tip)), box, foot); foot.append(mic.el);
+    x.el.append(top("Talk about it. Mistakes don't matter"), card(sentence(item.text, { lang: "es" }).el, item.tip && el("p.es-aside", item.tip)), box, foot); foot.append(mic.el);
     if (!canMic() || hushed === x.round) self();
     x.keys = (e) => { if (e.key !== " " || check || e.target.closest?.("button")) return false; mic.tap(); return true; };
     x.off(() => { mic.off(); check?.off(); });
