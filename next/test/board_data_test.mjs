@@ -8,9 +8,11 @@ const { mods: [app0, level, last, scores, steps, St, sh], close } = await load([
 const app = app0.default; St.load(); St.storeSide("geo"); await app.content.load("geo");
 
 /* the level */
-check("a save from before starts hard if a game was hard", level.isHard() === true);
-level.setHard(false); check("one switch", app.S.next.learn.hard === false && level.isHard() === false);
-check("capitals: easy means hints", /hint/i.test(level.levelText("caps")[0].sub.main) && /no hints/i.test(level.levelText("us")[1].sub.main));
+check("every kind starts on easy, also after a hard board in v90", !level.isHard() && ["presidents", "us", "eu", "flags", "looks", "words"].every((k) => !level.isHard(k)));
+app.S.next = { ...app.S.next, learn: { hard: true } }; check("the old switch for everything is forgotten", !level.isHard("flags"));
+level.setHard(true, "us"); check("hard is remembered for that kind alone", level.isHard("af") && !level.isHard("flags") && !level.isHard("presidents") && !level.isHard());
+level.setHard(false, "eu"); level.setHard(true, "looks"); check("look-alikes are flags", level.isHard("flags") && !level.isHard("caps")); level.setHard(false);
+check("capitals: easy means hints", /hint/i.test(level.levelText("caps")[0].sub.main) && /three tries, no hints/i.test(level.levelText("us")[1].sub.main));
 check("flags and faces: easy means they stay", /stay/.test(level.levelText("looks")[0].sub.main) && /stay/.test(level.levelText("pres")[0].sub.main) && /close/.test(level.levelText("flags")[1].sub.main));
 const find = (id) => sh.shelves("geo").flatMap((x) => x.items()).find((x) => x.id === id);
 { const [tap, one] = find("flags:eu").modes; level.setHard(true);
@@ -32,13 +34,13 @@ const find = (id) => sh.shelves("geo").flatMap((x) => x.items()).find((x) => x.i
   last.remember({ set: "flags", mode: "tap", title: "Flags: Oceania", pics: ["flags/au.png"], params: { id: "oc" }, bests: { "oc:tap": { pct: 92, secs: 40 } }, key: "oc:tap" });
   const l = last.lastBoards(3); check("newest first, then older scores", l.map((x) => x.title).join() === "Flags: Oceania,Capitals of Africa 1–18,Flags: Europe", l.map((x) => x.title));
   check("one press starts it", JSON.stringify(l[1].go) === '["board",{"id":"af","groups":[1],"set":"caps","mode":"type","hard":false}]' && l[0].best.label.main === "Best, easy: 92%" && l[0].way === "Find the flag" && l[0].wide && /flags\/au\.png$/.test(l[0].pics[0]), l[0]);
-  level.setHard(true); const h = last.lastBoards(1)[0]; check("at the level that is on", h.hard && h.go[1].hard === true && h.best === null); level.setHard(false);
+  level.setHard(true, "flags"); const h = last.lastBoards(1)[0]; check("at the level that is on", h.hard && h.go[1].hard === true && h.best === null); level.setHard(false);
   for (let i = 0; i < 12; i++) last.remember({ set: "flags", mode: "tap", title: "f" + i, params: { id: "f" + i }, bests: {}, key: "x" }); last.remember({ set: "flags", mode: "tap", title: "f9", params: { id: "f9" }, bests: {}, key: "x" });
   check("a short list, each board once", app.S.next.boards.geo.length === 8 && app.S.next.boards.geo[0].title === "f9" && app.S.next.boards.geo.filter((x) => x.title === "f9").length === 1); }
 St.storeSide("en"); await app.content.load("en"); { const l = last.lastBoards(3); check("each side its own, words from their old scores", l.length === 1 && l[0].title === "B2 Work" && /Trabajo/.test(l[0].titleEs) && l[0].go[1].n === 2 && l[0].best.pct === 71, l); }
 St.storeSide("geo");
 
 /* what comes next */
-{ const e = steps.fresh(false), h = steps.fresh(true); check("the next step is at the level that is on", e.go[1].hard === false && h.go[1].hard === true && h.id.endsWith(":hard") && !/:hard/.test(e.id), [e, h]);
-  check("again: the lowest score of that level", steps.again(false).sub.includes("%") && steps.again(true).go[1].id === "13-24"); }
+{ const e = steps.fresh(() => false), h = steps.fresh(() => true); check("the next step is at the level that is on", e.go[1].hard === false && h.go[1].hard === true && h.id.endsWith(":hard") && !/:hard/.test(e.id), [e, h]);
+  check("again: the lowest score of that level", steps.again(() => false).sub.includes("%") && steps.again(() => true).go[1].id === "13-24"); }
 close(); finish();
