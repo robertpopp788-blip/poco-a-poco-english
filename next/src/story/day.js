@@ -17,7 +17,7 @@ export function announce(place) {
   if (!app.S || new URLSearchParams(location.search).has("date")) return null;
   const s = E.state(), k = E.key(), x = E.active(place).filter(E.special).find((e) => !s.seen[e.uid]); if (!x) return null;
   s.seen[x.uid] = k; for (const id in s.seen) if (s.seen[id] < E.core.addDays(k, -40)) delete s.seen[id];
-  app.save({ quiet: true }); app.toast(app.t(x.title[0], x.title[1]), { icon: "calendar" }); return x;
+  app.save({ quiet: true }); app.toast(app.t(x.title[0], x.title[1]), { icon: "calendar", news: true }); return x;
 }
 /* The first thing bought from a keeper each day makes friends. */
 app.on("island", (e) => { const k = e?.type === "buy" && e.shop && PEOPLE.find((p) => p.shop === e.shop); if (k) H.shopped(k.id); });
@@ -29,7 +29,7 @@ function mailbox(place) {
 }
 export function start(place) { offer(); Buddy.start(place); mailbox(place); setTimeout(() => { if (globalThis.document && !document.body.classList.contains("talking")) announce(place); }, 2600); }
 
-let queue = 0; const tell = (en, es, icon) => { queue = Math.max(queue, Date.now()); const wait = queue - Date.now(); queue += 3200; setTimeout(() => app.toast(app.t(en, es), { icon }), wait + 900); };
+const tell = (en, es, icon) => setTimeout(() => app.toast(app.t(en, es), { icon, news: true }), 900); // they wait for each other
 app.on("letter", ({ id }) => tell(`A letter from ${person(id).name}`, `Una carta de ${person(id).name}`, "letter"));
 app.on("perk", ({ id, kind }) => {
   const p = person(id); if (!p) return;

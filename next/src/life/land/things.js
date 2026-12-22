@@ -27,7 +27,7 @@ export function show(r, art) {
   if (!r.ok) { say(r.why || r.text); return r; }
   const g = r.got?.[0];
   burst(button(), g ? Pic(g.id) : art || null, g ? `+${g.n}` : r.cost ? `−${r.cost}` : L(r.text));
-  if (r.recipes?.length) setTimeout(() => app.toast(T([`New recipe: ${r.recipes.map((x) => nameOf(x)[0]).join(", ")}`, `Receta nueva: ${r.recipes.map((x) => nameOf(x)[1]).join(", ")}`]), { icon: "pot" }), 700);
+  if (r.recipes?.length) setTimeout(() => app.toast(T([`New recipe: ${r.recipes.map((x) => nameOf(x)[0]).join(", ")}`, `Receta nueva: ${r.recipes.map((x) => nameOf(x)[1]).join(", ")}`]), { icon: "pot", news: true }), 700);
   return r;
 }
 

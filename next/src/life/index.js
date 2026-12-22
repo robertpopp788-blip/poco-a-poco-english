@@ -31,7 +31,7 @@ function came() {
 /* The one line for Today: coming back first, then what needs hands, then what will be ready. */
 export function headline() {
   const b = mine().back;
-  if (b) { const l = absent(b) ? ["Welcome back", "Qué bueno que volviste"] : ["News from your island", "Noticias de tu isla"]; return { id: "back", icon: "island", hue: 4, title: t(l), sub: helped(l, b.quiet ? ["The island rested while you were away.", "La isla descansó mientras no estabas."] : b.animals.length + b.companions.length ? ["A harvest, and some sad news too", "Una cosecha, y también una noticia triste"] : ["See what the island did meanwhile", "Mira qué hizo la isla mientras tanto"]), go: ["back"] }; }
+  if (b) { const l = absent(b) ? ["Welcome back", "Qué bueno que volviste"] : ["News from your island", "Noticias de tu isla"]; return { id: "back", first: true, icon: "island", hue: 4, title: t(l), sub: helped(l, b.quiet ? ["The island rested while you were away.", "La isla descansó mientras no estabas."] : b.animals.length + b.companions.length ? ["A harvest, and some sad news too", "Una cosecha, y también una noticia triste"] : ["See what the island did meanwhile", "Mira qué hizo la isla mientras tanto"]), go: ["back"] }; }
   const list = R.groups(round(), { can: !!ECO().inv.watering_can_big, carrots: ECO().carrots }), j = list[0];
   if (!j) return null;
   const ripe = !j.urgent && list.find((g) => g.jobs.some((x) => x.kind === "pick")), one = ripe && new Set(ripe.jobs.map((x) => x.crop || x.art)).size === 1 && ripe.jobs[0].name;
@@ -59,7 +59,7 @@ app.on("island", count);
 app.on("trophies", ({ list = [], carrots = 0 } = {}) => {
   if (!list.length || !carrots) return;
   const names = list.map((x) => (typeof x.name === "string" ? [x.name, x.name] : [x.name?.main || "", x.name?.help || x.name?.main || ""])), more = names.length - 1;
-  app.toast(app.t(`${more ? "Trophies" : "Trophy"}: ${names[0][0]}${more ? ` and ${more} more` : ""}. +${money(carrots)}`, `${more ? "Trofeos" : "Trofeo"}: ${names[0][1]}${more ? ` y ${more} más` : ""}. +${carrots}`), { icon: "trophy", ms: 6500 });
+  app.toast(app.t(`${more ? "Trophies" : "Trophy"}: ${names[0][0]}${more ? ` and ${more} more` : ""}. +${money(carrots)}`, `${more ? "Trofeos" : "Trofeo"}: ${names[0][1]}${more ? ` y ${more} más` : ""}. +${carrots}`), { icon: "trophy", ms: 4500, news: true });
 });
 /* Friends count for goals; a dish given away counts in the kitchen. ("friend" with a kind is about the neighbors.) */
 app.on("visit", () => note("visit")); app.on("friend", (e) => !e?.kind && note("friend"));

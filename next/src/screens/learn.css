@@ -17,6 +17,13 @@
 .ln-more > span { min-width: 0; } .ln-more b { display: block; font: 800 var(--t2)/1.1 var(--font); }
 .ln-more small { display: block; margin-top: 2px; font: 500 var(--t1)/1.15 var(--font); }
 
+.learn .all-now { margin-top: var(--s2); min-height: 50px; padding: 8px 14px; font-size: var(--t2); } .all-now > .tx { text-align: left; } .all-now > .end { font-weight: 600; }
+/* when what she knows is asked again */
+.ln-checks { position: relative; display: grid; gap: 5px; width: 100%; margin-top: var(--s3); padding: 12px 42px 12px 14px; border-radius: var(--r2); corner-shape: var(--corner); background: var(--paper-2); text-align: left; font: 600 var(--t1)/1.25 var(--font); }
+.ln-checks > b { font: 800 var(--t2)/1.1 var(--font); } .ln-checks .help { display: inline; margin-left: 8px; }
+.ln-checks > span { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 12px; } .ln-checks em { font-style: normal; color: var(--ink-2); }
+.ln-checks > .ic { position: absolute; right: 12px; top: calc(50% - 11px); font-size: 22px; }
+
 /* the levels: A1 to C2, each with how far it is */
 .ln-main { margin-top: var(--s6); }
 .ln-levels { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; padding: 5px; border-radius: calc(var(--r1) + 5px); corner-shape: var(--corner); background: var(--paper-2); }
@@ -75,10 +82,10 @@
 .ln-open .rows .btn { width: 100%; }
 
 @media (max-width: 899px) { .ln-head .help { display: block; margin: 3px 0 0; } .ln-head { gap: var(--s3); margin-top: var(--s4); } }
-/* Phone: what else there is to practice is one row to push along, so the boards come soon */
-@media (max-width: 899px) { .ln-extra { display: flex; margin-inline: calc(var(--gutter) * -1); padding: 0 var(--gutter) 8px; overflow: auto hidden; scrollbar-width: none; scroll-padding-inline: var(--gutter); } .ln-more { flex: none; min-height: 56px; padding-right: 16px; } .ln-more b { white-space: nowrap; } .ln-main { margin-top: var(--s5); } }
+/* Phone: everything else there is to practice in sight, two beside each other */
+@media (max-width: 899px) { .ln-more { min-height: 54px; padding: 6px 10px; } .ln-main { margin-top: var(--s5); } }
 @media (max-width: 420px) { .ln-door .ln-cover.pics img:first-child, .ln-door .ln-cover.wide img:first-child { display: none; } .ln-door { gap: 14px; } .ln-door .ln-cover.pics img { width: 56px; height: 56px; } }
-@media (max-width: 899px) { .learn.finding :is(.ln-lessons, .ln-extra, .ln-games, .ln-levels, h1) { display: none; } .learn.finding .ln-main { margin-top: 0; } }
+@media (max-width: 899px) { .learn.finding :is(.ln-lessons, .ln-extra, .ln-games, .ln-levels, .ln-checks, .all-now, h1) { display: none; } .learn.finding .ln-main { margin-top: 0; } }
 @media (min-width: 900px) {
   .learn > .panel-in { display: grid; grid-template-columns: 18.75rem minmax(0, 1fr); gap: 40px; padding: calc(var(--eave) + 26px) 0 0 36px; overflow: hidden; }
   .ln-side { overflow: hidden auto; padding: 0 6px 32px 0; scrollbar-width: none; }
@@ -86,7 +93,7 @@
   .ln-lessons { grid-template-columns: 1fr; gap: var(--s3); }
   .ln-lesson { flex-direction: row; justify-content: flex-start; gap: 16px; padding: 12px 18px; text-align: left; }
   .ln-lesson b { font-size: var(--t3); }
-  .ln-extra > :nth-child(n) { grid-column: auto; } .ln-extra { grid-template-columns: 1fr; margin-top: var(--s3); }
+  .ln-extra { margin-top: var(--s3); } .ln-more { min-height: 54px; gap: 8px; padding: 6px 8px; } .ln-more .ic { font-size: 21px; }
   .ln-games { grid-template-columns: 1fr; gap: 6px; }
   .ln-game { min-height: 62px; }
   .ln-levels { max-width: 640px; }

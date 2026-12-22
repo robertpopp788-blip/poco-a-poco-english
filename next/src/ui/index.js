@@ -126,7 +126,7 @@ export function Tabs(tabs, { on, onOpen } = {}) {
 /* Row({ icon | pic | text, hue, title, sub, end, onTap })   one line of a list.   List([rows]) */
 export const Row = ({ icon: ic, pic, text, hue, title, sub, end, onTap, ...rest }) =>
   el(onTap ? "button.row" : "div.row", { onclick: onTap, ...(onTap ? { type: "button" } : {}), ...rest }, (ic || pic || text) && Badge({ icon: ic, pic, text, hue }),
-    el("span.t", plain(title), (sub || title?.help) && el("small", sub ? plain(sub) : title.help)), end && el("span.end", end), onTap && !end && el("span.go", Icon("next")));
+    el("span.t", plain(title), (sub || title?.help) && el("small", sub ? words(sub) : title.help)), end && el("span.end", end), onTap && !end && el("span.go", Icon("next")));
 export const List = (rows, rest = {}) => el("div.rows", rest, rows.filter(Boolean).map((r) => (r instanceof Node ? r : Row(r))));
 
 /* ---------- forms ---------- */
@@ -214,14 +214,25 @@ export function ask(title, { yes = "Yes", no = "No", text, danger } = {}) {
   y.focus({ focusVisible: false });
   return d.done.then(Boolean);
 }
-/* A short note that leaves by itself: Toast(text, { icon }). Outside ui/ use app.toast(text). */
-export function Toast(text, { icon: ic, ms = 3200 } = {}) {
-  const box = document.querySelector(".toasts") || document.body.appendChild(el("div.toasts", { role: "status" })), n = el("div.toast", icon(ic), el("span", words(text)));
-  if (box.children.length > 1) box.firstChild.remove();
-  box.append(n);
-  setTimeout(() => { n.classList.add("gone"); setTimeout(() => n.remove(), 260); }, ms);
-  return n;
+/* A short note that leaves by itself: Toast(text, { icon }). Outside ui/ use app.toast(text). There is only ever one.
+     an answer to something she did       comes at once, in the place of what stood there
+     news: true (a trophy, a letter)     waits its turn: until no round, talk or sheet is open and nothing else is being said. It leaves with
+                                         the page it came on; when she had no time to read it, it comes back on the next */
+let said = null, clock = 0; const news = [];
+const taken = () => said || document.hidden || document.body.matches(".full, .talking, .busy") || document.querySelector("dialog[open]");
+export function Toast(text, { icon: ic, ms = 3200, news: isNews = false } = {}) {
+  if (isNews) { news.push({ text, ic, ms }); return void hear(); }
+  if (said?.x && Date.now() - said.at < 1500) news.unshift(said.x);
+  quit(); return tell(text, ic, ms);
 }
+function tell(text, ic, ms, x) {
+  const box = document.querySelector(".toasts") || document.body.appendChild(el("div.toasts", { role: "status" })), n = el("div.toast", icon(ic), el("span", words(text)));
+  box.append(n); const me = said = { n, x, at: Date.now() }; setTimeout(() => said === me && quit(), ms); return n;
+}
+function quit() { const n = said?.n; said = null; if (!n) return; n.classList.add("gone"); setTimeout(() => n.remove(), 260); hear(); }
+function hear() { if (!clock && news.length) clock = setInterval(() => { if (taken()) return; const x = news.shift(); if (!news.length) { clearInterval(clock); clock = 0; } if (x) tell(x.text, x.ic, x.ms, x); }, 450); }
+/* Another page: news doesn't linger over it. */
+export function turned() { if (!said?.x) return; if (Date.now() - said.at < 1500) news.unshift(said.x); quit(); }
 
 /* ---------- in the world ---------- */
 /* The one action button: ActionButton(t("Open the shop", "Abrir la tienda"), run, { icon, key: "E" }). The world engine places, shows and hides it. */

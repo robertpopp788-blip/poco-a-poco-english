@@ -3,7 +3,7 @@
 .wl-pick { position: absolute; inset: 0; display: grid; grid-template-rows: auto minmax(0, 1fr); background: #47132f; color: #fff6f0; }
 .wl-title { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--s4); padding: calc(16px + var(--safe-t)) var(--gutter) 14px; }
 .wl-title h1 { font-size: clamp(3rem, 15.4vw, 5rem); line-height: .9; color: #ffd257; }
-.wl-title .btn { padding-inline: 0; }
+.wl-title .btn { padding-inline: 0; text-align: left; } .wl-title .btn .help { opacity: .85; }
 .wl-doors { display: grid; min-height: 0; }
 .wl-door { position: relative; overflow: hidden; display: block; min-height: 0; color: var(--ink); background: var(--paper); text-align: left; }
 .wl-door > .eave { position: absolute; inset: 0 0 auto; z-index: 2; }
