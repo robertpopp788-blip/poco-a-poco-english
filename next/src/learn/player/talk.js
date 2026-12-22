@@ -28,7 +28,7 @@ export default {
         if (stopped) return end();
         if (/not-allowed/.test(err)) { mic.classList.remove("on"); return say(t("Please allow the microphone, then try again.", "Permite el micrófono e inténtalo otra vez.")); }
         if (silent < 9) silent = kept !== before ? 0 : silent + 1; // 9: she tapped to stop
-        if (silent < 2 && err !== "start-failed" && err !== "network" && err !== "audio-capture") return x.later(() => start(true), 120); // only a pause: go on listening
+        if (silent < 2 && !document.hidden && err !== "start-failed" && err !== "network" && err !== "audio-capture") return x.later(() => start(true), 120); // only a pause: go on listening
         mic.classList.remove("on");
         say(kept ? t("Go on? Tap to keep talking.", "¿Sigues? Toca para hablar más.") : t("I didn't hear anything. Tap and try again.", "No te oí. Toca e inténtalo otra vez."));
       } });

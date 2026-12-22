@@ -4,12 +4,12 @@ import { browser, check, finish } from "./lib.mjs";
 import { learned } from "./es-memory-save.mjs";
 const wait = (ms) => new Promise((r) => setTimeout(r, ms)), SHOTS = process.env.SHOTS;
 
-/* A pretend recogniser: HEAR = what it hears next ("!error" fails, "!hang" never answers). */
+/* A pretend recogniser: HEAR = what it hears next ("!error" fails, "!hang" never answers, "~words" ends by itself after them, as phones do at a pause). */
 const fakeSpeech = (mode) => {
   if (mode === "none") { for (const k of ["SpeechRecognition", "webkitSpeechRecognition"]) Object.defineProperty(window, k, { value: undefined, configurable: true }); return; }
   window.HEAR = [];
   class R {
-    start() { const w = window.HEAR.shift() ?? "!no-speech"; this.on = true; setTimeout(() => { if (!this.on || w === "!hang") return; if (w[0] === "!") { this.onerror?.({ error: w.slice(1) }); this.on = false; return this.onend?.(); } this.onresult?.({ resultIndex: 0, results: Object.assign([Object.assign([{ transcript: w, confidence: 0.9 }], { isFinal: true })], { length: 1 }) }); if (!this.continuous) this.stop(); }, 120); }
+    start() { const w = window.HEAR.shift() ?? "!no-speech"; this.on = true; setTimeout(() => { if (!this.on || w === "!hang") return; if (w[0] === "!") { this.onerror?.({ error: w.slice(1) }); this.on = false; return this.onend?.(); } this.onresult?.({ resultIndex: 0, results: Object.assign([Object.assign([{ transcript: w.replace(/^~/, ""), confidence: 0.9 }], { isFinal: true })], { length: 1 }) }); if (!this.continuous || w[0] === "~") this.stop(); }, 120); }
     stop() { if (this.on) { this.on = false; setTimeout(() => this.onend?.(), 30); } } abort() { this.on = false; setTimeout(() => this.onend?.(), 10); }
   }
   for (const k of ["SpeechRecognition", "webkitSpeechRecognition"]) Object.defineProperty(window, k, { value: R, configurable: true, writable: true });
@@ -108,6 +108,17 @@ for (const [side, width, height] of [["es", 360, 780], ["en", 1280, 800]]) { // 
   await page.keyboard.press("Enter"); await page.keyboard.press(" "); await wait(300);
   check("the self check never marks anything by itself", await page.evaluate((id) => document.querySelector(".pl-fb").hidden && !app.S.items[id], q2.id));
   await b.tap("Not yet"); check("not yet is an answer like any other", await b.until(() => !document.querySelector(".pl-fb").hidden) && await page.evaluate((id) => app.S.items[id]?.box === 0, q2.id));
+  // Free talk on a phone: a pause doesn't end it, only she does
+  const talk = async (hear) => { await page.evaluate(() => app.reset("home")); await wait(300); await page.evaluate(async (hear) => { HEAR = hear; if (app.S.next?.round) app.S.next.round = {}; const it = app.content.get("es").speaking.find((x) => x.kind === "talk"); app.S.items = { [it.id]: { box: 1, due: app.today(), seen: 1, right: 1, wrong: 0 } }; }, hear); await b.go("lesson", { skill: "speaking", mode: "review" }); for (let i = 0; i < 40; i++) { await b.ready(); const q = await b.item(); if (!q || q.ended) return false; if (q.type === "es-talk") return true; await page.evaluate(() => document.querySelector(".pl").round.api().settle({ ok: true })); await b.next(); } };
+  const said = () => page.evaluate(() => document.querySelector(".es-live").textContent), mic = () => page.evaluate(() => document.querySelector(".es-mic").click()), over = () => page.evaluate(() => !document.querySelector(".pl-fb").hidden);
+  check("free talk comes up", await talk(["~Me llamo Ana", "~soy de Chicago", "!no-speech", "~y vivo en Puebla", "!no-speech", "!no-speech", "~con mi familia"])); await mic();
+  check("a pause doesn't end the talk", await b.until(() => /Me llamo Ana soy de Chicago y vivo en Puebla/.test(document.querySelector(".es-live").textContent)) && !(await over()), await said());
+  check("after two silences it waits and keeps the words", await state("paused") && !(await over()) && await b.says("Go on? Tap to keep talking.")); await b.shot("talk-paused");
+  await mic(); check("a tap goes on where she was", await b.until(() => /Puebla con mi familia$/.test(document.querySelector(".es-live").textContent)), await said());
+  await b.tap("I'm done"); check("she ends it herself, and every word counts", await b.until(() => !document.querySelector(".pl-fb").hidden && /Me llamo Ana.*con mi familia/.test(document.querySelector(".pl-fb").innerText)) && await b.says("13 words")); await b.shot("talk-done");
+  check("a second talk", await talk(["Hola", "~soy Ana"])); await mic(); await b.until(() => document.querySelector(".es-live").textContent === "Hola"); await mic();
+  check("a tap pauses, it doesn't end", await state("paused") && !(await over())); await page.keyboard.press("Enter"); check("Enter is the button I'm done", await b.until(() => !document.querySelector(".pl-fb").hidden));
+  check("a third talk", await talk(["!not-allowed", "!no-speech", "!no-speech"])); await mic(); check("a refused microphone is said in free talk too", await state("blocked")); await mic(); check("only silence: try again", await state("quiet") && !(await over()));
   check("no errors", !page.errors.length, page.errors); await b.done();
   const c = await open({ speech: "none" }); await c.side("es", 1); await c.go("lesson", { skill: "speaking" }); await c.ready();
   check("a browser that can't listen goes straight to the self check", await c.until(() => document.querySelector(".es-self") && !document.querySelector(".es-mic"))); check("no errors", !c.page.errors.length, c.page.errors); await c.done();

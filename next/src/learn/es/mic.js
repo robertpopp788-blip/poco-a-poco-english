@@ -1,12 +1,15 @@
 /* The microphone, for both languages. One place that knows everything that can go wrong with it, and says it plainly.
 
      const m = Mic({ hint, talk, onText(text), onHeard(text), onSelf(quiet) });   m.el   m.off()
+     talk: free talk. Phones stop listening at the first pause: it listens again by itself and keeps what was said. After two silences in
+           a row, or a tap, it waits; only m.done() (a button of yours) ends it and calls onHeard with everything.
 
    States (m.el.dataset.state):
      ready      tap to speak
      asking     the browser is asking for permission
      listening  it hears you; what it hears is shown as it comes. Tap to stop
      thinking   you stopped, the text isn't back yet
+     paused     (talk) it waits, with all that was said. Tap to go on
      quiet      nothing was heard: say so, and try again
      blocked    permission refused, or dictation is off: how to turn it on, on this device
      missing    no microphone          offline   the browser needs the internet to listen
@@ -29,8 +32,9 @@ export const stateOf = (err, text) => (text ? "heard" : /service-not-allowed/.te
 const TEXT = {
   ready: (o) => o.hint || "Tap and speak",
   asking: () => "Tap Allow so the game can hear you",
-  listening: (o) => (o.talk ? "Listening. Tap when you're done" : "Listening"),
+  listening: (o) => (o.talk ? "Listening. Take your time" : "Listening"),
   thinking: () => "One moment",
+  paused: () => "Go on? Tap to keep talking.",
   quiet: (o, n) => (n > 1 ? "Still nothing. Come closer, or check yourself instead." : "I didn't hear anything. Tap and try once more."),
   blocked: (o, n, why) => "The microphone is off. " + howToAllow(device(), why),
   missing: () => "No microphone found on this device.",
@@ -55,12 +59,14 @@ export function Mic(o) {
     // Once the microphone can't help, checking yourself becomes the main way on.
     stuck = ["blocked", "missing", "offline", "none"].includes(s) || (s === "quiet" && silent > 1);
     (self.querySelector(".tx") || self).textContent = stuck ? "Check myself instead" : "I can't talk now";
+    self.hidden = !!o.talk && !stuck && !!all(); // she is talking
     self.classList.toggle("quiet", !stuck); self.classList.toggle("main", stuck); self.classList.toggle("wide", stuck);
     o.onState?.(s);
   }
   async function permission() { try { return (await navigator.permissions.query({ name: "microphone" })).state; } catch (e) { return ""; } }
   function tap() {
     if (gone) return;
+    if (o.talk) return talkTap();
     if (state === "listening" || state === "asking") { stop?.(); if (state === "listening") set("thinking"); clearTimeout(timer); timer = setTimeout(() => finish("", "no-speech"), 4000); return; }
     hush(); live.textContent = "";
     let begun = false;
@@ -68,13 +74,40 @@ export function Mic(o) {
     permission().then((p) => { if (p === "prompt" && state === "listening" && !begun) set("asking"); if (p === "denied" && state !== "listening") return; });
     let latest = "";
     stop = listen({
-      talk: !!o.talk, lang: o.lang,
-      onText: (t) => { if (gone) return; begun = true; latest = t; if (state === "asking") set("listening"); live.textContent = t; o.onText?.(t); if (!o.talk) wait(7000); },
+      lang: o.lang,
+      onText: (t) => { if (gone) return; begun = true; latest = t; if (state === "asking") set("listening"); live.textContent = t; o.onText?.(t); wait(7000); },
       onEnd: (t, err) => finish(t || latest, err)
     });
     // Some phones never say that listening ended. Don't leave anyone waiting. Asking for permission has all the time it needs.
-    if (!o.talk && state === "listening") wait(15000);
+    if (state === "listening") wait(15000);
   }
+  /* Free talk: one stretch of listening after another. kept: everything before this stretch. latest: this stretch. */
+  let kept = "", latest = "", hearing = false, tapped = false, ending = false, pauses = 0;
+  const all = () => (kept + " " + latest).trim();
+  function talkTap() {
+    if (state !== "listening" && state !== "asking") { tapped = ending = false; pauses = 0; return stretch(true); }
+    tapped = true; if (!hearing) return stretchOver("", "");
+    stop?.(); if (state === "listening") set("thinking"); clearTimeout(timer); timer = setTimeout(() => stretchOver("", "no-speech"), 4000);
+  }
+  function stretch(first) {
+    if (gone) return;
+    latest = ""; hearing = true; if (state !== "listening") set("listening");
+    if (first) permission().then((p) => { if (p === "prompt" && state === "listening" && !latest) set("asking"); });
+    const mine = (stretch.n = (stretch.n || 0) + 1), now = () => !gone && hearing && mine === stretch.n;
+    stop = listen({ talk: true, lang: o.lang, onText: (t) => { if (!now()) return; const fresh = !all(); latest = t; if (fresh || state === "asking") set("listening"); live.textContent = all(); o.onText?.(all()); }, onEnd: (t, err) => { if (now()) stretchOver(t, err); } });
+  }
+  function stretchOver(t, err) {
+    clearTimeout(timer); if (gone) return;
+    stopListening(true); hearing = false; latest = t || latest;
+    const s = stateOf(err || "", latest); pauses = latest ? 0 : pauses + 1;
+    kept = all(); latest = ""; live.textContent = kept;
+    if (ending) return over();
+    if (!["heard", "quiet"].includes(s)) return set(s, /service/.test(err) ? "service" : "");
+    // Only a pause: go on listening. Never while the page is out of sight.
+    if (!tapped && pauses < 2 && err !== "start-failed" && !document.hidden) { timer = setTimeout(stretch, 120); return; }
+    if (kept) set("paused"); else { silent++; set("quiet"); }
+  }
+  const over = () => { silent = 0; set("ready"); o.onHeard(kept); };
   function wait(ms) { clearTimeout(timer); timer = setTimeout(() => { if (state !== "listening") return; stop?.(); set("thinking"); timer = setTimeout(() => finish(live.textContent, "no-speech"), 3000); }, ms); }
   function finish(text, err) {
     clearTimeout(timer);
@@ -85,7 +118,8 @@ export function Mic(o) {
     if (s === "quiet") silent++;
     set(s, /service/.test(err) ? "service" : "");
   }
-  const m = { el: box, tap, get state() { return state; }, hint(text) { o.hint = text; if (state === "ready") line.textContent = text; }, off() { gone = true; clearTimeout(timer); stopListening(true); btn.disabled = true; } };
+  const done = () => { if (gone || ending) return; ending = true; if (state === "listening" || state === "asking") talkTap(); else if (state !== "thinking") over(); };
+  const m = { el: box, tap, done, get state() { return state; }, hint(text) { o.hint = text; if (state === "ready") line.textContent = text; }, off() { gone = true; clearTimeout(timer); stopListening(true); btn.disabled = true; } };
   set(canListen ? "ready" : "none");
   return m;
 }
