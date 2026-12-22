@@ -73,8 +73,8 @@ Last updated: second round, all ten areas merged, after Judge C's check of saves
 | C7 | Grammar, build the sentence from tiles with one trap word; hear it fast or slow; show the blank | grammarTiles | 3 | done |
 | C8 | Grammar, say the whole sentence; "can't talk now" turns it into tiles | grammarSay | 3 | done |
 | C9 | The question type follows how well you know the item (choose, build, type, say) | grammarMode | 3 | done (learn_rules_test) |
-| C10 | Translate: a paragraph into your own language, words that help, listen, key words marked found or missed next to the model text, then **you** decide "I got it" or "Not quite" | exTranslate, translate.js | 3 (en), 5 (es) | done: sentence by sentence, and she marks it herself |
-| C11 | Speaking: listen and repeat, then read it first, then from memory; the words you said light up; percent; pronunciation tips | exSpeaking | 3 + 5 | done for Spanish: "5 of 6 words came through" instead of a percent |
+| C10 | Translate: a paragraph into your own language, words that help, listen, key words marked found or missed next to the model text, then **you** decide "I got it" or "Not quite" | exTranslate, translate.js | 3 (en), 5 (es) | done: sentence by sentence, and she marks it herself. New on the Spanish side: a paragraph she knows (box 2) comes the other way, into Spanish |
+| C11 | Speaking: listen and repeat, then read it first, then from memory; the words you said light up; percent; pronunciation tips | exSpeaking | 3 + 5 | done for Spanish: "5 of 6 words came through" instead of a percent, the word that came out differently is named, and the meaning is in sight before she speaks (es-memory_test, es-memory-ui_test) |
 | C12 | Free talk on a topic with a goal in words, shown as you speak | exTalk | 3 + 5 | done |
 | C13 | No microphone or no speech support: rate yourself | selfBtns | 3 | done: a self check that never answers for her |
 | C14 | The microphone stops when the app is hidden and never fights with the voice | startRec, visibilitychange | 1 | done in `core/speech.js` |
@@ -121,7 +121,7 @@ Last updated: second round, all ten areas merged, after Judge C's check of saves
 | E10 | See them all, pick the hard ones | capSee | 4 | done: the atlas |
 | E11 | Capitals on a map: zoom with buttons, wheel and pinch, drag, tap the nearest dot, blinking dot after 3 tries | capMap, *map.js | 4 | done; changed: 47 of the 54 dots of Africa stood in the middle of the country, now they stand on the capital (learn/geo/afdots.js) |
 | E12 | Practice only the missed ones after any game | flagEnd, capPicker | 4 | done |
-| E13 | Trouble board, one for each capitals set: send missed ones there, play it by typing or on the map, 3 in a row and you may take it off, dots show how close | trPicker, trPage, trEnd | 5 + 4 | done: learn/memory/troubles.js, with the map and typing of area 4 |
+| E13 | Trouble board, one for each capitals set: send missed ones there, play it by typing or on the map, 3 in a row and you may take it off, dots show how close | trPicker, trPage, trEnd | 5 + 4 | done: learn/memory/troubles.js, with the map and typing of area 4; what was just missed is offered first, one tap to add |
 | E14 | Best scores a game, group, mode and difficulty | bests | 4 | done; every one on one page, easy and hard side by side: `geo { game: "best" }` |
 | E15 | Everything in English only | geo | all | done at this merge; a rule for the next ones |
 
@@ -229,7 +229,7 @@ Last updated: second round, all ten areas merged, after Judge C's check of saves
 | L10 | Spanish village: trajinera with your name, lotería, penalty kicks, mariachi, food carts with options, bell | es-folk.js | 8 + 9 | part: trajinera, lotería, penalty, piñata, bells, mariachi and vendors with their talks; no choosing how your corn is made, no name on the boat |
 | L11 | Geography village: photographer, map folder, corn cook, harbour flags, lighthouse, air mail | geo-folk.js | 8 + 9 | done: photographer, map seller, corn cook and harbor master talk and lead the games; the air mail is tied up at the quay with a postcard from another country every day |
 | L12 | Rides: bike, cart, carousel, zip line, balloon tour, trajinera, kayak; a friend can ride along | rides.js | 8 + 9 | done: carousel, swing, zip line, balloon, kayak, trajinera, bikes. The cart became the bikes. A friend takes the second seat, or she takes theirs ("Ride along"), on all but the swing: story/along.js |
-| L13 | Name it: touch anything to learn its word; "find it", "what's this?", my words; type the name; counts for memory | name-it.js | 5 + 6 | done (nameit_test): on every island, at home and in the house; tap, type or say, and find it; the words named keep their tag. The rules and words are v90's own file |
+| L13 | Name it: touch anything to learn its word; "find it", "what's this?", my words; type the name; counts for memory | name-it.js | 5 + 6 | done (nameit_test): on every island, at home and in the house; tap, type or say, and find it; the words named keep their tag. On Geography it asks statues, flags, landmarks, capitals and places, in English. The rules and words are v90's own file |
 | L14 | Moves: wave, dance, bow, laugh, cry, clap, cheer, point, shrug, spin, sit, sleep | socialMoves.js | 9 | done: the hand button on the island |
 | L15 | Photo mode: poses, filters by island, frame, download; album of 24 | socialPhoto.js, social.js | 9 | done: poses, looks, frame, the album of 24 |
 | L16 | Village life pages: villagers, shops, collection, events, favours, album | ui-pages.js | 9 + 10 | done: neighbors, favors, calendar, album, shops, collection |
