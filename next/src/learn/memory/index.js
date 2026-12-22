@@ -93,7 +93,7 @@ function families(decks) {
 /** Three wrong answers for a choice, from the same set, never one that would also be right. */
 export function choicesFor(id, rng = Math.random) {
   const c = catalog(), it = c.items[id];
-  const wrong = C.shuffle(it.pool().filter((x) => x !== id && c.items[x].answer !== it.answer && c.items[x].prompt !== it.prompt), rng)
+  const wrong = C.shuffle(it.pool().filter((x) => x !== id && c.items[x].answer !== it.answer && (!it.prompt || c.items[x].prompt !== it.prompt)), rng)
     .map((x) => c.items[x].answer).filter((a, i, all) => all.indexOf(a) === i && it.check(a) === "no").slice(0, 3);
   return C.shuffle([it.answer, ...wrong], rng);
 }

@@ -55,6 +55,8 @@ export async function build(ctx) {
     const { flags } = await import("./play/flags.js"); await flags(ctx, { hoist: pole, back: () => pole(up) });
   } });
   raise().catch(() => {});
+  // Name it asks about any flag of the world: up it goes, and afterwards the flag of the day is back (learn/nameit/geo.js)
+  const lend = { fly: (pic) => pole(pic, true), back: () => pole(up) }; ctx.world.pole = lend; ctx.onClose(() => { if (ctx.world.pole === lend) ctx.world.pole = null; });
   ctx.add({ id: "geo:signs", at: "signs", hit: "bld_signs", radius: 1.6, icon: "pin", label: "Signpost", action: "How far?", run: () => app.talk(null, { game: "signs" }) });
   ctx.add({ id: "geo:quiz", at: "quiz", hit: "bld_quiz", radius: 2.2, priority: 1, icon: "play", label: "Quiz Show", action: "Play", run: () => import("./play/quiz.js").then((m) => m.quiz(ctx)).then(() => {}) });
 
@@ -86,7 +88,7 @@ function flagpole(ctx) {
   let now = null, turn = 0; const drop = () => { now?.map.dispose(); now?.cloth.removeFromParent(); now?.cloth.geometry.dispose(); now = null; }; ctx.onClose(() => { turn = -1; drop(); });
   ctx.frame((dt) => { if (!now?.low) return; now.low = Math.max(0, now.low - dt * 3.2); now.cloth.position.y = now.top - now.low; ctx.world.engine?.wake(); if (!now.low) ctx.dirty(); });
   return async (file, rise) => {
-    const box = ctx.box("bld_flagpole"), mine = ++turn; if (!box) return; const map = await new TextureLoader().loadAsync(ctx.app.asset(file)); map.colorSpace = SRGBColorSpace; map.anisotropy = 4;
+    const box = ctx.box("bld_flagpole"), mine = ++turn; if (!box) return; if (!file) { drop(); return ctx.dirty(); } const map = await new TextureLoader().loadAsync(ctx.app.asset(file)); map.colorSpace = SRGBColorSpace; map.anisotropy = 4;
     if (mine !== turn || ctx.world.place !== ctx.place) return map.dispose(); drop();
     const wide = Math.min(2.5, 1.35 * map.image.width / map.image.height), front = new PlaneGeometry(wide, 1.35, 16, 4).translate(wide / 2, 0, 0), p = front.attributes.position;
     for (let i = 0; i < p.count; i++) { const u = p.getX(i) / wide; p.setZ(i, 0.085 * wide * u * Math.sin(u * 7.5 + 0.4)); p.setY(i, p.getY(i) - 0.1 * u * u); }
