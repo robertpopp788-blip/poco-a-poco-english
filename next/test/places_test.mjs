@@ -1,5 +1,5 @@
 /* node next/test/places_test.mjs    the English island, the home island and the cottage: the rules in node, then real Chrome with made-up saves */
-import { readFileSync, statSync, existsSync } from "node:fs"; import path from "node:path"; import { inflateSync } from "node:zlib";
+import { readFileSync, statSync, existsSync, readdirSync } from "node:fs"; import path from "node:path"; import { inflateSync } from "node:zlib";
 import { browser, check, finish, load } from "./lib.mjs"; import { NEXT } from "../build.mjs"; import { build } from "./places/shot.mjs"; import { ORDER, ALL } from "./places/save.mjs";
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const file = (n) => path.join(NEXT, "models", n + ".glb"), nodes = (n) => { const raw = readFileSync(file(n)), b = raw[0] === 0x78 ? inflateSync(raw) : raw; return JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)).toString()).nodes; };
@@ -33,14 +33,14 @@ const names = (n) => new Set(nodes(n).map((x) => x.name.replace(/\.\d+$/, "")));
   for (let t = 1; t <= 4; t++) { const n = names("home-" + t); const need = ["spot_cottage", "spot_start", "spot_dock", "spot_boat", "spot_pier", "spot_mailbox", "spot_tree", "spot_tavern", "spot_bunkhouse", "spot_kayak", ...Array.from({ length: 10 }, (_, i) => "spot_field_" + (i + 1)), "bld_cottage", "bld_tavern", "bld_bunkhouse"].filter((x) => !n.has(x)); check(`home size ${t}: every spot is there`, !need.length, need); }
   for (const n of ["en", "en-more", "home-1", "home-2", "home-3", "home-4", "house"]) check(`${n}: no lamp or spot left at the origin`, !existsSync(file(n)) || nodes(n).filter((x) => /^(lamp|shot)_/.test(x.name) && !x.translation).length === 0);
   const kb = (n) => statSync(file(n)).size / 1024;
-  check("the first island's models stay under 600 KB", kb("en") + (existsSync(file("en-more")) ? kb("en-more") : 0) < 600); check("home with everything on it under 750 KB", kb("home-4") + kb("things") + kb("crops") < 750);
+  check("the first island's models stay under 330 KB", kb("en") + kb("en-more") < 330, `${(kb("en") + kb("en-more")).toFixed(0)} KB`); const loose = [...readdirSync(path.join(NEXT, "models")).filter((f) => f.endsWith(".glb")).map((f) => "models/" + f), ...readdirSync(path.join(NEXT, "models/actors")).filter((f) => f.endsWith(".glb")).map((f) => "models/actors/" + f)].filter((f) => readFileSync(path.join(NEXT, f))[0] !== 0x78); check("every model is packed (python next/art3d/kit/slim.py \"next/models/*.glb\")", !loose.length, loose.join(" ")); check("home with everything on it under 750 KB", kb("home-4") + kb("things") + kb("crops") < 750);
 }
 
 { // ---------- the places ----------
   await build(); const b = await browser({ width: 390, height: 844, keep: true }), { page } = b;
   const go = async (q) => { await page.goto(b.url + "test/places/?" + q, { waitUntil: "load" }); await page.waitForFunction("window.ready", { timeout: 60000 }); await wait(900); return page.evaluate(() => JSON.parse(JSON.stringify(world.state()))); };
   // every spot can be reached on foot, from where she starts
-  const reach = () => page.evaluate(() => { const e = world.engine, w = e.player.walker, bad = []; for (const [k, s] of Object.entries(e.spots || e.place.spots)) { if (/^raft_/.test(k)) continue; const p = e.nav.path(w.at, s.at), end = p?.length ? p[p.length - 1] : null; if (!end || Math.hypot(end[0] - s.at[0], end[1] - s.at[1]) > 0.75) bad.push(k); } return bad; });
+  const reach = () => page.evaluate(() => { const e = world.engine, w = e.player.walker, bad = []; for (const [k, s] of Object.entries(e.spots || e.place.spots)) { if (/^raft_|^reina$/.test(k)) continue; /* those lie in the water */ const p = e.nav.path(w.at, s.at), end = p?.length ? p[p.length - 1] : null; if (!end || Math.hypot(end[0] - s.at[0], end[1] - s.at[1]) > 0.75) bad.push(k); } return bad; });
   const fits = (what, s) => check(`${what}: within 60 draws and 180,000 triangles`, s.stats.draws < 60 && s.stats.tris < 180000, s.stats);
   fits("en", await go("place=en&time=12:00")); let r = await reach(); check("en: every spot can be reached", !r.length, r);
   const acts = await page.evaluate(async () => { const e = world.engine, out = {}; for (const s of ["cafe", "grammar", "translate", "boards"]) { const p = e.spots?.[s] || e.place.spots[s]; if (!p) { out[s] = "no spot"; continue; } world.actor("player").place(p.at); await new Promise((r) => setTimeout(r, 350)); out[s] = world.state().action; } return out; });

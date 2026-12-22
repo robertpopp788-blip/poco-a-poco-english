@@ -55,7 +55,7 @@ def room(s, w, d, h, wall, wall2, wood, floor, door_y, door_c):
     s.add("beams", join(box(w + .4, .3, .2, beam, .05).move(-.08, Y + .07, h - .04), box(.3, d + .3, .2, beam, .05).move(-X - .07, -.05, h - .04), *(box(.26, .26, h + .06, beam, .05).move(x, y) for x, y in ((-X - .06, Y + .06), (X + .06, Y + .06), (-X - .06, -Y - .06)))), z=0)
     s.add("bld_door", door(p, 1.0, 1.7, door_c, steps=0).turn(z=pi / 2), -X, door_y, z=0)
     s.add("mat", slab(rounded(.8, 1.15, .12, 4), .02, door_c, r=.01) + slab(rounded(.62, .97, .1, 4), .026, light(door_c, .45), r=.005), -X + .62, door_y, z=.012)
-    s.spot("door", -X + .95, door_y, look=(-X - 1, door_y), z=0); s.spot("start", -X + 1.9, door_y + .15, look=(0, door_y + 1.4), z=0)
+    s.spot("door", -X + .95, door_y, look=(-X - 1, door_y), z=0); s.spot("start", .5, -.5, look=(.5, 3), z=0)  # in the middle: a phone then shows all there is to do
     for x, y, a, b in ((0, Y + .16, w + .6, .3), (-X - .16, 0, .3, d + .6), (X + .16, 0, .3, d + .6), (0, -Y - .16, w + .6, .3)): s.block(x, y, a, b)
 
 
