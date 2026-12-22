@@ -18,7 +18,7 @@ const bests = (p) => ["a1", "a2", "b1", "b2", "c1", "c2"].some((k) => Object.key
     earned: (S) => allDone(S) || daysPlayed(S) >= 2, used: (S) => any(E(S).placed) || E(S).land?.size > 1 },
   { id: "shop", name: "Shop", nameEs: "Tienda", line: "Your carrots buy things for your island here.", lineEs: "Con tus zanahorias compras cosas para tu isla.",
     earned: days(2), used: (S) => (E(S).total || 0) > (E(S).carrots || 0) },
-  { id: "reviews", name: "Quick checks", nameEs: "Repasos rápidos", line: "A minute a day, so what you learned doesn't fade.", lineEs: "Un minuto al día, para que no se te olvide.",
+  { id: "reviews", name: "Warm up", nameEs: "Calentamiento", line: "A minute a day, so what you learned doesn't fade.", lineEs: "Un minuto al día, para que no se te olvide.",
     earned: days(2), used: (S) => Object.values(S.mem?.decks || {}).some((d) => d.checks > 0) },
   { id: "missions", name: "Missions", nameEs: "Misiones", line: "Three small goals a day. They pay carrots too.", lineEs: "Tres metas pequeñas al día. También dan zanahorias.",
     earned: days(3), used: (S) => S.next?.from === "v90" && any(S.mission) },

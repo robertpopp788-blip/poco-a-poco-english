@@ -182,10 +182,10 @@ export const board = (game) => (table) => {
     const pct = Math.round((L.clean / L.total) * 100);
     later(() => {
       root.classList.add("done"); lit(); grid.classList.add("finished");
-      label.innerHTML = words("Board complete", "Tablero completo"); who.hidden = false; who.innerHTML = `<b class="num">0%</b>`; sub.innerHTML = ""; sub.hidden = true; say(""); art.innerHTML = ""; table.count.hidden = true; ask.style.minHeight = ""; skip.hidden = true; ask.querySelector(".bd-type")?.remove();
+      label.innerHTML = words("Board complete", "Tablero completo"); who.hidden = false; who.innerHTML = `<b class="num">${pct}%</b>`; sub.innerHTML = words(`${L.clean} of ${L.total} on the first try`, `${L.clean} de ${L.total} a la primera`); sub.hidden = false; say(""); art.innerHTML = ""; table.count.hidden = true; ask.style.minHeight = ""; skip.hidden = true; ask.querySelector(".bd-type")?.remove();
       scroller.scrollTo({ top: 0 }); layout();
       const all = [...tiles.values()], ms = ripple(all, size.cols, (b, i, d = 0) => { if (!b.classList.contains("open")) later(() => face(b, b.item, won.get(b.item)), d + 160); });
-      const n = who.firstChild, s = performance.now(), up = (now) => { const p = Math.min(1, (now - s) / Math.max(300, ms * 0.8)); n.textContent = Math.round(pct * (1 - Math.pow(1 - p, 2))) + "%"; if (p < 1 && n.isConnected) requestAnimationFrame(up); }; up(s);
+      pop(who, 1.15);
       if (pct >= 90) later(() => { burst(who, { n: 24, far: 190 }); }, ms * 0.7);
       let gone = false; const go = () => { if (gone || !root.isConnected) return; gone = true; table.end(); };
       later(go, ms + 1100);

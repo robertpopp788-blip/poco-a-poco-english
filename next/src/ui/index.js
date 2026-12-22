@@ -151,6 +151,11 @@ export function Toggle(label, on, onChange, { sub, icon: ic, hue, ...rest } = {}
   const i = el("input", { type: "checkbox", role: "switch", checked: !!on, "aria-label": plain(label), onchange: () => onChange?.(i.checked), ...rest });
   return Row({ icon: ic, hue, title: label, sub, end: el("span.toggle", i, el("i")) });
 }
+/* Slider(t("Music", "Música"), 0.45, (v) => ..., { onDone })   from 0 to 1, in steps of 5% */
+export function Slider(label, value, onInput, { onDone, ...rest } = {}) {
+  const i = el("input", { type: "range", min: 0, max: 100, step: 5, value: Math.round(value * 100), "aria-label": plain(label), oninput: () => { show(); onInput?.(i.value / 100); }, onchange: () => onDone?.(i.value / 100), ...rest }), show = () => { i.style.setProperty("--v", i.value / 100); i.setAttribute("aria-valuetext", i.value + "%"); };
+  show(); return el("label.slider", el("span.lead", words(label)), i);
+}
 
 /* ---------- surfaces ---------- */
 export const Eave = () => el("span.eave", { "aria-hidden": "true" });

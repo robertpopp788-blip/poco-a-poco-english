@@ -1,0 +1,38 @@
+/* The whole game joined, with the 3D island behind the screens: a new player and a made-up old rich save, on all three sides.
+   SHOTS=dir keeps a picture of every step;  SIZE=390x844 | 1280x800 ...;  WHO=new | old */
+import { mkdir } from "node:fs/promises";
+import { browser, check, finish } from "./lib.mjs";
+import { homeSave } from "./places/save.mjs";
+const T = new Date().toISOString().slice(0, 10), dir = process.env.SHOTS, sizes = (process.env.SIZE || "390x844,1280x800").split(","), who = process.env.WHO || "new,old";
+if (dir) await mkdir(dir, { recursive: true });
+const nap = (ms) => new Promise((r) => setTimeout(r, ms));
+for (const size of sizes) for (const w of who.split(",")) {
+  const [width, height] = size.split("x").map(Number), old = w === "old", tag = `${w}-${width}`;
+  const S = old && { ...homeSave(T, { size: 4, farms: 10, things: "all", crew: 1 }) };
+  const { page, done } = await browser({ width, height, storage: old ? { "pocoapoco.v1": S, "pocoapoco.side": "en" } : { "pocoapoco.other": "1" } });
+  const shot = async (n) => { if (dir) await page.screenshot({ path: `${dir}/${tag}-${n}.png` }); };
+  const at = (n) => page.waitForFunction((n) => document.body.dataset.screen === n && !document.body.classList.contains("busy"), { timeout: 10000 }, n).then(() => true, () => false);
+  const tap = async (s) => { const ok = await page.waitForSelector(s, { visible: true, timeout: 8000 }).catch(() => null); if (!check(`${tag}: there is ${s}`, ok)) return shot("missing" + s.replace(/\W/g, "")); await page.$eval(s, (x) => x.click()); };
+  const go = (...a) => page.evaluate((a) => app.go(...a), a);
+  const fits = async (n) => { const bad = await page.evaluate(() => { const w = innerWidth, out = []; if (document.documentElement.scrollWidth > w) out.push("page " + document.documentElement.scrollWidth); for (const e of document.querySelectorAll("#screen button, #screen h1, #screen h2, .dock button")) { const r = e.getBoundingClientRect(); if (r.width && !e.closest(".pl-garland, .bd-scroll") && (r.right > w + 1 || r.left < -1)) { let p = e.parentElement, ok = false; for (; p; p = p.parentElement) if (/auto|scroll|hidden/.test(getComputedStyle(p).overflowX)) ok = true; if (!ok) out.push(e.id || e.textContent.slice(0, 20)); } } return out; }); check(`${tag}: ${n} fits`, !bad.length, bad); };
+  if (!old) {
+    check(`${tag}: welcome`, await at("welcome")); await nap(500); await shot("welcome");
+  }
+  for (const side of ["en", "geo", "es"]) {
+    if (!old && side === "en") { await tap("#side-en"); await tap("#go-on"); await tap("#level-1"); }
+    else if (side !== "en") { await page.evaluate((s) => app.setSide(s), side); if (!old && side === "es") { await at("welcome"); await nap(400); await shot("welcome-es"); await tap("#level-1"); } }
+    check(`${tag}: ${side} home`, await at("home"));
+    const ok = await page.waitForFunction((s) => document.querySelector(".scene")?.hidden && !!document.querySelector("canvas.w-cv"), { timeout: 60000 }, side).then(() => true, () => false);
+    check(`${tag}: ${side} the 3D island stands behind Today`, ok); await nap(2500); await fits(side + " Today"); await shot(side + "-today");
+    await page.click('[data-tab="island"]'); await nap(1800); await fits(side + " walking"); await shot(side + "-walk");
+    await page.click('[data-tab="learn"]'); check(`${tag}: ${side} Learn`, await at("learn")); await nap(1200); await fits(side + " Learn"); await shot(side + "-learn");
+    await page.click('[data-tab="me"]'); await at("me"); await nap(700); await fits(side + " Me"); await shot(side + "-me");
+    await go("me", { tab: "sound" }); await nap(700); await fits(side + " sound"); await shot(side + "-sound");
+    await go("home", {}); await at("home"); await nap(300); await tap("#next-step"); check(`${tag}: ${side} the next step opens`, await page.waitForFunction(() => document.querySelector(".pl-ex, .bd, .pl-stage"), { timeout: 10000 }).then(() => true, () => false)); await nap(1300); await shot(side + "-round");
+    await page.evaluate(() => app.reset("home")); await at("home"); await nap(300);
+  }
+  if (old) for (const p of ["home", "house"]) { await go("home", { place: p }); await nap(9000); await fits(p); await shot(p); }
+  check(`${tag}: nothing left this machine`, !page.outside.length, page.outside); check(`${tag}: no errors`, !page.errors.length, page.errors.slice(0, 6));
+  await done();
+}
+finish();

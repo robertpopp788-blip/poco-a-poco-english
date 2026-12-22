@@ -12,7 +12,9 @@ const scopes = await page.evaluate(async () => (await navigator.serviceWorker.ge
 check("the first screen is saved", await wait(async () => { const k = (await caches.keys()).find((x) => /^poco-next-\w{10}$/.test(x)); return k && (await (await caches.open(k)).keys()).length > 5; }));
 check("other caches are left alone", await page.evaluate(() => caches.has("pocoapoco-v89")));
 await page.evaluate(async () => { (await navigator.serviceWorker.ready).active.postMessage("warm"); });
-check("then the rest of the code", await wait(async () => { const k = (await caches.keys()).find((x) => /^poco-next-\w{10}$/.test(x)); return (await (await caches.open(k)).keys()).length > 25; }));
+check("then the rest of the code", await wait(async () => { const k = (await caches.keys()).find((x) => /^poco-next-\w{10}$/.test(x)); const c = await caches.open(k), all = (await (await fetch("sw.js")).text()).match(/"dist\/[^"]+"/g).map((x) => x.slice(1, -1)); return all.length > 50 && (await Promise.all(all.map((f) => c.match(new URL(f, document.baseURI).href)))).every(Boolean); }));
+check("the fonts too, for the first picture", await page.evaluate(async () => !!(await caches.match(new URL("fonts/display.woff2", document.baseURI).href))));
+check("the island's model and its unpacker are kept", await wait(async () => { const c = await caches.open("poco-next-media"), has = (f) => c.match(new URL(f, document.baseURI).href); return !!(await has("draco/draco_decoder.wasm")) && !!(await has("models/en.glb")); }));
 await page.evaluate((u) => fetch(u).then((r) => r.blob()), root + "art/a1/apple.jpg");
 const lines = [await page.createCDPSession()]; for (const t of b.targets().filter((x) => x.type() === "service_worker")) lines.push(await t.createCDPSession());
 const offline = async (on) => { for (const s of lines) await s.send("Network.emulateNetworkConditions", { offline: on, latency: 0, downloadThroughput: -1, uploadThroughput: -1 }).catch(() => {}); }; for (const s of lines) await s.send("Network.enable").catch(() => {});

@@ -24,7 +24,7 @@ export const finish = (o) => async (sum) => {
   const mem = await finished(o.game, o.key, { pct: sum.pct, secs: sum.secs, prev, better, all: real });
   const reward = app.pay(o.thing, first ? "first" : "again", sum.acc), missed = o.missed?.() || [], n = missed.length;
   return {
-    score: sum.pct + "%", scoreSub: `${sum.right} of ${sum.total}`, isNew: first, reward, best: { prev, better }, line: o.line ?? null, goal: better && !!prev,
+    score: sum.pct + "%", scoreSub: `${sum.right} of ${sum.total} first try`, isNew: first, reward, best: { prev, better }, line: o.line ?? null, goal: better && !!prev,
     tags: [{ icon: "clock", text: mmss(sum.secs) }, ...(o.tags || [])], notes: [...medals(mem), ...(o.notes?.(sum) || [])].filter(Boolean).map((x) => (typeof x === "string" ? el("span", { html: x }) : x)),
     missed: missed.slice(0, 12).map(({ text, sub, say }) => ({ text, sub, say })),
     missedRun: n && o.practise ? { title: app.t(n === 1 ? "Practise this one" : `Practise these ${n}`, n === 1 ? "Practica esta" : `Practica estas ${n}`), icon: "refresh", go: () => o.practise(missed.map((x) => x.id)) } : null,

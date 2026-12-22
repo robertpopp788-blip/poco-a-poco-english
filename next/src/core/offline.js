@@ -14,6 +14,9 @@ export function startOffline() {
     on("wake", () => reg.update().catch(() => {}));
     const r = await sw.ready; if (r !== reg) return;
     reg.active?.postMessage("check");
-    setTimeout(() => reg.active?.postMessage("warm"), 8000);
+    setTimeout(() => {
+      reg.active?.postMessage("warm");
+      reg.active?.postMessage({ keep: performance.getEntriesByType("resource").map((x) => x.name).filter((x) => x.startsWith(location.origin)) });
+    }, 8000);
   }).catch((e) => console.warn("offline", e));
 }

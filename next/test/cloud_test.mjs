@@ -18,6 +18,8 @@ check("and what was on the phone is kept aside", await page.evaluate(() => !!JSO
 check("protest answers arrive", await wait(() => app.cloud.reviews.length === 1));
 await page.mouse.click(5, 5); await page.evaluate(() => app.pay("wb:c2:1", "first", 1));
 check("progress goes up", await wait(() => app.cloud.status === "saved") && await (async () => { for (let i = 0; i < 40; i++) { if (JSON.parse(c.row(ME).json).eco.carrots === 5040) return true; await new Promise((r) => setTimeout(r, 100)); } return false; })());
+await page.evaluate(() => app.emit("protest", { kind: "word", item: "v1-0", to_es: false, prompt: "sofá", expected: "couch", answer: "settee", auto_ok: true }));
+check("an answer that should count goes to the review", await (async () => { for (let i = 0; i < 40; i++) { if (c.protests?.[0]?.answer === "settee" && c.protests[0].user_id) return true; await new Promise((r) => setTimeout(r, 100)); } return false; })(), c.protests);
 // Another phone played on
 const other = JSON.parse(c.row(ME).json); other.eco.carrots = 7777; other.savedAt = Date.now() + 1000; c.set(ME, other, other.savedAt); await open(); check("the newer copy wins at the start", await wait(() => app.S.eco.carrots === 7777), await state());
 check("settling missed days doesn't make this phone the newest", await page.evaluate(async (at) => { await app.needEco(); app.save(); app.flush(); return app.S.savedAt === at; }, other.savedAt));
@@ -31,8 +33,9 @@ await page.evaluate(() => app.cloud.signIn("you@test.test", "secret2")); check("
 page.outside.length = 0;
 await page.evaluate((S) => { localStorage.clear(); localStorage.setItem("pocoapoco.side", "en"); localStorage.setItem("pocoapoco.v1", JSON.stringify(S)); localStorage.setItem("pocoapoco.session", JSON.stringify({ access: "a", refresh: "r", exp: Date.now() + 9e5, id: "00000000-0000-4000-8000-000000000001", email: "me@test.test" })); }, big);
 const real = await page.evaluate(() => localStorage.getItem("pocoapoco.session"));
-await open(""); await page.mouse.click(5, 5); await page.evaluate(async () => { await app.cloud.sync(); app.pay("wb:c2:2", "first", 1); app.flush(); (await app.cloud.live()).here({ w: "en" }); }); await new Promise((r) => setTimeout(r, 2500));
+await open(""); await page.mouse.click(5, 5); await page.evaluate(async () => { await app.cloud.sync(); app.pay("wb:c2:2", "first", 1); app.emit("protest", { kind: "word", item: "v1-0", answer: "x" }); app.flush(); (await app.cloud.live()).here({ w: "en" }); }); await new Promise((r) => setTimeout(r, 2500));
 check("the preview is read only", await page.evaluate(() => app.cloud.readOnly) && page.outside.every((u) => /progress\?select|protests\?select|rpc\/(is_admin|chat_unread)$|gifts\?select/.test(u)), page.outside);
 check("the old session is left alone and its renewal key not copied", (await page.evaluate(() => localStorage.getItem("pocoapoco.session"))) === real && !(await page.evaluate(() => localStorage.getItem("pocoapoco.next.session") || "")).includes("refresh"));
+check("and keeps no protests", await page.evaluate(() => localStorage.getItem("pocoapoco.next.protestq") === null));
 check("no errors", !page.errors.filter((e) => !/Failed to load|ERR_FAILED/.test(e)).length, page.errors);
 await done(); await c.close(); finish();

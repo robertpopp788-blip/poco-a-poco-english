@@ -116,7 +116,8 @@ export class Engine {
     this.plan = plan; plan.use(); this.lamps = new Set(); this.groundTris = ground; this.thingTris = things; this.shoreTris = shore;
     for (const l of found.lamps) this.lampAt(l.at, l);
     this.place = name; this.root = new Group(); this.root.name = "place " + name; this.fixed = meshes;
-    this.root.add(...meshes); this.#movable(s.dynamic);
+    if (meshes.length) this.root.add(...meshes); // a place can be all code, without a model
+    this.#movable(s.dynamic);
     this.people = new Group(); this.scene.add(this.root, this.people);
     this.box = new Box3(); for (const m of meshes) if (!m.userData.far && m.userData.box) this.box.union(m.userData.box);
     if (this.box.isEmpty()) this.box.set(new Vector3(region[0], 0, region[1]), new Vector3(region[2], 3, region[3]));
@@ -157,7 +158,7 @@ export class Engine {
         const s = survey(root), meshes = await merge(s.parts); if (turn !== this.turn) return;
         for (const [k, b] of s.boxes) this.boxes.set(k, b);
         for (const [k, o] of s.dynamic) this.dynamic.set(k, o);
-        this.root.add(...meshes); this.fixed.push(...meshes); this.#movable(s.dynamic);
+        if (meshes.length) this.root.add(...meshes); this.fixed.push(...meshes); this.#movable(s.dynamic);
         const list = cols(s.cols); if (list.length) this.nav.block("later " + f, list);
         const m = marks(s.marks); Object.assign(this.spots, m.spots); for (const l of m.lamps) this.lampAt(l.at, l);
         const more = triangles(s.parts.filter(p => !p.ground && !p.far).map(p => p.mesh)), all = new Float32Array(this.thingTris.length + more.length);
@@ -424,5 +425,5 @@ export class Engine {
     [pin.visible, dots.visible, ring.visible] = was; return url;
   }
   /** Jump ahead (tests). */
-  skip(seconds) { for (let i = 0; i < seconds * 30; i++) this.advance(1 / 30); this.draw(); }
+  skip(seconds) { for (let i = 0; i < seconds * 30 && this.live; i++) this.advance(1 / 30); if (this.live) this.draw(); }
 }

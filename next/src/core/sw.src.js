@@ -8,7 +8,7 @@ const FILES = __FILES__; // { version, first: [], later: [], assets: { path: has
 const MINE = "poco-next-", CODE = MINE + FILES.version, MEDIA = MINE + "media", ASSETS = "./__assets.json";
 const PAGE = new URL("./", self.location).href, HOME = new URL(/\/next\/$/.test(PAGE) ? "../" : "./", PAGE).href;
 const url = (f) => new URL(f, PAGE).href;
-const PHOTO = /^(art|flags|pics|voice|world\/draco|world\/life|world)\/.*\.(png|jpe?g|webp|mp3|wasm|glb|js)$/, OWN = /^(models|fonts|art)\//;
+const PHOTO = /^(art|flags|pics|voice|world\/draco|world\/life|world)\/.*\.(png|jpe?g|webp|mp3|wasm|glb|js)$/, OWN = /^(models|draco|fonts|art)\//;
 
 /* The host has served empty files with a 200 before: those are asked for again and never saved. */
 async function get(u, o) {
@@ -36,6 +36,11 @@ async function fill(files, must) {
   if (must) return Promise.all(files.map(one));
   for (const f of files) await one(f).catch(() => {}); // one after the other, out of the game's way
 }
+/* What the page had loaded before this worker was there (the first visit): the island's models, their unpacker, drawings. */
+async function keep(list) {
+  const cache = await caches.open(MEDIA);
+  for (const u of list) if (((u.startsWith(PAGE) && OWN.test(u.slice(PAGE.length))) || (u.startsWith(HOME) && PHOTO.test(u.slice(HOME.length)))) && !(await cache.match(u, { ignoreSearch: true }))) await get(u).then((r) => r.ok && cache.put(u, r)).catch(() => {});
+}
 const first = ["./", "manifest.json", ...FILES.first];
 self.addEventListener("install", (e) => e.waitUntil(fill(first, true).then(() => self.skipWaiting())));
 self.addEventListener("activate", (e) => e.waitUntil((async () => {
@@ -51,6 +56,7 @@ self.addEventListener("activate", (e) => e.waitUntil((async () => {
 self.addEventListener("message", (e) => {
   if (e.data === "check") e.waitUntil(fill(first, false));
   if (e.data === "warm") e.waitUntil(fill(FILES.later, false)); // the rest of the code, for playing offline
+  if (Array.isArray(e.data?.keep)) e.waitUntil(keep(e.data.keep));
 });
 
 async function saved(req, name, event) {

@@ -16,7 +16,7 @@ import { on, emit } from "./bus.js";
 import * as router from "./router.js";
 import { settle } from "./eco.js";
 
-const W = globalThis, SESSION = "pocoapoco.session", OWNER = "pocoapoco.owner"; // whose progress is on this device
+const W = globalThis, SESSION = "pocoapoco.session", OWNER = "pocoapoco.owner", QUEUE = "pocoapoco.protestq"; // whose progress is on this device
 const read = (j) => { try { return JSON.parse(j); } catch (e) { return null; } };
 const fake = (() => { // only on this machine, only to this machine
   const at = new URLSearchParams(W.location?.search || "").get("cloud"), local = /^(localhost|127\.0\.0\.1)$/;
@@ -108,6 +108,13 @@ async function visit() {
   cloud.reviews = await real.protests.reviewedSince(St.state.S.revSeen || 0).catch(() => []);
   emit("cloud", { status });
 }
+/* "My answer should count": every try goes to the daily review, through v90's own queue (kept until there is a connection and an account).
+   The preview sends nothing and keeps nothing. */
+on("protest", async (row) => {
+  if (readOnly || !row) return;
+  const q = (read(localStorage.getItem(QUEUE)) || []).concat(row).slice(-200); localStorage.setItem(QUEUE, JSON.stringify(q));
+  try { await (await api()).protests.flush(); } catch (e) { /* it waits */ }
+});
 const enter = (how) => async (...a) => { await api(); await real[how](...a); fresh = true; lastPull = 0; const r = await sync(); visit(); return r; };
 
 export const cloud = {

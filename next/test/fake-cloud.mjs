@@ -23,6 +23,7 @@ export async function fakeCloud({ users = {} } = {}) {
     if (p === "/rest/v1/progress") { if (req.method === "GET") return say(200, c.rows[email] ? [c.rows[email]] : []); c.rows[email] = { json: body.json, at: body.at }; return say(201); }
     if (p === "/rest/v1/rpc/is_admin") return say(200, false);
     if (p === "/rest/v1/rpc/list_friends") return say(200, []);
+    if (p === "/rest/v1/protests" && req.method === "POST") (c.protests ||= []).push(...[].concat(typeof body === "string" ? JSON.parse(body) : body));
     if (p === "/rest/v1/protests") return say(200, req.method === "GET" ? [{ id: 9, answer: "sofa", expected: "couch", verdict: "approved: same thing" }] : null);
     say(200, []);
   });

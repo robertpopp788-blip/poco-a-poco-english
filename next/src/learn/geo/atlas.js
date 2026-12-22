@@ -25,7 +25,7 @@ export default async function (root, params, ctx) {
   const game = { pres: pres, caps, flags, looks }[params.game] || pres, things = G.things();
   let view = null, hard = false;
   const memory = await import("../memory/index.js").catch(() => null); if (ctx.signal.aborted) return;
-  /* What the quick checks say about the sets on show: the medal, and when it is asked again. */
+  /* What the memory says about the sets on show: the medal, and when it is asked again. */
   const medals = (game, key) => {
     let ds = []; try { ds = memory.setsFor(game, key).map((d) => memory.sets(game).find((s) => s.deck === d)).filter((s) => s?.learned); } catch (e) { return null; }
     return ds.length ? el("div.at-medals", ds.slice(0, 5).map((s) => el("span", { title: s.deck.name }, el("i", { html: memory.medalSvg(s.medal, 34) }), el("span", el("b", memory.LEVEL[s.medal]), el("small", `${ds.length > 1 ? s.deck.short + ", " : ""}${s.due ? "check due" : s.inDays <= 1 ? "check tomorrow" : `check in ${s.inDays} days`}`))))) : null;

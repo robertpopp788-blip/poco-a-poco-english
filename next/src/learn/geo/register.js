@@ -6,10 +6,10 @@ app.screen("geo", { load: () => import("./atlas.js") }); // { game: "pres" | "ca
 function boards() {
   const S = app.S, G = app.side === "geo" && S && app.content.now(); if (!G) return [];
   const pb = S.pres?.best || {}, fb = S.flags?.bests || {}, game = [];
-  game.push(G.PB_RANGES.map(([a, b]) => ({ id: `pres:${a}-${b}`, title: `Presidents ${a} to ${b}`, icon: "president", best: pb[`${a}-${b}`], go: ["board", { set: "presidents", id: `${a}-${b}`, mode: "find" }] })));
+  game.push(G.PB_RANGES.map(([a, b]) => ({ id: `pres:${a}-${b}`, title: `Presidents ${a}–${b}`, icon: "president", best: pb[`${a}-${b}`], go: ["board", { set: "presidents", id: `${a}-${b}`, mode: "find" }] })));
   for (const k of ["us", "eu", "af"]) {
-    const R = G.CAPREG[k], z = G.capSize(R), N = R.list.length, b = S[R.store]?.bests || {}, name = { us: "US capitals", eu: "Capitals of Europe", af: "Capitals of Africa" }[k];
-    game.push(Array.from({ length: R.groups }, (_, g) => `${g * z + 1}-${Math.min((g + 1) * z, N)}`).flatMap((r, i) => ["map", "type"].map((m) => { const key = (m === "map" ? "map:" : "") + r; return { id: `caps${k}:${key}`, title: `${name} ${i + 1}${m === "map" ? ", on the map" : ""}`, icon: m === "map" ? "map" : "pin", best: b[key], go: ["board", { set: k, id: r, mode: m }] }; })));
+    const R = G.CAPREG[k], z = G.capSize(R), N = R.list.length, b = S[R.store]?.bests || {}, name = { us: "US\u00a0capitals", eu: "Capitals of Europe", af: "Capitals of Africa" }[k];
+    game.push(Array.from({ length: R.groups }, (_, g) => `${g * z + 1}-${Math.min((g + 1) * z, N)}`).flatMap((r, i) => ["map", "type"].map((m) => { const key = (m === "map" ? "map:" : "") + r; return { id: `caps${k}:${key}`, title: `${name} ${r.replace("-", "–")}`, icon: m === "map" ? "map" : "pin", best: b[key], go: ["board", { set: k, id: r, mode: m }] }; })));
   }
   game.push(G.FLAG_SETS.map((f) => ({ id: `flags:${f.key}:tap`, title: `Flags: ${f.name}`, icon: "flag", best: fb[f.key + ":tap"], go: ["board", { set: "flags", id: f.key, mode: "tap" }] })));
   game.push(["lk1", "lk2"].filter((k) => G.LOOKS[k]).map((k, i) => ({ id: `flags:${k}:tap`, title: `Look-alikes ${i + 1}`, icon: "twins", best: fb[k + ":tap"], go: ["board", { set: "looks", id: k, mode: "tap" }] })));

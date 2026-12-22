@@ -65,7 +65,7 @@ export function cover(panel) {
 }
 
 /* The place is opened once the first screen has settled: the island must never hold up the lesson. */
-let calm = false, asked = null;
+let calm = !!app.idle, asked = null; // a new player gets here after the welcome, long after "idle"
 app.on("idle", () => { calm = true; if (asked) { const a = asked; asked = null; world.open(...a); } });
 export function openPlace(place, opts) { if (calm) world.open(place, opts); else asked = [place, opts]; }
 

@@ -30,6 +30,6 @@ app.on("state", () => adopt());
   await start(recovering ? "password" : app.isNew ? "welcome" : "home");
   document.body.classList.add("ready"); app.emit("ready");
   if (app.side) app.content.load(app.side).catch((e) => { console.error(e); app.emit("offline", {}); });
-  const later = () => { if (app.S) app.needEco().catch(() => {}); startCloud(); startOffline(); app.emit("idle"); };
+  const later = () => { if (app.S) app.needEco().catch(() => {}); startCloud(); startOffline(); app.idle = true; app.emit("idle"); };
   if (window.requestIdleCallback) requestIdleCallback(later, { timeout: 2500 }); else setTimeout(later, 1200);
 })();

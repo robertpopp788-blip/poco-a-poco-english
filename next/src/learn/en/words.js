@@ -52,7 +52,7 @@ function wordItem(q) {
   if (mode === "dictate") return { ...base, listen: it.en, word: onBoard(it.en), answers: [it.en], check: (v) => checkTyped(v, [it.en], allowTo(it)), noAuto: true, slots: true };
   if (mode === "cloze") return { ...base, s: clozeOf(it), sub: it.es, answers: [it.en], check: toEn(it), show: it.en, protest: protest(false) };
   if (mode === "toEs") return { ...base, label: t("Write it in Spanish", "Escríbela en español"), prompt: it.en, hear: it.en, word: onBoard(it.en), answers: esList(it), show: esList(it)[0] || it.es, check: toEs(it), lang: "es", say: it.en, protest: protest(true) };
-  return { ...base, label: q.check ? t("Quick check, from memory", "De memoria") : t("Write it in English", "Escríbela en inglés"), prompt: it.es, answers: [it.en], check: toEn(it), slots: true, start: it.en[0], say: it.en, pic: drawn(it.en), protest: protest(false) };
+  return { ...base, label: q.check ? t("From memory", "De memoria") : t("Write it in English", "Escríbela en inglés"), prompt: it.es, answers: [it.en], check: toEn(it), slots: true, start: it.en[0], say: it.en, pic: drawn(it.en), protest: protest(false) };
 }
 /* New words are met first, and asked a couple of cards later. */
 function deal(queue) {

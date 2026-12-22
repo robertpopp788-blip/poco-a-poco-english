@@ -3,9 +3,10 @@
    A word:  { en: the word being learned, es: what it means, ex: a sentence with ___, pic: "" or a path from the repo root, pos, g }
    (On the Spanish side `en` holds the Spanish word and `es` the English one, so the same game works for both.) Show pic with asset(). */
 const WB_POS = ["noun", "verb", "adj", "adv", "phrase"];
-/* v90 wrote "Work · Trabajo" on one line; here English and Spanish are apart, so the screen decides (app.t). */
-const both = (t) => { const [en, es] = String(t || "").split(" · "); return { about: en, aboutEs: es || "" }; };
-const wordBoard = (key, rows, about, fan, es) => ({ key, ...both(about), fan, name: key.toUpperCase() + " words", list: (rows || []).filter(Array.isArray).map((r) => {
+/* v90 wrote "Work · Trabajo" on one line; here English and Spanish are apart, so the screen decides (app.t).
+   The Spanish side's lists are written Spanish first ("Trabajo · Work"): flip puts them right. */
+const both = (t, flip) => { const [a, b] = String(t || "").split(" · "); return flip && b ? { about: b, aboutEs: a } : { about: a, aboutEs: b || "" }; };
+const wordBoard = (key, rows, about, fan, es, flip) => ({ key, ...both(about, flip), fan, name: key.toUpperCase() + " words", list: (rows || []).filter(Array.isArray).map((r) => {
   const nu = es && WB_POS.includes(r[2]);
   return { en: r[es ? 1 : 0], es: r[es ? 0 : 1], ex: (nu ? r[3] : r[2]) || "", pic: `art/${key}/${r[0]}.jpg`, pos: nu ? r[2] : "", g: nu ? r[4] || "" : "" };
 }) });
@@ -14,7 +15,7 @@ export function boardSet(es) { // one board per level, easiest first
   const out = {}, main = es ? window.ES_BOARDS || {} : Object.assign({}, window.WORD_BOARDS, { c1: window.C1_WORDS }), more = es ? window.ES_BOARDS_MORE || {} : window.WORD_BOARDS_MORE || {};
   BOARD_LEVELS.forEach(([k, about, fan]) => { const rows = main[k]; if (rows && rows.length) out[k] = wordBoard(k, rows, about, fan, es); });
   // A level can have more boards (boards2.js). They are text only: no drawings or recordings yet, so pic is "" and plain is true.
-  Object.keys(more).forEach((k) => { const A = out[k]; if (A && Array.isArray(more[k]) && more[k].length) A.all = [A].concat(more[k].map((m, i) => { const B = wordBoard(k, m.w, m.t, A.fan, es); B.list.forEach((w) => { w.pic = ""; }); return Object.assign(B, { n: i + 2, plain: true, name: `${A.name} ${i + 2}` }); })); });
+  Object.keys(more).forEach((k) => { const A = out[k]; if (A && Array.isArray(more[k]) && more[k].length) A.all = [A].concat(more[k].map((m, i) => { const B = wordBoard(k, m.w, m.t, A.fan, es, es); B.list.forEach((w) => { w.pic = ""; }); return Object.assign(B, { n: i + 2, plain: true, name: `${A.name} ${i + 2}` }); })); });
   if (es) esBoards(out);
   Object.values(out).forEach((A) => (A.all || [A]).forEach((B) => { B.nameEs = B.name.replace(/^(\w+) words/, "Palabras $1"); }));
   return out;
@@ -31,7 +32,7 @@ function esBoards(out) {
     for (let i = 0; i < n; i++) {
       let B = old[i];
       if (nu[i]) {
-        B = Object.assign(wordBoard(k, nu[i].w, nu[i].t || about, fan, true), { theme: true });
+        B = Object.assign(wordBoard(k, nu[i].w, nu[i].t || about, fan, true, !!nu[i].t), { theme: true });
         if (!(i === 0 && drawn && B.list.map((w) => w.es).join("|") === drawn)) { B.list.forEach((w) => { w.pic = ""; }); B.plain = true; }
       }
       if (!B) continue;

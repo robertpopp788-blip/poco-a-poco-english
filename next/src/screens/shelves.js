@@ -27,13 +27,12 @@ export const itemBest = (it) => top(...it.modes.flatMap((m) => [m.best, m.bestHa
 
 /* ---------- words ---------- */
 const NAME = { a1: ["Beginner", "Principiante"], a2: ["Elementary", "Básico"], b1: ["Intermediate", "Intermedio"], b2: ["Upper intermediate", "Intermedio alto"], c1: ["Advanced", "Avanzado"], c2: ["Mastery", "Maestría"] };
-/* What a board is about, in English and in Spanish. (On the Spanish side the lists were written Spanish first.) */
-export function theme(B, side) {
+/* What a board is about, in English and in Spanish. */
+export function theme(B) {
   const two = [B.about, B.aboutEs].filter(Boolean), n = B.n || 1;
   if (!B.theme && !B.n) return ["First words", "Primeras palabras"];
   if (two.length < 2) return [two[0] || `Board ${n}`, ""];
-  const [a, b] = side === "es" ? [two[1], two[0]] : two;
-  return /drawings/i.test(a) ? ["First words", "Primeras palabras"] : [a, b];
+  return /drawings/i.test(two[0]) ? ["First words", "Primeras palabras"] : two;
 }
 function words(side) {
   return Object.values(boards()).map((A, i) => {
@@ -42,7 +41,7 @@ function words(side) {
   });
 }
 function word(B, side) {
-  const id = boardId(B), bests = ((app.P() || {})[id] || {}).bests || {}, [title, titleEs] = theme(B, side), n = B.n || 1, done = boardDone(B);
+  const id = boardId(B), bests = ((app.P() || {})[id] || {}).bests || {}, [title, titleEs] = theme(B), n = B.n || 1, done = boardDone(B);
   const go = (m) => (hard) => ["board", { set: "words", id, n, mode: m, hard: !!hard }], key = (m) => boardKey(B, false, m);
   const pics = B.plain || !B.list[0]?.pic ? [] : (B.fan || []).slice(0, 3).map((x) => app.asset(`art/${B.key}/${x}.jpg`));
   return {

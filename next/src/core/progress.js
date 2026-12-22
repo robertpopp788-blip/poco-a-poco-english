@@ -1,5 +1,5 @@
 /* What to study: the spaced repetition of the lessons, how much new material a day, today's lessons, and the word boards' records.
-   Carried over from v90's app.js: the numbers and the saved shape are the same. Quick checks (memory.js) are area 5's. */
+   Carried over from v90's app.js: the numbers and the saved shape are the same. The warm-up (memory.js) are area 5's. */
 import { state, side, P, save, SKILLS } from "./state.js";
 import { today, addDays } from "./dates.js";
 import content from "./content.js";
@@ -151,7 +151,7 @@ export function best(bests, key, { right, total, secs, can = true }) {
 
 /* ---------- the next best thing to do ----------
    Each area offers steps: addStep(order, fn). fn() gives null or { kind, id, title, sub, icon, go: [screen, params], n?, of? }.
-   nextStep() is the first one offered, lowest order first: 10 quick checks, 20 today's lessons, 30 a new board, 40 another round. */
+   nextStep() is the first one offered, lowest order first: 10 the warm-up, 20 today's lessons, 30 a new board, 40 another round. */
 const steps = [];
 export function addStep(order, fn) { steps.push({ order, fn }); steps.sort((a, b) => a.order - b.order); }
 export function nextStep() {

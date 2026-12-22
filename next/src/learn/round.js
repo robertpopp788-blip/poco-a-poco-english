@@ -33,7 +33,7 @@ const SUN = `<svg class="pl-sun" viewBox="-100 -100 200 200" aria-hidden="true">
 export default function (el, params, ctx) {
   const o = player.round;
   // Opened again after the page was reloaded, or by the browser's back: go on with the round that was kept, or go home.
-  if (!o || o.closed) { app.content.load(app.side || "en").then(async () => { await import("./player/lessons.js"); if (app.side === "en") await import("./en/words.js"); if (!resumeRound()) app.go("home", {}, { replace: true }); }).catch(() => app.go("home", {}, { replace: true })); return; }
+  if (!o || o.closed) { app.content.load(app.side || "en").then(async () => { await import("./player/lessons.js"); if (app.side === "en") await import("./en/words.js"); if (app.side === "es") await import("./es/lessons.js"); if (!resumeRound()) app.go("home", {}, { replace: true }); }).catch(() => app.go("home", {}, { replace: true })); return; }
   const side = openSide() || "en", lang = o.lang || (side === "es" ? "es" : "en"), title = String(o.title?.main ?? o.title ?? "Round");
   const scored = (x) => !x.intro && !x.uncounted, size = (x) => (scored(x) && !x.retry ? x.count || 1 : 0);
   const keep = o.restore || null, queue = o.items.map((i, k) => { const s = keep?.items?.[k]; return s && s.id === i.id ? { ...i, ...s, type: i.type } : { ...i }; });

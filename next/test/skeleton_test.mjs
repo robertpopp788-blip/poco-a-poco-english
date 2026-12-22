@@ -22,8 +22,11 @@ await tap("#next-step"); check("one tap to the lesson", await at("round")); chec
 if (shots) await page.screenshot({ path: shots + "/skeleton-end.png" });
 check("it was written down", await page.evaluate(() => !!app.S.days[app.today()].grammar && app.S.eco.carrots > 0));
 await page.evaluate(() => app.back()); check("back goes to the island", await at("home"));
-await page.evaluate(() => app.go("board", { set: "words", id: "a1" })); await at("round"); check("a board ends", await play());
-check("the board has a score", await page.evaluate(() => app.S.a1.bests.tap.pct >= 0));
+await page.evaluate(() => app.go("board", { set: "words", id: "a1" })); await at("round"); await page.waitForSelector(".bd-t");
+// Every tile right the first time (boards_test plays the rest)
+await page.evaluate(async () => { for (let i = 0; i < 24; i++) { const who = document.querySelector(".bd-who").firstChild.textContent.trim(); [...document.querySelectorAll(".bd-t")].find((b) => b.item.es === who && !b.dataset.done && (b.dataset.done = 1)).click(); await new Promise((r) => setTimeout(r, 40)); } });
+check("a board ends", await page.waitForSelector(".pl-end", { timeout: 9000 }).then(() => true, () => false));
+check("the board has a score", await page.evaluate(() => app.S.a1.bests.tap.pct === 100));
 for (const [k, lvl] of [["geo", 0], ["es", 2]]) { await page.evaluate((s) => app.setSide(s), k); if (lvl) { await at("welcome"); await tap("#level-" + lvl); } check(k + " opens", await at("home")); }
 check("Spanish keeps its own progress", await page.evaluate(() => app.S.es.level === 2 && app.P() === app.S.es && app.S.level === 1));
 check("geography's lists are there", await page.evaluate(async () => { const g = await app.content.load("geo"); return g.PRES.length >= 45 && g.CAPREG.us.list.length === 50 && g.FLAGS.length > 150 && !!g.presTyped("Adams", g.PRES[1]); }));

@@ -1,10 +1,10 @@
 /* The panes of Me that change settings. S.settings keeps v90's fields: name, es, sound, buzz, answerSounds, voice, voiceEs, rate, every,
-   from, to, times, remindersSet, weather. */
+   from, to, times, remindersSet, weather, gameMusic. The music volume and the station are in S.life.sound. */
 import app from "../core/app.js";
 import { ALL_SKILLS, SIDES, firstIdx, hoursEvery, isSave, replace, copyReal, storeSide } from "../core/state.js";
 import { rankedVoices, voice, voiceKey, voiceScore, say, canSpeak } from "../core/speech.js";
 import { pad } from "../core/dates.js";
-import { el, ask, Button, Field, Icon, List, Pick, Row, Toggle, words } from "../ui/index.js";
+import { el, ask, Button, Field, Icon, List, Pick, Row, Slider, Toggle, words } from "../ui/index.js";
 import { Figure } from "../ui/figures.js";
 import { settingsFor } from "./more.js";
 
@@ -38,9 +38,12 @@ export async function learning(box, { ctx }) {
 }
 
 /* ---------- sound and voice ---------- */
-export function sound(box) {
-  const T = (k, en, es, icon, hue, sub) => Toggle(t(en, es), st()[k] !== false, put(k), { icon, hue, sub });
-  box.append(el("div.rows", T("sound", "Sounds", "Sonidos", "sound", 5), T("answerSounds", "Notes for right answers", "Notas al acertar", "music", 2), navigator.vibrate && Toggle(t("Buzz on answers", "Vibrar al responder"), st().buzz !== false, (v) => { put("buzz")(v); if (v) navigator.vibrate(20); }, { icon: "buzz", hue: 3 })), ...settingsFor("sound"));
+export async function sound(box, { ctx }) {
+  const { music, volume, refresh } = await import("../learn/player/sound.js"); if (ctx.signal.aborted) return;
+  const T = (k, en, es, icon, hue, sub) => Toggle(t(en, es), st()[k] !== false, (v) => { put(k)(v); refresh(); }, { icon, hue, sub }), station = app.S.life?.sound?.station;
+  box.append(el("div.rows", T("sound", "Sounds", "Sonidos", "sound", 5), T("answerSounds", "Answer sounds", "Sonidos al responder", "check", 3, "Two notes when you are right"), T("gameMusic", "Game music", "Música del juego", "music", 2, "A quiet beat while you play"), navigator.vibrate && Toggle(t("Buzz on answers", "Vibrar al responder"), st().buzz !== false, (v) => { put("buzz")(v); if (v) navigator.vibrate(20); }, { icon: "buzz", hue: 6 })),
+    block(t("Music", "Música"), Slider(t("Music volume", "Volumen de la música"), volume(), volume),
+      Field(t("Island radio", "Radio de la isla"), { value: station || "auto", options: [["auto", "The island's own band"], ...music.stations().map((s) => [s.id, app.side === "es" ? s.es : s.name]), ["off", "Off"]], onChange: (v) => (v === "auto" ? music.auto() : v === "off" ? music.stop() : music.play(v)) })), ...settingsFor("sound"));
   if (app.side === "geo") return;
   if (!canSpeak) return void box.append(block(t("Voice", "Voz"), el("p", "This browser can't read text aloud. Try Chrome, Safari or Edge.")));
   const es = app.side === "es", hello = es ? "¡Hola! Vamos a aprender un poquito cada día." : "Hi! Let's learn a little every day.";
