@@ -1,6 +1,7 @@
 /* The build swaps every `localStorage`, `fetch` and `WebSocket` in the bundle (new code and the old modules alike) for the ones here,
    so the preview can't touch the real save or write to the cloud, whichever file asks. See build.mjs. */
 import { PREVIEW } from "./mode.js";
+import "../../../util.js"; // here because every file leans on this one: split into chunks, a script that only sets a global has no guaranteed turn
 
 const G = globalThis, real = () => { try { return G["local" + "Storage"]; } catch (e) { return null; } };
 export const PREFIX = "pocoapoco.", MINE = PREVIEW ? "pocoapoco.next." : PREFIX;

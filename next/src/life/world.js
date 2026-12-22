@@ -54,9 +54,9 @@ class Land {
   }
   /* La Reina lies at the end of your own dock, across from the Ecocat, once the deep sea is open. */
   async berth() {
-    const c = this.ctx, at = this.place === "home" && !guest && app.unlocked("deepsea") && c?.spot("pier")?.at; if (!at) return;
+    const c = this.ctx, at = this.place === "home" && !guest && app.unlocked("deepsea") && c?.spot("reina")?.at; if (!at) return;
     const boat = await c.load("models/reina.glb"); if (this.over) return; const { Box3 } = await import("three");
-    boat.position.set(at[0] - 3.4, 0.02, at[1] + 1.2); boat.rotation.y = 0; c.root.add(boat); boat.updateMatrixWorld(true); world.engine.boxes.set("bld_reina", new Box3().setFromObject(boat)); c.dirty();
+    boat.position.set(at[0], 0.02, at[1]); boat.rotation.y = 0; c.root.add(boat); boat.updateMatrixWorld(true); world.engine.boxes.set("bld_reina", new Box3().setFromObject(boat)); c.dirty();
   }
   /* Look again at what there is to do, once the place has drawn the change. */
   soon() { this.jobs.look(); clearTimeout(this.timer); this.timer = setTimeout(() => !this.over && this.all(), 250); }

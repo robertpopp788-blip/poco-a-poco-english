@@ -43,7 +43,7 @@ export async function build(ctx) {
       if (inBed) sleeper(c.pet, x, y, Z);
     }
     const out = all.filter((c) => c.bed === null).slice(0, 3);
-    MATS.forEach((x, i) => { const c = out[i]; show("dyn_mat" + (i + 1), !!c); if (!c) return; solids.push({ box: [x, 1.75, 0.8, 1.7] }); tag(c, [x, 0.6, 1.2], main(app.t("No bed yet", "Aún sin cama"))); if (night && c.role !== "manager") sleeper(c.pet, x, 0.07, 1.75, true); });
+    MATS.forEach((x, i) => { const c = out[i]; show("dyn_mat" + (i + 1), !!c); if (!c) return; solids.push({ box: [x, 1.75, 0.8, 1.7] }); tag(c, [x, 0.6, 0.9 + (i % 2) * 1.7], main(app.t("No bed yet", "Aún sin cama"))); if (night && c.role !== "manager") sleeper(c.pet, x, 0.07, 1.75, true); });
     ctx.block("bunks", solids); ctx.dirty();
   }
   draw(); for (const e of ["day", "island"]) { const off = app.on(e, draw); if (typeof off === "function") ctx.onClose(off); }
