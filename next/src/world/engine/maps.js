@@ -69,12 +69,12 @@ function blur(src, nx, nz, r) {
 
 /** Everything known from above: ground height, contact shade, how far the shore is, roofs, lamps. */
 export class Plan {
-  constructor([x0, z0, x1, z1], ground, things, { indoor = false } = {}) {
+  constructor([x0, z0, x1, z1], ground, things, { indoor = false, shore = ground } = {}) {
     const rim = indoor ? 2 : RIM, step = STEP * Math.max(1, Math.ceil(Math.max(x1 - x0, z1 - z0) / 110));
     const nx = Math.ceil((x1 - x0 + 2 * rim) / step), nz = Math.ceil((z1 - z0 + 2 * rim) / step), n = nx * nz;
     // Cell centres sit on texel centres.
     const g = this.grid = { step, x0: x0 - rim, z0: z0 - rim, nx, nz };
-    const h = this.h = ground?.length ? rasterGround(ground, g) : new Float32Array(n);
+    const h = this.h = ground?.length ? rasterGround(ground, g) : new Float32Array(n).fill(indoor ? 0 : -1);
     const top = this.top = new Float32Array(n).fill(-1e3), low = new Float32Array(n).fill(1e3);
     const px = (x) => Math.round((x - g.x0) / step), pz = (z) => Math.round((z - g.z0) / step);
     for (let t = 0; t < things.length; t += 9) {
@@ -89,14 +89,15 @@ export class Plan {
         if (hi > top[k]) top[k] = hi; if (lo < low[k]) low[k] = lo;
       }
     }
+    const beach = shore?.length ? rasterGround(shore, g) : h; // docks and bridges stand over water: no beach around them
     const ao = new Float32Array(n), land = new Uint8Array(n);
     for (let k = 0; k < n; k++) {
       const y = h[k] === h[k] ? h[k] : -2;
-      land[k] = y > 0 ? 1 : 0;
+      land[k] = beach[k] > 0 ? 1 : 0;
       if (top[k] > y + 0.12) ao[k] = Math.max(0, Math.min(1, 1.12 - Math.max(0, low[k] - y) / 2.6)) * Math.min(1, (top[k] - y) / 0.7);
     }
     blur(ao, nx, nz, 1); const wide = blur(ao.slice(), nx, nz, 3);
-    const shore = edt(land, nx, nz), sea = blur(Float32Array.from(shore, v => Math.min(1, Math.max(0, v - 0.5) * step / SHORE)), nx, nz, 1);
+    const reach = edt(land, nx, nz), sea = blur(Float32Array.from(reach, v => Math.min(1, Math.max(0, v - 0.5) * step / SHORE)), nx, nz, 1);
     const data = new Uint8Array(n * 4);
     for (let k = 0; k < n; k++) {
       data[4 * k] = Math.min(1, ao[k] * 0.55 + wide[k] * 0.75) * 255;
@@ -106,7 +107,10 @@ export class Plan {
     this.ground = texture(data, nx, nz);
     this.light = new Float32Array(n * 3); this.lampData = new Uint8Array(n * 4);
     this.lamps = texture(this.lampData, nx, nz);
-    U.uRect.value.set(g.x0 - step / 2, g.z0 - step / 2, nx * step, nz * step);
+  }
+  use() {
+    const { x0, z0, nx, nz, step } = this.grid;
+    U.uRect.value.set(x0 - step / 2, z0 - step / 2, nx * step, nz * step);
     U.uGround.value = this.ground; U.uLamps.value = this.lamps;
   }
   /** Highest thing at a point, for the camera. */

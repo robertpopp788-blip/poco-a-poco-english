@@ -4,7 +4,7 @@ import { DataTexture, Matrix4, RepeatWrapping, LinearFilter, LinearMipmapLinearF
 const v3 = () => ({ value: new Vector3() });
 export const U = {
   uTop: v3(), uHorizon: v3(), uSun: v3(), uShade: v3(), uBounce: v3(), uShallow: v3(), uDeep: v3(), uSand: v3(), uCloud: v3(),
-  uDir: v3(),                              // toward the sun or moon
+  uDir: v3(), uOrb: v3(),                  // where the light comes from; where the sun or moon is drawn
   uNight: { value: 0 }, uMoon: { value: 0 }, uTime: { value: 0 }, uIndoor: { value: 0 },
   uFog: { value: new Vector2(30, 0.014) },  // where the haze starts, how thick
   uRect: { value: new Vector4(-32, -32, 64, 64) }, // the ground the top-down maps cover: x, z, width, depth
@@ -20,13 +20,13 @@ export const U = {
 export const HEIGHTS = [-2, 14]; // what G covers, metres
 
 export const COMMON = /* glsl */`
-uniform vec3 uTop, uHorizon, uSun, uShade, uBounce, uCloud, uDir;
+uniform vec3 uTop, uHorizon, uSun, uShade, uBounce, uCloud, uDir, uOrb;
 uniform float uNight, uMoon, uTime, uIndoor, uFade;
 uniform vec2 uFog, uGrade;
 vec3 skyAt(vec3 d) {
   float h = max(d.y, 0.);
   vec3 c = mix(uHorizon, uTop, 1. - exp(-h * 3.1));
-  float s = max(dot(d, uDir), 0.);
+  float s = max(dot(d, uOrb), 0.);
   // A glow around the sun, wider when it is low.
   return c + uSun * (pow(s, 24.) * .22 + pow(s, 5.) * .1) * (1. - .72 * uMoon) * (1. - uIndoor);
 }

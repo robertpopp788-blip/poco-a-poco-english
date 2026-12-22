@@ -29,7 +29,7 @@ export function sky() {
           c += vec3(1., .95, .85) * smoothstep(size, size * .3, r) * step(.42, h) * smoothstep(.02, .3, up) * uMoon * (.35 + .65 * h);
         }
         // Sun or moon.
-        float s = dot(d, uDir);
+        float s = dot(d, uOrb);
         c = mix(c, vec3(1., .98, .9), smoothstep(.9988, .9992, s) * uMoon);
         c += vec3(.35, .42, .7) * pow(max(s, 0.), 180.) * uMoon;
         c = mix(c, vec3(1., .97, .86) * 1.15, smoothstep(.9982, .9988, s) * (1. - uMoon) * step(.001, uSun.r));
@@ -78,8 +78,8 @@ export function sea() {
         c = mix(c, uDeep, smoothstep(2.6, 12.5, d) * .94);
         c *= .93 + .16 * smoothstep(.36, .7, swell);
         // Light through the shallows.
-        float net = 1. - abs(a.g - b.g) * 5.; net = smoothstep(.55, 1., net);
-        c += uSun * net * .1 * smoothstep(9., 1., m) * smoothstep(.1, 1.2, m) * calm * 1.6;
+        float net = 1. - abs(a.g - b.g) * 5.; net = smoothstep(.62, 1., net);
+        c += uSun * net * .07 * smoothstep(9., 1., m) * smoothstep(.1, 1.2, m) * calm * 1.6;
 
         float free = 1.;
         #ifdef SHADOWS
@@ -92,7 +92,7 @@ export function sea() {
         vec3 r = reflect(-V, n); r.y = abs(r.y);
         c = mix(c, skyAt(r), clamp(f * .85, 0., .8));
         // Glints: a road of light under the sun or moon.
-        vec3 h = normalize(V + uDir);
+        vec3 h = normalize(V + uOrb);
         float s = pow(max(dot(normalize(vec3(n.x * 1.9, 1., n.z * 1.9)), h), 0.), mix(220., 90., uMoon));
         c += (uSun * 1.5 + vec3(.2, .26, .4) * uMoon) * smoothstep(.18, .8, s) * free;
 
@@ -101,8 +101,8 @@ export function sea() {
 
         // Foam: a soft lip that breathes at the beach and one thin line drifting in.
         float wob = (a.r - .5) * 1.1 + (b.g - .5) * .5;
-        float lip = .34 + .16 * sin(t * .55 + vW.x * .11 + vW.z * .07) + wob * .4;
-        float foam = smoothstep(lip + .12, lip - .1, m);
+        float lip = .2 + .11 * sin(t * .55 + vW.x * .11 + vW.z * .07) + wob * .26;
+        float foam = smoothstep(lip + .07, lip - .05, m);
         float phase = fract(t * .045 + (a.g - .5) * .25), at = mix(2.7, .5, phase);
         foam = max(foam, smoothstep(.17, .05, abs(m + wob * .75 - at)) * sin(phase * 3.1416) * smoothstep(.4, .62, b.r + .12) * .8);
         c = mix(c, (uHorizon * .55 + uSun * .5 * free + uShade * .35) * 1.02, foam * .9 * step(m, 4.));

@@ -3,8 +3,10 @@
 One canvas, one place at a time. `world/index.js` is a tiny shell with no three.js in it, so any screen may import it.
 The engine itself (`world/engine/`) loads the first time a place opens.
 
-Try it: `bash next/test/world/serve.sh` and open `http://localhost:8123/next/test/world/` (grey-box place `test`).
-Add `?place=en`, `?time=21:30`, `?stats` to the address.
+Try it: `node next/test/world/serve.mjs` and open `http://127.0.0.1:8123/next/test/world/?place=en&stats` (rebuilds when you save).
+`place=` en, geo, es, home, house, sea, test · `time=21:30` · `stats` · `nav` paints where you can't walk red · `goal=cafe` · `side=es`.
+Screenshots: `node next/test/world/shot.mjs out.png "place=en&time=12:00" 390x844 "js to run first"` (repeat the four for more), saved in `next/shots/`.
+While a place's GLB doesn't exist, the grey-box island `places/test.js` stands in for it. That file is also the shortest full example.
 
 1 unit = 1 metre. Y is up. **The camera looks north (toward -Z), from the south**, so fronts face **+Z** (Blender: fronts face -Y).
 The player is about 1.25 m tall. Doors 1.5 m, houses 3 to 5 m, landmarks up to 9 m. Paths at least 2 m wide.
@@ -13,11 +15,13 @@ The player is about 1.25 m tall. Doors 1.5 m, houses 3 to 5 m, landmarks up to 9
 
 ## A place
 
-`next/src/world/places/<name>.js` (found automatically, nothing to register):
+`next/src/world/places/<name>.js`, one of en, geo, es, home, house, sea (a new one needs a line in `world/index.js`):
 
 ```js
-export const glb = "en.glb";              // next/models/en.glb. Leave out for a place made in code
-export const later = ["en-details.glb"];  // optional, streamed in after the first picture
+export const glb = "models/en.glb";       // a path in next/, or a function: (app) => "models/home-2.glb"
+export const later = ["models/en-details.glb"];  // optional (or a function), streamed in after the first picture
+export const keep = (name, app) => true;  // optional, asked for every top-level node: false = as if it were not in the file
+                                          // (ground, col_, spot_, lamp_ too), before the walking map and the merging
 export const mood = "cozy";               // cozy (en, home) | fiesta (geo) | talavera (es) | sea | indoor
 export const spawn = { at: [0, 8], face: [0, 0] };        // [x, z]; or a spot name: "dock"
 export const bounds = [[-20, 10], [0, 14], ...];          // walkable outline, [x, z]. Optional, see "Where you can walk"
@@ -46,6 +50,7 @@ Everything except `build` can also come **from the GLB**, which is easier to kee
 | `lamp_*` | Empty: a warm light that comes on at night. Custom prop `r` = reach in metres (5), `color` = "#ffb060" |
 | `shot_*` | Empty: a camera shot, custom props `r`, `dist`, `pitch`, `yaw`, `lift` |
 | `dyn_*` | Kept as its own object, so code can move or hide it: `ctx.node("dyn_boat")` |
+| `ground_dock*`, `*bridge*`, `*pier*`, `*deck*` | Ground that stands over water: walkable like the rest, but the sea draws no beach around it |
 | `far*` | Distant scenery (other islands): no shadow, drawn in the haze |
 | anything else | Scenery. The engine merges all of it into a few big draws. Keep good names on buildings (`bld_cafe`): tapping works through `ctx.box("bld_cafe")` |
 
@@ -75,7 +80,7 @@ wall, lighter at the tip of a leaf). Smooth shading on round things; the engine 
 Colours: use the real sRGB colour you want at midday. The engine adds the light, the coloured shadows and the evening.
 
 ### Budgets
-A whole place: 120,000 triangles and 600 KB as Draco GLB. In view the engine aims for 60 draws and 180,000 triangles with shadows.
+A whole place: 120,000 triangles and 600 KB as Draco GLB (the engine and decoder take 260 KB of the 900 KB for a first island). In view the engine aims for 60 draws and 180,000 triangles with shadows.
 Merging is automatic, so spend triangles, not objects. Don't model the sea, sky, sun, moon or stars: the engine has them.
 Sea level is **y = 0**. Beaches should dip below the water (to about -0.6) so the shore line and foam look right; the lawn
 sits at 0.4 to 1.2.
@@ -86,7 +91,7 @@ ctx.root                    // Group for your own objects. Whatever is in here i
 ctx.node("dyn_boat")        // a dyn_* object from the GLB;  ctx.box("bld_cafe") -> THREE.Box3 of any named object
 ctx.paint(object)           // give a mesh or model the engine's materials (do this for everything you add), returns it
 ctx.material({ kind: "matte", color: "#fff", map })       // one paint material, shared when the settings are the same
-ctx.load("boat.glb")        // Promise<Group>, painted, cached
+ctx.load("models/boat.glb")        // Promise<Group>, painted, cached
 ctx.instances(object, [{ at: [x, y, z], turn, scale, color }])   // many copies in one draw
 ctx.lamp([x, y, z], { r: 5, color: "#ffb060" })           // -> { set(on), remove() }
 ctx.cast(id, {...})         // a person or animal, see Actors
@@ -121,6 +126,7 @@ button (E, Enter or Space on a keyboard). Tapping the thing only walks there. No
 ## world
 ```js
 await world.open("en", { at: "dock" })      // spot name, [x, z] or nothing for `spawn`. Resolves when the island is on screen
+await world.refresh()        // build the open place again after something was bought: runs glb/keep/build again, she stays where she is
 world.close(); world.pause("why"); world.resume("why")      // paused while any reason is left
 world.walkTo("cafe" | [x, z], { run })      // -> Promise<true when arrived>
 world.guide("cafe" | null)                  // the goal: a quiet trail on the ground, a pin, an arrow at the edge when off screen

@@ -22,8 +22,8 @@ export function survey(root) {
     if (/^col_/i.test(name)) { cols.push(o); return; }
     if (/^(spot|lamp|shot)_/i.test(name) && !o.isMesh) marks.push(o);
     if (o.isMesh) {
-      const owner = top(o, root), ground = isGround(name) || isGround(owner), far = /^far/i.test(owner);
-      parts.push({ mesh: o, ground, far });
+      const owner = top(o, root), ground = isGround(name) || isGround(owner), far = /^far/i.test(owner), deck = ground && /dock|pier|bridge|deck|jetty/i.test(name + owner);
+      parts.push({ mesh: o, ground, far, deck });
       o.geometry.boundingBox || o.geometry.computeBoundingBox();
       box.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld);
       for (const n of new Set([owner, name])) if (n) boxes.has(n) ? boxes.get(n).union(box) : boxes.set(n, box.clone());

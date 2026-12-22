@@ -28,7 +28,7 @@ export class Rig {
     this.view = { dist: indoor ? 10.5 : 17, pitch: indoor ? 42 : 34, yaw: 0, lift: 0, ...view };
     this.shots = shots; this.indoor = indoor; this.roof = roof;
     this.zoom = 1; this.twist = 0; this.held = null;
-    this.min = this.view.min ?? (indoor ? 0.55 : 0.42); this.max = this.view.max ?? (indoor ? 1.35 : 2.3);
+    this.min = this.view.min ?? (indoor ? 0.55 : 0.48); this.max = this.view.max ?? (indoor ? 1.35 : 2.3);
   }
   size(w, h) {
     this.w = w; this.h = h;

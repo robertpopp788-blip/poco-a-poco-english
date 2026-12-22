@@ -104,7 +104,7 @@ void main() {
 
   // Soft contact: ground darkens at the foot of things, things darken at their own foot.
   float thing = vFx.w;
-  float foot = thing > .5 ? mix(.74, 1., smoothstep(-.05, .85, above)) : 1. - .62 * g.r * inside;
+  float foot = thing > .5 ? mix(.8, 1., smoothstep(-.05, .85, above)) : 1. - .5 * g.r * inside;
   #ifdef ACTOR
     foot = 1.;
   #endif
@@ -116,7 +116,7 @@ void main() {
   // Warm lamps: a map of them seen from above, so any number costs the same.
   if (uNight > .01) {
     vec3 lamp = texture2D(uLamps, uv).rgb * inside;
-    lamp *= smoothstep(4.6, .4, above) * (.62 + .38 * clamp(n.y + .3, 0., 1.)) * uNight * 2.4;
+    lamp *= smoothstep(4.6, .4, above) * (.62 + .38 * clamp(n.y + .3, 0., 1.)) * uNight * 1.75;
     vec3 to = uPlayer.xyz + vec3(0., 1.5, 0.) - vW; float r2 = dot(to, to);
     lamp += vec3(1., .8, .58) * uPlayer.w * uNight * .5 / (1. + r2 * .55) * clamp(dot(n, to) / sqrt(r2 + .01) * .6 + .5, 0., 1.);
     light += lamp;
