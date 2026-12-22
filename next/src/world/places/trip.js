@@ -136,7 +136,9 @@ export function chase({ dist, pitch, lift = 0, most = 80 }) {
    Lent at a rack: "Ride" gets on, then she steers as always, only faster, and "Get off" is the button wherever nothing else is near.
    The bike goes back to its rack by itself. */
 export async function bikes(ctx, { spot, at, turn = 0 }) {
-  const { app, world } = ctx; let bike, on = null;
+  const { app, world } = ctx; let bike, on = null, shut = false; ctx.onClose(() => { shut = true; });
+  if (world.engine?.spec?.later) await new Promise((r) => { const off = world.on("later", () => { off(); r(); }); setTimeout(() => { off(); r(); }, 9000); }); // the island itself first
+  if (shut) return;
   try { bike = (await ctx.load("models/rides.glb")).getObjectByName("dyn_bike"); } catch (e) { return; }
   const rack = () => { ctx.root.add(bike); bike.position.set(at[0], ctx.height(...at), at[1]); bike.rotation.set(0, turn, 0.12); ctx.dirty(); };
   const off = () => {
