@@ -8,6 +8,7 @@ import { solo } from "../boards/solo.js";
 import { play } from "../boards/play.js";
 import { finish, go } from "./report.js";
 import { sendMissed } from "./flagit.js";
+import { ALL, keyOf } from "./keys.js";
 
 export const presPeek = (p) => ({ img: D.presPic(p), kicker: `${D.ordinal(p.n)} president`, title: p.name, sub: p.yrs + (p.party === "None" ? "" : ` · ${p.party}`), text: esc(p.clue), say: p.name });
 const short = (p) => D.surname(p.name);
@@ -18,31 +19,31 @@ const pics = {}, preload = (list) => list.forEach((p) => { const u = asset(D.pre
 const base = (list, hard) => ({
   kind: "pres", hard, cells: list, front, open: face, peek: presPeek, alt: (p, won) => (won ? `${p.n}, ${p.name}` : `Number ${p.n}`),
   tone: (p) => (list.length > 12 ? 1 + Math.min(3, Math.floor((p.n - 1) / 12)) : 0), // each dozen its own shade of paper
-  tile: { ratio: 0.8, minW: 44, minH: 48, tall: 1.3, roomy: 104 }
+  tile: { ratio: 0.8, minW: 44, minH: 48, tall: 1.3, roomy: 104, read: 96 }
 });
-/* The next range not finished yet, else all 47, else typing them. */
-function onward(range) {
-  const best = G.PS().best, i = D.RANGES.findIndex(([a, b]) => `${a}-${b}` === range), all = `1-${D.PRES.length}`;
-  const to = (id, label, more) => ({ title: label, go: () => go({ set: "presidents", id, ...more }) });
-  if (range === all) return best.type ? null : to(all, "Now type them all", { mode: "order" });
-  const n = D.RANGES[i + 1] || D.RANGES.find(([a, b]) => !best[`${a}-${b}`]);
-  return n && !best[n.join("-")] ? to(n.join("-"), `Next: ${n[0]} to ${n[1]}`) : best[all] ? null : to(all, `All ${D.PRES.length}`);
+/* What comes after this one, played the same way at the same level: the next range not finished yet, all of them, then another way. */
+function onward(range, mode, hard) {
+  const best = G.PS().best, all = ALL(), rs = D.RANGES.map((r) => r.join("-")), left = (id, m = mode) => !best[keyOf(id, m, hard)];
+  const to = (id, title, m = mode) => ({ title, go: () => go({ set: "presidents", id, mode: m, hard }) });
+  if (range !== all) { const i = rs.indexOf(range), n = [...rs.slice(i + 1), ...rs.slice(0, i)].find((r) => left(r)); if (n) return to(n, `Next: ${n.replace("-", " to ")}`); if (left(all)) return to(all, `All ${D.PRES.length}`); }
+  return mode === "find" && left(all, "order") ? to(all, "Now type them all", "order") : mode === "order" && left(all, "random") ? to(all, "Now in any order", "random") : null;
 }
 
 /* params: { id: "1-12", mode: "find" | "order" | "random" | "practice", hard, only: [ids] } */
 export function open(params) {
   if (params.mode === "practice") return practice(params);
-  const mode = params.mode || "find", hard = !!params.hard, all = `1-${D.PRES.length}`, range = params.id || all, [from, to] = range.split("-").map(Number), type = mode !== "find";
+  const mode = params.mode || "find", hard = !!params.hard, all = ALL(), range = params.id || all, [from, to] = range.split("-").map(Number), type = mode !== "find";
   const only = params.only && new Set(params.only), list = D.PRES.filter((p) => p.n >= from && p.n <= to), pool = only ? list.filter((p) => only.has(p.id)) : list, full = range === all;
-  const key = (type ? (mode === "random" ? "rand" : "type") + (full ? "" : ":" + range) : range) + (hard ? ":hard" : "");
+  const key = keyOf(range, mode, hard);
   const title = only ? "Presidents to practise" : type ? (mode === "random" ? "Presidents, any order" : "Presidents, in order") : full ? "All the presidents" : `Presidents ${from} to ${to}`, missed = new Set();
   preload(pool);
+  const last = only ? null : { set: "presidents", mode, title: full ? "All the presidents" : `Presidents ${from}–${to}`, pics: list.slice(0, 3).map(D.presPic), params: { id: range }, bests: G.PS().best, key: key.replace(":hard", "") };
   const g = Object.assign(base(only && !type ? list : pool, hard), {
     mode: type ? "type" : "find", queue: mode === "order" ? pool.slice() : shuffle(pool), title, jumps: mode === "random", id: (p) => p.id,
     seen: (p, ok) => { if (!ok) missed.add(p); G.presBoardRecord(p, ok); seen("pres", p.id, { ok, easy: !type }); }
   });
   Object.assign(g, type ? {
-    ask: (p) => ({ label: hard ? "Hard: the names don't stay" : "Who was the", main: `${D.ordinal(p.n)} president` }), ph: "Type his name",
+    ask: (p) => ({ label: "Who was the", main: `${D.ordinal(p.n)} president` }), ph: "Type his name",
     judge: (v, p) => { const r = D.presNumbered(v, p); return { r, msg: r === "close" ? `Close enough: <b>${esc(p.name)}</b>` : r === "ok" && D.flat(v) !== D.flat(p.name) ? `Right! <b>${esc(p.name)}</b>` : "" }; },
     was: (p) => `The ${D.ordinal(p.n)} was <b>${esc(p.name)}</b>.`, start: "His last name is enough. Press Enter to check.",
     voice: { match: (v, p) => D.presHeard(v, p, true), name: (p) => p.name, ask: "Say his name. You can also say “show me”.", on: !!G.PS().voice, set: (on) => { G.PS().voice = on; app.save(); } }
@@ -50,12 +51,13 @@ export function open(params) {
     ask: (p, { won }) => { const same = g.cells.filter((x) => x.name === p.name), again = same.some((x) => won.has(x)); return { label: "Where is", main: esc(p.name) + (same.length > 1 ? ` <span class="also">${again ? "his other term" : "he served twice: either term"}</span>` : "") }; },
     // Cleveland and Trump have two numbers: either one is right, until it's taken
     same: (c, p, isOpen) => (c.name !== p.name ? false : isOpen ? `He's already at ${c.n}. Find his other term.` : true),
-    named: (c) => `Not ${c.n}.`, keys: { type: "number", of: (p) => String(p.n) }, start: "Press his number."
+    named: (c, have) => (have ? `${c.n} is <b>${esc(c.name)}</b>.` : `Not ${c.n}.`), keys: { type: "number", of: (p) => String(p.n) }, start: "Press his number."
   });
-  return play({ id: "pres:" + key, title, total: pool.length, view: board(g), finish: finish({
+  return play({ id: "pres:" + key, title, total: pool.length, hard, last, view: board(g), finish: finish({
+    hard, last,
     game: "pres", key, bests: G.PS().best, thing: "pres:" + key, real: !only, again: () => go(params),
     missed: () => [...missed].map((p) => ({ id: p.id, text: `${p.n}. ${p.name}`, sub: `${p.yrs} · ${p.clue}`, say: p.name })), practise: (ids) => go({ ...params, only: ids }), notes: () => [sendMissed("pres", [...missed].map((p) => p.id))],
-    next: only ? { title: "The whole board", go: () => go({ ...params, only: undefined }) } : onward(range)
+    next: only ? { title: "The whole board", go: () => go({ ...params, only: undefined }) } : onward(range, mode, hard)
   }) });
 }
 

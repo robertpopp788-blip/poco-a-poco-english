@@ -6,9 +6,12 @@
      again()   the same round once more              next: { title, icon, go }                  the next best thing to play
      missed()  [{ text, sub, say, id }]              practise(ids)                              a round of only those
      real      false: a round of only some items (missed ones, quick practice). No best score, no first finish
+     hard      true | false: the level, for the best score's label; null when this way has only one        last   see last.js
      after()   more to write down                    line, tags, notes()                        more for the end screen } */
 import { app, el, finished, esc } from "./deps.js";
 import { mmss, today, result } from "./score.js";
+import { bestLabel } from "./level.js";
+import { remember } from "./last.js";
 
 /* Opens a round, or another screen, in this one's place. */
 export const go = (params, name = "board") => app.go(name, params, { replace: true });
@@ -20,12 +23,12 @@ const medals = ({ news, m }) => news.slice(0, 3).map((x) => `<span class="bd-med
 export const finish = (o) => async (sum) => {
   const real = o.real !== false, first = real && o.first();
   const { prev, better } = result(o.bests, o.key, sum.right, sum.total, sum.secs, real);
-  o.after?.(); app.save();
+  o.after?.(); if (real && o.last) remember(o.last); app.save();
   const mem = await finished(o.game, o.key, { pct: sum.pct, secs: sum.secs, prev, better, all: real });
   const reward = app.pay(o.thing, first ? "first" : "again", sum.acc), missed = o.missed?.() || [], n = missed.length;
   return {
-    score: sum.pct + "%", scoreSub: `${sum.right} of ${sum.total} first try`, isNew: first, reward, best: { prev, better }, line: o.line ?? null, goal: better && !!prev,
-    tags: [{ icon: "clock", text: mmss(sum.secs) }, ...(o.tags || [])], notes: [...medals(mem), ...(o.notes?.(sum) || [])].filter(Boolean).map((x) => (typeof x === "string" ? el("span", { html: x }) : x)),
+    score: sum.pct + "%", scoreSub: `${sum.right} of ${sum.total} first try`, isNew: first, reward, best: { better }, line: o.line ?? null, goal: better && !!prev,
+    tags: [...(prev ? [better ? { icon: "star", text: o.hard ? "New best on hard!" : "New best!", cls: "pop" } : { text: bestLabel(prev.pct, o.hard ?? null).main }] : []), { icon: "clock", text: mmss(sum.secs) }, ...(o.tags || [])], notes: [...medals(mem), ...(o.notes?.(sum) || [])].filter(Boolean).map((x) => (typeof x === "string" ? el("span", { html: x }) : x)),
     missed: missed.slice(0, 12).map(({ text, sub, say }) => ({ text, sub, say })),
     missedRun: n && o.practise ? { title: app.t(n === 1 ? "Practise this one" : `Practise these ${n}`, n === 1 ? "Practica esta" : `Practica estas ${n}`), icon: "refresh", go: () => o.practise(missed.map((x) => x.id)) } : null,
     again: { title: app.t("Play again", "Otra vez"), go: o.again }, next: o.next || null

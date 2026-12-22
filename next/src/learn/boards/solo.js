@@ -17,7 +17,7 @@ import "./boards.css";
 export const solo = (game) => (table) => {
   const root = table.el, D = drill(game.items, game.gap || 3), wait = game.wait || [1100, 2400], ctl = new AbortController(), signal = ctl.signal;
   root.classList.add("bd", "so", "typing", `so-${game.kind}`);
-  let pause = false, over = false, timer = 0, goNow = null, recent = [], asked = 0;
+  let pause = false, right = false, over = false, timer = 0, turn = 0, goNow = null, recent = [], asked = 0;
 
   const label = el("p.bd-label"), art = el("div.so-art"), who = el("h1.display.so-main"), sub = el("p.so-sub"), tool = el("span.so-tool"), card = el("div.so-card", art, who, sub), msg = el("p.bd-msg", { role: "status" });
   const skip = Button(t("Skip", "Saltar"), () => doSkip(), { kind: "soft", end: Icon("next"), small: true, class: "bd-skip" });
@@ -31,34 +31,36 @@ export const solo = (game) => (table) => {
   const cur = () => D.cur, id = (x) => game.id?.(x) ?? x.id;
   const face = (a, tone) => { card.classList.remove("ok", "no"); if (tone) card.classList.add(tone); art.innerHTML = a.art || ""; art.hidden = !a.art; who.innerHTML = a.main || ""; who.hidden = !a.main; who.dataset.len = who.textContent.length > 22 ? "l" : who.textContent.length > 12 ? "m" : "s"; sub.innerHTML = a.sub || ""; sub.hidden = !a.sub; };
   function ask(first) {
-    pause = false; root.classList.remove("told"); const q = cur(), a = game.ask(q.item, { again: !!q.seen }), many = game.choices?.(q.item);
+    pause = false; turn++; root.classList.remove("told"); const q = cur(), a = game.ask(q.item, { again: !!q.seen }), many = game.choices?.(q.item);
     label.innerHTML = a.label; face(a); tool.replaceChildren(...[game.tools?.(q.item)].filter(Boolean));
-    inp.value = ""; inp.classList.remove("wrong", "right"); inp.dataset.len = ""; skip.hidden = D.left < 2; show.hidden = false;
+    if (many) inp.value = ""; // letters typed while the last answer was still up belong to this question
+    inp.classList.remove("wrong", "right"); inp.dataset.len = ""; skip.hidden = D.left < 2; show.hidden = false;
     type.hidden = !!many; opts.hidden = !many;
     if (many) opts.replaceChildren(...many.map((c, i) => el("button.press.so-opt", { type: "button", onclick: (e) => choose(c, e.currentTarget, many) }, el("kbd", String(i + 1)), c.text)));
     if (!first) { drop(card); if (!many && asked && !voice?.on()) inp.focus({ preventScroll: true }); }
     asked++;
   }
   function settle(ok) {
-    const q = cur(), it = q.item; pause = true; const { first } = D.done(ok);
+    const q = cur(), it = q.item; pause = true; right = ok; const mine = ++turn;
+    const { first } = D.done(ok);
     recent.push(game.voice?.name(it)); if (recent.length > 2) recent.shift();
     if (ok) table.ok(card, first, id(it)); else if (!q.tries) table.no(null, id(it));
     game.seen?.(it, first, q); game.say?.(it, ok);
     show.hidden = skip.hidden = true; inp.value = ""; if (ok) inp.classList.add("right"); root.classList.add("told");
-    const a = game.answer(it, ok); if (a.flip === false) { face(a, ok ? "ok" : "no"); pop(who, 1.1); } else flip(card, () => face(a, ok ? "ok" : "no"));
+    const a = game.answer(it, ok); if (a.flip === false) { face(a, ok ? "ok" : "no"); pop(who, 1.1); } else flip(card, () => { if (turn === mine) face(a, ok ? "ok" : "no"); });
     goNow = () => { clearTimeout(timer); goNow = null; if (!root.isConnected || over) return; if (D.over) { over = true; voice?.off(); inp.blur(); return table.end(); } say(""); ask(); };
     timer = setTimeout(goNow, wait[ok ? 0 : 1]);
   }
   const back = () => words("It'll come back in a moment.", "Volverá en un momento.");
   function reveal() { if (pause || over) return; say(back()); settle(false); }
-  function doSkip() { if (pause || over || !D.skip()) return; say(""); ask(); }
+  function doSkip() { if (pause || over || !D.skip()) return; say(""); inp.value = ""; ask(); }
   function miss(said) {
     const n = D.miss(), it = cur().item; table.no(inp, id(it)); inp.classList.add("wrong"); inp.dataset.len = inp.value.length;
     if (n >= TRIES) { say(back()); return settle(false); }
     say(`${said ? esc(said) + "? " : ""}${notQuite(TRIES - n, game.hint?.(it, n))}`, "bad");
   }
   function check() {
-    if (pause) { if (goNow && !inp.value.trim()) goNow(); else inp.value = ""; return; } // Enter on an empty box: go on now
+    if (pause) { goNow?.(); return; } // Enter goes on now
     if (over) return;
     const v = game.judge(inp.value, cur().item);
     if (v.r === "empty") return;
@@ -80,10 +82,13 @@ export const solo = (game) => (table) => {
   });
   mic && mic.addEventListener("click", () => game.voice.set(voice.toggle()));
   typed(inp, check);
+  // Typing the next answer already: after a right one it comes up at the first letter. A told answer stays for its time, the letters wait
+  inp.addEventListener("input", () => { if (pause && right && inp.value.trim()) goNow?.(); });
   card.addEventListener("click", () => pause && goNow?.());
   document.addEventListener("keydown", (e) => {
     if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || document.querySelector("dialog[open]") || e.target.tagName === "INPUT") return;
     if (pause && e.key === "Enter" && !e.target.closest?.("button")) { e.preventDefault(); goNow?.(); return; }
+    if (pause && right && e.key.length === 1 && e.key !== " ") { goNow?.(); if (!opts.hidden) return; }
     if (!opts.hidden && /^[1-9]$/.test(e.key)) { opts.children[+e.key - 1]?.click(); return; }
     if (opts.hidden && e.key.length === 1 && e.key !== " ") inp.focus();
   }, { signal });

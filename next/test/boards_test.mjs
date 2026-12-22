@@ -44,7 +44,8 @@ const solve = (max = 999, miss = 0) => page.evaluate(async (max, miss) => {
     b.dataset.done = 1; b.click(); n++; await W(25);
   } return n;
 }, max, miss);
-const ended = () => wait(() => !!document.querySelector(".pl.ended .pl-end")), endText = () => page.$eval(".pl-end", (x) => x.innerText);
+/* The finished board stays to be read; its button (or Enter) goes on to the end */
+const ended = async () => (await wait(() => !!document.querySelector(".bd.done #on"))) && (await sleep(700), await page.keyboard.press("Enter"), wait(() => !!document.querySelector(".pl.ended .pl-end"))), endText = () => page.$eval(".pl-end", (x) => x.innerText);
 const type = async (s) => { await page.keyboard.type(s); await page.keyboard.press("Enter"); };
 const best = (path) => page.evaluate((p) => p.split("|").reduce((a, k) => a?.[k], app.S), path);
 
@@ -55,7 +56,7 @@ await view(LAPTOP); await open("board", { set: "presidents", id: "1-47" }, ".bd-
 await open("board", { set: "presidents", id: "1-12" }, ".bd-grid");
 await page.keyboard.type("7"); check("typing a number goes to its tile", await page.evaluate(() => document.activeElement.item?.n === 7));
 await page.keyboard.press("ArrowRight"); check("the arrows walk the tiles", await page.evaluate(() => document.activeElement.item?.n === 8));
-await view(PHONE); await open("board", { set: "presidents", id: "1-12" }, ".bd-grid"); { const n = await solve(99, 3); check("twelve presidents, one with help", n === 12, n); } await sleep(700); await pic("board-finish");
+await view(PHONE); await open("board", { set: "presidents", id: "1-12" }, ".bd-grid"); { const n = await solve(99, 3); check("twelve presidents, one with help", n === 12, n); } await sleep(2400); await audit("the finished board on a phone", { scrolls: true }); await pic("board-finish");
 check("then the end", await ended()); await sleep(1200); await pic("board-end");
 check("eleven of twelve is 92%", /92%/.test(await endText()) && (await best("pres|best|1-12"))?.pct === 92, await endText());
 check("the first finish pays", await page.evaluate(() => app.S.eco.carrots >= 30)); check("the missed one can be practised", /Practise this one/.test(await endText()));
@@ -70,13 +71,41 @@ await open("board", { set: "presidents", mode: "practice" }, ".bd-in"); await sl
 
 /* ---------- flags ---------- */
 await open("board", { set: "flags", id: "eu+oc", mode: "tap" }, ".bd-grid"); check("a mix has both regions", (await page.$$eval(".bd-t", (x) => x.length)) === await page.evaluate(() => { const s = app.content.now().FLAG_SETS; return ["eu", "oc"].reduce((n, k) => n + s.find((x) => x.key === k).list.length, 0); }));
-await audit("a mix of flags", { scrolls: true }); await view(LAPTOP); await open("board", { set: "flags", id: "all" }, ".bd-grid"); await audit("every flag of the world on a laptop"); await pic("board-flags");
+await audit("a mix of flags", { scrolls: true }); await view(LAPTOP); await open("board", { set: "flags", id: "all" }, ".bd-grid"); await audit("every flag of the world on a laptop", { scrolls: true }); await pic("board-flags");
 await view(SMALL); await open("board", { set: "flags", id: "eu" }, ".bd-grid"); await audit("Europe's flags on a small phone"); check("Europe's flags to the end", (await solve()) > 40 && (await ended()));
 await open("board", { set: "looks", id: "lk1" }, ".bd-fam"); await audit("the look-alikes on a small phone");
 check("every family stays together, as listed", await page.evaluate(() => { const L = app.content.now().LOOKS.lk1.fams.map((f) => f.map((x) => x.code).sort().join()).sort().join("|"); return L === [...document.querySelectorAll(".bd-fam")].map((f) => [...f.children].map((b) => b.item.code).sort().join()).sort().join("|"); }));
 await open("board", { set: "flags", id: "eu", mode: "one" }, ".so-card"); await audit("one flag at a time"); await sleep(200);
 await type("xxxx"); await type("yyyy"); await type("zzzz"); await sleep(400); check("three misses show the answer", await page.evaluate(() => document.querySelector(".so-main").textContent.length > 2 && document.querySelector(".so-card").classList.contains("no")));
 await open("board", { set: "flags", id: "oc", mode: "type" }, ".bd-in"); await audit("typing flags on a small phone", { scrolls: true });
+
+/* Whole flags in their own proportions, always, and the name under every found one on a laptop */
+const cutFlags = () => page.evaluate(() => [...document.querySelectorAll(".bd-t img, .so-art img, .bd-art img")].filter((i) => { const box = i.closest(".bd-t, .so-card, .bd-art").getBoundingClientRect(), r = i.getBoundingClientRect(); return !i.naturalWidth || r.top < box.top - 1 || r.bottom > box.bottom + 1 || r.left < box.left - 1 || r.right > box.right + 1 || Math.abs(r.width / r.height / (i.naturalWidth / i.naturalHeight) - 1) > 0.04; }).map((i) => i.src.split("/").pop()));
+const loaded = () => wait(() => [...document.querySelectorAll(".bd-t img, .so-art img")].every((i) => i.complete));
+const names = () => page.evaluate(() => { const open = [...document.querySelectorAll(".bd-t.open")]; return { open: open.length, named: open.filter((b) => { const n = b.querySelector(".nm"); if (!n) return false; const r = n.getBoundingClientRect(), t = b.getBoundingClientRect(); return n.textContent === b.item.name && r.bottom <= t.bottom + 1 && r.top > b.querySelector("img").getBoundingClientRect().bottom - 1; }).length }; });
+for (const [n, v] of [["laptop", LAPTOP], ["small phone", SMALL]]) for (const id of ["eu", "as", "af", "lk", "all"]) {
+  await view(v); await open("board", { set: "flags", id, hard: false }, ".bd-grid"); await solve(14); await sleep(500); await loaded(); const cut = await cutFlags(), k = await names();
+  check(`${id} on a ${n}: every flag is whole`, !cut.length, cut); if (n === "laptop") check(`${id} on a laptop: every found flag has its name`, k.open === 14 && k.named === 14, k);
+}
+await view(LAPTOP); await open("board", { set: "flags", id: "as", mode: "one" }, ".so-card"); { const bad = []; for (let i = 0; i < 49; i++) { await loaded(); bad.push(...await cutFlags()); await page.click(".bd-skip"); await sleep(20); } check("one at a time: every flag is whole, Qatar's too", !bad.length, bad); }
+await view(PHONE); await open("board", { set: "looks", id: "lk1", hard: false }, ".bd-grid"); await solve(); await sleep(2800); check("the finished look-alikes all have names on a phone", (await names()).named === 26, await names()); await audit("the finished look-alikes on a phone", { scrolls: true });
+
+/* ---------- a fast keyboard ---------- */
+await view(LAPTOP); await open("board", { set: "presidents", id: "1-47", hard: false }, ".bd-grid");
+const numberOf = () => page.evaluate(() => { const who = document.querySelector(".bd-who").firstChild.textContent.trim(); return [...document.querySelectorAll(".bd-t")].find((b) => b.item.name === who && !/done$/.test(b.getAttribute("aria-label"))).item.n; }), count = () => page.$eval(".bd-count", (x) => x.textContent), line = () => page.$eval(".bd-msg", (x) => x.textContent);
+for (let i = 0; i < 20; i++) { await type(String(await numberOf())); await sleep(130); }
+await sleep(500); check("twenty numbers typed fast: no false miss", (await count()) === "20/47" && !(await page.$$(".bd-t.help")).length, await count());
+{ const won = await page.evaluate(() => document.querySelector(".bd-t.open").item.n); await type(String(won)); await sleep(80); check("the number of one you have: told, not stopped", !(await page.$("dialog[open]")) && /already/.test(await line()), await line());
+  await page.evaluate(() => document.querySelector(".bd-t.open").focus()); await page.keyboard.press("Enter"); check("Enter on an open tile shows its card", await wait(() => !!document.querySelector(".bd-peek[open]"))); await page.keyboard.press("Enter"); check("Enter closes it", await wait(() => !document.querySelector("dialog[open]")));
+  await page.evaluate(() => document.querySelector(".bd-t.open").click()); await wait(() => !!document.querySelector(".bd-peek[open]")); await type(String(await numberOf())); await sleep(120); check("typing on closes the card and counts", (await count()) === "21/47", await count()); }
+await type("99"); await sleep(60);
+await open("board", { set: "presidents", id: "13-24", hard: false }, ".bd-grid"); await type("5"); await sleep(60); check("a number that isn't there is no miss", !/tr(y|ies) left/.test(await line()) && /no 5/.test(await line()), await line());
+await open("board", { set: "us", id: "1-10", mode: "type", hard: false }, ".so-card"); await sleep(200);
+const capOf = () => page.evaluate(() => (app.content.now().CAPREG.us.list.find((c) => c.st === document.querySelector(".so-main").textContent) || {}).cap);
+{ await type(await capOf()); await page.keyboard.type("P"); await sleep(30); check("the first letter brings the next question", !(await page.$(".told"))); const c = await capOf(); await page.keyboard.type("x"); check("and no letter is lost", (await page.$eval(".bd-in", (x) => x.value)) === "Px"); await page.keyboard.press("Backspace"); await page.keyboard.press("Backspace"); await type(c); await sleep(40); check("the answer counts", (await count()) === "2/10", await count());
+  await page.keyboard.press("Enter"); await sleep(30); check("Enter goes on too", !(await page.$(".told"))); await sleep(350); check("the new question stays the question", !!(await capOf())); }
+await open("board", { set: "flags", id: "oc", mode: "type", hard: false }, ".bd-in"); await sleep(200);
+for (let i = 0; i < 13; i++) await type(await page.evaluate(() => document.querySelector(".bd-t.now").item.name)); check("typing flags with no pause at all", (await count()) === "13/14", await count());
 
 /* ---------- capitals and maps ---------- */
 await view(PHONE);
@@ -114,6 +143,15 @@ check(`the map moves smoothly on a slow phone (${fps.middle} ms a frame)`, fps.m
 await open("board", { set: "eu", id: "1-23", mode: "type" }, ".so-card"); await audit("typing capitals"); await sleep(200);
 const cap = await page.evaluate(() => app.content.now().CAPREG.eu.list.find((c) => c.st === document.querySelector(".so-main").textContent).cap); await type("wrong"); check("a hint after a miss", (await page.$eval(".bd-msg", (x) => x.textContent)).includes("“" + cap[0] + "”")); await type(cap); await sleep(300); check("then it's right", await page.evaluate((c) => document.querySelector(".so-main").textContent === c, cap));
 
+/* ---------- easy and hard, best scores ---------- */
+await page.evaluate(() => { app.S.next.learn = { ...app.S.next.learn, hard: true }; }); await open("board", { set: "us", id: "1-10", mode: "type" }, ".so-card"); check("a board follows the switch", (await page.$eval(".bd-hard", (x) => x.textContent)) === "Hard");
+await open("geo", { game: "caps", region: "us" }, ".at-ways"); const levels = await page.$$eval(".at-do .pick button", (x) => x.map((b) => b.innerText.replace(/\s+/g, " ")).slice(-2).join("|")); check("capitals: easy means hints", /Easy Hints/.test(levels) && /Hard No hints/.test(levels), levels);
+await page.evaluate(() => [...document.querySelectorAll(".at-do .pick button")].find((b) => /^Easy/.test(b.innerText)).click()); check("the switch in the atlas is the shared one", (await page.evaluate(() => app.S.next.learn.hard)) === false);
+check("the best score says which level", /Easy\s*100%/.test(await page.$eval('[data-way="map"]', (x) => x.innerText)), await page.$eval('[data-way="map"]', (x) => x.innerText));
+for (const [n, v] of [["phone", SMALL], ["laptop", LAPTOP]]) { await view(v); await open("geo", { game: "best" }, ".bs-game"); await audit(`best scores on a ${n}`); await pic("best-" + n); }
+check("best scores: easy and hard apart", await page.evaluate(() => /92%/.test(document.querySelector('[data-key="presidents|1-12|find|easy"]').innerText) && /100%/.test(document.querySelector('[data-key="presidents|13-24|find|hard"]').innerText)));
+await page.click('[data-key="flags|eu|tap|hard"]'); check("and each one starts its board", await wait(() => !!document.querySelector(".bd-flags .bd-t") && document.querySelector(".bd-hard")?.textContent === "Hard"));
+
 /* ---------- the atlas ---------- */
 for (const [n, v] of [["phone", SMALL], ["laptop", LAPTOP]]) for (const p of [{ game: "pres" }, { game: "caps", region: "eu" }, { game: "flags", group: "as+eu" }, { game: "looks", set: "lk" }]) { await view(v); await open("geo", p, ".at-ways"); await audit(`the atlas on a ${n}: ${p.game}`); await pic(`atlas-${p.game}-${n}`); }
 await open("geo", { game: "caps", region: "us" }, ".at-map canvas"); await page.evaluate(() => { document.querySelector(".at-chips .chip").click(); }); check("one group is one button away", await page.evaluate(() => /of 10/.test(document.querySelector(".at-has").textContent)));
@@ -122,13 +160,16 @@ await page.evaluate(() => document.querySelector(".mg-map").view.pick("Texas"));
 
 /* ---------- word boards, both languages ---------- */
 await side("en"); await view(SMALL);
-await open("board", { set: "words", id: "a1" }, ".bd-grid"); await audit("a word board on a small phone"); check("24 words", (await solve(99, 0)) === 24); check("the board ends", await ended()); check("its best is where v90 keeps it", (await best("a1|bests|tap"))?.pct === 100, await best("a1"));
+await open("board", { set: "words", id: "a1" }, ".bd-grid"); await audit("a word board on a small phone"); check("24 words", (await solve(99, 0)) === 24); await sleep(2600);
+check("found words keep the picture, the word and its meaning", await page.evaluate(() => [...document.querySelectorAll(".bd-t.open")].every((b) => { const t = b.getBoundingClientRect(), whole = (q) => { const r = b.querySelector(q)?.getBoundingClientRect(); return r && r.height > 8 && r.top >= t.top - 1 && r.bottom <= t.bottom + 1; }; return whole("img") && whole("b") && whole("small") && b.querySelector("small").textContent === b.item.es; }))); await audit("the finished word board, to read", { scrolls: true }); await pic("words-finish"); check("the board ends", await ended()); check("its best is where v90 keeps it", (await best("a1|bests|tap"))?.pct === 100, await best("a1"));
 await open("board", { set: "words", id: "b1", n: 2, hard: true }, ".bd-grid"); await audit("a hard B1 board"); check("no sentence when it's hard", await page.$eval(".bd-sub", (x) => x.hidden));
 await view(LAPTOP); await open("board", { set: "words", id: "b1", n: 2 }, ".bd-grid"); await audit("a word board on a laptop"); await page.keyboard.press("ArrowDown"); check("arrows on words", await page.evaluate(() => document.activeElement.classList.contains("bd-t")));
 await open("board", { set: "words", id: "a1", mode: "one" }, ".so-card"); await audit("one word at a time");
 await open("boards", { id: "a1", n: 1 }, ".see"); await audit("the words to look at"); check("all 24 to look at", (await page.$$(".see")).length === 24);
 await side("es"); await view(PHONE); await open("board", { set: "words", id: "a1" }, ".bd-grid"); await audit("a Spanish board"); check("the Spanish board to the end", (await solve()) === 24 && (await ended()) && (await best("es|a1|bests|tap"))?.pct === 100);
 await open("board", { set: "words", id: "c2" }, ".bd-grid"); await audit("a Spanish C2 board");
+await open("board", { set: "words", id: "c2-9", n: 9 }, ".bd-grid"); await solve(); await sleep(2600); await audit("sayings, found, to read", { scrolls: true });
+await side("en"); await page.evaluate(() => { app.S.settings.es = false; }); await open("board", { set: "words", id: "b1", n: 1 }, ".bd-grid"); await solve(3); await sleep(600); check("without help in Spanish the meaning stays away", await page.evaluate(() => document.querySelectorAll(".bd-t.open b").length === 3 && !document.querySelector(".bd-t.open small"))); await page.evaluate(() => { app.S.settings.es = true; });
 
 /* ---------- calm ---------- */
 await side("geo"); await page.emulateMediaFeatures([{ name: "prefers-reduced-motion", value: "reduce" }]); await open("board", { set: "presidents", id: "1-12" }, ".bd-grid"); check("without motion it plays the same", (await solve()) === 12 && (await ended()));
