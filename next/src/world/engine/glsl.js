@@ -13,7 +13,7 @@ export const U = {
   uShadow: { value: null }, uShadowM: { value: new Matrix4() }, uShadowT: { value: new Vector2() },
   uCast: { value: null }, uCastM: { value: new Matrix4() }, uCastT: { value: new Vector2() },
   uPlayer: { value: new Vector4(0, 0, 0, 0) },      // xyz, and how strongly she carries her own light
-  uCut: { value: new Vector4(0, 0, 0, 0) },         // screen x, y, radius (pixels), view depth
+  uRain: { value: 0 }, uWet: { value: 0 }, uBow: { value: 0 },   // the weather: drops, wet ground, rainbow
   uNoise: { value: null }, uGrade: { value: new Vector2(1, 1.06) },
   uFade: { value: 1 },
 };
@@ -42,6 +42,16 @@ vec3 grade(vec3 c) {
   // Leave the painted colours alone, only roll off what would burn out.
   vec3 hi = .72 + .28 * (1. - exp(-(c - .72) / .34));
   return mix(c, hi, step(.72, c));
+}
+// Rings where drops fall, on puddles and near sea: how much light they catch.
+float rings(vec2 p, float t) {
+  float s = 0.;
+  for (int i = 0; i < 2; i++) {
+    vec2 q = p * 1.9 + float(i) * 3.7, c = floor(q); float h = fract(sin(dot(c, vec2(12.99, 78.23))) * 43758.5), k = fract(t * 1.15 + h * 7.);
+    vec2 o = fract(q) - .5 - (vec2(h, fract(h * 13.7)) - .5) * .45; float d = length(o) - k * .3;
+    s += smoothstep(.045, .0, abs(d)) * (1. - k) * (1. - k);
+  }
+  return s;
 }
 vec4 finish(vec3 c, float a) { return linearToOutputTexel(vec4(grade(c) * uFade, a)); }
 `;

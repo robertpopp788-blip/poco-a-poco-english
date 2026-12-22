@@ -31,6 +31,10 @@ for (const [place, doors] of [["geo", { pres: ["geo", { game: "pres" }], flags: 
   const went = await page.evaluate((p, list) => { const go = app.go, seen = {}; app.go = (n, o) => { seen.last = [n, o]; }; for (const k of list) { world.thing(p + ":" + k).run(); seen[k] = seen.last; } app.go = go; delete seen.last; return seen; }, place, Object.keys(doors));
   check(`${place}: each door opens its lesson`, JSON.stringify(went) === JSON.stringify(doors), went);
 }
+{ // ---------- back where she was, except by boat ----------
+  const r = await page.evaluate(async () => { const e = world.engine, s = e.spots.church.at; e.player.place(s); const was = world.state().player; await world.open("geo"); await world.open("es"); const back = world.state().player; await world.open("geo"); world.landing("es"); await world.open("es"); return { was, back, boat: world.state().player, dock: e.spots.dock.at }; });
+  const d = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]); check("coming back to an island: where she stood", d(r.was, r.back) < 0.3, r); check("by boat: at the dock", d(r.boat, r.dock) < 1, r);
+}
 { // ---------- playing on the Spanish island ----------
   await page.evaluate(() => { world.actor("player").place("boat"); }); await wait(300); check("Sail is the one button at the Ecocat", (await page.evaluate("world.state().action")) === "es:sail");
   await page.evaluate(() => { world.actor("player").place("loteria"); }); await wait(300); await page.evaluate("world.engine.act()"); await page.waitForSelector(".riddle-all button"); await shot("loteria");
