@@ -38,9 +38,10 @@ function silhouette() {
 
 export async function open(signal) {
   if (world.flat) return null;
-  const E0 = world.engine, near = world.place && E0?.live && world.place !== "house" && world.place !== "sea" && SPOTS.some((n) => E0.spots[n]);
-  if (!near) try { await world.open("home", { at: "pier" }); } catch (e) { return null; }
-  if (signal.aborted || world.flat || !world.engine?.live) return null;
+  // Another screen may still be opening its own island behind us: wait for that one, and fish there if it has a pier.
+  const here = () => world.engine?.live && world.place && world.place !== "house" && world.place !== "sea" && SPOTS.some((n) => world.engine.spots[n]);
+  for (let i = 0; i < 4 && !here(); i++) { try { await (world.place && !world.engine?.live ? world.open(world.place) : world.open("home", { at: "pier" })); } catch (e) { if (i > 1) return null; } if (signal.aborted || world.flat) return null; }
+  if (!here()) return null;
   const E = world.engine, c = E.ctx, me = world.actor("player"), name = SPOTS.find((n) => E.spots[n]), s = E.spots[name]; if (!me || !s) return null;
   await me.ready; if (signal.aborted) return null;
   const [px, pz] = s.at, l = world.place === "home" ? [px - 0.5, pz + 2] : s.look || [px, pz + 2], d0 = Math.hypot(l[0] - px, l[1] - pz) || 1, dx = (l[0] - px) / d0, dz = (l[1] - pz) / d0, qx = dz, qz = -dx; // out to sea, and across

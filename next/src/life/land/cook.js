@@ -26,7 +26,8 @@ export function warm() {
 }
 
 export async function open(signal) {
-  await warm(); if (signal.aborted || world.flat || world.place !== "house" || !world.engine?.live) return null;
+  for (let i = 0; i < 3 && !(world.place === "house" && world.engine?.live); i++) { await (world.place === "house" ? warming || world.open("house").catch(() => {}) : warm()); if (signal.aborted || world.flat) return null; }
+  if (signal.aborted || world.flat || world.place !== "house" || !world.engine?.live) return null;
   const E = world.engine, c = E.ctx, me = world.actor("player"); if (!me) return null;
   await me.ready; if (signal.aborted) return null;
   const calm = app.calm(), wide = innerWidth > innerHeight, [tx, tz] = AT;
