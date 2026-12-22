@@ -9,7 +9,8 @@
    Emits: "memory" (something changed), "medal" { deck, level }, "trophies" { list, carrots } */
 import app from "../../core/app.js";
 import content from "../../core/content.js";
-import { checkTyped, checkEs, esAnswers, deaccent, esMatch, articleNote, bareEs, ART } from "../es/check.js";
+import { geoRound } from "../../core/progress.js";
+import { checkTyped, checkEs, esAnswers, deaccent, articleNote, bareEs, ART } from "../es/check.js";
 import * as C from "./core.js";
 import * as H from "./helpings.js";
 import * as T from "./trouble.js";
@@ -48,12 +49,12 @@ function geography(G, add, items) {
     const z = G.capSize(R), N = R.list.length;
     for (let g = 1; g <= R.groups; g++) {
       const list = R.list.slice(g * z - z, Math.min(g * z, N));
-      add("caps" + R.k, { key: `geo:caps${R.k}:${g}`, fam: "caps" + R.k, name: `${R.where} capitals ${g}`, short: `${g}`, sub: `${list[0].st} to ${list[list.length - 1].st}`, items: list.map((c) => R.mem + c.st), go: ["caps", { region: R.k, groups: [g] }] });
+      add("caps" + R.k, { key: `geo:caps${R.k}:${g}`, fam: "caps" + R.k, name: `${R.where} capitals ${g}`, short: `${g}`, sub: `${list[0].st} to ${list[list.length - 1].st}`, items: list.map((c) => R.mem + c.st), go: ["geo", { game: "caps", region: R.k, groups: [g] }] });
       list.forEach((c) => { items[R.mem + c.st] = { kind: "cap", ask: "The capital of", prompt: c.st, answer: c.cap, hint: c.cap, check: (v) => checkTyped(deaccent(v), c.alts.map(deaccent)), pool: () => R.list.map((x) => R.mem + x.st) }; });
     }
   });
-  G.FLAG_SETS.forEach((g) => add("flags", { key: `geo:flags:${g.key}`, fam: "flags:" + g.key.replace(/\d$/, ""), name: `Flags of ${g.name}`, short: g.name, items: g.list.map((f) => "f:" + f.code), go: ["flags", { group: g.key }] }));
-  ["lk1", "lk2"].filter((k) => G.LOOKS[k]).forEach((k, i) => add("looks", { key: `geo:flags:${k}`, fam: "looks", name: G.LOOKS[k].name, short: `Set ${i + 1}`, items: G.LOOKS[k].list.map((f) => "f:" + f.code), go: ["looks", { set: k }] }));
+  G.FLAG_SETS.forEach((g) => add("flags", { key: `geo:flags:${g.key}`, fam: "flags:" + g.key.replace(/\d$/, ""), name: `Flags of ${g.name}`, short: g.name, items: g.list.map((f) => "f:" + f.code), go: ["geo", { game: "flags", group: g.key }] }));
+  ["lk1", "lk2"].filter((k) => G.LOOKS[k]).forEach((k, i) => add("looks", { key: `geo:flags:${k}`, fam: "looks", name: G.LOOKS[k].name, short: `Set ${i + 1}`, items: G.LOOKS[k].list.map((f) => "f:" + f.code), go: ["geo", { game: "looks", set: k }] }));
   G.FLAGS.forEach((f) => { items["f:" + f.code] = { kind: "flag", ask: "Whose flag is this?", prompt: "", answer: f.name, img: G.flagPic(f), hint: f.name, check: (v) => G.flagTyped(v, f), pool: () => { const set = G.FLAG_SETS.find((g) => g.list.includes(f)); return (set ? set.list : G.FLAGS).map((x) => "f:" + x.code); } }; });
 }
 function words(boards, s, add, items) {
@@ -67,7 +68,7 @@ function words(boards, s, add, items) {
       items[k + w.en] = {
         kind: "word", ask: es ? "In Spanish" : "In English", askEs: "En inglés", prompt: w.es, answer: w.en, pic: w.pic || "", hint: w.en, say: w.en, art: es && w.pos === "noun" ? w : null, pool: () => B.list.map((x) => k + x.en),
         check: (v) => (es ? checkEs(ART.test(w.en) ? v : bareEs(v), answers) : checkTyped(v, [w.en], true)),
-        note: (v, r) => (r === "accent" ? { accent: esMatch(ART.test(w.en) ? v : bareEs(v), answers), typed: ART.test(w.en) ? v : bareEs(v), answers } : es && articleNote(v, w) ? { article: articleNote(v, w) } : null)
+        answers, article: (v) => (es ? articleNote(v, w) : "")
       };
     });
   }));
@@ -177,11 +178,50 @@ export function today() {
   p.next = p.upcoming[0] || null;
   return p;
 }
+let muted = false;
+export const mute = (v) => { muted = v; };
 export function step() {
-  const p = today(); if (!p || !p.n) return null;
+  const p = muted ? null : today(); if (!p || !p.n) return null;
   const n = p.helpings[0];
-  return { kind: "review", id: "review", icon: "checks", title: "Warm up", titleEs: "Calentamiento", sub: `${n} answers, ${p.mins ? `about ${p.mins} min` : "under a minute"}`, subEs: `${n} respuestas, ${p.mins ? `unos ${p.mins} min` : "menos de un minuto"}`, n, mins: p.mins, go: ["review", {}] };
+  return { kind: "review", id: "review", icon: "checks", title: "Warm up", titleEs: "Calentamiento", sub: `${n} answers, ${p.mins ? `about ${p.mins} min` : "under a minute"}`, subEs: `${n} respuestas, ${p.mins ? `unos ${p.mins} min` : "menos de un minuto"}`, n, mins: p.mins, go: ["warmup", {}] };
 }
+
+/* ---------- a helping of review ---------- */
+/** The next helping: [{ deck, id, canary }], or [] */
+export function helping() { const p = today(); return p && p.n ? H.serve(S(), mem(), p, day()) : []; }
+/** One answer of it, on the first try. -> { keeps, was: days it keeps now and before, set: { deck, right, n, next, medalUp, wobble, passed } when that finished its set } */
+export function reviewed(q, { ok, ms = 0, easy = false }) {
+  const m = mem(), sm = sideRec(), was = H.keepsFor(m.items[q.id]);
+  C.seen(m, q.id, { ok, ms: ms < 60000 ? ms : 0, easy, day: day() });
+  if (ok && !easy) pace(ms);
+  dayRec().act = true;
+  let set = null; const o = H.answered(S(), q.deck.key, q, ok);
+  if (o) {
+    set = { deck: q.deck, ...C.finishCheck(m, q.deck, o.res, day(), ctxFor(q.deck)) };
+    if (set.comeback) sm.comeback++;
+    C.clearedCheck(sm, m, catalog().decks, day());
+    if (set.medalUp) app.emit("medal", { deck: q.deck, level: set.medalUp, next: set.next });
+  }
+  app.save();
+  return { keeps: H.keepsFor(m.items[q.id]), was, set };
+}
+/** After a helping: the time spent, the day kept, achievements. */
+export function reviewDone(secs, n) {
+  const r = dayRec(); r.sr = (r.sr || 0) + secs;
+  if (n) H.notePace(S(), side(), sideRec(), (secs / n) * 1000);
+  if (side() === "geo") geoRound();
+  C.clearedCheck(sideRec(), mem(), catalog().decks, day());
+  app.save(); app.emit("memory", {});
+  return award();
+}
+/** An answer outside a set (the Trouble board): the item learns from it, no set is touched. */
+export function touched(id, { ok, ms = 0, easy = false }) { C.seen(mem(), id, { ok, ms: ms < 60000 ? ms : 0, easy, day: day() }); dayRec().act = true; app.save(); }
+/** Items worth putting on a trouble board: missed before and not back yet, the shakiest first. */
+export function slipping(key, n = 24) {
+  const c = catalog(), it = mem().items;
+  return Object.keys(c.items).filter((id) => T.boardOf(id)[0] === key && it[id] && it[id].l > 0 && H.keepsFor(it[id]) < 14).sort((a, b) => it[a].s - it[b].s || it[b].l - it[a].l).slice(0, n);
+}
+export const itemsOf = (key) => Object.keys(catalog().items).filter((id) => T.boardOf(id)[0] === key);
 
 /* ---------- medals and achievements ---------- */
 export function defs() {

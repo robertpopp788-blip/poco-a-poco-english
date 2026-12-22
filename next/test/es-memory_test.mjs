@@ -1,5 +1,5 @@
 /* Spanish checking and content, the review scheduler, helpings, Trouble board and level check. No page.
-   Run: node next/test/es-memory-logic.mjs   (exits 1 on any failure) */
+   Run: node next/test/es-memory_test.mjs   (exits 1 on any failure) */
 import { createRequire } from "node:module";
 import fs from "node:fs";
 import path from "node:path";
@@ -23,8 +23,8 @@ const rng = (seed) => () => { seed |= 0; seed = (seed + 0x6d2b79f5) | 0; let t =
 const win = {}; const ctx = vm.createContext({ window: win, console });
 ["es/vocab", "es/grammar", "es/speaking", "es/reading", "es/paras", "es/content", "data", "words", "words2", "words3", "es/boards_lo", "es/boards_hi", "es/boards"].forEach((f) => vm.runInContext(fs.readFileSync(path.join(ROOT, f + ".js"), "utf8"), ctx, { filename: f }));
 const C = win.ES_CONTENT;
-C.translate = I.transItems(win.ES_PARAS);
-Q.ALL_SKILLS.forEach((k) => C[k].forEach((it, i) => (it.i = i)));
+C.translate = win.ES_PARAS.map((p, n) => ({ id: "etp" + n, s: p.s }));
+["vocab", "grammar", "reading", "speaking", "translate"].forEach((k) => C[k].forEach((it, i) => (it.i = i)));
 
 section("The scheduler is v90's: its own tests pass on the moved file");
 {
@@ -93,24 +93,16 @@ section("Spanish content for the games");
   ok(!lie.length, "the reason given is true for the word: " + lie.map((v) => v.es));
   const p = I.genderPick(C.vocab, 12, rng(3)); ok(p.length === 12 && new Set(p.map((x) => x.it.id)).size === 12 && p.filter((x) => x.g.art === "la").length >= 3 && p.filter((x) => x.g.art === "el").length >= 3, "a round of 12, both articles in it");
   ok(C.reading.every((s) => I.glossed(s).map((x) => x.t).join("") === s.text && I.glossed(s).filter((x) => x.en).length >= Object.keys(s.gloss).length), "stories cut into phrases lose nothing");
-  ok(C.translate.length === win.ES_PARAS.length && C.translate.every((x) => x.pairs.every((q) => !/ \| /.test(q[0]))), "paragraphs line up sentence by sentence");
+  ok(C.translate.length === win.ES_PARAS.length && C.translate.every((x) => I.pairsOf(x).every((q) => !/ \| /.test(q[0]))), "paragraphs line up sentence by sentence");
   const own = C.vocab.map(I.clozeOf).filter(Boolean); ok(own.length > 700 && own.every((x) => x.includes("___")), `${own.length} examples can hide their word`);
 }
 
-section("Lesson schedule");
+section("How an item is asked");
 {
-  const S = { items: {} }, P = Q.newProg(C, 1, "2026-01-01");
-  const q1 = Q.buildQueue(S, P, C, "grammar", "normal", "2026-01-01", rng(1));
-  ok(q1.length === 3 && q1.every((x) => x.isNew), "a first round: three new things");
-  q1.forEach((x) => Q.record(S, P, "grammar", x.it, true, { today: "2026-01-01" }));
-  ok(P.skills.grammar.ptr === 3 && Object.values(S.items).every((x) => x.box === 1 && x.due === "2026-01-02"), "right: box 1, back tomorrow");
-  const q2 = Q.buildQueue(S, P, C, "grammar", "normal", "2026-01-02", rng(1)); ok(q2.length === 6 && q2.filter((x) => x.isNew).length === 3, "the next day: three back, three new");
-  Q.record(S, P, "grammar", q1[0].it, true, { today: "2026-01-02", hard: true }); ok(S.items[q1[0].it.id].box === 1 && S.items[q1[0].it.id].due === "2026-01-03", "almost: stays, back tomorrow");
-  Q.record(S, P, "grammar", q1[1].it, false, { today: "2026-01-02" }); ok(S.items[q1[1].it.id].box === 0, "a miss drops it");
-  ok(Q.overload(P, "grammar", 0.9) === "same" && Q.overload(P, "grammar", 0.9) === "up" && P.skills.grammar.load === 4 && Q.overload(P, "grammar", 0.3) === "down", "two good rounds bring one more, a hard one brings one less");
-  Q.setLevel(P, C, 3); ok(C.grammar[P.skills.grammar.ptr].lvl === 3 && P.level === 3 && Object.keys(S.items).length === 3, "a new level moves the new material only");
-  const kept = JSON.stringify({ skills: { grammar: { ptr: 9, load: 5, good: 1, hist: [1] } }, days: { x: 1 } }), o = Q.fixProg(JSON.parse(kept), C);
-  ok(o.skills.grammar.ptr === 9 && o.days.x === 1 && o.skills.vocab, "an old save keeps what it has and gains what's missing");
+  const g = (box, o) => Q.grammarMode(o || {}, box == null ? null : { box }, true, rng(1));
+  ok(g(null) === "choose" && g(0) === "build" && g(2) === "type" && g(3) === "say" && g(5, { retry: true }) === "choose" && Q.grammarMode({}, { box: 3 }, false) === "build", "grammar climbs: choose, build, type, say; no saying without a microphone");
+  ok(Q.vocabMode({}, null) === "meet" && ["pick", "listen"].includes(Q.vocabMode({}, { box: 1 }, { speaks: true })) && Q.vocabMode({ check: true }, null) === "type", "a word is met before it is asked");
+  ok(Q.speakStage({}, 0, true) === 0 && Q.speakStage({}, 2, true) === 1 && Q.speakStage({}, 5, true) === 2 && Q.speakStage({}, 5, false) === 0 && Q.speakPass(3) === 0.85, "speaking: repeat, read, from memory");
 }
 
 const deck = (key, n) => ({ key, side: "en", items: Array.from({ length: n }, (_, i) => `${key}#${i}`) });

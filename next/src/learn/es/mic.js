@@ -44,7 +44,7 @@ export function Mic(o) {
   const live = el("p.es-live", { "aria-live": "polite", lang: o.lang });
   const btn = el("button.press.es-mic", { type: "button", onclick: () => tap() }, el("span.es-rings", el("i"), el("i")), Icon("mic"));
   const line = el("p.es-micline", { role: "status" });
-  const self = Button({ label: o.selfLabel || "Check myself instead", kind: "quiet", onClick: () => { m.off(); o.onSelf?.(); } });
+  const self = Button(o.selfLabel || "I can't talk now", () => { m.off(); o.onSelf?.(); }, { kind: "quiet" });
   const box = el("div.es-micbox", live, btn, line, o.onSelf && self);
   function set(s, reason) {
     state = s; why = reason || ""; box.dataset.state = s;
@@ -104,25 +104,25 @@ function recorder() {
 export function selfCheck({ model = "", talk = false, onRate }) {
   const box = el("div.es-self"), rec = canRecord() ? recorder() : null;
   let player = null, over = false;
-  const model1 = (small) => model && canSpeak && Button({ label: "Hear it", icon: "sound", small, onClick: () => { player?.pause(); say(model); } });
+  const model1 = (small) => model && canSpeak && Button("Hear it", () => { player?.pause(); say(model); }, { icon: "sound", kind: "soft", small });
   function first() {
     box.replaceChildren(el("p.lead", talk ? "Say your answer out loud." : "Say it out loud, like you mean it."),
-      rec && Button({ label: "Record myself", icon: "mic", kind: "main", wide: true, onClick: record }),
-      Button({ label: talk ? "I've answered" : "I've said it", kind: rec ? "soft" : "main", wide: true, onClick: () => rate("") }));
+      rec && Button("Record myself", record, { icon: "mic", wide: true }),
+      Button(talk ? "I've answered" : "I've said it", () => rate(""), { kind: rec ? "soft" : "main", wide: true }));
   }
   async function record() {
     hush();
     try { await rec.start(); } catch (e) { if (!over) { first(); box.append(el("p.small.dim", "The recorder didn't start. Just say it out loud.")); } return; }
     if (over) return rec.drop();
-    const t = Button({ label: "Stop", icon: "pause", kind: "danger", wide: true, onClick: async () => { const url = await rec.stop(); if (!over) rate(url); } });
+    const t = Button("Stop", async () => { const url = await rec.stop(); if (!over) rate(url); }, { icon: "pause", kind: "danger", wide: true });
     box.replaceChildren(el("p.lead", { role: "status" }, "Recording"), t); t.focus({ preventScroll: true });
   }
   function rate(url) {
     const pick = (ok, hard) => () => { if (over) return; over = true; player?.pause(); hush(); rec?.drop(); onRate(ok, hard); };
     if (url) { player = new Audio(url); player.play().catch(() => {}); }
     box.replaceChildren(el("p.lead", { tabIndex: -1 }, url ? "Hear both. How did it go?" : "How did it go?"),
-      el("div.es-both", url && Button({ label: "Hear me", icon: "play", small: true, onClick: () => { hush(); player.currentTime = 0; player.play().catch(() => {}); } }), model1(true)),
-      el("div.es-rate", Button({ label: talk ? "I said enough" : "Clear", onClick: pick(true, false) }), Button({ label: talk ? "A little" : "Almost", onClick: pick(true, true) }), Button({ label: "Not yet", onClick: pick(false, false) })),
+      el("div.es-both", url && Button("Hear me", () => { hush(); player.currentTime = 0; player.play().catch(() => {}); }, { icon: "play", kind: "soft", small: true }), model1(true)),
+      el("div.es-rate", ...[[talk ? "I said enough" : "Clear", true, false], [talk ? "A little" : "Almost", true, true], ["Not yet", false, false]].map(([x, ok, hard]) => Button(x, pick(ok, hard), { kind: "soft" }))),
       el("p.small.dim", "Your call. Almost and Not yet bring it back tomorrow."));
     box.firstChild.focus({ preventScroll: true }); // on the question, not on an answer
   }

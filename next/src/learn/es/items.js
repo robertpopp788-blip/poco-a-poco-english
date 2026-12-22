@@ -3,15 +3,8 @@ import { ART, bareEs, deaccent, escRe, esWordRe, isElFem, normT } from "./check.
 
 export const shuffle = (a, rng = Math.random) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
-/** Translate items: a short Spanish paragraph, its English model, and the two side by side, sentence by sentence.
-    The id is the paragraph's place in es/paras.js, so it never moves. */
-export function transItems(paras) {
-  return (paras || []).map((p, n) => p && Array.isArray(p.s) && {
-    id: "etp" + n, lvl: p.lvl, title: p.title, kind: "translate", focus: p.g || "",
-    pairs: p.s.map((x) => [String(x[1]).split(" | ")[0].trim(), x[0]]),
-    text: p.s.map((x) => String(x[1]).split(" | ")[0].trim()).join(" "), model: p.s.map((x) => x[0]).join(" ")
-  }).filter(Boolean).sort((a, b) => a.lvl - b.lvl);
-}
+/** A paragraph's sentences: [[spanish, english], ...] (es/paras.js keeps other good versions after " | "). */
+export const pairsOf = (it) => it.s.map((x) => [String(x[1]).split(" | ")[0].trim(), x[0]]);
 
 /* ---------- grammar ---------- */
 export const hintOf = (it) => { const m = it.s.match(/\(([^)]*)\)\s*$/); return m ? m[1] : ""; };
