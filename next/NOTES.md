@@ -102,6 +102,10 @@ next/sw.js is made by the build from core/sw.src.js. It keeps the code of each b
 1. `PREVIEW = false` in core/mode.js; the page and its built files move to the root with `sw.js` made for the root (same address and scope as the old worker, so phones take it as an update and keep their push subscription); take out `noindex`.
 2. The first time, the last old save is kept as `pocoapoco.before-next`. Test: save_test.mjs and cloud_test.mjs with PREVIEW off, then a real phone.
 
+## What must not get lost
+[PARITY.md](PARITY.md) lists everything v90 does, with a number, its area and its state. When you finish something on your list, say its numbers in your report (D2, D5...); the integrator updates the states at the merge. Dropping or changing something needs a line there with the reason.
+Boards give English and Spanish apart: `app.t(B.name, B.nameEs)`, `app.t(B.about, B.aboutEs)`. `test/load_test.mjs` measures the first screen (slow link, slow phone) and photographs Today, Learn and Me at 360, 390 and 1280 px.
+
 ## Requests between areas
 Write here what you need from someone else: `- [ ] 7 → 6: colliders as circles too`. Tick it when it's done. To reach the others the line must be on `t3/next`: the integrator collects them from your branches, so commit this file on yours.
 
