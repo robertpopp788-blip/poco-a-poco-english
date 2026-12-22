@@ -25,6 +25,18 @@ for (const size of sizes) for (const w of who.split(",")) {
     const ok = await page.waitForFunction((s) => document.querySelector(".scene")?.hidden && !!document.querySelector("canvas.w-cv"), { timeout: 60000 }, side).then(() => true, () => false);
     check(`${tag}: ${side} the 3D island stands behind Today`, ok); await nap(2500); await fits(side + " Today"); await shot(side + "-today");
     await page.click('[data-tab="island"]'); await nap(1800); await fits(side + " walking"); await shot(side + "-walk");
+    const guide = { en: "guide_bunny", geo: "guide_parrot", es: "guide_ajo" }[side];
+    check(`${tag}: ${side} the guide and the companion are there`, await page.waitForFunction((g) => app.world.actor(g)?.model && app.world.actor("pet")?.model && app.world.actor("player")?.model, { timeout: 15000 }, guide).then(() => true, () => false));
+    await page.evaluate((g) => { const e = app.world.engine, s = e.spots.guide.at; e.player.place(e.nav.nearest(s[0] + 1, s[1] + 1.6, s)); e.rig.snap(e.player.walker); }, guide); await nap(1500); await shot(side + "-guide");
+    const st = await page.evaluate(() => ({ ...app.world.engine.stats, people: app.world.engine.actors.size })); check(`${tag}: ${side} within the budget with people`, st.draws < 60 && st.tris < 180000, st); if (process.env.LOUD) console.log(tag, side, JSON.stringify(st));
+    await page.evaluate((g) => void app.talk(g), guide); await page.waitForSelector(".tbar", { timeout: 8000 }).catch(() => {}); await nap(1100); check(`${tag}: ${side} the guide talks`, await page.$(".tbar .tline")); await shot(side + "-talk"); await page.keyboard.press("Escape"); await nap(400);
+    if (side === "geo") { // what is asked on the island counts
+      const n = () => page.evaluate(() => ({ mem: Object.keys(app.S.mem?.items || {}).length + JSON.stringify(app.S.mem?.items || {}).length, flag: app.S.life?.geoLearn?.flag?.day }));
+      const was = await n(); await page.evaluate(() => void app.world.thing("geo:flagpole").run()); await page.waitForSelector(".tbar .tpick img", { timeout: 8000 }).catch(() => {}); await nap(900); await fits("the flag"); await shot("geo-flag"); await page.evaluate(() => document.querySelector(".tbar .tpick").click()); await nap(500); await page.keyboard.press("Escape"); await nap(1200);
+      const now = await n(); check(`${tag}: the flag of the day counts`, now.flag === T && now.mem !== was.mem, [was, now]); await shot("geo-flag-up");
+      await page.evaluate(() => void app.world.thing("geo:bust1").run()); await page.waitForSelector(".riddle-all button", { timeout: 8000 }).catch(() => {}); await nap(500); await shot("geo-statue"); await page.evaluate(() => document.querySelector(".riddle-all button").click()); await nap(400); check(`${tag}: a statue counts`, (await page.evaluate(() => { document.querySelector(".riddle-end .btn").click(); return new Promise((r) => setTimeout(() => r(JSON.stringify(app.S.mem.items).length), 900)); })) !== (now.mem - await page.evaluate(() => Object.keys(app.S.mem.items).length)));
+    }
+    if (old || side === "en") for (const p of ["villagers", "quests", "calendar", "album", "mailbox"]) { await go(p, {}); check(`${tag}: ${side} ${p} opens`, await at(p)); await nap(600); await fits(`${side} ${p}`); if (side === "en") await shot("p-" + p); }
     await page.click('[data-tab="learn"]'); check(`${tag}: ${side} Learn`, await at("learn")); await nap(1200); await fits(side + " Learn"); await shot(side + "-learn");
     await page.click('[data-tab="me"]'); await at("me"); await nap(700); await fits(side + " Me"); await shot(side + "-me");
     await go("me", { tab: "sound" }); await nap(700); await fits(side + " sound"); await shot(side + "-sound");

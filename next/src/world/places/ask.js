@@ -14,11 +14,11 @@ export function ask(app, q, { title, next = app.t("Done", "Listo"), praise = "Th
       go.focus({ preventScroll: true }); go.scrollIntoView({ block: "nearest" });
     };
     all.append(...q.options.map((o) => { const b = Button(o, () => answer(o, b), { kind: "soft", "data-o": o }); return b; }));
-    sheet = Sheet(el("div.riddle", q.flag && pic(q.flag, "flag"), el("p.riddle-clue", q.clue, q.help && el("small", q.help)), all, end), { title });
+    sheet = Sheet(el("div.riddle", el("p.riddle-clue", q.clue, q.help && el("small", q.help)), all, end), { title });
     sheet.done.then(() => done(ok));
   });
 }
-/* What was done today, kept in the save: { walk: {...}, flag: "Kenya" }. Tomorrow it starts empty; the best quiz score stays. */
+/* What was done today, kept in the save: { walk: {...} }. Tomorrow it starts empty. */
 export function today(app) {
   const S = app.S, day = app.today(); if (!S) return { day };
   const n = (S.next = S.next || {}); if (n.places?.day !== day) n.places = { best: n.places?.best || 0, day };

@@ -155,7 +155,7 @@ s.add("stones", land.stones(p, 80, 1.5), z=0)
 # where things happen
 FACE = dict(hardware=(-3.55, 0), furniture=(.55, 0), petshop=(2.45, 0))
 for k, q in door_.items(): s.spot(k, *q, look=local(DOORS[k][0], *FACE.get(k, (DOORS[k][1], 0))))
-for n, x, y, look in (("start", .4, -3.6, TREE), ("green", 0, -1.2, (0, 5)), ("stage", 0, 2.0, (0, -6)), ("tree", 3.2, 12.2, TREE), ("swing", TREE[0] - 2.2, TREE[1] - 1.9, (TREE[0] - 2.2, TREE[1])),
+for n, x, y, look in (("start", .4, -3.6, TREE), ("green", 0, -1.2, (0, 5)), ("guide", -2.2, -3.6, (.4, -8)), ("stage", 0, 2.0, (0, -6)), ("tree", 3.2, 12.2, TREE), ("swing", TREE[0] - 2.2, TREE[1] - 1.9, (TREE[0] - 2.2, TREE[1])),
                       ("carousel", FAIR[0] + 3.0, FAIR[1] + 1.9, FAIR), ("bikes", 7.5, -14.0, BIKES), ("zipline", ZA[0] + .6, ZA[1] - 1.9, ZA), ("zip_end", ZB[0] + .6, ZB[1] - 1.1, (ZB[0], ZB[1] - 5)),
                       ("noticeboard", -1.2, 4.2, (-1.35, 5.7)), ("mailbox", 3.4, 3.9, (3.6, 4.7)), ("pond", 6.6, -4.4, POND), ("bench_a", -3.9, -1.7, (0, 0)), ("bench_b", 3.9, -1.9, (0, 0)),
                       ("bench_pond", POND[0] - .4, POND[1] + 2.4, POND), ("bench_hill", HB[0] - .1, HB[1] - .6, (0, 0)), ("beach_a", 16.4, -12.4, (18, -18)), ("beach_b", -17.6, -10.9, (-24, -16))): s.spot(n, x, y, look=look)

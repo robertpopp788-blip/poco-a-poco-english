@@ -24,10 +24,14 @@ const poco = {
   name: "poco",
   setup(b) {
     b.onResolve({ filter: /\?core$/ }, (a) => ({ path: path.resolve(a.resolveDir, a.path.slice(0, -5)), namespace: "core" }));
-    b.onLoad({ filter: /.*/, namespace: "core" }, async (a) => ({
-      contents: `const module = { exports: {} };\n(function (window, document, exports, require) {\n${await readFile(a.path, "utf8")}\n}).call(undefined, undefined, undefined, module.exports, undefined);\nexport default module.exports;`,
-      loader: "js", resolveDir: path.dirname(a.path), watchFiles: [a.path]
-    }));
+    b.onLoad({ filter: /.*/, namespace: "core" }, async (a) => {
+      // life/*.js ask for their helper file with require("./util.js"): they get its exports the same way
+      const text = await readFile(a.path, "utf8"), needs = /[\\/]life[\\/]/.test(a.path) ? [...new Set([...text.matchAll(/require\("(\.[^"]+)"\)/g)].map((m) => m[1]))] : [];
+      return {
+        contents: `${needs.map((n, i) => `import r${i} from ${JSON.stringify(n + "?core")};\n`).join("")}const module = { exports: {} };\n(function (window, document, exports, require) {\n${text}\n}).call(undefined, undefined, undefined, module.exports, ${needs.length ? `(p) => ({ ${needs.map((n, i) => `${JSON.stringify(n)}: r${i}`).join(", ")} })[p]` : "undefined"});\nexport default module.exports;`,
+        loader: "js", resolveDir: path.dirname(a.path), watchFiles: [a.path]
+      };
+    });
     b.onLoad({ filter: /\.js$/ }, async (a) => {
       if (!isOld(a.path)) return null;
       return { contents: `(function (module, require, exports) {\n${await readFile(a.path, "utf8")}\n}).call(globalThis);\nexport {};`, loader: "js" };

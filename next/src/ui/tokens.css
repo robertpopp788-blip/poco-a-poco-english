@@ -7,7 +7,7 @@
 /* ---------- the bones: the same on every side ---------- */
 :root {
   --font-big: "Poco Display", "Arial Narrow", Impact, sans-serif;
-  --font: "Poco Text", "Trebuchet MS", system-ui, sans-serif;
+  --font: "Poco Text", "Trebuchet MS", system-ui, sans-serif; --f-text: var(--font);
 
   /* type: 15px is the floor */
   --t1: 0.9375rem;                             /* 15  captions, help */

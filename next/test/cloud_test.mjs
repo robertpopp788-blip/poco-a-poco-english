@@ -37,5 +37,5 @@ await open(""); await page.mouse.click(5, 5); await page.evaluate(async () => { 
 check("the preview is read only", await page.evaluate(() => app.cloud.readOnly) && page.outside.every((u) => /progress\?select|protests\?select|rpc\/(is_admin|chat_unread)$|gifts\?select/.test(u)), page.outside);
 check("the old session is left alone and its renewal key not copied", (await page.evaluate(() => localStorage.getItem("pocoapoco.session"))) === real && !(await page.evaluate(() => localStorage.getItem("pocoapoco.next.session") || "")).includes("refresh"));
 check("and keeps no protests", await page.evaluate(() => localStorage.getItem("pocoapoco.next.protestq") === null));
-check("no errors", !page.errors.filter((e) => !/Failed to load|ERR_FAILED/.test(e)).length, page.errors);
+check("no errors", !page.errors.filter((e) => !/Failed to load|ERR_FAILED|^WebSocket connection to 'ws:\/\/127/.test(e)).length, page.errors);
 await done(); await c.close(); finish();

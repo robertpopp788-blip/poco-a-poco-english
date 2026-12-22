@@ -113,7 +113,7 @@ w.many("bollard", B.bollard(), [(x, 17.3, 0, 1) for x in (-8.6, -5.2, -2.2, 2.2,
 for x in (-8.6, -5.2, -2.2, 2.2, 5.2, 8.6): w.circle(x, 17.3, .22)
 w.put("bld_knot", props.barrel(P), 8.4, 14.2, y=Q); w.put("bld_knot2", props.crate(P, .7, .42, "#ff9a2e"), 7.6, 14.0, .3, y=Q); w.circle(8.2, 14.1, .7); w.spot("knot", 6.9, 15.2, (8.2, 14.2))
 w.spot("dock", 0, 16.0, (0, 10)); w.spot("boat", 0, 23.6, (4, 23)); w.spot("photo", 2.6, 6.2, (0, -10)); w.spot("waltz", -4.4, 5.2, (0, 3))
-w.spot("spawn", 0, 9.4, (0, 0)); w.spot("kayak", -12.6, 15.2, (-14, 18)); w.spot("bike", -10.4, 9.4, (-12, 8)); w.spot("fishing", -20.4, 11.4, (-24, 13)); w.spot("flagpole", -13.2, 7.6, (-12.6, 8.4))
+w.spot("spawn", 0, 9.4, (0, 0)); w.spot("guide", -2.0, 7.4, (0, 12)); w.spot("kayak", -12.6, 15.2, (-14, 18)); w.spot("bike", -10.4, 9.4, (-12, 8)); w.spot("fishing", -20.4, 11.4, (-24, 13)); w.spot("flagpole", -13.2, 7.6, (-12.6, 8.4))
 w.raw("ground_compass", B.compass().geo().move(0, -3, .735))
 
 # ---------- trees and flowers: few, on purpose ----------

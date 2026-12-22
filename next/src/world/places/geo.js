@@ -23,6 +23,8 @@ const DOORS = [
   ["maps", "Map House", "US capitals", "pin", { game: "caps", region: "us" }], ["world", "World Atlas", "World capitals", "pin", { game: "caps", region: "eu" }],
   ["looks", "Look-alikes", "Which is which?", "swap", { game: "looks", set: "lk1" }], ["looks2", "Look-alikes 2", "Which is which?", "swap", { game: "looks", set: "lk2" }]
 ];
+/* Flags, signs and the quiz are asked by the people here, in the talk bar: carrots, memory and the Trouble boards come with it (story/geo-games.js). */
+const counts = () => import("../../story/geo-games.js");
 export async function build(ctx) {
   const { app } = ctx, geo = () => app.content.load("geo");
   for (const [at, label, action, icon, go] of DOORS) ctx.add({ id: "geo:" + at, at, hit: at === "pres" ? "bld_hall" : "bld_" + at, radius: 2.2, priority: 2, label, action, icon, run: () => app.go("geo", go) });
@@ -32,29 +34,20 @@ export async function build(ctx) {
   for (let i = 0; i < 6; i++) ctx.add({ id: "geo:bust" + (i + 1), at: "bust" + (i + 1), hit: "bld_bust" + (i + 1), radius: 1.35, icon: "landmark",
     label: () => today(app).walk?.[i] || "Presidents' Walk", action: () => (today(app).walk?.[i] ? "Read again" : "Who am I?"),
     async run() {
-      const g = await geo(), day = app.today(), q = Q.president(g, Q.statues(g, day)[i], day), ok = await ask(app, q, { title: "Who am I?" }); if (ok === null) return;
-      const d = today(app), w = (d.walk = d.walk || {}); w[i] = q.right;
+      const g = await geo(), day = app.today(), first = !today(app).walk?.[i], k = Q.statues(g, day)[i], q = Q.president(g, k, day), ok = await ask(app, q, { title: "Who am I?" }); if (ok === null) return;
+      const d = today(app), w = (d.walk = d.walk || {}); w[i] = q.right; if (first) (await counts()).statue(k, ok);
       if (Object.keys(w).length === 6 && !d.walked) { d.walked = true; app.toast("You met all six. New statues tomorrow."); }
       app.save();
     } });
 
-  // The flag of the day, on its pole
-  ctx.add({ id: "geo:flagpole", at: "flagpole", hit: "bld_flagpole", radius: 1.8, icon: "flag", label: () => today(app).flag || "Flag of the day", action: () => (today(app).flag ? "Look again" : "Whose flag?"),
-    async run() { const q = Q.flag(await geo(), app.today()), ok = await ask(app, q, { title: "Flag of the day" }); if (ok !== null) { today(app).flag = q.right; app.save(); } } });
-  geo().then((g) => hoist(ctx, Q.flag(g, app.today()).flag)).catch(() => {});
+  ctx.add({ id: "geo:walk", at: "walk", radius: 1.35, icon: "star", label: "Presidents' Walk", action: "Five in a row", run: () => app.talk(null, { game: "who" }) });
 
-  // The signpost: another corner of the world each time
-  let read = 0;
-  ctx.add({ id: "geo:signs", at: "signs", hit: "bld_signs", radius: 1.6, icon: "pin", label: "Signpost", action: "How far?", async run() { if (await ask(app, Q.distance(app.today() + "." + read), { title: "How far is it?" }) !== null) read++; } });
-
-  // The quiz show: five in a row, a bit of everything
-  let shows = 0;
-  ctx.add({ id: "geo:quiz", at: "quiz", hit: "bld_quiz", radius: 2.2, priority: 1, icon: "play", label: "Quiz Show", action: "Play", async run() {
-    const list = Q.show(await geo(), app.today() + "." + shows++); let good = 0;
-    for (let i = 0; i < 5; i++) { const ok = await ask(app, list[i], { title: `Question ${i + 1} of 5`, next: i < 4 ? "Next" : "See how it went" }); if (ok === null) return; good += +ok; }
-    const d = today(app), best = d.best || 0; d.best = Math.max(best, good); app.save();
-    app.toast(good === 5 ? "Five out of five!" : `${good} out of 5.${best && good > best ? " Your best so far." : best > good ? ` Your best is ${best}.` : ""}`);
-  } });
+  // The flag of the day goes up once she has found it
+  let up = false; const raise = async () => { await geo(); const f = (await counts()).flagUp(); if (f && !up) { up = true; hoist(ctx, f.pic); } };
+  ctx.add({ id: "geo:flagpole", at: "flagpole", hit: "bld_flagpole", radius: 1.8, icon: "flag", label: "Flag of the day", action: () => (up ? "Look again" : "Raise it"), async run() { await app.talk(null, { game: "flag" }); await raise(); } });
+  raise().catch(() => {});
+  ctx.add({ id: "geo:signs", at: "signs", hit: "bld_signs", radius: 1.6, icon: "pin", label: "Signpost", action: "How far?", run: () => app.talk(null, { game: "signs" }) });
+  ctx.add({ id: "geo:quiz", at: "quiz", hit: "bld_quiz", radius: 2.2, priority: 1, icon: "play", label: "Quiz Show", action: "Play", run: () => app.talk(null, { game: "quiz" }) });
 
   ctx.add({ id: "geo:balloon", at: "balloon", hit: "dyn_balloon", radius: 1.9, icon: "play", label: "Balloon", action: "Go up", run: () => balloon(ctx) });
   ctx.add({ id: "geo:kayak", at: "kayak", radius: 1.8, icon: "play", label: "Kayak", action: "Paddle", run: () => kayak(ctx) });

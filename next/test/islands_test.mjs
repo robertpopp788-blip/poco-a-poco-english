@@ -7,14 +7,9 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const { mods: [Q, content], close } = await load(["src/world/places/questions.js", "src/core/content.js"]);
   const geo = await content.default.load("geo"), days = Array.from({ length: 365 }, (_, i) => new Date(Date.UTC(2026, 0, 1 + i)).toISOString().slice(0, 10));
   const fair = (q) => q.options.length === 4 && new Set(q.options).size === 4 && q.options.includes(q.right) && !!q.clue && !!q.after.head;
-  const flags = days.map((d) => Q.flag(geo, d)); check("a flag for every day", flags.every(fair)); check("many different flags", new Set(flags.map((q) => q.right)).size > 90, new Set(flags.map((q) => q.right)).size);
-  check("the same one all day", JSON.stringify(Q.flag(geo, days[3])) === JSON.stringify(Q.flag(geo, days[3])));
   const walks = days.map((d) => Q.statues(geo, d)); check("six different presidents a day", walks.every((w) => new Set(w.map((k) => geo.presidents[k][0])).size === 6));
   check("everybody gets a statue sometime", new Set(walks.flat()).size === geo.presidents.length, new Set(walks.flat()).size);
   check("statues are fair questions", geo.presidents.every((p, k) => { const q = Q.president(geo, k, "x"); return fair(q) && q.right === p[0]; })); check("a clue never names the president", geo.presidents.every((p) => !p[3].includes(p[0])));
-  check("distances are real", Math.abs(Q.km("London", "Paris") - 340) <= 15 && Math.abs(Q.km("Tokyo", "Washington") - 10900) < 120 && Math.abs(Q.km("Canberra", "Wellington") - 2330) < 40, [Q.km("London", "Paris"), Q.km("Tokyo", "Washington"), Q.km("Canberra", "Wellington")]);
-  check("the closest is the closest", days.every((d) => { const q = Q.distance(d), from = q.clue.slice(24, -1), n = q.options.map((c) => Q.km(from, c)); return fair(q) && Q.km(from, q.right) === Math.min(...n) && !q.options.includes(from); }));
-  check("the show has five, all fair", days.every((d) => { const s = Q.show(geo, d); return s.length === 5 && s.every(fair); }));
   check("lotería: every card in turn, one answer only", days.slice(0, 40).every((d) => { const r = Q.CARDS.map((_, i) => Q.riddle(d, i)); return r.every(fair) && new Set(r.map((q) => q.right)).size === Q.CARDS.length && !r.some((q) => q.right === "La luna" && q.options.includes("La estrella")); }));
   close();
 }

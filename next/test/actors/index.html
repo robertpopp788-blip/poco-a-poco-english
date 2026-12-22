@@ -1,0 +1,7 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><base href="../../"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Everybody</title><link rel="stylesheet" href="src/ui/main.css">
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#cfe8cc}#wrap{position:fixed;inset:0;overflow:auto}#cv{position:fixed;inset:0;pointer-events:none;width:100%;height:100%}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(var(--c,150px),1fr));gap:8px;padding:8px 8px 40vh;position:relative}#grid h2{grid-column:1/-1;margin:16px 4px 0;font:700 22px var(--font)}
+.cell{height:var(--h,190px);display:flex;align-items:flex-end;justify-content:center;font:600 15px var(--font);color:#3a2230;border:0;background:none;border-radius:16px;cursor:pointer}.cell.on{background:#ffffff66}
+#bar{position:fixed;left:0;right:0;bottom:0;padding:8px;background:#fffdf8ee;display:flex;gap:6px;flex-wrap:wrap;max-height:38vh;overflow:auto;z-index:2}#bar button{font:600 15px var(--font);min-height:36px;padding:0 12px;border-radius:12px;border:2px solid #0002;background:#fff}#bar button.on{background:#ffd98a}</style></head>
+<body data-side="en"><canvas id="cv"></canvas><div id="wrap"><div id="grid"></div></div><div id="bar"></div><script type="module" src="test/.tmp/actors/page.js"></script></body></html>

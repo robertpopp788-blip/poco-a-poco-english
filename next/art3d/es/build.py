@@ -122,7 +122,7 @@ w.put("bld_goal", B.goal(), -20.4, 4.4, 1.35); w.box(-20.4, 4.4, 2.5, .9, 1.35, 
 w.many("cafe_table", props.table(P, .42, .7, cloth="#ef6fa0"), [(7.2, -5.2, 0, 1), (10.0, -4.1, 0, 1)])
 w.many("cafe_chair", props.stool(P, "#2f7fc0"), [(6.4, -5.2, 0, 1), (7.5, -4.4, 0, 1), (9.2, -4.2, 0, 1), (10.4, -3.4, 0, 1)])
 w.circle(7.2, -5.2, .5); w.circle(10, -4.1, .5)
-w.spot("mariachi", 3.4, -4.0, (0, 1)); w.spot("singer", -9.6, -2.2, (-6, 0)); w.spot("knitter", -4.0, -2.6, (0, 1)); w.spot("bike", -10.6, -.4, (-12, -1)); w.spot("spawn", 0, 7.2, (0, 0)); w.spot("fishing", 23.0, 8.4, (26, 9))
+w.spot("mariachi", 3.4, -4.0, (0, 1)); w.spot("singer", -9.6, -2.2, (-6, 0)); w.spot("knitter", -4.0, -2.6, (0, 1)); w.spot("bike", -10.6, -.4, (-12, -1)); w.spot("spawn", 0, 7.2, (0, 0)); w.spot("guide", -2.2, 6.2, (0, 10)); w.spot("fishing", 23.0, 8.4, (26, 9))
 
 # ---------- trees ----------
 lt = plants._crown([(1.0 * cos(a), 1.0 * sin(a), q, .5) for i in range(9) for q in (2.55, 3.05) for a in (i * 2 * pi / 9 + q,)] + [(.45 * cos(a), .45 * sin(a), 3.3, .55) for a in (0, 2.1, 4.2)] + [(0, 0, 2.7, .95)], P["leaf_dark"], "#58a55f", "#a5cf6b", tris=520)
