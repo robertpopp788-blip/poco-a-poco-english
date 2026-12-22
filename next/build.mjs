@@ -56,8 +56,8 @@ export const site = (extra = {}) => options({
   chunkNames: "c/[name]-[hash]", assetNames: "a/[name]-[hash]", ...extra
 });
 
-/* What the first screen needs: main.js with everything it imports up front, and the css. Written for sw.js with a version made from
-   the contents, so a new build is a new cache. */
+/* What the first screen needs: main.js with everything it imports up front, and the css. Written into sw.js (from core/sw.src.js) with a
+   version made from the contents, so a new build is a new cache. */
 export async function finish(meta) {
   const outs = meta.outputs, first = new Set();
   const add = (f) => { if (first.has(f) || !outs[f]) return; first.add(f); outs[f].imports.forEach((i) => i.kind === "import-statement" && add(i.path)); };
@@ -70,8 +70,12 @@ export async function finish(meta) {
   const html = await readFile(path.join(NEXT, "index.html"));
   h.update(html);
   for (const f of all.sort()) { const buf = await readFile(path.join(NEXT, f)); h.update(f).update(buf); if (first.has(f)) size += gzipSync(buf).length; }
-  const version = h.digest("hex").slice(0, 10);
-  await writeFile(path.join(NEXT, "dist/files.json"), JSON.stringify({ version, first: [...first].sort(), later: all.filter((f) => !first.has(f)) }));
+  // Models, fonts and art keep their names, so the worker knows a new one by its hash
+  const assets = {}, sw = await readFile(path.join(SRC, "core/sw.src.js"), "utf8");
+  for (const d of ["models", "fonts", "art"]) for (const f of (await readdir(path.join(NEXT, d), { recursive: true }).catch(() => [])).map((f) => d + "/" + f.replace(/\\/g, "/")).filter((f) => /\.\w+$/.test(f)).sort())
+    assets[f] = createHash("sha256").update(await readFile(path.join(NEXT, f))).digest("hex").slice(0, 8);
+  const version = h.update(JSON.stringify(assets)).update(sw).digest("hex").slice(0, 10);
+  await writeFile(path.join(NEXT, "sw.js"), sw.replace("__FILES__", () => JSON.stringify({ version, first: [...first].sort(), later: all.filter((f) => !first.has(f)), assets })));
   return { version, first: size + gzipSync(html).length, files: all.length };
 }
 

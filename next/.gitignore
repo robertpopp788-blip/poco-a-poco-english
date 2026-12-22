@@ -1,4 +1,5 @@
 node_modules/
 dist/
+sw.js
 shots/
 test/.tmp/
