@@ -15,12 +15,12 @@ import { cleanFull } from "../player/check.js";
 import { checkEs, checkTyped, esWordAnswers, enAnswers, bareEs } from "./check.js";
 import { grammarMode, vocabMode, speakStage, speakPass } from "./schedule.js";
 import * as I from "./items.js";
+import { NAMES, LESSONS } from "./names.js";
 import { typing, hear, verb, gender, speaking, talking, story, accentTitle } from "./exercises.js";
 
 Object.entries({ "es-type": typing, "es-hear": hear, "es-verb": verb, "es-gender": gender, "es-say": speaking, "es-talk": talking, "es-story": story }).forEach(([k, d]) => registerExercise(k, d));
 
-export const NAMES = { grammar: "Grammar", translate: "Translate", speaking: "Speaking", vocab: "Words", reading: "Stories", gender: "El or la?", verbs: "Verb endings" };
-export const LESSONS = Object.keys(NAMES);
+export { NAMES, LESSONS };
 const S = () => app.S, C = () => content.get("es"), box = (it) => S().items[it.id];
 const own = () => { const n = (S().next ||= {}); return (n.es ||= {}); };
 

@@ -176,6 +176,9 @@ export function today() {
   p.streak = C.keepStreak(sideRec(), day());
   p.mins = H.minutes(p.secs);
   p.next = p.upcoming[0] || null;
+  // Three days over the budget: new sets can wait. Otherwise the set begun but not learned, or the next one never tried.
+  p.hold = [0, 1, 2].every((i) => (sideRec().days[app.addDays(day(), -i)] || {}).over);
+  p.suggest = p.hold ? null : c.decks.find((d) => { const r = mem().decks[d.key]; return r && r.tried && !r.learned; }) || c.decks.find((d) => !(mem().decks[d.key] || {}).tried) || null;
   return p;
 }
 let muted = false;

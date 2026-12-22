@@ -12,14 +12,20 @@ export default async function (root, params, ctx) {
   const one = o.learnedItems === 1, thing = app.side === "geo" ? (one ? "thing you know" : "things you know") : t(one ? "word stays with you" : "words stay with you", one ? "palabra se queda contigo" : "palabras se quedan contigo");
   const left = el("div.mm-col", o.learnedItems ? [el("p.mm-big", el("b.display.huge.num", String(o.learnedItems)), el("span.lead", thing)), wall(o.known), shelf(o.known)]
     : el("div.mm-none", wall([0, 0, 0, 0, 0]), el("p.lead", t(app.side === "geo" ? "Everything you learn becomes a tile here." : "Every word you learn becomes a tile here.", "Cada palabra que aprendes se vuelve un azulejo aquí.")), el("p.dim", t("Get 90% on a set and it joins your warm-ups.", "Saca 90% en un set y entra a tus calentamientos."))),
-    warmUp(p), o.learnedItems ? el("div.mm-budget", el("p.lead", t("Warm-up time a day", "Calentamiento al día")), Pick([3, 5, 10, 15].map((n) => ({ id: n, title: `${n} min` })), o.budget, (n) => { M.setBudget(n); ctx.redraw(); }, { label: "Minutes a day" })) : null);
+    warmUp(p), p.streak > 1 ? el("p.mm-rest", Icon("fire"), el("b", t(`Kept up ${p.streak} days in a row`, `${p.streak} días seguidos al día`))) : null,
+    p.hold ? el("p.dim", t("There is plenty to keep warm. New sets can wait a few days.", "Hay bastante que repasar. Los sets nuevos pueden esperar unos días.")) : null,
+    o.learnedItems ? minutesPick(() => ctx.redraw()) : null);
   const n = T.BOARDS[app.side].reduce((a, k) => a + T.ids(app.S, k).length, 0), won = Object.keys(M.sideRec().ach || {}).length;
   const right = el("div.mm-col", List([
+    p.suggest && (p.light || !p.n) ? { icon: "cards", hue: 3, title: t("Learn something new", "Aprende algo nuevo"), sub: p.suggest.name, onTap: () => app.go(...p.suggest.go) } : null,
     { icon: "trouble", hue: 2, title: t("Trouble board", "Tablero de problemas"), sub: n ? `${n} to practise` : "The ones that keep slipping", onTap: () => app.go("trouble", {}) },
     { icon: "medal", hue: 1, title: t("Trophies", "Trofeos"), sub: `${won} of ${M.defs().length}`, onTap: () => app.go("trophies", {}) }
-  ]), el("h2.title", t("Your sets", "Tus sets")), el("div", o.fams.map(family)));
+  ].filter((x) => x && (x.icon !== "medal" || app.hasScreen("trophies")))), el("h2.title", t("Your sets", "Tus sets")), el("div", o.fams.map(family)));
   root.append(Page({ title: t("What you know", "Lo que sabes"), back: () => app.back(), wide: true, class: "mm-page" }, el("div.mm-cols", left, right)));
 }
+
+/** The minutes a day for warm-ups, here and in Me. */
+export const minutesPick = (then) => el("div.mm-budget", el("p.lead", app.t("Warm-up time a day", "Calentamiento al día")), Pick([3, 5, 10, 15].map((n) => ({ id: n, title: `${n} min` })), M.sideRec().budget, (n) => { M.setBudget(n); then?.(); }, { label: "Minutes a day" }));
 
 /* Known things as tiles, the ones that keep longest first, and an empty row to grow into. */
 function wall(known) {
