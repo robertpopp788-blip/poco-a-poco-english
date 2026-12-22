@@ -109,6 +109,9 @@ void main() {
     foot = 1.;
   #endif
   vec3 ambient = mix(uBounce, uShade, n.y * .5 + .5) * foot;
+  #ifdef ACTOR
+    ambient += vec3(.27, .2, .14) * uNight * uPlayer.w; // faces stay clear at night
+  #endif
   vec3 light = ambient + uSun * lit * mix(foot, 1., .55);
   // Light through leaves.
   light += uSun * k.y * .16 * max(0., dot(-V, uDir)) * free;

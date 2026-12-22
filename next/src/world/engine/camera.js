@@ -21,11 +21,11 @@ export class Rig {
     for (const k of ["fx", "fy", "fz", "ax", "az", "dist", "pitch", "yaw", "lift", "z", "tw", "ox", "oy", "rise"]) this[k] = new Value(0);
     this.dist.set(18); this.pitch.set(rad(35)); this.z.set(1);
     this.inset = { top: 0, right: 0, bottom: 0, left: 0 };
-    this.held = null; this.reduce = false; this.w = this.h = 1;
+    this.small = 1; this.held = null; this.reduce = false; this.w = this.h = 1;
     this.setup();
   }
   setup({ view = {}, shots = [], indoor = false, roof = null } = {}) {
-    this.view = { dist: indoor ? 10.5 : 17, pitch: indoor ? 42 : 34, yaw: 0, lift: 0, ...view };
+    this.view = { dist: indoor ? 10.5 : 15.5, pitch: indoor ? 42 : 27, yaw: 0, lift: 0, ...view };
     this.shots = shots; this.indoor = indoor; this.roof = roof;
     this.zoom = 1; this.twist = 0; this.held = null;
     this.min = this.view.min ?? (indoor ? 0.55 : 0.48); this.max = this.view.max ?? (indoor ? 1.35 : 2.3);
@@ -35,7 +35,7 @@ export class Rig {
     const a = w / h, c = this.cam;
     // A phone held upright sees a taller slice, from a little further away, so there is room to see where you're going.
     c.fov = lerp(48, 33, clamp((a - 0.45) / 1.0, 0, 1)); c.aspect = a;
-    this.back = lerp(1.32, 1, clamp((a - 0.45) / 0.9, 0, 1));
+    this.back = lerp(1.4, 1, clamp((a - 0.45) / 0.9, 0, 1));
   }
   zoomBy(f) { this.zoom = clamp(this.zoom * f, this.min, this.max); }
   turnBy(a) { this.twist = clamp(this.twist + a, -0.95, 0.95); }
@@ -48,7 +48,7 @@ export class Rig {
       dist = lerp(dist, s.dist ?? dist, w); pitch = lerp(pitch, s.pitch ?? pitch, w); yaw = lerp(yaw, s.yaw ?? yaw, w); lift = lerp(lift, s.lift ?? lift, w);
       if (s.look) { ax += (s.look[0] - p.x) * 0.35 * w; az += (s.look[1] - p.z) * 0.35 * w; }
     }
-    return { dist, pitch: rad(pitch), yaw: rad(yaw), lift, x: p.x + ax + dir[0], y: p.y, z: p.z + az + dir[1] };
+    return { dist: dist * this.small, pitch: rad(pitch), yaw: rad(yaw), lift, x: p.x + ax + dir[0], y: p.y, z: p.z + az + dir[1] };
   }
   /** Jump there, no travelling. */
   snap(p) {
@@ -96,8 +96,8 @@ export class Rig {
     cam.near = Math.max(0.4, dist * 0.05); cam.far = 480;
     cam.updateProjectionMatrix();
     // Slide the picture out from under sheets and buttons by shifting the lens, so nothing tilts.
-    const i = this.inset;
-    const ox = this.ox.to((i.left - i.right) / this.w, 6, dt), oy = this.oy.to((i.bottom - i.top) / this.h + (this.h > this.w ? 0.05 : 0.02) - (h ? 0 : 0.2 * near), 6, dt);
+    const i = this.inset, down = clamp(vel[1] / 3, 0, 1); // walking toward us: she moves up the picture, to show what is below
+    const ox = this.ox.to((i.left - i.right) / this.w, 6, dt), oy = this.oy.to((i.bottom - i.top) / this.h + (this.indoor ? 0 : this.h > this.w ? lerp(-0.08, 0.1, down) : lerp(-0.24, 0.14, down)) - (h ? 0 : 0.1 * near), 3.2, dt);
     cam.projectionMatrix.elements[8] -= ox; cam.projectionMatrix.elements[9] -= oy;
     cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();
     cam.updateMatrixWorld();

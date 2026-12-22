@@ -27,6 +27,7 @@ const place = (p, at) => p.evaluate((a) => { world.actor("player").place(a); wor
   check("a tap starts walking", (await st(page)).moving); await still(page);
   s = await st(page); check("and ends where she tapped", dist(s.player, [1.5, 3.5]) < 0.35, s.player);
   // tap a person: walks there, nothing opens by itself
+  await place(page, [0, 4]); await wait(300);
   [x, y] = await on(page, -3, 1.3, 1.5); await page.touchscreen.tap(x, y); await wait(200); await still(page); await wait(250);
   s = await st(page); check("tapping Bun walks up to Bun", s.action === "t:bun" && dist(s.player, [-3, 1.5]) < 1.6, s);
   check("nothing opened by itself", (await page.evaluate("runs.length")) === 0 && ran);
@@ -95,7 +96,7 @@ const place = (p, at) => p.evaluate((a) => { world.actor("player").place(a); wor
       const c = r.cam.position.clone(); if (lp) { const v = c.clone().sub(lp).multiplyScalar(60); if (lv) jerk = Math.max(jerk, v.clone().sub(lv).length() * 60); lv = v; } lp = c;
     } return { edge, jerk };
   });
-  check("the player stays well inside the picture", cam.edge > 0.2, cam); check("the camera never jerks (m/s²)", cam.jerk < 60, cam);
+  check("the player stays well inside the picture", cam.edge > 0.17, cam); check("the camera never jerks (m/s²)", cam.jerk < 60, cam);
   const photo = await page.evaluate(() => world.photo().length); check("photo", photo > 20000, photo);
   check("no errors", !page.errors.filter((e) => !/404/.test(e)).length, page.errors);
   await b.done();

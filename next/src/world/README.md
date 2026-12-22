@@ -33,7 +33,7 @@ export const colliders = [
 export const spots = {
   cafe: { at: [-6, 2], look: [-8, 1] },                   // where you stand, what you face
 };
-export const view = { dist: 17, pitch: 35, yaw: 0 };      // optional camera defaults
+export const view = { dist: 15.5, pitch: 27, yaw: 0 };    // optional camera defaults (these are what you get without it)
 export const shots = [                                    // optional: the camera eases to this framing near here
   { at: [0, -14], r: 6, dist: 21, pitch: 24, yaw: 0, lift: 2 },
 ];
