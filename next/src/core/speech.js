@@ -56,9 +56,10 @@ if (player) document.addEventListener("click", () => { if (player.src) return; p
 export function hush() { turn++; if (player) player.pause(); if (canSpeak) speechSynthesis.cancel(); }
 export const talking = () => (canSpeak && speechSynthesis.speaking) || !!(player && player.src && !player.paused && !player.ended);
 const clip = (word) => (clips[word] = clips[word] || fetch(asset(`voice/${word}.mp3`)).then((r) => { if (!r.ok) throw new Error(r.status); return r.blob(); }).then((b) => URL.createObjectURL(b)).catch((e) => { delete clips[word]; throw e; }));
+export const unrecorded = new Set(); // English board words without a recording: the voice says them and nothing is looked for
 export function sayWord(word, then) {
   const aloud = () => say(then ? word + ". " + then : word);
-  if (!player || isEs()) return aloud(); // the recordings are English
+  if (!player || isEs() || unrecorded.has(word)) return aloud(); // the recordings are English
   hush();
   const mine = turn;
   clip(word).then((url) => {

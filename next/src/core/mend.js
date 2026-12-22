@@ -75,7 +75,7 @@ const SAVE = rec({
   ...prog, savedAt: num, settings: box({ times: list(str), name: str }), items: map(item), es: box(prog), pres: box({ items: map(item), best: map(score) }), flags: box({ bests: map(score), group: str, look: str }),
   caps: bests, capsEu: bests, capsAf: bests, geo: box({ days: map(any) }), trouble: map(box({ ids: list(str), run: map(num) })), mission: box({ en: side, es: side, geo: side }),
   mem: box({ items: map(rec({ s: num, t: date, l: num, n: num })), decks: map(rec({ medal: num, checks: num, learned: date, last: date, next: date })), sides: map(rec({ budget: num, days: map(rec({})), ach: map(any), spi: num })) }),
-  eco: box(eco), life: box(life), next: box({ open: map(any), life: box({}), won: map(map(num)), pays: list(list(any)), did: num, rev: num, by: num, epoch: num, isle: num, last: map(num) })
+  eco: box(eco), life: box(life), next: box({ open: map(any), life: box({}), won: map(map(num)), pays: list(list(any)), did: num, rev: num, by: num, epoch: num, isle: num, last: map(num), fresh: rec({ "d!": date, n: num, s: map(any) }) })
 });
 
 /* ---------- putting aside, and back ---------- */

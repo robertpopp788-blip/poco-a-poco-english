@@ -49,4 +49,4 @@ export function boardName(B) {
   const K = B.key.toUpperCase(), first = /drawings|dibujos/i.test(String(B.about || "")) || !(B.theme || B.n);
   return { title: `${K} ${first ? "First words" : String(B.about || "").split(" · ")[0]}`, titleEs: first ? `${K} Primeras palabras` : B.aboutEs ? `${K} ${B.aboutEs}` : "" };
 }
-export const boardPics = (B) => (B.plain ? [] : B.list.filter((w) => w.pic).slice(0, 3).map((w) => w.pic));
+export const boardPics = (B) => (B.plain ? [] : B.pics || B.list.filter((w) => w.pic).slice(0, 3).map((w) => w.pic));

@@ -10,7 +10,7 @@ import { stopListening } from "../core/speech.js";
 import { iconSvg } from "../ui/icons.js";
 import { Dialog } from "../ui/index.js";
 import { Figure, COMPANION } from "../ui/figures.js";
-import { player, exercise, keepRound, dropSaved, resumeRound, meaning, roundsToday, countRound } from "./player.js";
+import { player, exercise, lookOf, keepRound, dropSaved, resumeRound, meaning, roundsToday, countRound } from "./player.js";
 import { h, words, esc, buzz, anim, pop, wobble, rise, burst, fly, glide, calm, fitWords } from "./player/dom.js";
 import { garland } from "./player/garland.js";
 import { game, onBeat, heatOf } from "./player/sound.js";
@@ -44,7 +44,7 @@ export default function (el, params, ctx) {
   const keep = o.restore || null, queue = o.items.map((i, k) => { const s = keep?.items?.[k]; return s && s.id === i.id ? { ...i, ...s, type: i.type } : { ...i }; });
   let total = keep ? keep.total : o.total || queue.reduce((n, x) => n + size(x), 0);
   const g = garland(side, total), t0 = Date.now() - (keep?.secs || 0) * 1000;
-  const r = { id: o.id, kind: o.kind, title: o.title, side, lang, total, done: keep?.done || 0, right: keep?.right || 0, best: keep?.best || 0, streak: 0, missed: [], newCount: keep?.newCount ?? queue.filter((x) => x.isNew).length, queue, item: null, ended: false, gone: false, extra: {}, garland: g };
+  const r = { id: o.id, kind: o.kind, title: o.title, side, lang, total, done: keep?.done || 0, right: keep?.right || 0, best: keep?.best || 0, streak: 0, looks: [], missed: [], newCount: keep?.newCount ?? queue.filter((x) => x.isNew).length, queue, item: null, ended: false, gone: false, extra: {}, garland: g };
   (keep?.marks || []).forEach((m, k) => m && g.set(k, m));
   ctx.title(title);
 
@@ -113,7 +113,7 @@ export default function (el, params, ctx) {
       settle, tick, next: () => advance(),
       /** Keeps a phone's keyboard up while the field she wrote in is replaced. */
       hold() { if (/^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName)) { keeper.value = ""; keeper.focus({ preventScroll: true }); } },
-      swap: (other) => { queue.unshift({ ...item, ...other }); advance(); },
+      swap: (other) => { r.looks.pop(); queue.unshift({ ...item, ...other }); advance(); },
       keep(v) { me.kept = v; stash(); },
       /** This question can't be asked (its picture didn't load): it leaves the round and nothing is counted. */
       drop(why) { if (me.dead || me.settled) return; me.settled = true; if (!item.intro && !item.retry && !item.uncounted) { r.total = total -= item.count || 1; g.less(); } if (why) app.toast(why); if (!total && !queue.length) { r.ended = true; return app.back(); } progress(); advance().then(stash); },
@@ -121,11 +121,17 @@ export default function (el, params, ctx) {
     };
     return me;
   }
+  /* Never the same kind of question three times running: the third is the same item, asked another way. */
+  const varied = (item) => {
+    if (item.intro) return item; const L = r.looks, look = lookOf(item);
+    const other = o.vary && L.length > 1 && L.at(-1) === look && L.at(-2) === look ? o.vary(item, look) : null, now = other && lookOf(other) !== look ? { ...other, retry: item.retry, isNew: item.isNew, practice: item.practice, uncounted: item.uncounted, k: item.k } : item;
+    L.push(lookOf(now)); return now;
+  };
   async function advance() {
     if (r.gone || r.ended) return;
     goOn = undo = null; stopListening(true); clearX();
     if (!queue.length) { main.hidden = true; minor.replaceChildren(); hideSheet(); busy = false; return end(); }
-    const item = r.item = queue.shift(), def = await typeOf(item.type); if (r.gone || r.item !== item) return;
+    const item = r.item = varied(queue.shift()), def = await typeOf(item.type); if (r.gone || r.item !== item) return;
     main.hidden = true; minor.replaceChildren(); hideSheet(); busy = false;
     const me = x = apiFor(item, def, item.retry || !scored(item) ? -1 : spot());
     if (me.k >= 0) g.set(me.k, "now");
@@ -147,13 +153,15 @@ export default function (el, params, ctx) {
     cheer.textContent = c;
     anim(cheer, [{ opacity: 0, transform: "scale(.3)" }, { opacity: 1, transform: "scale(1.08)", offset: 0.2 }, { opacity: 1, transform: "none", offset: 0.75 }, { opacity: 0, transform: "scale(.6)" }], { duration: 1400 });
   }
-  /** One answer inside a longer game (a line of a paragraph, a card of a deck). at: the element it landed on. */
+  /** One answer inside a longer game (a line of a paragraph, a card of a deck). at: the element it landed on. A miss gives back what takes it back. */
   function tick(ok, { at, id, count = true, mark, quiet: silent = false, bonus = false } = {}) {
-    if (!x || r.gone) return;
-    if (count) { const k = spot(); r.done++; if (ok) r.right++; if (g.one) { g.set(k, ok ? mark || "full" : ""); if (r.done < total) g.set(spot(), "now"); } if (!ok) g.nudge(k); progress(); }
+    if (!x || r.gone) return; const me = x, was = r.streak, k = count ? spot() : -1;
+    if (count) { r.done++; if (ok) r.right++; if (g.one) { g.set(k, ok ? mark || "full" : ""); if (r.done < total) g.set(spot(), "now"); } if (!ok) g.nudge(k); progress(); }
     if (!silent) { hit(ok, ok ? at : null); if (!ok && at) wobble(at); }
     emit("answer", { ok, streak: r.streak, kind: o.kind, id: id ?? x.item.id, bonus });
     if (!bonus) stash();
+    /* "My answer should count" was accepted: the miss is taken back. */
+    if (!ok && count) return () => { if (x !== me || r.gone) return; r.right++; if (g.one) g.set(k, "full"); r.streak = was; hit(true, at?.isConnected ? at : null); stash(); };
   }
   /** The answer to this question. res = { ok, at?, title?, body?, note? or why?, answer?, say?, words?, hard?, wait?, bare?, noRetry?, value? } */
   function settle(res) {
@@ -213,7 +221,7 @@ export default function (el, params, ctx) {
     }
   }
   function hideSheet() { if (!sheet.hidden) { sheet.hidden = true; sheet.replaceChildren(); } }
-  root.addEventListener("click", (e) => { if (goOn && x && Date.now() - fbAt > 250 && !e.target.closest("button, a, input, textarea, .pl-top, .pl-fb")) goOn(); });
+  root.addEventListener("click", (e) => { if (goOn && x && Date.now() - fbAt > 250 && !e.composedPath().some((n) => n.matches?.("button, a, input, textarea, [role=button], .pl-top, .pl-fb"))) goOn(); });
 
   /* ---------- keys ---------- */
   document.addEventListener("keydown", (e) => {

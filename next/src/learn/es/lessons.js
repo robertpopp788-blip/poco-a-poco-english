@@ -10,12 +10,14 @@ import * as pr from "../../core/progress.js";
 import { canListen, canSpeak } from "../../core/speech.js";
 import { esc } from "../../core/i18n.js";
 import { registerExercise, registerRound, startRound, player } from "../player.js";
-import { grammarItem, translateItem, helpWords, lessonEnd, startLesson, speakPairs, inDays } from "../player/lessons.js";
+import { grammarItem, grammarOther, translateItem, helpWords, lessonEnd, startLesson, speakPairs, inDays } from "../player/lessons.js";
 import { cleanFull } from "../player/check.js";
+import { take, played } from "../player/enough.js";
 import { checkEs, checkTyped, esWordAnswers, enAnswers, bareEs, deaccent, plainEs } from "./check.js";
 import { compareWritten } from "../player/spoken.js";
 import { letters } from "./typing.js";
 import { grammarMode, vocabMode, speakStage, speakPass } from "./schedule.js";
+import { pictureOf } from "../pictures.js";
 import * as I from "./items.js";
 import { meaningOf } from "./meanings.js";
 player.means.es = meaningOf; // for the games that go by meaning, and the list of missed ones
@@ -67,17 +69,12 @@ function intoSpanish(q, done) {
       check: (all, mine) => { const n = it.s.map((_, k) => read(k, mine[k])), size = (r) => r.words.length, score = n.reduce((a, r) => a + r.score * size(r), 0) / n.reduce((a, r) => a + size(r), 0); return { score, title: score >= 0.85 ? "That's real Spanish!" : score >= 0.5 ? "Close! Compare them." : "Compare them", share: `${Math.round(score * 100)}% of the words` }; },
       done: (got, score) => { done(got ? Math.max(score, 0.8) : Math.min(score, 0.5)); return { ok: got }; } } };
 }
-/* The board drawing for a word, found by its Spanish. */
-let pics = null;
-function picOf(it) {
-  if (!pics) { pics = new Map(); pr.allBoards().forEach((B) => B.list.forEach((w) => w.pic && pics.set(bareEs(w.en).toLowerCase(), w.pic))); }
-  const p = pics.get(bareEs(it.es).toLowerCase()); return p ? app.asset(p) : "";
-}
+const picOf = (it) => pictureOf(it.en, it.es); // by meaning, in both languages: pictures.js
 const accepted = (it, k) => ((S().extra?.[it.id]?.[k]) || []).concat(content.fixes.words[it.id]?.[k] || []);
 /** One word, as [cards]: a new one is met first, then asked. */
-export function makeWord(q) {
+export function makeWord(q, force) {
   const it = q.it, V = C().vocab, en = I.plainMeaning(it.en), cloze = I.clozeOf(it), base = { id: it.id, ref: it, isNew: q.isNew, practice: q.practice };
-  let mode = vocabMode(q, box(it), { hears: canListen, speaks: canSpeak, cloze: !!cloze });
+  let mode = force || vocabMode(q, box(it), { hears: canListen, speaks: canSpeak, cloze: !!cloze });
   const pick = (back) => ({ ...base, type: "pick", prompt: back ? en : it.es, label: back ? "How do you say it in Spanish?" : "What does it mean?", ...(back ? { options: [it.es, ...I.others(V, it, "es", 3)], right: it.es, full: it.es } : { options: [en, ...I.others(V, it, "en", 3).map(I.plainMeaning)], right: en, full: it.es }), why: back ? "" : `<p><b lang="es">${esc(it.es)}</b> ${esc(en)}</p>` });
   if (mode === "meet") return [{ type: "meet", id: "meet:" + it.id, intro: true, word: it.es, means: en, ex: it.ex, pic: picOf(it) }, pick(true)];
   if (mode === "pick") return [pick(Math.random() < 0.5)];
@@ -88,6 +85,15 @@ export function makeWord(q) {
   if (mode === "dictate") return [{ ...x, listen: it.es, label: "Write what you hear", detail: esc(en) }];
   if (mode === "cloze") return [{ ...x, english: it.exEn, s: cloze, show: bareEs(x.show), label: `Finish the sentence: ${en}` }];
   return [{ ...x, prompt: en, sub: `Starts with ${bareEs(it.es)[0]}. The article is optional.`, label: "Write it in Spanish" }];
+}
+/** The same item asked another way, never a harder one, when the same kind of question came twice already (startRound's vary). */
+function other(skill, x, look) {
+  const q = { it: x.ref, isNew: x.isNew, practice: x.practice, retry: x.retry };
+  if (skill === "grammar") { const y = grammarOther(x, look); return { ...y, english: meaningOf(x.ref.id), ...(y.type === "type" ? { type: "es-type", note: undefined } : {}) }; }
+  if (skill === "speaking") return x.type === "es-say" ? { ...makeSpeaking(q), stage: x.stage ? 0 : 1 } : null;
+  if (skill !== "vocab") return null;
+  const cloze = I.clozeOf(x.ref) && "cloze";
+  return makeWord(q, { pick: canSpeak ? "listen" : "mean", hear: "pick", write: cloze || (canSpeak ? "dictate" : "pick"), gap: canSpeak ? "dictate" : "mean", dictate: cloze || "type", "say-word": "type" }[look] || "type").pop();
 }
 /** A topic never seen before opens with its idea, shown on a sentence that isn't asked in this round. */
 function withRules(items) {
@@ -106,15 +112,15 @@ export function start(skill, { mode = "normal", restore } = {}) {
   if (skill === "gender" || skill === "verbs") return play(skill);
   const all = C()[skill], find = (id) => all.find((x) => x.id === id);
   let acc = null;
-  const queue = restore ? restore.items.map((s) => ({ it: find(s.id), isNew: s.isNew, practice: s.practice, retry: s.retry })).filter((q) => q.it) : pr.buildQueue(skill, mode);
-  const make = { grammar: makeGrammar, speaking: makeSpeaking, translate: (q) => makeTranslate(q, (a) => { acc = a; }), vocab: makeWord, reading: (q) => ({ id: q.it.id, ref: q.it, isNew: q.isNew, practice: q.practice, type: "es-story", it: q.it, count: q.it.qs.length, noRetry: true }) }[skill];
+  const queue = restore ? restore.items.map((s) => ({ it: find(s.id), isNew: s.isNew, practice: s.practice, retry: s.retry })).filter((q) => q.it) : take(skill, mode);
+  const make = { grammar: makeGrammar, speaking: makeSpeaking, translate: (q) => makeTranslate(q, (a) => { acc = a; }), vocab: (q) => makeWord(q), reading: (q) => ({ id: q.it.id, ref: q.it, isNew: q.isNew, practice: q.practice, type: "es-story", it: q.it, count: q.it.qs.length, noRetry: true }) }[skill];
   let items = queue.flatMap(make); const refs = [...new Set(queue.map((q) => q.it))];
   if (skill === "grammar" && !restore) items = withRules(items);
   if (!items.length && mode === "normal" && pr.SKILLS.includes(skill)) pr.emptyLesson(skill);
   const grew = growth(skill, refs), extra = () => start(skill, { mode: "extra" });
   const again = { grammar: (x) => makeGrammar({ it: x.ref, practice: x.practice, retry: true }), speaking: (x) => makeSpeaking({ it: x.ref, practice: x.practice, retry: true }), vocab: (x) => makeWord({ it: x.ref, practice: x.practice, retry: true }).pop() }[skill];
   return startRound({
-    id: "lesson:" + skill, kind: "lesson", title: NAMES[skill], items, restore, again, resume: { skill, mode },
+    id: "lesson:" + skill, kind: "lesson", title: NAMES[skill], items, restore, again, vary: (x, look) => other(skill, x, look), resume: { skill, mode },
     onAnswer: (x, ok, first, res) => first && pr.record(skill, x.ref, ok, !!x.practice, res.hard),
     finale: skill === "grammar" ? (r) => dash([...new Set([...r.missed.map((m) => m.ref), ...refs])].map((it) => ({ id: it.id, s: it.s, options: [it.a[0], it.d[0]], right: it.a[0] })), "es:grammar") : skill === "speaking" ? () => speakPairs(refs) : undefined,
     onEnd(sum) {
@@ -132,7 +138,7 @@ export function start(skill, { mode = "normal", restore } = {}) {
 export function nextLesson() { const k = pr.SKILLS.find((x) => !pr.doneToday(x)); return k ? { icon: k, title: `Next: ${NAMES[k]}`, go: () => app.go("lesson", { skill: k }, { replace: true }) } : null; }
 function storyEnd(sum, mode, grew, again) {
   const reward = app.payLesson("reading", sum.acc, mode, sum.newCount); if (mode === "normal") pr.overload("reading", sum.acc);
-  S().es.days[app.today()] ||= {}; app.save();
+  S().es.days[app.today()] ||= {}; played("reading", mode, sum.newCount);
   return { reward, grew: grew(), isNew: sum.newCount > 0, line: sum.acc >= 0.85 ? null : "Read it once more another day. It gets easier each time.", next: nextLesson(), again };
 }
 // The English side's lessons are area 3's; both share the shelf for a round left half way.

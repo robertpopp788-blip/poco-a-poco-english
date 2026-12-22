@@ -4,6 +4,7 @@
 import { startLesson, lessonSize } from "../player/lessons.js";
 import { startWords, startSort, startParagraph, unsorted, nextPara } from "./words.js";
 import "./meanings.js";
+import { mayBeNew } from "../player/enough.js";
 import { t } from "../../core/i18n.js";
 import { P } from "../../core/state.js";
 import { doneToday, dueItems, LESSON, SKILLS } from "../../core/progress.js";
@@ -14,7 +15,7 @@ export const start = (what, o = {}) => (EXTRA[what] ? EXTRA[what](o) : startLess
 export function lessons() {
   const left = unsorted().length, nx = nextPara(), due = dueItems("vocab").length, go = (skill, mode = "normal") => ["lesson", { skill, mode }];
   return SKILLS.map((id) => ({ id, icon: id, daily: true, name: t(...LESSON[id]), done: doneToday(id), ...lessonSize(id), go: go(id, doneToday(id) ? "extra" : "normal") })).concat([
-    { id: "words", icon: "cards", name: t("Words", "Palabras"), n: Math.min(8, due) + P().skills.vocab.load, due, go: go("words") },
+    { id: "words", icon: "cards", name: t("Words", "Palabras"), n: Math.min(8, due) + (mayBeNew("vocab") ? P().skills.vocab.load : 0), due, go: go("words") },
     left ? { id: "sort", icon: "shuffle", name: t("Sort your words", "Ordena tus palabras"), left, total: content.now().vocab.length, go: go("sort") } : null,
     nx ? { id: "paragraph", icon: "swap", name: t("Both ways", "Ida y vuelta"), sub: nx.p.title, go: go("paragraph") } : null
   ].filter(Boolean));

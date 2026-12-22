@@ -1,3 +1,4 @@
+import { PREVIEW } from "./mode.js";
 /* The word boards of each level, built from boards.js, boards2.js, c1.js and es/boards*.js exactly as v90 built them.
    A board: { key: "a1", n?: 2.., name, nameEs, about, aboutEs, fan, plain?, theme?, all?: [every board of the level], list: [word] }
    A word:  { en: the word being learned, es: what it means, ex: a sentence with ___, pic: "" or a path from the repo root, pos, g }
@@ -16,9 +17,17 @@ export function boardSet(es) { // one board per level, easiest first
   BOARD_LEVELS.forEach(([k, about, fan]) => { const rows = main[k]; if (rows && rows.length) out[k] = wordBoard(k, rows, about, fan, es); });
   // A level can have more boards (boards2.js). They are text only: no drawings or recordings yet, so pic is "" and plain is true.
   Object.keys(more).forEach((k) => { const A = out[k]; if (A && Array.isArray(more[k]) && more[k].length) A.all = [A].concat(more[k].map((m, i) => { const B = wordBoard(k, m.w, m.t, A.fan, es, es); B.list.forEach((w) => { w.pic = ""; }); return Object.assign(B, { n: i + 2, plain: true, name: `${A.name} ${i + 2}` }); })); });
-  if (es) esBoards(out);
+  if (es) esBoards(out); else nextBoards(out);
   Object.values(out).forEach((A) => (A.all || [A]).forEach((B) => { B.nameEs = B.name.replace(/^(\w+) words/, "Palabras $1"); }));
   return out;
+}
+/* The remake's own boards for beginners (learn/en/boardwords.js), after v90's in their level. They have drawings of ours (pics: three for the card). */
+function nextBoards(out) {
+  Object.entries(window.NEXT_BOARDS || {}).forEach(([k, more]) => { const A = out[k]; if (A) A.all = (A.all || [A]).concat(more.map((m, i) => {
+    const B = wordBoard(k, m.w, m.t, A.fan), n = (A.all || [A]).length + i + 1, art = (en) => `${PREVIEW ? "next/" : ""}art/words/${(m.w.find((r) => r[0] === en) || [])[3] || en}.svg`;
+    B.list.forEach((w) => { w.pic = art(w.en); });
+    return Object.assign(B, { n, theme: true, mine: true, pics: m.pics.map(art), name: `${A.name} ${n}` });
+  })); });
 }
 /* Spanish side: 10 boards a level, from es/boards_lo.js (A1-B1) and es/boards_hi.js (B2-C2). A level or board they don't have
    comes from es/boards.js as before. Board 1 keeps its drawings when it is the same words as the drawn board; the others are plain. */
