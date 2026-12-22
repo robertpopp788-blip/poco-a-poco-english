@@ -3,3 +3,5 @@ world/src/node_modules/
 world/src/package-lock.json
 es/shots/
 shots/
+next/art3d/kit/out/*.glb
+__pycache__/
