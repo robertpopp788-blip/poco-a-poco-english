@@ -4,7 +4,7 @@
 .ln-grabs { display: flex; align-items: center; gap: 6px; font: 600 var(--t1)/1.2 var(--font); color: var(--ink-2); white-space: nowrap; }
 .ln-grabs svg { display: block; width: 28px; height: 28px; } .ln-grabs b { display: block; font: 900 1.4rem/1 var(--font-big); color: var(--ink); } .ln-grabs small { display: block; font: inherit; }
 .learn h1 .help { margin-top: 4px; }
-.ln-lessons { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s2); margin-top: var(--s4); }
+.ln-lessons { display: grid; grid-template-columns: repeat(auto-fit, minmax(6rem, 1fr)); gap: var(--s2); margin-top: var(--s4); }
 .ln-lesson { --bg: var(--hue); --fg: var(--on-hue); --ec: var(--hue-edge); flex-direction: column; justify-content: center; gap: 6px; padding: 14px 4px 12px; text-align: center; }
 .ln-lesson .ic { font-size: 30px; }
 .ln-lesson b { display: block; font: 800 var(--t2)/1.1 var(--font); }
@@ -80,7 +80,7 @@
 @media (max-width: 420px) { .ln-door .ln-cover.pics img:first-child, .ln-door .ln-cover.wide img:first-child { display: none; } .ln-door { gap: 10px; } }
 @media (max-width: 899px) { .learn.finding :is(.ln-lessons, .ln-extra, .ln-games, .ln-levels, h1) { display: none; } .learn.finding .ln-main { margin-top: 0; } }
 @media (min-width: 900px) {
-  .learn > .panel-in { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 40px; padding: calc(var(--eave) + 26px) 0 0 36px; overflow: hidden; }
+  .learn > .panel-in { display: grid; grid-template-columns: 18.75rem minmax(0, 1fr); gap: 40px; padding: calc(var(--eave) + 26px) 0 0 36px; overflow: hidden; }
   .ln-side { overflow: hidden auto; padding: 0 6px 32px 0; scrollbar-width: none; }
   .ln-main { margin: 0; padding: 4px 36px 32px 4px; overflow: hidden auto; scrollbar-width: thin; scrollbar-color: var(--line) #0000; }
   .ln-lessons { grid-template-columns: 1fr; gap: var(--s3); }

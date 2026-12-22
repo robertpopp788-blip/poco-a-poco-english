@@ -24,10 +24,12 @@ export default async function (root, params, ctx) {
   inn.replaceChildren(el("div.ln-side", el("div.ln-top", el("h1.display.big", words(t("Learn", "Aprender"))), el("p.ln-grabs", el("i", { html: carrotSvg(), "aria-hidden": "true" }), el("span", el("b", upForGrabs(list).toLocaleString("en")), el("small", "to earn")))), find, geo ? tabs : lessons(), more), el("div.ln-main", geo ? null : tabs, hall));
 
   function drawTabs() {
+    const at = tabs.contains(document.activeElement) && document.activeElement.id; // the keyboard stays on the level it pressed
     tabs.replaceChildren(...list.map((s) => {
       const items = s.items(), done = items.filter((x) => x.done).length, b = { type: "button", id: "shelf-" + s.id, "aria-pressed": String(s === on && !find.input.value.trim()), onclick: () => { on = s; find.input.value = ""; keep(); draw(); } };
       return geo ? el("button.ln-game", b, el("span.badge", { "data-hue": s.hue }, Icon(s.icon)), el("span.t", s.title, el("small", `${done} of ${items.length} done`))) : el("button", { ...b, "aria-label": `${s.short}, ${s.title}, ${done} of ${items.length} boards done` }, el("b", s.short), el("i", { style: { "--v": items.length ? done / items.length : 0 } }));
     }));
+    if (at) document.getElementById(at)?.focus({ focusVisible: false });
   }
   function keep() { if (geo) mine().shelf = on.id; else app.P().wbLevel = on.id; app.save(); }
   function draw() {

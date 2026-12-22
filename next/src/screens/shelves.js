@@ -56,8 +56,10 @@ function word(B, side) {
     modes: [mode("tap", "Find every word", "Encuentra cada palabra", "boards", bests, key("tap"), go("tap"), boardThing(B), done), mode("one", "One at a time", "Una por una", "cards", bests, key("one"), go("one"), boardThing(B), done), { id: "see", title: "See the words first", titleEs: "Ver las palabras", icon: "eye", see: true, go: go("see") }]
   };
 }
-/* Carrots up for grabs on this side, as v90 counted them: every first finish still open, and today's one for what was done before. */
-export const upForGrabs = (list = shelves()) => list.reduce((n, s) => n + s.items().reduce((m, it) => m + (s.side === "geo" ? it.modes.reduce((a, x) => a + (x.pay ? x.pay(false).n + (x.same ? 0 : x.pay(true).n) : 0), 0) : it.pay.n), 0), 0);
+/* Carrots up for grabs on this side, as v90 counted them: every first finish still open (in Geography each game, group and level apart), and
+   today's one for what was done before, the Trouble boards with something on them too. test/numbers_test.mjs compares it with v90. */
+const troubles = () => (app.side === "geo" ? Object.entries(app.S?.trouble || {}).reduce((n, [k, x]) => n + (x?.ids?.length && !k.startsWith("words") ? app.payTag("trouble:" + k, true).n : 0), 0) : 0);
+export const upForGrabs = (list = shelves()) => troubles() + list.reduce((n, s) => n + s.items().reduce((m, it) => m + (s.side === "geo" ? it.modes.reduce((a, x) => a + (x.pay ? x.pay(false).n + (x.same ? 0 : x.pay(true).n) : 0), 0) : it.pay.n), 0), 0);
 export const boardCount = () => { const a = allBoards(); return { done: a.filter(boardDone).length, all: a.length }; };
 
 /* ---------- Geography ---------- */
@@ -83,7 +85,9 @@ function geo() {
   });
   const flagModes = (k, set, more = []) => { const go = (m) => (hard) => ["board", { set, id: k, mode: m, hard: !!hard }]; return [mode("tap", "Find the flag", "", "boards", fb, k + ":tap", go("tap"), `flags:${k}:tap`), { ...mode("one", "One flag at a time", "", "cards", fb, k + ":one", go("one"), `flags:${k}:one`), bestHard: null, same: true, pay: () => app.payTag(`flags:${k}:one`, !!fb[k + ":one"]) }, mode("type", "Type or say the country", "", "type", fb, k + ":type", go("type"), `flags:${k}:type`), ...more]; };
   const flag = (f) => app.asset(G.flagPic(f));
-  const flags = { side: "geo", id: "flags", order: 30, all: { game: "flags" }, door: ["See every flag", "Look around the world. Mix any regions you like.", ["mx", "br", "jp"].map((c) => G.FLAG_SETS.flatMap((g) => g.list).find((f) => f.code === c)).filter(Boolean).map(flag), true], title: "Flags", icon: "flag", hue: 6, about: "The whole world", items: () => G.FLAG_SETS.map((g) => item("flags:" + g.key, { title: g.name, sub: `${g.list.length} flags`, pics: g.list.slice(0, 3).map(flag), wide: true, find: g.list.map((f) => f.name).join(" "), modes: flagModes(g.key, "flags") })) };
+  const many = (keys, key, name) => ({ key, name, list: G.FLAG_SETS.filter((g) => !keys || keys.includes(g.key)).flatMap((g) => g.list) });
+  const groups = [...G.FLAG_SETS, many(["af1", "af2"], "af", "All of Africa"), many(["as1", "as2"], "as", "All of Asia"), many(null, G.FLAG_SETS.map((g) => g.key).join("+").replace("af1+af2", "af").replace("as1+as2", "as"), "All of them")];
+  const flags = { side: "geo", id: "flags", order: 30, all: { game: "flags" }, door: ["See every flag", "Look around the world. Mix any regions you like.", ["mx", "br", "jp"].map((c) => G.FLAG_SETS.flatMap((g) => g.list).find((f) => f.code === c)).filter(Boolean).map(flag), true], title: "Flags", icon: "flag", hue: 6, about: "The whole world", items: () => groups.map((g) => item("flags:" + g.key, { title: g.name, sub: `${g.list.length} flags`, pics: g.list.slice(0, 3).map(flag), wide: true, find: g.list.map((f) => f.name).join(" "), modes: flagModes(g.key, "flags") })) };
   const looks = { side: "geo", id: "looks", order: 40, all: { game: "looks" }, door: ["See them side by side", "What tells them apart, one family at a time.", G.LOOKS.lk1.list.slice(0, 3).map(flag), true], title: "Look-alikes", icon: "twins", hue: 1, about: "Flags that are easy to mix up", items: () => ["lk1", "lk2", "lk"].filter((k) => G.LOOKS[k]).map((k, i) => item("flags:" + k, { title: ["Set 1", "Set 2", "Both sets"][i], sub: `${G.LOOKS[k].list.length} flags`, pics: G.LOOKS[k].list.slice(0, 3).map(flag), wide: true, find: G.LOOKS[k].list.map((f) => f.name).join(" "), modes: flagModes(k, "looks", [{ id: "see", title: "See them side by side", titleEs: "", icon: "eye", see: true, go: () => ["board", { set: "looks", id: k, mode: "see" }] }]) })) };
   return [presidents, ...caps, flags, looks];
 }

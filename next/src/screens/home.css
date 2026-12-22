@@ -11,7 +11,7 @@
 .hud-top.visit .pill { min-width: 0; font: 800 var(--t2)/1.1 var(--font); } .hud-top.visit .btn { flex: none; margin: 0; }
 .hud-streak .ic { color: var(--carrot-c, #ff9d3c); }
 .hud-next { position: absolute; top: calc(66px + var(--safe-t)); left: var(--gutter); }
-.hud-next .btn { --e: 4px; min-height: 52px; padding: 7px 14px 7px 16px; text-align: left; }
+.hud-next { max-width: calc(100% - 2 * var(--gutter)); } .hud-next .btn { --e: 4px; min-height: 52px; padding: 7px 14px 7px 16px; text-align: left; }
 .hud-next b, .hud-next small { display: block; }
 .hud-next b { font: 900 1.375rem/1 var(--font-big); }
 .hud-next small { margin-top: 2px; font: 500 var(--t1)/1.2 var(--font); color: var(--ink-2); }
@@ -87,7 +87,7 @@
   .hud-gap { order: 0; }
   .hud-isle { order: 1; } .hud-streak { order: 2; } .hud-top #carrots { order: 3; } .hud-top #menu { order: 4; }
   .hud-next { top: 24px; left: calc(var(--dock) + 48px); }
-  .today { inset: auto auto 28px calc(var(--dock) + 52px); width: 440px; max-height: calc(100% - 28px - 150px); padding: 0; border-radius: 14px; box-shadow: var(--float); }
+  .today { inset: auto auto 28px calc(var(--dock) + 52px); width: 27.5rem; max-height: calc(100% - 28px - 150px); padding: 0; border-radius: 14px; box-shadow: var(--float); }
   .today > .eave { margin-inline: -12px; }
   .today > .panel-in { padding: calc(var(--eave) + 22px) 32px 32px; }
   .td-days { display: block; }

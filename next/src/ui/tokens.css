@@ -44,10 +44,10 @@
   /* the parts of the screen that stay clear (notch, home bar) */
   --safe-t: env(safe-area-inset-top, 0px); --safe-b: env(safe-area-inset-bottom, 0px);
   --safe-l: env(safe-area-inset-left, 0px); --safe-r: env(safe-area-inset-right, 0px);
-  --dock: 76px;                                  /* the dock's height on a phone, its width on a laptop */
+  --dock: calc(40px + 2.25rem);                             /* the dock's height on a phone, its width on a laptop */
   --eave: 30px;                                  /* the ornament that hangs over a panel */
 }
-@media (min-width: 900px) { :root { --dock: 104px; --eave: 36px; } }
+@media (min-width: 900px) { :root { --dock: calc(56px + 3rem); --eave: 36px; } }
 
 /* ---------- English: Cozy. A bakery awning, blush paper, berry ink. ---------- */
 :root, [data-side="en"] {

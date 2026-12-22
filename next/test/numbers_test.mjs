@@ -28,6 +28,7 @@ const old = async (side) => {
     o.row = q(".card.spread.center .score").map(Number); o.medals = q(".mem-medals.sm b").map(Number); o.keep = q(".mem-keep")[0];
     o.skills = [...document.querySelectorAll(".card .bar")].map((x) => x.closest(".card").textContent.replace(/\s+/g, " ").trim()); o.museum = q(".lf-trophy-card")[0]; o.scores = q("ul.list b").filter((x) => /%$/.test(x)).length;
     if (A.side() !== "geo") { POCO_UI.tab("learn"); A.home(); await new Promise((r) => setTimeout(r, 400)); o.learn = document.body.textContent.match(/(\d+) of (\d+) finished · now/)?.slice(1).map(Number); }
+    o.grabs = window.__poco.carrots.upForGrabs();
     o.done = o.learn; o.carrots = A.S.eco.carrots; o.total = A.S.eco.total; return o;
   });
 };
@@ -41,7 +42,8 @@ const now = async (side) => {
     app.go("me"); for (let i = 0; i < 50 && !document.querySelector(".screen:last-child .me-top p"); i++) await new Promise((r) => setTimeout(r, 60)); o.me = document.querySelector(".screen:last-child .me-top p")?.textContent;
     const wait = async (q, n = 1) => { for (let i = 0; i < 80 && document.querySelectorAll(".screen:last-child " + q).length < n; i++) await new Promise((r) => setTimeout(r, 60)); return [...document.querySelectorAll(".screen:last-child " + q)].map((x) => x.getAttribute("aria-label") || x.textContent); };
     app.go("museum"); o.museum = (await wait("section .num", 1)).map((x) => /^(\d+) of (\d+)$/.exec(x)).filter(Boolean).reduce((a, x) => [a[0] + +x[1], a[1] + +x[2]], [0, 0]);
-    if (app.side !== "geo") { app.go("learn"); o.done = (o.shelves = await wait("[id^=shelf-]")).map((x) => /(\d+) of (\d+) bo/.exec(x)).filter(Boolean).reduce((a, x) => [a[0] + +x[1], a[1] + +x[2]], [0, 0]); }
+    app.go("learn"); o.grabs = +(await wait(".ln-grabs b"))[0].replace(/\D/g, "");
+    if (app.side !== "geo") { o.done = (o.shelves = await wait("[id^=shelf-]")).map((x) => /(\d+) of (\d+) bo/.exec(x)).filter(Boolean).reduce((a, x) => [a[0] + +x[1], a[1] + +x[2]], [0, 0]); }
     return o;
   });
 };
@@ -58,6 +60,8 @@ for (const s of ["en", "geo", "es"]) {
   check(`${n}: warm-ups kept up, days in a row`, nums(a.keep)[0] === b.keep, [a.keep, b.keep]);
   check(`${n}: finds given to the museum`, s === "geo" || same(nums(a.museum).slice(1, 3), b.museum), [a.museum, b.museum]);
   if (s !== "geo") check(`${n}: level, learned and strong of every lesson`, a.skills.length === 3 && a.skills.every((x, i) => x.includes(`${b.skills[i].level} Learned ${b.skills[i].learned}/${b.skills[i].of} `) && x.includes(`(long-term) ${b.skills[i].strong} `)), [a.skills, b.skills]);
+  // The remake has Trouble boards for flags and presidents as well, one carrot a day each; this save has both
+  check(`${n}: carrots still to earn`, a.grabs > 0 && a.grabs + (s === "geo" ? 2 : 0) === b.grabs, [a.grabs, b.grabs]);
   if (s !== "geo") check(`${n}: boards finished`, a.done?.[0] > 0 && same(a.done, b.done), [a.done, b.done]);
 }
 check("the Geography days written down nowhere else are still there", same(is.geo.row, [3, 4, 7]), is.geo.row);

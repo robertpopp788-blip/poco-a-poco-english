@@ -23,7 +23,10 @@ export default function (root, params, ctx) {
   const walk = !!(params.walk || place);
   root.classList.add("hud");
   let panel = null;
-  const fit = () => { if (panel) trim(panel); cover(panel); };
+  const fit = () => {
+    const bar = root.querySelector(".hud-top"), own = bar?.querySelector(".hud-isle"); if (own) { own.classList.toggle("small", walk); if (bar.scrollWidth > bar.clientWidth + 1) own.classList.add("small"); } // its name goes first when there is no room
+    if (panel) trim(panel); cover(panel);
+  };
   const draw = () => {
     if (!app.S) return; // signed out a moment ago
     root.replaceChildren(params.visit ? guest(params) : top(walk, place));

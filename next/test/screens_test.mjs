@@ -80,6 +80,13 @@ for (const [width, height] of [[360, 640], [1280, 800]]) {
   await tap(".td-notes .row"); check(S("a tap leads there"), await at("shop")); await page.evaluate(() => app.go("home")); await at("home"); check(S("and then the line is gone"), !(await page.evaluate(() => /New: Shop/.test(document.body.innerText))));
   // the island is Today's neighbor: its buttons wait, and the way to her own island is always there
   check(S("the island's buttons wait while Today is open"), await page.evaluate(() => { const b = document.body.appendChild(Object.assign(document.createElement("button"), { className: "soc-b" })), v = getComputedStyle(b).visibility; b.remove(); return v === "hidden"; }));
+  // what floats on the island waits while a page is open, and the world is told
+  const floats = () => page.evaluate(async () => { await new Promise((r) => setTimeout(r, 120)); const h = document.body.appendChild(Object.assign(document.createElement("div"), { className: "w-hud", innerHTML: '<b class="w-name">x</b>' })), v = getComputedStyle(h.firstChild).visibility; h.remove(); return v; });
+  await page.evaluate(() => { window.__cov = []; app.on("covered", (x) => __cov.push(x.on + " " + x.all)); }); check(S("names and hands of the island wait under Today"), await floats() === "hidden");
+  await page.evaluate(() => app.go("learn")); await at("learn"); check(S("and under Learn"), await floats() === "hidden");
+  await page.evaluate(() => app.go("home", { walk: true })); await at("home"); check(S("and are back on a walk"), await floats() === "visible");
+  await page.evaluate(() => app.go("home")); await at("home"); await page.waitForSelector(".today"); await floats();
+  check(S("the world hears when it is covered"), (await page.evaluate(() => __cov.join())) === (phone ? "true true,false false,true false" : "false false,true false"), await page.evaluate(() => __cov));
   check(S("My island is one tap away on Today"), !!(await page.$("#my-island"))); await tap("#my-island"); await page.waitForFunction(() => app.current().params?.place === "home"); await sleep(300); check(S("and from there the way back"), !!(await page.$("#main-island")) && !(await page.$("#my-island")));
   await tap("#menu"); await page.waitForSelector("dialog .sys"); check(S("My island is in the island's menu"), await page.$eval("dialog .sys", (x) => /My island/.test(x.innerText)) && !(await look(page)).length, await look(page)); await page.keyboard.press("Escape"); await sleep(200);
   await page.evaluate(() => app.go("home", { place: "home", visit: "22222222-2222-4222-8222-222222222222", name: "Leo" })); await page.waitForSelector(".hud-top.visit"); await sleep(400); check(S("a visit is about them: no lesson, no carrots, a way home"), /Leo’s island/.test(await text()) && !(await page.$("#next-step, #carrots, .hud-streak, #menu")) && !!(await page.$("#go-home")) && !(await look(page)).length, await look(page));
@@ -92,6 +99,7 @@ for (const [width, height] of [[360, 640], [1280, 800]]) {
   await page.type("#find", "kitchen"); await sleep(150); check(S("the search finds a board by a word in it"), (await page.$$(".ln-card")).length >= 1, await text());
   await page.$eval("#find", (x) => { x.value = ""; x.dispatchEvent(new Event("input")); }); await tap("#shelf-b2"); check(S("every level opens, with all its boards"), (await page.$$(".ln-card")).length === 11);
   check(S("the level is remembered"), await page.evaluate(() => app.S.wbLevel === "b2"));
+  await page.focus("#shelf-c1"); await page.keyboard.press("Enter"); await sleep(200); check(S("the keyboard stays on the level it opened"), await page.evaluate(() => document.activeElement?.id === "shelf-c1")); await tap("#shelf-b2"); await sleep(100);
   await tap(".ln-card:nth-child(3)"); await page.waitForSelector("dialog .ln-open"); check(S("a board's sheet is clean"), !(await look(page)).length, await look(page));
   check(S("Enter would start it"), await page.evaluate(() => document.activeElement?.id === "play"));
   await page.evaluate(() => [...document.querySelectorAll("dialog .pick button")][1].click()); check(S("hard is remembered"), await page.evaluate(() => app.S.next.learn.hard === true));
@@ -103,15 +111,18 @@ for (const [width, height] of [[360, 640], [1280, 800]]) {
   const once = await page.evaluate(() => { const real = app.go; return new Promise((ok) => { app.go = (...a) => { app.go = real; ok(a); }; document.querySelector("[data-again]").click(); }); }); check(S("the last board plays again with one tap"), once[0] === "board" && once[1].set === "presidents" && once[1].id === "1-12", once);
   await tap("#all-flags"); check(S("each game's own page is one tap from Today"), await at("geo")); await page.evaluate(() => app.go("home")); await at("home");
   await page.evaluate(() => app.go("learn", { shelf: "flags" })); await at("learn"); await page.waitForSelector(".ln-card");
-  check(S("Geography has its six games and eight sets of flags"), (await page.$$(".ln-game")).length === 6 && (await page.$$(".ln-card")).length === 8);
+  check(S("Geography has its six games and eleven sets of flags"), (await page.$$(".ln-game")).length === 6 && (await page.$$(".ln-card")).length === 11);
   check(S("the atlas has its door once it exists"), !(await page.$("#atlas")) === !(await page.evaluate(() => app.hasScreen("geo"))));
-  await page.type("#find", "iceland"); await sleep(150); check(S("a country is found in capitals and flags"), (await page.$$(".ln-card")).length === 3);
+  await page.type("#find", "iceland"); await sleep(150); check(S("a country is found in capitals and flags"), (await page.$$(".ln-card")).length === 4);
   await page.evaluate(() => app.setSide("en")); await at("home");
   // Me
   await page.evaluate(() => app.go("me", { tab: "learning" })); await at("me"); await page.waitForSelector(".toggle input");
   check(S(phone ? "a phone shows the pane alone" : "a laptop shows the list and the pane"), await page.evaluate((p) => { const shown = (s) => document.querySelector(s).offsetParent !== null; return shown(".me-pane") && shown(".me-nav") === !p; }, phone));
   await page.$eval(".toggle input", (x) => x.click()); await sleep(300); check(S("Spanish help goes away everywhere"), !(await page.$(".screen .help")) && await page.evaluate(() => app.S.settings.es === false)); await page.evaluate(() => { app.S.settings.es = true; });
-  await page.evaluate(() => app.go("me", { tab: "you" })); await page.waitForSelector(".me-pane .input"); await page.$eval(".me-pane .input", (x) => { x.value = " Eva "; x.dispatchEvent(new Event("change")); }); check(S("a new name is saved and shown"), await page.evaluate(() => app.S.settings.name === "Eva" && /Eva/.test(document.querySelector(".screen:last-child .me-nav h1").textContent)));
+  // after the switch the preview's part is gone: never the word "false" in its place
+  const words = await page.evaluate(async () => { app.PREVIEW = false; const out = []; for (const tab of ["more", "learning", "sound", "reminders", "you", "friends", "account"]) { await app.go("me", { tab }); await new Promise((r) => setTimeout(r, 250)); out.push(document.querySelector(".screen:last-child .me-pane").innerText); } app.PREVIEW = true; return out.join("\n"); });
+  check(S("no stray words from the code on Me"), /Backup/.test(words) && !/\b(false|null|undefined|NaN|object Object)\b/.test(words), words.match(/.{0,30}\b(false|null|undefined|NaN)\b.{0,30}/)?.[0]);
+  await page.evaluate(() => app.go("me", { tab: "you" })); await at("me"); await sleep(150); await page.waitForSelector(".me-pane .input"); await page.$eval(".me-pane .input", (x) => { x.value = " Eva "; x.dispatchEvent(new Event("change")); }); check(S("a new name is saved and shown"), await page.evaluate(() => app.S.settings.name === "Eva" && /Eva/.test(document.querySelector(".screen:last-child .me-nav h1").textContent)));
   // with an account (a pretend one)
   await page.evaluate(() => {
     const A = "11111111-1111-4111-8111-111111111111", B = "22222222-2222-4222-8222-222222222222", now = Date.now(); window.__sent = [];
@@ -127,7 +138,22 @@ for (const [width, height] of [[360, 640], [1280, 800]]) {
   await page.evaluate(() => app.go("overseer")); await page.waitForSelector(".ov"); check(S("the overseer sees the accounts"), /ana@example.com/.test(await text())); check(S("the overseer is clean"), !(await look(page)).length, await look(page));
   await page.evaluate(() => app.go("account")); await page.waitForSelector(".me-pane .btn.soft"); check(S("the account says it is saved"), /ana@example.com/.test(await text()) && /Saved to your account/.test(await text()));
   await page.evaluate(() => [...document.querySelectorAll(".me-pane .btn")].find((b) => /Sign out/.test(b.textContent)).click()); await page.waitForSelector("dialog .acts"); await page.evaluate(() => document.querySelector("dialog .btn.main").click()); await sleep(100); check(S("signing out asks first"), await page.evaluate(() => window.__out === 1));
+  // in a lesson the dock is out of the keyboard's way too
+  await page.evaluate(() => app.go("home")); await at("home"); await tap("#next-step"); await page.waitForFunction(() => document.body.classList.contains("full")); await sleep(1000);
+  check(S("in a lesson the dock can't be reached with Tab"), await page.$eval(".dock", (x) => getComputedStyle(x).visibility) === "hidden");
   check(S("no errors"), !page.errors.length, page.errors); check(S("nothing left this machine"), !page.outside.length, page.outside);
+  await done();
+}
+
+/* ---------- someone who set their browser to bigger text (22 instead of 16) ---------- */
+for (const [width, height] of [[390, 844], [1280, 800]]) {
+  const { page, url, done } = await browser({ width, height, keep: true, storage: { "pocoapoco.next.v1": SAVE, "pocoapoco.next.side": "en", "pocoapoco.next.copied": "1" } }), { at } = tools(page), S = (n) => `${n} (${width}, big text)`;
+  const cdp = await page.createCDPSession(); await cdp.send("Page.setFontSizes", { fontSizes: { standard: 22, fixed: 18 } }); await page.goto(url, { waitUntil: "load" });
+  await at("home"); await page.waitForSelector(".td-path");
+  check(S("the text follows the browser"), await page.evaluate(() => parseFloat(getComputedStyle(document.querySelector(".today p, .today b")).fontSize) >= 20));
+  for (const [name, params] of [["home", {}], ["home", { walk: true }], ["learn", {}], ["me", {}], ["me", { tab: "friends" }], ["me", { tab: "learning" }]]) {
+    await page.evaluate((n, p) => app.go(n, p), name, params); await at(name); await sleep(300); const bad = await look(page); check(S(`${name} ${params.tab || (params.walk ? "walking" : "")}`), !bad.length, bad);
+  }
   await done();
 }
 finish();
