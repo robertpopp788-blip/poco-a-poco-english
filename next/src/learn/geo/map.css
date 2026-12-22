@@ -2,9 +2,22 @@
 .mp { --map-sea: color-mix(in oklab, var(--paper-2), var(--sea-1) 55%); --map-shore: color-mix(in oklab, var(--sea-1), var(--hue-4) 38%); --map-far: color-mix(in oklab, var(--paper), var(--paper-2) 45%);
   --map-land: color-mix(in oklab, var(--line), var(--ink-2) 34%); --map-off: color-mix(in oklab, var(--line), var(--paper) 55%); --map-border: var(--paper-2);
   --map-dot: var(--ink); --map-dot-in: var(--paper-2); --map-ink: var(--ink); --map-halo: var(--paper-2);
-  position: relative; overflow: hidden; background: var(--map-sea); font-family: var(--f-text); }
+  position: relative; overflow: hidden; background: var(--map-sea); font-family: var(--font); }
 .mp-canvas { position: absolute; inset: 0; display: block; outline: none; }
 .mp-canvas:focus-visible { box-shadow: inset 0 0 0 4px var(--pop); }
 .mp-shape { display: block; overflow: visible; }
 .mp-shape path { fill: var(--shape, var(--map-land)); stroke: var(--ink); stroke-width: 1; stroke-linejoin: round; vector-effect: non-scaling-stroke; transition: fill var(--slow) var(--out); }
 .mp-shape circle { fill: var(--ink); stroke: var(--paper-2); stroke-width: 3; vector-effect: non-scaling-stroke; }
+
+/* The map game */
+.mg-map { flex: 1; min-height: 0; border-radius: var(--r2); corner-shape: var(--corner); margin: 0 -6px 4px; }
+.mg-zoom { position: absolute; right: 10px; bottom: 12px; z-index: 2; display: grid; gap: 8px; } .mg-zoom .icon-btn { margin: 0; }
+.mg-tip { position: absolute; left: 50%; bottom: 14px; translate: -50% 0; z-index: 2; padding: 8px 14px; border-radius: 99px; background: var(--night); color: var(--on-night); font: 700 var(--t1)/1.2 var(--font); white-space: nowrap; pointer-events: none; transition: opacity var(--slow); } .mg-tip.gone { opacity: 0; }
+.mg-spot { position: absolute; width: 1px; height: 1px; pointer-events: none; }
+.mg .bd-q { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: var(--s3); }
+.bd-flagit[aria-pressed="true"] { --bg: var(--pop); --ec: var(--pop-edge); --fg: var(--on-pop); }
+.bd-flagit { margin: 0; flex: none; }
+.bd-done { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; color: var(--good); }
+.so-cap .so-art svg { width: min(74cqw, 56cqh, 340px); height: min(46cqh, 300px); --shape: var(--hue-4); }
+.so-cap .so-art svg.on { --shape: var(--main); }
+@media (min-width: 900px) { .mg .bd-ask { grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--s5); align-items: end; } .mg .bd-row { grid-column: 1 / -1; min-height: 40px; } .mg .bd-msg { text-align: right; padding-bottom: 6px; } }

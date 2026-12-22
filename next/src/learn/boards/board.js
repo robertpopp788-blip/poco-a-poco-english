@@ -15,7 +15,7 @@
      keys     { type: "number" | "letters", of(item) }   laptop: type the number, or the word's first letters, to reach a tile
      voice    { match, name(item), ask, on, set(on) }    ph: the input's placeholder
      start    the first line under the question   */
-import { app, el, esc, t, words, Icon, Button, hush } from "./deps.js";
+import { app, el, esc, t, words, Icon, Button, hush, canListen } from "./deps.js";
 import { line, TRIES } from "./score.js";
 import { fit, fitText, textHeight, packRows } from "./fit.js";
 import { anim, flip, pop, slide, ripple, burst } from "./fx.js";
@@ -29,6 +29,12 @@ const mouse = () => matchMedia("(hover: hover) and (pointer: fine)").matches;
 export const triesLeft = (k) => words(`${k} ${k === 1 ? "try" : "tries"} left.`, `Te queda${k === 1 ? "" : "n"} ${k} ${k === 1 ? "intento" : "intentos"}.`);
 export const RIGHT = ["Right!", "Yes!", "Nice!", "Got it!", "Exactly!"];
 
+/* An answer box: Enter checks. After a miss the wrong answer stays, to be fixed; the first key typed at its end starts a new one. */
+export function typed(inp, check) {
+  inp.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); e.stopPropagation(); if (!e.repeat) check(); } });
+  inp.addEventListener("input", (e) => { if (inp.classList.contains("wrong")) { const n = +inp.dataset.len; if (e.inputType === "insertText" && inp.value.length === n + 1 && inp.selectionStart === inp.value.length) inp.value = inp.value.slice(n); } inp.classList.remove("wrong", "right"); });
+}
+
 export const board = (game) => (table) => {
   const { cells, hard, packs } = game, typing = game.mode === "type", L = line(game.queue), won = new Map(), T = game.tile, root = table.el, ctl = new AbortController(), signal = ctl.signal;
   root.classList.add("bd", `bd-${game.kind}`, typing ? "typing" : "finding");
@@ -38,8 +44,8 @@ export const board = (game) => (table) => {
   /* ---------- the parts ---------- */
   const label = el("p.bd-label"), who = el("h1.display.bd-who"), sub = el("p.bd-sub"), msg = el("p.bd-msg", { role: "status" }), art = el("div.bd-art");
   const skip = Button(t("Skip", "Saltar"), () => doSkip(), { kind: "soft", end: Icon("next"), small: true, class: "bd-skip" });
-  const inp = typing && el("input.input.bd-in", { type: "text", enterkeyhint: "go", autocomplete: "off", autocapitalize: "words", autocorrect: "off", spellcheck: false, placeholder: game.ph, "aria-label": game.ph });
-  const mic = typing && game.voice && el("button.press.icon-btn.bd-mic", { type: "button", "aria-label": "Say it", "aria-pressed": "false" }, Icon("mic"));
+  const inp = typing && el("input.input.bd-in", { type: "text", enterkeyhint: "go", autocomplete: "off", autocapitalize: "words", autocorrect: "off", spellcheck: "false", placeholder: game.ph, "aria-label": game.ph });
+  const mic = typing && game.voice && canListen && el("button.press.icon-btn.bd-mic", { type: "button", "aria-label": "Say it", "aria-pressed": "false" }, Icon("mic"));
   const show = typing && Button(t("Show me", "Muéstrame"), () => reveal(), { kind: "soft", small: true, class: "bd-show" });
   const ask = el("div.bd-ask", el("div.bd-row", label, table.count, !typing && skip), art, el("div.bd-q", who, sub), typing && el("div.bd-type", inp, mic, show), msg);
   const grid = el("div.bd-grid", { role: "group", "aria-label": game.title }), scroller = el("div.bd-scroll", grid);
@@ -56,7 +62,7 @@ export const board = (game) => (table) => {
   function layout() {
     const w = scroller.clientWidth, h = scroller.clientHeight; if (!w || !h) return;
     if (w !== wide) { wide = w; tallest = 0; }
-    tallest = Math.max(tallest, h); // the phone's keyboard makes the board scroll, it doesn't shrink the tiles
+    tallest = typing ? Math.max(tallest, h) : h; // the phone's keyboard makes the board scroll, it doesn't shrink the tiles
     const gap = w < 620 ? 6 : 9, padX = 12, padY = 10, room = tallest - 8;
     size = fit({ n: cells.length, w: w - 2, h: room, gap, ratio: T.ratio, minW: T.minW, minH: T.minH, tall: T.tall, packs, need: texts && ((tw) => textHeight(texts, 15, tw - padX, ruler) + padY), roomy: app.S?.next?.bigTiles && T.roomy ? { w: T.roomy } : null });
     const st = grid.style;
@@ -66,6 +72,9 @@ export const board = (game) => (table) => {
     if (packs) { const rows = packRows(packs, size.cols), fams = [...grid.children]; rows.forEach((r, y) => { let x = 1; r.forEach((i) => { fams[i].style.gridArea = `${y + 1} / ${x} / auto / span ${packs[i]}`; x += packs[i]; }); }); }
   }
   const ro = new ResizeObserver(layout); ro.observe(scroller);
+  // The question's box only grows: a longer sentence makes room once, and the tiles stay put after that
+  let tall = 0, tallW = 0;
+  const steady = () => { if (typing || over) return; if (tallW !== root.clientWidth) { tallW = root.clientWidth; tall = 0; } ask.style.minHeight = ""; tall = Math.max(tall, ask.offsetHeight); ask.style.minHeight = tall + "px"; };
 
   /* ---------- asking ---------- */
   const say = (html, tone = "") => { msg.className = "bd-msg " + tone; msg.innerHTML = html || "&nbsp;"; };
@@ -80,6 +89,7 @@ export const board = (game) => (table) => {
     label.innerHTML = a.label; who.innerHTML = a.main || ""; who.hidden = !a.main; sub.innerHTML = a.sub || ""; sub.hidden = !a.sub;
     if (typing) { art.innerHTML = a.art || ""; inp.value = ""; inp.classList.remove("wrong"); inp.dataset.len = ""; const b = tiles.get(q.item); b.classList.add("now"); later(() => { if (!L.over && cur() === q) toView(b, first); }, first ? 0 : game.jumps ? 650 : 60); if (a.art && !first) pop(art, 1.05); }
     else { skip.hidden = L.left < 2; if (!first) slide(who); glow(); }
+    steady();
   }
   function glow() {
     if (typing || cur().tries < TRIES) return;
@@ -135,11 +145,7 @@ export const board = (game) => (table) => {
     state: (on, why) => { mic.classList.toggle("on", on); mic.setAttribute("aria-pressed", on); inp.placeholder = on ? "Listening…" : game.ph; if (on) { inp.blur(); say(game.voice.ask); } else say(why || ""); }
   });
   if (mic && !voice) mic.remove(); else if (mic) mic.addEventListener("click", () => game.voice.set(voice.toggle()));
-  if (inp) {
-    inp.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); e.stopPropagation(); check(); } });
-    // After a miss the wrong answer stays, to be fixed; the first key typed at its end starts a new one
-    inp.addEventListener("input", (e) => { if (inp.classList.contains("wrong")) { const n = +inp.dataset.len; if (e.inputType === "insertText" && inp.value.length === n + 1 && inp.selectionStart === inp.value.length) inp.value = inp.value.slice(n); } inp.classList.remove("wrong"); });
-  }
+  if (inp) typed(inp, check);
 
   /* ---------- the keyboard on a laptop: arrows walk the tiles, a number or a word's letters go straight to one ---------- */
   function walk(dx, dy) {
@@ -173,7 +179,7 @@ export const board = (game) => (table) => {
     const pct = Math.round((L.clean / L.total) * 100);
     later(() => {
       root.classList.add("done"); lit(); grid.classList.add("finished");
-      label.innerHTML = words("Board complete", "Tablero completo"); who.hidden = false; who.innerHTML = `<b class="num">0%</b>`; sub.innerHTML = ""; sub.hidden = true; say(""); art.innerHTML = ""; table.count.hidden = true; skip.hidden = true; ask.querySelector(".bd-type")?.remove();
+      label.innerHTML = words("Board complete", "Tablero completo"); who.hidden = false; who.innerHTML = `<b class="num">0%</b>`; sub.innerHTML = ""; sub.hidden = true; say(""); art.innerHTML = ""; table.count.hidden = true; ask.style.minHeight = ""; skip.hidden = true; ask.querySelector(".bd-type")?.remove();
       scroller.scrollTo({ top: 0 }); layout();
       const all = [...tiles.values()], ms = ripple(all, size.cols, (b, i, d = 0) => { if (!b.classList.contains("open")) later(() => face(b, b.item, won.get(b.item)), d + 160); });
       const n = who.firstChild, s = performance.now(), up = (now) => { const p = Math.min(1, (now - s) / Math.max(300, ms * 0.8)); n.textContent = Math.round(pct * (1 - Math.pow(1 - p, 2))) + "%"; if (p < 1 && n.isConnected) requestAnimationFrame(up); }; up(s);
@@ -184,7 +190,7 @@ export const board = (game) => (table) => {
     }, hard ? 700 : 560);
   }
 
-  layout(); next(true);
+  next(true); layout();
   anim(grid, [{ opacity: 0 }, { opacity: 1 }], { duration: 260 });
   say(typing ? game.start || "" : mouse() && game.keys ? (game.keys.type === "number" ? "Click his number, or type it and press Enter." : words("Click the word, or type its first letters and press Enter.", "Haz clic en la palabra, o escribe sus primeras letras y presiona Enter.")) : game.start || "");
   document.fonts?.ready.then(() => { if (root.isConnected) layout(); });
