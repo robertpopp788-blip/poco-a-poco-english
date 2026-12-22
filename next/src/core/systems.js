@@ -37,7 +37,7 @@ const dishes = (S) => Object.keys(E(S).inv || {}).some((k) => k.startsWith("dish
   { id: "villages", name: "Village shops", nameEs: "Tiendas del pueblo", line: "Every village has its own shops, with something special each day.", lineEs: "Cada pueblo tiene sus tiendas, con algo especial cada día.",
     earned: (S) => total(S) >= 350, used: (S) => any(S.life?.shops?.visits) },
   { id: "jobs", name: "Crew", nameEs: "Equipo", line: "A second companion can work for you.", lineEs: "Un segundo compañero puede trabajar contigo.",
-    earned: (S) => (E(S).pets?.owned || []).length > 1, used: (S) => any(E(S).jobs?.workers) || any(E(S).jobs?.reports) || !!E(S).jobs?.house || !!E(S).jobs?.tavern },
+    earned: (S) => (E(S).pets?.owned || []).length > 1, used: (S) => any(E(S).jobs?.workers) || (E(S).jobs?.reports || []).some((r) => (r?.lines || []).some((l) => l?.job && l.job !== "manager")) || !!E(S).jobs?.house || !!E(S).jobs?.tavern },
   { id: "calendar", name: "Calendar", nameEs: "Calendario", line: "Market days, fiestas and full moons.", lineEs: "Días de mercado, fiestas y lunas llenas.",
     earned: (S) => daysPlayed(S) >= 5, used: (S) => any(L(S, "events").cups) },
   { id: "deepsea", name: "La Reina", nameEs: "La Reina", line: "Your fisher can take you out to sea.", lineEs: "Tu pescador puede llevarte a alta mar.", needs: true,

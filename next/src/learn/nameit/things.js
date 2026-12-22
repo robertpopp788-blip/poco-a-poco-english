@@ -37,7 +37,12 @@ export function touched(engine, list, x, y) {
   const water = !engine.mood.indoor && (!hit || hit.point.y < 0.02); return water && engine.ground(x, y) ? { id: "sea", key: "sea", at: seaAt(engine, x, y) } : null;
 }
 const seaAt = (engine, x, y) => { const g = engine.ground(x, y); return [g[0], 0, g[1]]; };
-function piece(list, hit) { const i = hit.faceIndex * 3, p = hit.object.userData.pieces?.find((q) => i >= q.start && i < q.start + q.count); return p ? list.find((t) => t.parts?.some(([m, q]) => m === hit.object && q.id === p.id)) : null; }
+/* Pieces are counted in the mesh's fine triangles. Far away it is drawn with fewer (engine/coarse.js): then the thing's own span says which one it is. */
+function piece(list, hit) {
+  const { coarse, things, pieces } = hit.object.userData; let i = hit.faceIndex * 3;
+  if (coarse && hit.object.geometry.index === coarse.index) { const k = coarse.spans.findIndex(([a, n]) => i >= a && i < a + n); if (k < 0) return null; i = things[k].start; }
+  const p = pieces?.find((q) => i >= q.start && i < q.start + q.count); return p ? list.find((t) => t.parts?.some(([m, q]) => m === hit.object && q.id === p.id)) : null;
+}
 
 /* ---------- light ---------- */
 /* A rim around it, as wide at any distance, and a warm sheen over it. Normals are averaged where corners meet, so the rim has no gaps. */
@@ -55,8 +60,8 @@ function paint(color, rim) {
 }
 function solid(t) {
   const pos = [], src = [];
-  const take = (geo, start, count, matrix) => { const p = geo.attributes.position, idx = geo.index; for (let i = start; i < start + count; i++) { v.fromBufferAttribute(p, idx ? idx.getX(i) : i); if (matrix) v.applyMatrix4(matrix); pos.push(v.x, v.y, v.z); } };
-  if (t.parts) for (const [m, p] of t.parts) take(m.geometry, p.start, p.count);
+  const take = (geo, start, count, matrix, idx = geo.index) => { const p = geo.attributes.position; for (let i = start; i < start + count; i++) { v.fromBufferAttribute(p, idx ? idx.getX(i) : i); if (matrix) v.applyMatrix4(matrix); pos.push(v.x, v.y, v.z); } };
+  if (t.parts) for (const [m, p] of t.parts) take(m.geometry, p.start, p.count, null, m.userData.fine || m.geometry.index);
   else { t.object.updateWorldMatrix(true, true); const back = t.object.matrixWorld.clone().invert(); t.object.traverse((o) => { if (o.isMesh && o.visible && o.parent.visible) take(o.geometry, 0, (o.geometry.index || o.geometry.attributes.position).count, back.clone().multiply(o.matrixWorld)); }); }
   const n = pos.length / 3, sum = new Map(), key = (i) => Math.round(pos[i * 3] * 500) + "," + Math.round(pos[i * 3 + 1] * 500) + "," + Math.round(pos[i * 3 + 2] * 500), a = new Vector3(), b = new Vector3(), c = new Vector3();
   for (let i = 0; i < n; i += 3) { a.fromArray(pos, i * 3); b.fromArray(pos, i * 3 + 3).sub(a); c.fromArray(pos, i * 3 + 6).sub(a); b.cross(c).normalize(); for (let k = 0; k < 3; k++) { const q = src[i + k] = key(i + k), s = sum.get(q); if (s) s.add(b); else sum.set(q, b.clone()); } }

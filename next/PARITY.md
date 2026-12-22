@@ -9,9 +9,9 @@ Read from the code of version 90 (not from memory or the old specs). Nothing lea
 - **open** not on `t3/next` yet (it may already be on its area's branch; the integrator updates this at each merge)
 - **changed** done differently on purpose, with the reason
 
-"Rules" means the numbers and the logic. The remake runs v90's own rule files (`src/core/packs/rules.js`), so prices, wages, taxes, hunger, growth and carrots are the same by construction. A line whose rules are done can still be open: a player can't use rules without a screen.
+"Rules" means the numbers and the logic. Prices, wages, taxes, hunger, growth and payments run on copies of v90's rule files, changed only where modules and the calendar needed it (`src/core/packs/rules.js`, `src/life/rules/`). They are not v90's own files, so sameness is checked, not given: rules_test, numbers_test and the players' own tests give v90 and the remake the same save and the same days and compare the results. A line whose rules are done can still be open: a player can't use rules without a screen.
 
-Last updated: with all ten areas merged.
+Last updated: second round, all ten areas merged, after Judge C's check of saves, speed, parity and the switch.
 
 ## A. Saving, accounts, the app itself
 
@@ -20,15 +20,17 @@ Last updated: with all ten areas merged.
 | A1 | One save (`pocoapoco.v1`) for all three sides; every older save is brought up to date (three fixed reminder times, one-lawn island, Europe's 5 groups to 2, old flag scores, eggs and coop, missing fields) | app.js loadState, fixProg, ECO; geo.js FS, capSel | 1 | done (save_test goes v90 → remake → v90 on all sides) |
 | A2 | Preview works on a copy of the real save and never touches the original | new | 1 | done |
 | A3 | Copy a backup as text; load one | settings copy, load | 1 + 2 | done: Me, Backup and more (screens_test) |
-| A4 | Erase everything, all sides, after a question | settings reset | 1 + 2 | done: same place, after a question |
+| A4 | Erase everything, all sides, after a question | settings reset | 1 + 2 | changed: two choices instead of one, with words that say what they do. "Erase this device" forgets everything here, signs out and leaves the account alone; "Start your account over" puts the account back to zero on every device, needs a connection and keeps a copy here (devices_test) |
 | A5 | Create an account; sign in; "already have one" turns into signing in; friendly words for each error; show password; last email remembered | accountForm, authMsg | 1 + 2 | done (accounts_test, on a fake server). In the preview, on purpose, only reading |
 | A6 | Forgot password by email; the link opens "choose a new password" | newPasswordView | 1 + 2 | done (accounts_test) |
-| A7 | Sign out clears the device, after a question; unsent progress is not lost | accountView | 1 + 2 | done, and safer: it refuses while something is unsent unless forced |
-| A8 | Sync: newest save wins, on open, on return to the app and after changes; a signed-out player's progress joins the account | cloudInit, cloud.js | 1 | done (cloud_test). Safer than v90: a new phone with little progress never replaces a bigger account |
+| A7 | Sign out clears the device, after a question; unsent progress is not lost | accountView | 1 + 2 | done: it refuses while something is unsent, unless forced. Nothing of the last person is left to see: what the account doesn't have waits hidden on the device, and only that account is shown it (devices_test) |
+| A8 | Sync: newest save wins, on open, on return to the app and after changes; a signed-out player's progress joins the account | cloudInit, cloud.js | 1 | changed: two devices, or a v90 page left open, no longer write over each other. A save only goes in if the account still holds the copy this device last saw, checked in the same request; otherwise what was learned is brought together, nothing is paid twice, and if both did something on the island the person picks and the other copy is kept. No phone clocks. A guest's bigger progress and the account's never replace each other without asking (merge_test, devices_test, cloud_test) |
 | A9 | "Progress is saved to your account" or an invitation to sign in, under Learn | cloudLine | 2 | done: the account line in Me |
 | A10 | Overseer: the owner sees every account (streak, last 14 days, words known, scores, island) | overseer, setup_admin.sql | 2 | done: Every account, in Me, for the owner only |
-| A11 | Works offline; a new version arrives by itself | sw.js | 1 | done (offline_test); its own caches, never touches the old ones |
+| A11 | Works offline; a new version arrives by itself | sw.js | 1 | done (offline_test, visits_test): from the second visit too, also on a host that doesn't zip. Its own caches |
 | A12 | Installs as an app on phone and laptop, with icons | manifest.json | 1 | done (own manifest for `/next/`) |
+| A13 | (new) Your other progress: every copy that something took the place of (a backup loaded, an island not picked, an unreadable save, the last save of v90) is kept, shown only to the account it belongs to, and can be used again or saved as a file | new | 1 + 2 | done: Me, Backup and more (devices_test) |
+| A14 | (new) No room left on the phone: it says so, goes on from memory and still saves to the account; two open tabs are brought together | new | 1 | done (devices_test) |
 | A13 | Only the open side's content loads; the others when she switches | index.html loader | 1 | done |
 | A14 | Back works everywhere: arrow, Escape, browser button, swipe; one step at a time; full-screen games ask before losing a round | ui.js | 1 | done in the router (router_test); each game must register its question with `ctx.onBack` |
 | A15 | Page transitions, off with reduced motion | ui.js swap | 1 | done |
@@ -154,7 +156,7 @@ Last updated: with all ten areas merged.
 
 | # | Feature | From | Area | State |
 |---|---|---|---|---|
-| H1 | Three villages and your own island, in 3D, each in its style; a cottage you can enter; bunkhouse; tavern at night | world.js, layouts | 6, 7, 8 | done: three islands, yours in four sizes, the cottage. Bunkhouse and tavern stand there but can't be entered yet (area 10) |
+| H1 | Three villages and your own island, in 3D, each in its style; a cottage you can enter; bunkhouse; tavern at night | world.js, layouts | 6, 7, 8 | done: three islands, yours in four sizes, the cottage, and the bunkhouse and the tavern from the inside |
 | H2 | Walk by tapping, dragging or keys; the camera follows; pinch, wheel and buttons to zoom; you show through walls | world.js input | 6 | done (world_test) |
 | H3 | One action button for the nearest thing; tapping something walks there; Enter or E on a laptop; no popups | actions.js | 6 | done (world_test) |
 | H4 | Buildings are lessons and games, with their name and what's due over them | places, islandInfo | 6 + 7 + 8 | done, quieter: names on the button, and a small flag beside every door that has something today (a lesson not done, a new board, Geography's next game). No numbers over the roofs |
@@ -173,7 +175,7 @@ Last updated: with all ten areas merged.
 |---|---|---|---|---|
 | I1 | Shop with 9 sections; price, "N more to go", owned, limits, what must come first; closed while taxes are late | shop.js page, unavailable | 10 | done (life_screens_test) |
 | I2 | Village shops' extra goods: snacks, tools, finishes, pet things, flowers, clothes in new colours, spices, souvenirs, maps | life/shops.js | 10 | done (life_world_test) |
-| I3 | Decorate: place, move, turn and put away, only where there is room; old layouts are packed so nothing overlaps | furnish.js, islandUI.js | 10 + 6 | done: walk the thing to its place, in 3D; "Put it anywhere" without |
+| I3 | Decorate: place, move, turn and put away, only where there is room; old layouts are packed so nothing overlaps | furnish.js, islandUI.js | 10 + 6 | part: walk the thing to its place, in 3D, only where there is room; "Put it anywhere" without. Old layouts are not packed: everything stands exactly where v90 had it, so two things that overlapped there still do. No spot v90 allowed lies over water here |
 | I4 | Decorate the house: 26 pieces, on the floor or a wall, wall and floor finishes, starter furniture | catalog home | 10 + 7 | done; pictures keep clear of the window and the door |
 | I5 | Bigger island in 4 sizes | land2 to land4 | 10 + 7 | done |
 | I6 | My things: what you own and have placed; place it, wear it, share a snack | bag | 10 | done |

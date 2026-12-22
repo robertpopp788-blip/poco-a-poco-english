@@ -3,7 +3,7 @@
 -- It changes nothing in public.progress. Needs setup.sql first.
 --
 -- 1. HISTORY  Before a progress row is replaced, the copy it had is kept in progress_history: at most one an hour, and always when the new one
---    has fewer carrots earned, starts over or loads a backup (S.next.epoch), or comes from an older version. 40 copies a person, 90 days.
+--    has fewer carrots earned, starts over or loads a backup (S.next.epoch), or is the remake's first over v90's. 40 copies a person, 90 days.
 -- 2. GUARD    The remake counts its saves in S.next.rev, and v90 leaves that number as it found it. A save with a smaller number than the row has
 --    grew from an older copy (a page left open for days, a phone still on v90): it doesn't replace the row. It is kept in the history as 'refused',
 --    so nothing is lost, and that page gets the usual answer. The remake never sends a smaller number.
@@ -13,7 +13,7 @@ create table if not exists public.progress_history (
   user_id uuid not null references auth.users(id) on delete cascade,
   json text not null,
   at bigint not null default 0,
-  why text not null,                       -- 'hour', 'less', 'over' (started over, a backup), 'refused'
+  why text not null,                       -- 'hour', 'less', 'over' (started over, a backup), 'v90' (its last save), 'refused'
   kept timestamptz not null default now()
 );
 create index if not exists progress_history_user on public.progress_history (user_id, kept desc);
@@ -48,6 +48,7 @@ begin
     return null; -- the row stays as it is
   end if;
   reason := case
+    when old_rev is null and new_rev > 0 then 'v90'
     when coalesce(public.progress_number(new.json, '{next,epoch}'), 0) > coalesce(public.progress_number(old.json, '{next,epoch}'), 0) then 'over'
     when coalesce(public.progress_number(new.json, '{eco,total}'), 0) < coalesce(public.progress_number(old.json, '{eco,total}'), 0) then 'less'
     when not exists (select 1 from public.progress_history h where h.user_id = old.user_id and h.why <> 'refused' and h.kept > now() - interval '1 hour') then 'hour'

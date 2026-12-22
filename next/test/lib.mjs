@@ -56,7 +56,7 @@ export async function browser({ width = 390, height = 844, storage = {}, slow = 
   if (Object.keys(storage).length) await page.evaluateOnNewDocument((s) => { if (sessionStorage.getItem("seeded")) return; sessionStorage.setItem("seeded", "1"); for (const k in s) localStorage.setItem(k, s[k]); }, Object.fromEntries(Object.entries(storage).map(([k, v]) => [k, typeof v === "string" ? v : JSON.stringify(v)])));
   if (throttle > 1) await page.emulateCPUThrottling(throttle);
   if (!keep) await page.goto(server.url + at, { waitUntil: "load" });
-  return { page, url: server.url, browser: b, done: async () => { await b.close(); await server.close(); } };
+  return { page, url: server.url, server, browser: b, done: async () => { await b.close(); await server.close(); } };
 }
 let bad = 0, good = 0;
 export function check(name, ok, more) { if (process.env.LOUD) console.log((ok ? "ok   " : "FAIL ") + name); if (ok) good++; else { bad++; console.log("FAIL " + name + (more !== undefined ? "  " + (typeof more === "string" ? more : JSON.stringify(more)) : "")); } return ok; }

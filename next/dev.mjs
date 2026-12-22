@@ -11,15 +11,17 @@ const ROOT = path.dirname(NEXT), args = process.argv.slice(2), slow = args.inclu
 const TYPE = { html: "text/html; charset=utf-8", js: "text/javascript; charset=utf-8", mjs: "text/javascript; charset=utf-8", css: "text/css; charset=utf-8", json: "application/json", png: "image/png", jpg: "image/jpeg", webp: "image/webp", svg: "image/svg+xml", woff2: "font/woff2", glb: "model/gltf-binary", wasm: "application/wasm", mp3: "audio/mpeg" };
 const ZIP = /^(html|js|mjs|css|json|svg|wasm)$/;
 
-/* plain: like a simple host, nothing is zipped, so an empty file says content-length: 0 (GitHub Pages does too). */
+/* plain: like a simple host, nothing is zipped, so an empty file says content-length: 0 (GitHub Pages does too).
+   The answer's `site` is the folder that is served and may be changed while it runs (a release), `files` are single files in place of what is there. */
 export function serve(port = 8100, { slow = false, plain = false } = {}) {
-  const server = createServer(async (req, res) => {
+  const on = { site: ROOT, files: {} }, server = createServer(async (req, res) => {
     try {
+      const ROOT = on.site, own = on.files[new URL(req.url, "http://x").pathname];
       let f = path.join(ROOT, decodeURIComponent(new URL(req.url, "http://x").pathname));
       if (path.relative(ROOT, f).startsWith("..") || /[\\/]\.(private|git)([\\/]|$)/.test(f)) { res.writeHead(403).end(); return; }
       const st = await stat(f).catch(() => null);
       if (st && st.isDirectory()) { if (!req.url.split("?")[0].endsWith("/")) { res.writeHead(301, { location: req.url + "/" }).end(); return; } f = path.join(f, "index.html"); }
-      let body = await readFile(f); const ext = path.extname(f).slice(1), h = { "content-type": TYPE[ext] || "application/octet-stream", "cache-control": "no-store" };
+      let body = own != null ? Buffer.from(own) : await readFile(f); const ext = path.extname(f).slice(1), h = { "content-type": TYPE[ext] || "application/octet-stream", "cache-control": "no-store" };
       if (!plain && ZIP.test(ext) && /gzip/.test(req.headers["accept-encoding"] || "")) { body = gzipSync(body); h["content-encoding"] = "gzip"; }
       if (slow) await new Promise((r) => setTimeout(r, 150));
       res.writeHead(200, { ...h, "content-length": body.length });
@@ -30,7 +32,7 @@ export function serve(port = 8100, { slow = false, plain = false } = {}) {
   });
   return new Promise((ok, no) => {
     server.on("error", (e) => { if (e.code === "EADDRINUSE") server.listen(++port, "127.0.0.1"); else no(e); });
-    server.listen(port, "127.0.0.1", () => ok({ port, url: `http://127.0.0.1:${port}/next/`, close: () => new Promise((r) => { server.closeAllConnections?.(); server.close(r); }) }));
+    server.listen(port, "127.0.0.1", () => ok(Object.assign(on, { port, url: `http://127.0.0.1:${port}/next/`, close: () => new Promise((r) => { server.closeAllConnections?.(); server.close(r); }) })));
   });
 }
 
