@@ -7,7 +7,7 @@ cushions behind the mast, a blue sail cover on the boom and a furled blue-edged 
 from math import cos, pi, sin, tau
 
 from solid import Solid, circle, dark, light
-from parts import text
+from arch_parts import text
 
 WHITE, NAVY, SKY, RED, GLASS, TEAK, STEEL = "#fffdf7", "#1f4fa8", "#2f86cf", "#e2463f", "#27405c", "#cf9560", "#d5dee6"
 HULL, DECK = 1.62, 1.12

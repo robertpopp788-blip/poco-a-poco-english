@@ -1,0 +1,143 @@
+"""Geography island: a proud little harbour town. One axis from the dock, over the compass, up to Presidents' Hall."""
+import json
+import sys
+from math import cos, pi, sin
+from pathlib import Path
+
+sys.dont_write_bytecode = True
+HERE = Path(__file__).resolve().parent
+sys.path[:0] = [str(HERE), str(HERE.parent / "arch")]
+import world
+from world import Island
+
+import numpy as np
+import plants
+import props
+from geo import light, mix
+from palette import FIESTA as P
+from solid import Solid
+import buildings as B
+
+plan = json.loads((HERE / "plan.json").read_text())
+w = Island("geo", P, plan["coast"], lawn=.72, sand=1.2)
+L = w.land
+Q = .84                                                               # quay
+TOP = 1.86                                                            # terrace
+FAST = "--fast" in sys.argv
+
+# ---------- ground ----------
+L.beach(-15, -17.5, 6, 4).beach(18, -16.5, 6, 3.6).beach(-24, -4, 7, 2.6)
+w.path([(0, 13), (0, 7), (0, 3)], 4)
+w.path([(0, 3), (0, -5)], 4.6)
+w.path([(0, 3), (-6, 3.2), (-11, 4.6), (-14.6, 5.4)], 2.4)
+w.path([(0, 3), (5.4, 2), (9.6, .4), (13.4, .3)], 2.4)
+w.path([(-11.6, -5.6), (-6, -5.4), (0, -5), (6, -5.4), (11.6, -5.6)], 2.4)
+w.path([(-11.6, -5.6), (-15.4, -2.6), (-15.6, 1.6), (-14.6, 5.4)], 2)
+w.path([(11.6, -5.6), (12.2, -2), (13, .4)], 2)
+w.path([(6, 13.8), (12, 12.6), (14.6, 8.4), (14.4, 3.6), (13.4, .4)], 2.2)
+w.path([(-6, 13.8), (-10, 11.4), (-12.4, 8), (-14.4, 5.6)], 2)
+w.plaza(0, 3, 5.4)
+w.plaza(13.6, .5, 2.7)
+w.plaza(-14.4, 5.6, 2.5)
+w.plaza(14.8, 9.4, 2.4)
+L.flat(0, -3, 6.2, .72, 2).flat(0, -12, 7, .72, 3).flat(0, 5.5, 5, .72, 2).flat(-17.4, -3, 2.6, .72, 2).flat(15.4, 5.4, 5, .74, 2).flat(0, -14.5, 10, .72, 3)
+
+# ---------- terrace and Hall ----------
+tw, td, sw, run = 25, 14, 7.6, 2.52
+w.level([(-tw / 2, -7.2), (tw / 2, -7.2), (tw / 2, -7.2 - td), (-tw / 2, -7.2 - td)], TOP)
+w.raw("ground_terrace", B.terrace(tw, td, TOP - .72, sw, run).geo().move(0, 7.2, .72))
+w.put("bld_rail", B.terrace_rail(tw, td, 0, sw), 0, -7.2, y=TOP)
+w.put("bld_hall", B.hall(), 0, -14.6, y=TOP)
+w.box(0, -15.4, 13.4, 7.5); w.box(0, -10.6, 7.2, 1.4)
+for k in (-1, 1):
+    w.box(k * (sw / 2 + .28 + (tw - sw) / 4), -7.3, (tw - sw) / 2, .4)
+    w.box(k * (tw / 2), -7.2 - td / 2, .4, td); w.box(k * (sw / 2 + .28), -7.2 + run / 2, .56, run)
+w.box(0, -7.2 - td, tw, .5)
+w.spot("pres", 0, -9.0, (0, -14))
+
+# Presidents' Walk: six bronze heads on the garden side of the terrace wall
+for i, x in enumerate((-10.6, -8.1, -5.6, 5.6, 8.1, 10.6)):
+    w.put(f"bld_bust{i + 1}", B.bust(i), x, -6.75, y=.78); w.circle(x, -6.75, .48); w.spot(f"bust{i + 1}", x, -5.4, (x, -7))
+w.spot("walk", -4.2, -5.0, (-6, -7))
+
+# ---------- landmarks ----------
+w.put("bld_flags", B.tower(), -17.4, 3, clear=2.3); w.circle(-17.4, 3, 2.2); w.box(-17.4, 5.0, 1.7, .8, .3)
+w.spot("flags", -16.6, 6.2, (-17.4, 3))
+w.put("bld_maps", B.map_house(), 16, -4.6, yaw=-.5, clear=4.2); w.circle(16, -4.6, 4.1); w.box(16, -4.6, 3.1, 1.6, -.5, 0, 4.3)
+w.door("maps", 16, -4.6, -.5, 6.5)
+w.put("bld_world", B.armillary(), 11.2, 1.9); w.circle(11.2, 1.9, .75); w.spot("world", 12.4, 2.4, (11.2, 1.9))
+w.put("bld_looks", B.twin(False), -6.6, 9.6, clear=2.2); w.put("bld_looks2", B.twin(True), 6.6, 9.6, clear=2.2)
+for k in (-1, 1): w.box(k * 6.6, 9.6, 4, 4)
+w.spot("looks", -5.2, 12.6, (-6.6, 9.6)); w.spot("looks2", 5.2, 12.6, (6.6, 9.6))
+
+# ---------- the town ----------
+Y, T, V, C, O = P["wall5"], P["wall4"], "#d9c9f5", P["wall3"], P["wall2"]
+def row(name, x, z, yaw, hs):
+    total = sum(h["w"] for h in hs); at = -total / 2
+    for i, h in enumerate(hs):
+        ox = at + h["w"] / 2; at += h["w"]; oz = h.pop("oz", 0)
+        g = B.house(d=3.4, **h)
+        w.put(f"bld_{name}{i}", g, x + ox * cos(yaw) + oz * sin(yaw), z - ox * sin(yaw) + oz * cos(yaw), yaw)
+        w.box(x, z, h["w"], 3.4, yaw, ox, oz)
+row("west", -17.8, -8.6, .92, [
+    dict(w=2.9, h=3.9, wall=Y, roof=P["roof4"], seed=1, front=True, dcol=P["roof3"]),
+    dict(w=3.1, h=3.3, wall=T, roof=P["roof"], seed=2, shop=("#00a091", "#fff6e0"), oz=.2),
+    dict(w=2.7, h=4.2, wall=C, roof=P["roof2"], seed=5, front=True, dcol=P["roof5"])])
+row("east", 18.8, -11.6, -.95, [
+    dict(w=2.8, h=4.1, wall=V, roof=P["roof5"], seed=3, front=True, dcol=P["roof4"]),
+    dict(w=3.1, h=3.3, wall="#fff1d6", roof=P["roof"], seed=4, shop=("#ffc300", "#fff6e0"), oz=.2)])
+
+# ---------- market, stage, harbour ----------
+gl = B.globe_small(.24)
+w.put("bld_fold", B.stall(("#2f63d6", "#fff6e0"), [B.scrolls(), gl]), 17.4, 11.4, -.62); w.box(17.4, 11.4, 2.5, 1.5, -.62); w.door("fold", 17.4, 11.4, -.62, 1.9)
+w.put("bld_zest", B.stall(("#f27a2c", "#ffe08a"), [B.spices(), B.spices()]), 18.4, 7.4, -1.15); w.box(18.4, 7.4, 2.5, 1.5, -1.15); w.door("zest", 18.4, 7.4, -1.15, 1.9)
+w.put("bld_twill", B.stall(("#e4007c", "#ffd3e2"), [B.bolts(), B.bolts(1)]), 13.6, 13.7, -.12); w.box(13.6, 13.7, 2.5, 1.5, -.12); w.spot("twill", 14.2, 11.9, (13.6, 13.7))
+w.put("bld_quiz", B.stage(), -8.2, -.6, .42, clear=2.1); w.circle(-8.2, -.6, 2.0); w.spot("quiz", -6.6, 2.4, (-8.2, -.6))
+w.put("bld_pop", B.popcorn(), 7.6, 4.9, -.5); w.circle(7.6, 4.9, .62); w.spot("pop", 6.5, 5.9, (7.6, 4.9))
+w.put("bld_signs", props.signpost(P, ((1, "#2f63d6"), (-1, "#e4007c"), (1, "#00a091")), 2.3), 3.6, -1.6); w.circle(3.6, -1.6, .2); w.spot("signs", 3.2, -.4, (3.6, -1.6))
+w.put("dyn_balloon", B.balloon(), 20.3, 2.6, .3); w.circle(20.3, 2.6, .95); w.spot("balloon", 18.4, 2.6, (20.3, 2.6))
+
+quay = Solid("quay"); qx = 9.6
+quay.prism([(-qx, 12.7), (qx, 12.7), (qx, 17.7), (-qx, 17.7)], -.75, Q, light(B.STONE, .15), mix(B.STONE, "#d98d7c", .3), b=.05)
+quay.prism([(-qx - .06, 17.1), (qx + .06, 17.1), (qx + .06, 17.8), (-qx - .06, 17.8)], Q - .1, Q + .045, "#fffaf0", "#fffaf0", b=.03)
+w.raw("ground_quay", quay)
+dock = props.dock(P, 2.6, 7.6, 1.5, seed=3); w.s.add("ground_dock", dock, 0, -17.6, Q + .03)
+w.level([(-qx, 12.7), (qx, 12.7), (qx, 17.8), (-qx, 17.8)], Q)
+w.many("bollard", B.bollard(), [(x, 17.3, 0, 1) for x in (-8.6, -5.2, -2.2, 2.2, 5.2, 8.6)])
+for x in (-8.6, -5.2, -2.2, 2.2, 5.2, 8.6): w.circle(x, 17.3, .22)
+w.put("bld_knot", props.barrel(P), 8.4, 14.2, y=Q); w.put("bld_knot2", props.crate(P, .7, .42, ["#ffc300", "#ff7a1a"]), 7.6, 14.0, .3, y=Q); w.circle(8.2, 14.1, .7); w.spot("knot", 6.9, 15.2, (8.2, 14.2))
+w.spot("dock", 0, 16.0, (0, 10)); w.spot("boat", 0, 23.6, (4, 23)); w.spot("photo", 2.6, 6.2, (0, -10)); w.spot("waltz", -4.4, 5.2, (0, 3))
+w.spot("spawn", 0, 9.4, (0, 0)); w.spot("kayak", -12.6, 15.2, (-14, 18)); w.spot("bike", -10.4, 9.4, (-12, 8)); w.spot("fishing", -20.4, 11.4, (-24, 13)); w.spot("flagpole", -13.2, 7.6, (-12.6, 8.4))
+w.raw("ground_compass", B.compass().geo().move(0, -3, .735))
+
+# ---------- trees and flowers: few, on purpose ----------
+pal = [plants.palm(P, s, h=h, lean=l) for s, h, l in ((1, 4.7, .5), (2, 4.1, .8))]
+w.many("palm_a", pal[0], [(-10.6, 14.6, 2.6, 1), (11.0, 15.4, .6, 1), (-21.6, 8.2, 2.9, 1.05), (22.4, 6.6, .2, 1)])
+w.many("palm_b", pal[1], [(-12.2, 15.8, 1.6, 1), (22.2, -2.2, .4, 1.1), (-22.8, .2, 3, 1)])
+rnd = [plants.tree(P, 3, 3.6, 1.35, lobes=7), plants.tree(P, 8, 3.2, 1.25, "gold")]
+blo = plants.tree(P, 5, 3.5, 1.35, "bloom")
+w.many("bloom", blo, [(-9.4, -9.6, 0, 1), (9.4, -9.6, 2.2, 1)])
+w.many("round", rnd[0], [(-9.8, -14.2, 0, 1.15), (9.8, -14.4, 1.8, 1.15), (-9.6, -18.4, 3, 1.2), (9.6, -18.6, 4, 1.2), (-13.0, 1.0, 2, .95), (8.4, -2.4, 1, .95), (-21.2, -2.6, 5, 1.05), (21.0, -7.0, 5, .9)])
+w.many("pine", plants.pine(P, 2, 4.6, 1.25), [(-6, -22, 0, 1), (-2, -22.6, 1, 1.15), (2.6, -22.4, 2, 1.05), (6.4, -21.8, 3, 1.1), (-14.6, -16.8, 1, 1.0), (14.4, -17.4, 2, 1.0)])
+for x, z, r in ((-10.6, 14.6, .3), (11, 15.4, .3), (-21.6, 8.2, .3), (22.4, 6.6, .3), (-12.2, 15.8, .3), (22.2, -2.2, .3), (-22.8, .2, .3), (-9.4, -9.6, .35), (9.4, -9.6, .35), (-9.8, -14.2, .35), (9.8, -14.4, .35), (-9.6, -18.4, .35), (9.6, -18.6, .35),
+                (-13, 1, .35), (8.4, -2.4, .35), (-21.2, -2.6, .35), (21, -7, .35)): w.circle(x, z, r)
+hedge = plants.hedge(P, 2.2, .5, .5)
+w.many("hedge", hedge, [(k * x, -10.6, 0, 1) for k in (-1, 1) for x in (7.0,)] + [(k * 3.1, 6.6, pi / 2, 1) for k in (-1, 1)] )
+for k in (-1, 1): w.box(k * 7, -10.6, 2.2, .5); w.box(k * 3.1, 6.6, .5, 2.2)
+beds = plants.patch(P, 1, .75, 12, colors=["#ff3f8e", "#ffc300", "#ffffff"]); beds2 = plants.patch(P, 2, .7, 11, colors=["#ff7a1a", "#ffc300", "#ff3f8e"])
+w.many("bed_a", beds, [(-9.4, 7.4, 0, 1), (9.3, 7.2, 1, 1), (-11.6, -8.3, 0, 1), (11.6, -8.3, 0, 1), (-19.6, 6.0, 0, 1), (4.0, 9.0, 2, .8)])
+w.many("bed_b", beds2, [(-4.0, 9.0, 0, .8), (12.8, -8.0, 0, 1), (19.8, -1.0, 0, 1.1), (-15.4, -4.8, 1, 1), (-5.6, -2.6, 1, .9), (6.0, -2.9, 0, .9)])
+avoid = [(x, -z, r + .5) for x, z, r in ((0, -14, 14), (-17.4, 3, 2.4), (16, -4.6, 5), (-6.6, 9.6, 3), (6.6, 9.6, 3), (-8.2, -.6, 2.2), (17.4, 11.4, 1.5), (18.4, 7.4, 1.5), (13.6, 13.7, 1.5), (-17.8, -8.6, 5), (18.8, -11.6, 4.5))]
+grass = L.points(70, lambda p: L.turf(p) - .5, 1.7, 5, avoid)
+w.many("tuft", plants.tuft(P, 1), [(x, -y, x * 7 % 6, 1 + (y * 3 % 1) * .5) for x, y in grass])
+w.many("rock", plants.rock(P, 1, .8, .7), [(-24.4, 6.6, 0, 1.2), (-23.6, 7.8, 2, .7), (23.8, 8.6, 1, 1.1), (21.6, -11.4, 2, 1.2), (-19.8, -14.2, 4, 1.1), (3.4, -23.2, 1, 1.2)])
+
+lp = props.lamp_post(P, 2.5)
+lamps = [(-3.4, 12.0), (3.4, 12.0), (-5.6, -.6), (5.9, -.3), (-12.6, 3.6), (9.6, 2.4), (11.6, 9.6), (-12.8, -3.8), (12.6, -3.4)]
+w.many("post", lp, [(x, z, 0, 1) for x, z in lamps])
+for x, z in lamps: w.circle(x, z, .2); w.lamp(x, w.y(x, z) + 2.3, z, 5.5)
+w.lamp(0, 4.4, -8.2, 7); w.lamp(-17, 2.6, 6, 4.5); w.lamp(13.8, 3.2, -.4, 5)
+w.many("bench", props.bench(P, 1.6), [(-3.6, -.9, -2.4 + pi, 1), (-4.9, 6.2, .9, 1)][:1])
+
+w.shot(0, 3, 10, dist=25, pitch=24, lift=2.4); w.shot(0, 3, 3.4, dist=20, pitch=22, lift=2.2)
+w.finish(stones=L.stones(P, 190, 1.05, size=(.22, .44)), rays=16 if FAST else 40)
