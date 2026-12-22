@@ -36,7 +36,7 @@ Names and arguments are explained above each function. They return DOM elements;
 
 `el` `add` `words` · `Button` `IconButton` `Choice` `Word` · `Chip` `Reward` `Card` `Badge` `Meter` `Steps` `Ring` · `Pick` (easy or hard) `Tabs` (with panels) · `Row` `List` · `Field` `Toggle` · `Panel` `Page` `Stage` `StageTop` · `Sheet` `Dialog` `ask` `Toast` · `ActionButton` `Talk` `Pill` · `Icon` `addIcons`
 
-Also `figures.js`: `Figure("bunny", { mood: "happy" })` (girl, boy, bunny, parrot, axolotl; `COMPANION[side]`), and `scene.js`: `Scene(side, { grow, night })`, the drawn island.
+Also `figures.js`: `Figure("girl", { mood: "happy" })` (girl, boy), `companion.js`: `Companion({ mood: "happy" })`, whoever walks with her, the same creature as in the world, and `scene.js`: `Scene(side, { grow, night })`, the drawn island.
 
 ### An ordinary screen (shop, bag, farm)
 ```js

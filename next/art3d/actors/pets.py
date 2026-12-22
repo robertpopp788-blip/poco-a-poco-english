@@ -92,27 +92,27 @@ def stripe(t, x, z, w, h, col, tilt=0):
 
 # ---------- the three the players begin with ----------
 def bunny():
-    t = pet("bunny", "rabbit", "#c98d62", light="#fff0dd", iris="#5a3426", size=.55)
-    t.lens(0, 1.2, .045, .1, "#fff0dd", "head", h=.004, seg=14, lift=.003)
-    t.paw = "#fff0dd"
-    return quad(t, belly="#fff0dd", foot=(.085, .115, .055))
+    """Cream, with its ears up: hanging brown ears looked like a puppy."""
+    t = pet("bunny", "hare", "#ffeedb", light=WHITE, dark="#ffd3c4", iris="#6a3540", size=.55)
+    t.paw = WHITE
+    return quad(t, belly=WHITE, foot=(.085, .125, .055))
 
 
 def parrot():
     t = pet("parrot", "parrot", "#3fae6a", light="#fff3c4", iris="#6a4420", tail=False, size=.52)
-    for i, c in enumerate((SUN, "#3fae6a", "#4f86e8")):
+    for i, c in enumerate(("#ffa53a", "#ff8a1f", "#ffa53a")):
         t.tube([((i - 1) * .06, .06, 1.35), ((i - 1) * .09, .1, 1.47), ((i - 1) * .14, .19, 1.52)], [.04, .038, .01], c, "earL", seg=7, steps=4)
     t.J["earL"] = np.array([0, .05, 1.33])
-    upright(t, [(.15, .43), (.225, .53), (.225, .66), (.19, .78), (.13, .86)], belly=SUN, wing="#2f8f56", wingt="#4f86e8")
-    for i, c in enumerate(("#4f86e8", "#2f8f56", SUN)):
+    upright(t, [(.15, .43), (.225, .53), (.225, .66), (.19, .78), (.13, .86)], belly=SUN, wing="#16b8a6", wingt="#0f8f9c")
+    for i, c in enumerate(("#16b8a6", "#2f8f56", "#ff8a1f")):
         t.tube([((i - 1) * .05, .15, .52), ((i - 1) * .08, .3, .46), ((i - 1) * .1, .46 - abs(i - 1) * .05, .42)], [.05, .05, .02], c, "tail", seg=8, steps=4, flat_y=.4)
     t.J["tail"] = np.array([0, .16, .53])
     return t
 
 
 def ajo():
-    t = pet("ajo", "axolotl", "#ffe3a3", light="#fff6df", dark="#ff8f7a", iris="#8a4a3a", size=.55, tail_off=(0, .3, .36))
-    return quad(t, belly="#fff6df", r=(.21, .32, .17), x=.16, legr=.06)
+    t = pet("ajo", "axolotl", "#ffb3c4", light="#ffe9ee", dark="#e9668a", iris="#7a2f4a", size=.55, tail_off=(0, .3, .36))
+    return quad(t, belly="#ffe9ee", r=(.21, .32, .17), x=.16, legr=.06)
 
 
 # ---------- the fifteen ----------

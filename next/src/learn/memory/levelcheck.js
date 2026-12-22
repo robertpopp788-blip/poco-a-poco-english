@@ -6,7 +6,7 @@ import app from "../../core/app.js";
 import { firstIdx, ALL_SKILLS } from "../../core/state.js";
 import { say, hush, canSpeak } from "../../core/speech.js";
 import { el, Stage, StageTop, Button, Choice, Row, List, Pick, IconButton, Icon } from "../../ui/index.js";
-import { Figure, COMPANION } from "../../ui/figures.js";
+import { companionSrc } from "../../ui/companion.js";
 import { levelCheck, NEED } from "./level.js";
 import "./memory.css";
 
@@ -15,11 +15,11 @@ const CODE = { 1: "A1", 2: "A2", 3: "B1", 4: "B2" }, EN = { 1: "Beginner", 2: "E
 /* The crossing: three islands, three stones before each. at = right answers so far, 0 to 12; every fourth one is an island.
    A phone sees about half of it, and the view follows the boat. */
 const X = (k) => 36 + k * 27.4 + Math.floor((k - 1) / 4) * 8, LONG = 400, ripple = (y, amp, step) => `M-420 ${y}` + `q${step / 2} ${amp} ${step} 0t${step} 0`.repeat(Math.ceil(640 / step)) + "V140H-420z";
-function crossing(who, ctx) {
+function crossing(ctx) {
   const isle = (k, l) => `<g transform="translate(${X(k) + 4} 94)"><g class="isle"><path class="sand" d="M-27 7C-21-6 26-6 33 7z"/><path class="hill" d="M-19 1C-15-17-4-22 2-12 7-18 15-10 16 1z"/><path class="pole" d="M14 2V-46"/><path class="flag" d="M14-46H38l-5 7 5 7H14z"/><text x="23.500" y="-35.500">${CODE[l]}</text></g></g>`;
   const stones = Array.from({ length: 12 }, (_, i) => i + 1).filter((k) => k % 4).map((k) => `<ellipse class="stone" data-k="${k}" cx="${X(k)}" cy="103" rx="8" ry="4"/>`).join("");
-  const n = el("div.mm-sea", { role: "img", html: `<svg><circle class="sun far" r="24"/><circle class="sun" r="15"/><g class="cam"><path class="wave" d="${ripple(86, 7, 22)}"/><path class="water" d="${ripple(94, 5, 34)}"/>${isle(4, 1)}${isle(8, 2)}${isle(12, 3)}${stones}<g class="boat"><g class="bob"><path class="sail" d="M10-54C31-44 36-26 32-13H10z"/><path class="mast" d="M8-56V-8"/><g class="who"></g><path class="hull" d="M-25-10H35C32 4 23 9 9 9H-4C-16 9-23 3-25-10z"/></g></g><path class="front" d="${ripple(108, 5, 28)}"/></g></svg>` });
-  const svg = n.firstChild, f = Figure(COMPANION[who], { x: -25, y: -39, width: 32, height: 32 }); n.querySelector(".who").append(f);
+  const n = el("div.mm-sea", { role: "img", html: `<svg><circle class="sun far" r="24"/><circle class="sun" r="15"/><g class="cam"><path class="wave" d="${ripple(86, 7, 22)}"/><path class="water" d="${ripple(94, 5, 34)}"/>${isle(4, 1)}${isle(8, 2)}${isle(12, 3)}${stones}<g class="boat"><g class="bob"><path class="sail" d="M10-54C31-44 36-26 32-13H10z"/><path class="mast" d="M8-56V-8"/><image class="who" x="-27" y="-43" width="36" height="36" href="${companionSrc()}"/><path class="hull" d="M-25-10H35C32 4 23 9 9 9H-4C-16 9-23 3-25-10z"/></g></g><path class="front" d="${ripple(108, 5, 28)}"/></g></svg>` });
+  const svg = n.firstChild;
   let at = 0, w = 0;
   const bx = () => (at ? X(at) - (at % 4 ? 3 : 20) : 28);
   const aim = () => { n.querySelector(".cam").style.transform = `translate(${w < LONG ? -Math.max(0, Math.min(LONG - w, bx() - w * 0.3)) : 0}px, 0)`; };
@@ -43,7 +43,7 @@ function crossing(who, ctx) {
 
 export default async function (root, params, ctx) {
   const side = app.side === "geo" ? "en" : app.side, C = await app.content.load(side), t = app.t, es = side === "es", learn = es ? "es" : "en", own = es ? "en" : "es";
-  const levels = Object.keys(C.levels).map(Number), sea = crossing(side, ctx), body = el("div.mm-lc"), stage = Stage({ top: StageTop(() => leave(), el("div.grow")), class: "mm-level" }, sea, body);
+  const levels = Object.keys(C.levels).map(Number), sea = crossing(ctx), body = el("div.mm-lc"), stage = Stage({ top: StageTop(() => leave(), el("div.grow")), class: "mm-level" }, sea, body);
   let c = null, busy = false, timer = 0, keys = null, over = false;
   root.append(stage);
   /* Stopping early is fine: it keeps the place reached so far. */

@@ -26,7 +26,7 @@
 .pl[data-heat="1"] .rays { scale: .74; } .pl[data-heat="2"] .rays { scale: .88; } .pl[data-heat="3"] .rays { scale: 1; } .pl[data-heat="4"] .rays { scale: 1.12; }
 .pl-pal { position: absolute; left: max(var(--gutter), calc(50% - 340px)); bottom: 27%; width: min(calc(var(--sky-h) * .47), 150px); transition: width var(--slow) var(--out); transform-origin: 50% 100%; }
 .pl[data-land="0"]:not(.ended) .pl-pal { bottom: 35%; }
-.pl-pal svg { display: block; width: 100%; }
+.pl-pal .figure { display: block; width: 100%; } .pl-pal [hidden] { display: none; }
 .pl.keys .pl-pal, .pl.keys .pl-sun { display: none; }
 .pl.keys .pl-hills { height: 30%; }
 

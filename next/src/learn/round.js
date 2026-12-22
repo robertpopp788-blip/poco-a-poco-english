@@ -9,7 +9,7 @@ import { t } from "../core/i18n.js";
 import { stopListening } from "../core/speech.js";
 import { iconSvg } from "../ui/icons.js";
 import { Dialog } from "../ui/index.js";
-import { Figure, COMPANION } from "../ui/figures.js";
+import { Companion } from "../ui/companion.js";
 import { player, exercise, lookOf, keepRound, dropSaved, resumeRound, meaning, roundsToday, countRound } from "./player.js";
 import { h, words, esc, buzz, anim, pop, wobble, rise, burst, fly, glide, calm, fitWords } from "./player/dom.js";
 import { garland } from "./player/garland.js";
@@ -51,7 +51,8 @@ export default function (el, params, ctx) {
   /* ---------- the screen ---------- */
   const badge = h("div.pl-streak", { role: "status" }), top = h("header.pl-top", {}, h("button.press.icon-btn.bare.pl-x", { "aria-label": "Leave", html: iconSvg("close"), onclick: () => app.back() }), g.el, h("div.pl-badge", {}, badge));
   const stage = h("main.pl-stage"), minor = h("div.pl-minor"), main = h("button.press.btn.main.pl-main", { hidden: true }), dock = h("footer.pl-dock", {}, minor, main), sheet = h("section.pl-fb", { hidden: true, "aria-live": "polite" });
-  const cheer = h("div.pl-cheer", { "aria-hidden": "true" }), pal = h("div.pl-pal", {}, Figure(COMPANION[side])), sky = h("div.pl-sky", { "aria-hidden": "true", html: STARS + SUN });
+  const cheer = h("div.pl-cheer", { "aria-hidden": "true" }), calm = Companion(), glad = Companion({ mood: "happy" }), pal = h("div.pl-pal", {}, calm, glad), sky = h("div.pl-sky", { "aria-hidden": "true", html: STARS + SUN });
+  const mood = (m) => { calm.hidden = m === "happy"; glad.hidden = !calm.hidden; }; mood(); // both are there from the start, so nothing blinks
   sky.append(pal); sky.insertAdjacentHTML("beforeend", hills(roundsToday() % 3));
   /* A phone closes its keyboard when the field it writes in goes away. This one holds it open between two typed answers. */
   const keeper = h("input.pl-keeper", { tabindex: "-1", "aria-hidden": "true", autocomplete: "off", autocapitalize: "off" });
@@ -68,7 +69,6 @@ export default function (el, params, ctx) {
   let moodT = 0;
   /* The companion is glad with her, and looks closer when something went wrong. Never sad. */
   const face = (ok) => {
-    const mood = (m) => pal.replaceChildren(Figure(COMPANION[side], m ? { mood: m } : {}));
     clearTimeout(moodT); mood(ok ? "happy" : "");
     if (ok) { anim(pal, [{ transform: "none" }, { transform: `translateY(${-16 - 4 * heatOf(r.streak)}px) rotate(${r.streak % 2 ? -5 : 5}deg)`, offset: 0.4 }, { transform: "none" }], { duration: 460 }); if (r.streak < 3) moodT = setTimeout(mood, 1500); }
     else anim(pal, [{ transform: "none" }, { transform: "translateY(-6px) rotate(9deg)", offset: 0.3 }, { transform: "translateY(-6px) rotate(9deg)", offset: 0.75 }, { transform: "none" }], { duration: 1300 });
@@ -275,7 +275,7 @@ export default function (el, params, ctx) {
     emit("round:end", { kind: o.kind, id: o.id, pct: view.pct ?? pct, isNew: !!view.isNew, right: r.right, total, best: r.best, secs: sum.secs });
     const { endScreen } = await import("./player/end.js"); if (r.gone) return;
     clearTimeout(moodT); dock.remove(); sheet.remove(); badge.classList.remove("on"); g.el.style.visibility = "hidden";
-    root.classList.add("ended"); root.style.setProperty("--p", 1); pal.replaceChildren(Figure(COMPANION[side], { mood: "happy" }));
+    root.classList.add("ended"); root.style.setProperty("--p", 1); mood("happy");
     endAt = Date.now(); r.view = view; endScreen({ stage, root, sum, view, close: () => app.back(), side });
   }
   /** Puts more questions in: next (0) or further back. */

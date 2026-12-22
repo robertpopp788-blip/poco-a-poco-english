@@ -2,7 +2,7 @@
    A bought thing then looks like its picture, always. Run it after `bash next/art3d/build.sh things`. --all lists what has no model. */
 import * as esbuild from "esbuild"; import { mkdir, writeFile } from "node:fs/promises"; import path from "node:path";
 import { NEXT, options } from "../../build.mjs"; import { browser, load } from "../../test/lib.mjs";
-const SPECIAL = "bunny kitten puppy fox panda penguin hamster frog duckling redpanda koala dragon unicorn cloudsheep starjelly mushroom land2 land3 land4 sunhat crown beanie bow glasses backpack pbow ptophat pglasses pbag scarf_sky scarf_sun scarf_mint".split(" ");
+const SPECIAL = "bunny parrot ajo kitten puppy fox panda penguin hamster frog duckling redpanda koala dragon unicorn cloudsheep starjelly mushroom land2 land3 land4 sunhat crown beanie bow glasses backpack pbow ptophat pglasses pbag scarf_sky scarf_sun scarf_mint".split(" ");
 const args = process.argv.slice(2), want = args.filter((a) => !a.startsWith("--")), out = path.join(NEXT, args.includes("--try") ? "shots/items" : "art/items");
 await esbuild.build(options({ target: "es2022", entryPoints: { page: "art3d/things/pictures.js" }, outdir: "test/.tmp/pictures", splitting: true, minify: false, chunkNames: "c/[name]-[hash]", logLevel: "warning" }));
 await writeFile(path.join(NEXT, "test/.tmp/pictures/index.html"), '<!doctype html><base href="/next/"><link rel="icon" href="data:,"><body><script type="module" src="test/.tmp/pictures/page.js"></script>'); await mkdir(out, { recursive: true });

@@ -34,7 +34,7 @@ export function storeSide(v) {
 /* How I look, everywhere: my island, the copy friends visit, live presence. */
 export function look() {
   const e = state.S?.eco || {}, w = e.wear || {};
-  return { p: me(), pk: e.pets?.active || e.pets?.starter || "bunny", wear: { player: { ...(w.player || {}) }, pet: { ...(w.pet || {}) } } };
+  return { p: me(), pk: e.pets?.active || e.pets?.starter || { geo: "parrot", es: "ajo" }[SIDE] || "bunny", wear: { player: { ...(w.player || {}) }, pet: { ...(w.pet || {}) } } };
 }
 
 /* ---------- making and repairing a save ---------- */

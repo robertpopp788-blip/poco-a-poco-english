@@ -6,7 +6,8 @@
 import app from "../core/app.js";
 import { SIDES } from "../core/state.js";
 import { el, Button, Eave, IconButton, Icon, Panel, Row, List, Field, words } from "../ui/index.js";
-import { Figure, COMPANION } from "../ui/figures.js";
+import { Figure } from "../ui/figures.js";
+import { Companion } from "../ui/companion.js";
 import { Scene } from "../ui/scene.js";
 import "../ui/scene.css";
 import "./welcome.css";
@@ -39,7 +40,7 @@ function pick(root) {
 /* ---------- the two questions, asked by your companion ---------- */
 function asked(question, back, ...kids) {
   const p = Panel({ class: "wl-ask" }, ...kids);
-  p.append(el("div.wl-who", Figure(COMPANION[app.side]), el("h1", words(question))));
+  p.append(el("div.wl-who", Companion(), el("h1", words(question))));
   return [IconButton("back", t("Back", "Volver"), back, { kind: "night", class: "wl-back" }), p];
 }
 const wrap = (kids) => { const f = document.createDocumentFragment(); f.append(...kids); return f; };

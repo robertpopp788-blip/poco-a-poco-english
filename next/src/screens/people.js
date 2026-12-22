@@ -2,14 +2,14 @@
    messages up to 280 characters, block and report.   app.cloud.api() gives isl and chat, app.cloud.live() who is online. */
 import app from "../core/app.js";
 import { add, el, ask, Button, Field, IconButton, List, Row, Sheet, words } from "../ui/index.js";
-import { Figure, COMPANION } from "../ui/figures.js";
+import { Companion, START } from "../ui/companion.js";
 import { setDot } from "./more.js";
 import { src } from "../life/pic.js";
 
 const t = app.t, me = () => app.cloud?.user?.()?.id;
 const oops = (e) => app.toast(e?.readOnly ? t("Not in the preview: nothing is sent from here.", "En la vista previa no se manda nada.") : e?.status === 429 ? t("Slow down: wait a minute.", "Más despacio: espera un minuto.") : t("Couldn't connect. Try again.", "No se pudo conectar. Inténtalo de nuevo."));
 /* Without an account: what friends are for, and the way in. */
-const nobody = (box) => add(box, el("div.fr-hello", { "aria-hidden": "true" }, Object.values(COMPANION).map((k) => Figure(k, { mood: "happy" }))),
+const nobody = (box) => add(box, el("div.fr-hello", { "aria-hidden": "true" }, Object.values(START).map((id) => Companion({ id, mood: "happy" }))),
   List([Row({ icon: "boat", hue: 4, title: t("Visit their islands", "Visita sus islas"), sub: "Walk around and see what they made" }), Row({ icon: "gift", hue: 2, title: t("Send a gift or a heart", "Manda un regalo o un corazón") }), Row({ icon: "chat", hue: 3, title: t("Write to each other", "Escríbanse") })]),
   el("p", words(t("You need an account for this. It also keeps your progress safe.", "Para esto necesitas una cuenta. También guarda tu progreso."))), app.cloud?.on ? el("div.acts", Button(t("Sign in", "Entrar"), () => app.go("me", { tab: "account" }), { icon: "cloud" })) : null);
 
