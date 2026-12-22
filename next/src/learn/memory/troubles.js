@@ -32,11 +32,11 @@ export default async function (root, params, ctx) {
     key.startsWith("caps:") ? el("div.mm-ways", way("On the map", "map", "map"), way("Type", "type", "type")) : null,
     el("div.mm-board", list.map(tile))
   ] : el("div.mm-none", el("div.mm-empty", { "aria-hidden": "true" }, dots(1), dots(3), dots(2)), el("p.lead", t("Nothing here yet.", "Aquí no hay nada todavía.")),
-    el("p", t("Put the ones that keep slipping here and practise only those. Three right in a row and one is ready to leave.", "Pon aquí las que se te escapan y practica solo esas. Con tres aciertos seguidos, una ya puede salir.")));
+    el("p", t("Put the ones that keep slipping here and practice only those. Three right in a row and one is ready to leave.", "Pon aquí las que se te escapan y practica solo esas. Con tres aciertos seguidos, una ya puede salir.")));
   const n = Math.min(20, list.length);
   root.append(Page({
     title: t("Trouble board", "Tablero de problemas"), back: () => app.back(), wide: true, class: "mm-page", end: list.length ? Button(t("Add"), add, { kind: "soft", small: true }) : null,
-    foot: list.length ? Button(t(`Practise ${n}`, `Practicar ${n}`), () => play(key, ctx), { icon: "play", wide: true }) : Button(t("Pick some", "Elegir algunas"), add, { wide: true })
+    foot: list.length ? Button(t(`Practice ${n}`, `Practicar ${n}`), () => play(key, ctx), { icon: "play", wide: true }) : Button(t("Pick some", "Elegir algunas"), add, { wide: true })
   }, cats, body));
 }
 

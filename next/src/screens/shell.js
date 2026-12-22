@@ -14,7 +14,7 @@ const TABS = [
   ["today", "today", "Today", ["home", {}]], ["learn", "learn", "Learn", ["learn", {}]],
   ["island", "island", "Island", ["home", { walk: true }]], ["me", "me", "Me", ["me", {}]]
 ];
-const OF = { learn: "learn", boards: "learn", geo: "learn", reviews: "learn", trouble: "learn", me: "me", settings: "me", account: "me", password: "me", friends: "me", chat: "me", overseer: "me" };
+const OF = { learn: "learn", boards: "learn", geo: "learn", reviews: "learn", trouble: "learn", me: "me", progress: "me", settings: "me", account: "me", password: "me", friends: "me", chat: "me", overseer: "me" };
 const tabOf = (c) => (!c ? "" : c.name === "home" ? (c.params?.walk || c.params?.place ? "island" : "today") : OF[c.name] || "island");
 const dock = el("nav.dock", { "aria-label": "Main" }, TABS.map(([id, ic, name, go]) => {
   const b = el("button", { type: "button", "data-tab": id }, el("span.i", Icon(ic)), el("span", name));

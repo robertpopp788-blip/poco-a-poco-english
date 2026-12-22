@@ -8,12 +8,13 @@ import { shelves, search, itemBest, upForGrabs } from "./shelves.js";
 import "./shell.js";
 import "./learn.css";
 
+let medals = null; // area 5: the medal on a card
 const t = app.t, mine = () => (app.S.next.learn = app.S.next.learn || {});
 export default async function (root, params, ctx) {
   const page = Page({ wide: true, class: "learn" }); root.append(page);
   const inn = page.body, side = app.side, geo = side === "geo";
   if (!app.content.now()) { inn.append(el("h1.display.big", "Learn"), el("p.dim", "One moment…")); try { await app.content.load(side); } catch (e) { inn.lastChild.textContent = "This needs a connection the first time."; return; } if (ctx.signal.aborted) return; }
-  const more = await extras(side); if (ctx.signal.aborted) return;
+  [medals] = await Promise.all([app.learnMedals?.().catch(() => null)]); const more = await extras(side); if (ctx.signal.aborted) return;
 
   let list = shelves(), on = list.find((s) => s.id === params.shelf) || list.find((s) => s.id === (geo ? mine().shelf : boardLevel()?.key)) || list[0];
   const find = Field(null, { type: "search", placeholder: geo ? "Name, place or flag" : t("Find a board or a word", "").main, "aria-label": "Search", enterkeyhint: "search", autocomplete: "off", id: "find" });
@@ -61,7 +62,7 @@ async function extras(side) {
   const own = SIDE[side] ? (await SIDE[side]().then((m) => m.lessons(), (e) => (console.error("lessons", e), []))).filter((x) => !x.daily) : [];
   const LINE = { vocab: "A few new ones", reading: "One short read", gender: "Two doors", verbs: "Who does what?" };
   const sub = (x) => (x.left ? `${x.left} to sort` : x.due ? `${x.due} to review` : LINE[x.id] || x.sub || (x.n ? `${x.n} new` : "Practice"));
-  const all = [["reviews", "checks", "Warm up", "Calentamiento", "What you know"], ["trouble", "trouble", "Trouble board", "Lo que me cuesta", "Easy to mix up"]].filter(([n]) => app.hasScreen(n) && app.unlocked(n)).map(([id, icon, en, es, s]) => ({ id, icon, name: t(en, es), sub: s, go: [id] })).concat(own.map((x) => ({ ...x, sub: sub(x) })));
+  const all = [["reviews", "checks", "Warm up", "Calentamiento", "What you know"], ["trouble", "trouble", "Trouble board", "Lo que me cuesta", "Easy to mix up"], ["nameit", "tag", "Name it", "¿Cómo se dice?", "On the island"]].filter(([n]) => app.hasScreen(n) && app.unlocked(n)).map(([id, icon, en, es, s]) => ({ id, icon, name: t(en, es), sub: s, go: [id] })).concat(own.map((x) => ({ ...x, sub: sub(x) })));
   return all.length ? el("div.ln-extra", all.map((x) => el("button.press.btn.soft.ln-more", { type: "button", id: "extra-" + x.id, onclick: () => app.go(...x.go) }, Icon(x.icon), el("span", el("b", x.name.main ?? x.name), x.name.help ? el("small", { lang: "es" }, x.name.help) : el("small", x.sub))))) : null;
 }
 const grid = (cards) => el("div.ln-grid", { class: cards.length === 1 ? "one" : "" }, cards);
@@ -71,7 +72,7 @@ function card(x, shelf, hit) {
   const best = itemBest(x);
   return el("button.press.ln-card", { type: "button", "data-hue": shelf.hue, "data-item": x.id, onclick: () => openItem(x, shelf) }, cover(x),
     el("span.ln-t", el("b", hit !== undefined && shelf.short ? `${shelf.short} ` : hit !== undefined ? `${shelf.title}, ` : "", x.title), el("small", hit || x.sub)),
-    el("span.ln-r", best ? el("span.ln-best", { class: best.pct === 100 ? "full" : "" }, best.pct === 100 && Icon("star"), `${best.pct}%`) : x.pay?.isNew ? Reward(x.pay.n) : null));
+    el("span.ln-r", best ? el("span.ln-best", { class: best.pct === 100 ? "full" : "" }, best.pct === 100 && Icon("star"), `${best.pct}%`) : x.pay?.isNew ? Reward(x.pay.n) : null, medals?.chip(x.id)));
 }
 const cover = (x) => el("span.ln-cover", { class: x.pics?.length ? (x.wide ? "wide" : "pics") : x.icon ? "icon" : "words", "aria-hidden": "true" },
   x.pics?.length ? x.pics.map((p) => el("img", { src: p, alt: "", loading: "lazy" })) : x.icon ? Icon(x.icon) : (x.peek || [x.title]).slice(0, 3).map((w) => el("span", w)));
@@ -85,7 +86,7 @@ function openItem(x, shelf) {
     const [first, ...rest] = x.modes, p = first.pay?.(hard) || x.pay;
     body.replaceChildren(cover(x),
       x.hard ? Pick([{ id: "easy", title: t("Easy", "Fácil"), sub: "What you find stays open" }, { id: "hard", title: t("Hard", "Difícil"), sub: "It closes again" }], hard ? "hard" : "easy", (v) => { hard = v === "hard"; mine().hard = hard; app.save(); draw(); }, { label: "Easy or hard" }) : "",
-      Button(t(first.title, first.titleEs), () => play(first), { wide: true, id: "play", icon: "play", end: p?.n ? Reward(p.n) : null }), pct(first) ? el("p.small.dim.ln-was", `Your best: ${(hard ? first.bestHard : first.best).pct}%`) : "",
+      Button(t(first.title, first.titleEs), () => play(first), { wide: true, id: "play", icon: "play", end: p?.n ? Reward(p.n) : null }), pct(first) ? el("p.small.dim.ln-was", `Your best: ${(hard ? first.bestHard : first.best).pct}%`) : "", medals?.line(x.id) || "",
       el("div.rows", rest.map((m) => Row({ icon: m.icon, hue: shelf.hue, title: t(m.title, m.titleEs), end: m.see ? Icon("next") : pct(m) || (m.pay?.(hard)?.isNew ? Reward(m.pay(hard).n) : Icon("next")), onTap: () => play(m) }))));
   };
   const d = Sheet(body, { title: x.titleEs && app.helpOn() ? t(x.title, x.titleEs) : x.title, sub: [shelf.short || shelf.title, x.sub].filter(Boolean).join(", "), width: 540 });

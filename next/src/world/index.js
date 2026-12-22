@@ -18,7 +18,7 @@ const emit = (e, data) => { for (const f of [...(events.get(e) || [])]) { try { 
 export const accent = () => getComputedStyle(document.body).getPropertyValue("--main").trim() || "#c21d58";
 
 const shell = {
-  app, things, emit, frozen: false, goal: null,
+  app, things, emit, frozen: false, goal: null, touch: null,
   models: { make: (kind, o) => makers.get(kind)?.(o) ?? null, define: (kind, make) => { makers.set(kind, make); } },
   cover(on) { if (on) sheet = sheet || cover(host(), MOOD[place]); else if (sheet) { sheet.lift(); sheet = null; } },
   /* 3D can't run here (any more). Everything keeps working on the drawn picture. */
@@ -103,6 +103,9 @@ const world = {
   /* Pixels covered by your sheet or dock: the picture and the button move out from under it. */
   inset(i) { inset = { top: 0, right: 0, bottom: 0, left: 0, ...i }; if (engine) { engine.rig.inset = inset; engine.hud.setInset(inset); engine.wake(); } if (world.flat) flatten(); },
   freeze(on) { shell.frozen = !!on; if (engine) { engine.frozen = !!on; if (on) { engine.keys.release(); engine.player?.walker.halt(); } engine.wake(); } },
+  /* Taps are yours for a while: fn(x, y) in pixels of the picture, true = taken, false = she walks there as always. The action button, the pin and the
+     trail rest meanwhile. null gives everything back. */
+  touch(fn) { shell.touch = fn || null; engine?.wake(); },
   photo: () => (engine?.live ? engine.photo() : null),
   /* Hold an hour ("21:30"), or null for the real clock. */
   time(h) { if (engine) { engine.clock.set(h); if (engine.live) engine.setTime(true); engine.wake(); } },

@@ -120,7 +120,7 @@ export const speaking = {
         const { score } = scoreSpoken(item.text, txt), gap = !item.gap || item.gap.accept.some((a) => heardAll(a, txt)), ok = item.ask ? heardAll(item.text, txt) : gap && score >= (item.gap ? 0.75 : item.need || 0.7), k = paint(txt, true);
         if (!item.ask) show();
         if (ok) return end({ ok, title: item.gap || item.ask ? undefined : k === n ? "Every word came through!" : `${k} of ${n} words came through`, wait: 1600 });
-        if (tries >= 2) return end({ ok: false, title: "We'll practise this one again", body: el("p", { lang: "es" }, item.text), say: item.text, why: item.tip ? tipHtml(item.tip) : null });
+        if (tries >= 2) return end({ ok: false, title: "We'll practice this one again", body: el("p", { lang: "es" }, item.text), say: item.text, why: item.tip ? tipHtml(item.tip) : null });
         if (item.gap || item.ask) return mic.hint(item.ask ? "Not that one. Once more?" : gap ? "That word is right. Now the whole sentence" : "Look at the gap again, then say it all");
         S.words.forEach((w) => { if (w.classList.contains("lost")) { w.setAttribute("role", "button"); w.tabIndex = 0; w.onclick = () => say(w.textContent.replace(/[^\p{L}\s]/gu, ""), { slow: true }); w.onkeydown = (e) => { if (e.key === "Enter") { e.stopPropagation(); w.onclick(); } }; } });
         mic.hint("Almost. Tap a marked word to hear it, then try again");
@@ -137,11 +137,13 @@ export const speaking = {
     if (stage === 2 && canMic()) x.minor([{ id: "peek", icon: "eye", label: t("Show the words"), run: (b) => { b.remove(); show(); } }]);
     if (!canMic() || hushed === x.round) self();
     if (stage !== 1) x.later(() => x.speak(item.text, { words: S.words }), 350);
-    x.keys = (e) => { if (e.key !== " " || check || e.target.closest?.("button, [role=button]")) return false; mic.tap(); return true; };
+    x.keys = (e) => { if (check) return selfKey(e, check); if (e.key !== " " || e.target.closest?.("button, [role=button]")) return false; mic.tap(); return true; };
     x.off(() => { mic.off(); check?.off(); });
   }
 };
-/** Talk about something. Every word counts, right or wrong. item = { text, min, tip } */
+/* Enter says "I've said it". How it went is hers to say, so there no key answers. */
+const selfKey = (e, check) => e.key === "Enter" && !e.repeat && !e.target.closest?.("button") && check.said();
+/** Talk about something. Every word counts, right or wrong. item = { text, min, tip, english, lvl } - at A1 the English stands under the question */
 export const talking = {
   render(_, item, x) {
     let over = false, check = null;
@@ -153,9 +155,10 @@ export const talking = {
       if (over || check) return; mic.off(); box.hidden = true;
       check = selfCheck({ talk: true, quiet: hushed === x.round, onRate: (ok, hard) => end({ ok, hard, title: ok && !hard ? "Good. Your own call" : "It comes back tomorrow", wait: 1300 }) }); foot.replaceChildren(check.el);
     }
-    x.el.append(top("Talk about it. Mistakes don't matter"), card(sentence(item.text, { lang: "es" }).el, item.tip && el("p.es-aside", item.tip)), box, foot); foot.append(mic.el);
+    x.el.append(top("Talk about it. Mistakes don't matter"), card(sentence(item.text, { lang: "es" }).el, item.lvl === 1 && item.english && el("p.es-mean", item.english), item.tip && el("p.es-aside", item.tip)), box, foot); foot.append(mic.el);
+    if (item.lvl > 1 && item.english) x.minor([{ id: "en", icon: "eye", label: t("In English"), run: (b) => { b.remove(); x.el.querySelector(".pl-card .pl-sentence").after(el("p.es-mean", item.english)); } }]);
     if (!canMic() || hushed === x.round) self();
-    x.keys = (e) => { if (e.key !== " " || check || e.target.closest?.("button")) return false; mic.tap(); return true; };
+    x.keys = (e) => { if (check) return selfKey(e, check); if (e.key !== " " || e.target.closest?.("button")) return false; mic.tap(); return true; };
     x.off(() => { mic.off(); check?.off(); });
   }
 };

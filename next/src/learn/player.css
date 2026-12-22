@@ -201,6 +201,7 @@
 .pl-fb.no { background: color-mix(in oklab, var(--pop) 38%, var(--paper)); color: var(--ink); } /* a miss is a lamp going on, not an alarm */
 .pl-fbin { display: grid; gap: var(--s2); font: 600 var(--t3)/1.4 var(--font); }
 .pl-fbt { display: flex; align-items: center; gap: 10px; font: 900 var(--t4)/1.05 var(--font-big); } .pl-fbt b { font-weight: inherit; }
+.pl-en { font: 500 var(--t2)/1.4 var(--font); text-wrap: balance; } .pl-demo .pl-en { margin-top: var(--s2); color: var(--ink-2); }
 .pl-fbb s { opacity: .75; margin-right: 6px; } .pl-why { font: 500 var(--t2)/1.42 var(--font); }
 .pl-next { position: relative; overflow: hidden; width: 100%; min-height: 58px; }
 .pl-fuse { display: none; } .pl-fb.auto:not(.held) .pl-fuse { display: block; position: absolute; inset: auto 0 0; height: 5px; background: currentColor; opacity: .55; transform-origin: 0 0; animation: pl-fuse var(--wait) linear forwards; }
