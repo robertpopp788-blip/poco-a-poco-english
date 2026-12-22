@@ -44,7 +44,7 @@ const player = ([heard, hours]) => {
     campanas: () => { let big = 0, small = 0, far = 0, side = 0, still = 0, left = null; const bell = app.world.engine.root.getObjectByName("dyn_bell"); return run(() => {
       const a = bell.rotation.z, b = all(".play-pick:not([data-is])"), s = said(), done = parseInt($(".room-score").innerText) >= 10; if (Math.abs(a) > .08) { if (side && Math.sign(a) !== side) { far > .4 ? big++ : small++; far = 0; } side = Math.sign(a); far = Math.max(far, Math.abs(a)); still = 0; } else { if (far) { far > .4 ? big++ : small++; far = side = 0; } still++; }
       if (hours[s] && all(".play-pick").length === 0 && btn(/^(ring|tocar|hour|hora)$/i)) { left ??= [...hours[s]]; big = small = 0; if (still < 2) return; const k = left[0] ? 0 : left[1] ? 1 : -1; if (k < 0) return; left[k]--; still = 0; return btn(k ? /^(quarter|cuarto)$/i : /^(ring|tocar|hour|hora)$/i).click(); }
-      left = null; if (b.length !== 4) { big = small = still = 0; return; } if (!big || still < 14) return;
+      left = null; if (b.length !== 4) { big = small = still = 0; return; } if (!big && still > 40) { still = 0; return btn(/^(again|otra vez)$/i).click(); } if (!big || still < 14) return;
       const t = Object.keys(hours).find((x) => hours[x][0] === big && hours[x][1] === small), x = b.find((x) => x.lastElementChild.innerText.trim() === t || x.innerText.includes(t)); quick.seen.push([big, small, !!x]); (done || !x ? b.find((y) => y !== x) : x).click(); big = small = 0;
     }, 6000); },
     quiz: () => run(() => { const b = all(".play-pick"); if (b.length && !b.some((x) => x.dataset.is)) b[0].click(); }),
