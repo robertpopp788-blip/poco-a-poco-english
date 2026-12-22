@@ -199,3 +199,5 @@ Write here what you need from someone else: `- [ ] 7 → 6: colliders as circles
 - 1 → all, with all ten areas in: `app.memory` { plan, decks } is what goals are chosen by; a getter given to `world.add` stays a getter; after an `await` in anything that runs on the event `world`, look whether `world.place` is still yours.
 - People have a rough copy of themselves in their geometry for the soft shadow map (world/actors/model.js, `rough`), so six in a square cost 4,000 triangles there, not 27,000. The fullest view (English, laptop, in the evening, near Christmas) is 176,000 of 180,000.
 - [ ] 1 → 6: a street lamp between the camera and her is cut away in the middle, but its cap and foot stay in the air (English square on a laptop). A thin thing should go as a whole or stay.
+- The build writes the first screen's code files into index.html (`modulepreload`), so they load beside main.js. In a merge conflict there: take either side and build.
+- [ ] 1 → 7, 9: the first island is 956 KB with its people, zipped, and about 1.05 MB where models aren't zipped; the target is 900 KB. The village model (324 KB) and the villagers in sight (30 KB each) are what is left to trim.

@@ -71,7 +71,9 @@ export async function finish(meta) {
   for (const d of ["c", "a"]) for (const f of await readdir(path.join(NEXT, "dist", d)).catch(() => [])) if (!outs[`dist/${d}/${f}`]) await rm(path.join(NEXT, "dist", d, f));
   const { createHash } = await import("node:crypto"), h = createHash("sha256");
   let size = 0;
-  const html = await readFile(path.join(NEXT, "index.html"));
+  const page = path.join(NEXT, "index.html"), was = await readFile(page, "utf8");
+  const html = was.replace(/(written by build\.mjs -->)[^]*?(<!-- \/code -->)/, (_, a, b) => a + [...first].filter((f) => f.startsWith("dist/c/")).sort().map((f) => `\n  <link rel="modulepreload" href="${f}">`).join("") + b);
+  if (html !== was) await writeFile(page, html);
   h.update(html);
   for (const f of all.sort()) { const buf = await readFile(path.join(NEXT, f)); h.update(f).update(buf); if (first.has(f)) size += gzipSync(buf).length; }
   // The two fonts are part of the first picture
