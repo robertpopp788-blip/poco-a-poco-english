@@ -21,7 +21,10 @@ async function ahead(app) {
   isle.position.z = ISLE; root.add(isle); return root;
 }
 export async function model(app) {
-  const root = new Group(); if (!voyage.to) return root;
+  const root = new Group();
+  if (!voyage.to) { // far out: only the granite arch, small on the horizon
+    const arch = (await load("models/sea.glb")).getObjectByName("dyn_arch"); arch.name = "far_arch"; arch.position.set(-34, 0, -88); arch.rotation.set(0, 0.42, 0); root.add(arch); return root;
+  }
   const isle = await Promise.race([ahead(app).catch(() => null), new Promise((r) => setTimeout(r, 7000))]);
   if (isle) root.add(isle);
   return root;
@@ -36,7 +39,8 @@ function wake(ctx, hulls, { bow, stern, spread = 0.055, life = 26, strength = 1.
   const m = new Mesh(g, new MeshLambertMaterial({ vertexColors: true, transparent: true, opacity: 0.99, depthWrite: false })); m.name = "wake"; m.frustumCulled = false; ctx.paint(m, { cast: false }); m.layers.set(0); m.renderOrder = 12;
   ctx.root.add(m);
   const n1 = (x) => { const i = Math.floor(x), f = x - i, r = (k) => { const s = Math.sin(k * 127.1) * 43758.5; return s - Math.floor(s); }; return r(i) + (r(i + 1) - r(i)) * f * f * (3 - 2 * f); };
-  return (z, speed) => { // sailing toward -z
+  return (z, speed, slide = 0) => { // sailing toward -z; slide: the hull stays put and the foam drifts off
+    m.position.z = slide;
     const step = (life + bow - stern) / (N - 1), first = Math.ceil((z - bow) / step) * step;
     hulls.forEach((x, h) => { for (let i = 0; i < N; i++) {
       const w = i ? first + (i - 1) * step : z - bow, back = w - (z - bow), age = Math.max(0, back - (bow - stern)), wide = 0.14 + Math.min(1, back / 2.4) * 0.42 + age * spread + 0.16 * n1(w * 1.3 + h * 9), mid = x + Math.sign(x) * age * 0.03 + 0.1 * (n1(w * 0.7 + h * 5) - 0.5) * Math.min(1, age / 3);
@@ -79,10 +83,10 @@ async function fishing(ctx) {
   if (voyage.captain) ctx.cast("captain", { model: voyage.captain, solid: false });
   let t = 0;
   const step = (dt) => {
-    t += dt; const z = -0.7 * t, still = matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 1;
-    boat.position.set(0, 0.03 + 0.05 * still * Math.sin(t * 1.1), z); boat.rotation.set(0.014 * still * Math.sin(t * 0.9), Math.PI, 0.02 * still * Math.sin(t * 0.7)); boat.updateMatrixWorld(true);
-    sit(riders(world), seats.map((s) => [...s, Math.PI]), boat); const c = world.actor("captain"); if (c) sit([c], [[0, 2.08, -0.62]], boat); foam(z, 1);
-    watch(world, [0, 0, z + 1.6], { dist: portrait() ? 13 : 15, yaw: 38, pitch: 12, lift: 1.5 });
+    t += dt; const still = matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 1;
+    boat.position.set(0, 0.03 + 0.05 * still * Math.sin(t * 1.1), 0); boat.rotation.set(0.014 * still * Math.sin(t * 0.9), Math.PI, 0.02 * still * Math.sin(t * 0.7)); boat.updateMatrixWorld(true);
+    sit(riders(world), seats.map((s) => [...s, Math.PI]), boat); const c = world.actor("captain"); if (c) sit([c], [[0, 2.08, -0.62]], boat); foam(-0.7 * t, 1, 0.7 * t);
+    watch(world, [0, 0, 1.6], { dist: portrait() ? 13 : 15, yaw: 38, pitch: 12, lift: 1.5 });
   };
   step(0); ctx.frame(step);
 }

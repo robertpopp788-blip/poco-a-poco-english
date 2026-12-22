@@ -59,7 +59,7 @@ export async function ride(ctx, { on, seats, seconds, move, view, text, back, po
   const { world, app } = ctx; if (riding) return; const me = {}; riding = me;
   const who = riders(world), was = { p: on.position.clone(), r: on.rotation.clone(), v: on.visible };
   let t = 0, off = null, stop; const over = new Promise((r) => { stop = r; });
-  world.freeze(true);
+  world.freeze(true); world.engine?.hud.hush();
   const step = (dt) => {
     t += dt; const k = Math.min(1, t / seconds); on.visible = true; move(k, on, t); on.updateMatrixWorld(true); sit(who, seats, on, pose); watch(world, null, view(k, on, t));
     if (k >= 1) stop();
@@ -123,10 +123,10 @@ export async function sail(app, to) {
 
 export const tall = () => innerHeight > innerWidth;
 /* A camera behind the boat and a little out at sea, so the island is always beyond it. It takes the bends slowly. */
-export function chase({ dist, pitch, lift = 0, most = 65 }) {
-  let yaw = null, was = 0;
+export function chase({ dist, pitch, lift = 0, most = 80 }) {
+  let yaw = null, was = 0, side = null; // side: how far round from straight behind; it doesn't jump across when she heads inland
   return (k, o, t) => {
-    const back = o.rotation.y + Math.PI, out = Math.atan2(o.position.x, o.position.z), m = most * Math.PI / 180, want = back + Math.max(-m, Math.min(m, wrap(out - back))), dt = Math.max(0, t - was); was = t;
+    const back = o.rotation.y + Math.PI, out = Math.atan2(o.position.x, o.position.z), m = most * Math.PI / 180, raw = wrap(out - back), next = side === null ? raw : side + wrap(raw - side), want = back + Math.max(-m, Math.min(m, side = Math.abs(next) > 4.3 ? raw : next)), dt = Math.max(0, t - was); was = t;
     yaw = yaw === null ? want : yaw + wrap(want - yaw) * (1 - Math.exp(-1.1 * dt));
     return { at: [o.position.x, 0.4, o.position.z], dist: dist * (tall() ? 0.92 : 1), pitch, yaw: yaw * 180 / Math.PI, lift };
   };
