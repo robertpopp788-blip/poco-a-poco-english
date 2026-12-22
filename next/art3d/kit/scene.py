@@ -83,27 +83,42 @@ class Scene:
         return self
 
     # -- out
-    def export(self, path, extras=None):
+    def export(self, path, later=None):
+        """later=(path2, (name prefixes)) moves small things to a second file the engine streams in after the first picture.
+        Colliders, spots and lamps always stay in the first."""
+        big = {}
+        for name, g, _ in self.things: big[name] = big.get(name, 0) + g.tris
+        for c in self.copies: big[c[0] + " x"] = big.get(c[0] + " x", 0) + self.assets[c[0]][0].tris
+        print("NOTE " + ", ".join(f"{k} {v}" for k, v in sorted(big.items(), key=lambda q: -q[1])[:26]))
+        second = lambda n: bool(later) and n.startswith(tuple(later[1]))
+        self._write(path, lambda n: not second(n), True)
+        if later: self._write(later[0], second, False)
+
+    def _write(self, path, want, helpers):
         out = bpy.data.collections.new(self.name); bpy.context.scene.collection.children.link(out)
-        n = 0
+        n = k = 0
         def link(name, data, m=None):
             o = bpy.data.objects.new(name, data); out.objects.link(o)
             if m is not None: o.matrix_world = m
             return o
-        for name, g, _ in self.things: link(name, to_mesh(name, g)); n += g.tris
+        for name, g, _ in self.things:
+            if want(name): link(name, to_mesh(name, g)); n += g.tris; k += 1
         meshes = {}
         for i, (a, x, y, z, turn, sc, tilt, label) in enumerate(self.copies):
+            if not want(a): continue
             if a not in meshes: meshes[a] = to_mesh(a, self.assets[a][0])
             s = (sc, sc, sc) if np.isscalar(sc) else sc
             m = Matrix.Translation((x, y, z)) @ Matrix.Rotation(turn, 4, "Z") @ Matrix.Rotation(tilt[1], 4, "Y") @ Matrix.Rotation(tilt[0], 4, "X") @ Matrix.Diagonal((*s, 1))
-            link(label or f"{a}_{i}", meshes[a], m); n += self.assets[a][0].tris
-        for i, (k, x, y, w, d, t) in enumerate(self.cols):
-            z = self.ground(x, y)
-            if k == "cyl": link(f"col_cyl_{i}", _cyl(), Matrix.Translation((x, y, z + .6)) @ Matrix.Diagonal((w, w, 1, 1)))
-            else: link(f"col_{i}", _cube(), Matrix.Translation((x, y, z + .6)) @ Matrix.Rotation(t, 4, "Z") @ Matrix.Diagonal((w / 2, d / 2, 1, 1)))
-        for name, x, y, z, a, props in self.empties:
-            o = link(name, None, Matrix.Translation((x, y, z)) @ Matrix.Rotation(a, 4, "Z"))
-            for k, v in props.items(): o[k] = v
+            link(label or f"{a}_{i}", meshes[a], m); n += self.assets[a][0].tris; k += 1
+        if helpers:
+            for i, (kind, x, y, w, d, t) in enumerate(self.cols):
+                z = self.ground(x, y)
+                if kind == "cyl": link(f"col_cyl_{i}", _cyl(), Matrix.Translation((x, y, z + .6)) @ Matrix.Diagonal((w, w, 1, 1)))
+                else: link(f"col_{i}", _cube(), Matrix.Translation((x, y, z + .6)) @ Matrix.Rotation(t, 4, "Z") @ Matrix.Diagonal((w / 2, d / 2, 1, 1)))
+            for name, x, y, z, a, props in self.empties:
+                o = link(name, None, Matrix.Translation((x, y, z)) @ Matrix.Rotation(a, 4, "Z"))
+                for key, v in props.items(): o[key] = v
+        import pack  # noqa: smaller files, see there
         path = Path(path); path.parent.mkdir(parents=True, exist_ok=True)
         bpy.context.view_layer.update()
         bpy.ops.object.select_all(action="DESELECT")
@@ -111,8 +126,8 @@ class Scene:
         bpy.ops.export_scene.gltf(filepath=str(path), export_format="GLB", use_selection=True, export_extras=True, export_texcoords=False,
             export_vertex_color="ACTIVE", export_cameras=False, export_lights=False, export_animations=False, export_yup=True,
             export_draco_mesh_compression_enable=True, export_draco_mesh_compression_level=10,
-            export_draco_position_quantization=13, export_draco_normal_quantization=8, export_draco_color_quantization=9)
-        print(f"BUILT {path.name}: {n} triangles, {path.stat().st_size / 1024:.0f} KB, {len(self.things) + len(self.copies)} objects")
+            export_draco_position_quantization=12, export_draco_normal_quantization=7, export_draco_color_quantization=8)
+        print(f"BUILT {path.name}: {n} triangles, {path.stat().st_size / 1024:.0f} KB, {k} objects")
         for o in list(out.objects): bpy.data.objects.remove(o)
         bpy.data.collections.remove(out)
 

@@ -139,7 +139,7 @@ def crate(p, w=.6, h=.36, fill=None, seed=0):
     for s in (-1, 1): g += box(w, .05, h, c, .015).move(0, s * (w * .36)) + box(.05, w * .7, h, light(c, .1), .015).move(s * (w / 2 - .02), 0)
     g += box(w - .06, w * .68, h * .6, dark(c, .3), .01)
     if fill:
-        for i in range(8): g += ball(w * .125, mix(fill, "#ffffff", R.random() * .15), 7).move((i % 4 - 1.5) * w * .22, (i // 4 - .5) * w * .3, h * .62 + R.uniform(0, .04))
+        for i in range(6): g += ball(w * .14, mix(fill, "#ffffff", R.random() * .15), 6, 4).move((i % 3 - 1) * w * .29, (i // 3 - .5) * w * .32, h * .62 + R.uniform(0, .04))
     return g
 
 

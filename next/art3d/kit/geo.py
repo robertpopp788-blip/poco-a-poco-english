@@ -35,7 +35,7 @@ def _srgb(c):
 
 def mix(a, b, t):
     """Between two colours, in linear light, so blends stay clean instead of going grey."""
-    return _srgb(_lin(rgb(a)) * (1 - t) + _lin(rgb(b)) * t)
+    return tuple(_srgb(_lin(rgb(a)) * (1 - t) + _lin(rgb(b)) * t))
 
 
 def light(c, t=.2): return mix(c, "#fffaf0", t)
