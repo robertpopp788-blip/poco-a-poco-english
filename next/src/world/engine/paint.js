@@ -43,7 +43,9 @@ void main() {
 const FRAG = /* glsl */`
 uniform vec3 diffuse, emissive;
 uniform float opacity;
-uniform vec4 uKind, uPlayer, uCut;
+uniform vec4 uKind, uPlayer;
+uniform float uGone, uRain, uWet;
+uniform sampler2D uNoise;
 varying vec3 vN, vW;
 varying vec4 vFx;
 varying float vDepth;
@@ -54,7 +56,6 @@ varying float vDepth;
 #include <alphatest_pars_fragment>
 ${COMMON}${GROUND}${SHADOW}
 #ifdef CUT
-// A round window with a soft, dotted rim between the camera and the player.
 float dots(vec2 p) { // ordered 4x4
   vec2 a = floor(mod(p, 4.)), b = floor(a * .5); a -= 2. * b;
   float x = mod(a.x + a.y, 2.) * 2. + a.y, y = mod(b.x + b.y, 2.) * 2. + b.y;
@@ -63,10 +64,7 @@ float dots(vec2 p) { // ordered 4x4
 #endif
 void main() {
   #ifdef CUT
-    if (uCut.w > 0. && vDepth < uCut.w && (vFx.w > .5 || vW.y > uPlayer.y + 1.5)) {
-      float d = length((gl_FragCoord.xy - uCut.xy) * vec2(1., .82)) / uCut.z;
-      if (smoothstep(.62, 1.05, d) + .02 < dots(gl_FragCoord.xy) + smoothstep(uCut.w * .955, uCut.w, vDepth)) if (d < 1.05) discard;
-    }
+    if (dots(gl_FragCoord.xy) < uGone) discard; // the whole thing fades (engine/veil.js)
   #endif
   vec4 diffuseColor = vec4(diffuse, opacity);
   #include <map_fragment>
@@ -124,7 +122,28 @@ void main() {
     lamp += vec3(1., .8, .58) * uPlayer.w * uNight * .5 / (1. + r2 * .55) * clamp(dot(n, to) / sqrt(r2 + .01) * .6 + .5, 0., 1.);
     light += lamp;
   }
+  #ifndef ACTOR
+    float pool = 0., shore = 0.;
+    if (uWet > .01 && thing < .02) {
+      // Wet paths are darker, and here and there a round puddle stands where the ground is level. Grass and planks drink it.
+      float bare = smoothstep(.955, .995, n.y) * smoothstep(.42, .6, vW.y) * smoothstep(-.03, .06, base.r - base.g * .93), wet = uWet * uWet;
+      vec2 q = vW.xz / 3.1, cell = floor(q); q = (fract(q) - .5) * 3.1;
+      vec3 h = fract(sin(vec3(dot(cell, vec2(12.99, 78.23)), dot(cell, vec2(39.35, 11.13)), dot(cell, vec2(73.16, 52.24)))) * 43758.55);
+      q -= (h.xy - .5) * 1.3; float a = h.z * 40.; vec2 o = vec2(cos(a), sin(a)); q.y *= 1.25;
+      float R = (.34 + .3 * fract(h.z * 7.)) * smoothstep(0., .75, uWet), d1 = length(q) - R, d2 = length(q - o * .5) - R * .72, d3 = length(q + o.yx * vec2(.42, -.42)) - R * .55;
+      float d = -log(exp(-9. * d1) + exp(-9. * d2) + exp(-9. * d3)) / 9. + (h.z > .62 || R < .02 ? 9. : 0.);
+      base *= 1. - bare * (.16 * wet + .2 * smoothstep(.22, .0, d) * uWet);
+      pool = smoothstep(.02, -.02, d) * bare; shore = smoothstep(-.075, -.0, d);
+    }
+  #endif
   vec3 c = base * light;
+  #ifndef ACTOR
+    if (pool > .0) {
+      vec3 up = normalize(vec3(texture2D(uNoise, vW.xz * .11 + uTime * .006).rg * .16 - .08, 1.).xzy), r = reflect(-V, up), m = skyAt(r);
+      m += (uSun * .3 + uHorizon * .12) * smoothstep(.5, .72, texture2D(uNoise, r.xz * .22 + vW.xz * .05).r) * (1. - .7 * uRain); // a cloud in it
+      c = mix(c, mix(c * .62, m, .42 + .4 * pow(1. - max(V.y, 0.), 2.)) + shore * uHorizon * .16 + (uSun * .25 + uHorizon * .3) * rings(vW.xz, uTime) * uRain, pool);
+    }
+  #endif
 
   // A thin bright rim where the sky catches an edge: shapes read against each other.
   float rim = pow(1. - max(dot(n, V), 0.), 3.) * clamp(n.y * .6 + .55, 0., 1.);
@@ -152,13 +171,13 @@ export class Paint extends MeshLambertMaterial {
   constructor(o = {}) {
     super();
     const { kind = "matte", actor = false, cut = false, packed = false, ...rest } = o;
-    this.kind = kind; this.actor = actor; this.cut = cut; this.packed = packed;
+    this.kind = kind; this.actor = actor; this.cut = cut; this.packed = packed; this.gone = { value: 0 };
     this.fog = false;
     this.setValues(rest);
   }
   copy(m) { super.copy(m); for (const k of ["kind", "actor", "cut", "packed"]) this[k] = m[k]; return this; }
   onBeforeCompile(shader) {
-    Object.assign(shader.uniforms, U, { uKind: { value: new Vector4(...(KIND[this.kind] || KIND.matte), 0) } });
+    Object.assign(shader.uniforms, U, { uGone: this.gone, uKind: { value: new Vector4(...(KIND[this.kind] || KIND.matte), 0) } });
     const d = [this.actor && "ACTOR", this.cut && "CUT", this.packed && "PACKED", this.kind === "flat" && "FLAT_PAINT", quality.shadows && "SHADOWS"]
       .filter(Boolean).map(x => `#define ${x}\n`).join("");
     shader.vertexShader = d + VERT;

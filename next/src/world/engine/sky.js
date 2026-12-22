@@ -13,7 +13,7 @@ export function sky() {
         vRay = transpose(mat3(viewMatrix)) * (v.xyz / v.w);
         gl_Position = vec4(position.xy, 1., 1.);
       }`,
-    fragmentShader: /* glsl */`varying vec3 vRay; uniform sampler2D uNoise;
+    fragmentShader: /* glsl */`varying vec3 vRay; uniform sampler2D uNoise; uniform float uRain;
       ${COMMON}
       float hash(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5); }
       void main() {
@@ -39,7 +39,7 @@ export function sky() {
         if (band > 0.) {
           float n = texture2D(uNoise, vec2(q.x, q.y * 1.25 + .13)).r * .72 + texture2D(uNoise, vec2(q.x * 2.7, q.y * 4.2)).r * .28;
           float lo = texture2D(uNoise, vec2(q.x, (q.y - .035) * 1.25 + .13)).r * .72 + texture2D(uNoise, vec2(q.x * 2.7, (q.y - .035) * 4.2)).r * .28;
-          float m = smoothstep(.5, .575, n) * band;
+          float m = smoothstep(.5 - .2 * uRain, .575 - .1 * uRain, n) * band;
           vec3 cloud = mix(mix(uCloud, uHorizon, .45) * .94, uCloud * 1.05, smoothstep(-.06, .09, lo - n + .05));
           m *= 1. - .85 * smoothstep(.985, .9985, s);        // they part for the sun and the moon
           c = mix(c, cloud, m * mix(.88, .55, uMoon));
@@ -58,7 +58,7 @@ export function sea() {
     uniforms: U, defines: { SHADOWS: 1 },
     vertexShader: /* glsl */`varying vec3 vW;
       void main() { vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
-    fragmentShader: /* glsl */`varying vec3 vW; uniform sampler2D uNoise; uniform vec3 uShallow, uDeep, uSand;
+    fragmentShader: /* glsl */`varying vec3 vW; uniform sampler2D uNoise; uniform vec3 uShallow, uDeep, uSand; uniform float uRain;
       ${COMMON}${GROUND}${SHADOW}
       void main() {
         vec3 ray = vW - cameraPosition; float dist = length(ray); vec3 V = -ray / dist;
@@ -99,6 +99,7 @@ export function sea() {
         float spark = smoothstep(.7 - .24 * road, .82 - .24 * road, bit) * road;
         c += (uSun * 1.1 + vec3(.5, .52, .6) * uMoon) * (spark * smoothstep(8., 26., dist) + road * .12) * free;
 
+        if (uRain > .01) c += (uHorizon * .5 + .06) * rings(vW.xz * .8, t) * uRain * smoothstep(34., 12., dist);
         // Lamps on the shore light the water too.
         c += texture2D(uLamps, uv).rgb * uNight * .55 * (.6 + .8 * net);
 

@@ -11,14 +11,17 @@ const PLACES = {
 };
 const MOOD = { en: "cozy", home: "cozy", house: "indoor", geo: "fiesta", es: "talavera", sea: "sea" };
 const things = new Map(), events = new Map(), makers = new Map(), reasons = new Set();
-let engine = null, loading = null, place = null, opening = null, sheet = null, flat = null, inset = { top: 0, right: 0, bottom: 0, left: 0 };
+const stood = new Map(); // where she was in each place, to put her back there
+let engine = null, guest = null, loading = null, place = null, opening = null, sheet = null, flat = null, inset = { top: 0, right: 0, bottom: 0, left: 0 };
 
+/* Leaving: the sea and a friend's island don't count. */
+const remember = () => { const w = engine?.live && place && place !== "sea" && !guest && engine.player?.walker; if (w) stood.set(place, { at: [w.x, w.z], turn: w.heading }); };
 const host = () => document.getElementById("world") || document.body.appendChild(Object.assign(document.createElement("div"), { id: "world" }));
 const emit = (e, data) => { for (const f of [...(events.get(e) || [])]) { try { f(data); } catch (x) { console.error("world " + e, x); } } };
 export const accent = () => getComputedStyle(document.body).getPropertyValue("--main").trim() || "#c21d58";
 
 const shell = {
-  app, things, emit, frozen: false, goal: null,
+  app, things, emit, accent: () => accent(), frozen: false, goal: null,
   models: { make: (kind, o) => makers.get(kind)?.(o) ?? null, define: (kind, make) => { makers.set(kind, make); } },
   cover(on) { if (on) sheet = sheet || cover(host(), MOOD[place]); else if (sheet) { sheet.lift(); sheet = null; } },
   /* 3D can't run here (any more). Everything keeps working on the drawn picture. */
@@ -67,7 +70,8 @@ const world = {
       if (o.at && place === name && engine?.live) { engine.player.place(o.at); engine.rig.snap(engine.player.walker); }
       return;
     }
-    place = name; sheet?.lift(true); sheet = cover(host(), MOOD[name]);
+    if (place !== name) { remember(); if (o.at == null && !o.visit && stood.has(name)) o = { ...stood.get(name), ...o, at: stood.get(name).at }; }
+    place = name; guest = o.visit || null; sheet?.lift(true); sheet = cover(host(), MOOD[name]);
     await (opening = show(name, o));
   },
   /* Build the open place again after something in it changed (more land, a new field). She stays where she is. */
@@ -75,7 +79,9 @@ const world = {
     if (!place || world.flat) return;
     const w = engine?.player?.walker; await world.open(place, { fresh: true, at: w && [w.x, w.z], turn: w?.heading });
   },
-  close() { if (!place) return; const was = place; place = null; engine?.close(); emit("close", { place: was }); },
+  /* Coming by boat: she steps off at the dock, not where she stood last time. */
+  landing(name) { stood.delete(name); },
+  close() { if (!place) return; remember(); const was = place; place = null; engine?.close(); emit("close", { place: was }); },
   /* Stop drawing while something covers the world. Any number of reasons; it runs again when all are gone. */
   pause(why = "app") { reasons.add(why); engine?.hold(why, true); },
   resume(why = "app") { reasons.delete(why); engine?.hold(why, false); },
@@ -103,10 +109,12 @@ const world = {
   /* Pixels covered by your sheet or dock: the picture and the button move out from under it. */
   inset(i) { inset = { top: 0, right: 0, bottom: 0, left: 0, ...i }; if (engine) { engine.rig.inset = inset; engine.hud.setInset(inset); engine.wake(); } if (world.flat) flatten(); },
   freeze(on) { shell.frozen = !!on; if (engine) { engine.frozen = !!on; if (on) { engine.keys.release(); engine.player?.walker.halt(); } engine.wake(); } },
+  /* { rain, wet, rainbow }, each 0 to 1. For tests and pictures: weather({ rain: 1, wet: 1 }) holds it, weather(null) lets it go. */
+  weather(set) { const w = engine?.weather; if (set !== undefined && w) { w.held = set; engine.setTime?.(true); engine.wake(); } return w ? { ...w.now } : { rain: 0, wet: 0, rainbow: 0 }; },
   photo: () => (engine?.live ? engine.photo() : null),
   /* Hold an hour ("21:30"), or null for the real clock. */
   time(h) { if (engine) { engine.clock.set(h); if (engine.live) engine.setTime(true); engine.wake(); } },
-  state: () => ({ place, ready: !!engine?.live, flat: world.flat, player: engine?.player?.at, moving: !!engine?.player?.moving, action: engine?.near?.id || null, time: engine?.time, stats: engine?.stats, ratio: engine?.quality.ratio }),
+  state: () => ({ place, ready: !!engine?.live, flat: world.flat, player: engine?.player?.at, moving: !!engine?.player?.moving, action: engine?.near?.id || null, weather: engine?.weather?.now, today: engine?.signs?.ids || [], time: engine?.time, stats: engine?.stats, ratio: engine?.quality.ratio }),
   on(e, fn) { if (!events.has(e)) events.set(e, new Set()); events.get(e).add(fn); return () => events.get(e).delete(fn); },
   get engine() { return engine; } // for the tests
 };
@@ -117,5 +125,6 @@ function flatCtx(name) {
   return new Proxy(own, { get: (t, k) => (k in t ? t[k] : nothing) });
 }
 app.on("screen", ({ full }) => (full ? world.pause("screen") : world.resume("screen")));
+for (const e of ["state", "day", "content", "memory", "round:end"]) app.on(e, () => engine?.news());
 app.on("side", () => requestAnimationFrame(() => engine?.guide.tint(accent())));
 export default world;
