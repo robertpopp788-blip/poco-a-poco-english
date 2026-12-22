@@ -8,7 +8,7 @@ const NX = 28, NY = 20, M = new Matrix4(), V = new Vector3(), B = new Box3();
 /* The chair she sits in stays. */
 const under = (b, p) => b.max.y - p.y < 1.4 && p.x > b.min.x && p.x < b.max.x && p.z > b.min.z && p.z < b.max.z;
 export class Veil {
-  constructor() { this.gone = new Map(); this.hung = new Map(); this.boxes = new WeakMap(); this.mask = new Uint8Array(NX * NY); this.count = 0; }
+  constructor() { this.gone = new Map(); this.hung = new Map(); this.boxes = new WeakMap(); this.mask = new Uint8Array(NX * NY); this.count = 0; this.stays = null; } // stays: ids of things that are being looked at (Name it): never taken out
   clear() { this.gone.clear(); this.hung.clear(); }
 
   /** Look every few frames; fade every frame. fixed: merged scenery. loose: boats, rides. now: no fading (a jump). */
@@ -30,10 +30,10 @@ export class Veil {
     const seen = new Map(), at = cam.position;
     for (const m of fixed) {
       const u = m.userData; if (u.ground || u.far || !m.visible || !this.#near(u.box)) continue;
-      if (u.things) { for (const t of u.things) if (!t.low && !under(t.box, p) && this.#near(t.box)) put(t.owner, t.box, { m, t }); } else if (!m.isInstancedMesh) put(m, u.box, { o: m });
+      if (u.things) { for (const t of u.things) if (!t.low && !this.stays?.has(t.owner.id) && !under(t.box, p) && this.#near(t.box)) put(t.owner, t.box, { m, t }); } else if (!m.isInstancedMesh) put(m, u.box, { o: m });
     }
     for (const o of loose) {
-      if (fixed.includes(o) || !o.visible || o.isInstancedMesh || o.userData.stays) continue;
+      if (fixed.includes(o) || !o.visible || o.isInstancedMesh || o.userData.stays || this.stays?.has(o.id)) continue;
       const b = this.#box(o); if (!b.isEmpty() && b.max.y - b.min.y > 0.7 && this.#near(b)) put(o, b, { o });
     }
     function put(key, box, part) { let s = seen.get(key); if (!s) seen.set(key, s = { box: new Box3(), parts: [] }); s.box.union(box); s.parts.push(part); }
@@ -44,7 +44,7 @@ export class Veil {
       const [body, wide] = inside || under ? [1, 1] : this.#cover(parts);
       if (g ? body > 0.06 || wide > 0.34 : body > 0.15 || wide > 0.52) { keep.add(key); if (g) g.want = 1; else this.gone.set(key, fader(parts, 1));
         // What hangs on it (lanterns in a tree, a swing) goes along, it can't stay in the air.
-        for (const [k2, p2] of this.#hanging(key, box, fixed, loose, ground)) { keep.add(k2); const h = this.gone.get(k2); if (h) h.want = 1; else this.gone.set(k2, fader(p2, 1)); }
+        for (const [k2, p2] of this.#hanging(key, box, fixed, loose, ground)) { if (this.stays?.has(k2.id)) continue; keep.add(k2); const h = this.gone.get(k2); if (h) h.want = 1; else this.gone.set(k2, fader(p2, 1)); }
       }
     }
     for (const [key, g] of this.gone) if (!keep.has(key)) g.want = 0;

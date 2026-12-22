@@ -76,6 +76,7 @@ export function light(engine, t, { color = "#ffd257", sheen = 0.16 } = {}) {
   for (const [p, c] of gone) { c.raycast = () => {}; p.add(c); }
   const step = (dt) => { on += (to - on) * (engine.reduce ? 1 : 1 - Math.exp(-9 * dt)); rim.opacity = on; glow.opacity = on * sheen; if (!to && on < 0.02) end(); };
   const end = () => { engine.frameSubs?.delete(step); g.removeFromParent(); g.children[0]?.geometry.dispose(); for (const [, c] of gone) c.removeFromParent(); rim.dispose(); glow.dispose(); };
+  const mine = engine.veil.stays = new Set(t.parts ? t.parts.map(([, p]) => p.id) : t.object ? [t.object.id] : []); // it stays in the picture, also where it stands before her (veil.js)
   engine.frameSubs.add(step); engine.wake();
-  return { set(c) { rim.color.copy(new Color(c)); glow.color.copy(new Color(c)); engine.wake(); }, off() { to = 0; engine.wake(); if (!engine.live) end(); } };
+  return { set(c) { rim.color.copy(new Color(c)); glow.color.copy(new Color(c)); engine.wake(); }, off() { to = 0; if (engine.veil.stays === mine) engine.veil.stays = null; engine.wake(); if (!engine.live) end(); } };
 }

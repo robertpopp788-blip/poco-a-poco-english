@@ -83,7 +83,9 @@ if (!only || only === "say") {
   await g.until(() => document.querySelector(".nm-out")); const s = await g.st(); check("five said", Object.keys(s.n.right).length === 5, s.n); await g.shot("say-end"); check("no errors", !page.errors.length, page.errors.slice(0, 3)); await g.done();
 }
 if (!only || only === "find") {
-  const g = await open("en", [1100, 700]), { page } = g; await g.open({ mode: "find" });
+  const g = await open("en", [1100, 700]), { page } = g; await g.open();
+  for (const key of ["market", "cafe", "blossom"]) { await page.evaluate((k) => globalThis.__nm(k), key); await wait(3500); check(`${key}: what is asked never fades out, also when she stands behind it`, await page.evaluate((k) => { const ids = new Set(app.world.engine.veil.stays); return ids.size > 0 && app.world.engine.fixed.every((m) => [...(m.userData.hidden || [])].every((t) => !ids.has(t.owner.id))); }, key)); }
+  await page.evaluate(() => app.back()); await wait(500); await g.open({ mode: "find" });
   const spot = async (key, not) => { await page.evaluate((k) => globalThis.__nm(k), key); let was = null, at = null; for (let i = 0; i < 14; i++) { await wait(600); at = await page.evaluate((k) => globalThis.__nm("?spot:" + k), key); if (at && was && Math.hypot(at[0] - was[0], at[1] - was[1]) < 14) break; was = at; } return at; }; // once the camera stands still
   for (let i = 0; i < 5; i++) {
     await g.until(() => document.querySelector("#nm-hint")); const { key } = await g.now(); if (i === 0) await g.shot("find");
