@@ -10,16 +10,21 @@ const PAGE = new URL("./", self.location).href, HOME = new URL(/\/next\/$/.test(
 const url = (f) => new URL(f, PAGE).href;
 const PHOTO = /^(art|flags|pics|voice|world\/draco|world\/life|world)\/.*\.(png|jpe?g|webp|mp3|wasm|glb|js)$/, OWN = /^(models|draco|fonts|art)\//;
 
-/* The host has served empty files with a 200 before: those are asked for again and never saved. */
+/* The host has served empty files with a 200 before: those are asked for again and never saved. A chunk may really be empty (the build once
+   made one, and refusing it kept the shop and the farm shut): after the last try it's passed on as it is. */
+const CHUNK = /\/dist\/[ca]\/[^/]+$/, empty = (r) => r.headers.get("content-length") === "0";
 async function get(u, o) {
+  let last = null;
   for (let k = 0; k < 3; k++) {
     try {
       const r = await fetch(k ? u + (u.includes("?") ? "&" : "?") + "r=" + k : u, o);
       if (r.status === 404) return r;
-      if (r.ok && (r.headers.get("content-length") !== "0")) return r;
-    } catch (e) { if (k === 2) throw e; }
+      if (r.ok && !empty(r)) return r;
+      if (r.ok && CHUNK.test(u.split("?")[0])) last = r;
+    } catch (e) { if (k === 2 && !last) throw e; }
     await new Promise((ok) => setTimeout(ok, 300 * (k + 1)));
   }
+  if (last) return last;
   throw new Error("empty: " + u);
 }
 /* Puts these files in this build's cache. A chunk's name has its hash in it, so one an older build saved is the same file. */
@@ -31,7 +36,7 @@ async function fill(files, must) {
     const same = /^dist\/[ca]\//.test(f) && await caches.match(u);
     const r = same || await get(u, { cache: "reload" });
     if (!r.ok) throw new Error(r.status + " " + f);
-    await cache.put(u, r);
+    if (same || !empty(r)) await cache.put(u, r);
   };
   if (must) return Promise.all(files.map(one));
   for (const f of files) await one(f).catch(() => {}); // one after the other, out of the game's way
@@ -64,7 +69,7 @@ async function saved(req, name, event) {
   const cache = await caches.open(name), hit = await cache.match(req.url, { ignoreSearch: name === MEDIA });
   if (hit) return hit;
   const r = await get(req.url, name === MEDIA ? undefined : { cache: "no-cache" });
-  if (r.ok && r.status === 200) event.waitUntil(cache.put(req.url, r.clone()).catch(() => {})); // a full disk doesn't stop the game
+  if (r.ok && r.status === 200 && !empty(r)) event.waitUntil(cache.put(req.url, r.clone()).catch(() => {})); // a full disk doesn't stop the game
   return r;
 }
 self.addEventListener("fetch", (e) => {
