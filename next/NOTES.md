@@ -113,9 +113,22 @@ next/sw.js is made by the build from core/sw.src.js. It keeps the code of each b
 [PARITY.md](PARITY.md) lists everything v90 does, with a number, its area and its state. When you finish something on your list, say its numbers in your report (D2, D5...); the integrator updates the states at the merge. Dropping or changing something needs a line there with the reason.
 Boards give English and Spanish apart: `app.t(B.name, B.nameEs)`, `app.t(B.about, B.aboutEs)`. `test/load_test.mjs` measures the first screen (slow link, slow phone) and photographs Today, Learn and Me at 360, 390 and 1280 px.
 
+## Geography, the Spanish island and the sea (area 8)
+Art: `bash next/art3d/build.sh geo|es|sea` (Blender; layout in `art3d/<place>/build.py`, buildings on top of the kit in `art3d/arch/`). Look: `TIME=19:00 node next/art3d/view/play.mjs es 1280x800 "js" name`. Test: `node next/test/islands_test.mjs` (`SHOTS=dir` keeps pictures).
+- **Spots free for others.** Geography: shops `fold` `zest` `twill` `pop`; people `photo` `waltz` `walk` `knot` (harbour master); `fishing`. Spanish: shops `panaderia` `floreria` `boutique` `mercado`; people and carts `elote` `tamal` `mariachi` `singer` `knitter` `canal` `fountain`; `church`, `fishing`. Everything else already has its thing to do.
+- **Sailing.** `moor(ctx, { at, turn, spot })` ties up the Ecocat and adds `<place>:sail`. `sail(app, to)` from anywhere. With reduced motion there is no trip.
+- **Rides.** `ride(ctx, { on, seats, seconds, move, view, text, back })` for anything that carries her; one button gets off. `chase()` is the camera, `bikes()` the bicycles. All in `places/trip.js`. Actors `player` and `pet` get a seat.
+- **Deep-sea fishing.** `world.open("sea", { fresh: true })` with nothing else: La Reina far out, by day or night. `voyage.captain = "<model>"` puts the captain at the helm.
+- **The day's answers** (statues, flag, show) are in `S.next.places`, for one day. App event `bell` when she rings the church bells.
+
 ## Requests between areas
 Write here what you need from someone else: `- [ ] 7 → 6: colliders as circles too`. Tick it when it's done. To reach the others the line must be on `t3/next`: the integrator collects them from your branches, so commit this file on yours.
 - [ ] 6 → 1: keep `draco/` offline like `models/` (`OWN` in core/sw.src.js), or no island opens without a connection.
 - [ ] 6 → 1: router_test, save_test and skeleton_test count a 404 for `models/en.glb`, `geo.glb` and `es.glb` as an error until areas 7 and 8 deliver them (the grey-box place stands in meanwhile).
 - [ ] 6 → 7: seven `lamp_*` nodes sit at 0,0,0 in the first `en.glb`: a bright white spot in the square at night.
 - [ ] 6 → 9: people have 8,000 to 9,000 triangles, and count twice because of their shadow. With six in view a square is near the limit of 180,000: 4,000 or less, please, or a lighter copy for the crowd.
+- [ ] 8 → 7: `dyn_*` parts placed with `add()` now keep their own middle and turn in the GLB (art3d/kit/scene.py). Rebuild `en` after merging, so carousel and swing turn where they stand.
+- [ ] 8 → 9: riders use `hold("sit")`, the kick `play("kick")`, the piñata `play("hit")`; the companion's actor is called `pet`. Villagers, mariachi, food carts and the photographer have spots but nobody stands there yet. The electric cart became the bikes.
+- [ ] 8 → 10: the shops and the fishing spots on my two islands have spots but no thing to do yet; there are no shop interiors or museum rooms for the Spanish and Geography sides.
+- [ ] 8 → 1: a sound for the app event `bell`.
+- [ ] 8 → 6: `root.add(...meshes)` with no meshes logs an error (a place without a model). I avoid it; one guard in `open` would do. `engine.skip()` fails when the place closes halfway.
