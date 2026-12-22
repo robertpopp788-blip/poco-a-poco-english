@@ -7,7 +7,8 @@ import { ECO, crops, farm, item, pets, shops, today, save, emit } from "../eco.j
 import * as A from "../actions.js";
 import * as P from "../place.js";
 import * as R from "../round.js";
-import { farmName, hourName, nameOf } from "../words.js";
+import { farmName, nameOf, opensAt } from "../words.js";
+import { SEATS, seated, sit, up } from "./seat.js";
 
 const MOVE = { pick: "pick", clear: "pull", plant: "pick", water: "give", feed: "give", buyfeed: "give", collect: "pick", meal: "give" };
 const ICON = { pick: "sprout", clear: "sprout", plant: "sprout", water: "sprout", feed: "paw", buyfeed: "paw", collect: "paw", meal: "paw", tax: "letter" };
@@ -70,14 +71,15 @@ export function homeThings(jobs, spots, guest) {
 /* ---------- what stands around ---------- */
 const USE = { sit: ["Sit", "Sentarse", "sit"], sleep: ["Nap", "Siesta", "sleep"], dance: ["Dance", "Bailar", "dance"], look: ["Look", "Mirar", "think"], splash: ["Splash", "Chapotear", "jump"], swing: ["Swing", "Columpiarse", "jump"], bounce: ["Jump", "Saltar", "jump"], slide: ["Slide", "Deslizarse", "cheer"],
   paint: ["Paint", "Pintar", "give"], play: ["Play", "Jugar", "cheer"], read: ["Read", "Leer", "think"], eat: ["Smell", "Oler", "nod"], cook: ["Cook", "Cocinar", ""] };
-export function placedThings(list, at, guest, lift) {
+export function placedThings(list, at, guest, lift, ctx) {
   const out = [];
   for (const p of list) {
     const it = item(p.id); if (!it?.r) continue; const s = at(p), n = [it.en, it.es], u = USE[it.use];
     out.push({ id: "arrange:" + p.uid, at: s.at, stand: s.stand, radius: it.r + 1, priority: 0, icon: "swap", label: T(n), action: T(["Pick up", "Mover"]), when: () => arranging() && !app.current().params.id && !guest(), run: () => lift(p) });
     if (u && it.cat !== "farm") out.push( // below the next job: tap it, or come back when the round is done
-      { id: "enjoy:" + p.uid, at: s.at, stand: s.stand, radius: it.r + 0.75, priority: -6, label: T(n), action: T([u[0], u[1]]), when: () => !arranging(),
-      run() { if (it.use === "cook") return app.go("kitchen"); me()?.play?.(u[2]); if (u[2] === "dance" || u[2] === "jump") for (const x of ["pet"]) world.actor(x)?.play?.("hop"); app.life.note("use"); import("../enjoy.js").then((m) => { const x = m.use(p.id); if (x) say(x, 3600); }); } });
+      { id: "enjoy:" + p.uid, at: s.at, stand: s.stand, radius: it.r + 0.75, get priority() { return seated(p.uid) ? 20 : -6; }, get mark() { return seated(p.uid) ? [0, -60, 0] : undefined; }, // no pin over her while she sits
+        label: T(n), action: () => T(seated(p.uid) ? ["Get up", "Levantarse"] : [u[0], u[1]]), when: () => !arranging() && (!seated() || seated(p.uid)),
+      run() { if (it.use === "cook") return app.go("kitchen"); if (seated(p.uid)) return up(); if (!(SEATS[p.id] && sit(ctx, p))) me()?.play?.(u[2]); if (u[2] === "dance" || u[2] === "jump") for (const x of ["pet"]) world.actor(x)?.play?.("hop"); app.life.note("use"); import("../enjoy.js").then((m) => { const x = m.use(p.id); if (x) say(x, 3600); }); } });
   }
   return out;
 }
@@ -101,7 +103,7 @@ export function placeThings(place, has, guest = () => false) {
     if (s.island !== place) continue; const at = first(STALL[s.id] || "shop_" + s.id, STALL[s.id] || s.id === "cafe" ? "-" : s.id); if (!at) continue;
     const v = () => shops.view(s.id), open = () => v()?.open;
     add({ id: "shop:" + s.id, at, hit: "bld_" + (STALL[s.id] || s.id), icon: "shop", priority: 1, action: T(["Look inside", "Entrar"]), when: () => app.unlocked("villages") && !!v(),
-      label: () => (open() ? T([s.en, s.es]) : T([`${s.en}, closed. Opens at ${hourName(v().opens)}`, `${s.es}, cerrado. Abre a las ${hourName(v().opens)}`])), run: () => app.go("shop", { id: s.id }) });
+      label: () => (open() ? T([s.en, s.es]) : T(opensAt(v(), { date: app.today(), hour: new Date().getHours() }).map((x, i) => `${i ? s.es : s.en}. ${x}`))), run: () => app.go("shop", { id: s.id }) });
   }
   return list;
 }

@@ -11,8 +11,9 @@ import * as act from "./actions.js";
 import * as R from "./round.js";
 import { goals, addExtra, note, friends } from "./goals.js";
 import { wish } from "./wish.js";
-import { low, nameOf, days } from "./words.js";
+import { low, nameOf } from "./words.js";
 
+const money = (n) => `${n} ${n === 1 ? "carrot" : "carrots"}`;
 const t = (p) => app.t(p[0], p[1]);
 export const round = () => R.list(ECO(), today(), { seed: act.seedFor, open: app.unlocked });
 
@@ -23,26 +24,35 @@ const carry = (id, uid) => app.go("decorate", { id, uid });
 function came() {
   if (!app.S?.eco) return;
   const r = report(ECO());
-  if (r) { mine().back = merge(mine().back, r); app.save(); }
+  if (r) mine().back = merge(mine().back, r);
+  if (r || mine().seen !== today()) { mine().seen = today(); app.save(); }
   count();
 }
 /* The one line for Today: coming back first, then what needs hands, then what will be ready. */
 export function headline() {
   const b = mine().back;
-  if (b) return { id: "back", icon: "island", hue: 4, title: t(absent(b) ? ["Welcome back", "Qué bueno que volviste"] : ["News from your island", "Noticias de tu isla"]), sub: b.quiet ? t(["The island rested while you were away.", "La isla descansó mientras no estabas."]) : t([`What happened in ${days(b.days)[0]}`, `Lo que pasó en ${days(b.days)[1]}`]), go: ["back"] };
+  if (b) return { id: "back", icon: "island", hue: 4, title: t(absent(b) ? ["Welcome back", "Qué bueno que volviste"] : ["News from your island", "Noticias de tu isla"]), sub: b.quiet ? t(["The island rested while you were away.", "La isla descansó mientras no estabas."]) : t(["See what the island did meanwhile", "Mira qué hizo la isla mientras tanto"]), go: ["back"] };
   const list = R.groups(round(), { can: !!ECO().inv.watering_can_big, carrots: ECO().carrots }), j = list[0];
-  if (j) { const l = R.groupLine(j); return { id: "round", icon: j.kind === "meal" ? "paw" : j.kind === "pick" ? "barn" : j.kind === "tax" ? "letter" : "sprout", hue: 3, title: t(l), sub: list.length > 1 ? t([`and ${list.length - 1} more on your farm`, `y ${list.length - 1} más en tu granja`]) : "", go: j.kind === "tax" ? ["taxes"] : ["farm"] }; }
+  if (j) { const l = R.groupLine(j); return { id: "round", icon: j.kind === "meal" ? "paw" : j.kind === "pick" ? "barn" : j.kind === "tax" ? "letter" : "sprout", hue: 3, title: t(l), sub: j.kind === "tax" ? "" : t(["On your farm", "En tu granja"]), go: j.kind === "tax" ? ["taxes"] : ["farm"] }; }
   return null;
 }
 const ready = () => { const w = wish(); return w?.ready ? { icon: "shop", hue: 1, title: t([`You can get: ${low(w.name)[0]}`, `Ya te alcanza: ${low(w.name)[1]}`]), sub: t([`${w.price} carrots`, `${w.price} zanahorias`]), go: ["shop", { item: w.id }] } : null; };
 const goal = () => { if (!app.unlocked("missions")) return null; const n = goals().ready; return n ? { icon: "goal", hue: 5, title: t([n === 1 ? "A goal is done" : `${n} goals are done`, n === 1 ? "Cumpliste una meta" : `Cumpliste ${n} metas`]), sub: t(["Take your carrots", "Recoge tus zanahorias"]), go: ["missions"] } : null; };
 addNote(20, () => (globalThis.POCO_FARM && app.S?.eco ? headline() : null));
 addNote(30, goal); addNote(40, ready);
-function count() { setDot("island", (mine().back ? 1 : 0) + round().filter((j) => j.urgent || j.kind === "pick" || j.kind === "meal").length); }
+/* A plain dot, never a number: something ripened, or somebody is hungry. How much is waiting is nobody's homework. */
+const DOT = "\u00a0"; // the dock writes what it is given
+function count() { setDot("island", mine().back || round().some((j) => j.urgent || ["pick", "collect", "meal"].includes(j.kind)) ? DOT : 0); }
 
 app.on("eco:ready", came);
 for (const e of ["day", "state", "wake"]) app.on(e, () => app.S && setTimeout(came, 0));
 app.on("island", count);
+/* Carrots never arrive without a word: which trophy, and how many. (Lessons, boards and goals say it on their own card.) */
+app.on("trophies", ({ list = [], carrots = 0 } = {}) => {
+  if (!list.length || !carrots) return;
+  const names = list.map((x) => (typeof x.name === "string" ? [x.name, x.name] : [x.name?.main || "", x.name?.help || x.name?.main || ""])), more = names.length - 1;
+  app.toast(app.t(`${more ? "Trophies" : "Trophy"}: ${names[0][0]}${more ? ` and ${more} more` : ""}. +${money(carrots)}`, `${more ? "Trofeos" : "Trofeo"}: ${names[0][1]}${more ? ` y ${more} más` : ""}. +${carrots}`), { icon: "trophy", ms: 6500 });
+});
 /* Friends count for goals; a dish given away counts in the kitchen. ("friend" with a kind is about the neighbors.) */
 app.on("visit", () => note("visit")); app.on("friend", (e) => !e?.kind && note("friend"));
 /* A finished round, counted as the old game did: a lesson, or a board with "90%" and "beat your best" (area 5 counts those: S.mem.sides[side].pb). */

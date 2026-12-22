@@ -1,6 +1,6 @@
 /* Words shared by the island life screens, always as [English, Spanish]. */
 import { item, farms, pets } from "./eco.js";
-import { dnum, diff } from "./rules/dates.js";
+import { dnum, diff, addD } from "./rules/dates.js";
 
 const DAYS = [["Sunday", "domingo"], ["Monday", "lunes"], ["Tuesday", "martes"], ["Wednesday", "miércoles"], ["Thursday", "jueves"], ["Friday", "viernes"], ["Saturday", "sábado"]];
 const MONTHS = [["Jan", "ene"], ["Feb", "feb"], ["Mar", "mar"], ["Apr", "abr"], ["May", "may"], ["Jun", "jun"], ["Jul", "jul"], ["Aug", "ago"], ["Sep", "sep"], ["Oct", "oct"], ["Nov", "nov"], ["Dec", "dic"]];
@@ -24,6 +24,16 @@ export const farmName = (key) => { const f = farms.find((x) => x.key === key); r
 /* "3 tomatoes": the catalog has singular names, so counts read "Tomato ×3". */
 export const times = (id, n) => { const [en, es] = nameOf(id); return n === 1 ? [en, es] : [`${en} ×${n}`, `${es} ×${n}`]; };
 export const hourName = (h) => (h % 12 || 12) + (h < 12 ? " am" : " pm");
+const hora = (h) => `${h === 1 || h === 13 ? "a la" : "a las"} ${hourName(h)}`;
+/* When a closed village shop opens again. s: a shop from the rules (view or list), now: { date, hour } */
+export function opensAt(s, { date, hour }) {
+  if (s.why === "taxes") return ["Closed until your taxes are paid", "Cerrado hasta que pagues tus impuestos"];
+  const shut = s.hours?.closed || s.closedDays || [], off = (d) => shut.includes((dnum(d) + 4) % 7), at = [hourName(s.opens), hora(s.opens)];
+  if (!off(date) && hour < s.opens) return [`Opens at ${at[0]}`, `Abre ${at[1]}`];
+  for (let i = 1; i < 8; i++) { const d = addD(date, i); if (!off(d)) return i === 1 ? [`Opens tomorrow at ${at[0]}`, `Abre mañana ${at[1]}`] : [`Opens on ${weekday(d)[0]} at ${at[0]}`, `Abre el ${weekday(d)[1]} ${at[1]}`]; }
+  return ["Closed today", "Cerrado hoy"];
+}
+export const openTill = (s) => [`Open until ${hourName(s.closes)}`, `Abierto hasta ${hora(s.closes).slice(2)}`];
 /* "a, b and c" */
 export const and = (list) => {
   const join = (w, i) => { const l = list.map((x) => x[i]); return l.length < 2 ? l.join("") : l.slice(0, -1).join(", ") + ` ${w} ` + l[l.length - 1]; };
