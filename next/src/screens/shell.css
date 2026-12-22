@@ -1,0 +1,2 @@
+/* The drawn island keeps its middle in the part of the screen that isn't covered. */
+.scene > svg { width: calc(100% + var(--clear-l)); height: calc(100% - max(0px, var(--clear-b) - 60px)); }
