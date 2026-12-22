@@ -127,6 +127,8 @@ Art: `bash next/art3d/build.sh geo|es|sea` (Blender; layout in `art3d/<place>/bu
 - **Sailing.** `moor(ctx, { at, turn, spot })` ties up the Ecocat and adds `<place>:sail`. `sail(app, to)` from anywhere. With reduced motion there is no trip.
 - **Rides.** `ride(ctx, { on, seats, seconds, move, view, text, back })` for anything that carries her; one button gets off. `chase()` is the camera, `bikes()` the bicycles. All in `places/trip.js`. Actors `player` and `pet` get a seat.
 - **Deep-sea fishing.** `world.open("sea", { fresh: true })` with nothing else: La Reina far out, by day or night. `voyage.captain = "<model>"` puts the captain at the helm.
+- **The museum** on Geography is `bld_museum`, its door the spot `museum`. The flag tower stands at the corner of the harbour now, the flagpole nearer the compass.
+- **Few draws.** `places/still.js`: `one(object)` turns something that moves into one mesh, `still(ctx, object)` something that stays. `laterCell` in a place's module: larger pieces for the small things that stream in. What is drawn, one by one, with people and events: `LIST=1 node next/art3d/view/draws.mjs "side=es&time=20:00&friends=1&date=2026-12-18" 1280x800 dock`.
 - **The day's answers** (statues, flag, show) are in `S.next.places`, for one day. App event `bell` when she rings the church bells.
 
 ## Requests between areas

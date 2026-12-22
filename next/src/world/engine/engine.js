@@ -155,7 +155,7 @@ export class Engine {
       try {
         const root = await model(f); if (turn !== this.turn) return dispose(root);
         if (spec.keep) for (const o of [...root.children]) if (spec.keep(o.name, this.app) === false) root.remove(o);
-        const s = survey(root), meshes = await merge(s.parts); if (turn !== this.turn) return;
+        const s = survey(root), meshes = await merge(s.parts, { cell: spec.laterCell }); if (turn !== this.turn) return; // small things may go in larger pieces
         for (const [k, b] of s.boxes) this.boxes.set(k, b);
         for (const [k, o] of s.dynamic) this.dynamic.set(k, o);
         if (meshes.length) this.root.add(...meshes); this.fixed.push(...meshes); this.#movable(s.dynamic);

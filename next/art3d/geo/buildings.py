@@ -392,3 +392,97 @@ def bollard():
 
 def globe_lamp(h=2.5):
     return props.lamp_post(P, h)
+
+
+def scallop(s, y, r, tilt=.16, rays=9, a0=.2, col="#ff8d78", tip="#ffd9c4", cream="#fff6e4"):
+    """A great scallop shell standing on its hinge: fluted, cream at the hinge and in the grooves, its edge in soft waves."""
+    n, m = rays * 4, 5
+    def p(i, j, back=0):
+        a, t = a0 + (pi - 2 * a0) * i / n, j / m; w = cos(tau * rays * i / n); q = r * t * (1 + (.045 * -w) * t)
+        return (q * cos(a) * 1.04, y + q * sin(a), .34 * sin(pi * min(1, t * .9 + .05)) - .075 * w * t - .06 - back + tilt * q * sin(a))
+    def c(i, j):
+        t = (j + .5) / m; w = .5 - .5 * cos(tau * rays * (i + .5) / n); return mix(mix(cream, col, min(1, t * 1.7)), tip, (.55 * (1 - w)) + (.25 if j == m - 2 else 0))
+    for i in range(n):
+        for j in range(m):
+            q = [p(i, j), p(i + 1, j), p(i + 1, j + 1), p(i, j + 1)]; q = q[::-1]; q = q if j else [q[0], q[1], q[2]]
+            s.face(q, c(i, j)); s.face([(x, yy, z - .12) for x, yy, z in q[::-1]], dark(col, .12))
+        a, b = p(i, m), p(i + 1, m); s.face([a, b, (b[0], b[1], b[2] - .12), (a[0], a[1], a[2] - .12)], cream)
+    for k in (-1, 1): s.prism([(0, .1), (k * .62, .06), (k * .5, -.16), (0, -.16)], y - .16, y + .16, cream, cream, b=.03)
+
+
+def ammonite(s, x, y, z, r=.8, yaw=0, turns=2.6):
+    """A fossil spiral, standing up: ribbed, amber and brown, like the ones in every fossil hall."""
+    N, k = 44, 7; rows, cen = [], []
+    with s.at(x, y, z, yaw):
+        for i in range(N + 1):
+            u = i / N; a = turns * tau * u; q = r * .74 * (.07 + .93 * u ** 1.25); w = .3 * r * (.12 + .88 * u ** 1.15) * (1 + .1 * (i % 2)); c, t = cos(a - .5), sin(a - .5)
+            rows.append([(q * c + w * cos(tau * j / k) * c, q * t + w * cos(tau * j / k) * t + r, w * .8 * sin(tau * j / k)) for j in range(k)])
+        s.rings([v[::-1] for v in rows], lambda i, j: ("#b9793f", "#e0ac68")[j % 2], cap0="#a86a38", cap1="#8a5230", kind="gloss")
+
+
+def museum(w=8.2, d=4.6, h=2.75):
+    """The museum of the sea: a blue barrel roof that carries a giant fossil fish, a scallop shell over the door,
+    and two round aquarium windows that glow at night."""
+    SUN, SUN2, W, BONE, BONE2 = "#ffd06e", "#ffe2a0", "#fffaf0", "#fff3d8", "#ecd2a4"
+    BLUE = ("#2c63c4", "#3b78d6", "#2857b0")
+    s = Solid("museum"); a, e, b = w / 2, d / 2, .32
+    s.box(0, 0, 0, w + .7, b, d + .7, STONE, b=.05); stairs(s, 0, 0, e + 1.72, 3.0, b, .8, 2, STONE); s.box(0, 0, e + .55, 3.4, b, .9, STONE, b=.04)
+    s.box(0, b, -.12, w, h, d - .24, SUN, b=0)
+    dr, wins = arch(-.68, .68, 0, 1.35), [ring_pts(.86, x, 1.5, 24) for x in (-2.62, 2.62)]
+    with s.at(0, b, e):
+        s.wall([(-a, 0), (a, 0), (a, h), (-a, h)], [dr, *wins], .22, SUN, reveal=W); s.plate(dr, -.2, "#1f4fa8"); s.band(dr, K_grow(dr, .14), .06, W, t=.06)
+        with s.at(0, 0, -.2): door_leaves(s, dr, "#1f4fa8")
+        for q, x in zip(wins, (-2.62, 2.62)):                         # tanks: lit water, sand, weed, a fish
+            s.plate(q, -.2, "#55bfd6", kind="glow"); s.band(q, ring_pts(1.04, x, 1.5, 24), .1, W, t=.1); s.band(ring_pts(1.04, x, 1.5, 24), ring_pts(1.14, x, 1.5, 24), .05, BLUE[1], t=.05)
+            low = [(x + .85 * cos(t), 1.5 + .85 * sin(t)) for t in np.linspace(pi * 1.2, pi * 1.8, 9)]; s.plate(low, -.17, "#d9b878", kind="glow")
+            for u, v, k, c in (((-.12, .2, 1, "#ff6a3c"), (.32, -.2, -.62, "#e4007c")) if x < 0 else ((.14, .16, -1, "#7a4fd0"), (-.3, -.22, .62, "#ff9a2e"))):
+                g = abs(k); f = lambda pts: [(x + u + p * k, 1.5 + v + o * g) for p, o in pts]
+                body = f([(.36 * cos(t), .2 * sin(t)) for t in np.linspace(0, tau, 15)[:-1]]); s.plate(body, -.12, c); s.plate(f([(-.28, 0), (-.56, .2), (-.5, 0), (-.56, -.2)]), -.125, c)
+                s.plate(f([(-.12, .15), (.14, .17), (-.08, .32)]), -.125, c); s.plate(f([(.23 + .045 * cos(t), .05 + .045 * sin(t)) for t in np.linspace(0, tau, 7)[:-1]]), -.11, "#22183a")
+            for u, l in ((-.55, .5), (.52, .62)): s.plate([(x + u - .05, .9), (x + u + .05, .9), (x + u + .02, .9 + l * .5), (x + u + .07, .9 + l), (x + u - .03, .9 + l * .55)], -.15, "#1fa08a")
+        for x in (-a + .16, -1.42, 1.42, a - .16): s.box(x, 0, .03, .34, h - .04, .16, W, b=.03)
+    for k in (-1, 1):                                                 # the ends: one round window high up
+        with s.at(k * a, b, 0, k * pi / 2):
+            end = [(-e, 0), (e, 0)] + [(e * cos(t), h + 1.62 * sin(t)) for t in np.linspace(0, pi, 15)]; s.plate(end, .02, SUN)
+            q = ring_pts(.5, 0, h + .3); s.plate(q, .05, "#ffd98a", kind="glow"); s.band(q, ring_pts(.66, 0, h + .3), .1, W, t=.08)
+    y = b + h
+    for z in (e, -e): s.box(0, y - .16, z, w + .34, .26, .34, W, b=.04, bottom=True)
+    # barrel roof, standing seams
+    R, H, n = e + .26, 1.92, 14
+    def arc(t, o=0): return (y + .05 + (H + o) * sin(t), (R + o) * cos(t))
+    X = a + .24; seams = 12
+    for i in range(seams):
+        x0, x1 = -X + 2 * X * i / seams, -X + 2 * X * (i + 1) / seams
+        for j in range(n):
+            (y0, z0), (y1, z1) = arc(pi * j / n), arc(pi * (j + 1) / n); c = BLUE[(i * 2 + i // 5) % 3]; s.face([(x0, y0, z0), (x1, y0, z0), (x1, y1, z1), (x0, y1, z1)], [light(c, .1 * sin(pi * j / n)), light(c, .1 * sin(pi * j / n)), light(c, .1 * sin(pi * (j + 1) / n)), light(c, .1 * sin(pi * (j + 1) / n))])
+    for k in (-1, 1): s.tube([(k * X, *arc(pi * j / n, .02)) for j in range(n + 1)], .1, W, 6)
+    # the fossil fish along the ridge: spine, ribs over the roof, upright spines, tail, skull
+    top = arc(pi / 2)[0]; xs = np.linspace(-a + .1, a - 1.25, 13); ys = [top + .26 + .14 * sin(pi * i / 12) for i in range(13)]
+    s.tube([(-a - .75, top + .62, 0), *zip(xs, ys, [0] * 13), (a - .7, top + .3, 0)], .1, BONE, 7)
+    for i, (x, yy) in enumerate(zip(xs, ys)):
+        s.ball(x, yy, 0, .2 - .006 * (12 - i), BONE, 8, 5, sx=.62)
+        if i > 1: l = .5 + .5 * sin(pi * (i - 1) / 12); s.tube([(x, yy + .1, 0), (x - .16, yy + .1 + l * .55, 0), (x - .42, yy + .1 + l, 0)], .055, BONE2, 4, .022)
+        if i in (0, 12): continue
+        reach = 1.12 * (.42 + .58 * sin(pi * (i + 1.2) / 14.5))
+        for k in (-1, 1):
+            pts = []
+            for t in np.linspace(0, 1, 6): g = pi / 2 - reach * t; yy2, zz = arc(g, .2 + .1 * sin(pi * t)); pts.append((x - .3 * t * t, yy2, k * zz))
+            s.tube(pts, .085, BONE, 5, .035)
+    tail = [(-a - .55, top + .5), (-a - 1.0, top + .95), (-a - 1.75, top + 1.7), (-a - 1.5, top + .72), (-a - 1.8, top - .3), (-a - 1.0, top + .3)]
+    for k in (1, -1): s.plate([(x * k, yy) for x, yy in tail], .07, BONE, t=.14) if k > 0 else None
+    s.face([(x, yy, -.07) for x, yy in tail], BONE)
+    for (x1, y1) in ((-a - 1.62, top + 1.5), (-a - 1.5, top + 1.05), (-a - 1.5, top + .35), (-a - 1.66, top - .08)): s.tube([(-a - .75, top + .62, .06), (x1, y1, .09)], .04, BONE2, 4, .02)
+    with s.at(a - .2, top + .36, 0):                                  # skull: a blunt wedge, an eye, an open jaw with teeth
+        prof = [(-.62, .34, .3, .1), (-.4, .54, .42, .12), (0, .6, .44, .08), (.45, .46, .36, .02), (.9, .27, .24, -.06), (1.2, .1, .12, -.1)]
+        rows = [[(x, c + r * (sin(t) if sin(t) > 0 else sin(t) * .55), q * cos(t)) for t in np.linspace(0, tau, 13)[:-1]] for x, r, q, c in prof]; s.rings([v for v in rows], BONE, cap0=BONE2, cap1=BONE)
+        for k in (-1, 1):
+            with s.at(.02, .24, k * .41, 0 if k > 0 else pi): s.plate(ring_pts(.17, 0, 0, 12), .045, "#4a3550"); s.band(ring_pts(.17, 0, 0, 12), ring_pts(.25, 0, 0, 12), .07, BONE2, t=.07)
+            s.tube([(-.42, -.12, k * .34), (.1, -.5, k * .33), (.65, -.52, k * .2), (1.12, -.36, k * .03)], .09, BONE, 6, .05)
+            for u, v, q in ((.35, -.12, .3), (.62, -.12, .24), (.88, -.12, .16)): s.lathe(u, v - .2, k * q, [(0, 0), (.055, .22)], W, 5, cap=False)
+    # porch: two columns and the great shell
+    for k in (-1, 1): column(s, k * 1.2, b, e + .72, .16, 2.1, W, 10)
+    s.box(0, b + 2.1, e + .5, 3.0, .2, 1.0, W, b=.05, bottom=True)
+    with s.at(0, 0, e + .74): scallop(s, b + 2.36, 1.72)
+    # the ammonite on its stone, left of the steps
+    s.box(-2.75, 0, e + 1.35, 1.35, .46, .8, STONE, b=.07); ammonite(s, -2.75, .4, e + 1.35, .74, .15)
+    return s
