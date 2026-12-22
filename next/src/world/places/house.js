@@ -8,7 +8,11 @@ import { library, scatter } from "./scatter.js";
 export const FURNITURE = "models/room.glb";
 export const room = { rect: [-5, -4.5, 5, 4.5], solids: [[-5, 2.25, 0.73]], window: [-0.85, -4.5, 2.08], hang: 2.55 };
 export const glb = "models/house.glb", mood = "indoor", spawn = { at: "start" };
-export const view = { dist: 13.5, pitch: 34, yaw: 30 };
+export const bounds = [[-4.95, -4.45], [4.95, -4.45], [4.95, 4.45], [-4.95, 4.45]];
+export const view = { dist: 15.6, pitch: 33, yaw: 30, lift: 0.5 };
+// the picture stays on the room, not on her: two pulls towards the middle
+export const shots = [0, 1].map(() => ({ at: [0, 0], r: 30, look: [-0.4, 0.3] }));
+const HOURS = { night: "#4b5596", golden: "#ffc9a0", day: "#ffffff" };
 const PAPER = "#ffd9bd", BOARDS = "#f0bd8c";
 let friend = null, now = null;
 const W = globalThis, eco = () => friend || app.eco?.() || app.S?.eco || {};
@@ -37,6 +41,9 @@ export function build(ctx) {
     for (const l of p.lights) me.lamps.push(ctx.lamp([l.at[0], l.up, l.at[1]], { r: l.r, color: "#ffc27a" }));
     me.off?.(); me.off = !friend && me.kitchen ? ctx.add({ id: "house:kitchen", at: me.kitchen.at, radius: 1.5, icon: "kitchen", label: () => app.t("Kitchen", "Cocina"), action: () => app.t("Cook", "Cocinar"), run: () => app.go("kitchen") }) : null;
   }
+  // the window: what the hour is outside
+  const outside = () => { const l = ctx.light(), moon = ctx.node("dyn_moon"); tint("dyn_view", null, l.darkness > 0.6 ? HOURS.night : l.warmth > 0.4 ? HOURS.golden : HOURS.day); if (moon) moon.visible = l.darkness > 0.6; ctx.dirty?.(); };
+  outside(); ctx.on("time", outside);
   let timer = 0;
   me.later = () => { clearTimeout(timer); timer = setTimeout(() => me === now && draw().catch((e) => console.warn("house", e)), 60); };
   const offs = [app.on?.("island", me.later), app.on?.("state", me.later)];

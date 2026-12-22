@@ -4,7 +4,7 @@ import * as St from "../../src/core/state.js";
 import world from "../../src/world/index.js";
 import { homeSave } from "./save.mjs";
 const q = new URLSearchParams(location.search), num = (k, d) => (q.has(k) ? +q.get(k) : d);
-localStorage.setItem(St.KEY, JSON.stringify(homeSave(app.today(), { size: num("size", 1), farms: num("farms", 0), things: q.get("things") || "0", crew: num("crew", 0), stage: q.get("stage") })));
+localStorage.setItem(St.KEY, JSON.stringify(homeSave(app.today(), { size: num("size", 1), farms: num("farms", 0), things: q.get("things") || "0", crew: num("crew", 0), stage: q.get("stage"), wall: q.get("wall"), floor: q.get("floor") })));
 localStorage.setItem("pocoapoco.next.v1", localStorage.getItem(St.KEY)); St.load();
 document.body.dataset.side = "en"; window.world = world; window.app = app;
 if (!q.has("late")) await app.needEco();
