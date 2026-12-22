@@ -12,7 +12,6 @@ import { today as flagged } from "../today.js";
 import { CanvasTexture, Color, Euler, InstancedMesh, Matrix4, Mesh, PlaneGeometry, Quaternion, SphereGeometry, SRGBColorSpace, Vector3 } from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import layout from "./layout/es.json";
-import { ask, today } from "./ask.js";
 import * as Q from "./questions.js";
 import { one } from "./still.js";
 import { bikes, calm, chase, course, moor, ride, smooth } from "./trip.js";
@@ -37,13 +36,7 @@ export async function build(ctx) {
   moor(ctx, { at: [4.2, 26.2] });
   bells(ctx, says); one(ctx.node("dyn_bell")); one(ctx.node("dyn_trajinera2"));
 
-  // Lotería: a riddle, and four cards
-  let card = 0;
-  ctx.add({ id: "es:loteria", at: "loteria", hit: "bld_loteria", radius: 1.9, icon: "boards", label: "La lotería", action: "Play", async run() {
-    const ok = await ask(app, Q.riddle(app.today(), card), { title: "¿Quién soy?", next: "Done", praise: "¡Lotería!", miss: (right) => right }); if (ok === null) return;
-    card++; const d = today(app); d.cards = (d.cards || 0) + +ok; app.save();
-  } });
-
+  ctx.add({ id: "es:loteria", at: "loteria", hit: "bld_loteria", radius: 1.9, icon: "boards", label: "La lotería", action: "Play", run: () => import("./play/loteria.js").then((m) => { m.loteria(ctx); }) });
   penalty(ctx, says); pinata(ctx, says); trajinera(ctx); bikes(ctx, { spot: "bike", at: [-12, -1], turn: 0.5 });
 }
 /* Four slow swings. Whoever owns the sounds listens to "bell". */
