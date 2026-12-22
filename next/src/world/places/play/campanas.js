@@ -20,7 +20,7 @@ export function campanas(ctx) {
     side = -side; swing = { t: 0, for: small ? .62 : .84, far: (small ? .26 : .72) * (calm() ? .6 : 1) * side }; app.emit("bell", { place: "es", small });
     const n = marks.add(el("i.play-wave", { class: small ? "small" : "", "aria-hidden": "true" }), top); setTimeout(() => marks.drop(n), 900);
   }
-  function toll() { queue.length = 0; const gap = Math.max(.95, 1.25 - S.ok * .025); for (let i = 0; i < now.h; i++) queue.push([gap, false]); for (let i = 0; i < now.q; i++) queue.push([i ? gap * .85 : gap * 1.6, true]); queue[0][0] = .7; }
+  function toll() { queue.length = 0; const gap = Math.max(.95, 1.25 - S.ok * .025); for (let i = 0; i < now.h; i++) queue.push([gap, false]); for (let i = 0; i < now.q; i++) queue.push([i ? gap * .85 : gap * 1.6, true]); queue[0][0] = S.ok + S.miss ? .9 : 1.8; /* time to look up first */ }
   function ask() {
     now = hour(level, S.ok); rung = null; pick4?.node.remove(); pick4 = null; hush();
     if (now.ring) {
