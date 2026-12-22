@@ -8,6 +8,9 @@ import { active } from "../../story/events.js";
 import { model, dispose } from "../engine/load.js";
 import { merge, survey } from "../engine/batch.js";
 import { Fx } from "./fx.js";
+import { things } from "../places/home.js";
+import { landSize } from "../places/plan.js";
+import { friendly } from "../../life/world.js";
 
 /* [piece, near which spots] · radius r it needs, or two posts and a string */
 const R = { holiday: 1.35, ofrenda: 1.55, stall_a: 1.2, stall_b: 1.2, stall_c: 1.2, balloons: .3, hearts: .3 }, STRING = 3;
@@ -24,14 +27,19 @@ const SET = {
   fiesta: { es: [["lights", "mariachi"], ["balloons", "mariachi"]] },
   tournament: { home: [["flags", "dock"]] }
 };
+/* On her own island nothing of the day is in the way of her things: it stands outside the round where v90 let her put them, for each size of land
+   (REACH in life/place.js, and a thing's own half), and if a thing of hers stands there all the same, it looks for another place. */
+const HERS = [0, 5.2, 6.8, 8.4, 10], margin = .9;
+const hers = () => (now?.place === "home" ? things().map((x) => [...x.at, x.r || .5]) : []), zone = (me) => (me.place === "home" ? HERS[landSize(friendly()?.eco || app.eco?.())] + margin : 0);
+const crowded = (me) => { const l = hers(), key = l.join("|"); if (key === me.hers) return false; me.hers = key; return l.some(([x, z, r]) => me.taken.some((t) => Math.hypot(t[0] - x, t[1] - z) < t[2] + r + .2)); };
 const TWO = ["#ff8ea6", "#fff6e8", "#69bfae"];
 let now = null; // { root, sig, meshes, lamps, timer, fx, next }
 
 const list = (place) => active(place).filter((x) => SET[x.id]?.[place]);
 export async function start(place) {
   stop(); const e = world.engine; if (!e?.live || !(place === "home" || ["en", "es", "geo"].includes(place))) return;
-  const me = now = { e, root: e.root, place, sig: "", meshes: [], lamps: [], next: 0 };
-  const tick = () => { if (now !== me || e.root !== me.root) return stop(me); build(me).catch((x) => console.error("party", x)); works(me); };
+  const me = now = { e, root: e.root, place, sig: "", meshes: [], lamps: [], taken: [], hers: "", next: 0 };
+  const tick = () => { if (now !== me || e.root !== me.root) return stop(me); if (me.place === "home" && !busy(me) && crowded(me)) me.sig = ""; build(me).catch((x) => console.error("party", x)); works(me); };
   if (e.spec?.later) await new Promise((r) => { const off = world.on("later", () => { off(); r(); }); setTimeout(() => { off(); r(); }, 6000); }); // first the rest of the scenery: it needs room too
   if (now !== me) return; me.timer = setInterval(tick, 1000); tick();
 }
@@ -43,15 +51,20 @@ function clear(me) {
   me.lamps.forEach((l) => l.remove()); if (me.meshes.length) { e.nav.block("party", null); e.dirty(); } me.meshes = []; me.lamps = [];
 }
 
+/* While she arranges her things nothing of the day blocks the ground; afterwards it stands where there is room. */
+function busy(me) {
+  const on = app.current()?.name === "decorate"; if (on !== !!me.open) { me.open = on; me.e.nav.block("party", on || !me.walls ? null : me.walls); if (!on) me.hers = ""; } return on;
+}
+
 /* ---------- where there is room ---------- */
 function room(me, r, near, taken) {
-  const { nav, spots } = me.e; let best = null;
+  const { nav, spots } = me.e, out = zone(me), far = out ? 16 : 8; let best = null;
   for (const name of near) {
     const s = spots[name]; if (!s) continue;
-    for (let d = r + 1.4; d < r + 8; d += .5) for (let i = 0; i < 24; i++) {
+    for (let d = r + 1.4; d < r + far; d += .5) for (let i = 0; i < 24; i++) {
       const a = i / 24 * Math.PI * 2, at = [s.at[0] + Math.sin(a) * d, s.at[1] + Math.cos(a) * d];
       if (nav.dist(...at) < r + .7 || Object.values(spots).some((o) => Math.hypot(o.at[0] - at[0], o.at[1] - at[1]) < r + 1.25) || taken.some((t) => Math.hypot(t[0] - at[0], t[1] - at[1]) < t[2] + r + .8)) continue;
-      const cost = d + 1.6 * Math.cos(a); if (!best || cost < best.cost) best = { at, cost }; // rather behind the spot than in front of it
+      const cost = d + 1.6 * Math.cos(a) + (out ? 8 * Math.max(0, out + r - Math.hypot(...at)) + 5 * Math.max(0, Math.abs(at[0]) - .3 * (14 - at[1])) + (at[1] > -2 && Math.abs(at[0]) < 3.4 ? 14 : 0) + (spots.tree && Math.abs(at[0] - spots.tree.at[0]) < 2.6 && at[1] < spots.tree.at[1] + 1 ? 12 : 0) : 0); if (!best || cost < best.cost) best = { at, cost }; // rather behind the spot than in front of it; at home outside her round, and in the picture when she arrives
     }
     if (best) return best.at;
   }
@@ -79,9 +92,9 @@ function along(me, a, b, gap) {
 }
 
 async function build(me) {
-  const { e, place } = me, on = list(place), sig = on.map((x) => x.uid).join(); if (sig === me.sig) return; me.sig = sig; clear(me); if (!on.length) return;
+  const { e, place } = me, on = list(place); if (me.open) return; const sig = on.map((x) => x.uid).join(); if (sig === me.sig) return; me.sig = sig; clear(me); if (!on.length) return;
   const lib = await model("models/events.glb"); if (now !== me || e.root !== me.root) return dispose(lib);
-  const out = new Group(), taken = [], walls = [], lampAt = [], y = (x, z) => e.nav.height(x, z);
+  const out = new Group(), taken = hers(), own = taken.length, walls = [], lampAt = [], y = (x, z) => e.nav.height(x, z);
   const put = (name, [x, z], turn = 0, color = null, lift = 0) => {
     const o = lib.getObjectByName(name)?.clone(); if (!o) return; o.position.set(x, y(x, z) + lift, z); o.rotation.set(0, turn, 0); out.add(o);
     if (color) o.traverse((m) => { if (m.isMesh) { m.material = m.material.clone(); m.material.color = new Color(color); } });
@@ -102,7 +115,7 @@ async function build(me) {
   const meshes = await merge(survey(out).parts, { cell: 40 }); dispose(lib);
   if (now !== me || e.root !== me.root) return meshes.forEach((m) => m.geometry.dispose());
   // the ones who stand where something is now step aside: folk.js looks for room again
-  me.meshes = meshes; me.root.add(...meshes); e.fixed.push(...meshes); if (walls.length) e.nav.block("party", walls);
+  me.meshes = meshes; me.root.add(...meshes); e.fixed.push(...meshes); me.taken = taken.slice(own); me.walls = walls; if (walls.length) e.nav.block("party", walls);
   me.lamps = lampAt.map(([at, r]) => e.lampAt(at, { r, color: "#ffb869" })); e.dirty(); app.emit("party", { place });
 }
 

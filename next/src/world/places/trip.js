@@ -55,13 +55,16 @@ export const watch = (world, at, o) => { const e = world.engine; e?.rig.hold({ a
 /* ride(ctx, { on: Object3D, seats: [[x, y, z], ...], seconds, move(k, on, t) , view(k, on, t) -> { at, dist, pitch, yaw, lift }, text, back: "spot", pose })
    move and view get how far along she is, 0..1. Free to leave at any moment. */
 let riding = null;
-export async function ride(ctx, { on, seats, seconds, move, view, text, back, pose = "sit", done }) {
+/* Friends on a ride (story/along.js): ride() may take over, step() says who sits where, end() and bike(on) tell when it is over. Empty without friends. */
+export const company = {};
+export async function ride(ctx, o) {
+  const { on, seats, seconds, move, view, text, back, pose = "sit", done } = o, other = company.ride?.(ctx, o); if (other) return other.done;
   const { world, app } = ctx; if (riding) return; const me = {}; riding = me;
   const who = riders(world), was = { p: on.position.clone(), r: on.rotation.clone(), v: on.visible };
   let t = 0, off = null, stop; const over = new Promise((r) => { stop = r; });
   world.freeze(true); world.engine?.hud.hush();
   const step = (dt) => {
-    t += dt; const k = Math.min(1, t / seconds); on.visible = true; move(k, on, t); on.updateMatrixWorld(true); sit(who, seats, on, pose); watch(world, null, view(k, on, t));
+    t += dt; const k = Math.min(1, t / seconds); on.visible = true; move(k, on, t); on.updateMatrixWorld(true); const c = company.step?.(o, t, who); sit(c?.who || who, c?.seats || seats, on, pose); watch(world, null, view(k, on, t));
     if (k >= 1) stop();
   };
   ctx.onClose(() => stop()); const quiet = app.on("screen", () => stop());
@@ -71,11 +74,11 @@ export async function ride(ctx, { on, seats, seconds, move, view, text, back, po
     hide = chrome(text, app.t("Get off", "Bajar"), stop);
     await over; hide(); hide = null;
     await blink(() => {
-      off(); off = null; on.position.copy(was.p); on.rotation.copy(was.r); on.visible = was.v; stand(who); world.look(null);
+      off(); off = null; on.position.copy(was.p); on.rotation.copy(was.r); on.visible = was.v; company.end?.(); stand(who); world.look(null);
       if (world.engine?.ctx === ctx || world.place === ctx.place) { if (back) { const s = ctx.spot(back); world.actor("player")?.place(s?.at || back); } world.engine?.rig.snap(world.engine.player.walker); }
     });
     done?.();
-  } finally { hide?.(); off?.(); quiet?.(); world.freeze(false); if (riding === me) riding = null; }
+  } finally { company.end?.(); hide?.(); off?.(); quiet?.(); world.freeze(false); if (riding === me) riding = null; }
 }
 
 /* ---------- the Ecocat ---------- */
@@ -141,7 +144,7 @@ export async function bikes(ctx, { spot, at, turn = 0 }) {
   const rack = () => { ctx.root.add(bike); bike.position.set(at[0], ctx.height(...at), at[1]); bike.rotation.set(0, turn, 0.12); ctx.dirty(); };
   const off = () => {
     if (!on) return; const { me, was, stop, gone } = on; on = null; stop(); gone(); Object.assign(me.walker, was); me.group.rotation.z = 0;
-    if (me.model) { me.model.object.position.y = 0; me.model.hold?.(null); } if (!me.gone) rack();
+    if (me.model) { me.model.object.position.y = 0; me.model.hold?.(null); } company.bike?.(false); if (!me.gone) rack();
   };
   rack(); ctx.onClose(off);
   ctx.add({ id: ctx.place + ":bike", at: spot, look: at, radius: 1.7, icon: "play", label: app.t("Bike", "Bici"), action: app.t("Ride", "Pasear"), when: () => !on, run() {
@@ -150,6 +153,6 @@ export async function bikes(ctx, { spot, at, turn = 0 }) {
     if (me.model) { me.model.object.position.y = 0.3; me.model.hold?.("sit"); }
     const stop = ctx.frame((dt) => { lean += (Math.max(-0.2, Math.min(0.2, -w.turn * 0.09 * Math.min(1, w.speed / 3))) - lean) * Math.min(1, dt * 6); me.group.rotation.z = lean; });
     const gone = ctx.add({ id: ctx.place + ":bike-off", at: "player", radius: 9, priority: -4, mark: [0, -60, 0], icon: "walk", label: app.t("Bike", "Bici"), action: app.t("Get off", "Bajar"), when: () => !!on, run: off });
-    on = { me, was, stop, gone };
+    on = { me, was, stop, gone }; company.bike?.(true);
   } });
 }

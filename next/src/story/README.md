@@ -20,6 +20,7 @@ POCO_LIFE_NPC.discount(shop)  .shopped(keeperId)          // 0.1 from five heart
 ```
 Try it: `?time=20:00`, `?date=2026-11-01`, `?friends=1` (two pretend friends, this machine only).
 `first.js`: her very first walk: the guide comes over, says how to walk and names the next lesson, once in a save (`S.next.story.first`).
+`along.js`: two on a ride: "Ride along", and friends in her second seat. Try it with `?friends=1`: Nube joins every ride; `app.world.pretend.ride("carousel", 20)` puts Kiwi on one.
 `visit.js`: a friend's island: a sign with the name, a greeting, a heart, a present, the cottage, a note in the guestbook.
 `folk.js` `SHORE`: places to stand on the sand, so nobody is in the way of the boat. Somebody with `home === "player"` stays with her until they are given their home back.
 

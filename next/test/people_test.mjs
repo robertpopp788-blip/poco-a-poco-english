@@ -109,4 +109,40 @@ if (!process.env.ONLY || process.env.ONLY === "6") { /* on Leo's island, through
   await p.evaluate(() => app.go("home", { place: "home" })); check("home again: her own island, no host, no heart", await until(() => app.world.place === "home" && !app.world.actor("host") && !document.querySelector(".visit-b")) && !await p.evaluate(() => !!app.world.thing("enjoy:leo1"))); check("nothing of hers changed", own === await mine());
   const err = p.errors.filter((e) => !/Failed to load resource|^WebSocket connection to 'ws:\/\/127/.test(e)); check("visit: no errors", !err.length, err); check("visit: nothing left this machine", !p.outside.length, p.outside); await done(); await c.close();
 }
+if (!process.env.ONLY || process.env.ONLY === "7") { /* two on a ride, with the pretend friends: a friend takes her second seat, she takes theirs, on every island */
+  const NUBE = "friend:00000000-0000-4000-8000-000000000001", KIWI = "friend:00000000-0000-4000-8000-000000000002", first = (S) => { ((S.next ||= {}).story ||= {}).first = 1; };
+  const at = (a, b) => { const A = app.world.actor(a)?.group.position, B = app.world.actor(b)?.group.position; return A && B ? A.distanceTo(B) : 99; };
+  for (const [side, kinds] of [["en", ["carousel", "zipline"]], ["es", ["trajinera"]], ["geo", ["balloon", "kayak"]]]) {
+    const d = await start(`side=${side}&time=11:00&me=girl&friends=1`, "390x844", save(first)), { p } = d, until = (f, ...a) => p.waitForFunction(f, { timeout: 30000 }, ...a).then(() => true, () => false);
+    await until(() => app.friendsHere?.().length === 2 && app.friendsHere().every((f) => f.actor?.model)); await until((ids) => ids.every((id) => app.world.thing(id)), kinds.map((k) => `${side}:${k}`)); await until(() => !app.world.engine.spec?.later || app.world.engine.spots.start);
+    for (const k of kinds) {
+      await p.evaluate((id) => { app.world.thing(id).run(); }, `${side}:${k}`); check(`${k}: she is on it`, await until(() => document.body.classList.contains("on-trip")));
+      check(`${k}: Nube sits beside her`, await until((id) => { const A = app.world.actor("player").group.position, B = app.world.actor(id)?.group.position; return document.body.classList.contains("on-trip") && B && A.distanceTo(B) < 2.4 && app.world.actor("pet").hidden; }, NUBE), await p.evaluate(at, "player", NUBE)); await d.shot("ride-" + k);
+      if (k !== "zipline") await p.evaluate(() => document.querySelector(".trip button")?.click()); check(`${k}: and she is off again`, await until(() => !document.body.classList.contains("on-trip") && !app.world.engine.frozen && !app.world.actor("pet").hidden)); await wait(700);
+    }
+    const k = kinds[0]; await p.evaluate((k) => { app.world.pretend.ride(k, 22); }, k); await p.evaluate((s) => { place(s); }, k === "trajinera" ? "trajinera" : k);
+    check(`${k}: "Ride along" while Kiwi is on it`, await until((id) => app.world.state().action === "along:" + id, KIWI.slice(7)), await p.evaluate(() => app.world.state().action)); await p.evaluate(() => document.querySelector(".w-act").click());
+    check(`${k}: beside Kiwi`, await until((id) => { const A = app.world.actor("player").group.position, B = app.world.actor(id)?.group.position; return document.body.classList.contains("on-trip") && B && A.distanceTo(B) < 3.6 && A.y > .2 && /Kiwi/.test(document.querySelector(".trip")?.innerText || ""); }, KIWI)); await d.shot("along-" + k);
+    check(`${k}: when Kiwi's ride is over, so is hers`, await until(() => !document.body.classList.contains("on-trip") && !app.world.engine.frozen && !app.world.actor("player").posed)); check(`${k}: the companion is back`, await p.evaluate(() => !app.world.actor("pet").hidden));
+    if (side === "en") {
+      await p.evaluate(() => { window.off = app.world.pretend.ride("bike", 0); }); check("Kiwi has a bike", await until((id) => app.world.actor(id).group.children.length > 1, KIWI)); await p.evaluate((id) => { app.world.thing("along:" + id).run(); }, KIWI.slice(7));
+      check("she sits behind Kiwi", await until((id) => document.body.classList.contains("on-trip") && app.world.actor("player").posed === "sit" && Math.hypot(...app.world.actor("player").at.map((v, i) => v - app.world.actor(id).at[i])) < .8, KIWI)); await wait(600); await d.shot("along-bike"); await p.evaluate(() => off());
+      check("the bike goes, and both walk", await until((id) => !document.body.classList.contains("on-trip") && app.world.actor(id).group.children.length === 1 && !app.world.actor("player").posed, KIWI)); await p.evaluate(() => { app.world.pretend.ride("swing", 6); }); await wait(1200); check("the swing has one seat: nothing to join", await p.evaluate((id) => !app.world.thing("along:" + id)?.when(), KIWI.slice(7)));
+    }
+    await d.clean("rides " + side);
+  }
+}
+if (!process.env.ONLY || process.env.ONLY === "8") { /* the December tree on her own island keeps out of the way of her things */
+  for (const size of [1, 2, 3, 4]) {
+    const d = await start("side=en&time=11:00&date=2026-12-20&me=girl", "390x844", save((S) => { S.eco.land = { ...S.eco.land, size }; ((S.next ||= {}).story ||= {}).first = 1; })), { p } = d, until = (f, ...a) => p.waitForFunction(f, { timeout: 30000 }, ...a).then(() => true, () => false);
+    await p.evaluate(() => app.go("home", { walk: true, place: "home" })); check(`land ${size}: the tree is up`, await until(() => app.world.place === "home" && app.world.engine?.live && [...app.world.engine.nav.extra.keys()].includes("party"))); await wait(1500);
+    const tree = () => p.evaluate(() => { const b = app.world.engine.nav.extra.get("party")?.[0]; return b && [(b.x0 + b.x1) / 2, (b.z0 + b.z1) / 2]; }), a = await tree(), far = Math.hypot(...a); if (size > 1) check(`land ${size}: outside the round for her things`, far > [0, 5.2, 6.8, 8.4, 10][size] + 1, a); await d.shot("tree-" + size);
+    if (size === 1) { // no room outside: it steps aside
+      await p.evaluate(() => app.go("decorate")); check("while she arranges, the ground under it is free", await until(() => ![...app.world.engine.nav.extra.keys()].includes("party") || !app.world.engine.nav.extra.get("party"))); check("so v90's place by the path is too", await p.evaluate(() => app.world.engine.nav.free(3, .5, .5)));
+      await p.evaluate(([x, z]) => { app.eco().placed.push({ id: "bench", uid: "t1", x, z, rot: 0 }); app.emit("island", { type: "place", id: "bench" }); return app.go("home", { walk: true, place: "home" }); }, a);
+      check("a bench where the tree was: the tree moves", await until(([x, z]) => { const b = app.world.engine?.nav.extra.get("party")?.[0]; return b && Math.hypot((b.x0 + b.x1) / 2 - x, (b.z0 + b.z1) / 2 - z) > 1.5; }, a), await tree()); await wait(800); await d.shot("tree-aside");
+    }
+    await d.clean("tree " + size);
+  }
+}
 finish();
