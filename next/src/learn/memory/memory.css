@@ -45,6 +45,9 @@
 .mm-t.ready { --bg: var(--good-soft); --ec: var(--good); --fg: var(--on-good-soft); } .mm-t.ready .a { color: inherit; } .mm-ready { display: inline-flex; align-items: center; gap: 5px; font: 700 var(--t1)/1 var(--font); }
 .mm-dots { display: inline-flex; gap: 6px; } .mm-dots i { width: 14px; height: 14px; border-radius: 50%; border: 3px solid currentColor; opacity: .55; } .mm-dots i.on { background: var(--good); border-color: var(--good); opacity: 1; }
 .mm-empty { display: flex; gap: var(--s3); } .mm-empty .mm-dots { padding: 26px 14px; border-radius: var(--r1); background: var(--paper-2); }
+.mm-late { margin-top: var(--s6); } .mm-why + .mm-late { margin-top: var(--s4); } .mm-lateh { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s3); margin-bottom: var(--s3); }
+.mm-plus { display: inline-flex; align-items: center; gap: 10px; min-height: 52px; padding: 6px 16px 6px 12px; text-align: start; } .mm-plus svg { width: 22px; height: 22px; color: var(--main); } .mm-plus img { height: 26px; border-radius: 3px; }
+.mm-plus b { display: block; font: 700 var(--t2)/1.2 var(--font); overflow-wrap: anywhere; } .mm-plus small { display: block; font: 500 var(--t1)/1.25 var(--font); color: var(--ink-2); }
 .mm-ways { display: flex; flex-wrap: wrap; gap: var(--s3); margin-bottom: var(--s5); }
 .mm-add { display: grid; gap: var(--s4); }
 

@@ -35,6 +35,7 @@ const place = (p, at) => p.evaluate((a) => { world.actor("player").place(a); wor
   const label = await page.$eval(".w-act", (e) => ({ text: e.innerText.replace(/\s+/g, " "), on: e.dataset.on, r: e.getBoundingClientRect().toJSON() }));
   check("one button says what it does", label.on === "1" && label.text === "Talk Bun" && label.r.height >= 44 && label.r.bottom <= 844, label);
   await page.tap(".w-act"); check("the button does it", (await page.evaluate("runs.join()")) === "t:bun");
+  await page.waitForFunction(() => { const e = document.querySelector(".w-say"); return e && getComputedStyle(e).visibility === "visible"; }, { timeout: 5000 }).catch(() => {}); // it is placed with the next picture
   check("a speech bubble inside the screen", await page.$eval(".w-say", (e) => { const r = e.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.top >= 0 && getComputedStyle(e).visibility === "visible"; }));
   // tap a house by its wall
   await place(page, [-5, 3]); await wait(400);

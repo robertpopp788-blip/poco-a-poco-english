@@ -22,7 +22,7 @@ export function homeSave(today, { size = 1, farms = 0, things = "0", crew = 0, b
   if (crew) { e.inv.bunkhouse = 1; e.jobs = { ...(e.jobs || {}), tavern: true, house: beds }; e.inv.tavern = 1; }
   if (crew > 1) { // as many at work, in the order they were hired
     const who = ["fox", "panda", "penguin", "koala", "duckling", "hamster"].slice(0, crew - 1), jobs = ["cook", "gardener", "farmhand", "fisher", "harvester", "accountant"];
-    e.inv.rod = 1; e.pets = { ...(e.pets || {}), active: e.pets?.active || "bunny" }; e.pets.owned = [{ id: e.pets.active }, ...who.filter((id) => id !== e.pets.active).map((id) => ({ id }))].map((p, i) => ({ name: "", born: d(-30), ...(S.eco.pets?.owned || []).find((q) => q.id === p.id), ...p }));
+    e.inv.rod = 1; e.pets = { ...(e.pets || {}), active: e.pets?.active || "bunny" }; e.pets.owned = [{ id: e.pets.active }, ...who.filter((id) => id !== e.pets.active).map((id) => ({ id }))].map((p, i) => ({ name: "", born: d(-30), ...(S.eco.pets?.owned || []).find((q) => q.id === p.id), through: today, ...p }));
     e.jobs.workers = e.pets.owned.slice(1).map((p, i) => ({ pet: p.id, job: jobs[i], since: d(-9 + i), morale: 70, last: today, today: "worked", paid: 12 })); e.jobs.date = today;
   }
   return S;

@@ -4,17 +4,20 @@ import { BackSide, BufferAttribute, BufferGeometry, Color, Group, Mesh, MeshBasi
 import { wordFor, actorWord } from "./words.js";
 
 const v = new Vector3();
-/** Everything here with a word: [{ id, key, box, at: [x, y, z], size, parts | object | actor }] */
-export function survey(engine, app) {
+/** Everything here with a word: [{ id, key, box, at: [x, y, z], size, parts | object | actor }].  nameOf(model name, place) -> its key, or null;
+    only: just the scenery, no boat, no people */
+export function survey(engine, app, { nameOf = wordFor, only = false } = {}) {
   const out = [], by = new Map(), place = engine.place;
   for (const mesh of engine.fixed) for (const p of mesh.userData.pieces || []) {
     let t = by.get(p.id);
-    if (t === undefined) { const key = wordFor(p.name, place); t = key ? { id: p.name + "#" + p.id, name: p.name, key, box: new Box3(), parts: [] } : null; by.set(p.id, t); if (t) out.push(t); }
+    if (t === undefined) { const key = nameOf(p.name, place); t = key ? { id: p.name + "#" + p.id, name: p.name, key, box: new Box3(), parts: [] } : null; by.set(p.id, t); if (t) out.push(t); }
     if (t) { t.box.union(p.box); t.parts.push([mesh, p]); }
   }
-  for (const [name, o] of engine.dynamic) { const key = wordFor(name, place); if (key && o.parent && o.visible) out.push({ id: name, name, key, box: new Box3().setFromObject(o), object: o }); }
+  for (const [name, o] of engine.dynamic) { const key = nameOf(name, place); if (key && o.parent && o.visible) out.push({ id: name, name, key, box: new Box3().setFromObject(o), object: o }); }
+  if (!only) {
   const berth = engine.root.children.find((o) => o.name === "berth"); if (berth?.children.length) out.push({ id: "berth", name: "berth", key: "catamaran", box: new Box3().setFromObject(berth), object: berth });
   for (const [id, a] of engine.actors) { const key = actorWord(id, { me: app.me, pet: engine.actors.get("pet")?.kindOf }); if (key && a.model && !a.hidden) out.push({ id: "actor " + id, name: id, key, actor: a }); }
+  }
   for (const t of out) if (t.box) { t.size = t.box.getSize(new Vector3()); t.at = t.box.getCenter(new Vector3()).toArray(); }
   return out;
 }

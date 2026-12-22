@@ -3,7 +3,7 @@ import app from "../../core/app.js";
 import content from "../../core/content.js";
 import old from "../../../../life/name-it.js?core";
 import * as M from "../memory/index.js";
-import { word, label, learning, memId, pick, ROUND } from "./words.js";
+import { word, label, learning, memId, pick, sameThing, ROUND } from "./words.js";
 
 export const learn = () => learning(app.side);
 export const state = () => old.state();
@@ -13,14 +13,14 @@ export const say = (key, slow) => { const l = label(key, learn()); return old.sp
 export const hush = () => globalThis.speechSynthesis?.cancel?.();
 export const named = (key) => state().right[learn() + ":" + key] || 0;
 
-const norm = (s) => String(s).toLowerCase().replace(/[’‘']/g, "").replace(/[^a-z0-9áéíóúüñ\s]/g, " ").replace(/\s+/g, " ").trim(), bare = (s) => norm(String(s).replace(/^(el|la|los|las)\s+/i, ""));
-/** The word board and the lesson that have this word too. */
+/** The word board and the lesson that teach this very thing: "la fuente" is a fountain here, not the "source" of the C1 board. */
 const links = {};
 export function link(key) {
-  const l = learn(), id = l + ":" + key, w = word(key), target = norm(l === "en" ? w.en : w.bare); if (links[id]) return links[id];
-  const c = M.catalog(), deck = app.side === "geo" ? null : c?.decks.find((d) => d.board?.list.some((x) => bare(x.en) === target)); if (!c) return {};
-  const lesson = ((content.now() || {}).vocab || []).some((v) => String(l === "en" ? v.en : v.es).split(/\s*[/,]\s*/).some((x) => bare(x) === target));
-  return (links[id] = { deck: deck || null, item: deck?.board.list.find((x) => bare(x.en) === target).en, lesson });
+  const l = learn(), id = l + ":" + key; if (links[id]) return links[id];
+  const c = M.catalog(); if (!c) return {};
+  const deck = app.side === "geo" ? null : c.decks.find((d) => d.board?.list.some((x) => sameThing(key, l, x.en, x.es)));
+  const lesson = ((content.now() || {}).vocab || []).some((v) => (l === "en" ? sameThing(key, l, v.en, v.es) : sameThing(key, l, v.es, v.en)));
+  return (links[id] = { deck: deck || null, item: deck?.board.list.find((x) => sameThing(key, l, x.en, x.es)).en, lesson });
 }
 /** One answer, as it went on the first try. -> { fresh }: right for the first time ever */
 export function answer(key, ok, { ms = 0, hint = false, easy = false } = {}) {

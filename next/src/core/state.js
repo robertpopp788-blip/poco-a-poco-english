@@ -5,7 +5,7 @@
      localStorage pocoapoco.me    "girl" | "boy"            per phone */
 import { PREVIEW } from "./mode.js";
 import { oldStorage } from "./guard.js";
-import { emit } from "./bus.js";
+import { emit, on } from "./bus.js";
 import { today, addDays, pad } from "./dates.js";
 import { mend } from "./mend.js";
 import { keep as aside } from "./copies.js";
@@ -108,14 +108,15 @@ function write() {
   if (ok === full) { full = !ok; emit(ok ? "save:ok" : "save:failed"); }
   return ok;
 }
-let timer = 0;
+let timer = 0, acted = typeof document === "undefined"; // acted: she has touched, typed or answered something since the page opened or came back to the front
 /* Say that S changed. It's written a moment later, all changes at once; flush() writes now.
-   savedAt says that this copy went on since the account last saw it, so it only moves for what the player does. What the game notes by itself
-   (missed days on the farm, today's favours, an event it told) is save({ quiet: true }): kept here, sent along with her next change, and an old
-   copy that is only opened never looks newer than what another phone saved. Whatever could be hers is never quiet. */
+   savedAt says that this copy went on since the account last saw it, so it only moves for what the player does: an old copy that is only opened must
+   never look newer than what another phone saved. This is the one place that decides it. Until she has touched something nothing moves it, whoever
+   saves. After that, what the game notes by itself (missed days on the farm, today's favours, an event it told) says so: save({ quiet: true }). It is
+   kept here and sent along with her next change. Whatever could be hers is never quiet. */
 export function save({ quiet = false } = {}) {
   if (!state.S) return;
-  if (!quiet || !state.S.savedAt) state.S.next.by = state.S.savedAt = Math.max(Date.now(), (state.S.savedAt || 0) + 1); // later than the copy it grew from, even if that phone's clock runs ahead
+  if ((acted && !quiet) || !state.S.savedAt) state.S.next.by = state.S.savedAt = Math.max(Date.now(), (state.S.savedAt || 0) + 1); // later than the copy it grew from, even if that phone's clock runs ahead
   if (!timer) timer = setTimeout(flush, 250);
   emit("save", state.S);
 }
@@ -144,7 +145,10 @@ export function replace(S, { keep = false } = {}) {
   if (S) emit("state", S); // no save (signed out): the welcome screen comes next, nobody has anything to draw
 }
 if (typeof document !== "undefined") {
-  document.addEventListener("visibilitychange", () => { if (document.hidden) flush(); });
+  document.addEventListener("visibilitychange", () => { if (document.hidden) { flush(); acted = false; } });
+  const hers = () => { acted = true; };
+  for (const e of ["pointerdown", "keydown", "click", "input", "change"]) document.addEventListener(e, hers, { capture: true, passive: true });
+  for (const e of ["answer", "round:end"]) on(e, () => { hers(); save(); }); // spoken: a lesson can go on without a finger
   addEventListener("pagehide", flush);
 }
 

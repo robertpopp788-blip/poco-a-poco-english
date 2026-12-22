@@ -116,7 +116,7 @@ export async function sail(app, to) {
     if (!world.flat && !calm()) {
       let end; const over = new Promise((r) => { end = r; });
       Object.assign(voyage, { to, from, boat: "ecocat", end });
-      const off = app.on("screen", () => { left = true; end(); }), hide = chrome(app.t(to === "home" ? "To my island" : "To the " + ISLES[to].name[0], to === "home" ? "Rumbo a mi isla" : "Rumbo a la " + ISLES[to].name[1]), app.t("Skip", "Saltar"), end);
+      const off = app.on("screen", () => { left = true; end(); }), hide = chrome(app.t(to === "home" ? "To my island" : "To " + ISLES[to].name[0], to === "home" ? "Rumbo a mi isla" : "Rumbo a la " + ISLES[to].name[1]), app.t("Skip", "Saltar"), end);
       try { const there = world.open("sea", { fresh: true }).catch(() => end()); await Promise.race([over, there.then(() => over)]); } finally { off(); hide(); voyage.to = voyage.end = null; }
     }
     world.landing(to);

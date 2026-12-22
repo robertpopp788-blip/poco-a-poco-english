@@ -6,6 +6,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms)); let CARDS, HOURS;
 
 { // ---------- words and questions ----------
   const { mods: [C, W], close } = await load(["cards", "words"].map((n) => `src/world/places/play/${n}.js`)); CARDS = C.CARDS; const word = (c) => c.es.split(" ")[1];
+  check("no insects and no webs", !CARDS.some((c) => /abeja|araña|luciérnaga|mariposa|hormiga|grillo|mosca|catarina|insect/i.test(c.es + c.say + c.help)));
   const told = CARDS.filter((c) => c.say.toLowerCase().includes(word(c))).map((c) => c.es); check("lotería: 54 cards, each with a picture and a riddle that doesn't say the word", CARDS.length === 54 && new Set(CARDS.map((c) => c.es)).size === 54 && CARDS.every((c) => C.picture(c).length > 250 && c.help) && !told.length, told);
   check("the deck is hers: words of her level, and a few easier ones", [1, 2, 3, 4].every((l) => { const d = C.deck(l); return d.length === 18 && new Set(d).size === 18 && d.filter((c) => c.lvl === l).length >= 12 && d.every((c) => c.lvl === l || c.lvl === l - 1); }));
   check("three in a row, up, across or slanting", C.lines(new Set([0, 4, 8])).length === 1 && C.lines(new Set([0, 1, 5])).length === 0 && C.lines(new Set([0, 1, 2, 3, 6])).length === 2);
@@ -47,7 +48,11 @@ const player = ([heard, hours]) => {
       left = null; if (b.length !== 4) { big = small = still = 0; return; } if (!big && still > 40) { still = 0; return btn(/^(again|otra vez)$/i).click(); } if (!big || still < 14) return;
       const t = Object.keys(hours).find((x) => hours[x][0] === big && hours[x][1] === small), x = b.find((x) => x.lastElementChild.innerText.trim() === t || x.innerText.includes(t)); quick.seen.push([big, small, !!x]); (done || !x ? b.find((y) => y !== x) : x).click(); big = small = 0;
     }, 6000); },
-    quiz: () => run(() => { const b = all(".play-pick"); if (b.length && !b.some((x) => x.dataset.is)) b[0].click(); }),
+    /* Hits the buzzer, now by hand, now with the space bar; once in a while she lets Click have it */
+    quiz: () => { let n = 0, was = "", late = false; return run(() => {
+      const q = $(".room-game h2").innerText, z = $(".quiz-buzz"), b = all(".play-pick"); if (q !== was) { was = q; n++; late = n % 4 === 0; } quick.heads = (quick.heads || []).concat(all(".quiz-board").map((x) => x.getAttribute("aria-label")).join(" ")).slice(-1); if (/^Click!|^Me!|I know/.test($(".quiz-says.foe")?.innerText || "")) quick.foe = true;
+      if (z && !late) return n % 2 ? z.click() : dispatchEvent(new KeyboardEvent("keydown", { key: " ", bubbles: true })); if (b.length && !b[0].getAttribute("aria-disabled")) { quick.buzzed = (quick.buzzed || 0) + 1; b.find((x) => !x.dataset.is).click(); }
+    }, 3000); },
     walk: () => run(() => { const b = all(".play-pick:not([data-is])"); if (!b.length || b[0].getAttribute("aria-disabled")) return; if (/order/i.test($(".room-game h2").innerText)) return b[Math.floor(Math.random() * b.length)].click(); if (b.length === 6) b[0].click(); }),
     flags: () => run(() => { const b = all(".play-pick"); if (b.length && !b.some((x) => x.dataset.is)) b[1].click(); })
   };
@@ -66,7 +71,8 @@ for (const [side, size, list] of [["es", "390x844", only(ES)], ["geo", "390x844"
     await wait(900); await shot(`${g}-${size}`);
     const r = await p.evaluate((g) => quick[g](), g); await shot(`${g}-${size}-end`);
     const [n, kept] = await p.evaluate(() => [app.S.eco.carrots, app.S.next?.places?.bests || {}]); if (process.env.LOUD) console.log(at + g, r.score, "carrots", n - before);
-    check(at + g + " can be played to its end", r.over, r); if (g === "campanas") check(at + "the bells can be counted by eye, ten hours without a miss", kept.campanas >= 10, [kept, await p.evaluate(() => quick.seen)]); check(at + g + ": every button is on the screen", !r.bad.length, r.bad); check(at + g + ": a best that stays, and at most one carrot", Object.keys(kept).length > 0 && n - before <= 1 && n >= before, [n - before, kept]);
+    check(at + g + " can be played to its end", r.over, r); if (g === "quiz") { const w = await p.evaluate(() => [quick.buzzed, quick.foe, quick.heads]); check(at + "the show: she buzzes, Click buzzes, both have their points on the desk", w[0] >= 3 && w[1] && /You: \d+ Click: \d+/.test(w[2]), w); }
+    if (g === "campanas") check(at + "the bells can be counted by eye, ten hours without a miss", kept.campanas >= 10, [kept, await p.evaluate(() => quick.seen)]); check(at + g + ": every button is on the screen", !r.bad.length, r.bad); check(at + g + ": a best that stays, and at most one carrot", Object.keys(kept).length > 0 && n - before <= 1 && n >= before, [n - before, kept]);
     check(at + g + ": leaving puts everything back", await p.evaluate(() => quick.close()));
   }
   const g = SPOT[list[0]] || list[0]; await p.evaluate((i, s) => quick.start(i, s), `${side}:${g}`, g); await p.keyboard.press("Escape"); await wait(300); check(at + "Escape leaves in the middle", await p.evaluate(() => quick.close()));

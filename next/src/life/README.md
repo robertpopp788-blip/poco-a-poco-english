@@ -9,12 +9,14 @@ What learning earns: carrots, shops, bag, decorating, farm, fields, kitchen, cre
 | `eco.js`, `actions.js`, `place.js` | the only way to change the save: `plant, water, pick, feed, meal, buy, cook, hire, payTax, landFish, put, move, away …` each gives `{ ok, text, got, cost, why }` and emits `island` |
 | `round.js` | the ordered list of what needs hands today. The world's button, Farm and Today all read it |
 | `catchup.js`, `screens/back.js` | the card after days away |
-| `goals.js`, `wish.js` | missions, the thing you save for. What opens when is in core/systems.js |
+| `goals.js`, `wish.js` | goals, the thing you save for (`wish.js`: it stays until she buys it or picks another; `choices()` is what she can pick). What opens when is in core/systems.js |
 | `world.js`, `land/` | the islands: `things.js` what the button offers, `crew.js` companions at home, `sites.js` and `models.js` finds, `../enjoy.js` using what you put out |
 | `games/`, `screens/fishing.js`, `screens/stove.js` | the line and the stove: rules without a screen, then the picture |
 | `screens/` | farm · shop (and the ten village shops) · bag · decorate · kitchen · crew (jobs, taxes) · collection (museum, trophies, diary) · goals |
 
 Fishing and cooking in 3D: `land/pier.js` (she stands on the real pier with the rod; `open(signal)` gives `draw, fresh, land, end`) and `land/cook.js` (a table in the cottage; `warm()` loads it early). `games/line.js` and `games/stove.js` decide, these only draw. Without 3D, or while it is still loading, the drawn picture plays the same game. `land/seat.js` is sitting down, `land/soil.js` says where the ground is grass (finds only lie there).
+
+Decorating: `screens/decorate.js` has the row, the buttons and the fingers, `land/arrange.js` the 3D side (the whole room in the picture, green dots where a piece fits, the piece in the hand). Saving goes through `place.js`. `pic.js`: `src(id)` is the game's own picture of a thing, for any screen.
 
 `excuse.js`: a day on which the farm couldn't be loaded or shown (`S.next.life.faults`, written by `register.js`) doesn't count as unfed: nobody dies of a fault of ours. `guest.js`: a friend's published island without its damaged entries. `land/extras.js`: the air mail (`postcards.js`) and the birthday cake.
 

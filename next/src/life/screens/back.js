@@ -12,12 +12,13 @@ export default async function (root, params, ctx) {
   if (ctx.signal.aborted) return;
   const b = mine().back; if (!b) return app.go("farm", {}, { replace: true });
   const foot = el("div.li-next.stack"), page = Screen(root, ctx, { title: absent(b) ? ["Welcome back", "Qué bueno que volviste"] : ["News from your island", "Noticias de tu isla"], sub: null, foot, purse: false });
+  const gone = b.animals.length + b.companions.length > 0; // then the good news is short, so that this is in sight without scrolling
   const say = (pair, cls = "") => el("p", { class: cls }, words(T(pair))), pal = ECO().pets?.active;
   page.fill(
-    el("div.li-hello", pal && Pic(pal), say(hello(), "lead")),
-    good().length > 0 && el("section", Head(["Ready for you", "Listo para ti"]), el("div.li-got", good().slice(0, 6).map((id) => el("div", Pic(id), el("span", nameOf(id)[0]))))),
-    b.crew.length > 0 && say(crew()),
-    lost() && el("div.li-lost", Icon("heart"), el("div", say(lost()), b.tip && el("p.small.dim", words(T(next(b.tip)))))));
+    el("div.li-hello", { class: gone ? "low" : "" }, pal && Pic(pal), say(hello(), "lead")),
+    good().length > 0 && el("section", Head(["Ready for you", "Listo para ti"]), el("div.li-got", { class: gone ? "low" : "" }, good().slice(0, 6).map((id) => el("div", { "aria-label": nameOf(id)[0] }, Pic(id), !gone && el("span", nameOf(id)[0]))))),
+    lost() && el("div.li-lost", Icon("heart"), el("div", lost().map((x) => say(x)), b.tip && el("p.small.dim", words(T(next(b.tip)))))),
+    b.crew.length > 0 && say(crew()));
 
   /* Ripe plants and what the animals made, together: it is all collected with one press. */
   function good() { return [...new Set(b.ready.concat(b.goods).map((x) => x.id))]; }
@@ -25,20 +26,20 @@ export default async function (root, params, ctx) {
     const who = pal ? low(nameOf(pal)) : null, [en, es] = days(b.days);
     if (!absent(b)) return ["A little has changed since you were here.", "Algo cambió desde que estuviste aquí."];
     if (b.quiet) return [`${en} away, and everyone is fine. The island had a good rest.`, `${es} fuera, y todos están bien. La isla descansó.`];
+    if (gone || b.plants.length) return [`It's so good to see you after ${en}!`, `¡Qué gusto verte después de ${es}!`]; // never "well looked after" when it wasn't
     return who ? [`It's so good to see you! Your ${who[0]} kept an eye on the island for ${en}.`, `¡Qué gusto verte! Tu isla estuvo bien cuidada ${es}.`] : [`It's so good to see you after ${en}!`, `¡Qué gusto verte después de ${es}!`];
   }
   function crew() {
     const who = [...new Set(b.crew.map((c) => c.pet))].map((id) => low(nameOf(id)));
     return [`Your ${and(who)[0]} worked while you were away.`, `Mientras no estabas, tu equipo trabajó: ${and(who)[1]}.`];
   }
-  /* Everybody who couldn't wait, in one sentence. The one with a stone is named; a long list never is. */
+  /* Everybody who couldn't wait, by name: the companions, then the animals. One short sentence, then the plants and the stone. */
   function lost() {
-    const pets = b.companions.map((id) => low(nameOf(id))), n = b.animals.length, few = n <= 2, plants = b.plants.length > 0;
-    const who = [...pets.map(([en, es]) => [`your ${en}`, `tu compañero (${es})`]), n && (few ? and(b.animals.map((a) => [a.name, a.name])) : ["some of the farm animals", "algunos animales de la granja"])].filter(Boolean);
-    if (!who.length) return plants ? ["Some plants dried up while they waited. The ground is ready for new seeds.", "Algunas plantas se secaron. La tierra ya está lista para otras semillas."] : null;
-    const [en, es] = and(who), one = who.length === 1 && (pets.length === 1 || n === 1), cap = (x) => x.charAt(0).toUpperCase() + x.slice(1);
-    return [`${cap(en)} couldn't wait that long, and ${one ? "is" : "are"} no longer here${plants ? ". Some plants dried up too" : ""}.${pets.length ? " A small stone on the island remembers your walks together." : ""}`,
-      `${cap(es)} ya no ${one ? "está" : "están"} aquí${plants ? ", y algunas plantas se secaron" : ""}.${pets.length ? " Una piedrita en la isla recuerda sus paseos." : ""}`];
+    const plants = b.plants.length > 0, pets = b.companions.map((id) => low(nameOf(id))), beasts = b.animals.map((a) => [a.name, a.name]);
+    if (!gone) return plants ? [["Some plants dried up while they waited. The ground is ready for new seeds.", "Algunas plantas se secaron. La tierra ya está lista para otras semillas."]] : null;
+    const who = and([...pets.map(([en, es], i) => [i ? en : `your ${en}`, i ? es : `tu ${es}`]), ...beasts]), one = pets.length + beasts.length === 1, up = (x) => x.charAt(0).toUpperCase() + x.slice(1);
+    return [[`${up(who[0])} went too long without food, and ${one ? "is" : "are"} gone.`, `${up(who[1])} ${one ? "pasó" : "pasaron"} demasiado tiempo sin comer y ya no ${one ? "está" : "están"}.`],
+      ...(pets.length || plants ? [[[pets.length && "A small stone on the island remembers your walks.", plants && "Some plants dried up too."].filter(Boolean).join(" "), [pets.length && "Una piedrita en la isla recuerda sus paseos.", plants && "También se secaron algunas plantas."].filter(Boolean).join(" ")]] : [])];
   }
   /* What would help the next time, said once and not sold here. */
   function next(t) {

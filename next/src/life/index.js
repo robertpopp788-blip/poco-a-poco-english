@@ -31,7 +31,7 @@ function came() {
 /* The one line for Today: coming back first, then what needs hands, then what will be ready. */
 export function headline() {
   const b = mine().back;
-  if (b) { const l = absent(b) ? ["Welcome back", "Qué bueno que volviste"] : ["News from your island", "Noticias de tu isla"]; return { id: "back", first: true, icon: "island", hue: 4, title: t(l), sub: helped(l, b.quiet ? ["The island rested while you were away.", "La isla descansó mientras no estabas."] : ["See what the island did meanwhile", "Mira qué hizo la isla mientras tanto"]), go: ["back"] }; }
+  if (b) { const l = absent(b) ? ["Welcome back", "Qué bueno que volviste"] : ["News from your island", "Noticias de tu isla"]; return { id: "back", first: true, icon: "island", hue: 4, title: t(l), sub: helped(l, b.quiet ? ["The island rested while you were away.", "La isla descansó mientras no estabas."] : b.animals.length + b.companions.length ? ["A harvest, and some sad news too", "Una cosecha, y también una noticia triste"] : ["See what the island did meanwhile", "Mira qué hizo la isla mientras tanto"]), go: ["back"] }; }
   const list = R.groups(round(), { can: !!ECO().inv.watering_can_big, carrots: ECO().carrots }), j = list[0];
   if (!j) return null;
   const ripe = !j.urgent && list.find((g) => g.jobs.some((x) => x.kind === "pick")), one = ripe && new Set(ripe.jobs.map((x) => x.crop || x.art)).size === 1 && ripe.jobs[0].name;

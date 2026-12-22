@@ -52,7 +52,7 @@ function words(side) {
 function word(B, side) {
   const id = boardId(B), bests = ((app.P() || {})[id] || {}).bests || {}, [title, titleEs] = theme(B), n = B.n || 1, done = boardDone(B);
   const go = (m) => (hard) => ["board", { set: "words", id, n, mode: m, hard: !!hard }], key = (m) => boardKey(B, false, m);
-  const pics = B.plain || !B.list[0]?.pic ? [] : (B.fan || []).slice(0, 3).map((x) => app.asset(`art/${B.key}/${x}.jpg`));
+  const pics = B.plain || !B.list[0]?.pic ? [] : (B.pics || (B.fan || []).map((x) => `art/${B.key}/${x}.jpg`)).slice(0, 3).map(app.asset);
   return {
     id: boardThing(B), title, titleEs, sub: `${B.list.length} words`, text: String(n), pics, done, pay: app.payTag(boardThing(B), done), hard: true, level: "words",
     find: [B.key, title, titleEs, ...B.list.flatMap((w) => [w.en, w.es])].join(" "), peek: B.list.map((w) => w.en),

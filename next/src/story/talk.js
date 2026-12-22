@@ -36,16 +36,18 @@ function chat(c) {
   c.chats.push(x.key);
   return beat(c, x.say, { picks: x.picks.map((p) => pick(p.say, () => ({ ...menu(c, p.back), move: "laugh" }))) });
 }
+const STAGE = { quiz: "geo:quiz", who: "geo:walk" };
 /* What there is to do with them: never more than four things and goodbye. */
 function menu(c, say) {
   const { id } = c, who = person(id), picks = [], q = Q.ready() && app.side === who.side ? Q.forNpc(id) : null, r = who.guide ? null : H.request(id), g = games?.hostOf(id);
   if (q && q.state !== "done") picks.push(pick(V.both(q.state === "started" ? "Back to your favor" : "Can I help you?", q.state === "started" ? "Sigamos con tu favor" : "¿Te ayudo en algo?"), () => favor(c, q.q), { icon: "bulb", kind: "main" }));
-  if (g) picks.push(pick(V.both(games.GAMES[g].ask, ""), () => play(c, g), { icon: games.GAMES[g].icon, kind: picks.length ? "soft" : "main" }));
+  const real = STAGE[g] && app.world?.place === "geo" && app.world.thing?.(STAGE[g]); // the quiz has a stage, the walk has statues: there, not in this bar
+  if (g) picks.push(pick(V.both(games.GAMES[g].ask, ""), () => { if (!real) return play(c, g); setTimeout(() => real.run(), 60); return null; }, { icon: games.GAMES[g].icon, kind: picks.length ? "soft" : "main" }));
   if (who.shop && app.hasScreen("shop") && app.unlocked("shop")) picks.push(pick(V.both("What do you sell?", "¿Qué vendes?"), () => { app.go("shop", { id: who.shop }); return null; }, { icon: "shop" }));
   if (r && r.have >= r.n) picks.push(pick(V.both("I brought you something", "Te traje algo"), () => { H.bring(id); return { ...menu(c, V.line(id, "thanks")), move: "cheer", hearts: true }; }, { icon: "gift", card: { item: r.item, n: r.n } }));
   else if (r && !c.asked) picks.push(pick(V.both("Do you need anything?", "¿Necesitas algo?"), () => { c.asked = true; return { ...menu(c, V.line(id, "ask")), card: { item: r.item, n: r.n, have: r.have } }; }, { icon: "bag" }));
   if (H.canGift(id) && H.gifts(id).length && !who.guide) picks.push(pick(V.both("I have a gift for you", "Te traje un regalo"), () => gifts(c), { icon: "gift" }));
-  if (picks.length < 4 && c.chats.length < 2) picks.push(pick(V.both("Tell me something", "Cuéntame algo"), () => chat(c), { icon: "chat" }));
+  if (picks.length < 4 && c.chats.length < (app.side === "geo" ? 5 : 2)) picks.push(pick(V.both("Tell me something", "Cuéntame algo"), () => chat(c), { icon: "chat" }));
   picks.length = Math.min(picks.length, 4);
   picks.push(pick(V.both("Bye!", "¡Adiós!"), () => null, { kind: "quiet", bye: true }));
   return beat(c, say || V.line(id, "greet"), { picks });

@@ -93,7 +93,7 @@ function receive({ from, ev, data: d }) {
   }
   const f = room.friends.get(from), t = performance.now(), fl = room.flood.get(from) || { n: 0, at: t }; if (t - fl.at > 1000) { fl.n = 0; fl.at = t; } if (++fl.n > 10) return; room.flood.set(from, fl);
   if (!f?.actor || d.key !== room.key) return;
-  if (ev === "emo" && FACES[d.k] !== undefined) { say(f.actor.id, d.k, null); if (d.k === "wave") M.act(f.actor, "wave"); }
+  if (ev === "emo" && FACES[d.k] !== undefined) { say(f.actor.id, d.k, null); M.act(f.actor, FACES[d.k].pose); }
   else if (ev === "say" && PHRASES[d.k]) say(f.actor.id, null, line(d.k));
   else if (ev === "chat") { const c = globalThis.POCO_CHAT_RULES?.clean?.(d.t) || clean(d.t); if (!c.ok) return; say(f.actor.id, null, c.text); note(from, f.name, c.text); }
   else if (ev === "soc") tell({ type: "soc", from, data: d });
@@ -101,13 +101,13 @@ function receive({ from, ev, data: d }) {
 /* The same rule chat.js keeps, for when it isn't loaded: plain text, 280 characters. */
 export function clean(s) { const t = String(s ?? "").replace(/\p{C}/gu, "").replace(/\s+/g, " ").trim(); return t && Array.from(t).length <= 280 ? { ok: true, text: t } : { ok: false, why: t ? "long" : "empty", text: t }; }
 export const line = (i) => app.t(...PHRASES[i]);
-export function say(id, face, text) { if (face) world.say(id, FACES[face].say, { ms: 2600, name: "" }); else world.say(id, text, { name: "" }); }
+export function say(id, face, text) { if (face) world.say(id, FACES[face].say, { ms: 2600, name: "", wait: id !== "player" }); else world.say(id, text, { name: "", wait: id !== "player" }); }
 export function note(from, name, text) { log.push({ from, name, text, at: Date.now(), fresh: from !== "me" }); if (log.length > 60) log.shift(); if (from !== "me") globalThis.POCO_CHAT?.note?.({ from, name, text, fresh: true, place: room?.place }); tell({ type: "chat" }); }
 
 /* What she says: a face, a ready phrase, or her own words (at most 20 a minute). */
 let words = [];
 export function speak({ face, phrase, text }) {
-  if (face) { send("emo", { k: face }); say("player", face); if (face === "wave") M.play("wave"); return true; }
+  if (face) { send("emo", { k: face }); say("player", face); M.act(world.actor("player"), FACES[face].pose); world.engine?.wake(); return true; }
   if (phrase !== undefined) { send("say", { k: phrase }); say("player", null, line(phrase)); return true; }
   const c = globalThis.POCO_CHAT_RULES?.clean?.(text) || clean(text), t = Date.now(); words = words.filter((x) => t - x < 60000);
   if (!c.ok) { if (c.why === "long") app.toast(app.t("That's a bit long. Two messages?", "Está un poco largo. ¿Y si son dos mensajes?")); return false; }

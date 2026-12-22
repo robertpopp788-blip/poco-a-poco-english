@@ -3,10 +3,15 @@
 import { check, finish } from "./lib.mjs";
 import { open, save } from "./story/shot.mjs";
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+/* Somebody who began today. */
+const fresh = (change) => save((S) => { S.started = new Date().toLocaleDateString("sv"); S.days = {}; if (S.es) S.es.days = {}; change?.(S); });
+/* What is said in the world right now, and whether it lies over her. */
+const words = () => { const e = app.world.engine, p = e.player, say = [...document.querySelectorAll(".w-say:not(.off)")].filter((n) => getComputedStyle(n).visibility !== "hidden").map((n) => { const r = n.getBoundingClientRect(); return { t: n.innerText, l: r.left, r: r.right, u: r.top, d: r.bottom }; });
+  const up = e.project(p.at[0], p.walker.y + 1.25, p.at[1]), dn = e.project(p.at[0], p.walker.y, p.at[1]), w = (dn[1] - up[1]) * .3; return { n: say.length, t: say.map((x) => x.t).join(" || "), over: say.some((x) => x.l < up[0] + w && x.r > up[0] - w && x.u < dn[1] && x.d > up[1]), out: say.some((x) => x.l < 0 || x.r > innerWidth || x.u < 0 || x.d > innerHeight) }; };
 /* Cut off, too small to read or too small to hit, inside one box. */
 const flaws = (sel) => { const out = [], W = innerWidth, H = innerHeight, root = document.querySelector(sel); if (!root) return ["no " + sel];
   const see = (e) => { const r = e.getBoundingClientRect(), s = getComputedStyle(e); return r.width && r.height && s.visibility !== "hidden" && !e.closest("[hidden]"); };
-  root.querySelectorAll("button, input").forEach((b) => { if (!see(b)) return; const r = b.getBoundingClientRect(), row = b.closest(".cam-row"); if (!row && (r.left < -1 || r.right > W + 1)) out.push("cut off: " + (b.textContent || b.ariaLabel)); if (r.height < 43.5 || r.width < 43.5) out.push(`small: ${b.textContent || b.ariaLabel} ${Math.round(r.width)}x${Math.round(r.height)}`); });
+  root.querySelectorAll("button, input").forEach((b) => { if (!see(b)) return; const r = b.getBoundingClientRect(), row = b.closest(".cam-row, .soc-g"); if (!row && (r.left < -1 || r.right > W + 1)) out.push("cut off: " + (b.textContent || b.ariaLabel)); if (r.height < 43.5 || r.width < 43.5) out.push(`small: ${b.textContent || b.ariaLabel} ${Math.round(r.width)}x${Math.round(r.height)}`); });
   root.querySelectorAll("*").forEach((e) => { if ([...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()) && see(e) && !e.closest("svg") && parseFloat(getComputedStyle(e).fontSize) < 14.9) out.push(`tiny text ${getComputedStyle(e).fontSize}: ${e.textContent.slice(0, 30)}`); });
   if (getComputedStyle(root).position === "fixed" && root.getBoundingClientRect().bottom > H + 1) out.push("below the screen"); return [...new Set(out)]; };
 async function start(q, size, S = save()) {
@@ -82,15 +87,39 @@ if (!process.env.ONLY || process.env.ONLY === "5") { /* after a panel closes the
   await p.evaluate(() => { const E = app.world.engine, s = E.spots.boat.at, n = E.nav.nearest(s[0] - .4, s[1], s); E.player.place(n); E.rig.snap(E.player.walker); }); await wait(7000); const st = await p.evaluate(() => app.world.state().action); check("at the boat it says Sail, whoever stands around", st === "en:sail", st); await d.shot("boat");
   const over = await p.evaluate(() => { const box = (e) => e.getBoundingClientRect(), tags = [...document.querySelectorAll(".ftag")].filter((e) => getComputedStyle(e).visibility !== "hidden" && box(e).width).map(box), busy = [...document.querySelectorAll(".w-act[data-on='1'], .w-say")].map(box); return tags.flatMap((a) => busy.filter((b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top)).length; }); check("no name on top of the button or somebody's words", !over, over); await d.clean("panels");
   for (const [side, id, name, size] of [["en", "guide_bunny", "Clover", "390x844"], ["es", "guide_ajo", "Lirio", "360x640"]]) {
-    const f = await start(`side=${side}&time=11:00&me=girl`, size), q = f.p, says = () => q.evaluate(() => document.querySelector(".w-hud")?.innerText || "");
+    const f = await start(`side=${side}&time=11:00&me=girl`, size, fresh()), q = f.p, says = () => q.evaluate(() => document.querySelector(".w-hud")?.innerText || "");
     check(`${name} comes over on the first walk and says how`, await q.waitForFunction((n) => (document.querySelector(".w-hud")?.innerText || "").includes(n), { timeout: 30000 }, side === "es" ? "Soy Lirio" : "I'm Clover").then(() => true, () => false), await says());
     const at = await q.evaluate((id) => { const E = app.world.engine, a = E.actors.get(id).at, b = E.player.at; return Math.hypot(a[0] - b[0], a[1] - b[1]); }, id); check(`${name} is beside her`, at < 2.6, at); check("one goal has the pin", await q.evaluate(() => !!app.world.engine.goal)); await f.shot("first-" + side);
     check("nothing is written before she walks", await q.evaluate(() => !app.S.next?.story?.first)); await q.evaluate(() => { const E = app.world.engine, [x, z] = E.player.at; app.world.walkTo([x * .5, z - 6]); }); check("after a few steps it is", await q.waitForFunction(() => app.S.next?.story?.first === 1, { timeout: 20000 }).then(() => true, () => false));
-    await wait(3400); check("and the words go", !/Soy Lirio|I'm Clover/.test(await says())); await q.evaluate(async () => { await app.go("learn"); await new Promise((r) => setTimeout(r, 900)); await app.go("home", { walk: true }); }); await wait(4500); check("never again", !/Soy Lirio|I'm Clover/.test(await says()) && await q.evaluate(() => !app.world.engine.goal)); await f.clean("first walk " + side);
+    await wait(400); check("and the words go at her first step", !/Soy Lirio|I'm Clover/.test(await says())); await q.evaluate(async () => { await app.go("learn"); await new Promise((r) => setTimeout(r, 900)); await app.go("home", { walk: true }); }); await wait(4500); check("never again", !/Soy Lirio|I'm Clover/.test(await says()) && await q.evaluate(() => !app.world.engine.goal)); await f.clean("first walk " + side);
+  }
+  { // a tap is enough for the words to go; somebody who has been here for weeks isn't told how to walk
+    const f = await start("side=en&time=11:00&me=girl", "390x844", fresh()), q = f.p; await q.waitForFunction(() => /I'm Clover/.test(document.querySelector(".w-hud")?.innerText || ""), { timeout: 30000 }); await q.mouse.click(120, 94); await wait(500); check("any tap ends the first words", !/I'm Clover/.test(await q.evaluate(() => document.querySelector(".w-hud").innerText))); await f.clean("a tap");
+    const o = await start("side=en&time=11:00&me=girl", "390x844"); let said = false; for (let i = 0; i < 16; i++) { said ||= /I'm Clover/.test(await o.p.evaluate(() => document.querySelector(".w-hud").innerText)); await wait(500); } check("an old player never hears how to walk", !said); await o.clean("an old player");
+  }
+}
+if (!process.env.ONLY || process.env.ONLY === "9") { /* one voice at a time, never over her; the moves leave everybody in the picture */
+  for (const [side, size] of [["geo", "390x844"], ["es", "360x640"]]) {
+    const d = await start(`side=${side}&time=11:00&me=girl`, size), { p } = d; let most = 0, over = 0, heard = 0, out = 0;
+    const listen = async (ms) => { for (const end = Date.now() + ms; Date.now() < end; await wait(150)) { const w = await p.evaluate(words); most = Math.max(most, w.n); over += w.over; out += w.out; heard += w.n; } };
+    await p.evaluate(() => { const W = app.world; W.say("pet", { main: "Which path today? You pick a long one, please, and walk slowly." }); }); await listen(700);
+    await p.evaluate(() => { const W = app.world, g = [...W.engine.actors.keys()].find((k) => /^guide/.test(k)); W.say(g, { main: "These words stay until somebody walks away with them." }, { ms: Infinity }); W.say("pet", { main: "Me first!" }, { wait: true }); W.say("player", { main: "And me." }, { wait: true }); }); await listen(4200);
+    await p.evaluate(() => { const E = app.world.engine, a = E.actors.get("pet"), [x, z] = E.player.at; a.walker.place(x + .3, z + .9); app.world.say("pet", { main: "I stand right in front of you now, with a lot to say about it." }); }); await listen(1500);
+    check(side + ": somebody was heard", heard > 10, heard); check(side + ": one bubble at a time", most === 1, most); check(side + ": never over her", !over, over); check(side + ": always whole", !out, out); await d.shot("words-" + side); await d.clean("words " + side);
+  }
+  for (const size of ["390x844", "360x640"]) {
+    const d = await start("side=en&time=20:30&me=girl&friends=1", size), { p } = d; await p.waitForFunction(() => app.friendsHere?.().length === 2 && app.friendsHere().every((f) => f.actor?.model), { timeout: 15000 }); await wait(1500); await p.evaluate(() => document.querySelector("#moves").click());
+    for (const tab of ["Moves", "Say", "Together"]) {
+      await p.evaluate((t) => [...document.querySelectorAll(".soc .tabs button")].find((x) => x.textContent.startsWith(t)).click(), tab); await wait(1300); const f = await p.evaluate(flaws, ".soc"); check(`${size}: ${tab} fits`, !f.length, f);
+      const hid = await p.evaluate(() => { const e = app.world.engine, top = document.querySelector(".soc").getBoundingClientRect().top; return ["player", ...app.friendsHere().map((x) => x.actor.id)].filter((id) => { const a = app.world.actor(id), q = e.project(a.position.x, a.position.y, a.position.z); return q[1] > top || q[1] < 60; }); }); check(`${size}: she and her friends are above ${tab}`, !hid.length, hid);
+      check(`${size}: ${tab} leaves half of the picture`, await p.evaluate(() => document.querySelector(".soc").getBoundingClientRect().top > innerHeight * .46), await p.evaluate(() => document.querySelector(".soc").getBoundingClientRect().top)); await d.shot(`moves-${tab}-${size}`);
+      if (tab === "Say") { check("faces are line drawings of a pose, not yellow smileys", await p.evaluate(() => document.querySelectorAll(".soc-face svg").length === 4 && ![...document.querySelectorAll(".soc-face svg")].some((x) => /#f|yellow/i.test(x.outerHTML)))); }
+    }
+    await d.clean("moves " + size);
   }
 }
 if (!process.env.ONLY || process.env.ONLY === "6") { /* on Leo's island, through the fake server */
-  const { fakeCloud } = await import("./fake-cloud.mjs"), { browser } = await import("./lib.mjs"), LEO = "22222222-2222-4222-8222-222222222222", ME = "you@test.test", S = save((s) => { s.eco.inv.bench = 2; s.eco.inv.sunflower_cut = 4; });
+  const { fakeCloud } = await import("./fake-cloud.mjs"), { browser } = await import("./lib.mjs"), LEO = "22222222-2222-4222-8222-222222222222", ME = "you@test.test", S = save((s) => { s.eco.inv.bench = 2; s.eco.inv.sunflower_cut = 4; for (const id of ["cafe_cookie", "watering_can_big", "shovel", "treat_crunchy", "spice_canela", "spice_comino"]) s.eco.inv[id] = 1; });
   const theirs = save(), eco = { ...theirs.eco, land: { size: 2 }, wear: { player: { hat: "beanie" }, pet: {}, p: "boy", pk: "fox" }, placed: [{ id: "bench", uid: "leo1", x: 3, z: -1, rot: 0 }] }, sent = [];
   const c = await fakeCloud({ users: { [ME]: { password: "secret2" } } }); c.set(ME, S, Date.now());
   Object.assign(c.more, { "/rest/v1/rpc/list_friends": () => [{ user_id: LEO, name: "Leo", sent_today: false }], "/rest/v1/chat_blocks": () => null, "/rest/v1/life_notes": () => [], "/rest/v1/islands": () => [{ user_id: LEO, name: "Leo", eco, updated: new Date().toISOString() }], "/rest/v1/rpc/send_gift": (b) => { sent.push(b); return true; } });

@@ -104,8 +104,8 @@ export async function open(signal) {
       return (g, dt) => { tip += ((g.held ? 1 : 0) - tip) * (calm ? 1 : 1 - Math.exp(-13 * dt)); jug.position.set(0.42 - tip * 0.05, 0.55 + tip * 0.05, 0.12); jug.rotation.z = 0.25 + tip * 0.95; juice.scale.set(1, Math.max(0.01, g.level * H), 1); stream.visible = tip > 0.6 && g.held; const y = 0.86; stream.position.set(0.0, y, 0.12); stream.scale.y = y - g.level * H - 0.03; };
     },
     press(g) {
-      board(stage); const dough = add(stage, new SphereGeometry(0.2, 32, 18), M("#f6dfae"), 0, 0.1, 0.1), plate = new Group(); add(plate, new CylinderGeometry(0.36, 0.36, 0.055, 40), M(C.dark), 0, 0, 0); add(plate, new CylinderGeometry(0.045, 0.055, 0.2, 16), M(C.dark), 0, 0.12, 0); add(plate, new SphereGeometry(0.07, 18, 12), M(C.gold, "gloss"), 0, 0.24, 0); stage.add(plate); let l = 0;
-      return (g, dt) => { const want = g.held || g.settled ? Math.max(g.level, g.settled ? 1 : 0) : g.level; l += (want - l) * (calm ? 1 : 1 - Math.exp(-20 * dt)); const f = clamp((g.n + l * 0.8) / PRESSES), h = 0.13 - f * 0.105, w = 1 + f * 0.85; dough.scale.set(w, h / 0.2, w); dough.position.y = 0.055 + h * 0.6; plate.position.set(0, 0.55 - l * (0.46 - h * 1.3), 0.1); };
+      board(stage); const dough = add(stage, new SphereGeometry(0.2, 32, 18), M("#f6dfae"), 0, 0.1, 0.2), plate = new Group(); add(plate, new CylinderGeometry(0.36, 0.36, 0.055, 40), M(C.dark), 0, 0, 0); add(plate, new CylinderGeometry(0.04, 0.05, 0.12, 16), M(C.dark), 0, 0.08, 0); add(plate, new SphereGeometry(0.06, 18, 12), M(C.gold, "gloss"), 0, 0.16, 0); stage.add(plate); let l = 0;
+      return (g, dt) => { const want = g.held || g.settled ? Math.max(g.level, g.settled ? 1 : 0) : g.level; l += (want - l) * (calm ? 1 : 1 - Math.exp(-20 * dt)); const f = clamp((g.n + l * 0.8) / PRESSES), h = 0.13 - f * 0.105, w = 1 + f * 0.85; dough.scale.set(w, h / 0.2, w); dough.position.y = 0.055 + h * 0.6; plate.position.set(0, 0.36 - l * (0.27 - h * 1.3), 0.2); };
     }
   };
   function clear() { if (!stage) return; top.remove(stage); stage = null; act = null; }

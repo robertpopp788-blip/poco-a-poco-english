@@ -27,6 +27,8 @@ export const FISH = [
 /* The companions' jobs are the first thing to live through a missed day (core/eco.js, v90's order), so this is the moment
    to take the "before" picture for the coming-back card. The rules themselves are untouched. */
 root.POCO_JOBS = { ...jobs, sync(e, date) { watch(e, date); return jobs.sync(e, date); } };
+/* A companion who is gone doesn't stand on the crew's list until tomorrow: the old rules strike them out a day late, when the next day starts. */
+{ const P = root.POCO_PETS, sync = P.sync; P.sync = (e, ...a) => { const r = sync(e, ...a), j = e.jobs, here = (w) => (e.pets?.owned || []).some((p) => p.id === w.pet), n = j?.workers?.length; if (n && !j.workers.every(here)) { j.workers = j.workers.filter(here); return true; } return r; }; }
 excuse(root); // a day on which the farm couldn't be reached because of us doesn't count as unfed
 
 export { pets, farm, crops, shops, kitchen, jobs, collect };

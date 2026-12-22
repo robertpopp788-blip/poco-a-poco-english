@@ -73,8 +73,8 @@ Last updated: second round, all ten areas merged, after Judge C's check of saves
 | C7 | Grammar, build the sentence from tiles with one trap word; hear it fast or slow; show the blank | grammarTiles | 3 | done |
 | C8 | Grammar, say the whole sentence; "can't talk now" turns it into tiles | grammarSay | 3 | done |
 | C9 | The question type follows how well you know the item (choose, build, type, say) | grammarMode | 3 | done (learn_rules_test) |
-| C10 | Translate: a paragraph into your own language, words that help, listen, key words marked found or missed next to the model text, then **you** decide "I got it" or "Not quite" | exTranslate, translate.js | 3 (en), 5 (es) | done: sentence by sentence, and she marks it herself |
-| C11 | Speaking: listen and repeat, then read it first, then from memory; the words you said light up; percent; pronunciation tips | exSpeaking | 3 + 5 | done for Spanish: "5 of 6 words came through" instead of a percent |
+| C10 | Translate: a paragraph into your own language, words that help, listen, key words marked found or missed next to the model text, then **you** decide "I got it" or "Not quite" | exTranslate, translate.js | 3 (en), 5 (es) | done: sentence by sentence, and she marks it herself. New on the Spanish side: a paragraph she knows (box 2) comes the other way, into Spanish |
+| C11 | Speaking: listen and repeat, then read it first, then from memory; the words you said light up; percent; pronunciation tips | exSpeaking | 3 + 5 | done for Spanish: "5 of 6 words came through" instead of a percent, the word that came out differently is named, and the meaning is in sight before she speaks (es-memory_test, es-memory-ui_test) |
 | C12 | Free talk on a topic with a goal in words, shown as you speak | exTalk | 3 + 5 | done |
 | C13 | No microphone or no speech support: rate yourself | selfBtns | 3 | done: a self check that never answers for her |
 | C14 | The microphone stops when the app is hidden and never fights with the voice | startRec, visibilitychange | 1 | done in `core/speech.js` |
@@ -96,13 +96,15 @@ Last updated: second round, all ten areas merged, after Judge C's check of saves
 | D2 | Tap the right word on the board; the word turns into its picture; 3 tries, then it glows; Skip sends it to the back | wbPlay | 4 | done (boards_test); found tiles keep picture, word and meaning, and the finished board stays until you go on |
 | D3 | One word at a time: type it, starting letters as a hint after each miss, "Show me", it comes back a few later | wbOne, typeRound | 4 | done |
 | D4 | See all 24 first; tap one to hear it in a sentence | wbLook, wbPopup | 4 | done |
-| D5 | Easy (words stay, with a sentence) and Hard (they vanish, no sentence), remembered a level | WL hard | 4 | changed: one Easy/Hard switch for every board of every side (`S.next.learn.hard`, learn/boards/level.js), so it is set once; each game explains what it means there |
+| D5 | Easy (words stay, with a sentence) and Hard (they vanish, no sentence), remembered a level | WL hard | 4 | changed: remembered for each kind of game (words of each language, presidents, capitals, flags) in `S.next.learn.levels`, learn/boards/level.js. Everything starts on Easy, also after a hard board in v90, which made every new board hard and took the sentence with a gap away from beginners |
 | D6 | Recorded voice for the drawn boards, the phone's voice for the rest | sayWord, voice/ | 1 + 4 | done |
 | D7 | Spanish: part of speech and article shown, article optional when typing, note when it's wrong | wbPosLabel, wbArtNote | 5 | done |
 | D8 | Best score a board and mode, time, new best | result, WS bests | 1 + 4 | done: the same score as v90, right the first time out of all; it is on screen at once, with "10 of 12 on the first try" |
 | D9 | End: practice only the missed ones, again, next board (across levels) | wbEnd, wbAfter | 4 | done |
 | D10 | Laptop: arrow keys move, typing the first letters jumps to a word | ui-games.js | 4 | done, also typing a tile's number |
 | D11 | The header stays on top while the board scrolls | pinHead | 4 | done: the board fits the screen, the question stays |
+| D13 | New: the first board of a kind shows three cards before it asks (picture, name, one thing to remember); "Just ask me" skips them for good | learn/boards/meet.js | 4 | done (boards_test) |
+| D14 | New: a typed word that is another word of the board: what it means ("cat" is gato) | learn/boards/words.js | 4 | done |
 | D12 | Leaving in the middle asks first | wbPlay quit | 4 | done |
 
 ## E. Geography
@@ -113,15 +115,15 @@ Last updated: second round, all ten areas merged, after Judge C's check of saves
 | E2 | Type or say them all in order; bare "Adams", "Johnson", "Roosevelt", "Harrison", "Bush" count when the number says which; else "which one?" | presTypeAll, presTyped | 4 | done |
 | E3 | Same in random order | ptrand | 4 | done |
 | E4 | Hands-free: say one name after another; close-sounding words understood; another president named aloud counts as a miss, never by accident; "show me" and "I don't know" by voice | presListen, presHeard, PRES_EAR | 4 | done in code; not yet tried with a real microphone |
-| E5 | Presidents typing practice, spaced: name, number, years in office; new ones 3 at a time; a tap on the portrait shows the facts | presStart, presPopup | 4 + 5 | done: Bit by bit, in the atlas |
+| E5 | Presidents typing practice, spaced: name, number, years in office; new ones 3 at a time; a tap on the portrait shows the facts | presStart, presPopup | 4 + 5 | done: Bit by bit, in the atlas. The new ones are met first, with portrait, number and clue |
 | E6 | Flags: 8 regions in any mix; one flag pops up (type or say), tap the right flag, type or say each flag; Easy and Hard | flagStart, flagBoard | 4 | done |
 | E7 | "Congo", "Guinea", "Korea": asks which one, not a miss; Chad and Romania are never a miss for each other | flagTyped, flagTwin | 4 | done (geo_rules_test) |
-| E8 | Look-alike flags: set 1, set 2 or both, same modes, and a page to see families side by side | lookSets, lookSee | 4 | done |
-| E9 | Capitals: US states, Europe, Africa; groups A to Z in any mix; type or say; hints; spelling forgiven; Easy and Hard | capPlay, capSel | 4 | done |
+| E8 | Look-alike flags: set 1, set 2 or both, same modes, and a page to see families side by side | lookSets, lookSee | 4 | done, and more: what really tells every flag apart, on that page, after a mix-up and under the finished board (learn/geo/tells.js). Syria is out: its flag of 2025 looks like nobody else's |
+| E9 | Capitals: US states, Europe, Africa; groups A to Z in any mix; type or say; hints; spelling forgiven; Easy and Hard | capPlay, capSel | 4 | done, and more: hands-free by voice like the presidents, and what a wrong city really is (Lagos was the capital until 1991; Malabo costs no try). Hard has no hints, also after a miss |
 | E10 | See them all, pick the hard ones | capSee | 4 | done: the atlas |
 | E11 | Capitals on a map: zoom with buttons, wheel and pinch, drag, tap the nearest dot, blinking dot after 3 tries | capMap, *map.js | 4 | done; changed: 47 of the 54 dots of Africa stood in the middle of the country, now they stand on the capital (learn/geo/afdots.js) |
 | E12 | Practice only the missed ones after any game | flagEnd, capPicker | 4 | done |
-| E13 | Trouble board, one for each capitals set: send missed ones there, play it by typing or on the map, 3 in a row and you may take it off, dots show how close | trPicker, trPage, trEnd | 5 + 4 | done: learn/memory/troubles.js, with the map and typing of area 4 |
+| E13 | Trouble board, one for each capitals set: send missed ones there, play it by typing or on the map, 3 in a row and you may take it off, dots show how close | trPicker, trPage, trEnd | 5 + 4 | done: learn/memory/troubles.js, with the map and typing of area 4; what was just missed is offered first, one tap to add |
 | E14 | Best scores a game, group, mode and difficulty | bests | 4 | done; every one on one page, easy and hard side by side: `geo { game: "best" }` |
 | E15 | Everything in English only | geo | all | done at this merge; a rule for the next ones |
 
@@ -175,7 +177,7 @@ Last updated: second round, all ten areas merged, after Judge C's check of saves
 |---|---|---|---|---|
 | I1 | Shop with 9 sections; price, "N more to go", owned, limits, what must come first; closed while taxes are late | shop.js page, unavailable | 10 | done (life_screens_test) |
 | I2 | Village shops' extra goods: snacks, tools, finishes, pet things, flowers, clothes in new colours, spices, souvenirs, maps | life/shops.js | 10 | done (life_world_test) |
-| I3 | Decorate: place, move, turn and put away, only where there is room; old layouts are packed so nothing overlaps | furnish.js, islandUI.js | 10 + 6 | part: walk the thing to its place, in 3D, only where there is room; "Put it anywhere" without. Old layouts are not packed: everything stands exactly where v90 had it, so two things that overlapped there still do. No spot v90 allowed lies over water here |
+| I3 | Decorate: place, move, turn and put away, only where there is room; old layouts are packed so nothing overlaps | furnish.js, islandUI.js | 10 + 6 | done: the whole garden or room from above, a row of everything she owns, one piece after another; green or red for where it fits; drag, tap, turn, put away (also with the keys). Without 3D a piece finds its own place. Old layouts are not packed: everything stands exactly where v90 had it, so two things that overlapped there still do. No spot v90 allowed lies over water here |
 | I4 | Decorate the house: 26 pieces, on the floor or a wall, wall and floor finishes, starter furniture | catalog home | 10 + 7 | done; pictures keep clear of the window and the door |
 | I5 | Bigger island in 4 sizes | land2 to land4 | 10 + 7 | done |
 | I6 | My things: what you own and have placed; place it, wear it, share a snack | bag | 10 | done |
@@ -229,7 +231,7 @@ Last updated: second round, all ten areas merged, after Judge C's check of saves
 | L10 | Spanish village: trajinera with your name, lotería, penalty kicks, mariachi, food carts with options, bell | es-folk.js | 8 + 9 | part: trajinera, lotería, penalty, piñata, bells, mariachi and vendors with their talks; no choosing how your corn is made, no name on the boat |
 | L11 | Geography village: photographer, map folder, corn cook, harbour flags, lighthouse, air mail | geo-folk.js | 8 + 9 | done: photographer, map seller, corn cook and harbor master talk and lead the games; the air mail is tied up at the quay with a postcard from another country every day |
 | L12 | Rides: bike, cart, carousel, zip line, balloon tour, trajinera, kayak; a friend can ride along | rides.js | 8 + 9 | done: carousel, swing, zip line, balloon, kayak, trajinera, bikes. The cart became the bikes. A friend takes the second seat, or she takes theirs ("Ride along"), on all but the swing: story/along.js |
-| L13 | Name it: touch anything to learn its word; "find it", "what's this?", my words; type the name; counts for memory | name-it.js | 5 + 6 | done (nameit_test): on every island, at home and in the house; tap, type or say, and find it; the words named keep their tag. The rules and words are v90's own file |
+| L13 | Name it: touch anything to learn its word; "find it", "what's this?", my words; type the name; counts for memory | name-it.js | 5 + 6 | done (nameit_test): on every island, at home and in the house; tap, type or say, and find it; the words named keep their tag. On Geography it asks statues, flags, landmarks, capitals and places, in English. The rules and words are v90's own file |
 | L14 | Moves: wave, dance, bow, laugh, cry, clap, cheer, point, shrug, spin, sit, sleep | socialMoves.js | 9 | done: the hand button on the island |
 | L15 | Photo mode: poses, filters by island, frame, download; album of 24 | socialPhoto.js, social.js | 9 | done: poses, looks, frame, the album of 24 |
 | L16 | Village life pages: villagers, shops, collection, events, favours, album | ui-pages.js | 9 + 10 | done: neighbors, favors, calendar, album, shops, collection |

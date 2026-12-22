@@ -14,6 +14,8 @@ import { checkTyped, checkEs, esMatch, bareEs, esWordRe, escRe } from "../../cor
 import { SKILLS, LESSON, buildQueue, shuffle, record, overload, finishLesson, emptyLesson, doneToday, dueItems, DUE_CAP } from "../../core/progress.js";
 import { payLesson } from "../../core/eco.js";
 import { canListen } from "../../core/speech.js";
+import { judgeLine } from "./line.js";
+import { take, played, enough } from "./enough.js";
 import { grammarMode, tilesOf, checkTiles, cleanFull, hintOf, wordsIn } from "./check.js";
 
 const helpOn = () => !!state.S?.settings?.es;
@@ -31,11 +33,16 @@ const tipOf = (it) => ({ title: it.topic, text: it.tip, help: !isEs() && helpOn(
 export function grammarItem(q, force) {
   const it = q.it, lang = isEs() ? "es" : "en", mode = force || grammarMode(q, state.S.items[it.id], canListen), full = cleanFull(it);
   const base = { id: it.id, ref: it, isNew: q.isNew, practice: q.practice, full, tip: tipOf(it) };
-  if (mode === "pick" && !q.retry && turn++ % 2) return { ...base, type: "spot", ...stripsOf(it) };
+  if (mode === "spot" || (mode === "pick" && force !== "pick" && !q.retry && turn++ % 2)) return { ...base, type: "spot", ...stripsOf(it) };
   if (mode === "pick") return { ...base, type: "pick", s: it.s, options: [it.a[0], ...it.d], right: it.a[0] };
   if (mode === "build") { const w = tilesOf(it, lang), from = !force && knownMeaning(it); return { ...base, type: "build", ...(from && turn++ % 2 ? { from, means: "" } : {}), tiles: w.bank, trap: w.trap, s: it.s, hint: hintOf(it), check: (mine) => checkTiles(it, mine, lang) }; }
   if (mode === "say") return { ...base, type: "say", text: full, gap: { s: it.s, accept: it.a }, tip: null, instead: () => grammarItem(q, "build") };
   return { ...base, type: "type", s: it.s, answers: it.a, show: it.a[0], check: (v) => (lang === "es" ? checkEs(v, it.a) : checkTyped(v, it.a, false)), note: (v, r) => (r === "accent" ? `Watch the accent: ${esMatch(v, it.a)}` : undefined) };
+}
+/** The same question asked another way, never a harder one: for startRound's vary. */
+export function grammarOther(x, look) {
+  const q = { it: x.ref, isNew: x.isNew, practice: x.practice, retry: x.retry }, known = (state.S.items[x.ref.id]?.box || 0) >= 2 && !x.retry;
+  return grammarItem(q, look === "pick" || look === "verb" ? "spot" : look === "spot" ? "pick" : look === "build" ? (known ? "type" : "spot") : "build");
 }
 /* A topic she has never seen opens with its idea, shown on a sentence that isn't asked in this round. */
 function withRules(items, asked) {
@@ -59,16 +66,16 @@ function grammarDash(asked, missed) {
 
 /* ---------- speaking ---------- */
 const sayTip = (it) => (it.tip && (isEs() || helpOn()) ? `<p>${esc(it.tip)}</p>` : null);
-export function speakingItem(q) {
+export function speakingItem(q, avoid) {
   const it = q.it, s = state.S.items[it.id], box = s ? s.box : 0, base = { id: it.id, ref: it, isNew: q.isNew, practice: q.practice, text: it.text };
   if (it.kind === "talk") return { ...base, type: "talk", min: it.min, tip: isEs() || helpOn() ? it.tip : "", noRetry: true };
+  /* avoid: the look that came twice already. Repeating becomes reading, reading and remembering go by the meaning, or by ear. */
+  if (avoid) { const means = knownMeaning(it), stage = avoid === "say-0" ? 1 : 0; return { ...base, type: "say", stage: avoid !== "say-0" && avoid !== "say-meaning" && means ? 2 : stage, need: box >= 3 ? 0.85 : 0.7, tip: sayTip(it), means: "", ...(avoid !== "say-0" && avoid !== "say-meaning" && means ? { from: means } : { before: means }) }; }
   const stage = q.retry || !canListen ? 0 : box <= 1 ? 0 : box <= 3 ? 1 : 2, from = stage && knownMeaning(it);
-  return { ...base, type: "say", stage, need: box >= 3 ? 0.85 : 0.7, tip: sayTip(it), ...(from && turn++ % 2 ? { from, means: "" } : {}) };
+  return { ...base, type: "say", stage, need: box >= 3 ? 0.85 : 0.7, tip: sayTip(it), means: "", ...(from && turn++ % 2 ? { from } : { before: knownMeaning(it) }) };
 }
 
 /* ---------- translate ---------- */
-/* The model with its key words marked: found or missed. */
-const marked = (text, parts) => { let j = 0; return String(text).split(/([\p{L}\p{N}’']+)/u).map((x, i) => { if (!(i % 2)) return esc(x); const p = parts[j++] || {}; return p.key ? `<span class="${p.hit ? "key" : "key miss"}">${esc(x)}</span>` : esc(x); }).join(""); };
 const lit = (r) => { const by = {}; r.parts.forEach((p) => { if (p.key) { const w = p.w.toLowerCase(); by[w] = by[w] || p.hit; } }); return Object.values(by); };
 /** The lesson words inside a text, longest first. */
 export function helpWords(text) {
@@ -81,14 +88,14 @@ export function translateItem(q, done) {
   const it = q.it, es = isEs(), to = es ? "en" : "es", lines = it.s.map((x) => ({ text: String(x[1]).split(" | ")[0].trim(), model: x[0], lang: es ? "es" : "en", to }));
   return { id: it.id, ref: it, isNew: q.isNew, practice: q.practice, type: "lines", title: it.title, lines, count: lines.length, noRetry: true,
     live: (k, v) => lit(TR.check(v, lines[k].model, to)), help: (k) => helpWords(lines[k].text).slice(0, 5),
-    judge(k, v) { const r = TR.check(v, lines[k].model, to); return { ok: r.verdict !== "no" && r.verdict !== "empty", close: r.verdict === "close", score: r.score, missed: r.missed, html: marked(lines[k].model, r.parts) }; },
+    judge: (k, v) => judgeLine({ id: it.id, k, line: lines[k], typed: v }),
     review: { check: (all) => { const r = TR.check(all, it.model, to); return { score: r.score, title: r.verdict === "ok" ? t("A great translation!", "¡Muy buena traducción!") : r.verdict === "close" ? t("Close! Compare them.", "¡Casi! Compáralas.") : t("Compare them", "Compáralas") }; },
       // Her mark decides. The key words only set how many carrots: at least 80% for "got it", at most 50% for "not quite".
       done: (got, score) => { done(got ? Math.max(score, 0.8) : Math.min(score, 0.5)); return { ok: got }; } } };
 }
 
 /* ---------- a lesson ---------- */
-const MAKE = { grammar: (q) => grammarItem(q), speaking: speakingItem };
+const MAKE = { grammar: (q) => grammarItem(q), speaking: (q) => speakingItem(q) };
 const byId = (skill) => new Map(content.now()[skill].map((it) => [it.id, it]));
 const missLine = { grammar: (it) => ({ text: cleanFull(it), sub: knownMeaning(it), say: cleanFull(it) }), speaking: (it) => ({ text: it.text, sub: knownMeaning(it), say: it.text }), translate: (it) => ({ text: it.title, sub: t("comes back tomorrow").main }) };
 /* A round with speaking ends on the sentences and what they mean. */
@@ -123,10 +130,15 @@ export function lessonEnd(o) {
   const S = byId(skill), days = streak(), step = app.nextStep();
   const last = step?.again; // nothing new is left today: one button offers more, not two
   const items = (sum.items || []).filter((x) => x.ref), view = { pct: Math.round(acc * 100), reward: carrots, kept: skill === "translate" ? null : kept(items.map((x) => x.ref), new Set(sum.missedIds), new Set(items.filter((x) => x.isNew).map((x) => x.ref.id))), notes, grew: o.grew?.() || [], isNew: sum.newCount > 0, score: o.score,
-    missed: [...new Set(sum.missedIds)].map((id) => S.get(id)).filter(Boolean).map(o.miss || missLine[skill]),
+    missed: skill === "translate" && sum.extra.lines?.length ? sum.extra.lines : [...new Set(sum.missedIds)].map((id) => S.get(id)).filter(Boolean).map(o.miss || missLine[skill]),
     day: daily ? SKILLS.map((k) => ({ icon: k, name: LESSON[k][0], done: doneToday(k), now: k === skill && mode === "normal" && SKILLS.filter(doneToday).length > was })) : null,
     next: (daily && mode === "normal" && inARow()) || (step && !last ? { id: "next", icon: step.icon, title: t(`Next: ${step.title}`, `Sigue: ${step.titleEs || step.title}`), go: () => app.go(step.go[0], step.go[1], { replace: true }) } : null),
     again: { id: "again", title: t("One more round", "Otra ronda"), go: () => (o.again ? o.again() : startLesson(skill, { mode: "extra" })) } };
+  /* The day is full of new things: say so, and let stopping be the easy way. Going on is review. */
+  played(skill, mode, sum.newCount); if (enough() && mode !== "practice" && !w.goal) {
+    view.notes.push(t("That's enough new things for today. More rounds are review, and a rest helps it all stick.", "Ya fue bastante nuevo por hoy. Si sigues, es repaso, y descansar también ayuda."));
+    if (!view.next) { view.next = { id: "enough", title: t("Enough for today", "Basta por hoy"), go: () => app.back() }; view.home = { title: t("Review once more", "Un repaso más"), go: view.again.go }; view.again = null; }
+  }
   if (w.goal) { view.goal = true; view.title = t("Today's three are done!", "¡Las tres de hoy, listas!"); view.line = t(`${days} ${days === 1 ? "day" : "days"} in a row.`, `${days} ${days === 1 ? "día" : "días"} de racha.`); }
   return view;
 }
@@ -134,7 +146,7 @@ export function lessonEnd(o) {
 export function startLesson(skill, { mode = "normal", restore = null } = {}) {
   const C = content.now(); let queue, acc = null;
   if (restore) { const all = byId(skill); queue = restore.items.map((s) => ({ it: all.get(s.id), isNew: s.isNew, practice: s.practice, retry: s.retry })); if (queue.some((q) => !q.it)) return null; }
-  else queue = buildQueue(skill, mode);
+  else queue = take(skill, mode);
   const make = skill === "translate" ? (q) => translateItem(q, (a) => (acc = a)) : MAKE[skill];
   let items = queue.map(make); const asked = new Set(queue.map((q) => q.it.id));
   const refs = [...asked].map((id) => queue.find((q) => q.it.id === id).it);
@@ -145,6 +157,7 @@ export function startLesson(skill, { mode = "normal", restore = null } = {}) {
   return startRound({
     id: "lesson:" + skill, kind: "lesson", title: t(LESSON[skill][0], LESSON[skill][1]), items, restore,
     resume: { skill, mode }, again: skill === "grammar" ? (x) => grammarItem({ it: x.ref, practice: x.practice, retry: true }) : skill === "speaking" ? (x) => speakingItem({ it: x.ref, practice: x.practice, retry: true }) : undefined,
+    vary: { grammar: grammarOther, speaking: (x, look) => (x.type === "say" ? speakingItem({ it: x.ref, isNew: x.isNew, practice: x.practice, retry: x.retry }, look) : null) }[skill],
     onAnswer: (x, ok, first, res) => first && record(skill, x.ref, ok, !!x.practice, res.hard),
     finale: skill === "grammar" ? (r) => grammarDash(refs, r.missed.map((m) => m.ref)) : skill === "speaking" ? () => speakPairs(refs) : undefined,
     onEnd(sum) {

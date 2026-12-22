@@ -2,6 +2,7 @@
    the same luck. Then the sentences the games are made of: every grammar item can be built, picked and typed. */
 import { createRequire } from "node:module";
 import { load, check, finish } from "./lib.mjs";
+import patch from "../src/core/packs/es-patch.js"; // the small repairs to the Spanish content are laid over v90's too
 const v90 = createRequire(import.meta.url)("./learn/v90.cjs");
 const same = (name, a, b) => { const x = JSON.stringify(a), y = JSON.stringify(b); check(name, x === y, x === y ? "" : `\n   now ${x?.slice(0, 200)}\n   v90 ${y?.slice(0, 200)}`); };
 const seeded = (n) => () => { n = (n * 1664525 + 1013904223) >>> 0; return n / 4294967296; };
@@ -11,7 +12,7 @@ const prog = () => ({ started: "2026-01-01", level: 1, skills: Object.fromEntrie
 const seed = () => ({ v: 1, ...prog(), settings: { name: "", es: true, sound: false, every: 3, times: ["09:00"] }, items: {}, eco: { carrots: 0, total: 0 }, es: prog() });
 
 for (const side of ["en", "es"]) {
-  const { w, A } = v90(side, seed()), es = side === "es", C = A.C;
+  const { w, A } = v90(side, seed()), es = side === "es", C = A.C; if (es) patch({ ES_CONTENT: C });
   const { mods: [St, An, Pr, Eco, ContentM, K], close } = await load(["src/core/state.js", "src/core/answers.js", "src/core/progress.js", "src/core/eco.js", "src/core/content.js", "src/learn/player/check.js"], { storage: { "pocoapoco.next.v1": seed(), "pocoapoco.next.side": side } });
   const content = ContentM.default; St.load(); await content.load(side); St.state.S = St.repair(JSON.parse(JSON.stringify(A.S)));
   const N = content.now(), S = St.state.S;

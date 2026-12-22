@@ -8,7 +8,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..")
 globalThis.window = globalThis;
 for (const f of ["presidents.js", "flags.js", "usmap.js", "euromap.js", "africamap.js"]) vm.runInThisContext(read(f), f);
 const D = await import("../src/learn/geo/data.js");
-let n = 0; const ok = (c, m) => { n++; assert.ok(c, m); }, eq = (a, b, m) => { n++; assert.deepEqual(a, b, m); };
+let n = 0; const flatName = (s) => s.normalize("NFD").replace(/[^a-z]/gi, "").toLowerCase(), ok = (c, m) => { n++; assert.ok(c, m); }, eq = (a, b, m) => { n++; assert.deepEqual(a, b, m); };
 
 eq(D.ready(), true);
 // Content carried over as is
@@ -49,6 +49,24 @@ const F = (nm) => D.FLAGS.find((f) => f.name === nm);
 D.FLAGS.forEach((f) => { f.ans.forEach((a) => eq(D.flagTyped(a, f), "ok", a)); ok(D.flagHeard(f.name, f).end, f.name); });
 eq(D.flagTyped("Iceland", F("Ireland")), "no"); eq(D.flagTyped("Congo", F("Chad")), "Which Congo?"); eq(D.flagTyped("Romania", F("Chad")), D.TWIN_MSG); eq(D.flagTyped("nigera", F("Nigeria")), "Check the spelling?"); eq(D.flagTyped("Germny", F("Germany")), "close");
 eq(D.capTyped("lome", D.AFCAPS.find((c) => c.st === "Togo")), "ok"); eq(D.capTyped("St. Paul", D.CAPS.find((c) => c.st === "Minnesota")), "ok"); eq(D.capTyped("Sacremento", D.CAPS.find((c) => c.st === "California")), "close");
+// What tells the look-alikes apart: a line for every flag, never the same twice in a family, never with a name of its own family's answer
+const X = await import("../src/learn/geo/tells.js"), C = await import("../src/learn/geo/cities.js");
+D.LOOKS.lk.fams.forEach((fam) => { ok(X.same(fam), `${fam[0].name}'s family has a name`); eq(new Set(fam.map(X.tell)).size, fam.length, `${fam.map((f) => f.name)}: all different`); fam.forEach((f) => { ok(X.tell(f).length > 8, f.name); ok(!X.tell(f).includes(f.name), `${f.name}: the line doesn't name it`); }); });
+ok(!D.LOOKS.lk.list.some((f) => f.name === "Syria") && F("Syria"), "Syria's new flag looks like nobody's: still a flag, not a look-alike");
+eq([X.near(F("Chad"), F("Romania")), X.near(F("Chad"), F("Chad")), X.near(F("Chad"), F("Mali"))], [true, false, false]);
+// The same names in flags and capitals, and both spellings count
+{ const world = new Set(D.FLAGS.map((f) => f.name)); [...D.EUCAPS, ...D.AFCAPS].forEach((c) => ok(world.has(c.name), `${c.name} is called the same in the flags`)); }
+[["Czechia", "Czech Republic"], ["Ivory Coast", "Côte d'Ivoire"], ["Cape Verde", "Cabo Verde"], ["DR Congo", "Democratic Republic of the Congo"]].forEach(([a, b]) => { ok(F(a), a); eq([D.flagTyped(a, F(a)), D.flagTyped(b, F(a))], ["ok", "ok"], `${a} and ${b}`); });
+// A wrong answer that is something: what it is, never what was asked
+eq([D.presWho("Nixon"), D.presWho("lincoln")].map((x) => (Array.isArray(x) ? x : [x]).map((p) => p.n ?? p)).flat().slice(0, 1), [37]); eq(D.flagWho("Iceland")?.name, "Iceland"); eq(D.flagWho("xyz") || null, null);
+const cap = (st) => [...D.CAPS, ...D.EUCAPS, ...D.AFCAPS].find((c) => c.st === st), note = (v, st) => C.cityNote(v, cap(st));
+ok(/capital of Portugal/.test(note("Lisbon", "Spain").text)); ok(/until 1991/.test(note("Lagos", "Nigeria").text)); ok(note("Malabo", "Equatorial Guinea").free && /2026/.test(note("Malabo", "Equatorial Guinea").text), "Malabo costs no try"); ok(!note("Lagos", "Nigeria").free); eq(note("qwerty", "Spain"), null);
+[...D.CAPS, ...D.EUCAPS, ...D.AFCAPS].forEach((c) => { const R = Object.values(D.REGIONS).find((r) => r.list.includes(c)); ok(C.capHeard("um " + c.cap, c, R).end > 0, `${c.cap} is heard`); [...D.CAPS, ...D.EUCAPS, ...D.AFCAPS].forEach((o) => { if (o === c) return; const t = C.cityNote(o.cap, c)?.text || ""; if (flatName(o.cap) !== flatName(c.cap) && !c.st.includes(c.cap)) ok(!t.includes(c.cap), `${o.cap} for ${c.st} gives ${c.cap} away: ${t}`); }); });
+// Last names that repeat get their first name's letters; the clues never say the name, and the ones that were wrong are right
+eq([2, 6, 9, 23, 26, 32, 41, 43, 1].map((k) => D.shortName(P(k))), ["J. Adams", "J. Q. Adams", "W. H. Harrison", "B. Harrison", "T. Roosevelt", "F. D. Roosevelt", "G. H. W. Bush", "G. W. Bush", "Washington"]);
+D.PRES.forEach((p) => ok(!new RegExp(`\\b${D.surname(p.name)}\\b`).test(p.clue || p.fact || ""), `${p.name}: the clue doesn't say it`));
+{ const T = (k) => window.PRESIDENTS[k - 1][3]; ok(!/Cold War/.test(T(40)) && /Cold War/.test(T(41))); ok(!/oldest/i.test(T(46)) && /oldest/.test(T(47))); ok(/1914/.test(T(26))); ok(/two separate/.test(T(24)) && !/two separate/.test(T(22))); }
+eq(D.span(D.capGroup(D.REGIONS.eu, 1)), "Albania to Liechtenstein");
 console.log(`geo data: ${n} checks passed`);
 
 /* ---------- progress: the same S shape and the same list of first finishes as v90 ---------- */

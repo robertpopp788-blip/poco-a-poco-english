@@ -15,18 +15,18 @@ import { WAYS } from "../boards/ways.js";
 import { bestLabel, oneLevel } from "../boards/level.js";
 import { keyOf } from "./keys.js";
 
-const dash = (s) => s.replace(/-/g, "–"), last = (l) => l[l.length - 1];
+const dash = (s) => s.replace(/-/g, "–");
 const way = (set, mode, bests, key, params, levels = true) => ({ mode, title: WAYS[set][mode][0], icon: WAYS[set][mode][2], easy: bests[key] || null, hard: (levels && bests[key + ":hard"]) || null, levels, go: (hard) => ["board", { set, ...params, mode, hard: !!(hard && levels) }] });
 
 function presidents() {
   const b = G.PS().best, all = `1-${D.PRES.length}`;
   const sets = D.RANGES.map(([x, y]) => `${x}-${y}`).concat(all).map((r) => {
-    const [x, y] = r.split("-").map(Number); return { id: r, title: r === all ? "All of them" : dash(r), sub: r === all ? `${D.PRES.length} presidents` : `${D.surname(D.PRES[x - 1].name)} to ${D.surname(D.PRES[y - 1].name)}`, ways: ["find", "order", "random"].map((m) => way("presidents", m, b, keyOf(r, m), { id: r })) };
+    const [x, y] = r.split("-").map(Number); return { id: r, title: r === all ? "All of them" : dash(r), sub: r === all ? `${D.PRES.length} presidents` : `${D.shortName(D.PRES[x - 1])} to ${D.shortName(D.PRES[y - 1])}`, ways: ["find", "order", "random"].map((m) => way("presidents", m, b, keyOf(r, m), { id: r })) };
   });
   return { id: "presidents", title: "Presidents", icon: "president", hue: 2, sets };
 }
 function capitals(R, i) {
-  const b = G.CS(R).bests, all = G.capSel(R, D.capAll(R)), set = (gs, mix) => { const s = G.capSel(R, gs); return { id: s.key, title: s.all ? "All of them" : gs.map((g) => dash(D.capRange(R, g))).join(" + "), sub: s.all || mix ? `${s.list.length} capitals` : `${s.list[0].st} to ${last(s.list).st}`, mix, ways: [way("caps", "map", b, G.mapKey(s), { id: R.k, groups: s.gs }), way("caps", "type", b, s.key, { id: R.k, groups: s.gs })] }; };
+  const b = G.CS(R).bests, all = G.capSel(R, D.capAll(R)), set = (gs, mix) => { const s = G.capSel(R, gs); return { id: s.key, title: s.all ? "All of them" : gs.map((g) => D.span(D.capGroup(R, g))).join(" + "), sub: `${s.list.length} capitals`, mix, ways: [way("caps", "map", b, G.mapKey(s), { id: R.k, groups: s.gs }), way("caps", "type", b, s.key, { id: R.k, groups: s.gs })] }; };
   const mixes = new Set(Object.keys(b).map((k) => k.replace(/^map:|:hard$/g, "")).filter((k) => k.includes("+")));
   return { id: R.k, title: { us: "Capitals of the US", eu: "Capitals of Europe", af: "Capitals of Africa" }[R.k], icon: "pin", hue: 3 + i, sets: [
     ...D.capAll(R).map((g) => set([g])), ...(R.groups > 1 ? [set(all.gs)] : []),

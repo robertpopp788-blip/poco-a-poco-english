@@ -145,7 +145,7 @@ export default async function (root, params, ctx) {
   function animals(js) {
     const e = ECO(), pens = Object.entries(e.farm.pens); if (!pens.length) return null;
     const it = item("feed"), stop = A.blocked("feed");
-    return el("section", Head(["Animals", "Animales"], el("div.li-bag", el("span", W(`Feed bag: ${e.farm.feed}`, `Alimento: ${e.farm.feed}`)), Buy(null, it.price, stop, (ev) => done(A.buyFeed(), ev.currentTarget), { icon: "plus", "aria-label": `Buy a feed bag, ${it.portions} portions, ${money(it.price)}` }))), el("div.li-bed.grass", pens.map(([id, p]) => pen(id, p, js))));
+    return el("section", Head(["Animals", "Animales"], el("div.li-bag", el("span", W(`Feed bag: ${e.farm.feed}`, `Alimento: ${e.farm.feed}`)), Buy(null, it.price, stop, (ev) => done(A.buyFeed(), ev.currentTarget), { icon: "plus", "aria-label": `Buy a feed bag, ${it.portions} portions, ${money(it.price)}` }))), el("div.li-bed.grass", pens.map(([id, p]) => pen(id, p, js))), el("p.small.dim.li-rule", W("An animal that gets no food for three days dies.", "Un animal que pasa tres días sin comer se muere.")));
   }
   function friends(js) {
     const ms = js.filter((j) => j.kind === "meal"); if (!ms.length) return null;

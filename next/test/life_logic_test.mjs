@@ -5,7 +5,7 @@ import { game, D } from "./life-game.mjs";
 import * as A from "../src/life/actions.js";
 import { groups, list, next, line, soonest } from "../src/life/round.js";
 import { report } from "../src/life/catchup.js";
-import { wish, setWish } from "../src/life/wish.js";
+import { choices, wish, setWish } from "../src/life/wish.js";
 import { goals, claim } from "../src/life/goals.js";
 import { farm, crops, pets, jobs, kitchen } from "../src/life/eco.js";
 import { tidy } from "../src/life/guest.js";
@@ -92,8 +92,16 @@ test("the wish: one goal at a time, pinned or picked, never something already ow
   e.carrots = 500; assert.ok(wish().ready);
   A.buy("rod");
   assert.equal(wish().id, "farm_flowers", "bought: back to the path");
-  e.carrots = 7468; assert.equal(wish().id, "dragon", "a full purse gets a dream, not a flower field");
-  e.carrots = 900; assert.ok(wish().price > 900, "and one to save for, if there is one");
+  // Reached or not, it stays: a dearer one never takes its place by itself.
+  e.carrots = 7468; assert.equal(wish().id, "farm_flowers", "it stays when she can afford it"); assert.ok(wish().ready); assert.ok(!wish().pinned);
+  A.openField("flowers"); const next = wish().id; assert.equal(next, "dragon", "bought: with a full purse the next one is a dream, not a small field"); e.carrots = 60; assert.equal(wish().id, next, "and spending doesn't change it either");
+  setWish("bowl"); assert.equal(wish().id, "bowl", "her own choice"); setWish("bowl"); assert.equal(wish().id, "bowl", "choosing it again keeps it");
+  assert.ok(choices().includes("rabbit") || choices().length > 10); assert.ok(!choices().includes("farm_flowers"), "nothing she has already");
+});
+
+test("a companion who is gone isn't on the crew's list any more, on the same day", () => {
+  const e = game.start({ carrots: 3000, inv: { rod: 1 } }); A.buy("kitten"); A.hire("kitten", "fisher"); assert.equal(e.jobs.workers.length, 1);
+  game.to(9); assert.ok(!e.pets.owned.some((p) => p.id === "kitten")); assert.equal(e.jobs.workers.length, 0);
 });
 
 test("blocked reasons are words, and nothing is charged", () => {

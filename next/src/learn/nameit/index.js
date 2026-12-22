@@ -13,6 +13,7 @@ import { Mic, selfCheck } from "../es/mic.js";
 import { ROUND, WIDE, choices, check, counts, heard, label, startOf } from "./words.js";
 import * as K from "./keep.js";
 import { Tag, Tags } from "./tags.js";
+import { Eye } from "./eye.js";
 import "../es/es.css";
 import "./nameit.css";
 
@@ -20,6 +21,7 @@ const nap = (ms) => new Promise((r) => setTimeout(r, ms)), HOW = [["tap", "Tap",
 const FLAT = { en: "house cafe workshop market store blossom pine tree bush flowers tulip bench streetlight sign mailbox pond lantern dock catamaran rabbit", geo: "capitol building globe tower flag stall palm pine tree flowers bench rock dock catamaran parrot", es: "church market workshop library fountain stall palm tree flowers agave plant bench table trajinera dock catamaran axolotl", home: "cottage tree blossom pine bush flowers rock dock mailbox boat", house: "window door bed table lamp rug picture bookshelf" };
 
 export default async function (root, params, ctx) {
+  if (app.side === "geo") return (await import("./geo.js")).default(root, params, ctx); // Geography is in English: people, places and flags instead of words
   root.classList.add("nm"); document.body.classList.add("nm-on");
   const t = app.t, learn = K.learn(), E = () => (world.flat ? null : world.engine), panel = Panel({ class: "nm-panel" }), body = panel.body;
   let W = null, tags = null, lit = null, list = [], r = null, mic = null, touched = null, offs = [];
@@ -36,23 +38,7 @@ export default async function (root, params, ctx) {
   const tagOn = (x, o) => ({ id: x.id, at: () => (x.key === "sea" ? x.at : W.top(x)), node: Tag(x.key, learn, o), always: true });
   /* What she has named, near her: one tag a word. */
   function known() { if (!tags) return []; const seen = new Set(); return list.filter((x) => !WIDE.has(x.key) && K.named(x.key) && x !== touched && x.key !== touched?.key).sort((a, b) => a.d - b.d).filter((x) => !seen.has(x.key) && seen.add(x.key)).slice(0, 7).map((x) => ({ ...tagOn(x), always: false })); }
-  /* How to look at a thing: near enough to fill the picture, from a side where nothing stands in between. */
-  function frame(x) {
-    const e = E(), a = W.where(x), s = x.size || { x: 0.8, y: x.actor?.height || 1, z: 0.8 }, { rig } = e, p = panel.getBoundingClientRect(), wide = innerWidth >= 900, room = e.mood.indoor;
-    const vh = 2 * Math.tan(rig.cam.fov * Math.PI / 360) * (rig.back || 1), fh = wide ? 0.86 : Math.max(0.3, (p.top - 70) / innerHeight), fw = wide ? 1 - p.right / innerWidth : 1;
-    const dist = Math.max(room ? 8 : 6.5, Math.min(26, 1.35 * Math.max((s.y + 1.1) / (vh * fh), (Math.max(s.x, s.z * 0.8) + 1) / (vh * rig.cam.aspect * fw))));
-    const mast = x.key !== "catamaran" && list.find((y) => y.id === "berth" || y.key === "catamaran"), m = mast && mast.size && W.where(mast), inBoat = (X, Y, Z) => m && Math.abs(X - m[0]) < mast.size.x / 2 && Math.abs(Z - m[2]) < mast.size.z / 2 && Y < m[1] + mast.size.y; // the boat at the dock isn't part of the island's plan
-    const clear = ([pitch, yaw]) => { const P = pitch * Math.PI / 180, Y = yaw * Math.PI / 180, far = dist * (rig.back || 1); for (let d = Math.max(s.x, s.z) / 2 + 0.5; d < far; d += 0.4) { const X = a[0] + Math.sin(Y) * d, Z = a[2] + Math.cos(Y) * d, up = a[1] + Math.tan(P) * d + s.y * 0.15; if (e.plan.roof(X, Z) > up || inBoat(X, up, Z)) return false; } return true; };
-    const me = e.player.at, beside = x.id === "actor pet" ? Math.atan2(a[0] - me[0], a[2] - me[1]) * 180 / Math.PI : null; // from its own side, so she never stands in front of it
-    const dir = room ? [33, 30] : [...(beside == null ? [] : [[24, beside], [38, beside]]), [24, 0], [24, 32], [24, -32], [38, 0], [38, 40], [38, -40], [52, 0], [64, 0], [64, 60], [64, -60]].find(clear);
-    return { at: a, dist, pitch: dir ? dir[0] : 45, yaw: dir ? dir[1] : 0, ms: 900, clear: !!dir, size: s };
-  }
-  /* The camera goes there, and she walks up beside it. */
-  function visit(x) {
-    const e = E(); if (!e) return; const f = frame(x), a = f.at, side = Math.sign(e.player.at[0] - a[0]) || 1; world.look(f);
-    if (x.id === "actor pet") return void world.walkTo([...e.player.at]); // it follows her: if she walks, it leaves the picture
-    const to = e.nav.nearest(a[0] + side * (f.size.x / 2 + 0.75), a[2] + f.size.z / 2 + 0.35, e.player.at); if (to) world.walkTo(to).then((ok) => ok && e.player?.face([a[0], a[2]]));
-  }
+  const eye = Eye({ panel, list: () => list, where: (x) => W.where(x) }), { frame, visit } = eye; // how to look at a thing
 
   /* ---------- the panel ---------- */
   const leaveBtn = () => IconButton("close", t(r ? "Stop" : "Done", ""), () => (r ? (stop(), look()) : done()), { kind: "night" });

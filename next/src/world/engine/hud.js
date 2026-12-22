@@ -6,7 +6,7 @@ const text = x => typeof x === "function" ? x() : x;
 const plain = x => { x = text(x); return x == null ? "" : x.main ?? String(x); };
 export class Hud {
   constructor(host, on) {
-    this.root = el("div.w-hud"); this.on = on; this.w = this.h = 1; this.bubbles = new Map(); this.key = null;
+    this.root = el("div.w-hud"); this.on = on; this.w = this.h = 1; this.bubbles = new Map(); this.up = null; this.key = null;
     this.act = el("button.w-act", { type: "button", "data-on": "0", "aria-keyshortcuts": "Enter Space E", onclick: () => on.act() });
     this.far = el("button.w-far", { type: "button", "data-on": "0", onclick: () => on.far(), html: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15M13 5.500l6.500 6.500-6.500 6.500"/></svg>' });
     this.tag = el("span.w-name", { hidden: true });
@@ -33,41 +33,55 @@ export class Hud {
   /** Is the button really to be seen? A screen on top may have put it away. */
   get shown() { return this.act.dataset.on === "1" && getComputedStyle(this.act).visibility !== "hidden" && this.act.offsetParent !== null; }
   nudge() { this.act.classList.remove("nudge"); void this.act.offsetWidth; this.act.classList.add("nudge"); }
-  say(id, said, { ms, name, help } = {}) {
-    said = text(said); this.hush(id);
-    const main = said?.main ?? String(said), small = help ?? said?.help;
-    const node = el("div.w-say", name && el("b", name), el("span", main), small && el("span.help", small));
-    this.speech.append(node);
-    const b = { node, w: node.offsetWidth, h: node.offsetHeight, until: performance.now() + Math.min(7000, 900 + 55 * main.length) }; this.bubbles.set(id, b);
-    if (this.bubbles.size > 3) this.hush(this.bubbles.keys().next().value);
-    const hide = () => { if (this.bubbles.get(id) === b) this.hush(id); };
-    if (ms !== Infinity) b.timer = setTimeout(hide, ms ?? Math.min(9000, 1900 + 62 * (main.length + (small?.length || 0) * 0.4)));
-    return hide;
+  /** One voice at a time. New words take the place of the old ones; { wait: true } lets them finish first. Words that stay (ms: Infinity) step back meanwhile and return. */
+  say(id, said, { ms, name, help, wait } = {}) {
+    said = text(said); this.hush(id, true);
+    const main = said?.main ?? String(said), small = help ?? said?.help, long = main.length || 16, read = Math.min(7000, 900 + 55 * long); // a drawing has no length
+    const b = { id, read, ms: ms ?? Math.min(9000, 1900 + 62 * (long + (small?.length || 0) * 0.4)), until: 0, node: el("div.w-say", name && el("b", name), el("span", main), small && el("span.help", small)) }, up = this.up, polite = wait && up && up.ms !== Infinity;
+    if (!wait) for (const o of [...this.bubbles.values()]) if (o.ms !== Infinity) this.hush(o.id, true); // nobody goes on afterwards about what was said before
+    this.bubbles.set(id, b);
+    if (polite) { const rest = [...this.bubbles.values()].filter(o => o !== up && o.ms !== Infinity); if (rest.length > 3) this.bubbles.delete(rest[0].id); this.#till(up, Math.max(600, up.until - performance.now())); } else this.#show(wait ? [...this.bubbles.values()].find(o => o.ms !== Infinity) || b : b);
+    return () => { if (this.bubbles.get(id) === b) this.hush(id); };
   }
+  #show(b) {
+    if (this.up && this.up !== b) { clearTimeout(this.up.timer); this.up.node.remove(); }
+    this.up = b || null; if (!b) return; b.node.style.visibility = "hidden"; this.speech.append(b.node); b.w = b.node.offsetWidth; b.h = b.node.offsetHeight; b.way = -1; b.until = performance.now() + b.read;
+    const more = [...this.bubbles.values()].some(o => o !== b && o.ms !== Infinity); if (b.ms !== Infinity) this.#till(b, more ? Math.min(b.ms, b.read) : b.ms); this.on.wake?.();
+  }
+  #till(b, ms) { clearTimeout(b.timer); b.timer = setTimeout(() => { if (this.bubbles.get(b.id) === b) this.hush(b.id); }, ms); }
   /** Are they saying it right now? The words may stand there longer. */
-  talking(id) { return this.bubbles.get(id)?.until > performance.now(); }
-  hush(id) {
-    const ids = id === undefined ? [...this.bubbles.keys()] : [id];
-    for (const k of ids) { const b = this.bubbles.get(k); if (!b) continue; clearTimeout(b.timer); this.bubbles.delete(k); b.node.classList.add("off"); setTimeout(() => b.node.remove(), 160); }
+  talking(id) { return this.up?.id === id && this.up.until > performance.now(); }
+  hush(id, still) {
+    const ids = id === undefined ? [...this.bubbles.keys()] : [id]; let gone = false;
+    for (const k of ids) { const b = this.bubbles.get(k); if (!b) continue; clearTimeout(b.timer); this.bubbles.delete(k); if (this.up !== b) continue; this.up = null; gone = true; b.node.classList.add("off"); setTimeout(() => b.node.remove(), 160); }
+    if (gone && !still) { const l = [...this.bubbles.values()]; this.#show(l.find(o => o.ms !== Infinity) || l[0]); }
+  }
+  /** Where the words go: over who says them, never over herself (me: her box in the picture) nor over the one who speaks. */
+  #place(b, x, y, feet, me) {
+    const { w, h, inset } = this, L = 10 + inset.left, R = w - inset.right - b.w - 10, T = inset.top + 8, B = h - inset.bottom - b.h - 104, mid = x - b.w / 2, over = y - b.h - 12;
+    const ways = [[mid, over], [mid, feet + 14]]; if (me) ways.push([mid, me.t - b.h - 10], [me.r, over], [me.l - b.w, over], [mid, me.b + 14]);
+    let best = null; const hit = (l, t, o) => o && l < o.r && l + b.w > o.l && t < o.b && t + b.h > o.t, own = { l: x - 14, r: x + 14, t: y, b: feet };
+    ways.forEach(([l0, t0], i) => {
+      const l = Math.max(L, Math.min(R, l0)), t = Math.max(T, Math.min(Math.max(T, B), t0)), tail = Math.max(l + 22, Math.min(l + b.w - 22, x));
+      const cost = Math.abs(l - mid) * .15 + Math.abs(t - over) + Math.max(0, Math.abs(tail - x) - 26) * 2 + (t > y ? 40 : 0) + (hit(l, t, me) ? 4000 : 0) + (hit(l, t, own) ? 900 : 0) - (b.way === i ? 24 : 0);
+      if (!best || cost < best.cost) best = { cost, i, l, t };
+    });
+    b.way = best.i; return best;
   }
   /** The hand that shows a first tap on the ground. said: { main, help }, or null to put it away. */
   teach(said) { this.hand.hidden = !said; this.hand.style.visibility = "hidden"; if (said) this.hand.lastChild.replaceChildren(el("b", said.main ?? said), said.help ? el("small", said.help) : ""); }
   /** project(x, y, z) -> [px, py, inFront] */
   draw(project, headOf, goal, hand) {
     const { w, h, inset } = this, put = [];
-    for (const [id, b] of this.bubbles) {
-      const p = headOf(id); if (!p) { this.hush(id); continue; }
-      const [x, y, front] = project(p[0], p[1], p[2]);
-      const seen = front && x > -60 && x < w + 60 && y > -40 && y < h + 120;
-      b.node.style.visibility = seen ? "" : "hidden"; if (!seen) continue;
-      const left = Math.max(10 + inset.left, Math.min(w - inset.right - b.w - 10, x - b.w / 2)); let top = y - b.h - 12;
-      const under = top < inset.top + 8; if (under) top = Math.min(h - b.h - 8, inset.top + 8);
-      // Two people talking: never over each other. Above the other one if there is room, else under the speaker.
-      const hit = t => put.find(o => left < o.r && left + b.w > o.l && t < o.b + 6 && t + b.h > o.t - 6), other = hit(top);
-      if (other) { const up = other.t - b.h - 14, down = Math.max(other.b + 14, y + 58); top = up >= inset.top + 8 && !hit(up) ? up : Math.min(down, h - inset.bottom - b.h - 104); }
-      put.push({ l: left, r: left + b.w, t: top, b: top + b.h }); b.node.toggleAttribute("data-under", top > y);
-      b.node.style.transform = `translate3d(${left.toFixed(1)}px,${top.toFixed(1)}px,0)`;
-      b.node.style.setProperty("--tail", Math.max(22, Math.min(b.w - 22, x - left)).toFixed(0) + "px");
+    const b = this.up, p = b && headOf(b.id); if (b && !p) this.hush(b.id);
+    if (p) {
+      const [x, y, front] = project(p[0], p[1], p[2]), seen = front && x > -60 && x < w + 60 && y > -40 && y < h + 120; b.node.style.visibility = seen ? "" : "hidden";
+      if (seen) {
+        const box = q => { const [hx, hy, f] = project(...q), [, fy] = project(q[0], q[1] - 1.45, q[2]), s = Math.max(12, (fy - hy) * .4); return f && fy > hy ? { l: hx - s, r: hx + s, t: hy, b: fy } : null; }, own = headOf("player"), { l: left, t: top } = this.#place(b, x, y, box(p)?.b ?? y + 58, own && box(own));
+        put.push({ l: left, r: left + b.w, t: top, b: top + b.h }); b.node.toggleAttribute("data-under", top > y);
+        b.node.style.transform = `translate3d(${left.toFixed(1)}px,${top.toFixed(1)}px,0)`;
+        b.node.style.setProperty("--tail", Math.max(22, Math.min(b.w - 22, x - left)).toFixed(0) + "px");
+      }
     }
     let on = false;
     if (goal) {

@@ -23,6 +23,7 @@ if (shots) await page.screenshot({ path: shots + "/skeleton-end.png" });
 check("it was written down", await page.evaluate(() => !!app.S.days[app.today()].grammar && app.S.eco.carrots > 0));
 await page.evaluate(() => app.back()); check("back goes to the island", await at("home"));
 await page.evaluate(() => app.go("board", { set: "words", id: "a1" })); await at("round"); await page.waitForSelector(".bd-t");
+check("a first board introduces three words before it asks", await page.waitForSelector(".mt .mt-card", { timeout: 5000 }).then(() => page.$$eval(".mt-card", (x) => x.length === 3), () => false)); await tap("#skip-meet"); await page.waitForFunction(() => !document.querySelector(".mt"));
 // Every tile right the first time (boards_test plays the rest)
 await page.evaluate(async () => { for (let i = 0; i < 24; i++) { const who = document.querySelector(".bd-who").firstChild.textContent.trim(); [...document.querySelectorAll(".bd-t")].find((b) => b.item.es === who && !b.dataset.done && (b.dataset.done = 1)).click(); await new Promise((r) => setTimeout(r, 40)); } });
 await page.waitForSelector(".bd.done #on", { timeout: 9000 }).catch(() => {}); await page.evaluate(() => document.querySelector("#on")?.click()); // the finished board stays to be read

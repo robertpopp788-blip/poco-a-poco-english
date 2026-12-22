@@ -118,7 +118,7 @@ async function build(me) {
   const meshes = await merge(survey(out).parts, { cell: 40 }); dispose(lib);
   if (now !== me || e.root !== me.root) return meshes.forEach((m) => m.geometry.dispose());
   // the ones who stand where something is now step aside: folk.js looks for room again
-  me.meshes = meshes; me.root.add(...meshes); e.fixed.push(...meshes); me.taken = taken.slice(own); me.walls = walls; if (walls.length) e.nav.block("party", walls);
+  me.meshes = meshes; if (meshes.length) me.root.add(...meshes); e.fixed.push(...meshes); me.taken = taken.slice(own); me.walls = walls; if (walls.length) e.nav.block("party", walls);
   me.lamps = lampAt.map(([at, r]) => e.lampAt(at, { r, color: "#ffb869" })); e.dirty(); app.emit("party", { place });
 }
 
