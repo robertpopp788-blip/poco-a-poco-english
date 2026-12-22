@@ -9,7 +9,7 @@ import { play, calm } from "../rooms/room.js";
 import { deck, lines, picture } from "./cards.js";
 import { carrot, clock, guest, paid, score, sound } from "./kit.js";
 
-const ROUNDS = 3, TIME = [10, 15, 15], SHARP = [0.5, 0.62, 0.72], BEAN = '<svg viewBox="0 0 40 30" aria-hidden="true"><path d="M6 17C4 6 15 2 21 7s7 1 12 5 3 15-7 16S8 28 6 17Z" fill="#7a2338"/><path d="M11 12q4-6 9-2" fill="none" stroke="#d98a9a" stroke-width="2.500" stroke-linecap="round"/></svg>';
+const ROUNDS = 3, TIME = [10, 15, 15], SHARP = [0.52, 0.68, 0.82], BEAN = '<svg viewBox="0 0 40 30" aria-hidden="true"><path d="M6 17C4 6 15 2 21 7s7 1 12 5 3 15-7 16S8 28 6 17Z" fill="#7a2338"/><path d="M11 12q4-6 9-2" fill="none" stroke="#d98a9a" stroke-width="2.500" stroke-linecap="round"/></svg>';
 const Cap = (s) => s[0].toUpperCase() + s.slice(1);
 export function loteria(ctx) {
   const level = Math.max(1, Math.min(4, app.P?.()?.level || 1)), slow = calm() ? 1.7 : 1, chema = guest(ctx, "es_caller", "chema", [-9.8, 3.55], [-9.4, 9]), sol = guest(ctx, "es_player", "sol", [-11.35, 4.75], [-9.8, 4.6]);
@@ -79,7 +79,7 @@ export function loteria(ctx) {
     const acc = S.tries ? S.right / S.tries : 0, points = S.won * 10 + S.right, s = score(app, "loteria", points), n = carrot(app, "loteria", acc); sound.game.finish(acc * 100);
     ui.score(`${S.won} de ${ROUNDS} rondas · ${S.right} de ${S.tries} cartas`);
     ui.say(s.more ? T("Your best evening at this table!", "¡Tu mejor partida en esta mesa!") : S.won ? T("Well played. Chema shuffles again.", "Bien jugado. Chema baraja otra vez.") : T("The beans were against you. Try again?", "Los frijoles no te ayudaron. ¿Otra?"));
-    const miss = [...S.missed.values()].slice(0, 6), words = miss.length ? miss : shuffle(all).slice(0, 3);
+    const miss = [...S.missed.values()].slice(0, 6), words = [...miss, ...shuffle(all.filter((c) => !miss.includes(c)))].slice(0, miss.length > 3 ? 6 : 3);
     table.replaceChildren(el("div.lot-end", el("p", miss.length ? T("Cards to look at again", "Para repasar") : T("From today's deck", "De la baraja de hoy")), el("div.lot-words", words.map((c) => el("button.press.lot-word", { type: "button", onclick: () => aloud(c.es) }, el("span.lot-pic", { html: picture(c) }), el("b", Cap(c.es)), el("small", c.en)))), paid(n)));
     ui.buttons(Button(T("Play again", "Otra partida"), start));
   }

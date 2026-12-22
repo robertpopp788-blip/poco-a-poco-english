@@ -1,7 +1,8 @@
 /* The outdoor games. The frame is rooms/rooms.css; here is what stands inside it. */
-.play-picks { position: relative; display: grid; grid-template-columns: repeat(var(--cols, 2), minmax(0, 1fr)); gap: 10px; width: min(560px, 100%); pointer-events: auto; }
+.play-picks { position: relative; margin-top: auto; margin-bottom: 12px; display: grid; grid-template-columns: repeat(var(--cols, 2), minmax(0, 1fr)); gap: 10px; width: min(560px, 100%); pointer-events: auto; }
 .play-pick { position: relative; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 56px; padding: 8px 14px; border: 0; border-radius: 16px; background: var(--soft, #fff); color: var(--on-soft, #222); box-shadow: 0 4px 0 var(--soft-edge, #ccc); font: 700 1.0625rem/1.2 var(--font, sans-serif); text-wrap: balance; cursor: pointer; }
 .play-pick img { width: 100%; max-height: 84px; object-fit: contain; }
+.play-pick span { text-align: center; }
 .play-pick kbd { display: none; }
 .play-pick[data-is="right"] { background: var(--good); color: var(--on-good); box-shadow: 0 4px 0 var(--good-edge); }
 .play-pick[data-is="wrong"] { background: var(--bad-soft); color: var(--on-bad-soft); box-shadow: 0 4px 0 var(--bad); }
@@ -65,3 +66,30 @@
 @keyframes lot-no { 25% { transform: translateX(-6px) rotate(-1.5deg); } 75% { transform: translateX(6px) rotate(1.5deg); } }
 @keyframes lot-hop { 50% { transform: translateY(-5px); } }
 @media (prefers-reduced-motion: reduce) { .lot *, .lot-on * { animation: none !important; } }
+
+/* ---------- things to tap over the place ---------- */
+.play-on > header { min-width: 260px; }
+.play-on > header .play-clock { margin-top: 6px; }
+.play-on > header h2 { font-size: 1.0625rem; opacity: .85; }
+.play-on .room-say { font-size: 1.375rem; font-weight: 700; }
+.play-on .room-pad { cursor: default; }
+.play-ring { position: absolute; left: 0; top: 0; width: 58px; height: 58px; padding: 0; border: 4px solid #fff; border-radius: 50%; corner-shape: round; background: rgb(255 255 255 / .2); cursor: pointer; }
+.play-ring[hidden] { display: none; }
+.play-ring:hover { background: rgb(255 255 255 / .45); }
+.play-ring:disabled { opacity: .35; cursor: default; }
+.play-ring[data-is="right"] { opacity: 1; border-color: #ffd45c; background: rgb(255 212 92 / .5); }
+.play-ring[data-is="wrong"] { opacity: 1; border-color: #ff7a5c; }
+.play-reach { position: absolute; left: 0; top: 0; width: 118px; height: 118px; border: 4px dashed rgb(255 255 255 / .75); border-radius: 50%; corner-shape: round; pointer-events: none; }
+.play-reach[hidden] { display: none; }
+.play-reach.now { border: 6px solid #ffd45c; }
+.play-sweet { position: absolute; left: 0; top: 0; width: 72px; height: 72px; padding: 6px; border: 0; background: none; cursor: pointer; touch-action: none; }
+.play-sweet svg { display: block; width: 100%; height: 100%; filter: drop-shadow(0 3px 0 rgb(0 0 0 / .22)); }
+.play-sweet kbd { display: none; }
+.play-sweet[data-is="right"] span { display: block; transition: transform .22s, opacity .22s; transform: scale(1.7); opacity: 0; }
+.play-sweet[data-is="wrong"] span { display: block; transition: transform .22s, opacity .22s; transform: scale(.4); opacity: 0; }
+@media (hover: hover) and (min-width: 760px) { .play-sweet kbd { display: block; position: absolute; right: -2px; bottom: -2px; padding: 2px 6px; border-radius: 6px; background: var(--night, #2b2350); color: var(--on-night, #fff); font: 700 .8125rem/1.2 var(--font); } }
+.play-wave { position: absolute; left: 0; top: 0; width: 90px; height: 90px; pointer-events: none; }
+.play-wave::after { content: ""; position: absolute; inset: 0; border: 7px solid #ffd45c; border-radius: 50%; corner-shape: round; animation: play-wave .85s ease-out both; }
+.play-wave.small::after { inset: 18px; border-color: #fff; border-width: 5px; }
+@keyframes play-wave { from { transform: scale(.6); opacity: 1; } to { transform: scale(2.6); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .play-wave::after { animation-timing-function: step-end; transform: none; } }

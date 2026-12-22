@@ -1,5 +1,5 @@
 /* On a boat, a balloon or a kayak: the picture is everything. One line at the top, one button at the bottom. */
-body.on-trip .dock, body.on-trip #screen { visibility: hidden; }
+body.on-trip .dock, body.on-trip #screen, body.on-trip .soc, body.on-trip .soc-b, body.on-trip .tog, body.on-trip .ftags { visibility: hidden; }
 .trip { position: fixed; inset: 0; z-index: 40; pointer-events: none; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: calc(20px + env(safe-area-inset-top, 0px)) 16px calc(26px + env(safe-area-inset-bottom, 0px)); }
 .trip > .trip-to { margin: 0; padding: 10px 22px 12px; border-radius: 999px; background: var(--night, #2b2350); color: var(--on-night, #fff); font: 700 1.25rem/1.2 var(--font-big, var(--font, sans-serif)); text-align: center; transition: opacity .5s; }
 .trip > .trip-to small { display: block; font: 600 .9375rem/1.3 var(--font, sans-serif); opacity: .85; }
