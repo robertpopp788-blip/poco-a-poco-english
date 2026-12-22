@@ -144,6 +144,9 @@ Art: `bash next/art3d/build.sh geo|es|sea` (Blender; layout in `art3d/<place>/bu
 - **Few draws.** `places/still.js`: `one(object)` turns something that moves into one mesh, `still(ctx, object)` something that stays. `laterCell` in a place's module: larger pieces for the small things that stream in. What is drawn, one by one, with people and events: `LIST=1 node next/art3d/view/draws.mjs "side=es&time=20:00&friends=1&date=2026-12-18" 1280x800 dock`.
 - **Outdoor games** are in `places/play/`: lotería, penalty kicks, piñata, bells, quiz show, Presidents' Walk, flags. Each runs in the frame of `rooms/room.js` (`play`), with `play/kit.js` for the rest: `guest` (somebody who plays along), `options` (answers, keys 1 to 9), `score(app, key, n)` (bests in `S.next.places.bests`), `carrot` (one a day per game), `place` (where she stands, and who steps aside). They load at the first tap. `play/words.js` has the words and no page, so node can test it. A game has rounds, gets harder, and tells her best at the end. Test: `node next/test/play_test.mjs` (a bot plays all seven to the end; `ONLY=quiz`, `SHOTS=folder`). All lotería cards on one sheet: `node next/art3d/view/cards.mjs`.
 - **No sound effects** (user's wish): only music, spoken words and the right/wrong cue (`sound.game.start`, `cue`, `heat`, `leave`); play_test checks it. The bells are counted by eye: one swing is one stroke.
+- **The quiz show** (`play/quiz.js`): one thinks first, hits the buzzer (button, space bar) and only then sees the answers; the points are on the desks. `dyn_buzz1/2` are the buzzers. "A quick quiz" and "Who am I?" in a talk on the island open the stage and the statues (`STAGE` in story/talk.js); `app.talk(null, { game })` still asks in the bar.
+- **Nobody in front of the camera**: `world.look({ ..., with: [ids] })`, close by, lets whoever stands before the player, the people in `with` or the point looked at step out until the camera is given back (`#aside` in engine.js). Talks do it by themselves.
+- **No insects** anywhere, also not on the lotería cards.
 - **In a game the camera** looks at a point in front of a building, never inside it: whatever stands between the camera and that point fades.
 - **The day's answers** (statues, flag, show) are in `S.next.places`, for one day. App event `bell` when she rings the church bells.
 
@@ -158,6 +161,8 @@ Pages: [art3d/README-places.md](art3d/README-places.md). Tests: `places_test`, `
 - **Models are packed** by `art3d/kit/slim.py` at the end of every build: a third smaller also where the server doesn't zip. `engine/load.js` reads both kinds. `python next/art3d/kit/slim.py file.glb` for one that comes from elsewhere.
 
 ## Requests between areas
+- 8 → 6: two small things in your files: `#aside` in engine.js (above), and coarse.js leaves small flat pieces alone: far away, half of the A in LOOK-ALIKES 2 was gone.
+- 8 → 9: in story/bar.js the camera of a talk goes back until both fit in, on a phone too, and passes `with`. [ ] An ant is mentioned in story/lines/geo.js ("To an ant, it's a continent"): no insects, so other words?
 - 7 → 10: `land/seat.js` is on t3/next-art-en with two seats changed: she naps against the pillows, and along the hammock. The rest fits the new furniture as you had it.
 - [x] 7 → 6: scenery is drawn whole for the soft shadow map; on a full home island that is 195,000 triangles once in a while, more than the picture itself (115,000).
 - [x] 8 → 7: names on the buildings of the English island, with `kit/letters.py` (above).

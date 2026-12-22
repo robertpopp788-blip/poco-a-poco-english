@@ -174,6 +174,30 @@ export class Engine {
   #outside() { return this.mood.indoor || this.place === "sea" ? null : this.app?.S?.settings?.weather !== false; }
   // While the camera is borrowed (a talk, a ride) it is about what the camera looks at.
   #veil(dt, now) { const { rig } = this, lent = !!rig.held; this.veil.update(dt, { cam: rig.cam, player: lent ? v2.set(rig.fx.x, rig.fy.x, rig.fz.x) : this.player.position, height: this.player.height ?? 1.25, fixed: this.fixed, loose: lent ? [] : this.root.children, ground: (x, z) => this.nav.height(x, z) || 0, now, w: this.w, h: this.h }); }
+  /** A close look at somebody or something (a talk, a game, a photo): whoever stands between the camera and them steps out of the picture,
+      and is back when the camera is. Worked out for where the camera is going, so nobody has to jump away halfway.
+      world.look({ with: [ids] }): the people it is about; the player always is. */
+  #aside() {
+    const h = this.rig.held, all = this.actors; if (!h || h.dist > 11) { if (this.stepped) { for (const a of all.values()) if (a.aside) { a.aside = false; a.sync(); } this.stepped = false; } return; }
+    const far = h.dist * (this.rig.back || 1), s = Math.sin(h.yaw), c = Math.cos(h.yaw), flat = Math.cos(h.pitch) * far, cx = h.x + s * flat, cz = h.z + c * flat, about = [...all.values()].filter(a => !a.hidden && (a === this.player || h.with?.includes(a.id)));
+    const wide = Math.tan(this.rig.cam.fov * Math.PI / 360) * this.rig.cam.aspect;
+    for (const a of all.values()) {
+      let out = false;
+      if (!about.includes(a) && !a.hidden && !a.id.startsWith("play:") && !h.with?.includes("*")) {
+        const x = cx - a.position.x, z = cz - a.position.z, deep = x * s + z * c, side = x * c - z * s; // how far in front of the lens, how far beside its middle
+        out = deep > -0.4 && deep < flat - 1 && Math.abs(side) < Math.max(0, deep) * wide + 0.6;
+        for (const b of about) if (!out && b !== this.player && h.with) { // or right between the two of them
+          const p = this.player.position, q = b.position, ux = q.x - p.x, uz = q.z - p.z, k = ((a.position.x - p.x) * ux + (a.position.z - p.z) * uz) / (ux * ux + uz * uz || 1);
+          out = k > 0.08 && k < 0.92 && Math.hypot(a.position.x - p.x - ux * k, a.position.z - p.z - uz * k) < 0.95;
+        }
+        for (const b of about) if (!out) { // on the line from the lens to one of them
+          const bx = cx - b.position.x, bz = cz - b.position.z, to = bx * s + bz * c; if (to < 0.5 || deep > to - 0.25 || deep < 0.2) continue;
+          out = Math.abs(side - (bx * c - bz * s) * deep / to) < 0.8;
+        }
+      }
+      if (out !== !!a.aside) { a.aside = out; a.sync(); } this.stepped ||= out;
+    }
+  }
   /** The camera goes there at once, and what is in the way is gone at once. */
   jump() { this.rig.snap(this.player.walker); this.player.sync(); this.#veil(0, true); }
   // Far away the scenery is drawn with fewer triangles, once those are worked out.
@@ -476,7 +500,7 @@ export class Engine {
     for (const fn of this.frameSubs) fn(dt, this.t);
     rig.update(dt, w, [w.vx, w.vz], w.moving); this.weather.update(slow, rig, this.h, this.reduce, this.pace);
     if (busy || this.#stirred()) this.wake();
-    this.#veil(dt);
+    this.#veil(dt); this.#aside();
     this.#choose();
     this.#lesson(dt, w, !!steer || !!w.path);
     const goal = this.goal && !this.shell.touch ? this.#goal() : null;
