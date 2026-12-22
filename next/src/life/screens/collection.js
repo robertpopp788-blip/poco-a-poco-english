@@ -46,16 +46,16 @@ export default async function (root, params, ctx) {
     const recs = offshore.filter((f) => e.offshore?.records?.[f.id]);
     put(live,
       titles.length > 0 && el("section", Head(["Your title", "Tu título"], null, ["Friends see it under your name", "Se ve debajo de tu nombre"]), el("div.li-got", titles.map((x) => el("button.chip", { type: "button", class: now?.id === x.id ? "pop" : "", "aria-pressed": String(now?.id === x.id), onclick: () => { collect.title(now?.id === x.id ? null : x.id); trophies(); } }, tr(x))))),
+      medals?.room(), learned.length > 0 && learning(learned, cup),
       el("section", Head(["Museum trophies", "Trofeos del museo"]), el("div.li-more", t.sort((a, b) => !!b.got - !!a.got).map((x) => cup("trophy", x.en, W([x.desc.en.replace(/\.$/, ""), x.title && `Title: ${x.title.en}`, x.decor && x.decor.en].filter(Boolean).join(". "), x.desc.es), x.prog, x.got)))),
       el("section", Head(["Farm and kitchen", "Granja y cocina"]), el("div.li-more", Object.values(farm.species).filter((s, i, a) => a.findIndex((z) => z.product === s.product) === i).map((s) => steps("medal", `${nameOf(s.product)[0]} collector`, made[s.product] || 0, ["collected", "recogidos"])), steps("sprout", "Good harvest", got, ["picked", "cosechados"]), steps("fish", "Fisher", fish, ["caught", "pescados"]), cup("pot", "Cookbook", W("Cook every dish once", "Cocina cada platillo una vez"), [dishes, items.filter((i) => i.cat === "dish").length], dishes >= items.filter((i) => i.cat === "dish").length))),
-      learned.length > 0 && learning(learned, cup),
       recs.length > 0 && el("section", Head(["Deep-sea records", "Récords de alta mar"]), el("div.li-case", { style: { "--hue": "var(--hue-5)" } }, recs.map((f) => { const r = e.offshore.records[f.id]; return el("div.li-find.wide", pic("deep", f.id), el("b", app.side === "es" ? f.es : f.en), el("span", `${r.kg} kg, ${dayName(r.date, today())[0]}`)); }))),
       chicks.length > 0 && el("section", Head([`${chicks.length} ${chicks.length === 1 ? "chick" : "chicks"} hatched`, "Pollitos nacidos"]), el("div.li-got", chicks.slice(-12).map((c) => el("div", Pic("chicken"), el("span", dayName(c.born, today())[0]))))));
   }
 
   /* What learning won (area 5's list). Won first, newest on top, then the three nearest; the rest waits behind a button. */
-  let learned = [], all = false;
-  Promise.resolve(app.learnTrophies?.()).then((l) => { if (l?.length && !ctx.signal.aborted) { learned = l; if (on === "trophies") trophies(); } }).catch((e) => console.error("trophies", e));
+  let learned = [], all = false, medals = null; // medals: every set on its shelf, the minutes a day (area 5)
+  Promise.all([app.learnTrophies?.(), app.content.load(app.side).then(() => app.learnMedals?.())]).then(([l, m]) => { medals = m; if ((l?.length || m) && !ctx.signal.aborted) { learned = l || []; if (on === "trophies") trophies(); } }).catch((e) => console.error("trophies", e));
   function learning(list, cup) {
     const won = list.filter((a) => a.have).sort((a, b) => String(b.at).localeCompare(String(a.at))), open = list.filter((a) => !a.have).sort((a, b) => b.x / b.n - a.x / a.n), next = all ? open : open.slice(0, 3), txt = (n) => words(typeof n === "string" ? n : n?.main ? n : String(n ?? ""));
     return el("section", Head(["Learning", "Lo que aprendes"], el("span.small.dim.num", `${won.length} of ${list.length}`)), el("div.li-more", [...won.slice(0, all ? 999 : 4), ...next].map((a) => cup("medal", txt(a.name), a.have ? dayName(a.at, today())[0] : W(`Worth ${a.pay} carrots`, `Vale ${a.pay} zanahorias`), [a.x, a.n], a.have)),

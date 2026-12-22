@@ -41,10 +41,10 @@ export async function load(files, { storage = {}, now, fetch, preview = true, gl
 }
 
 const MAIN = "C:/Users/rober/.t3/projects/poco-a-poco/dev/";
-export async function browser({ width = 390, height = 844, storage = {}, slow = false, throttle = 1, path: at = "", keep = false, intercept = true } = {}) {
+export async function browser({ width = 390, height = 844, storage = {}, slow = false, throttle = 1, path: at = "", keep = false, intercept = true, plain = false } = {}) {
   const require = createRequire(existsSync(MAIN) ? MAIN : import.meta.url), puppeteer = require("puppeteer-core");
   const chrome = process.env.CHROME || ["C:/Program Files/Google/Chrome/Application/chrome.exe", "C:/Program Files (x86)/Google/Chrome/Application/chrome.exe"].find((f) => existsSync(f));
-  const server = await serve(8300 + (process.pid % 500), { slow });
+  const server = await serve(8300 + (process.pid % 500), { slow, plain });
   const b = await puppeteer.launch({ executablePath: chrome, headless: true, args: ["--no-first-run", "--mute-audio", "--enable-unsafe-swiftshader", "--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE 127.0.0.1"] });
   const stop = (e) => { console.log("STOPPED " + (e?.stack || e)); b.process()?.kill(); process.exit(1); }; // never leave a Chrome behind
   process.on("uncaughtException", stop); process.on("unhandledRejection", stop);

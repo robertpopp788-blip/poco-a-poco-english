@@ -7,8 +7,8 @@ export const SEATS = {
   bench: { at: [-0.32, 0.1, 0.47], pet: [0.75, 0.75] }, life_museum_bench: { at: [-0.3, 0.1, 0.45], pet: [0.75, 0.75] },
   picnic: { at: [-0.35, 0.15, 0.03], pet: [0.4, 0.2] }, umbrella: { at: [0, 0.55, 0.03], pet: [0.7, 0.5] }, campfire: { at: [0, 1.05, 0], pet: [0.85, 0.75], turn: Math.PI },
   sofa: { at: [-0.4, 0.14, 0.44], pet: [0.7, 0.95] }, armchair: { at: [0, 0.12, 0.44], pet: [0.75, 0.75] }, beanbag: { at: [0, 0.1, 0.34], pet: [0.75, 0.6] },
-  swing: { at: [0, 0.05, 0.47], pet: [0.9, 0.8] }, hammock: { at: [0, 0.1, 0.55], pet: [0.7, 0.8], sleep: true },
-  bed: { at: [0, 0.95, 0.5], pet: [1.1, 0.9], sleep: true }, skybed: { at: [0, 0.95, 0.5], pet: [1.1, 0.9], sleep: true }
+  swing: { at: [0, 0.05, 0.47], pet: [0.9, 0.8] }, hammock: { at: [-0.3, 0, 0.6], pet: [0.7, 0.8], turn: Math.PI / 2, sleep: true },
+  bed: { at: [0, -0.4, 0.7], pet: [1.2, 0.5], sleep: true }, skybed: { at: [0, -0.4, 0.7], pet: [1.2, 0.5], sleep: true }
 };
 let on = null; // { uid, up() }
 export const seated = (uid) => !!on && (!uid || on.uid === uid);

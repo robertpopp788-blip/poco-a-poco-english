@@ -3,6 +3,7 @@ import { app, el, W, Screen, Head, Pic, Carrots, Buy, Button, Icon, Sheet, T, L,
 import { Tabs, ask } from "../../ui/index.js";
 import { ECO, item, items, jobs, pets, today, hour } from "../eco.js";
 import * as A from "../actions.js";
+import { outing } from "./outing.js";
 import { and, dayName, low, nameOf } from "../words.js";
 import { addD } from "../rules/dates.js";
 
@@ -67,14 +68,7 @@ export default async function (root, params, ctx) {
     const late = hour() >= jobs.core.OPENS, o = jobs.lastOuting(), stop = (p) => (jobs.locked() ? { why: ["Closed until your taxes are paid", "Cerrado hasta que pagues tus impuestos"] } : ECO().carrots < p ? { why: [`Need ${p - ECO().carrots} more`, `Te faltan ${p - ECO().carrots}`] } : null);
     return el("section", Head(["Beds and evenings", "Camas y tardes"]), el("div.li-more",
       el("div.li-offer", Pic("bunkhouse"), el("div.t", el("b", W("Bunkhouse", "Dormitorio")), el("small", W(`${h.used} of ${h.crew} sleep in a bed. ${h.board} carrot a night each.`, `${h.used} de ${h.crew} duermen en cama. ${h.board} por noche cada uno.`)), h.used < h.crew && el("small.bad", W("Without a bed they work at half pace", "Sin cama trabajan a medio ritmo"))), h.nextPrice === null ? el("span.li-why", el("span", W("All built", "Completo"))) : Buy(null, h.nextPrice, stop(h.nextPrice), () => act(A.buildBunks()), { icon: h.level ? "plus" : undefined, "aria-label": `${h.level ? "Add beds" : "Build the bunkhouse"}, ${money(h.nextPrice)}` })),
-      el("div.li-offer", Pic("tavern"), el("div.t", el("b", W("Tavern", "Taberna")), el("small", h.tavern ? (o ? W("Everyone went out tonight", "Hoy ya salieron todos") : late ? W("Open. Morale +25 for everyone", "Abierta. Ánimo +25 para todos") : W("Opens at 5 pm", "Abre a las 5 pm")) : W("Take the crew out in the evening", "Lleva a tu equipo por la noche"))), h.tavern ? (o ? null : Button(T(["Go out", "Salir"]), () => outing(h.crew), { kind: "soft", small: true, disabled: !late })) : Buy(null, h.tavernPrice, stop(h.tavernPrice), () => act(A.buildTavern())))));
-  }
-  function outing(n) {
-    const box = el("div.li-more"), s = Sheet(box, { title: "What are you having?", sub: `${n} ${n === 1 ? "glass" : "glasses"}. Everyone's morale goes up 25.`, width: 460 });
-    box.append(...jobs.drinks.map((d) => el("div.li-offer", el("div.t", el("b", L([d.en, d.es])), el("small", W(`${d.price} each`, `${d.price} cada uno`))), Buy(null, d.price * n, jobs.outingWhy(d.id) === "carrots" ? { why: ["Not enough carrots", "No alcanzan las zanahorias"] } : null, () => {
-      const r = A.outing(d.id); if (!r.ok) return act(r);
-      put(box, el("div.li-bits.big", r.card.crew.map((p) => el("span", Pic(p)))), el("p.lead", app.side === "es" ? r.card.toast.es : r.card.toast.en), ...r.card.lines.map((l) => el("p", app.side === "es" ? l.es : l.en)), el("p.li-yes", Icon("check"), "Everyone's morale +25"), Button(T(["Good night", "Buenas noches"]), () => s.close(), { wide: true, kind: "main" })); redraw();
-    }))));
+      el("div.li-offer", Pic("tavern"), el("div.t", el("b", W("Tavern", "Taberna")), el("small", h.tavern ? (o ? W("Everyone went out tonight", "Hoy ya salieron todos") : late ? W("Open. Morale +25 for everyone", "Abierta. Ánimo +25 para todos") : W("Opens at 5 pm", "Abre a las 5 pm")) : W("Take the crew out in the evening", "Lleva a tu equipo por la noche"))), h.tavern ? (o ? null : Button(T(["Go out", "Salir"]), () => outing(redraw), { kind: "soft", small: true, disabled: !late })) : Buy(null, h.tavernPrice, stop(h.tavernPrice), () => act(A.buildTavern())))));
   }
 
   /* ---------- taxes ---------- */

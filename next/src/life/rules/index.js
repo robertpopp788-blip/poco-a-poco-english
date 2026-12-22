@@ -1,5 +1,5 @@
 /* The rules of island life, all of them, in the order they need each other. Importing this sets the globals core/eco.js looks for. */
-import "../../../../util.js";
+import "../../../../util.js?core";
 import { root } from "./links.js";
 import "./catalog.js";
 import { addKeepsakes } from "./catalog.js";

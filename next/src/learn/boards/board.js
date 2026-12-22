@@ -6,8 +6,11 @@
      hard     false: won tiles stay open.   true: they show for a moment and close again
      cells    the items in board order             queue   the items in the order they are asked
      packs    [3, 2, ...] tiles that stay side by side (cells already in that order)
-     tile     { ratio, minW, minH, tall, texts(font) } how the tiles like to be; texts: what must fit in them
-     front(item) / open(item, size) -> html of a closed / a won tile          alt(item) what a screen reader hears
+     tile     { ratio, minW, minH, tall, texts, names, under } how the tiles like to be. texts: what must fit in them.
+              names: what a won tile says under its picture (under: the least height of that picture): on a laptop always, on a phone when it fits
+              pairs: [[word, meaning]]  what a won tile says: beside a picture when there is room, else over the foot of it
+              read: how wide a tile should be on the finished board, which is a page to read: tiles grow for it, and it may scroll
+     front(item) / open(item, { tw, th, ok, named }) -> html of a closed / a won tile          alt(item) what a screen reader hears
      ask(item, info) -> { label, main, sub, art }       (type mode: art is the big picture of what is asked, or "")
      same(cell, item, isOpen) -> true | false | "a message": this tile is neither right nor a miss
      named(cell) -> html for "That's ..."               judge(text, item) -> { r: "ok" | "close" | "no" | "empty" | "wait", msg }
@@ -17,7 +20,7 @@
      start    the first line under the question   */
 import { app, el, esc, t, words, Icon, Button, hush, canListen } from "./deps.js";
 import { line, TRIES } from "./score.js";
-import { fit, fitText, textHeight, packRows } from "./fit.js";
+import { fit, fitText, textHeight, pairHeight, packRows } from "./fit.js";
 import { anim, flip, pop, slide, ripple, burst } from "./fx.js";
 import { listener } from "./listen.js";
 import { peek } from "./peek.js";
@@ -61,23 +64,46 @@ export const board = (game) => (table) => {
 
   /* ---------- fitting ---------- */
   const family = getComputedStyle(root).fontFamily, ruler = measure(family, 800), texts = T.texts;
-  let tallest = 0, wide = 0;
+  let tallest = 0, wide = 0, laid = null;
   function layout() {
     const w = scroller.clientWidth, h = scroller.clientHeight; if (!w || !h) return;
     if (w !== wide) { wide = w; tallest = 0; }
     tallest = typing ? Math.max(tallest, h) : h; // the phone's keyboard makes the board scroll, it doesn't shrink the tiles
     const gap = w < 620 ? 6 : 9, padX = 12, padY = 10, room = tallest - 8;
-    size = fit({ n: cells.length, w: w - 2, h: room, gap, ratio: T.ratio, minW: T.minW, minH: T.minH, tall: T.tall, packs, need: texts && ((tw) => textHeight(texts, 15, tw - padX, ruler) + padY), roomy: app.S?.next?.bigTiles && T.roomy ? { w: T.roomy } : null });
-    const st = grid.style;
+    const names = T.names && ((tw) => textHeight(T.names, 15, tw - 14, ruler, 1.1) + T.under), pairs = T.pairs && ((tw, loose) => Math.max(pairHeight(T.pairs, 15, tw - 10, ruler, loose) + 9, textHeight(texts, 15, tw - padX, ruler) + padY)), must = names && w >= 700;
+    const lay = (need, want = 0, keep = 0) => fit({ keep, n: cells.length, w: w - 2, h: room, gap, ratio: T.ratio, minW: T.minW, minH: T.minH, tall: T.tall, packs, need, want, roomy: app.S?.next?.bigTiles && T.roomy ? { w: T.roomy } : null });
+    // Once it is laid out the tiles keep their places: a question that needs another line only makes them a little lower
+    const stay = laid && laid.w === w && Math.abs(laid.h - room) < 90 && !over && lay(must ? names : pairs ? (tw) => pairs(tw, true) : texts && ((tw) => textHeight(texts, 15, tw - padX, ruler) + padY), 0, laid.cols);
+    if (stay && !stay.scroll) size = stay;
+    else if (must) size = lay(names, 118);
+    else if (over && (names || T.read)) size = lay(names || ((tw) => (tw < T.read ? Infinity : tw)), names ? 112 : T.read);
+    else if (pairs && over) size = lay((tw) => pairs(tw) + (T.pic ? Math.max(52, Math.min(tw * 0.72, 110)) : 4), w < 620 ? 80 : 130); // the page to read: it may scroll
+    else if (pairs) { size = T.pic ? lay((tw) => pairs(tw) + 46) : null; if (!size || size.scroll) size = lay(pairs); if (size.scroll) size = lay((tw) => pairs(tw, true)); } // the drawing beside the text, else under it
+    else size = lay(texts && ((tw) => textHeight(texts, 15, tw - padX, ruler) + padY));
+    if (!stay || stay.scroll) laid = { w, h: room, cols: size.cols };
+    // Families of five are too wide for names on a phone: on the finished board each one takes the lines it needs
+    const apart = over && packs && names && names(size.tw) > size.th && isFinite(names((w - 28 - gap * 2) / 3)); grid.classList.toggle("apart", !!apart);
+    if (apart) { const tw = (w - 28 - gap * 2) / 3; size = { ...size, cols: 3, tw, th: names(tw), scroll: true }; }
+    const was = size.named; size.named = !!names && names(size.tw) <= size.th;
+    if ((names && was !== size.named) || (T.read && over)) tiles.forEach((b, item) => { if (b.classList.contains("open")) b.innerHTML = game.open(item, { ...size, ok: won.get(item) }); });
+    const st = grid.style; if (pairs) grid.classList.toggle("tight", size.th - pairs(size.tw, true) < 45);
     st.setProperty("--cols", size.cols); st.setProperty("--tw", Math.floor(size.tw * 10) / 10 + "px"); st.setProperty("--th", Math.floor(size.th * 10) / 10 + "px"); st.setProperty("--gap", gap + "px");
     if (texts) st.setProperty("--fs", fitText(texts, size.tw - padX, size.th - padY, ruler, { max: 27 }) + "px");
     grid.classList.toggle("scrolls", size.scroll); grid.dataset.size = size.tw >= 150 ? "l" : size.tw >= 92 ? "m" : "s"; grid.classList.toggle("short", size.th < 74);
-    if (packs) { const rows = packRows(packs, size.cols), fams = [...grid.children]; rows.forEach((r, y) => { let x = 1; r.forEach((i) => { fams[i].style.gridArea = `${y + 1} / ${x} / auto / span ${packs[i]}`; x += packs[i]; }); }); }
+    if (apart) [...grid.children].forEach((f) => { f.style.gridArea = ""; });
+    else if (packs) { const rows = packRows(packs, size.cols), fams = [...grid.children]; rows.forEach((r, y) => { let x = 1; r.forEach((i) => { fams[i].style.gridArea = `${y + 1} / ${x} / auto / span ${packs[i]}`; x += packs[i]; }); }); }
   }
   const ro = new ResizeObserver(layout); ro.observe(scroller);
   // The question's box only grows: a longer sentence makes room once, and the tiles stay put after that
   let tall = 0, tallW = 0;
-  const steady = () => { if (typing || over) return; if (tallW !== root.clientWidth) { tallW = root.clientWidth; tall = 0; } ask.style.minHeight = ""; tall = Math.max(tall, ask.offsetHeight); ask.style.minHeight = tall + "px"; };
+  // ... and the longest question of a board of words is measured before it starts
+  function longest() {
+    if (!T.pairs) return 0;
+    const now = [who, sub].map((x) => [x, x.innerHTML, x.hidden]); let most = 0; ask.style.minHeight = "";
+    game.queue.forEach((q) => { const a = game.ask(q, { won, cells }); who.innerHTML = a.main || ""; sub.innerHTML = a.sub || ""; sub.hidden = !a.sub; most = Math.max(most, ask.offsetHeight); });
+    now.forEach(([x, html, hid]) => { x.innerHTML = html; x.hidden = hid; }); return most;
+  }
+  const steady = () => { if (typing || over) return; if (tallW !== root.clientWidth) { tallW = root.clientWidth; tall = longest(); } ask.style.minHeight = ""; tall = Math.max(tall, ask.offsetHeight); ask.style.minHeight = tall + "px"; };
 
   /* ---------- asking ---------- */
   const say = (html, tone = "") => { msg.className = "bd-msg " + tone; msg.innerHTML = html || "&nbsp;"; };
@@ -104,7 +130,7 @@ export const board = (game) => (table) => {
   const face = (b, item, ok) => { b.innerHTML = game.open(item, { ...size, ok }); b.classList.add("open", ok ? "ok" : "help"); };
   const close = (b, item) => { b.classList.remove("open", "ok", "help"); b.innerHTML = game.front(item); };
   function place(cell, ok) {
-    const b = tiles.get(cell); won.set(cell, ok); L.place(ok, cell);
+    const b = tiles.get(cell); won.set(cell, ok); L.place(ok, cell); buffer = "";
     table.ok(b, ok, game.id?.(cell)); game.seen(cell, ok); lit();
     b.style.zIndex = 2; flip(b, () => face(b, cell, ok)); later(() => { b.style.zIndex = ""; }, 460);
     b.setAttribute("aria-label", `${game.alt(cell, true)}, done`);
@@ -113,12 +139,12 @@ export const board = (game) => (table) => {
     if (L.over) return finish();
     next();
   }
-  function press(b) {
-    const c = b.item;
+  function press(b, typed) { // typed: reached by its number or its letters, so nothing may come between it and the next one
+    const c = b.item; buffer = "";
     if (over) return peek(game.peek(c));
     if (typing) { if (won.has(c) && !hard) peek(game.peek(c)); else inp.focus(); return; }
     const q = cur(), same = game.same(c, q.item, won.has(c));
-    if (won.has(c) && !hard) return peek(game.peek(c));
+    if (won.has(c) && !hard) { if (!typed) return peek(game.peek(c)); say(typeof same === "string" ? same : `${game.named(c, true)} You have it already.`, "tip"); pop(b, 1.04); return; }
     if (typeof same === "string") { say(same); pop(b, 1.04); return; }
     if (same && !won.has(c)) { const ok = !q.tries; say(words(RIGHT[L.n % RIGHT.length], "¡Bien!"), "good"); return place(c, ok); }
     L.miss(); table.no(b, game.id?.(q.item)); b.classList.add("no"); later(() => b.classList.remove("no"), 620);
@@ -158,37 +184,51 @@ export const board = (game) => (table) => {
     all.forEach((b) => { if (b === a) return; const r = b.getBoundingClientRect(), x = r.left + r.width / 2 - cx, y = r.top + r.height / 2 - cy, along = x * dx + y * dy, off = Math.abs(x * dy) + Math.abs(y * dx); if (along < 6) return; const d = along + off * 3; if (d < bd) { bd = d; best = b; } });
     if (best) { best.focus({ preventScroll: true }); toView(best); }
   }
+  let found = null; // the tile the typed number or letters lead to
+  function reach() {
+    const K = game.keys, b = buffer; found = cells.find((c) => (K.type === "number" ? K.of(c) === b : K.of(c).startsWith(b) && !(won.has(c) && !hard))) || null;
+    if (found) { const x = tiles.get(found); x.focus({ preventScroll: true }); toView(x); }
+    return found;
+  }
   const keys = (e) => {
     if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || document.querySelector("dialog[open]") || e.target.tagName === "INPUT") return;
     const dir = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
     if (dir) { e.preventDefault(); walk(...dir); return; }
+    if (over && e.key === "Enter") { e.preventDefault(); return; } // one Enter too many after the last answer opens nothing
     if (over || typing) { if (typing && !over && e.key.length === 1) inp.focus(); return; }
     if (e.key === "/") { e.preventDefault(); doSkip(); return; }
-    const K = game.keys, fits = K && (K.type === "number" ? /^\d$/ : /^\p{L}$/u).test(e.key);
+    const K = game.keys;
+    if (e.key === "Enter") { // what was typed is pressed, and the next number starts clean; holding the key down is one press
+      if (e.repeat) { e.preventDefault(); return; }
+      if (!buffer) return;
+      e.preventDefault(); const hit = found, was = buffer; buffer = "";
+      if (hit) press(tiles.get(hit), true); else say(K.type === "number" ? `There's no ${esc(was)} here.` : words("No word starts like that.", "Ninguna empieza así."), "tip");
+      return;
+    }
+    if (e.key === "Escape" || e.key === " " || e.key === "Tab") { buffer = ""; return; }
+    if (e.key === "Backspace" && buffer) { buffer = buffer.slice(0, -1); if (buffer) reach(); return; }
+    const fits = K && (K.type === "number" ? /^\d$/ : /^\p{L}$/u).test(e.key);
     if (!fits) return;
-    clearTimeout(bufferT); bufferT = setTimeout(() => { buffer = ""; }, 1100); buffer += e.key.toLowerCase();
-    const find = (b) => cells.find((c) => (K.type === "number" ? K.of(c) === b : K.of(c).startsWith(b) && !(won.has(c) && !hard)));
-    let hit = find(buffer); if (!hit && buffer.length > 1) { buffer = e.key.toLowerCase(); hit = find(buffer); }
-    if (hit) { const b = tiles.get(hit); b.focus({ preventScroll: true }); toView(b); }
+    clearTimeout(bufferT); bufferT = setTimeout(() => { buffer = ""; }, 1600); buffer += e.key.toLowerCase();
+    if (!reach() && buffer.length > 1) { buffer = e.key.toLowerCase(); reach(); }
   };
   document.addEventListener("keydown", keys, { signal });
 
   /* The phone's keyboard came up or went away: keep the lit tile in sight */
   if (typing) globalThis.visualViewport?.addEventListener("resize", () => { if (!L.over) later(() => toView(tiles.get(cur().item), true), 80); }, { signal });
 
-  /* ---------- the finish: every tile opens, the board ripples, and the last thing you see is your finished board ---------- */
+  /* ---------- the finish: every tile opens, the board ripples, and it stays to be read until you go on ---------- */
   function finish() {
     over = true; voice && voice.off(); inp && inp.blur();
     const pct = Math.round((L.clean / L.total) * 100);
     later(() => {
       root.classList.add("done"); lit(); grid.classList.add("finished");
-      label.innerHTML = words("Board complete", "Tablero completo"); who.hidden = false; who.innerHTML = `<b class="num">${pct}%</b>`; sub.innerHTML = words(`${L.clean} of ${L.total} on the first try`, `${L.clean} de ${L.total} a la primera`); sub.hidden = false; say(""); art.innerHTML = ""; table.count.hidden = true; ask.style.minHeight = ""; skip.hidden = true; ask.querySelector(".bd-type")?.remove();
+      label.innerHTML = words("Board complete", "Tablero completo"); who.hidden = false; who.innerHTML = `<b class="num">${pct}%</b>`; sub.innerHTML = words(`${L.clean} of ${L.total} first try`, `${L.clean} de ${L.total} a la primera`); sub.hidden = false; say(""); art.innerHTML = ""; table.count.hidden = true; ask.style.minHeight = ""; skip.hidden = true; ask.querySelector(".bd-type")?.remove();
       scroller.scrollTo({ top: 0 }); layout();
       const all = [...tiles.values()], ms = ripple(all, size.cols, (b, i, d = 0) => { if (!b.classList.contains("open")) later(() => face(b, b.item, won.get(b.item)), d + 160); });
       pop(who, 1.15);
       if (pct >= 90) later(() => { burst(who, { n: 24, far: 190 }); }, ms * 0.7);
-      let gone = false; const go = () => { if (gone || !root.isConnected) return; gone = true; table.end(); };
-      later(go, ms + 1100);
+      let gone = false; ask.append(Button(t("Continue", "Seguir"), () => go(), { small: true, end: Icon("next"), id: "on" })); const go = () => { if (gone || !root.isConnected) return; gone = true; table.end(); };
       later(() => { ask.addEventListener("click", go); document.addEventListener("keydown", (e) => { if (e.key === "Enter" && !document.querySelector("dialog[open]")) { e.preventDefault(); go(); } }, { signal }); }, 500);
     }, hard ? 700 : 560);
   }

@@ -7,11 +7,21 @@ import numpy as np
 import parts as K
 from arch_parts import balustrade, column, door, gable, grow, stairs, tiles, window
 from geo import Geo, ball, box, circle, cyl, dark, lathe, light, mix, panel, ring, rounded, sheet, slab, tube
+from letters import sign as board, text
 from palette import TALAVERA as P
 from solid import Solid, arch, circle as ring_pts
 
 OCHRE, OCHRE2, WHITE, CLAY, BLUE, SKY, SUN = "#f0b03a", "#f8cc6e", "#fffaf0", "#d9714b", "#1f55b5", "#7fb0e8", "#ffc93c"
 STONE, PINK, GREEN, IRON = "#f3dcb8", "#e8408f", "#2f8f6e", "#22386e"
+GLOW, DEEP = "#fff0c8", "#1b3f8a"                                     # names: warm light on blue enamel, lit after sunset
+
+
+def name(s, t, x, y, z, h, c=DEEP, ink=GLOW, rim=SUN, w=None, fit=None):
+    """A name in blue enamel on a wall, in the wall's own frame."""
+    from letters import wide
+    if fit and wide(t, h) > fit: h *= fit / wide(t, h)
+    W, H = w or wide(t, h) + .3, h * 1.56
+    s.box(x, y, z + .02, W + .1, H + .1, .04, rim, b=.015); s.box(x, y + .05, z + .05, W, H, .06, c, b=.015, kind="gloss"); s.write(t, x, y + .05 + .28 * h, z + .085, h, ink, kind="glow")
 
 
 # ---------- tiles ----------
@@ -104,7 +114,7 @@ def church():
             s.box(k * 3.42, .46, .06, .4, 4.6, .16, WHITE, b=.04)
             s.lathe(k * 3.42, 5.32, .02, [(.2, 0), (.12, .1), (.26, .32), (.22, .5), (.08, .58), (.06, .8), (0, .9)], lambda i, j: BLUE if j in (2, 3) else WHITE, 8, cap=False, kind="gloss")
         s.box(0, 3.1, .1, 7.3, .14, .62, WHITE, b=.04, bottom=True); s.box(0, 3.24, .08, 7.1, .16, .5, BLUE, b=0); s.box(0, 3.4, .1, 7.4, .12, .66, WHITE, b=.04, bottom=True)
-        s.box(0, 5.02, .06, 7.0, .13, .5, WHITE, b=.04, bottom=True)
+        s.box(0, 5.02, .06, 7.0, .13, .5, WHITE, b=.04, bottom=True); name(s, "LA IGLESIA", 0, 3.04, .42, .34)
         window(s, ow, .34, WHITE, WHITE, None, bars=(1, 1), wide=.16)
         tiled(s, -.92, .92, 5.3, 6.1, .03, .4, pick=lambda i, j: 1)
         q = ring_pts(0, 6.62, .27, 14); s.plate(q, .05, "#ffd98a", kind="glow"); s.band(q, ring_pts(0, 6.62, .42, 14), .08, WHITE, t=.08)
@@ -143,6 +153,7 @@ def tower():
         with s.at(0, 0, 0, q * pi / 2):
             o = arch(-.22, .22, 3.1, 3.7, 6); s.plate(o, a + .03, "#ffd98a", kind="glow"); s.band(o, grow(o, .12), a + .07, WHITE, t=.08)
             tiled(s, -.84, .84, 1.0, 2.68, a + .02, .42, pick=lambda i, j: 1 if (i + j) % 2 else 0)
+            if q == 0: name(s, "LAS CAMPANAS", 0, 4.52, a + .02, .3, fit=2.2)
     s.box(0, h, 0, 2 * a + .5, .18, 2 * a + .5, WHITE, b=.05, bottom=True); s.box(0, h + .18, 0, 2 * a + .24, .16, 2 * a + .24, BLUE, b=0)
     y = h + .34; b, k = 1.24, 2.0
     s.box(0, y, 0, 2 * b + .3, .1, 2 * b + .3, WHITE, b=.03)
@@ -184,7 +195,7 @@ def casa():
         for o in win: window(s, o, .3, WHITE, WHITE, STONE, bars=(1, 2), wide=.15)
         for o in up: window(s, o, .3, WHITE, WHITE, None, bars=(1, 2), wide=.15)
         for x in (-a + .13, a - .13): s.box(x, .4, .03, .34, h - .4, .14, WHITE, b=.03)
-        s.box(0, 2.5, .3, w - .3, .16, .84, WHITE, b=.04, bottom=True)
+        s.box(0, 2.5, .3, w - .3, .16, .84, WHITE, b=.04, bottom=True); name(s, "LA CASA DE LOS CUENTOS", 0, 4.66, .05, .32, fit=4.4)
         for x in (-2.3, -1.1, 1.1, 2.3): s.box(x, 2.24, .2, .16, .28, .5, WHITE, b=.03, bottom=True)
         for y in (2.7, 3.3): s.tube([(-a + .24, y, .02), (-a + .24, y, .66), (a - .24, y, .66), (a - .24, y, .02)], .03, IRON, 5)
         for i in range(21): x = -a + .24 + (w - .48) * i / 20; s.cyl(x, 2.68, .66, .018, .64, IRON, 4, cap=False)
@@ -204,8 +215,9 @@ def casa():
 
 BAYS = dict(cafe=("#ef6fa0", "#c23f77"), pan=("#ffc65a", "#c4562f"), flor=("#4fb6a6", "#e8408f"), ropa=("#9a8be0", "#3b57b8"))
 def portales(kinds, w=3.1):
-    """The arcade: one house after another under one tiled roof, each bay in its own colour, shade in front of every door."""
-    s = Solid("portales"); W = w * len(kinds); g = Geo()
+    """The arcade: one house after another, each in its own colour, and in front of their doors a covered walk.
+    Returns (houses, walk): the walk is a thing of its own, so its arches and roof step aside for whoever stands under them."""
+    houses, walk = Solid("portales"), Solid("walk"); s = houses; W = w * len(kinds); g = Geo()
     y0 = .16; h, zb = 3.35, .5                                         # wall height, back wall's face
     for n, kd in enumerate(kinds):
         c, c2 = BAYS[kd]; x = -W / 2 + w * (n + .5)
@@ -216,6 +228,8 @@ def portales(kinds, w=3.1):
             s.wall([(-w / 2, 0), (w / 2, 0), (w / 2, h - .06), (-w / 2, h - .06)], [dr, *wn], .22, c)
             door(s, dr, .22, c2, WHITE, wide=.1, panes=True)
             for o in wn: window(s, o, .22, WHITE, WHITE, WHITE, bars=(1, 1), wide=.09)
+            name(s, NAMES[kd], 0, 2.36, .01, .26, fit=1.9)               # again over the door, for whoever stands under the arches
+        s = walk
         with s.at(x, y0, 2.3):                                       # its two arches
             r = w / 4 - .17; arches = [(-w / 4, r, 1.55), (w / 4, r, 1.55)]
             s.plate(notched(w, 2.86, arches), 0, c); s.plate(notched(w, 2.86, arches)[::-1], -.3, mix(c, "#7a3b50", .2))
@@ -225,19 +239,26 @@ def portales(kinds, w=3.1):
             cx = x - w / 2 + w / 2 * k
             if k == 2 and n < len(kinds) - 1: continue
             s.box(cx, y0, 2.15, .5, .34, .46, WHITE, b=.04); s.cyl(cx, y0 + .3, 2.15, .15, 1.12, WHITE, 10, .135, cap=False); s.box(cx, y0 + 1.4, 2.15, .44, .18, .42, WHITE, b=.04, bottom=True)
-    s.box(0, y0 + 2.86, 2.15, W + .1, .14, .5, WHITE, b=.04, bottom=True)
+        s = houses
+    s = walk; s.box(0, y0 + 2.86, 2.15, W + .1, .14, .5, WHITE, b=.04, bottom=True)
     # one roof over the walk, a low one behind
     zr, yr, ze, ye = -.2, 4.25, 2.72, y0 + 2.98
     tiles(s, (-W / 2 - .2, ye, ze), (W / 2 + .2, ye, ze), (W / 2 + .2, yr, zr), (-W / 2 - .2, yr, zr), w=.3)
+    s = houses; s.box(0, y0 + 2.9, .1, W, .1, .9, "#e8c79a", b=0)      # what one sees of the houses without it: the top of the wall, the attic's face
+    s.face([(-W / 2, y0 + 2.9, zr), (W / 2, y0 + 2.9, zr), (W / 2, yr, zr), (-W / 2, yr, zr)], "#f6dfc0")
     tiles(s, (W / 2 + .2, ye + .1, -3.1), (-W / 2 - .2, ye + .1, -3.1), (-W / 2 - .2, yr, zr), (W / 2 + .2, yr, zr), w=.36)
     s.tube([(-W / 2 - .2, yr + .02, zr), (W / 2 + .2, yr + .02, zr)], .1, "#e58455", 6)
     for k, kd in ((-1, kinds[0]), (1, kinds[-1])):
-        x = k * W / 2; q = [(x, y0 + 2.9, 2.2), (x, y0 + 3.1, -2.8), (x, yr - .06, zr)]; s.face(q if k > 0 else q[::-1], BAYS[kd][0])
+        x = k * W / 2; s = houses; q = [(x, y0 + 2.9, zr), (x, y0 + 3.1, -2.8), (x, yr - .06, zr)]; s.face(q if k > 0 else q[::-1], BAYS[kd][0])
+        s = walk; q = [(x, y0 + 2.9, 2.2), (x, y0 + 2.9, zr), (x, yr - .06, zr)]; s.face(q if k > 0 else q[::-1], BAYS[kd][0])
         q = [(x, y0, 2.3), (x, y0, 2.0), (x, y0 + 2.9, 2.0), (x, y0 + 2.9, 2.3)]; s.face(q if k > 0 else q[::-1], BAYS[kd][0])
         s.tube([(k * (W / 2 + .2), ye, ze), (k * (W / 2 + .2), yr, zr), (k * (W / 2 + .2), ye + .1, -3.1)], .08, "#e58455", 5)
-    g += s.geo()
-    for n, kd in enumerate(kinds): g += sign(kd).move(-W / 2 + w * (n + .5), -2.34, y0 + 2.36)
-    return g
+    g += walk.geo()
+    for n, kd in enumerate(kinds): g += sign(kd).scale(.8).move(-W / 2 + w * (n + .5), -2.34, y0 + 2.08) + board(NAMES[kd], .28, GLOW, DEEP, SUN, w=2.3, fit=2.0, kind="glow").move(-W / 2 + w * (n + .5), -2.42, y0 + 2.42)
+    return houses, g
+
+
+NAMES = dict(cafe="CAFÉ", pan="PANADERÍA", flor="FLORERÍA", ropa="BOUTIQUE")
 
 
 def sign(kd):
@@ -273,6 +294,7 @@ def workshop():
     for k in (-1, 1):
         with s.at(k * w / 2, 0, 0, k * pi / 2): o = arch(-.4, .4, .9, 1.7, rise=.14); s.plate(o, .03, "#ffd98a", kind="glow"); s.band(o, grow(o, .13), .07, WHITE, t=.07)
     with s.at(0, h, 0): gable(s, w, d, 1.25, 0, .4, wall=R)
+    name(s, "EL TALLER", -1.2, h - .3, d / 2 + .52, .34)                # on the edge of the roof, where one can see it
     return s
 
 
@@ -316,6 +338,7 @@ def market():
                 for i in range(6): s.ball((i - 2.5) * q * .3, .68, -.36, .13, ("#e5533d", "#f0a020", "#7fb23f", "#d95fae", "#ffd45c", "#8a4fbf")[i], 7, 4)
         for x in (-w / 2 + .2, -1.16, 1.16, w / 2 - .2): s.box(x, 0, .06, .36, y, .24, WHITE, b=.04)
         s.box(0, y - .06, .04, w + .3, .2, .5, WHITE, b=.04, bottom=True)
+        name(s, "MERCADO DE PALABRAS", 0, 2.34, .3, .32)
         # the great fan light
         fan = [(r * cos(pi * i / 20), y + .14 + r * .82 * sin(pi * i / 20)) for i in range(21)]
         s.plate(fan, -.1, "#ffe6ad", kind="glow"); s.tube([(a, b, 0) for a, b in fan], .15, G, 7); s.tube([(a * .62, y + .14 + (b - y - .14) * .62, -.02) for a, b in fan], .06, G, 5)
@@ -387,7 +410,7 @@ def bridge(L=7.6, w=3.0, rise=1.0, base=0.0):
     return d, s
 
 
-def trajinera(c="#e8408f", c2="#ffc93c"):
+def trajinera(c="#e8408f", c2="#ffc93c", name=""):
     """A canal boat: flat hull, bench and table, a flowered arch at the bow. Bow +z, waterline at y = 0."""
     s = Solid("trajinera"); L, w = 5.4, 1.7
     side = [(-L / 2, .42), (-L / 2 + .7, .02), (-L / 2 + 1.0, -.16), (L / 2 - 1.0, -.16), (L / 2 - .7, .02), (L / 2, .42), (L / 2, .52), (L / 2 - .8, .36), (-L / 2 + .8, .36), (-L / 2, .52)]
@@ -403,6 +426,8 @@ def trajinera(c="#e8408f", c2="#ffc93c"):
         for z in (-1.75, 1.55): s.cyl(x, .3, z, .05, 1.62, c, 7, cap=False)
     g = s.geo()
     g += K.vault(3.6, 1.62, .42, (c, "#fff6e0"), 7, over=.12, z=1.9).turn(z=pi / 2).move(0, .1)
+    if name:
+        for k in (-1, 1): g += board(name, .26, "#fffaf0", "#1b3f8a", c2).move(0, 0, 1.62).turn(z=-pi / 2 if k < 0 else pi / 2).move(k * .9, .1)      # her name, along the roof
     # the painted arch: a crown of flowers
     o = [(1.02 * cos(pi * i / 12), 1.0 + 1.52 * sin(pi * i / 12)) for i in range(13)]; q = [(.68 * cos(pi * i / 12), 1.0 + .98 * sin(pi * i / 12)) for i in range(13)]
     g += panel(o + q[::-1], .1, c2, r=.03, both=True).move(0, -1.72, .32)
@@ -420,6 +445,7 @@ def elote():
     g += box(1.0, .7, .5, "#ffc93c", .05, floor=True).move(0, 0, .4) + box(1.1, .8, .07, WHITE, .02, floor=True).move(0, 0, .9) + lathe([(.24, 0), (.26, .3), (.2, .32)], P["metal"], 14).move(-.22, 0, .97)
     for i in range(4): g += tube([(.1 + i * .11, -.1, .98), (.1 + i * .11, .02, 1.24)], .045, "#ffd84f", 7)
     for x in (-1, 1): g += cyl(.03, 1.2, WHITE, 6).move(x * .48, .2, .95)
+    g += text("ELOTES", .3, "#b0261a", fit=.86).move(0, -.37, .5)
     return g + K.vault(1.0, .9, .2, ("#e5533d", "#fff8ec"), 6, over=.12, z=2.08)
 
 
@@ -427,6 +453,7 @@ def table_stand():
     """Luz's tamales: a cloth-covered table and a steamer."""
     g = box(1.5, .72, .74, "#e8408f", .05).move(0, 0) + box(1.6, .82, .06, "#fff8ec", .02, floor=True).move(0, 0, .74)
     g += lathe([(.28, 0), (.28, .4), (.3, .42), (.3, .47), (.1, .54), (.05, .6), (0, .62)], "#b9c3d6", 16).move(-.35, 0, .8).mat("gloss")
+    g += text("TAMALES", .34, "#fff8ec", fit=1.3).move(0, -.38, .22)
     for i in range(6): g += box(.2, .1, .08, "#f2dc9a", .03).turn(z=.2).move(.25 + (i % 3) * .2, -.08 + (i // 3) * .16, .8 + 0)
     return g
 
@@ -443,6 +470,7 @@ def goal(w=2.4, h=1.35):
     for x in (-1, 1): g += tube([(x * w / 2, 0, h), (x * w / 2, d * .5, h * .9), (x * w / 2, d, 0)], .025, c, 5, steps=8)
     g += tube([(-w / 2, d, .02), (w / 2, d, .02)], .025, c, 5)
     for i in range(1, 8): x = -w / 2 + w * i / 8; g += tube([(x, 0, h), (x, d * .5, h * .9), (x, d, 0)], .01, "#e6edf5", 3, steps=5, caps=False)
+    g += board("LA CANCHA", .24, "#fffaf0", "#2f8f6e", "#fffaf0", w=1.7).move(0, 0, h + .04)
     for t in (.25, .5, .75): z = h * .95 * (1 - t); y = d * (t ** .6); g += tube([(-w / 2, y, z), (w / 2, y, z)], .01, "#e6edf5", 3, caps=False)
     return g
 
@@ -454,4 +482,5 @@ def loteria():
         b = box(.36, .36, .015, WHITE, .004)
         for i in range(9): b += box(.095, .095, .012, cs[(i * 5 + k * 2) % 6], .002).move((i % 3 - 1) * .11, (i // 3 - 1) * .11, .015)
         a = tau * k / 4 + .5; g += b.turn(z=a).move(.44 * cos(a), .44 * sin(a), .72)
-    return g
+    for k in (-1, 1): g += cyl(.04, 2.5, WHITE, 7).move(k * .95, .75) + ball(.08, SUN, 7).move(k * .95, .75, 2.48)      # the banner behind the table
+    return g + board("LOTERÍA", .36, GLOW, "#c21f6b", SUN, w=1.9, r=.15, kind="glow").move(0, .76, 1.8)

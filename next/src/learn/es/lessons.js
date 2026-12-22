@@ -15,6 +15,7 @@ import { cleanFull } from "../player/check.js";
 import { checkEs, checkTyped, esWordAnswers, enAnswers, bareEs } from "./check.js";
 import { grammarMode, vocabMode, speakStage, speakPass } from "./schedule.js";
 import * as I from "./items.js";
+import { meaningOf } from "./meanings.js";
 import { NAMES, LESSONS } from "./names.js";
 import { typing, hear, verb, gender, speaking, talking, story } from "./exercises.js";
 
@@ -28,17 +29,17 @@ const own = () => { const n = (S().next ||= {}); return (n.es ||= {}); };
 const tipOf = (it) => ({ title: it.topic, text: it.tip });
 export function verbItem(q) {
   const v = I.verbOf(q.it); if (!v || !v.ends) return null;
-  return { id: q.it.id, ref: q.it, type: "es-verb", it: q.it, verb: v, who: I.whoOf(q.it), full: cleanFull(q.it), tip: tipOf(q.it), isNew: q.isNew, practice: q.practice, retry: q.retry };
+  return { id: q.it.id, ref: q.it, type: "es-verb", it: q.it, verb: v, who: I.whoOf(q.it), full: cleanFull(q.it), english: meaningOf(q.it.id), tip: tipOf(q.it), isNew: q.isNew, practice: q.practice, retry: q.retry };
 }
 export function makeGrammar(q) {
   const it = q.it, mode = grammarMode(q, box(it), canListen);
-  if (mode === "choose") return verbItem(q) || grammarItem(q, "pick");
-  if (mode === "say") return { id: it.id, ref: it, practice: q.practice, type: "es-say", text: cleanFull(it), gap: { s: it.s, accept: it.a }, who: I.whoOf(it), tip: tipOf(it) };
-  const x = grammarItem(q, mode);
+  if (mode === "choose") return verbItem(q) || { ...grammarItem(q, "pick"), english: meaningOf(it.id) };
+  if (mode === "say") return { id: it.id, ref: it, practice: q.practice, type: "es-say", text: cleanFull(it), english: meaningOf(it.id), gap: { s: it.s, accept: it.a }, who: I.whoOf(it), tip: tipOf(it) };
+  const x = { ...grammarItem(q, mode), english: meaningOf(it.id) };
   return mode === "type" ? { ...x, type: "es-type", note: undefined } : x;
 }
 export function makeSpeaking(q) {
-  const it = q.it, b = box(it)?.box || 0, base = { id: it.id, ref: it, isNew: q.isNew, practice: q.practice, text: it.text };
+  const it = q.it, b = box(it)?.box || 0, base = { id: it.id, ref: it, isNew: q.isNew, practice: q.practice, text: it.text, english: meaningOf(it.id), lvl: it.lvl };
   return it.kind === "talk" ? { ...base, type: "es-talk", min: it.min, tip: it.tip } : { ...base, type: "es-say", stage: speakStage(q, b, canListen), need: speakPass(b), tip: it.tip ? { text: it.tip } : null };
 }
 /* The board drawing for a word, found by its Spanish. */
@@ -55,12 +56,12 @@ export function makeWord(q) {
   const pick = (back) => ({ ...base, type: "pick", prompt: back ? en : it.es, label: back ? "How do you say it in Spanish?" : "What does it mean?", ...(back ? { options: [it.es, ...I.others(V, it, "es", 3)], right: it.es, full: it.es } : { options: [en, ...I.others(V, it, "en", 3).map(I.plainMeaning)], right: en, full: it.es }), why: back ? "" : `<p><b lang="es">${esc(it.es)}</b> ${esc(en)}</p>` });
   if (mode === "meet") return [{ type: "meet", id: "meet:" + it.id, intro: true, word: it.es, means: en, ex: it.ex, pic: picOf(it) }, pick(true)];
   if (mode === "pick") return [pick(Math.random() < 0.5)];
-  if (mode === "listen") return [{ ...pick(true), type: "es-hear", hear: it.es, prompt: " ", label: "What do you hear?" }];
+  if (mode === "listen") return [{ ...pick(true), type: "es-hear", english: en, hear: it.es, prompt: " ", label: "What do you hear?" }];
   if (mode === "say") return [{ ...base, type: "es-say", ask: en, text: bareEs(it.es.split("/")[0]) }];
   if (mode === "mean") { const a = enAnswers(it.en).concat(accepted(it, "en")); return [{ ...base, type: "es-type", lang: "en", label: "What does it mean?", prompt: it.es, answers: a, show: a[0], check: (v) => checkTyped(v, a, true), say: it.es }]; }
   const a = esWordAnswers(it).concat(accepted(it, "es")), x = { ...base, type: "es-type", answers: a, show: it.es.split("/")[0].trim(), check: (v) => checkEs(v, a), say: it.es, noAuto: true };
   if (mode === "dictate") return [{ ...x, listen: it.es, label: "Write what you hear", detail: esc(en) }];
-  if (mode === "cloze") return [{ ...x, s: cloze, show: bareEs(x.show), label: `Finish the sentence: ${en}` }];
+  if (mode === "cloze") return [{ ...x, english: it.exEn, s: cloze, show: bareEs(x.show), label: `Finish the sentence: ${en}` }];
   return [{ ...x, prompt: en, sub: `Starts with ${bareEs(it.es)[0]}. The article is optional.`, label: "Write it in Spanish" }];
 }
 /** A topic never seen before opens with its idea, shown on a sentence that isn't asked in this round. */
@@ -70,7 +71,7 @@ function withRules(items) {
     const it = x.ref, mates = G.filter((g) => g.topic === it.topic);
     if (!x.isNew || seen.has(it.topic) || mates.some((g) => box(g))) return [x];
     seen.add(it.topic); const e = mates.find((g) => !asked.has(g.id)) || mates[mates.length - 1];
-    return [{ type: "rule", id: "rule:" + it.id, intro: true, title: it.topic, text: it.tip, example: { s: e.s, a: e.a[0] } }, { ...x, isNew: true }];
+    return [{ type: "rule", id: "rule:" + it.id, intro: true, title: it.topic, text: it.tip, example: { s: e.s, a: e.a[0], english: meaningOf(e.id) } }, { ...x, isNew: true }];
   });
 }
 const dash = (refs, key) => { const list = refs.slice(0, 6); return list.length < 4 ? null : { type: "dash", id: "dash", key, cards: list }; };
@@ -95,7 +96,7 @@ export function start(skill, { mode = "normal", restore } = {}) {
       if (!sum.total) return { pct: 100, score: "", title: "All caught up!", line: "Nothing to review right now.", next: nextLesson(), again: skill === "translate" ? null : extra };
       if (skill === "reading") return storyEnd(sum, mode, grew, extra);
       const tr = skill === "translate", a = tr ? acc ?? sum.acc : null;
-      const v = lessonEnd({ skill, mode, sum, grew, acc: a ?? undefined, again: extra, ...(tr ? { correct: a >= 0.8 ? 1 : 0, total: 1, score: Math.round(a * 100) + "%" } : {}), ...(skill === "vocab" ? { miss: (it) => ({ text: it.es, sub: I.plainMeaning(it.en), say: it.es }) } : {}) });
+      const v = lessonEnd({ skill, mode, sum, grew, acc: a ?? undefined, again: extra, ...(tr ? { correct: a >= 0.8 ? 1 : 0, total: 1, score: Math.round(a * 100) + "%" } : {}), ...(skill === "vocab" ? { miss: (it) => ({ text: it.es, sub: I.plainMeaning(it.en), say: it.es }) } : tr ? {} : { miss: (it) => { const text = it.text || cleanFull(it); return { text, sub: meaningOf(it.id), say: text }; } }) });
       if (tr && mode === "normal") v.notes.push(a >= 0.8 ? "This paragraph comes back in a few days." : "This paragraph comes back tomorrow.");
       if (sum.right === sum.total || tr) v.line = v.goal ? v.line : null;
       return v;
@@ -133,7 +134,7 @@ function play(skill) {
       const o = own(), prev = o[skill], better = !prev || sum.pct > prev.pct || (sum.pct === prev.pct && sum.best > (prev.best || 0));
       if (better) o[skill] = { pct: sum.pct, best: sum.best, at: app.today() };
       S().es.days[app.today()] ||= {}; app.save();
-      return { reward: app.pay("play:" + skill, "again"), best: { prev, better: better && !!prev }, missed: sum.missed.map((x) => (skill === "gender" ? { text: `${x.g.art} ${x.g.word}`, sub: x.g.why, say: `${x.g.art} ${x.g.word}` } : { text: x.full, say: x.full })), line: sum.pct >= 85 ? null : "The more you play, the more your ear decides for you.",
+      return { reward: app.pay("play:" + skill, "again"), best: { prev, better: better && !!prev }, missed: sum.missed.map((x) => (skill === "gender" ? { text: `${x.g.art} ${x.g.word}`, sub: x.g.why, say: `${x.g.art} ${x.g.word}` } : { text: x.full, sub: x.english, say: x.full })), line: sum.pct >= 85 ? null : "The more you play, the more your ear decides for you.",
 next: nextLesson(), again: () => play(skill) };
     }
   });

@@ -7,10 +7,12 @@ const plain = x => { x = text(x); return x == null ? "" : x.main ?? String(x); }
 export class Hud {
   constructor(host, on) {
     this.root = el("div.w-hud"); this.on = on; this.w = this.h = 1; this.bubbles = new Map(); this.key = null;
-    this.act = el("button.w-act", { type: "button", "data-on": "0", "aria-keyshortcuts": "E", onclick: () => on.act() });
+    this.act = el("button.w-act", { type: "button", "data-on": "0", "aria-keyshortcuts": "Enter Space E", onclick: () => on.act() });
     this.far = el("button.w-far", { type: "button", "data-on": "0", onclick: () => on.far(), html: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15M13 5.500l6.500 6.500-6.500 6.500"/></svg>' });
+    this.tag = el("span.w-name", { hidden: true });
+    this.hand = el("div.w-hand", { hidden: true }, el("i"), Icon("tap"), el("span"));
     this.speech = el("div", { role: "status", style: "display:contents" });
-    this.root.append(this.speech, this.far, this.act); host.append(this.root);
+    this.root.append(this.tag, this.hand, this.speech, this.far, this.act); host.append(this.root);
     this.arrow = this.far.firstChild; this.inset = { top: 0, right: 0, bottom: 0, left: 0 };
   }
   size(w, h) { this.w = w; this.h = h; }
@@ -25,9 +27,11 @@ export class Hud {
     box.append(el("span", verb?.main ?? String(verb || "Look")));
     const small = name && plain(name) !== plain(verb) ? plain(name) : verb?.help;
     if (small) box.append(el("small", small));
-    this.act.replaceChildren(...(thing.icon ? [Icon(thing.icon)] : []), box);
+    this.act.replaceChildren(...(thing.icon ? [Icon(thing.icon)] : []), box, el("kbd", { "aria-hidden": "true" }, "Enter"));
     this.act.dataset.on = "1"; this.act.tabIndex = 0;
   }
+  /** Is the button really to be seen? A screen on top may have put it away. */
+  get shown() { return this.act.dataset.on === "1" && getComputedStyle(this.act).visibility !== "hidden" && this.act.offsetParent !== null; }
   nudge() { this.act.classList.remove("nudge"); void this.act.offsetWidth; this.act.classList.add("nudge"); }
   say(id, said, { ms, name, help } = {}) {
     said = text(said); this.hush(id);
@@ -44,8 +48,10 @@ export class Hud {
     const ids = id === undefined ? [...this.bubbles.keys()] : [id];
     for (const k of ids) { const b = this.bubbles.get(k); if (!b) continue; clearTimeout(b.timer); this.bubbles.delete(k); b.node.classList.add("off"); setTimeout(() => b.node.remove(), 160); }
   }
+  /** The hand that shows a first tap on the ground. said: { main, help }, or null to put it away. */
+  teach(said) { this.hand.hidden = !said; this.hand.style.visibility = "hidden"; if (said) this.hand.lastChild.replaceChildren(el("b", said.main ?? said), said.help ? el("small", said.help) : ""); }
   /** project(x, y, z) -> [px, py, inFront] */
-  draw(project, headOf, goal) {
+  draw(project, headOf, goal, hand) {
     const { w, h, inset } = this, put = [];
     for (const [id, b] of this.bubbles) {
       const p = headOf(id); if (!p) { this.hush(id); continue; }
@@ -71,6 +77,17 @@ export class Hud {
         this.far.style.transform = `translate3d(${fx.toFixed(1)}px,${fy.toFixed(1)}px,0)`; this.arrow.style.transform = `rotate(${Math.atan2(dy, dx).toFixed(3)}rad)`;
         const label = "Go to " + (plain(goal.label) || "the next place"); if (this.far.ariaLabel !== label) this.far.ariaLabel = label;
       }
+    }
+    // The goal's name, on its pin.
+    const name = goal && !on ? plain(goal.label) : ""; if (this.tag.hidden !== !name) this.tag.hidden = !name;
+    if (name) {
+      if (this.tag.textContent !== name) { this.tag.textContent = name; this.tagW = this.tag.offsetWidth; this.tagH = this.tag.offsetHeight; }
+      const [x, y] = project(goal.at[0], goal.top, goal.at[2]), tip = project(...goal.at)[1], l = Math.max(10 + inset.left, Math.min(w - inset.right - this.tagW - 10, x - this.tagW / 2)), over = y - this.tagH - 4, t = over < inset.top + 70 ? tip + 8 : over; // no room above it: under its tip
+      this.tag.style.visibility = put.some(o => l < o.r && l + this.tagW > o.l && t < o.b && t + this.tagH > o.t) ? "hidden" : ""; this.tag.style.transform = `translate3d(${l.toFixed(1)}px,${t.toFixed(1)}px,0)`;
+    }
+    if (!this.hand.hidden) {
+      const p = hand && project(...hand), wide = this.hand.lastChild.offsetWidth / 2 + 8; this.hand.style.visibility = p?.[2] ? "" : "hidden";
+      if (p) { this.hand.style.transform = `translate3d(${p[0].toFixed(1)}px,${p[1].toFixed(1)}px,0)`; this.hand.style.setProperty("--dx", (Math.max(inset.left + wide, Math.min(w - inset.right - wide, p[0])) - p[0]).toFixed(0) + "px"); const me = headOf("player"), m = me && project(...me); this.hand.toggleAttribute("data-up", !!m && m[1] > p[1] - 90 && Math.abs(m[0] - p[0]) < wide + 40); } // the words never over herself
     }
     const v = on ? "1" : "0"; if (this.far.dataset.on !== v) this.far.dataset.on = v;
   }

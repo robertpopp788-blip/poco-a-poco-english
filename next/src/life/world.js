@@ -20,13 +20,22 @@ export const here = () => open;
 
 export default async function ({ place }) {
   open?.end(); open = null;
+  if (!visiting()) for (const p in shown) if (p !== place && shown[p]) { shown[p] = null; DRAWN[p]().then((m) => m.show(null)); } // back to her own, before it is opened again
   await app.needEco();
   if (world.place !== place || !app.S?.eco) return;
   open = new Land(place); await open.start();
 }
 /* A friend's island: go("home", { place: "home", visit: id }). home.js shows theirs; nothing of it can be touched. */
 let guest = null, theirs = null;
-const visiting = () => { const c = app.current(); return c?.name === "home" ? c.params?.visit || null : null; };
+const shown = {}; // place -> whose it is drawn as (their island, their cottage)
+export const friendly = () => (guest ? { id: guest, eco: theirs } : null);
+const visiting = () => { const c = app.current(); return c?.name === "home" ? c.params?.visit || null : c?.name === "decorate" ? null : guest; }; // a page opened on a visit doesn't end it
+const fetchIsle = async (id) => { try { const eco = (await (await app.cloud.api()).isl.visit(id))?.eco; return eco ? tidy(eco, (x) => !!item(x)) : null; } catch (e) { return null; } }; // null: their island stays empty
+/* Before a place opens for a visit (world/index.js, spec.before): theirs from the first picture on, not hers for a moment. */
+export async function prepare(place, id) {
+  if (id !== guest || !theirs) { const eco = await fetchIsle(id); if (!eco) return; guest = id; theirs = eco; }
+  const m = await DRAWN[place](); shown[place] = id; await m.show(theirs);
+}
 
 class Land {
   constructor(place) { this.place = place; this.offs = []; this.sets = new Map(); this.jobs = new T3.Jobs(); this.jobs.look(); this.ctx = world.flat ? null : world.engine?.ctx || null; this.moving = new Set(); }
@@ -56,16 +65,17 @@ class Land {
     const x = day ? await cake(this, { id: day.pet, name: nameOf(day.pet) }) : await airmail(this); if (x && !this.over) this.offer("extras", [x.thing]);
   }
   async guest() {
-    const v = this.place === "home" ? visiting() : null; if (v === guest) return;
-    guest = v; theirs = null;
-    if (v) { try { const api = await app.cloud.api(), isle = await api.isl.visit(v); if (guest !== v) return; theirs = tidy(isle?.eco, (id) => !!item(id)); } catch (e) { /* their island stays empty */ } }
+    const place = this.place, v = DRAWN[place] ? visiting() : null, was = guest; if (v === was && (shown[place] || null) === v) return;
+    guest = v; if (v !== was) theirs = null;
+    if (v && !theirs) { const eco = await fetchIsle(v); if (guest !== v) return; theirs = eco; }
+    if (this.over || !DRAWN[place] || (shown[place] || null) === v) return; shown[place] = v;
     if (this.host?.show) await this.host.show(v ? theirs || {} : null); // opens the place again, and so this
   }
   /* La Reina lies at the end of your own dock, across from the Ecocat, once the deep sea is open. */
   async berth() {
-    const c = this.ctx, at = this.place === "home" && !guest && app.unlocked("deepsea") && c?.spot("pier")?.at; if (!at) return;
+    const c = this.ctx, at = this.place === "home" && !guest && app.unlocked("deepsea") && c?.spot("reina")?.at; if (!at) return;
     const boat = await c.load("models/reina.glb"); if (this.over) return; const { Box3 } = await import("three");
-    boat.position.set(at[0] - 3.4, 0.02, at[1] + 1.2); boat.rotation.y = 0; c.root.add(boat); boat.updateMatrixWorld(true); world.engine.boxes.set("bld_reina", new Box3().setFromObject(boat)); c.dirty();
+    boat.position.set(at[0], 0.02, at[1]); boat.rotation.y = 0; c.root.add(boat); boat.updateMatrixWorld(true); world.engine.boxes.set("bld_reina", new Box3().setFromObject(boat)); c.dirty();
   }
   /* Look again at what there is to do, once the place has drawn the change. */
   soon() { this.jobs.look(); clearTimeout(this.timer); this.timer = setTimeout(() => !this.over && this.all(), 250); }
@@ -91,7 +101,7 @@ class Land {
   }
 
   /* ---------- what was put out ---------- */
-  out() { return (this.place === "home" ? (guest ? theirs : ECO())?.placed : this.place === "house" ? ECO().indoor : null) || []; }
+  out() { return (this.place === "home" ? (guest ? theirs : ECO())?.placed : this.place === "house" ? (guest ? theirs : ECO())?.indoor : null) || []; }
   placed() { this.offer("placed", this.host ? T3.placedThings(this.out().filter((p) => p.uid !== this.held), (p) => ({ at: this.pos(p, 0.9), stand: this.stand(p.x, p.z, (item(p.id)?.r || 0.6) + 0.45) }), () => !!guest, (p) => app.go("decorate", { id: p.id, uid: p.uid }), this.ctx) : []); }
   redraw() { return this.host?.redraw({ hide: [...this.moving, this.held].filter(Boolean) }); }
 

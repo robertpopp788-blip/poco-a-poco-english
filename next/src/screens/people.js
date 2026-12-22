@@ -92,19 +92,21 @@ export async function friends(box, { ctx }) {
     el("form.fr-add", { onsubmit: (e) => { e.preventDefault(); add(); } }, field, Button(t("Add", "Agregar"), null, { kind: "soft", type: "submit" })), !list.length && who].filter(Boolean));
   if (live?.on) { live.start(); ctx.signal.addEventListener("abort", live.listen((e) => { if (e.type === "presence" && !ctx.signal.aborted) draw(); })); }
 }
-function give(api, f) {
+export function give(api, f) {
   const e = app.eco(), items = spare(e);
   if (!items.length) return app.toast(t("You have nothing to spare yet.", "Todavía no tienes nada de sobra."));
-  const what = Field(t("What", "Qué"), { options: items.map((x) => [x.id, x.en]) }), note = Field(t("A note, if you like", "Una nota, si quieres"), { maxlength: 140 });
-  const d = Sheet(el("div.me-body", what, note, Button(t("Send it", "Mandar"), async () => {
-    const id = what.input.value, item = items.find((x) => x.id === id);
+  const pic = (x) => el("label.gv-i", el("input", { type: "radio", name: "gift", value: x.id }), el("img", { src: app.asset(`art/items/${x.id}.png`), alt: "", loading: "lazy", onerror: (e) => { e.target.style.visibility = "hidden"; } }), el("span", words(t(x.en, x.es))), e.inv[x.id] > 1 && el("b.num", "×" + e.inv[x.id]));
+  const what = el("fieldset.gv", { onchange: () => { ok.disabled = false; } }, el("legend", words(t("Which one?", "¿Cuál?"))), items.map(pic)), note = Field(t("A note, if you like", "Una nota, si quieres"), { maxlength: 140 });
+  const ok = Button(t("Send it", "Mandar"), async () => {
+    const id = what.querySelector("input:checked")?.value, item = items.find((x) => x.id === id);
     if (!spare(app.eco()).some((x) => x.id === id)) return d.close();
     try {
       if (!await api.isl.send(f.user_id, "item", id, note.input.value.trim())) return oops();
       const inv = app.eco().inv; if (--inv[id] <= 0) delete inv[id];
       app.save(); app.emit("gift:sent", { item }); d.close(); app.toast(t("Gift sent", "Regalo enviado"), { icon: "gift" });
     } catch (x) { oops(x); }
-  }, { wide: true, icon: "gift" })), { title: `A gift for ${f.name || "your friend"}`, width: 480 });
+  }, { wide: true, icon: "gift", disabled: true });
+  const d = Sheet(el("div.me-body", what, note, ok), { title: `A gift for ${f.name || "your friend"}`, width: 480 });
 }
 async function open(api, g, row) {
   const e = app.eco(), item = (globalThis.ISLAND_CATALOG?.items || []).find((x) => x.id === g.item);

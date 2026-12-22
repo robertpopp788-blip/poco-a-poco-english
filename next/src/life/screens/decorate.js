@@ -18,7 +18,8 @@ export default async function (root, params, ctx) {
   const bar = el("div.li-arrbar", { role: "group", "aria-label": "Arrange" }), top = el("header.li-arrtop", IconButton("back", "Back", () => app.back(), { kind: "night" }), el("p.li-say", { "aria-live": "polite" }));
   root.append(top, bar);
   const say = (pair) => top.lastChild.replaceChildren(...[].concat(words(T(pair))));
-  const inset = () => { const b = bar.offsetHeight; world.inset({ bottom: Math.round(innerHeight - (bar.getBoundingClientRect().top || innerHeight)) || b }); };
+  const inset = () => { const b = bar.offsetHeight; if (!ctx.signal.aborted) world.cover("arrange", { left: 0, bottom: Math.round(innerHeight - (bar.getBoundingClientRect().top || innerHeight)) || b }); };
+  ctx.signal.addEventListener("abort", () => world.cover("arrange", null));
   let held = null, down = false; ctx.signal.addEventListener("abort", () => { if (held && !down) held.back(); });
   if (world.flat && id && !uid) { const r = P.put(id); app.toast(T(r.ok ? r.text : r.why), { icon: r.ok ? "check" : "info" }); return app.go("home", { walk: true, place }, { replace: true }); } // no 3D: it finds its own spot
   if (world.place !== place) { say(place === "house" ? ["Into your cottage", "A tu casita"] : ["Out to your island", "A tu isla"]); openPlace(place, world.place === "house" ? { at: "cottage" } : {}); }

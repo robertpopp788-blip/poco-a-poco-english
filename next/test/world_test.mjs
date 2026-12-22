@@ -1,5 +1,6 @@
 /* node next/test/world_test.mjs    the world engine in real Chrome, on the grey-box place: walking, the one button, the camera, pausing, losing the graphics card */
-import { browser, check, finish } from "./lib.mjs";
+import { readFile } from "node:fs/promises";
+import { browser, check, finish, load } from "./lib.mjs";
 import { build } from "./world/serve.mjs";
 await build();
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -85,6 +86,10 @@ const place = (p, at) => p.evaluate((a) => { world.actor("player").place(a); wor
   check("never in a wall or the water", worst > 0.22, worst);
   await place(page, [9.3, 0.9]); await page.evaluate(() => world.walkTo("t:shop")); await wait(300); await page.evaluate(() => { window.runs = 0; world.thing("t:shop").run = () => runs++; });
   await page.keyboard.press("e"); await page.keyboard.press("Enter"); await page.keyboard.press("Space"); check("E, Enter and Space press the button", (await page.evaluate("runs")) === 3, await page.evaluate("runs"));
+  const keyed = await page.evaluate(() => { const mk = (t, a) => document.body.appendChild(Object.assign(document.createElement(t), a)), s = mk("section", { tabIndex: -1 }), b = mk("button", { textContent: "x" }); window.K = { s, b }; runs = 0; s.focus(); return getComputedStyle(document.querySelector(".w-act kbd")).display; });
+  await page.keyboard.press("Enter"); await page.keyboard.press("Space"); check("also with the screen itself focused, and the button shows its key", (await page.evaluate("runs")) === 2 && keyed === "block", [await page.evaluate("runs"), keyed]);
+  await page.evaluate(() => { K.clicks = 0; K.b.onclick = () => K.clicks++; K.b.style.cssText = "position:fixed;top:0;left:0;z-index:9"; }); await page.click("body > button"); await page.keyboard.press("Enter"); check("also after a click on some other button", (await page.evaluate("runs+','+K.clicks")) === "3,1", await page.evaluate("runs+','+K.clicks"));
+  await page.evaluate(() => { K.s.focus(); document.querySelector(".w-act").style.visibility = "hidden"; }); await page.keyboard.press("Enter"); check("not while the button is put away", (await page.evaluate("runs")) === 3); await page.evaluate(() => { document.querySelector(".w-act").style.visibility = ""; K.s.remove(); K.b.remove(); });
   await page.evaluate(() => { const i = document.body.appendChild(document.createElement("input")); i.id = "i"; i.style.cssText = "position:fixed;top:0;z-index:9"; i.focus(); }); await page.keyboard.type("we"); check("typing somewhere else is left alone", (await page.evaluate("runs")) === 3 && (await page.$eval("#i", (e) => e.value)) === "we"); await page.evaluate(() => document.getElementById("i").remove());
   await page.evaluate(() => world.freeze(true)); await wait(150); check("frozen: no button", (await page.$eval(".w-act", (e) => e.dataset.on)) === "0"); await page.evaluate(() => world.freeze(false));
   // The camera: she is always on the screen and it never jerks
@@ -99,6 +104,33 @@ const place = (p, at) => p.evaluate((a) => { world.actor("player").place(a); wor
   check("the player stays well inside the picture", cam.edge > 0.17, cam); check("the camera never jerks (m/s²)", cam.jerk < 60, cam);
   const photo = await page.evaluate(() => world.photo().length); check("photo", photo > 20000, photo);
   check("no errors", !page.errors.filter((e) => !/404/.test(e)).length, page.errors);
+  await b.done();
+}
+{ // ---------- what is in the way, far scenery, the weather, today's flags ----------
+  const { mod: { forecast } } = await load("src/world/engine/weather.js"), text = (await readFile(new URL("../../world/src/life/nature.js", import.meta.url), "utf8")).match(/export function forecast[\s\S]*?\n}/)[0].replace("export", "return");
+  const old = new Function("clamp", text)((x) => Math.min(1, Math.max(0, x))); let same = true, wet = 0, n = 0;
+  for (let d = 0; d < 60; d++) for (let m = 0; m < 1440; m += 2.5) { const date = new Date(2026, 5, 1 + d), hour = m / 60, night = hour > 20 || hour < 6, a = forecast(date, hour, night), b = old(date, { hour, isNight: night }); n++; wet += a.rain > 0; same = same && a.rain === b.rain && a.wet === b.wet && a.rainbow === b.rainbow; }
+  check("it rains exactly when v90 says", same && wet > 0); check("and seldom", wet / n < 0.05, wet / n);
+  const b = await open({ width: 1280, height: 800 }), { page } = b;
+  const gone = () => page.evaluate(() => { const e = world.engine; for (let i = 0; i < 60; i++) e.advance(1 / 60); e.draw(); return { gone: [...e.veil.gone].filter(([, g]) => g.k === 1).map(([o]) => o.name), some: [...e.veil.gone.values()].filter((g) => g.k > 0 && g.k < 1).length, groups: e.fixed.reduce((s, m) => s + (m.userData.hidden?.size || 0), 0), ghosts: e.fixed.reduce((s, m) => s + m.children.length, 0) }; });
+  await place(page, [0, -14.2]); let g = await gone(); check("a house in front of her goes away as a whole", g.gone.includes("bld_hall") && !g.some && !g.ghosts && g.groups > 0, g);
+  await place(page, [0, 9]); g = await gone(); check("and is back when she comes out", !g.gone.length && !g.groups && !g.ghosts, g);
+  await page.waitForFunction(() => world.engine.fixed.filter((m) => m.userData.things).every((m) => m.userData.coarse), { timeout: 20000 });
+  check("far scenery has fewer triangles, and every thing is still in it", await page.evaluate(() => { const l = world.engine.fixed.filter((m) => m.userData.things), s = (f) => l.reduce((a, m) => a + f(m), 0); return s((m) => m.userData.coarse.index.count) < s((m) => m.userData.fine.count) * 0.95 && l.every((m) => m.userData.coarse.spans.length === m.userData.things.length && m.userData.coarse.spans.every((x) => x[1] > 0)); }));
+  const w = await page.evaluate(async () => { const e = world.engine, seen = [], off = world.on("weather", (x) => seen.push(x.rain)), U = () => e.weather.drops.visible; const dry = U(); world.weather({ rain: 1, wet: 1 }); e.advance(0.02); e.draw(); const rain = U(), s = { ...e.stats }; world.weather({ rainbow: 1 }); e.advance(0.02); const bow = e.weather.bow.visible && !U(); world.weather({}); world.weather(null); e.weather.look(false, e.time); const after = e.weather.now.rain; off(); return { dry, rain, bow, after, seen, s }; });
+  check("rain, then a rainbow, then dry again", !w.dry && w.rain && w.bow && !w.after && w.s.draws < 60, w); check("switched off, it never rains", await page.evaluate(() => { const e = world.engine; for (let h = 0; h < 24; h += 0.05) { e.weather.look(false, { hour: h, isNight: false }); if (e.weather.now.rain || e.weather.now.wet) return false; } return true; }));
+  await page.waitForFunction(() => world.engine.signs?.mesh.visible, { timeout: 10000 });
+  const f = await page.evaluate(() => { let on = true; const off = ["t:cafe", "t:hall"].map((id) => { const t = world.thing(id); return world.add({ ...t, id: id + "2", today: () => on }); }), e = world.engine; e.news(); const two = [e.signs.mesh.count, world.state().today.join(), e.where("t:cafe"), e.signs.at.get("t:cafe2"), e.nav.path([0, 9], e.where("t:cafe")).length]; on = false; e.news(); const none = e.signs.mesh.count; off.forEach((x) => x()); return { two, none }; });
+  check("a flag beside every door that has something today, none after", f.two[0] === 2 && f.two[1] === "t:cafe2,t:hall2" && dist(f.two[2], f.two[3]) < 2.6 && dist(f.two[2], f.two[3]) > 0.8 && f.two[4] > 0 && f.none === 0, f);
+  check("no errors", !page.errors.filter((e) => !/404/.test(e)).length, page.errors);
+  await b.done();
+}
+{ // ---------- the very first steps ----------
+  const b = await open({ width: 360, height: 640 }), { page } = b; await place(page, [0, 7]); await page.evaluate(() => { world.guide("t:cafe", "Chat Café"); window.said = world.teach(); }); await wait(700);
+  const look = () => page.evaluate(() => { const r = (s) => { const e = document.querySelector(s), q = e.getBoundingClientRect(); return e.hidden || getComputedStyle(e).visibility === "hidden" ? null : [q.left, q.top, q.right, q.bottom].map(Math.round); }; return { hand: r(".w-hand"), words: r(".w-hand span"), name: r(".w-name"), text: document.querySelector(".w-name").textContent, far: document.querySelector(".w-far").dataset.on }; });
+  let k = await look(); check("a hand shows a tap on the ground, all on the screen", k.hand && k.words && k.words[0] >= 0 && k.words[2] <= 360 && k.words[1] > 0 && k.words[3] < 640, k); check("the goal says its name, or an arrow shows the way", (k.name && k.text === "Chat Café" && k.name[0] >= 0 && k.name[2] <= 360) || k.far === "1", k);
+  await place(page, [-6, 4]); await wait(500); k = await look(); check("the goal's name stands on its pin", k.name && k.text === "Chat Café" && k.name[0] >= 0 && k.name[2] <= 360, k);
+  await page.evaluate(() => world.walkTo([-3, 6])); check("the hand goes once she walks", (await page.evaluate(() => said)) === true && !(await look()).hand); check("no errors", !page.errors.filter((e) => !/404/.test(e)).length, page.errors);
   await b.done();
 }
 { // ---------- a small phone, reduced motion, at night, with the home dock covering the bottom ----------

@@ -6,7 +6,7 @@
 .at-has { margin: 0; font: 600 var(--t2)/1.2 var(--font); color: var(--ink-2); } .at-has b { font-size: 1.625rem; color: var(--ink); }
 .at-ways { display: grid; gap: var(--s3); }
 .at-ways .btn { justify-content: flex-start; } .at-ways .btn .end { margin-left: auto; } .at-ways .tx { text-align: left; }
-.at-best { display: inline-flex; align-items: center; gap: 5px; font: 900 1.25rem/1 var(--font-big); white-space: nowrap; } .at-best .ic { font-size: 18px; fill: currentColor; }
+.at-best { display: inline-flex; align-items: center; gap: 5px; font: 900 1.25rem/1 var(--font-big); white-space: nowrap; } .at-best small { font: 700 var(--t1)/1 var(--font); } .at-best .ic { font-size: 18px; fill: currentColor; }
 
 .at-see { min-width: 0; }
 .at-map { height: min(56dvh, 440px); border-radius: var(--r2); corner-shape: var(--corner); }
@@ -43,3 +43,4 @@
   .at-faces, .at-flags { grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); }
 }
 .at-medals { display: flex; flex-wrap: wrap; gap: var(--s2) var(--s4); } .at-medals > span { display: flex; align-items: center; gap: 8px; } .at-medals i { display: grid; } .at-medals b { display: block; font: 800 var(--t1)/1.15 var(--font); } .at-medals small { font: 500 var(--t1)/1.15 var(--font); color: var(--ink-2); }
+.at-foot { display: flex; flex-wrap: wrap; gap: var(--s2) var(--s3); }

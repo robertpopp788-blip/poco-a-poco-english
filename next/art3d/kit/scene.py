@@ -123,7 +123,7 @@ class Scene:
             for name, x, y, z, a, props in self.empties:
                 o = link(name, None, Matrix.Translation((x, y, z)) @ Matrix.Rotation(a, 4, "Z"))
                 for key, v in props.items(): o[key] = v
-        import pack  # noqa: smaller files, see there
+        import pack, slim  # noqa: smaller files, see there
         path = Path(path); path.parent.mkdir(parents=True, exist_ok=True)
         bpy.context.view_layer.update()
         bpy.ops.object.select_all(action="DESELECT")
@@ -132,6 +132,7 @@ class Scene:
             export_vertex_color="ACTIVE", export_cameras=False, export_lights=False, export_animations=False, export_yup=True,
             export_draco_mesh_compression_enable=True, export_draco_mesh_compression_level=10,
             export_draco_position_quantization=12, export_draco_normal_quantization=7, export_draco_color_quantization=8)
+        slim.slim(path)
         print(f"BUILT {path.name}: {n} triangles, {path.stat().st_size / 1024:.0f} KB, {k} objects")
         for o in list(out.objects): bpy.data.objects.remove(o)
         bpy.data.collections.remove(out)

@@ -21,8 +21,8 @@ const app = {
   async setSide(side, { to = "home", params = {} } = {}) {
     if (!St.SIDES[side]) return false;
     // Its content first, then everything at once: the side, the look and the place never tell different stories, also when there is no connection
-    const mine = ++switching; document.body.classList.add("busy");
-    try { await content.load(side); } catch (e) { if (mine === switching) emit("offline", { side }); return false; } finally { document.body.classList.remove("busy"); }
+    const mine = ++switching; document.body.classList?.add("busy");
+    try { await content.load(side); } catch (e) { if (mine === switching) emit("offline", { side }); return false; } finally { document.body.classList?.remove("busy"); }
     if (mine !== switching) return false;
     const was = St.side();
     St.storeSide(side); dress();

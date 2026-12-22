@@ -74,7 +74,7 @@ HB = (TREE[0] + 2.6, TREE[1] - 2.7)
 s.add("bench_hill", bench(p), *HB, turn=-.2); s.block(*HB, 1.6, .6, -.2)
 
 # the fair, bikes, zip line
-base, spin = carousel(); s.add("carousel_base", base, *FAIR, scale=.86); s.add("dyn_carousel", spin, *FAIR, scale=.86); s.wall(*FAIR, 2.7); land.detail(*FAIR, 2.7)
+base, spin = carousel(); s.add("carousel_base", base, *FAIR, scale=.86); s.add("dyn_carousel", spin, *FAIR, scale=.86); s.wall(*FAIR, 2.7); land.detail(*FAIR, 2.7); s.add("sign_carousel", post_name("CAROUSEL", .28, "#c2305f"), FAIR[0] + 1.9, FAIR[1] - 2.9, turn=.3); s.wall(FAIR[0] + 1.9, FAIR[1] - 2.9, .7)
 s.add("bikes", bike_stand(), *BIKES, turn=-.35); s.block(*BIKES, 3.2, 1.6, -.35); land.detail(*BIKES, 1.6)
 ZA, ZB = (-21.17, 5.21), (-19.32, -9.58); za, zb = land.z(*ZA), land.z(*ZB)
 s.add("zip_tower", zip_tower(), *ZA, turn=.12); s.wall(*ZA, 1.15); land.detail(*ZA, 1)

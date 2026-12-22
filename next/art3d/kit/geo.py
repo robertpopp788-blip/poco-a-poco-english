@@ -280,9 +280,9 @@ def _inset(p, r):
     return p + m * (r / k)[:, None]
 
 
-def slab(outline, h, c="#ffffff", r=.05, soft=35, bottom=False, side=None):
+def slab(outline, h, c="#ffffff", r=.05, soft=35, bottom=False, side=None, sunk=False):
     """Any flat outline [(x, y), ...] pulled up to height h, with a soft top edge. Corners sharper than `soft` degrees stay crisp.
-    `side` = another colour for the walls."""
+    `side` = another colour for the walls. `sunk` = it lies in the ground: no walls, only the soft edge and the top."""
     p = np.asarray(outline, float)
     if _area(p) < 0: p = p[::-1]
     n = len(p)
@@ -306,7 +306,7 @@ def slab(outline, h, c="#ffffff", r=.05, soft=35, bottom=False, side=None):
     for i in range(n):
         j = (i + 1) % n
         a, b = side_ids[i][1], side_ids[j][0]
-        T += [(a, b, b + 1), (a, b + 1, a + 1)]
+        if not sunk: T += [(a, b, b + 1), (a, b + 1, a + 1)]
         if r: T += [(a + 1, b + 1, top + j), (a + 1, top + j, top + i)]
         if side_ids[i][0] != side_ids[i][1]: T.append((side_ids[i][0] + 1, side_ids[i][1] + 1, top + i))
     tri = tessellate_polygon([[Vector((*v, 0)) for v in q]])

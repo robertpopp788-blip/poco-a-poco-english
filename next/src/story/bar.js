@@ -60,7 +60,7 @@ export async function talk(id, { game } = {}) {
     a.talking = Math.min(4, .8 + b.say.main.length * .045);
     if (b.move && !app.calm()) a.play(b.move); if (b.mood) a.model?.mood?.(b.mood);
   };
-  const fit = () => { const h = Math.round(box.getBoundingClientRect().height); world.inset({ bottom: h }); };
+  const fit = () => { const h = Math.round(box.getBoundingClientRect().height); world.cover("talk", { bottom: h, left: 0 }); };
 
   const go = (run) => {
     const n = run(); if (n === undefined) return;
@@ -102,7 +102,7 @@ export async function talk(id, { game } = {}) {
   function end() {
     if (live !== me) return; live = null; hush();
     off.forEach((f) => f()); home(who);
-    world.look(null); world.inset({ bottom: 0 }); world.freeze(false); document.body.classList.remove("talking"); app.emit("view", {});
+    world.look(null); world.cover("talk", null); world.freeze(false); document.body.classList.remove("talking"); app.emit("view", {});
     const gone = () => box.remove(); box.inert = true;
     if (app.calm() || !box.animate) gone(); else box.animate([{ opacity: 1 }, { opacity: 0, transform: "translateY(24px)" }], { duration: 160, easing: "ease-in", fill: "forwards" }).finished.then(gone, gone);
     document.getElementById("screen")?.lastElementChild?.focus?.({ preventScroll: true }); app.emit("talk", { id: null }); done();

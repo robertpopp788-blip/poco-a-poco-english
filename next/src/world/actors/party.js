@@ -1,5 +1,5 @@
 /* What stands on an island because of the day: a tree with lights, an ofrenda, market stalls, bunting in a country's colors, fireworks.
-   story/events.js says what is on; the models are models/events.glb (art3d/party). Each piece looks for room by itself near its spot,
+   story/events.js says what is on; the models are models/party-*.glb (art3d/party), and only the files this day needs are loaded. Each piece looks for room by itself near its spot,
    so a changed island needs no change here. All of it is merged into one or two draws. */
 import { Color, Group, Vector3 } from "three";
 import app from "../../core/app.js";
@@ -24,6 +24,7 @@ const SET = {
   fiesta: { es: [["lights", "mariachi"], ["balloons", "mariachi"]] },
   tournament: { home: [["flags", "dock"]] }
 };
+const FILE = { holiday: "tree", ofrenda: "ofrenda", stall_a: "stalls", stall_b: "stalls", stall_c: "stalls", lights: "strings", flags: "strings", balloons: "small", hearts: "small", lantern: "small", petals: "small" };
 const TWO = ["#ff8ea6", "#fff6e8", "#69bfae"];
 let now = null; // { root, sig, meshes, lamps, timer, fx, next }
 
@@ -80,7 +81,8 @@ function along(me, a, b, gap) {
 
 async function build(me) {
   const { e, place } = me, on = list(place), sig = on.map((x) => x.uid).join(); if (sig === me.sig) return; me.sig = sig; clear(me); if (!on.length) return;
-  const lib = await model("models/events.glb"); if (now !== me || e.root !== me.root) return dispose(lib);
+  const lib = new Group(), files = [...new Set(on.flatMap((x) => SET[x.id][place].map(([piece]) => FILE[piece])))];
+  lib.add(...await Promise.all(files.map((f) => model(`models/party-${f}.glb`)))); if (now !== me || e.root !== me.root) return dispose(lib);
   const out = new Group(), taken = [], walls = [], lampAt = [], y = (x, z) => e.nav.height(x, z);
   const put = (name, [x, z], turn = 0, color = null, lift = 0) => {
     const o = lib.getObjectByName(name)?.clone(); if (!o) return; o.position.set(x, y(x, z) + lift, z); o.rotation.set(0, turn, 0); out.add(o);

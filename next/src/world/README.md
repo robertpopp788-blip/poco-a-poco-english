@@ -22,6 +22,7 @@ The player is about 1.25 m tall. Doors 1.5 m, houses 3 to 5 m, landmarks up to 9
 ```js
 export const glb = "models/en.glb";       // a path in next/, or a function: (app) => "models/home-2.glb"
 export const later = ["models/en-details.glb"];  // optional (or a function), streamed in after the first picture
+export const laterCell = 30;              // optional: how large a piece of the map is one draw there (15 m; larger = fewer draws, for small things)
 export const keep = (name, app) => true;  // optional, asked for every top-level node: false = as if it were not in the file
                                           // (ground, col_, spot_, lamp_ too), before the walking map and the merging
 export const mood = "cozy";               // cozy (en, home) | fiesta (geo) | talavera (es) | sea | indoor
@@ -53,6 +54,7 @@ Everything except `build` can also come **from the GLB**, which is easier to kee
 | `shot_*` | Empty: a camera shot, custom props `r`, `dist`, `pitch`, `yaw`, `lift` |
 | `dyn_*` | Kept as its own object, so code can move or hide it: `ctx.node("dyn_boat")` |
 | `ground_dock*`, `*bridge*`, `*pier*`, `*deck*` | Ground that stands over water: walkable like the rest, but the sea draws no beach around it |
+| `roof_*` | A roof she can stand under, without its posts: it fades as soon as she is under it, and the camera doesn't climb over it |
 | `far*` | Distant scenery (other islands): no shadow, drawn in the haze |
 | anything else | Scenery. The engine merges all of it into a few big draws. Keep good names on buildings (`bld_cafe`): tapping works through `ctx.box("bld_cafe")` |
 
@@ -101,6 +103,8 @@ ctx.add({...})              // a thing to do, removed when the place closes
 ctx.block(id, shapes)       // colliders that change (furniture, a placed table). ctx.block(id, null) removes them
 ctx.height(x, z), ctx.free(x, z, r = 0.35)                // ground height; is there room to stand
 ctx.spot("cafe")            // { at: [x, z], look }
+ctx.shot({ at, r, dist, pitch, yaw, lift })               // a framing near a place that is only known now
+ctx.scenery(meshes)         // Promise<{ show(), remove() }>: your meshes melted into the scenery (few draws, shadows, fades out of the way)
 ctx.frame((dt, t) => {})    // every drawn frame. Use it only for things that move because something happened
 ctx.light()                 // { hour, darkness 0..1, warmth 0..1, phase, isNight }
 ctx.on(event, fn), ctx.onClose(fn), ctx.app, ctx.place
@@ -119,11 +123,12 @@ const remove = world.add({
   hit: "bld_cafe",         // optional: tapping this object walks here (an actor needs none)
   priority: 0,             // bigger wins when several are near
   when: () => true,        // optional: hide it for now
+  today: () => true,       // optional: something waits here today. A small flag with a lantern stands beside the door (world/today.js)
   run() { app.go("lesson", ...) },
 });
 ```
 Works before the place, or the engine, has loaded. The engine picks the best one near the player, shows **one** marker and **one**
-button (E, Enter or Space on a keyboard). Tapping the thing only walks there. Nothing opens by itself.
+button (Enter, Space or E on a keyboard, whatever was clicked before; the button shows it on a laptop). Tapping the thing only walks there. Nothing opens by itself.
 
 ## world
 ```js
@@ -131,15 +136,19 @@ await world.open("en", { at: "dock" })      // spot name, [x, z] or nothing for 
 await world.refresh()        // build the open place again after something was bought: runs glb/keep/build again, she stays where she is
 world.close(); world.pause("why"); world.resume("why")      // paused while any reason is left
 world.walkTo("cafe" | [x, z], { run })      // -> Promise<true when arrived>
-world.guide("cafe" | null)                  // the goal: a quiet trail on the ground, a pin, an arrow at the edge when off screen
+world.guide("cafe" | null, "Chat Café")     // the goal: a quiet trail on the ground, a pin with its name (else the thing's label), an arrow at the edge when off screen
+world.teach({ at })                         // a hand shows a tap on the ground (on the trail, if there is a goal) until she walks. Only ever once: -> false if she knows it
 world.follow("friend-1" | null)             // the player keeps up with someone until the next tap or key
 world.actor("player"); world.say("bun", "Hello!", { ms, help })   // -> hide()
 world.look({ at, dist, pitch, yaw, ms } | null)              // borrow the camera (a talk, a reveal); null gives it back
-world.inset({ bottom: 240 })                // pixels covered by your sheet: the picture moves out from under it
+world.inset({ bottom: 240 })                // pixels covered by your screen: the picture and the button move out from under it
+world.cover("talk", { bottom: 300 } | null) // the same for a panel that comes and goes: null gives back what the screen under it wants now
 world.photo()                               // data URL
+world.weather()                             // { rain, wet, rainbow } 0..1; with an object it holds that, with null it lets go
+world.landing("es")                         // coming by boat: at the dock. Otherwise open() puts her where she stood in that place
 world.freeze(true)                          // no walking, no action button (a talk, decorating)
-world.state()                               // { place, ready, player: [x, z], moving, action, time, stats }
-world.on("ready" | "close" | "arrive" | "action" | "time" | "tap" | "fail", fn) -> off
+world.state()                               // { place, ready, player: [x, z], moving, action, time, stats, weather, today: [ids] }
+world.on("ready" | "close" | "arrive" | "action" | "time" | "tap" | "weather" | "fail", fn) -> off
 ```
 `fail` comes with a reason when 3D can't run: show the 2D backdrop.
 
@@ -166,5 +175,13 @@ deep water, for noon, golden hour and night. Colour grading happens inside the m
 Shadows are two maps: scenery (redrawn only when the light or the view moves on) and people (small, every frame).
 Everybody costs their triangles twice (once for the shadow): people of 4,000 triangles or less keep a busy square within budget.
 Lamps close together share their light instead of adding up, but a `lamp_*` left at the origin still shines there.
-Between the camera and the player, scenery dissolves in a soft circle, so she is never hidden.
+**What stands in front of her** goes away as a whole or not at all (`engine/veil.js`): a house, a tree, a lamp post fades out when it covers enough of her, with
+what hangs on it, and comes back behind her. Its shadow stays. A thing is a top-level node of the GLB, so keep a lamp's cap, post and foot in one node.
+`object.userData.stays = true` on something of your own keeps it there. While the camera is borrowed (a talk, a ride) it is about what the camera looks at.
+**A roof she can stand under** (an arcade, a porch): make it a top-level node called `roof_*`, without the posts. It fades as soon as she is under it, and the
+camera doesn't climb to look over it.
+**Far away** (17 m) scenery is drawn with fewer triangles, worked out in a worker once the island is up (`engine/coarse.js`): an eighth less in the widest view.
+**Weather** (`engine/weather.js`): v90's rule, from the clock alone, so it is the same for everybody. A shower of 4 minutes every other hour or so, wet paths and
+puddles for 9, a rainbow by day as it clears. Not in the house, not at sea, not with `S.settings.weather === false`; no falling drops with reduced motion.
+Puddles only stand on level ground that isn't green and isn't a `ground_dock*`, `*bridge*` or `*deck*`. To look at it: `app.world.weather({ rain: 1, wet: 1 })`, `({ wet: 1, rainbow: 1 })`, `(null)`.
 Moods can be tuned per place with `export const mood = { base: "cozy", noon: { horizon: "#ffe" } }`.

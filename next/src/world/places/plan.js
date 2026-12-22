@@ -32,7 +32,7 @@ export function plantOf(key, plot) {
 }
 /* Everything on one raft: [{ model, at: [x, z], up, scale, turn }] on top of the soil. */
 export function raft(farm, at) {
-  const f = FIELD[farm.key], out = [{ model: "farm_" + farm.key, at }];
+  const f = FIELD[farm.key], out = [{ model: "farm_" + farm.key, at, low: true }, { model: "mark_" + farm.key, at }];
   farm.plots.slice(0, f.max).forEach((p, n) => {
     const q = plotAt(farm.key, n, at), plant = plantOf(farm.key, p), rows = Math.ceil(f.max / f.cols);
     if (f.bed) out.push({ model: f.bed === "log" ? "crop_log" : p?.watered ? "crop_wet" : "crop_soil", at: q, up: 0.02, scale: f.cols === 4 ? 0.92 : rows === 2 ? 1.15 : 1 });

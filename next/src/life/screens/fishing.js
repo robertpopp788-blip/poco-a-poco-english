@@ -96,11 +96,11 @@ export default async function (root, params, ctx) {
   async function sailOut() {
     const { default: world } = await import("../../world/index.js"); if (world.flat || !world.place || ctx.signal.aborted) return;
     const { voyage } = await import("../../world/places/voyage.js"), from = world.place, w = world.engine?.player?.walker, back = { fresh: true, at: w && [w.x, w.z], turn: w?.heading };
-    ctx.signal.addEventListener("abort", () => { voyage.captain = null; world.look(null); if (world.place === "sea") world.open(from, back).catch(() => {}); });
+    ctx.signal.addEventListener("abort", () => { voyage.captain = null; world.look(null); world.cover("fishing", null); if (world.place === "sea") world.open(from, back).catch(() => {}); });
     Object.assign(voyage, { to: null, end: null, captain: A.captain() });
     try { await world.open("sea", { fresh: true }); } catch (e) { return; } // the drawn sea stays
     if (ctx.signal.aborted || world.flat || world.place !== "sea") return;
-    world.resume("screen"); world.inset({});
+    world.resume("screen"); world.cover("fishing", { left: 0, bottom: 0 });
     const { Vector3 } = await import("three"), E = world.engine, boat = E.scene.getObjectByName("bld_reina"), v = new Vector3(), flag = E.scene.getObjectByName("dyn_pennant"); if (!boat) return;
     if (flag && (ECO().offshore?.stars || 0) >= 3) { const c = flag.geometry.attributes.color?.clone(); if (c) { for (let i = 0; i < c.count; i++) if (c.getX(i) > c.getY(i) * 2) c.setXYZ(i, 1, 0.56, 0.05); flag.geometry = flag.geometry.clone(); flag.geometry.setAttribute("color", c); } }
     out = { tip() { boat.localToWorld(v.set(...ROD)); const [px, py] = E.project(v.x, v.y, v.z), r = pad.getBoundingClientRect(); return [(px - r.left) / r.width * W, (py - r.top) / r.height * H]; } };

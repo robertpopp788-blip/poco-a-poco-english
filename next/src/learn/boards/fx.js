@@ -12,7 +12,7 @@ export function flip(el, change, { delay = 0, back = false } = {}) {
   a.onfinish = () => { change(); a.cancel(); el.animate([{ transform: `perspective(600px) rotateY(${back ? -90 : 90}deg) scale(1.06)` }, { transform: "perspective(600px) rotateY(0) scale(1.09)", offset: 0.6 }, { transform: "perspective(600px) rotateY(0) scale(1)" }], { duration: 300, easing: OUT }); };
 }
 /* The next question slides in from the right as the old one has been answered. */
-export const slide = (el) => anim(el, [{ translate: "26px 0", opacity: 0 }, { translate: "0 0", opacity: 1 }], { duration: 240 });
+export const slide = (el) => anim(el, [{ translate: "26px 0", opacity: 0 }, { translate: "0 0", opacity: 1 }], { duration: 170 });
 export const drop = (el, delay = 0) => anim(el, [{ translate: "0 14px", opacity: 0 }, { translate: "0 0", opacity: 1 }], { duration: 300, delay, fill: "backwards" });
 /* Cut paper thrown from the middle of el, in the side's six colours. */
 export function burst(el, { n = 14, far = 100 } = {}) {

@@ -85,12 +85,12 @@ let rec = null;
 export const listening = () => !!rec;
 /* Listens once, or (talk: true) until stop(). onText(text so far); onEnd(text, error: "" | "not-allowed" | "no-speech" | ...).
    stop() keeps what was heard; stop(true) throws it away and onEnd isn't called. */
-export function listen({ talk = false, onText, onEnd }) {
+export function listen({ talk = false, lang, onText, onEnd }) { // lang: "en" | "es", when it isn't the side's own
   stopListening(true);
   if (!SR) { onEnd("", "not-supported"); return () => {}; }
   hush();
   const r = new SR();
-  r.lang = isEs() ? "es-MX" : "en-US"; r.interimResults = true; r.continuous = talk; r.maxAlternatives = 1;
+  r.lang = (lang ? lang === "es" : isEs()) ? "es-MX" : "en-US"; r.interimResults = true; r.continuous = talk; r.maxAlternatives = 1;
   let fin = "", interim = "", err = "";
   r.onresult = (e) => {
     interim = "";

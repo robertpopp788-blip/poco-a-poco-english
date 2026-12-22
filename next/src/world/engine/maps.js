@@ -75,7 +75,26 @@ export class Plan {
     // Cell centres sit on texel centres.
     const g = this.grid = { step, x0: x0 - rim, z0: z0 - rim, nx, nz };
     const h = this.h = ground?.length ? rasterGround(ground, g) : new Float32Array(n).fill(indoor ? 0 : -1);
-    const top = this.top = new Float32Array(n).fill(-1e3), low = new Float32Array(n).fill(1e3);
+    this.top = new Float32Array(n).fill(-1e3); this.low = new Float32Array(n).fill(1e3); this.#stamp(things);
+    const beach = shore?.length ? rasterGround(shore, g) : h, land = new Uint8Array(n); // docks and bridges stand over water: no beach around them
+    for (let k = 0; k < n; k++) land[k] = beach[k] > 0 ? 1 : 0;
+    const reach = edt(land, nx, nz), sea = blur(Float32Array.from(reach, v => Math.min(1, Math.max(0, v - 0.5) * step / SHORE)), nx, nz, 1), data = new Uint8Array(n * 4);
+    for (let k = 0; k < n; k++) {
+      data[4 * k + 1] = Math.max(0, Math.min(255, ((h[k] === h[k] ? h[k] : -1) - HEIGHTS[0]) / (HEIGHTS[1] - HEIGHTS[0]) * 255));
+      data[4 * k + 2] = sea[k] * 255; data[4 * k + 3] = 255;
+    }
+    this.data = data; this.#contact();
+    this.ground = texture(data, nx, nz);
+    this.light = new Float32Array(n * 3); this.lampData = new Uint8Array(n * 4);
+    this.lamps = texture(this.lampData, nx, nz);
+  }
+  /** More things arrived: only they are drawn in, a slice at a time. */
+  async more(things, breathe) {
+    for (let i = 0; i < things.length; i += 54000) { this.#stamp(things.subarray(i, i + 54000)); await breathe(); }
+    this.#contact(); this.ground.needsUpdate = true;
+  }
+  #stamp(things) {
+    const { top, low, grid: g } = this, { nx, nz, step } = g;
     const px = (x) => Math.round((x - g.x0) / step), pz = (z) => Math.round((z - g.z0) / step);
     for (let t = 0; t < things.length; t += 9) {
       const xs = [things[t], things[t + 3], things[t + 6]], ys = [things[t + 1], things[t + 4], things[t + 7]], zs = [things[t + 2], things[t + 5], things[t + 8]];
@@ -89,24 +108,13 @@ export class Plan {
         if (hi > top[k]) top[k] = hi; if (lo < low[k]) low[k] = lo;
       }
     }
-    const beach = shore?.length ? rasterGround(shore, g) : h; // docks and bridges stand over water: no beach around them
-    const ao = new Float32Array(n), land = new Uint8Array(n);
-    for (let k = 0; k < n; k++) {
-      const y = h[k] === h[k] ? h[k] : -2;
-      land[k] = beach[k] > 0 ? 1 : 0;
-      if (top[k] > y + 0.12) ao[k] = Math.max(0, Math.min(1, 1.12 - Math.max(0, low[k] - y) / 2.6)) * Math.min(1, (top[k] - y) / 0.7);
-    }
+  }
+  // Contact shade: where something stands low over the ground, and softly around it.
+  #contact() {
+    const { h, top, low, data, grid: { nx, nz } } = this, n = nx * nz, ao = new Float32Array(n);
+    for (let k = 0; k < n; k++) { const y = h[k] === h[k] ? h[k] : -2; if (top[k] > y + 0.12) ao[k] = Math.max(0, Math.min(1, 1.12 - Math.max(0, low[k] - y) / 2.6)) * Math.min(1, (top[k] - y) / 0.7); }
     blur(ao, nx, nz, 1); const wide = blur(ao.slice(), nx, nz, 3);
-    const reach = edt(land, nx, nz), sea = blur(Float32Array.from(reach, v => Math.min(1, Math.max(0, v - 0.5) * step / SHORE)), nx, nz, 1);
-    const data = new Uint8Array(n * 4);
-    for (let k = 0; k < n; k++) {
-      data[4 * k] = Math.min(1, ao[k] * 0.55 + wide[k] * 0.75) * 255;
-      data[4 * k + 1] = Math.max(0, Math.min(255, ((h[k] === h[k] ? h[k] : -1) - HEIGHTS[0]) / (HEIGHTS[1] - HEIGHTS[0]) * 255));
-      data[4 * k + 2] = sea[k] * 255; data[4 * k + 3] = 255;
-    }
-    this.ground = texture(data, nx, nz);
-    this.light = new Float32Array(n * 3); this.lampData = new Uint8Array(n * 4);
-    this.lamps = texture(this.lampData, nx, nz);
+    for (let k = 0; k < n; k++) data[4 * k] = Math.min(1, ao[k] * 0.55 + wide[k] * 0.75) * 255;
   }
   use() {
     const { x0, z0, nx, nz, step } = this.grid;

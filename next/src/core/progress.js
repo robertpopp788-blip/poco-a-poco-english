@@ -163,6 +163,8 @@ export function nextStep() {
   for (const s of steps) try { const x = s.fn(); if (x) return x; } catch (e) { console.error("step", e); }
   return null;
 }
+/* Everything on offer now, for whoever wants to show more than the first (the flags beside the doors in the world). */
+export const stepsNow = () => steps.map((s) => { try { return s.fn(); } catch (e) { return null; } }).filter(Boolean);
 const lang = () => side() !== "geo" && P() && content.now();
 export const LESSON = { grammar: ["Grammar", "Gramática"], translate: ["Translate", "Traducir"], speaking: ["Speaking", "Pronunciación"] };
 addStep(20, () => {

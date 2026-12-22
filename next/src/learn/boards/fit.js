@@ -12,14 +12,15 @@ export function packRows(packs, cols) {
 
 /* o = { n, w, h, gap, ratio, minW, minH, need(tileWidth) -> least height its text needs (Infinity: too narrow), packs, tall, roomy }
      ratio  width / height the tiles like best        tall   tiles never get taller than width * tall
-     roomy  { w }  don't squeeze: tiles at least this wide, and the board scrolls
+     roomy  { w }  don't squeeze: tiles at least this wide, and the board scrolls        want  how wide they like to be when it has to scroll
+     keep   the number of columns to stay with
    -> { cols, rows, tw, th, scroll } */
 export function fit(o) {
-  const { n, w, h, gap = 6, ratio = 1, minW = 44, minH = 44, need, packs, tall = 1.5, roomy } = o;
+  const { n, w, h, gap = 6, ratio = 1, minW = 44, minH = 44, need, packs, tall = 1.5, roomy, want: like = 0, keep = 0 } = o;
   const rowsOf = (cols) => { if (!packs) return Math.ceil(n / cols); const r = packRows(packs, cols); return r && r.length; };
   const width = (cols) => (w - gap * (cols - 1)) / cols, low = (tw) => Math.max(minH, need ? need(tw) : 0);
   let best = null;
-  if (!roomy) for (let cols = 1; cols <= n; cols++) {
+  if (!roomy) for (let cols = keep || 1; cols <= (keep || n); cols++) {
     const tw = width(cols); if (tw < minW) break;
     const rows = rowsOf(cols), least = low(tw); if (!rows || !isFinite(least)) continue;
     const room = (h - gap * (rows - 1)) / rows; if (room < least) continue;
@@ -28,7 +29,7 @@ export function fit(o) {
   }
   if (best) { delete best.score; return best; }
   // It doesn't fit: comfortable tiles, and the board scrolls
-  const want = roomy ? roomy.w : Math.max(minW * 1.3, 72); let cols = Math.max(1, Math.floor((w + gap) / (want + gap)));
+  const want = roomy ? roomy.w : like || Math.max(minW * 1.3, 72); let cols = Math.max(1, Math.floor((w + gap) / (want + gap)));
   while (cols > 1 && (!isFinite(low(width(cols))) || !rowsOf(cols))) cols--;
   cols = Math.min(cols, n); while (!rowsOf(cols)) cols++;
   const tw = width(cols), least = low(tw);
@@ -45,6 +46,12 @@ export function wrapLines(text, px, width, size) {
   return lines;
 }
 export const textHeight = (texts, px, width, size, lh = 1.14) => Math.max(...texts.map((t) => wrapLines(t, px, width, size))) * px * lh;
+/* A word with its meaning under it: the tallest pair. loose: a long word of the meaning may break; the word itself never does. */
+export const pairHeight = (pairs, px, width, size, loose, lh = 1.14) => Math.max(...pairs.map(([a, b]) => {
+  let two = b ? wrapLines(b, px, width, size) : 0;
+  if (loose && two === Infinity) two = b.split(/\s+/).reduce((n, w) => n + Math.ceil(size(w, px) / width), 0);
+  return wrapLines(a, px, width, size) + two;
+})) * px * lh;
 export function fitText(texts, width, height, size, { max = 26, min = 15 } = {}) {
   for (let px = max; px > min; px--) if (textHeight(texts, px, width, size) <= height) return px;
   return min;

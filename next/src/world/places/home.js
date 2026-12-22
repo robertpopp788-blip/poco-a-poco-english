@@ -15,7 +15,7 @@
      single(ctx, library(THINGS), "item_bench")   one loose thing, for carrying it while decorating (scatter.js) */
 import app from "../../core/app.js";
 import { landSize, farmsOf, plotAt, raft, placements, FIELD } from "./plan.js";
-import { library, scatter } from "./scatter.js";
+import { library, scatter, stepOut } from "./scatter.js";
 import { chase, course, moor, ride, smooth } from "./trip.js";
 
 export const THINGS = "models/things.glb", CROPS = "models/crops.glb";
@@ -46,6 +46,7 @@ export const fieldSpot = (key) => fields().find((f) => f.key === key)?.spot || n
 export const things = () => (now ? now.items : []);
 export const show = async (who) => { friend = who || null; if (now) await now.ctx.world.refresh(); };
 export const draws = true;
+export const before = (o) => o.visit && import("../../life/world.js").then((m) => m.prepare("home", o.visit));
 export const redraw = async (o) => { if (now) await now.again(o?.hide); };
 export const fieldsFor = () => Object.fromEntries((now ? now.beds() : []).map((f) => [f.key, { at: f.at, stand: now.ctx.spot(f.spot)?.at || f.at, plots: f.plots.map((p) => [p.at[0], p.y, p.at[1]]), soil: false }]));
 
@@ -70,7 +71,7 @@ export function build(ctx) {
   async function drawThings(turn) {
     const pens = friend ? friend.coop?.counts || {} : eco().farm?.pens || {};
     const p = placements(eco().placed, defs, { pens, animals, hide: me.hide }); me.items = p.items;
-    ctx.block("things", p.solids);
+    ctx.block("things", p.solids); stepOut(ctx, "start");
     const heap = p.models.length ? await scatter(ctx, library(THINGS), p.models, ground) : null;
     if (me !== now || turn !== me.turn) return heap?.remove(); swap("things", heap);
     me.lamps.splice(0).forEach((l) => l.remove());
@@ -84,7 +85,7 @@ export function build(ctx) {
   ctx.onClose(() => { offs.forEach((f) => typeof f === "function" && f()); clearTimeout(timer); if (now === me) now = null; });
 
   if (!friend) ctx.add({ id: "home:cottage", at: "cottage", radius: 1.7, hit: "bld_cottage", icon: "home", priority: 2, label: () => app.t("Your cottage", "Tu casita"), action: () => app.t("Go in", "Entrar"), run: () => ctx.world.open("house") });
-  const boat = ctx.spot("boat")?.at; if (boat) moor(ctx, { at: [boat[0] + 2.6, boat[1]] });
+  const boat = ctx.spot("boat")?.at; if (boat) { moor(ctx, { at: [boat[0] + 2.6, boat[1]] }); ctx.shot({ at: boat, r: 5, yaw: -52, dist: 18.5, pitch: 23, lift: 1 }); } // from the side: the boat behind her, not in front of the view
   if (ctx.spot("kayak")) ctx.add({ id: "home:kayak", at: "kayak", radius: 1.4, icon: "play", label: () => app.t("Kayak", "Kayak"), action: () => app.t("Paddle", "Remar"), run: () => kayak(ctx) });
   // The rules (catalog, farms, crops) load after the first screen; the island is walkable meanwhile.
   const ready = defs.size && W.POCO_CROPS ? draw() : (app.needEco?.() || Promise.resolve()).then(() => { if (me !== now) return; for (const d of W.ISLAND_CATALOG?.items || []) defs.set(d.id, d); for (const [pen, a] of Object.entries(W.POCO_FARM?.species || {})) animals[pen] = a.animal; me.later(); }).catch((e) => console.warn("home", e));

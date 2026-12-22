@@ -27,8 +27,9 @@ const poco = {
     b.onLoad({ filter: /.*/, namespace: "core" }, async (a) => {
       // life/*.js ask for their helper file with require("./util.js"): they get its exports the same way
       const text = await readFile(a.path, "utf8"), needs = /[\\/]life[\\/]/.test(a.path) ? [...new Set([...text.matchAll(/require\("(\.[^"]+)"\)/g)].map((m) => m[1]))] : [];
+      const page = a.path === path.join(ROOT, "util.js") ? "" : "window, "; // util.js reads who the player is from the storage, and is the global POCO_UTIL of every old file: it sees the page
       return {
-        contents: `${needs.map((n, i) => `import r${i} from ${JSON.stringify(n + "?core")};\n`).join("")}const module = { exports: {} };\n(function (window, document, exports, require) {\n${text}\n}).call(undefined, undefined, undefined, module.exports, ${needs.length ? `(p) => ({ ${needs.map((n, i) => `${JSON.stringify(n)}: r${i}`).join(", ")} })[p]` : "undefined"});\nexport default module.exports;`,
+        contents: `${needs.map((n, i) => `import r${i} from ${JSON.stringify(n + "?core")};\n`).join("")}const module = { exports: {} };\n(function (${page}document, exports, require) {\n${text}\n}).call(undefined, ${page && "undefined, "}undefined, module.exports, ${needs.length ? `(p) => ({ ${needs.map((n, i) => `${JSON.stringify(n)}: r${i}`).join(", ")} })[p]` : "undefined"});\nexport default module.exports;`,
         loader: "js", resolveDir: path.dirname(a.path), watchFiles: [a.path]
       };
     });
@@ -69,6 +70,8 @@ export async function finish(meta) {
   const all = Object.keys(outs).filter((f) => !f.endsWith(".map"));
   // Drop chunks an older build left behind
   for (const d of ["c", "a"]) for (const f of await readdir(path.join(NEXT, "dist", d)).catch(() => [])) if (!outs[`dist/${d}/${f}`]) await rm(path.join(NEXT, "dist", d, f));
+  // A chunk with nothing in it (a module that only imports others) comes out empty, and some hosts and workers take an empty file for a fault
+  for (const f of all) if (/\.js$/.test(f) && !(await readFile(path.join(NEXT, f))).length) await writeFile(path.join(NEXT, f), "export{};\n");
   const { createHash } = await import("node:crypto"), h = createHash("sha256");
   let size = 0;
   const page = path.join(NEXT, "index.html"), was = await readFile(page, "utf8");
@@ -83,6 +86,8 @@ export async function finish(meta) {
   const assets = {}, sw = await readFile(path.join(SRC, "core/sw.src.js"), "utf8");
   for (const d of ["models", "draco", "fonts", "art"]) for (const f of (await readdir(path.join(NEXT, d), { recursive: true }).catch(() => [])).map((f) => d + "/" + f.replace(/\\/g, "/")).filter((f) => /\.\w+$/.test(f)).sort())
     assets[f] = createHash("sha256").update(await readFile(path.join(NEXT, f))).digest("hex").slice(0, 8);
+  const hollow = []; for (const f of [...all, ...Object.keys(assets)]) if (!(await readFile(path.join(NEXT, f))).length) hollow.push(f);
+  if (hollow.length) throw new Error("empty files in the build: " + hollow.join(", "));
   const version = h.update(JSON.stringify(assets)).update(sw).digest("hex").slice(0, 10);
   await writeFile(path.join(NEXT, "sw.js"), sw.replace("__FILES__", () => JSON.stringify({ version, first: [...first].sort().concat(fonts), later: all.filter((f) => !first.has(f)), assets })));
   return { version, first: size + gzipSync(html).length, files: all.length };

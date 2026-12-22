@@ -4,7 +4,7 @@
    the button at the kitchen is island life's; house.room = { rect, solids } to check where a thing fits. */
 import app from "../../core/app.js";
 import { placements, counterAt, solidOf } from "./plan.js";
-import { library, scatter } from "./scatter.js";
+import { library, scatter, stepOut } from "./scatter.js";
 
 export const FURNITURE = "models/room.glb";
 export const room = { rect: [-5, -4.5, 5, 4.5], solids: [[-5, 2.25, 0.73]], window: [-0.85, -4.5, 2.08], hang: 2.55 };
@@ -19,6 +19,7 @@ let friend = null, now = null;
 const W = globalThis, eco = () => friend || (app.S ? app.eco() : {});
 export const things = () => (now ? now.items : []);
 export const draws = true;
+export const before = (o) => o.visit && import("../../life/world.js").then((m) => m.prepare("house", o.visit));
 export const redraw = async (o) => { if (now) await now.again(o?.hide); };
 export const show = async (who) => { friend = who || null; if (now) await now.ctx.world.refresh(); };
 
@@ -35,7 +36,7 @@ export function build(ctx) {
       models.push({ model: "item_counter", at: [c.at[0], c.at[1] - 0.42 * c.scale], turn: 0, scale: c.scale }); solids.push(solidOf({ id: "counter", r: 1.28 }, c.at[0], c.at[1] - 0.42 * c.scale, 0, c.scale));
       if (spots) spots.kitchen = { at: [c.at[0], c.at[1] + 0.75 * c.scale], look: c.at };
     }
-    ctx.block("things", solids);
+    ctx.block("things", solids); stepOut(ctx, "start");
     const heap = await scatter(ctx, library(FURNITURE), models, () => 0);
     if (me !== now || turn !== me.turn) return heap.remove();
     me.heap?.remove(); me.heap = heap; heap.show();
