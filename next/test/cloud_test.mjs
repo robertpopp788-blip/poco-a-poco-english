@@ -10,11 +10,11 @@ const wait = (f, ...a) => page.waitForFunction(f, { timeout: 9000, polling: 50 }
 await open();
 check("nobody is signed in", (await wait(() => app.cloud.status === "out")) && (await page.evaluate(() => app.cloud.user())) === null);
 // A few minutes on a new phone, newer than the account's months
-await page.mouse.click(5, 5); await page.evaluate(async () => { await app.setSide("en", { to: null }); await app.begin({ name: "x", level: 1 }); app.S.items["v1-0"] = { box: 1, due: app.today(), seen: 1, right: 1, wrong: 0 }; app.save(); await app.reset("home"); });
+await page.mouse.click(5, 5); await page.evaluate(async () => { await app.setSide("en", { to: null }); await app.begin({ name: "x", level: 1 }); app.S.items["v1-777"] = { box: 1, due: app.today(), seen: 1, right: 1, wrong: 0 }; app.save(); await app.reset("home"); });
 check("wrong password says so", /Invalid/.test(await page.evaluate(() => app.cloud.signIn("me@test.test", "nope00").catch((e) => e.message))));
 await page.evaluate(() => app.cloud.signIn("me@test.test", "secret1"));
 let s = await state(); check("signing in on a new phone brings the months back", s.carrots === 5000 && JSON.parse(c.row(ME).json).eco.carrots === 5000, s);
-check("and what was on the phone is kept aside", await page.evaluate(() => !!JSON.parse(JSON.parse(localStorage.getItem("pocoapoco.next.lost") || "null")?.json || "null") || !localStorage.getItem("pocoapoco.next.lost")));
+check("and what was on the phone is kept aside", await page.evaluate(() => JSON.parse(localStorage.getItem("pocoapoco.next.others") || "[]").some((x) => x.why === "lost" && JSON.parse(x.json).settings)));
 check("protest answers arrive", await wait(() => app.cloud.reviews.length === 1));
 await page.mouse.click(5, 5); await page.evaluate(() => app.pay("wb:c2:1", "first", 1));
 check("progress goes up", await wait(() => app.cloud.status === "saved") && await (async () => { for (let i = 0; i < 40; i++) { if (JSON.parse(c.row(ME).json).eco.carrots === 5040) return true; await new Promise((r) => setTimeout(r, 100)); } return false; })());

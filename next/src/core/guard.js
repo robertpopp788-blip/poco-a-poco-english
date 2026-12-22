@@ -5,7 +5,7 @@ import "../../../util.js"; // here because every file leans on this one: split i
 
 const G = globalThis, real = () => { try { return G["local" + "Storage"]; } catch (e) { return null; } };
 export const PREFIX = "pocoapoco.", MINE = PREVIEW ? "pocoapoco.next." : PREFIX;
-const key = (k) => (PREVIEW && String(k).startsWith(PREFIX) && !String(k).startsWith(MINE) ? MINE + String(k).slice(PREFIX.length) : String(k));
+export const key = (k) => (PREVIEW && String(k).startsWith(PREFIX) && !String(k).startsWith(MINE) ? MINE + String(k).slice(PREFIX.length) : String(k));
 
 /* Same methods as localStorage. Reading never throws; a write that fails (private window, full disk) gives false. */
 export const __pocoStorage = {

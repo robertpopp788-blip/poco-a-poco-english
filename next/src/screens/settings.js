@@ -1,11 +1,12 @@
 /* The panes of Me that change settings. S.settings keeps v90's fields: name, es, sound, buzz, answerSounds, voice, voiceEs, rate, every,
    from, to, times, remindersSet, weather, gameMusic. The music volume and the station are in S.life.sound. */
 import app from "../core/app.js";
-import { ALL_SKILLS, SIDES, firstIdx, hoursEvery, isSave, replace, copyReal, storeSide } from "../core/state.js";
+import { ALL_SKILLS, SIDES, firstIdx, hoursEvery, isSave, copyReal } from "../core/state.js";
 import { SKILLS, LESSON } from "../core/progress.js";
+import * as copies from "../core/copies.js";
 import { rankedVoices, voice, voiceKey, voiceScore, say, canSpeak } from "../core/speech.js";
 import { pad } from "../core/dates.js";
-import { el, ask, Button, Field, Icon, List, Pick, Row, Slider, Toggle, words } from "../ui/index.js";
+import { el, add, ask, Button, Field, Icon, List, Pick, Row, Slider, Toggle, words } from "../ui/index.js";
 import { Figure } from "../ui/figures.js";
 import { settingsFor } from "./more.js";
 
@@ -100,22 +101,39 @@ export function reminders(box, { ctx }) {
 }
 
 /* ---------- backup and more ---------- */
+/* Two different things with two different names: this device forgets, or the account starts from zero. */
+function startOver() {
+  const c = app.cloud, account = !!c.user() && !c.readOnly, all = `${Object.values(SIDES).join(", ")} and the island`;
+  const device = async () => {
+    if (!await ask(t("Erase this device?", "¿Borrar este dispositivo?"), { yes: t("Erase it", "Borrar"), no: t("Keep it", "No, dejarlo"), danger: true, text: account ? `Your progress${copies.list().length ? " and the older copies kept here are" : " is"} removed from this device and you are signed out. ${copies.list().length ? "Your account keeps your progress, not the older copies." : "It stays in your account."} Sign in again to have it back.` : "All your progress is gone for good. There is no other copy: make a backup first if you’re not sure." })) return;
+    try { await c.eraseDevice(); } catch (e) {
+      if (!e.unsaved) return app.toast(e.message);
+      if (await ask("Erase it anyway?", { yes: "Erase it", no: "Keep it", danger: true, text: "Your last progress hasn’t reached your account yet, and it would be lost. With a connection it takes a moment." })) await c.eraseDevice({ force: true });
+    }
+    app.emit("me");
+  };
+  const zero = async () => {
+    if (!await ask(t("Start your account over?", "¿Empezar tu cuenta de cero?"), { yes: t("Start over", "Empezar de cero"), no: t("Keep it", "No, dejarla"), danger: true, text: "Your progress starts from zero on every device you use. A copy of what you have now stays on this device, under Your other progress." })) return;
+    try { await c.eraseAccount(); app.emit("me"); } catch (e) { app.toast(e.message); }
+  };
+  return [block(t("Erase this device", "Borrar este dispositivo"), el("p", account ? `Removes ${all} from this device and signs you out. Your account keeps everything.` : `Erases ${all}. They are only on this device.`), el("div.acts", Button(t("Erase this device", "Borrar este dispositivo"), device, { kind: "quiet", icon: "trash", id: "erase-device" }))),
+    account && block(t("Start your account over", "Empezar tu cuenta de cero"), el("p", `Puts ${all} back to zero in your account, so on all your devices.`), el("div.acts", Button(t("Start over", "Empezar de cero"), zero, { kind: "quiet", icon: "refresh", id: "erase-account" })))];
+}
 export function more(box) {
   const paste = Field(t("Load a backup", "Cargar una copia"), { area: true, placeholder: "Paste it here", rows: 3 });
   const load = async () => {
     let o = null; try { o = JSON.parse(paste.input.value); } catch (e) { /* not one */ }
     if (!isSave(o)) { paste.input.classList.add("wrong"); return app.toast(t("That isn't a backup.", "Eso no es una copia.")); }
-    if (!await ask(t("Load this backup?", "¿Cargar esta copia?"), { yes: t("Load it", "Cargar"), text: "It takes the place of the progress on this device." })) return;
-    replace(o); app.toast("Progress loaded"); app.reset("home");
+    if (!await ask(t("Load this backup?", "¿Cargar esta copia?"), { yes: t("Load it", "Cargar"), text: `It takes the place of your progress here${app.cloud.user() && !app.cloud.readOnly ? " and in your account" : ""}. What you have now is kept under Your other progress.` })) return;
+    if (!app.cloud.useCopy(o)) return app.toast("There is no room on this device to keep what you have now. Copy your backup first, then free some space.");
+    app.toast("Progress loaded"); app.reset("home");
   };
   const copy = async () => { const j = JSON.stringify(app.S); try { await navigator.clipboard.writeText(j); app.toast(t("Copied. Paste it somewhere safe.", "Copiada. Pégala en un lugar seguro.")); } catch (e) { download("poco-a-poco-backup.json", "application/json", j); } };
-  box.append(el("div.rows", Toggle(t("Weather on the islands", "Clima en las islas"), st().weather !== false, put("weather"), { icon: "weather", hue: 4 })), ...settingsFor("more"),
-    app.PREVIEW && block("Preview", el("p", "You are playing on a copy. Take a fresh one from the old game if you like; what you did here is thrown away."), el("div.acts", Button("Copy my progress again", async () => { if (await ask("Copy it again?", { yes: "Copy", text: "What you did in this preview will be gone." })) { copyReal(true); location.reload(); } }, { kind: "soft", icon: "refresh" }))),
+  add(box, el("div.rows", Toggle(t("Weather on the islands", "Clima en las islas"), st().weather !== false, put("weather"), { icon: "weather", hue: 4 })), ...settingsFor("more"),
+    app.PREVIEW ? block("Preview", el("p", "You are playing on a copy. Take a fresh one from the old game if you like; what you did here is thrown away."), el("div.acts", Button("Copy my progress again", async () => { if (await ask("Copy it again?", { yes: "Copy", text: "What you did in this preview will be gone." })) { copyReal(true); location.reload(); } }, { kind: "soft", icon: "refresh" }))) : null,
     block(t("Backup", "Copia de seguridad"), el("p", "A copy of everything you've learned and earned, as text."), el("div.acts", Button(t("Copy my backup", "Copiar"), copy, { kind: "soft", icon: "copy" })), paste, el("div.acts", Button(t("Load it", "Cargarla"), load, { kind: "soft" }))),
-    app.S.next.aside?.length && block("Kept aside", el("p", `${app.S.next.aside.length === 1 ? "One part" : app.S.next.aside.length + " parts"} of your progress couldn't be read. Nothing was thrown away: it is kept in your backup, and it comes back by itself if a newer version knows it.`)),
-    block(t("Start over", "Empezar de cero"), el("p", `Erases ${Object.values(SIDES).join(", ")} and the island on this device.`), el("div.acts", Button(t("Erase everything", "Borrar todo"), async () => {
-      if (!await ask(t("Erase everything?", "¿Borrar todo?"), { yes: t("Erase it all", "Borrar todo"), no: t("Keep it", "No, dejarlo"), danger: true, text: "This can't be undone. Make a backup first if you're not sure." })) return;
-      replace(null); storeSide(null); app.emit("me"); app.reset("welcome");
-    }, { kind: "quiet", icon: "trash" }))),
+    !!app.S.next.aside?.length && block("Kept aside", el("p", `${app.S.next.aside.length === 1 ? "One part" : app.S.next.aside.length + " parts"} of your progress couldn't be read. Nothing was thrown away: it is kept in your backup, and it comes back by itself if a newer version knows it.`)),
+    !!copies.list().length && block(t("Your other progress", "Tu otro progreso"), el("p", copies.list().length === 1 ? "One older copy is kept on this device." : `${copies.list().length} older copies are kept on this device.`), el("div.acts", Button(copies.list().length === 1 ? t("See it", "Verla") : t("See them", "Verlas"), () => app.go("copies"), { kind: "soft", icon: "clock", id: "other-progress" }))),
+    ...startOver(),
     el("p.small.dim", `Version ${app.VERSION}`));
 }

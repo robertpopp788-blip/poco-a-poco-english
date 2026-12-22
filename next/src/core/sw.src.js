@@ -1,12 +1,13 @@
 /* The remake's offline worker. build.mjs fills in FILES and writes it to next/sw.js (made by the build, like dist/).
-   It lives beside the old game's sw.js, whose scope is the whole site: the browser gives a page to the worker with the longest matching
+   After the switch (SWITCH.md) it stands at the root, in the old one's place, and its caches are called poco-game-*. Until then:
+   it lives beside the old game's sw.js, whose scope is the whole site: the browser gives a page to the worker with the longest matching
    scope, so /next/ is ours and the rest is the old one's. Ours only ever touches caches called poco-next-*. The old one deletes every
    cache that isn't its own whenever it updates, so ours never counts on a file being there: a miss goes to the network and is saved
    again, and the page asks for a repair at each start ("check").
      poco-next-<version>   the page and the code of one build     poco-next-media   drawings, flags, voices, models, fonts: kept from build to build */
 const FILES = __FILES__; // { version, first: [], later: [], assets: { path: hash } }
-const MINE = "poco-next-", CODE = MINE + FILES.version, MEDIA = MINE + "media", ASSETS = "./__assets.json";
-const PAGE = new URL("./", self.location).href, HOME = new URL(/\/next\/$/.test(PAGE) ? "../" : "./", PAGE).href;
+const PAGE = new URL("./", self.location).href, PREVIEW = /\/next\/$/.test(PAGE), HOME = new URL(PREVIEW ? "../" : "./", PAGE).href;
+const MINE = PREVIEW ? "poco-next-" : "poco-game-", CODE = MINE + FILES.version, MEDIA = MINE + "media", ASSETS = "./__assets.json";
 const url = (f) => new URL(f, PAGE).href;
 const PHOTO = /^(art|flags|pics|voice|world\/draco|world\/life|world)\/.*\.(png|jpe?g|webp|mp3|wasm|glb|js)$/, OWN = /^(models|draco|fonts|art)\//;
 
@@ -55,11 +56,18 @@ self.addEventListener("activate", (e) => e.waitUntil((async () => {
   // The build before this one stays: a page still open on it may need its chunks
   const old = (await caches.keys()).filter((k) => k.startsWith(MINE) && k !== CODE && k !== MEDIA);
   await Promise.all(old.slice(0, -1).map((k) => caches.delete(k)));
+  if (!PREVIEW) await tidy();
   await self.clients.claim();
 })()));
+/* At the root: the preview's caches go at once, the old game's (pocoapoco-v90) after a month, in case the old game has to come back. */
+const MONTH = 30 * 86400000;
+async function tidy() {
+  const media = await caches.open(MEDIA), k = url("./__since"), r = await media.match(k), since = r ? +(await r.text()) : Date.now(); if (!r) await media.put(k, new Response(String(since)));
+  for (const c of await caches.keys()) if (c.startsWith("poco-next-") || (c.startsWith("pocoapoco-v") && Date.now() - since > MONTH)) await caches.delete(c);
+}
 
 self.addEventListener("message", (e) => {
-  if (e.data === "check") e.waitUntil(fill(first, false));
+  if (e.data === "check") e.waitUntil(fill(first, false).then(() => (PREVIEW ? null : tidy())));
   if (e.data === "warm") e.waitUntil(fill(FILES.later, false)); // the rest of the code, for playing offline
   if (e.data === "life") e.waitUntil(keep(Object.keys(FILES.assets).filter((f) => /^(art\/(life|people)\/|models\/(reina|things|crops|home-\d|house|room)\.)/.test(f)).map(url))); // her own island, once she has one
   if (Array.isArray(e.data?.keep)) e.waitUntil(keep(e.data.keep));

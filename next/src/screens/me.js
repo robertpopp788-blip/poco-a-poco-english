@@ -15,7 +15,7 @@ const set = () => import("./settings.js");
 export function cloudLine() {
   const c = app.cloud || {}, u = c.user?.();
   if (!u) return "Keep your progress on every phone";
-  return { preview: "Signed in, saved on this device only", saved: "Saved to your account", busy: "Checking your account", waiting: "Not sent yet, waiting for a connection" }[c.status] || "Signed in";
+  return { preview: "Signed in, saved on this device only", saved: "Saved to your account", busy: "Checking your account", waiting: "Not sent yet, waiting for a connection", choose: "Two copies: pick one" }[c.status] || "Signed in";
 }
 const TABS = [
   { id: "you", icon: "me", hue: 2, title: ["Name and character", "Nombre y personaje"], load: set },
@@ -28,7 +28,8 @@ const TABS = [
   { id: "overseer", icon: "eye", hue: 1, title: ["Every account", ""], load: () => import("./overseer.js"), when: () => app.cloud?.admin }
 ];
 const OWN = { settings: "learning", account: "account", friends: "friends", overseer: "overseer" };
-const HIDDEN = { reports: { id: "reports", in: "account", title: ["Your reports", "Tus avisos"], load: () => import("./account.js") },  chat: { id: "chat", in: "friends", title: ["Messages", "Mensajes"], load: () => import("./people.js") }, password: { id: "password", in: "account", title: ["New password", "Contraseña nueva"], load: () => import("./account.js") } };
+const copies = () => import("./copies.js");
+const HIDDEN = { copies: { id: "list", in: "more", title: ["Your other progress", "Tu otro progreso"], load: copies }, which: { id: "which", in: "account", title: ["Two copies of your progress", "Dos copias de tu progreso"], load: copies }, full: { id: "full", in: "more", title: ["No room left", "Ya no hay espacio"], load: copies }, reports: { id: "reports", in: "account", title: ["Your reports", "Tus avisos"], load: () => import("./account.js") },  chat: { id: "chat", in: "friends", title: ["Messages", "Mensajes"], load: () => import("./people.js") }, password: { id: "password", in: "account", title: ["New password", "Contraseña nueva"], load: () => import("./account.js") } };
 
 export default async function (root, params, ctx) {
   const asked = params.tab || OWN[ctx.name] || (HIDDEN[ctx.name] ? ctx.name : null);

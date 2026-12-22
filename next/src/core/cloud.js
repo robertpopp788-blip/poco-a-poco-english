@@ -5,24 +5,29 @@
      await app.cloud.signIn(email, password) / signUp / setPassword     then sync()      await app.cloud.signOut()  clears this device
      await app.cloud.live()  the old POCO_RT: start, here, online, send, listen (does nothing in the preview)
    Event "cloud" { status } whenever that changes. A call that would write throws an error with .readOnly = true in the preview.
-   Newest progress wins, as in v90, with one exception: signing in on a device whose progress was never this account's takes the bigger of
-   the two, so ten minutes on a new phone can't replace months. What it wins over is kept on this device (pocoapoco.lost), and coming back to the app asks the
-   cloud first, so a phone left open for days doesn't write over what another one did since.
+   Two devices never write over each other. This one remembers the copy the account held when it last saw it (pocoapoco.base), and every save says
+   "only if it is still that one", in the same request (a PATCH with the row's own marks in the address). If it isn't, the account's copy is read and
+   merge.js decides: take it, bring both together, or ask the person ("cloud:choose", cloud.choice). Phone clocks decide nothing.
+   Whatever a copy takes the place of is kept first (copies.js, "Your other progress").
+     cloud.choice        null or { whole, mine, theirs }: two copies to pick from      cloud.pick("mine" | "theirs")
+     cloud.useCopy(S)    load a backup or an old copy, here and in the account; false = no room to keep the present one
+     cloud.eraseDevice({ force })  this device forgets everything and the account keeps it      cloud.eraseAccount()  starts the account over; a copy stays here
    Testing with a local fake server: open the page with ?cloud=http://127.0.0.1:PORT (this machine only). */
 import { PREVIEW } from "./mode.js";
 import { oldStorage } from "./guard.js";
 import * as St from "./state.js";
 import { on, emit } from "./bus.js";
 import * as router from "./router.js";
+import * as copies from "./copies.js";
 import { settle } from "./eco.js";
 
-const W = globalThis, SESSION = "pocoapoco.session", OWNER = "pocoapoco.owner", QUEUE = "pocoapoco.protestq"; // whose progress is on this device
+const W = globalThis, SESSION = "pocoapoco.session", OWNER = "pocoapoco.owner", QUEUE = "pocoapoco.protestq", BASE = "pocoapoco.base", DEVICE = "pocoapoco.device"; // whose progress is on this device
 const read = (j) => { try { return JSON.parse(j); } catch (e) { return null; } };
 const fake = (() => { // only on this machine, only to this machine
   const at = new URLSearchParams(W.location?.search || "").get("cloud"), local = /^(localhost|127\.0\.0\.1)$/;
   try { return at && local.test(location.hostname) && local.test(new URL(at).hostname) ? at.replace(/\/$/, "") : ""; } catch (e) { return ""; }
 })();
-let real = null, status = "out", known = 0, dirty = false, timer = 0, busy = null, lastPull = 0;
+let real = null, status = "out", dirty = false, timer = 0, busy = null, lastPull = 0, choice = null, over = null; // over: the account is being started over
 const readOnly = PREVIEW && !fake;
 const say = (s) => { if (s !== status) { status = s; emit("cloud", { status }); } };
 
@@ -41,42 +46,93 @@ const api = () => (loading = loading || (async () => {
   await import("./packs/account.js");
   real = W.POCO_CLOUD;
   return real;
-})());
+})().catch((e) => { loading = null; throw e; })); // it didn't load this once: the next one who asks tries again
 
 /* While a lesson is on screen the save isn't swapped under it. */
-const quiet = async () => { for (let i = 0; i < 400 && router.current()?.full; i++) await new Promise((r) => setTimeout(r, 1500)); };
-function take(S, at) {
-  if (St.state.S && !St.isBlank(St.state.S) && !PREVIEW) localStorage.setItem("pocoapoco.lost", JSON.stringify({ at: Date.now(), json: JSON.stringify(St.state.S) }));
-  St.replace(S, { keep: true }); known = at; dirty = false;
+const playing = () => { const c = router.current(); return !!c?.full && c.name !== "welcome"; };
+const quiet = async () => { for (let i = 0; i < 400 && St.state.S && playing(); i++) await new Promise((r) => setTimeout(r, 1500)); };
+/* ---------- the account's row ---------- */
+async function rest(query, o = {}) {
+  const C = W.POCO_CONFIG, r = await fetch(C.url.replace(/\/+$/, "") + "/rest/v1/progress" + query, { cache: "no-store", ...o, headers: { apikey: C.key, Authorization: "Bearer " + (await real.token()), "Content-Type": "application/json", ...o.headers } });
+  if (!r.ok) throw Object.assign(new Error("Couldn't reach the server"), { status: r.status });
+  const text = await r.text(); return text ? JSON.parse(text) : [];
 }
-/* How much someone has learned, roughly. */
-const size = (S) => { const n = (o) => Object.keys(o || {}).length; return S ? n(S.items) + n(S.mem?.items) + 5 * (n(S.days) + n(S.es?.days) + n(S.geo?.days)) + n(S.pres?.items) : -1; };
-/* Reads the cloud copy and takes it when it is the newer one. -> true if it did */
+const me = () => real.user().id, mine = () => "user_id=eq." + encodeURIComponent(me());
+const look = async (what) => (await rest(`?select=${what}&${mine()}`))[0] || null;
+/* What the account held when this device last saw it: { id: whose, n, at, up, json, sent } ; none: true = there was nothing. Kept in memory too, for a phone that is full. */
+let held = null;
+function base() { const l = read(localStorage.getItem(BASE)), b = held && !(l && l.n > held.n) ? held : l; if (!b || b.id !== me()) return null; held = b; return b; } // in memory from here on: a full phone gives up the one on disk
+function saw(x) { held = { ...x, id: me(), n: Date.now() + Math.random() }; if (St.isFull() || localStorage.setItem(BASE, JSON.stringify(held)) === false) localStorage.removeItem(BASE); } // on disk only beside a save that is on disk too
+let dev = ""; const device = () => { dev = dev || localStorage.getItem(DEVICE) || ""; if (!dev) localStorage.setItem(DEVICE, (dev = Math.random().toString(36).slice(2, 8))); return dev; };
+const seen = (row, S) => saw({ at: row.at, up: row.updated, json: row.json, rev: S?.next?.rev, count: S?.next?.last?.[device()] });
+const kept = (why, S) => copies.keep(why, S, me());
+
+/* Reads the account's copy if it isn't the one we know. -> true if this device's progress changed because of it */
 async function pull() {
-  const doc = real.doc(), row = await doc.get(); lastPull = Date.now();
-  if (!row.exists) { known = 0; return false; }
-  const d = row.data(), theirs = read(d.json), at = theirs?.savedAt || d.at || 0;
-  if (!St.isSave(theirs)) { if (d.json && !readOnly) localStorage.setItem("pocoapoco.lost", JSON.stringify({ at: Date.now(), json: d.json })); return false; } // can't be read at all: kept here before it is written over
-  const mine = St.state.S, stranger = localStorage.getItem(OWNER) !== real.user().id;
-  const newer = !mine || (St.isBlank(mine) && !St.isBlank(theirs)) || (stranger ? size(theirs) >= size(mine) : at > (mine.savedAt || 0));
-  if (!newer) { if (stranger && !readOnly) localStorage.setItem("pocoapoco.lost", JSON.stringify({ at: Date.now(), json: d.json })); known = stranger ? 0 : at; return false; }
-  if (PREVIEW && mine && !St.isBlank(mine) && localStorage.getItem("pocoapoco.played")) return false; // the preview's own progress stays
-  await quiet();
-  if (St.state.S && St.state.S !== mine) return false; // it changed hands meanwhile
-  if (!stranger && at <= (St.state.S?.savedAt || 0) && !St.isBlank(St.state.S)) return false; // she played on while we waited
-  take(theirs, at);
-  return true;
+  lastPull = Date.now();
+  const M = await import("./merge.js"), stranger = localStorage.getItem(OWNER) !== me(), b = stranger ? null : base();
+  if (over) return false; // being started over
+  if (b && !b.none && St.state.S && !choice) { const l = await look("at,updated"); if (l && l.updated === b.up && String(l.at) === String(b.at)) return false; }
+  const row = await look("json,at,updated"), whose = localStorage.getItem(OWNER);
+  if (stranger && whose && St.state.S && !readOnly) { if (!copies.keep("lost", St.state.S, whose)) throw new Error("full"); St.replace(null); } // somebody else's progress on this device: it waits for them
+  if (!row) { saw({ none: true }); if (stranger) copies.claim(me()); return false; }
+  const theirs = St.parse(row.json);
+  if (!theirs || !St.isSave(theirs)) { if (readOnly) return false; if (row.json && !kept("cloud", row.json)) throw new Error("full"); seen(row); dirty = true; return false; } // can't be read at all: kept here before it is written over
+  if (readOnly) { // the preview: the account's copy, until something is played here
+    const S = St.state.S; if (S && !St.isBlank(S) && (localStorage.getItem("pocoapoco.played") || (stranger ? M.size(theirs) < M.size(S) : (theirs.savedAt || 0) <= (S.savedAt || 0)))) return false;
+    await quiet(); St.replace(theirs, { keep: true }); dirty = false; return true;
+  }
+  const was = b && !b.none ? St.parse(b.json) : null, ours = (b?.sent || []).some(([t, n]) => t === Date.parse(row.updated) && n === theirs.next?.last?.[device()]); // ours: our own save arrived and the answer didn't. By its time and this device's number: two phones can save in the same millisecond
+  if (ours) { seen(row, theirs); return false; }
+  const think = () => { // a save of ours that is in there without us knowing: then nobody knows what both grew from
+    const my = device(), blind = (theirs.next?.last?.[my] || 0) > (was?.next?.last?.[my] || 0);
+    return M.decide({ base: blind ? null : was, theirs, mine: St.state.S, stranger, blank: St.isBlank });
+  };
+  St.flush(); let d = think();
+  if (d.do !== "keep") { await quiet(); St.flush(); d = think(); } // she may have played on while we waited
+  if (!real.user()) return false;
+  if (d.aside && !kept("lost", d.aside === "mine" ? St.state.S : row.json)) throw new Error("full");
+  if (d.do === "ask") { const first = !choice; choice = { whole: d.whole, ...d.ask, row, think, M }; say("choose"); if (first) emit("cloud:choose", choice); return false; }
+  choice = null; if (stranger) copies.claim(me());
+  if (d.do === "take") { St.replace(theirs, { keep: true }); seen(row, theirs); dirty = false; return true; }
+  if (d.do === "both") { d.S.savedAt = Math.max(theirs.savedAt || 0, St.state.S.savedAt || 0) + 1; d.S.next.by = d.S.savedAt; St.replace(d.S, { keep: true }); }
+  seen(row, theirs); dirty = true; return d.do === "both";
 }
-async function push() {
+/* The person picked. The other one is kept. */
+async function pick(side) {
+  const c = choice; if (!c) return false;
+  St.flush(); const now = c.think(), { theirs } = now.ask || c, S = St.state.S; // with what was played since
+  if (!kept("lost", side === "mine" ? c.row.json : S)) return false;
+  choice = null; localStorage.setItem(OWNER, me()); copies.claim(me());
+  if ((c.whole && side === "theirs") || now.do === "take") { St.replace(St.parse(c.row.json), { keep: true }); dirty = false; }
+  else { const X = c.whole || !now.ask ? (now.S || S) : side === "mine" ? now.ask.mine : theirs; X.next = X.next || {}; X.next[c.whole ? "epoch" : "isle"] = Date.now(); St.replace(X); dirty = true; }
+  seen(c.row, St.parse(c.row.json)); settle(); say("busy"); await router.reset(!St.side() ? "welcome" : "home"); await sync(); return true;
+}
+/* Saves to the account, only if the copy there is still the one we know. -> "saved" | "changed" (somebody else saved) | undefined (nothing to send, or no connection) */
+let sending = null;
+const push = () => (sending = sending || send().finally(() => { sending = null; if (dirty && !timer && !choice && status !== "waiting") timer = setTimeout(push, 1500); }));
+async function send() {
   clearTimeout(timer); timer = 0;
-  if (readOnly || !real?.user() || !St.state.S || !dirty) return;
-  const S = St.state.S, at = S.savedAt || Date.now(); dirty = false;
-  try { await real.doc().set({ json: JSON.stringify(S), at }); known = at; if (!dirty) say("saved"); } catch (e) { dirty = true; say("waiting"); clearTimeout(timer); timer = setTimeout(push, 20000); }
+  if (readOnly || !real?.user() || !St.state.S || !dirty || choice) return;
+  const b = base(); if (!b) { if (!busy) timer = setTimeout(sync, 20000); return "changed"; } // never looked yet
+  emit("before:write");
+  const S = St.state.S, my = device(), at = S.savedAt || Date.now(), n = S.next || {}, last = { ...n.last, [my]: Math.max(n.last?.[my] || 0, b.count || 0) + 1 }, rev = Math.max(n.rev || 0, b.rev || 0, St.parse(b.json)?.next?.rev || 0) + 1;
+  const json = JSON.stringify({ ...S, next: { ...n, rev, last } }), up = new Date().toISOString();
+  saw({ ...b, count: last[my], sent: [...(b.sent || []), [Date.parse(up), last[my]]].slice(-5) }); dirty = false;
+  try {
+    const body = { json, at, updated: up }, back = { Prefer: "return=representation" };
+    const done = b.none ? await rest("?on_conflict=user_id&select=at,updated", { method: "POST", headers: { Prefer: "resolution=ignore-duplicates,return=representation" }, body: JSON.stringify({ user_id: me(), ...body }) })
+      : await rest(`?${mine()}&at=eq.${b.at}&updated=eq.${encodeURIComponent(b.up)}&select=at,updated`, { method: "PATCH", headers: back, body: JSON.stringify(body) });
+    if (!done.length) { dirty = true; say("busy"); if (!busy) setTimeout(sync, 0); return "changed"; }
+    saw({ at: done[0].at, up: done[0].updated, json, rev, count: last[my] });
+    if (St.state.S === S) Object.assign(S.next, { rev, last });
+    if (!dirty) say("saved"); return "saved";
+  } catch (e) { dirty = true; say("waiting"); clearTimeout(timer); timer = setTimeout(push, 20000); }
 }
 let attached = false, fresh = false; // fresh: signed in just now
 function attach() {
   if (attached) return; attached = true;
-  on("save", () => { if (!attached) return; dirty = true; if (readOnly || !real?.user()) return; if (!timer) timer = setTimeout(push, 1500); });
+  on("save", (S) => { if (over && S) { S.next.epoch = over; over = null; } if (S && held && S.savedAt === +held.at && !held.none) return; dirty = true; if (readOnly || !real?.user()) return; if (!timer) timer = setTimeout(push, 1500); });
   on("wake", () => { if (real?.user() && Date.now() - lastPull > 30000) sync(); });
   addEventListener("online", () => { if (real?.user()) sync(); });
 }
@@ -88,11 +144,15 @@ function sync() {
       if (!real.on || !real.user()) { say("out"); settle(); return false; }
       if (status !== "saved") say("busy");
       if (!fresh && !localStorage.getItem(OWNER)) localStorage.setItem(OWNER, real.user().id); // signed in since before the remake
-      const took = await pull(); fresh = false;
-      localStorage.setItem(OWNER, real.user().id);
+      let took = await pull(); fresh = false;
+      if (!choice?.whole && !over) localStorage.setItem(OWNER, me());
       settle(); attach();
-      if (took && !router.current()?.full) await router.reset(!St.side() || !St.state.S ? "welcome" : "home");
-      if (readOnly) say("preview"); else { if (St.state.S && (St.state.S.savedAt || 0) > known) dirty = true; await push(); if (!dirty) say("saved"); }
+      if (took && !playing()) await router.reset(!St.side() || !St.state.S ? "welcome" : "home");
+      if (readOnly) { say("preview"); return took; }
+      if (choice) { say("choose"); return took; }
+      if (St.state.S && St.state.S.savedAt !== St.parse(base()?.json)?.savedAt) dirty = true;
+      for (let i = 0; i < 4 && dirty && (await push()) === "changed" && !choice; i++) if (await pull()) took = true; // somebody saved in between: look again, then try again
+      if (choice) say("choose"); else if (!dirty) say("saved");
       return took;
     } catch (e) {
       settle(); attach(); say(real?.user() ? "waiting" : "out"); // offline: this device's copy is enough
@@ -115,10 +175,29 @@ on("protest", async (row) => {
   const q = (read(localStorage.getItem(QUEUE)) || []).concat(row).slice(-200); localStorage.setItem(QUEUE, JSON.stringify(q));
   try { await (await api()).protests.flush(); } catch (e) { /* it waits */ }
 });
-const enter = (how) => async (...a) => { await api(); await real[how](...a); fresh = true; lastPull = 0; const r = await sync(); visit(); return r; };
+const enter = (how) => async (...a) => { await api(); await real[how](...a); fresh = true; over = null; lastPull = 0; const r = await sync(); visit(); return r; };
 
 export const cloud = {
   get on() { return !!(real ? real.on : true); }, readOnly, get status() { return status; }, admin: false,
+  get choice() { return choice; }, pick,
+  /* A backup or an older copy takes the place of what is here (and in the account). The present one is kept first; false = there is no room for that. */
+  useCopy(S, why = "backup") {
+    if (St.state.S && !St.isBlank(St.state.S) && !copies.keep(why, St.state.S)) return false;
+    const rev = St.state.S?.next?.rev; S.next = S.next && typeof S.next === "object" ? S.next : {}; S.next.epoch = Date.now(); if (rev) S.next.rev = Math.max(S.next.rev || 0, rev);
+    choice = null; St.replace(S); dirty = true; if (real?.user() && !readOnly) sync(); return true;
+  },
+  /* This device forgets everything. With an account that means signing out: what was learned stays there. */
+  async eraseDevice({ force = false } = {}) {
+    const id = cloud.user()?.id; if (id) { await cloud.signOut({ force }); copies.wipe(id); return; } // the older copies too
+    St.replace(null); St.storeSide(null); copies.wipe(null); localStorage.removeItem(OWNER); emit("signout"); await router.reset("welcome");
+  },
+  /* The account starts from zero. Needs a connection; a copy of everything stays on this device. Until the first lesson level is picked nothing is written, so closing the game now changes nothing. */
+  async eraseAccount() {
+    await api(); if (readOnly || !real.user()) throw Object.assign(new Error("Sign in first."), { readOnly });
+    St.flush(); await sync(); if (dirty || choice || status !== "saved") throw new Error("This needs a connection. Try again in a moment.");
+    if (!kept("erased", St.state.S)) throw Object.assign(new Error("There is no room on this device to keep a copy."), { full: true });
+    over = Date.now(); St.replace(null); St.storeSide(null); emit("signout"); await router.reset("welcome");
+  },
   reviews: [], // protests answered since the last look; seen() marks them read
   seen() { St.state.S.revSeen = Math.max(St.state.S.revSeen || 0, ...cloud.reviews.map((r) => r.id)); cloud.reviews = []; St.save(); emit("cloud", { status }); },
   user: () => (real ? real.user() : (() => { const s = read(localStorage.getItem(SESSION)); return s && s.id ? { id: s.id, email: s.email } : null; })()),
@@ -127,9 +206,10 @@ export const cloud = {
   recover: async (email) => (await api()).recover(email),
   /* Everything on this device goes; it stays in the account. Sends what's still unsent first, and refuses if it can't (force: true to go anyway). */
   async signOut({ force = false } = {}) {
-    await api();
-    if (!readOnly) { St.flush(); await push(); if (dirty && !force) throw Object.assign(new Error("Your last progress hasn't been saved to your account yet. Try again with a connection."), { unsaved: true }); await Promise.race([real.push.disable().catch(() => {}), new Promise((r) => setTimeout(r, 2500))]); } // (it waits for a worker that may not exist)
-    real.signOut(); cloud.admin = false; cloud.reviews = []; dirty = false; clearTimeout(timer); timer = 0;
+    await api(); const id = real.user()?.id || null;
+    if (!readOnly) { St.flush(); if (dirty) await push(); if (dirty) await sync(); if ((dirty || choice) && !force) throw Object.assign(new Error("Your last progress hasn't been saved to your account yet. Try again with a connection."), { unsaved: true }); await Promise.race([real.push.disable().catch(() => {}), new Promise((r) => setTimeout(r, 2500))]); } // (it waits for a worker that may not exist)
+    if (!readOnly && id && St.state.S) { const { contains } = await import("./merge.js"), S = St.state.S; if (dirty || choice) copies.keep("lost", S, id); copies.clean(id, (x) => x && contains(S, x) && !((S.next?.isle || 0) > (x.next?.isle || 0))); } // copies the account has everything of go too; the others wait, unseen, for this account
+    real.signOut(); choice = null; over = null; held = null; localStorage.removeItem(BASE); cloud.admin = false; cloud.reviews = []; dirty = false; clearTimeout(timer); timer = 0;
     St.replace(null); St.storeSide(null); localStorage.removeItem(OWNER); say("out"); emit("signout"); await router.reset("welcome");
   },
   async live() { await api(); if (!W.POCO_RT) { if (readOnly) W.POCO_RT = SILENT; else await import("./packs/live.js"); } return W.POCO_RT; }

@@ -1,4 +1,4 @@
-/* Offline play and updates (sw.src.js -> next/sw.js, for /next/ only). On the dev server it stays off, unless the address has ?sw. */
+/* Offline play and updates (sw.src.js -> next/sw.js, for /next/ only; the root's sw.js after the switch). On the dev server it stays off, unless the address has ?sw. */
 import { current } from "./router.js";
 import { on, emit } from "./bus.js";
 import { state } from "./state.js";

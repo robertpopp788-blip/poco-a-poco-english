@@ -1,0 +1,36 @@
+<!doctype html>
+<!-- Stands at /next/ after the switch: the preview is over, the game is at the root of the site. See next/SWITCH.md. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Poco a Poco</title>
+  <style>
+    body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #bfe6f7; color: #3b1a2a; font: 18px/1.5 system-ui, sans-serif; }
+    main { max-width: 440px; margin: 20px; padding: 28px; border-radius: 28px; background: #fff6f3; } h1 { margin: 0 0 12px; font-size: 32px; line-height: 1.1; } p { margin: 0 0 14px; }
+    a, button { display: flex; align-items: center; justify-content: center; box-sizing: border-box; width: 100%; min-height: 52px; margin-top: 10px; border: 0; border-radius: 16px; font: 700 18px/1.2 system-ui, sans-serif; text-decoration: none; cursor: pointer; }
+    a { background: #b3174f; color: #fff; } button { background: none; color: #3b1a2a; text-decoration: underline; } :focus-visible { outline: 3px solid #1d4fa3; outline-offset: 3px; }
+  </style>
+</head>
+<body>
+  <main id="over" hidden>
+    <h1>The new game is here</h1>
+    <p>The preview is over. The game has moved to its real place, with your real progress.</p>
+    <p>What you did in the preview was on a copy, so it isn’t part of it. If this icon is on your home screen, take it off and use the old one.</p>
+    <a id="go" href="../">Go to the game</a>
+    <button id="save" type="button">Save what I did in the preview as a file</button>
+  </main>
+  <script>
+    (function () {
+      var MINE = "pocoapoco.next.", home = new URL("../", location.href).href, list = [], played = null;
+      try { for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k.indexOf(MINE) === 0) list.push(k); } played = localStorage.getItem(MINE + "played") && localStorage.getItem(MINE + "v1"); } catch (e) { /* no storage */ }
+      // The preview's worker and its files, also when the new sw.js hasn't come round to it yet
+      if (navigator.serviceWorker) navigator.serviceWorker.getRegistrations().then(function (l) { l.forEach(function (r) { if (/\/next\/$/.test(r.scope)) r.unregister(); }); }).catch(function () {});
+      if (window.caches) caches.keys().then(function (l) { l.forEach(function (k) { if (k.indexOf("poco-next-") === 0) caches.delete(k); }); }).catch(function () {});
+      function leave() { try { list.forEach(function (k) { localStorage.removeItem(k); }); } catch (e) { /* they stay */ } location.replace(home); }
+      if (!played) return leave();
+      document.getElementById("over").hidden = false;
+      document.getElementById("go").addEventListener("click", function (e) { e.preventDefault(); leave(); });
+      document.getElementById("save").addEventListener("click", function () { var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([played], { type: "application/json" })); a.download = "poco-a-poco-preview.json"; document.body.append(a); a.click(); a.remove(); });
+    })();
+  </script>
+</body>
+</html>

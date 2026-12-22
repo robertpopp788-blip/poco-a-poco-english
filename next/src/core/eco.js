@@ -3,8 +3,9 @@
    missing and, once the rule modules are loaded (needEco()), settles the days since the last visit: workers, animals, crops, companions. */
 import { state, side, save } from "./state.js";
 import { today } from "./dates.js";
-import { emit } from "./bus.js";
+import { on, emit } from "./bus.js";
 import { mendIds } from "./mend.js";
+import { projection } from "./prints.js";
 
 const W = globalThis;
 let rules = null, changed = false, held = false, settled = false; // held: a change waiting until the cloud copy has been compared
@@ -29,16 +30,17 @@ export function eco() {
   e.day.paid = e.day.paid || {}; e.day.runs = e.day.runs || {};
   if (!ecoReady()) return e;
   if (seen !== S) { seen = S; lived = {}; mendIds(S, W); } // what this version doesn't know is put aside first (mend.js)
-  const t = today();
+  const t = today(), fresh = lived.farm !== t; if (fresh) note();
   if (live("jobs", e, t, () => W.POCO_JOBS?.sync(e, t))) changed = true; // first: workers act on each missed day, stepping the farm and fields
   if (live("farm", e, t, () => W.POCO_FARM.sync(e, t))) changed = true;
   if (live("crops", e, t, () => W.POCO_CROPS?.sync(e, t))) changed = true;
   if (live("pets", e, t, () => W.POCO_PETS?.sync(e, t, side()))) { if (settled) save(); else held = true; } // don't look newer than the cloud before comparing
+  if (fresh) print = projection(S); // what the days did by themselves isn't something she did
   return e;
 }
 /* One part of the missed days. If it fails, the island is exactly as it was before it, and that part rests until the next visit: nothing
    is paid, lost or eaten twice, and everything else goes on. */
-let seen = null, lived = {};
+let seen = null, lived = {}, print = null;
 function live(name, e, t, step) {
   if (lived[name] === "broken") return false;
   const was = lived[name] === t ? null : JSON.stringify(e);
@@ -48,8 +50,16 @@ function live(name, e, t, step) {
     return false;
   }
 }
+/* S.next.did counts how often somebody did something on the island (prints.js). Two copies of the progress that both went on need to know (merge.js). */
+let whose = null;
+export function note() {
+  const S = state.S; if (!S) return; if (whose !== S) { whose = S; print = null; }
+  const now = projection(S); if (print !== null && now !== print) S.next.did = (S.next.did || 0) + 1;
+  print = now;
+}
+on("state", () => { print = null; note(); }); on("before:write", note);
 /* Called once the cloud copy has been compared (or there is none): write what the missed days changed. */
-export function settle() { settled = true; if (state.S?.eco) { eco(); if (changed || held) save(); } }
+export function settle() { settled = true; if (state.S?.eco) { eco(); if (changed || held) { changed = held = false; save(); } } }
 
 /* ---------- carrots ----------
    New work pays well and is never capped: the first finish ever of a word board or of a Geography game, group and mode pays 30-40 (by
@@ -61,6 +71,13 @@ export const firstPay = (acc) => 30 + Math.round(10 * clamp(acc));
 export const lessonPay = (acc, nNew) => 20 + Math.round(12 * clamp(acc)) + 3 * Math.min(8, nNew);
 const paidKey = (thing) => side() + ":" + thing;
 export const paidToday = (thing) => !!eco().day.paid[paidKey(thing)];
+/* Every payment has a name, so that two copies of the progress never add up to one paid twice (merge.js). S.next.pays = [[name, carrots, day, key], ...] */
+export function named(name, n, key) {
+  const x = state.S?.next; if (!x || !(n > 0)) return;
+  x.pays = (x.pays || []).filter((y) => y[0] !== name).concat([key ? [name, n, today(), key] : [name, n, today()]]).slice(-300);
+}
+on("trophies", ({ list }) => (list || []).forEach((x) => named(`trophy|${side()}|${x.id}`, x.pay)));
+on("goal", (x) => { if (x.type === "claim") named(`goal|${side()}|${today()}|${x.id}`, x.n); });
 /* how: "first" (first finish ever), "new" (a lesson with nNew new items) or "again" (done before: 1 a day).
    -> { amount, why: "first" | "new" | "again" | "done", total, hatched }, and emits "carrots" */
 export function pay(thing, how, acc = 1, nNew = 0) {
@@ -72,6 +89,7 @@ export function pay(thing, how, acc = 1, nNew = 0) {
   else why = "done";
   if (how === "again") day.paid[key] = 1;
   day.runs[key] = (day.runs[key] || 0) + 1;
+  named(how === "first" ? `first|${key}` : how === "new" ? `new|${today()}|${key}|${day.runs[key]}` : `again|${today()}|${key}`, amount, key);
   day.earned += amount; e.carrots += amount; e.total += amount;
   let hatched = false; try { hatched = !!(ecoReady() && e.farm && W.POCO_FARM.hatch(e)); } catch (err) { console.error("hatch", err); } // whatever happens there, the round is paid
   save();

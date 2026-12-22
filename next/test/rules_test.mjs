@@ -53,8 +53,8 @@ async function start(storage, o = {}) { const r = await load([...files, "src/cor
 }
 { // after the switch, and with a broken save
   const old = JSON.stringify(oldSave(T)), [{ default: app }, , , g, , st, r] = await start({ "pocoapoco.v1": old, "pocoapoco.side": "en" }, { preview: false });
-  st.load(); app.pay("x", "first"); st.flush(); check("after the switch it plays on the real save, and keeps the last old one", JSON.parse(r.storage.getItem("pocoapoco.v1")).eco.carrots > 845 && r.storage.getItem("pocoapoco.before-next") === old && g.allowed("https://x.supabase.co/rest/v1/progress", { method: "POST" })); r.close();
+  st.load(); app.pay("x", "first"); st.flush(); check("after the switch it plays on the real save, and keeps the last old one", JSON.parse(r.storage.getItem("pocoapoco.v1")).eco.carrots > 845 && ((x) => x.why === "before-next" && x.json === old)(JSON.parse(r.storage.getItem("pocoapoco.others"))[0]) && g.allowed("https://x.supabase.co/rest/v1/progress", { method: "POST" })); r.close();
   const [, , , , , s2, r2] = await start({ "pocoapoco.v1": "{broken", "pocoapoco.side": "en" }, { preview: false });
-  check("an unreadable save is put aside, not written over", s2.load() === null && r2.storage.getItem("pocoapoco.broken") === "{broken"); r2.close();
+  check("an unreadable save is put aside, not written over", s2.load() === null && ((x) => x.why === "broken" && x.json === "{broken")(JSON.parse(r2.storage.getItem("pocoapoco.others"))[0])); r2.close();
 }
 finish();

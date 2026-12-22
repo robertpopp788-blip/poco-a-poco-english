@@ -8,6 +8,7 @@ import { oldStorage } from "./guard.js";
 import { emit } from "./bus.js";
 import { today, addDays, pad } from "./dates.js";
 import { mend } from "./mend.js";
+import { keep as aside } from "./copies.js";
 
 export const KEY = "pocoapoco.v1", SIDE_KEY = "pocoapoco.side", ME_KEY = "pocoapoco.me";
 export const SIDES = { en: "English", geo: "Geography & History", es: "Spanish" };
@@ -74,7 +75,7 @@ export const isBlank = (x) => ![x.items, x.days, x.sorted, x.para, (x.pres || {}
 export const P = () => (SIDE === "es" ? state.S?.es : state.S);
 
 /* ---------- reading and writing ---------- */
-const parse = (j) => { try { const o = JSON.parse(j); return parts(o) ? o : null; } catch (e) { return null; } };
+export const parse = (j) => { try { const o = JSON.parse(j); return parts(o) ? o : null; } catch (e) { return null; } };
 /* The preview's one copy of the real progress, made the first time it opens. force: throw the preview's progress away and copy again. */
 export function copyReal(force) {
   if (!PREVIEW || (!force && get("pocoapoco.copied"))) return false;
@@ -88,11 +89,24 @@ export function load() {
   copyReal();
   SIDE = SIDES[get(SIDE_KEY)] ? get(SIDE_KEY) : null; meDefault(SIDE);
   const j = get(KEY), S = parse(j);
-  if (j && !S) set("pocoapoco.broken", j); // unreadable: keep it aside rather than writing over it
-  if (S && !PREVIEW && !get("pocoapoco.before-next")) set("pocoapoco.before-next", j); // the last save the old game wrote
+  raw = j; before = []; full = false;
+  if (j && !S) aside("broken", j); // unreadable: keep it aside rather than writing over it
+  if (S && !PREVIEW && !get("pocoapoco.before-next") && aside("before-next", j)) set("pocoapoco.before-next", "1"); // the last save the old game wrote
   state.S = S && repair(S);
-  if (S?.next.aside && !get("pocoapoco.damaged")) try { set("pocoapoco.damaged", j); } catch (e) { /* no room: S.next.aside has the parts */ } // the text as it was, too
+  if (S?.next.aside && !get("pocoapoco.damaged") && aside("damaged", j)) set("pocoapoco.damaged", "1"); // the text as it was, too
   return state.S;
+}
+/* raw: the text this page last read or wrote. If something else is there now, another tab wrote it: `meet` (tabs.js) brings the two together.
+   full: the phone has no room. The game goes on from memory, says so ("save:failed", then "save:ok"), and the account still gets everything. */
+let raw = null, before = [], full = false, meet = null; // before: the last few texts, newest first. Two tabs can write in the same moment, and what both grew from is one of these
+export const isFull = () => full, pending = () => !!timer, meeting = (fn) => { meet = fn; };
+function write() {
+  const j = JSON.stringify(state.S);
+  let ok = set(KEY, j) !== false;
+  if (!ok) { if (get("pocoapoco.base")) { del("pocoapoco.base"); ok = set(KEY, j) !== false; } } // what the account had last (cloud.js) can be asked for again
+  if (ok) { if (raw !== null && raw !== j) before = [raw, ...before].slice(0, 4); raw = j; }
+  if (ok === full) { full = !ok; emit(ok ? "save:ok" : "save:failed"); }
+  return ok;
 }
 let timer = 0, acted = typeof document === "undefined"; // acted: she has touched something since the page came to the front
 /* Say that S changed. It's written a moment later, all changes at once; flush() writes now.
@@ -100,20 +114,32 @@ let timer = 0, acted = typeof document === "undefined"; // acted: she has touche
    when it opens (missed days on the farm, things that open) must not make an old copy look newer than what another phone saved. */
 export function save() {
   if (!state.S) return;
-  if (acted || !state.S.savedAt) state.S.savedAt = Math.max(Date.now(), (state.S.savedAt || 0) + 1); // later than the copy it grew from, even if that phone's clock runs ahead
+  if (acted || !state.S.savedAt) state.S.next.by = state.S.savedAt = Math.max(Date.now(), (state.S.savedAt || 0) + 1); // later than the copy it grew from, even if that phone's clock runs ahead
   if (!timer) timer = setTimeout(flush, 250);
   emit("save", state.S);
 }
 export function flush() {
   if (!timer) return;
   clearTimeout(timer); timer = 0;
-  if (state.S && !set(KEY, JSON.stringify(state.S))) emit("save:failed");
+  if (!state.S) return;
+  emit("before:write");
+  const there = get(KEY);
+  if (raw !== null && there !== null && there !== raw) {
+    const S = meet ? meet([raw, ...before], there, state.S) : null;
+    if (S) swap(S); else aside("tab", there);
+  }
+  write();
 }
+/* Other contents in the same object: whoever holds S (a lesson that is on) goes on with it. */
+function swap(S) { const o = state.S; if (S === o) return; for (const k of Object.keys(o)) delete o[k]; Object.assign(o, repair(S)); emit("state", o); }
+/* Another tab's newer text, when this one has nothing to say. */
+export function adopt(j) { const S = parse(j); if (!S || !state.S) return; clearTimeout(timer); timer = 0; swap(S); before = [raw, ...before].slice(0, 4); raw = j; }
+export function forget() { clearTimeout(timer); timer = 0; state.S = null; raw = null; before = []; }
 /* Take over another copy of the progress (the cloud's, a pasted backup). keep: don't count it as a new change. */
 export function replace(S, { keep = false } = {}) {
   state.S = S ? repair(S) : null;
   clearTimeout(timer); timer = 0;
-  if (!S) del(KEY); else { if (!keep) S.savedAt = Date.now(); set(KEY, JSON.stringify(S)); }
+  if (!S) { del(KEY); raw = null; before = []; } else { if (!keep) S.next.by = S.savedAt = Math.max(Date.now(), (S.savedAt || 0) + 1); write(); }
   if (S) emit("state", S); // no save (signed out): the welcome screen comes next, nobody has anything to draw
 }
 if (typeof document !== "undefined") {

@@ -17,7 +17,7 @@ let errors = [];
 console.warn = () => {}; console.error = (...a) => { errors.push(a.map((x) => x?.stack?.split("\n").slice(0, 3).join(" < ") || x).join(" ")); };
 /* What a start does with a save, on all three sides. -> the first thing that went wrong, or null */
 function start(S, later = false) {
-  errors = []; localStorage.setItem("pocoapoco.v1", JSON.stringify(S)); localStorage.removeItem("pocoapoco.damaged"); setNow((later ? LATER : T) + "T10:00");
+  errors = []; localStorage.setItem("pocoapoco.v1", JSON.stringify(S)); ["damaged", "others"].forEach((k) => localStorage.removeItem("pocoapoco." + k)); setNow((later ? LATER : T) + "T10:00");
   try {
     if (!St.load()) return "thrown away";
     app.content.measure(); un.adopt(); app.emit("state", app.S);
@@ -37,7 +37,7 @@ function start(S, later = false) {
   check("a companion nobody knows waits aside, with its job", !e.pets.owned.some((p) => p.id === "griffin") && e.pets.owned.length === 2 && was["eco.pets.owned"]?.id === "griffin" && was["eco.jobs.workers"]?.pet === "griffin" && e.jobs.workers.length === 1, [e.pets, was]);
   check("what couldn't be read is kept as it was", was["items.g1-0-0"] === "oops" && was.days === "oops" && was["eco.diary"]?.x === 1, was);
   check("the rest is all there", Object.keys(N.items).length === Object.keys(oldSave(T).items).length - 1 && e.carrots > 845 && N.level === 2 && e.inv.rod === 1, e.carrots);
-  check("the text as it was is kept once", JSON.parse(localStorage.getItem("pocoapoco.damaged")).days === "oops");
+  check("the text as it was is kept once", JSON.parse(localStorage.getItem("pocoapoco.others")).filter((x) => JSON.parse(x.json).days === "oops").length === 1);
   const types = globalThis.POCO_PETS.types; types.set("griffin", { id: "griffin", en: "Griffin", es: "Grifo", meal: 5, price: 900 }); // a newer version
   const again = copy(N); start(again); check("a version that knows it brings it back", app.S.eco.pets.owned.some((p) => p.id === "griffin") || app.S.eco.diary.some((d) => d.pet === "griffin"), app.S.eco.pets); check("the others stay aside, once", app.S.next.aside.filter((x) => x.at === "days").length === 1, app.S.next.aside); types.delete("griffin");
   const F = globalThis.POCO_FARM, sync = F.sync; F.sync = (x) => { x.carrots -= 100; throw new Error("farm"); }; const c = oldSave(T); const r = start(c, true); check("a rule that fails takes nothing with it", /farm/.test(r) && app.S.eco.carrots >= 845 + 90, [r, app.S.eco.carrots]); F.sync = sync; }
