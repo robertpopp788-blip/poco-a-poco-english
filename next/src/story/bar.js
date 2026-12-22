@@ -21,6 +21,20 @@ export const hearts = (n, { small } = {}) => el("span.hearts", { class: small ? 
 export const picture = (it) => el("img", { src: app.asset(`art/items/${it.id}.png`), alt: "", loading: "lazy", onerror: (e) => { e.target.style.visibility = "hidden"; } });
 const two = (x) => [el("span", { html: rich(x.main) }), x.help && el("small", { lang: app.side === "es" ? "en" : "es", html: rich(x.help) })];
 
+/* From beside her shoulder, both faces in view, on the side the camera already is, unless a tree or a roof is in the way there. */
+function view([ax, az], [px, pz]) {
+  const rig = world.engine.rig, at = [ax * .55 + px * .45, az * .55 + pz * .45], d = Math.atan2(px - ax, pz - az) * 180 / Math.PI, wrap = (v) => ((v + 540) % 360) - 180, ground = world.engine.nav.height?.(...at) || 0;
+  let best = null;
+  for (const pitch of [12, 24, 36]) for (const off of [58, -58, 34, -34, 85, -85, 112, -112]) {
+    const yaw = wrap(d + off), far = 6.2 * (rig.back || 1), y = yaw * Math.PI / 180, q = pitch * Math.PI / 180, cam = [at[0] + Math.sin(y) * Math.cos(q) * far, at[1] + Math.cos(y) * Math.cos(q) * far], up = 1.55 + Math.sin(q) * far;
+    let hid = 0;
+    for (const [x, z] of [[ax, az], [px, pz]]) for (const w of [-.9, 0, .9]) for (let k = .12; k < 1; k += .06) if ((rig.roof?.(x + (cam[0] - x) * k + Math.cos(y) * w * k, z + (cam[1] - z) * k - Math.sin(y) * w * k) || -9) - ground > 1 + (up - 1) * k) hid += w ? .4 : 1;
+    const cost = hid * 40 + Math.abs(yaw) * .35 + Math.abs(Math.abs(off) - 58) * .5 + (pitch - 12) * 2;
+    if (!best || cost < best.cost) best = { cost, at, dist: 6.2, pitch, yaw, lift: innerWidth > innerHeight ? .1 : .8 };
+  }
+  return best;
+}
+
 export async function talk(id, { game } = {}) {
   if (live) return;
   const me = live = { id: game ? T.gameInfo(game)?.who || id : id, end: () => {} };
@@ -38,9 +52,7 @@ export async function talk(id, { game } = {}) {
     const a = world.actor(x), p = world.actor("player"); if (!a || !p) return;
     const [ax, az] = a.at, [px, pz] = p.at; if (Math.hypot(ax - px, az - pz) > 6) return;
     a.face("player"); p.face([ax, az]);
-    // from beside her shoulder, on the side the camera already is: both faces in view
-    const d = Math.atan2(px - ax, pz - az) * 180 / Math.PI, wrap = (v) => ((v + 540) % 360) - 180, yaw = [wrap(d + 58), wrap(d - 58)].sort((a, b) => Math.abs(a) - Math.abs(b))[0];
-    world.look({ at: [ax * .55 + px * .45, az * .55 + pz * .45], dist: 6.2, pitch: 12, yaw, lift: .8, ms: 650 });
+    world.look({ ...view(a.at, p.at), ms: 650 });
   };
   const act = (b) => {
     const a = world.actor(b.who); if (!a) return;

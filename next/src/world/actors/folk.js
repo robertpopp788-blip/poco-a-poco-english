@@ -8,7 +8,7 @@ import { CAST } from "./model.js";
 import { ofSide, guideOf, person, phase } from "../../story/people.js";
 const talk = (id) => import("../../story/bar.js").then((m) => m.talk(id));
 
-const NEAR = 25, CROWD = 4; // CROWD: people besides the guide and the shopkeepers
+const NEAR = 25, CROWD = 3; // CROWD: people besides the guide and the shopkeepers
 let here = null; // { place, phase, folk: Map id -> { at, face, sit }, off: [], waved: Set }
 const hash = (s) => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; };
 export const petId = () => { const p = app.look().pk; return CAST[p]?.pet ? p : "bunny"; };
