@@ -26,7 +26,7 @@ export function campanas(ctx) {
     }
     ui.say(now.ask); toll(); pick4 = options(now.options.map((text) => ({ text })), answer, { cols: 2 }); ui.box.insertBefore(pick4.node, ui.foot); ui.buttons(Button(T("Again", "Otra vez"), () => { if (now && !wait) toll(); }, { kind: "soft" }));
   }
-  function pull(k) { if (!rung || wait) return; rung[k]++; quiet = 1.9 * (calm() ? 1.4 : 1); strike(!!k); }
+  function pull(k) { if (!rung || wait || rung[0] > 12 || rung[1] > 3) return; rung[k]++; quiet = rung[0] > 12 || rung[1] > 3 ? .3 : 1.9 * (calm() ? 1.4 : 1); strike(!!k); } /* no hour has more strokes than that */
   function answer(i) { if (!now || wait) return; const ok = now.options[i] === now.right; queue.length = 0; pick4.mark(now.options.indexOf(now.right), "right"); if (!ok) pick4.mark(i, "wrong"); pick4.off(); done(ok, now.right); }
   function done(ok, right) {
     if (ok) { S.ok++; } else { S.miss++; }

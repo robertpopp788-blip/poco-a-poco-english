@@ -43,7 +43,8 @@ const player = (heard) => {
   };
 };
 const ES = ["loteria", "futbol", "pinata", "campanas"], GEO = ["quiz", "walk", "flags"], SPOT = { campanas: "bells", flags: "flagpole" };
-for (const [side, size, list] of [["es", "390x844", ES], ["geo", "390x844", GEO], ["es", "1280x800", ES], ["geo", "1280x800", GEO]]) {
+const only = (l) => l.filter((g) => !process.env.ONLY || process.env.ONLY === g);
+for (const [side, size, list] of [["es", "390x844", only(ES)], ["geo", "390x844", only(GEO)], ["es", "1280x800", only(ES)], ["geo", "1280x800", only(GEO)]].filter((x) => x[2].length)) {
   const b = await open(`side=${side}&time=16:00`, size), p = b.page, at = `${side} ${size}: `, shot = (n) => process.env.SHOTS && p.screenshot({ path: `${process.env.SHOTS}/${n}.png` });
   await p.waitForFunction("app.world.engine?.live && app.world.engine.player?.model", { timeout: 30000 }); await wait(4000); await p.evaluate(player, heard);
   if (side === "geo") {
