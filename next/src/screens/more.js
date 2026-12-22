@@ -18,3 +18,7 @@ export const SYSTEMS = [
   ["diary", "reading", 5, "Diary", "Diario"], ["trophies", "trophy", 6, "Trophies", "Trofeos"]
 ].map(([id, icon, hue, title, titleEs], i) => ({ id, icon, hue, title, titleEs, order: i * 10 }));
 export function addSystem(o) { const i = SYSTEMS.findIndex((x) => x.id === o.id); if (i >= 0) Object.assign(SYSTEMS[i], o); else SYSTEMS.push({ order: 500, hue: 1, ...o }); SYSTEMS.sort((a, b) => a.order - b.order); }
+/* A block of an area's own inside Me: addSettings("learning" | "sound" | "more", (pane) => node or null). Learning has "Quick checks a day". */
+const blocks = [];
+export const addSettings = (tab, fn) => { blocks.push({ tab, fn }); };
+export const settingsFor = (tab) => blocks.filter((b) => b.tab === tab).map((b) => { try { return b.fn(); } catch (e) { console.error("settings", e); return null; } }).filter(Boolean);

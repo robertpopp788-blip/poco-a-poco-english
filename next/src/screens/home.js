@@ -1,7 +1,7 @@
 /* The island, and Today on top of it: the next thing to do, one tap to start.
      go("home")                  Today is open
      go("home", { walk: true })  Today steps aside: walking around, with the next lesson one tap away
-     go("home", { place, at })   the same, at another place (world/)  */
+     go("home", { place, at })   the same, at another place (world/). visit: a friend's id, with place "home"  */
 import app from "../core/app.js";
 import world from "../world/index.js";
 import { SKILLS, LESSON, doneToday, buildQueue } from "../core/progress.js";
@@ -26,7 +26,7 @@ export default function (root, params, ctx) {
     cover(panel);
   };
   draw();
-  for (const e of ["content", "state", "day", "carrots", "eco:ready", "unlock"]) ctx.on(e, draw);
+  for (const e of ["content", "state", "day", "carrots", "eco:ready", "unlock", "dots", "cloud"]) ctx.on(e, draw);
   const fit = () => cover(panel);
   addEventListener("resize", fit, { signal: ctx.signal });
   document.fonts?.ready.then(() => { if (!ctx.signal.aborted) fit(); });
@@ -34,7 +34,7 @@ export default function (root, params, ctx) {
   // On a phone Today covers half of the island: a tap on the half in sight steps out to walk. On a laptop both are used at once.
   root.addEventListener("click", (e) => { if (e.target === root && !walk) app.go("home", { walk: true }); }, { signal: ctx.signal });
 
-  if (place) openPlace(place, { at });
+  if (place) openPlace(place, { at, visit: params.visit });
   else if (!world.place || lastSide !== app.side) openPlace(app.side, {});
   lastSide = app.side;
 }
