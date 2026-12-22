@@ -39,7 +39,7 @@ export async function standIn(spec) {
   const grey = await import("../places/test.js"), own = {};
   for (const k of ["mood", "view", "build"]) if (spec[k]) own[k] = spec[k];
   if (spec.build && String(spec.build).length < 40) delete own.build;
-  return { root: grey.model(), spec: { mood: grey.mood, spawn: grey.spawn, spots: { ...grey.spots, ...spec.spots }, build: grey.build, ...own } };
+  return { root: grey.model(), spec: { spawn: grey.spawn, spots: { ...grey.spots, ...spec.spots }, build: grey.build, ...own } };
 }
 
 /** Many copies of a model, one draw for each of its meshes. */

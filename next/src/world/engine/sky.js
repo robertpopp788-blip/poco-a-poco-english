@@ -25,7 +25,7 @@ export function sky() {
         if (uMoon > .01) {
           vec2 p = vec2(atan(d.x, -d.z) * 24., asin(clamp(d.y, -1., 1.)) * 30.), cell = floor(p);
           float h = hash(cell); vec2 o = vec2(hash(cell + 7.), hash(cell + 13.)) * .7 + .15;
-          float r = length((p - cell - o) * vec2(max(.35, cos(asin(clamp(d.y, -1., 1.)))), 1.)), size = mix(.035, .1, pow(h, 9.));
+          float r = length((p - cell - o) * vec2(max(.35, cos(asin(clamp(d.y, -1., 1.)))), 1.)), size = mix(.05, .14, pow(h, 7.));
           c += vec3(1., .95, .85) * smoothstep(size, size * .3, r) * step(.42, h) * smoothstep(.02, .3, up) * uMoon * (.35 + .65 * h);
         }
         // Sun or moon.
@@ -39,9 +39,10 @@ export function sky() {
         if (band > 0.) {
           float n = texture2D(uNoise, vec2(q.x, q.y * 1.25 + .13)).r * .72 + texture2D(uNoise, vec2(q.x * 2.7, q.y * 4.2)).r * .28;
           float lo = texture2D(uNoise, vec2(q.x, (q.y - .035) * 1.25 + .13)).r * .72 + texture2D(uNoise, vec2(q.x * 2.7, (q.y - .035) * 4.2)).r * .28;
-          float m = smoothstep(.555, .64, n) * band;
+          float m = smoothstep(.5, .575, n) * band;
           vec3 cloud = mix(mix(uCloud, uHorizon, .45) * .94, uCloud * 1.05, smoothstep(-.06, .09, lo - n + .05));
-          c = mix(c, cloud, m * .88);
+          m *= 1. - .85 * smoothstep(.985, .9985, s);        // they part for the sun and the moon
+          c = mix(c, cloud, m * mix(.88, .55, uMoon));
         }
         gl_FragColor = finish(c, 1.);
       }`,
@@ -93,19 +94,21 @@ export function sea() {
         c = mix(c, skyAt(r), clamp(f * .85, 0., .8));
         // Glints: a road of light under the sun or moon.
         vec3 h = normalize(V + uOrb);
-        float s = pow(max(dot(normalize(vec3(n.x * 1.9, 1., n.z * 1.9)), h), 0.), mix(220., 90., uMoon));
-        c += (uSun * 1.5 + vec3(.2, .26, .4) * uMoon) * smoothstep(.18, .8, s) * free;
+        float road = pow(max(dot(normalize(vec3(n.x, 1., n.z)), h), 0.), mix(90., 46., uMoon));
+        float bit = texture2D(uNoise, vW.xz * vec2(.21, .5) + vec2(t * .011, -t * .016)).g * .6 + texture2D(uNoise, vW.xz * vec2(.34, .83) - vec2(t * .013, t * .009)).g * .4;
+        float spark = smoothstep(.7 - .24 * road, .82 - .24 * road, bit) * road;
+        c += (uSun * 1.1 + vec3(.5, .52, .6) * uMoon) * (spark * smoothstep(8., 26., dist) + road * .12) * free;
 
         // Lamps on the shore light the water too.
         c += texture2D(uLamps, uv).rgb * uNight * .55 * (.6 + .8 * net);
 
         // Foam: a soft lip that breathes at the beach and one thin line drifting in.
         float wob = (a.r - .5) * 1.1 + (b.g - .5) * .5;
-        float lip = .2 + .11 * sin(t * .55 + vW.x * .11 + vW.z * .07) + wob * .26;
-        float foam = smoothstep(lip + .07, lip - .05, m);
+        float lip = .1 + .06 * sin(t * .55 + vW.x * .11 + vW.z * .07) + wob * .5 + (texture2D(uNoise, vW.xz * .31).r - .5) * .34;
+        float foam = smoothstep(lip + .12, lip - .05, m);
         float phase = fract(t * .045 + (a.g - .5) * .25), at = mix(2.7, .5, phase);
         foam = max(foam, smoothstep(.17, .05, abs(m + wob * .75 - at)) * sin(phase * 3.1416) * smoothstep(.4, .62, b.r + .12) * .8);
-        c = mix(c, (uHorizon * .55 + uSun * .5 * free + uShade * .35) * 1.02, foam * .9 * step(m, 4.));
+        c = mix(c, mix(uSand, vec3(1.), .6) * mix(1., .78, uNight) * mix(.86, 1., free), foam * .82 * step(m, 4.));
         gl_FragColor = finish(haze(c, ray, dist), 1.);
       }`,
   });

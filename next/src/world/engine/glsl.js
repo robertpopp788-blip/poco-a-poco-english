@@ -25,7 +25,7 @@ uniform float uNight, uMoon, uTime, uIndoor, uFade;
 uniform vec2 uFog, uGrade;
 vec3 skyAt(vec3 d) {
   float h = max(d.y, 0.);
-  vec3 c = mix(uHorizon, uTop, 1. - exp(-h * 3.1));
+  vec3 c = mix(uHorizon, uTop, 1. - exp(-h * 4.4));
   float s = max(dot(d, uOrb), 0.);
   // A glow around the sun, wider when it is low.
   return c + uSun * (pow(s, 24.) * .22 + pow(s, 5.) * .1) * (1. - .72 * uMoon) * (1. - uIndoor);

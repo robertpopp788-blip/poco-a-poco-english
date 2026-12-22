@@ -12,7 +12,7 @@
 .w-act:focus-visible { outline: 3px solid var(--on-main, #fff); outline-offset: -7px; }
 .w-act.nudge { animation: w-nudge .34s ease-out; }
 @keyframes w-nudge { 40% { scale: 1.07; } }
-.w-say { max-width: min(76%, 300px); width: max-content; padding: 11px 16px 12px; border-radius: 20px; background: var(--paper, #fff); color: var(--ink, #47132f); font: 650 1.0625rem/1.3 var(--f-text, sans-serif); text-wrap: balance; box-shadow: 0 10px 26px -10px rgb(20 10 50 / .5); will-change: transform; transition: opacity .14s; }
+.w-say { position: absolute; left: 0; top: 0; max-width: min(76%, 300px); width: max-content; padding: 11px 16px 12px; border-radius: 20px; background: var(--paper, #fff); color: var(--ink, #47132f); font: 650 1.0625rem/1.3 var(--f-text, sans-serif); text-wrap: balance; box-shadow: 0 10px 26px -10px rgb(20 10 50 / .5); will-change: transform; transition: opacity .14s; }
 .w-say::after { content: ""; position: absolute; left: calc(var(--tail, 50%) - 9px); bottom: -8px; width: 18px; height: 10px; background: inherit; clip-path: polygon(0 0, 100% 0, 50% 100%); }
 .w-say[data-under]::after { bottom: auto; top: -8px; rotate: 180deg; }
 .w-say b { display: block; font-size: .9375rem; color: var(--ink-2, #7a2f52); margin-bottom: 1px; }
@@ -24,3 +24,6 @@
 .w-far[data-on="0"] { opacity: 0; visibility: hidden; pointer-events: none; }
 .w-cv { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; outline: 0; user-select: none; -webkit-user-select: none; }
 @media (prefers-reduced-motion: reduce) { .w-act, .w-act[data-on], .w-say { transition: none; animation: none !important; transform: none; } }
+/* No 3D: the things to do as a quiet list on the drawn picture. */
+.w-flat { position: absolute; z-index: 3; overflow-y: auto; overscroll-behavior: contain; display: grid; align-content: safe center; justify-items: center; gap: 12px; padding: 12px 20px; }
+.w-flat > * { width: min(100%, 360px); min-height: 52px; }

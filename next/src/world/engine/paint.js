@@ -63,7 +63,7 @@ float dots(vec2 p) { // ordered 4x4
 #endif
 void main() {
   #ifdef CUT
-    if (uCut.w > 0. && vDepth < uCut.w && (vFx.w > .5 || vW.y > uPlayer.y + .7)) {
+    if (uCut.w > 0. && vDepth < uCut.w && (vFx.w > .5 || vW.y > uPlayer.y + 1.5)) {
       float d = length((gl_FragCoord.xy - uCut.xy) * vec2(1., .82)) / uCut.z;
       if (smoothstep(.62, 1.05, d) + .02 < dots(gl_FragCoord.xy) + smoothstep(uCut.w * .955, uCut.w, vDepth)) if (d < 1.05) discard;
     }
@@ -109,6 +109,9 @@ void main() {
     foot = 1.;
   #endif
   vec3 ambient = mix(uBounce, uShade, n.y * .5 + .5) * foot;
+  #ifdef ACTOR
+    ambient += vec3(.27, .2, .14) * uNight * uPlayer.w; // faces stay clear at night
+  #endif
   vec3 light = ambient + uSun * lit * mix(foot, 1., .55);
   // Light through leaves.
   light += uSun * k.y * .16 * max(0., dot(-V, uDir)) * free;

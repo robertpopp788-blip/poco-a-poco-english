@@ -3,6 +3,7 @@
    If 3D can't run here, `world.flat` is true and engine/flat.js shows the same things to do as buttons on the drawn picture. */
 import app from "../core/app.js";
 import { cover } from "./engine/cover.js";
+import { fetchModel, unpacker } from "./engine/fetch.js";
 
 const PLACES = {
   en: () => import("./places/en.js"), geo: () => import("./places/geo.js"), es: () => import("./places/es.js"),
@@ -36,14 +37,16 @@ function start() {
   }).catch((e) => { loading = null; throw e; });
 }
 async function show(name, o) {
+  if (!world.flat && !engine) { start().catch(() => {}); unpacker().catch(() => {}); } // everything at once: the engine, the place, its model
   const spec = await PLACES[name]();
-  if (world.flat) { try { await spec.build?.(flatCtx(name)); } catch (e) { /* it wanted 3D */ } await flatten(); app.emit("world", { place: name }); return; }
+  const without = async () => { try { await spec.build?.(flatCtx(name)); } catch (e) { /* it wanted 3D */ } await flatten(); app.emit("world", { place: name }); };
+  if (world.flat) return without();
   const file = typeof spec.glb === "function" ? spec.glb(app) : spec.glb;
-  if (file && !engine) import("./engine/load.js").then((l) => l.fetchModel(file)).catch(() => {}); // both downloads at once
+  if (file && !engine) fetchModel(file).catch(() => {});
   let e, ok;
   try { e = await start(); } catch (x) {
     if (/import|fetch|load/i.test(String(x.message)) && !/webgl/i.test(String(x.message))) { if (place === name) place = null; app.emit("offline", { screen: "world" }); throw x; }
-    return shell.fail(x);
+    shell.fail(x); return without();
   }
   if (place !== name) return;
   try { ok = await e.open(name, spec, { ...o, progress: (p) => sheet?.progress(p) }); } catch (x) { if (place === name) { place = null; app.emit("offline", { screen: "world" }); } throw x; }
