@@ -7,9 +7,10 @@ import { fetchModel, unpacker } from "./engine/fetch.js";
 
 const PLACES = {
   en: () => import("./places/en.js"), geo: () => import("./places/geo.js"), es: () => import("./places/es.js"),
-  home: () => import("./places/home.js"), house: () => import("./places/house.js"), sea: () => import("./places/sea.js"), test: () => import("./places/test.js")
+  home: () => import("./places/home.js"), house: () => import("./places/house.js"), sea: () => import("./places/sea.js"),
+  tavern: () => import("./places/tavern.js"), bunks: () => import("./places/bunks.js"), test: () => import("./places/test.js")
 };
-const MOOD = { en: "cozy", home: "cozy", house: "indoor", geo: "fiesta", es: "talavera", sea: "sea" };
+const MOOD = { en: "cozy", home: "cozy", house: "indoor", tavern: "indoor", bunks: "indoor", geo: "fiesta", es: "talavera", sea: "sea" };
 const things = new Map(), events = new Map(), makers = new Map(), reasons = new Set();
 const stood = new Map(); // where she was in each place, to put her back there
 let engine = null, guest = null, loading = null, place = null, opening = null, sheet = null, flat = null, inset = { top: 0, right: 0, bottom: 0, left: 0 };

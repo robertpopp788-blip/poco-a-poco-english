@@ -1,8 +1,8 @@
 /* node next/test/places_test.mjs    the English island, the home island and the cottage: the rules in node, then real Chrome with made-up saves */
-import { readFileSync, statSync, existsSync } from "node:fs"; import path from "node:path";
+import { readFileSync, statSync, existsSync } from "node:fs"; import path from "node:path"; import { inflateSync } from "node:zlib";
 import { browser, check, finish, load } from "./lib.mjs"; import { NEXT } from "../build.mjs"; import { build } from "./places/shot.mjs"; import { ORDER, ALL } from "./places/save.mjs";
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-const file = (n) => path.join(NEXT, "models", n + ".glb"), nodes = (n) => { const b = readFileSync(file(n)); return JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)).toString()).nodes; };
+const file = (n) => path.join(NEXT, "models", n + ".glb"), nodes = (n) => { const raw = readFileSync(file(n)), b = raw[0] === 0x78 ? inflateSync(raw) : raw; return JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)).toString()).nodes; };
 const names = (n) => new Set(nodes(n).map((x) => x.name.replace(/\.\d+$/, "")));
 
 { // ---------- the rules ----------

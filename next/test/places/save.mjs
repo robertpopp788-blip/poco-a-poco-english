@@ -8,7 +8,7 @@ const ALL = [["bench", 3.6, 1.2, -0.6], ["lantern", 0.8, 4.6, 0], ["coop", -3.6,
 const ROOM = [["bed", -3.25, -2.75, 0], ["floorlamp", -4.25, -0.75, 0], ["table", 1.75, -0.5, 0], ["rug", 0, 0.25, 0]];
 const MORE = [["sofa", 0.4, 2.9, Math.PI], ["bookshelf", 1.0, -3.9, 0], ["plantpot", 4.3, 3.8, 0], ["armchair", 3.6, 1.6, -1.2], ["dresser", -1.6, 3.9, Math.PI], ["beanbag", -1.9, 1.6, 0.6], ["picture", 2.6, -4.5, 0], ["portrait_flower", -5, 0.2, 0], ["clock", -2.6, -4.5, 0]];
 const put = (l) => l.map(([id, x, z, rot], i) => ({ uid: "t" + i, id, x, z, rot }));
-export function homeSave(today, { size = 1, farms = 0, things = "0", crew = 0, stage, wall = null, floor = null } = {}) {
+export function homeSave(today, { size = 1, farms = 0, things = "0", crew = 0, beds = 1, stage, wall = null, floor = null } = {}) {
   const S = oldSave(today), e = S.eco, d = (n) => day(today, n), at = stage ? [stage] : ["seed", "sprout", "growing", "ready", "ready", "growing"], out = {};
   ORDER.slice(0, farms).forEach((k, f) => { out[k] = { sprinkler: f % 3 === 1 ? 3 : 1, plots: Array.from({ length: MAX[k] }, (_, n) => {
     const s = at[(n + f) % at.length], crop = CROP[k][k === "milpa" ? Math.floor(n / 3) % 3 : n % CROP[k].length], grown = { seed: 0, sprout: 1, growing: 2, ready: 9 }[s];
@@ -19,7 +19,12 @@ export function homeSave(today, { size = 1, farms = 0, things = "0", crew = 0, s
   const pens = { coop: 4, duckhouse: 3, hutch: 3, sheeppen: 3, goatpen: 3, pigsty: 3, barn: 1 }, farm = { date: today, pens: {}, next: 1, feed: 12, collected: {}, losses: [] };
   for (const p in pens) if (e.inv[p]) farm.pens[p] = { limit: 3, stock: 9, ready: 1, animals: Array.from({ length: pens[p] }, () => ({ id: farm.next++, name: "Clover", hunger: 0, born: d(-20) })) };
   e.farm = farm; e.coop = { eggs: [], chickens: [] };
-  if (crew) { e.inv.bunkhouse = 1; e.jobs = { ...(e.jobs || {}), tavern: true, house: 1 }; e.inv.tavern = 1; }
+  if (crew) { e.inv.bunkhouse = 1; e.jobs = { ...(e.jobs || {}), tavern: true, house: beds }; e.inv.tavern = 1; }
+  if (crew > 1) { // as many at work, in the order they were hired
+    const who = ["fox", "panda", "penguin", "koala", "duckling", "hamster"].slice(0, crew - 1), jobs = ["cook", "gardener", "farmhand", "fisher", "harvester", "accountant"];
+    e.inv.rod = 1; e.pets = { ...(e.pets || {}), active: e.pets?.active || "bunny" }; e.pets.owned = [{ id: e.pets.active }, ...who.filter((id) => id !== e.pets.active).map((id) => ({ id }))].map((p, i) => ({ name: "", born: d(-30), ...(S.eco.pets?.owned || []).find((q) => q.id === p.id), ...p }));
+    e.jobs.workers = e.pets.owned.slice(1).map((p, i) => ({ pet: p.id, job: jobs[i], since: d(-9 + i), morale: 70, last: today, today: "worked", paid: 12 })); e.jobs.date = today;
+  }
   return S;
 }
 export { ORDER, ALL, MAX };
