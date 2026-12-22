@@ -7,10 +7,10 @@
   .scene[data-side="es"] { --c-white: #ffffff; --c-wall: #ffe3a6; --c-wall2: #f7a08a; --c-door: #8a3b22; --c-glass: #ffe08a; --c-1: #1d44b8; --c-1b: #3f6be0; --c-2: #ffc629; --c-3: #e9668a; --c-leaf: #2f7d57; --c-leaf2: #58ab6f; --c-tree: #e0407f; }
   .scene > svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
   .scene .cut { filter: drop-shadow(0 4px 0 rgb(30 6 40 / .13)); }
-  /* night: the paper turns blue, the windows light up */
-  .scene.night { --sky-1: #16205c; --sky-2: #4a3f93; --sun: #fdf3d0; --sea-1: #1c3a7c; --sea-2: #2b5596; --hill-1: #41639a; --hill-2: #35548a; --hill-3: #233a6c; --ground: #8f7fa8;
-    --c-white: #ccd2f2; --c-cloud: #5563a8; --c-wall: #b9a9c9; --c-wall2: #a5678f; --c-1: #a83a7a; --c-1b: #bd4f8b; --c-2: #e0b95a; --c-3: #5f9bb0; --c-leaf: #23566f; --c-leaf2: #3d7f8c; --c-tree: #a566a8; --c-door: #41215c; --c-glass: #ffdf7a; --c-trunk: #553a63; --c-near: #1b2350; }
-  .scene.night[data-side="geo"] { --sky-1: #150a3d; --sky-2: #6a2a86; --hill-1: #4b2a86; --hill-2: #391c70; --hill-3: #281055; --ground: #8c4a78; --c-near: #160634; }
-  .scene.night[data-side="es"] { --c-1: #3557c4; --c-1b: #4a6bd6; }
-  .scene.night .lit { filter: drop-shadow(0 0 14px #ffcf5a); }
 }
+/* night: the paper turns blue, the windows light up. Outside the layer: it has to win over the side's own colours in tokens.css. */
+.scene.night { --sky-1: #16205c; --sky-2: #4a3f93; --sun: #fdf3d0; --sea-1: #1c3a7c; --sea-2: #2b5596; --hill-1: #41639a; --hill-2: #35548a; --hill-3: #233a6c; --ground: #8f7fa8;
+  --c-white: #ccd2f2; --c-cloud: #5563a8; --c-wall: #b9a9c9; --c-wall2: #a5678f; --c-1: #a83a7a; --c-1b: #bd4f8b; --c-2: #e0b95a; --c-3: #5f9bb0; --c-leaf: #23566f; --c-leaf2: #3d7f8c; --c-tree: #a566a8; --c-door: #41215c; --c-glass: #ffdf7a; --c-trunk: #553a63; --c-near: #1b2350; }
+.scene.night[data-side="geo"] { --sky-1: #150a3d; --sky-2: #6a2a86; --hill-1: #4b2a86; --hill-2: #391c70; --hill-3: #281055; --ground: #8c4a78; --c-near: #160634; }
+.scene.night[data-side="es"] { --c-1: #3557c4; --c-1b: #4a6bd6; }
+.scene.night .lit { filter: drop-shadow(0 0 14px #ffcf5a); }

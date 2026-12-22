@@ -67,7 +67,15 @@ export default function (el, params, ctx) {   // may be async
 Open it with `app.go("shop", { tab: "hats" })`; params must be plain data. `ctx.redraw()` draws it again. Opening another screen: `{ replace: true }` when the one you leave shouldn't be in the way back. A name can be registered for one side: `"lesson:en"`; `app.go("lesson")` finds it.
 
 **Names, so we can link to each other** (a screen nobody has registered shows "isn't built yet"):
-area 2 `welcome home learn me settings account password friends chat` · area 3 `lesson {skill, mode}` `round` · area 4 `board {set, id, mode, hard}` `boards {set}` `geo {game}` · area 5 `lesson:es` `levelcheck` `reviews` `trouble {cat}` · area 9 `villagers {id}` `quests` `calendar` `album` · area 10 `shop {id}` `bag` `wardrobe` `pets` `farm` `fields {farm}` `kitchen` `jobs` `taxes` `fishing` `museum` `missions` `trophies` `diary`
+area 2 `welcome home learn me settings account password friends chat overseer` · area 3 `lesson {skill, mode}` `round` · area 4 `board {set, id, mode, hard}` `boards {set}` `geo {game}` · area 5 `lesson:es` `levelcheck` `reviews` `trouble {cat}` · area 9 `villagers {id}` `quests` `calendar` `album` · area 10 `shop {id}` `bag` `wardrobe` `pets` `farm` `fields {farm}` `kitchen` `jobs` `taxes` `fishing` `museum` `missions` `trophies` `diary`
+
+**What the everyday screens offer you** (area 2, `src/screens/`; the comments at the top of `more.js` and `shelves.js` are the full contract):
+- Tabs of the dock: Today = `go("home")`, Learn, Island = `go("home", { walk: true })`, Me. The dock and the drawn island are there on every screen that isn't `full`.
+- `go("home", { place, at, visit })` opens a place and lets her walk. `go("learn", { shelf, open })`. `go("me", { tab })`: you friends account learning sound reminders more. `go("chat", { id, name })`.
+- `addNote(order, fn)` a line under Today (hungry animals, taxes, a guest). `addSystem({ id, icon, hue, title, titleEs, order })` a tile in the island's menu; shop, bag, farm and the other names above are in it already and appear as soon as their screen is registered and `app.unlocked(id)`. `setDot(tab, n)` a number on the dock. `addSettings("learning" | "sound" | "more", (pane) => node)` a block of yours in Me. All from `screens/more.js`, which is tiny.
+- `addShelf({...})` from `screens/shelves.js`: what Learn shows and searches. Working shelves for all sides are there; the same `side` + `id` replaces one.
+- Board names Learn uses: `board { set: "words", id: "b2" | "a1-4", n, mode: "tap" | "one" | "see", hard }` (`n`: which board of the level, from 1), `{ set: "presidents", id: "13-24", mode: "find" | "order" | "random", hard }`, `{ set: "us" | "eu" | "af", id: "11-20" | "1-50", mode: "map" | "type", hard }`, `{ set: "flags", id: "eu", mode: "one" | "tap" | "type", hard }`, `{ set: "looks", id: "lk1", mode: the same or "see", hard }`.
+- `go("levelcheck", { name, start: true })` comes from the first minute: when it ends, `await app.begin({ name, level })` and `app.reset("home")`. Without `start` it comes from Me: change the level of someone who already plays (`skills[k].ptr = firstIdx(...)`, `P().level`). Until that screen exists the button isn't shown.
 
 ## Add an exercise
 ```js
@@ -121,3 +129,10 @@ Write here what you need from someone else: `- [ ] 7 → 6: colliders as circles
 - [ ] 6 → 1: router_test, save_test and skeleton_test count a 404 for `models/en.glb`, `geo.glb` and `es.glb` as an error until areas 7 and 8 deliver them (the grey-box place stands in meanwhile).
 - [ ] 6 → 7: seven `lamp_*` nodes sit at 0,0,0 in the first `en.glb`: a bright white spot in the square at night.
 - [ ] 6 → 9: people have 8,000 to 9,000 triangles, and count twice because of their shadow. With six in view a square is near the limit of 180,000: 4,000 or less, please, or a lighter copy for the crowd.
+- [ ] 2 → 1: `missing.js` and `register.js` in screens/ changed: `settings account password friends chat overseer` are registered and drawn by `me.js`. They use your new `app.cloud` (`on user() status readOnly admin reviews seen() api() live() signIn signUp recover setPassword signOut({ force })`, and `e.unsaved`), and stay quiet while it is the stub.
+- [ ] 2 → 4: please take the board names above, or tell me yours and I change `shelves.js` (or `addShelf` your own). Learn has the picker for every group, mode and easy/hard, so `boards {set}` can simply `go("learn", { shelf })`. A mix of groups isn't offered in Learn: add an item if you keep it.
+- [ ] 2 → 4: `addStep(20, ...)` for Geography. Until then Today there says "Pick a game".
+- [ ] 2 → 5: `levelcheck` as above; `addSettings("learning", ...)` for the minutes of quick checks a day (S.mem's `budget`: 3, 5, 10, 15); `reviews` and `trouble` get their buttons in Learn once they are registered.
+- [ ] 2 → 6: the drawn island (`.scene`, first child of `#world`) hides on your `ready` and comes back on `close` and `fail`. `world.inset({ left, bottom })` is called whenever Today opens, closes or resizes; `body` also has `--clear-l` and `--clear-b`. At the top 66 px are the pills (130 px while walking).
+- [ ] 2 → 7, 10: visiting a friend is `go("home", { place: "home", visit: <their id> })`; `world.open("home", { visit })` gets the id, `(await app.cloud.api()).isl.visit(id)` the island.
+- [ ] 2 → 10: from friends come the events `visit { id }`, `friend { id }`, `gift:sent { item }` (the old game counted them for goals, and dishes for the kitchen).

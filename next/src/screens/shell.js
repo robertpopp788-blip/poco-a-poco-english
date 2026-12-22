@@ -5,7 +5,7 @@ import world from "../world/index.js";
 import { daysPlayed } from "../core/unlock.js";
 import { el, Icon } from "../ui/index.js";
 import { Scene, isNight } from "../ui/scene.js";
-import { dot } from "./more.js";
+import { addNote, dot, setDot } from "./more.js";
 import "../ui/scene.css";
 import "./shell.css";
 
@@ -68,3 +68,12 @@ export function cover(panel) {
 let calm = false, asked = null;
 app.on("idle", () => { calm = true; if (asked) { const a = asked; asked = null; world.open(...a); } });
 export function openPlace(place, opts) { if (calm) world.open(place, opts); else asked = [place, opts]; }
+
+/* ---------- news from the account ---------- */
+/* Messages and gifts put a number on "Me"; an answered report is a line under Today. */
+const news = async () => { const c = app.cloud; if (!c?.on || !c.api || !c.user?.()) return setDot("me", 0); try { await (await import("./people.js")).news(await c.api()); } catch (e) { /* offline: next time */ } };
+let told = 0;
+app.on("cloud", () => { if (app.cloud?.status !== "busy" && Date.now() - told > 20000) { told = Date.now(); news(); } });
+app.on("wake", () => { if (Date.now() - told > 60000) { told = Date.now(); news(); } });
+addNote(60, () => { const n = app.cloud?.reviews?.length; return n ? { icon: "check", hue: 3, title: n === 1 ? "Your report was answered" : `${n} of your reports were answered`, go: ["me", { tab: "reports" }] } : null; });
+addNote(70, () => (dot("me") ? { icon: "chat", hue: 4, title: "Something new from your friends", go: ["me", { tab: "friends" }] } : null));

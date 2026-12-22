@@ -6,7 +6,7 @@
 .hud-top { position: absolute; inset: calc(10px + var(--safe-t)) var(--gutter) auto; display: flex; align-items: center; gap: var(--s2); pointer-events: none; }
 .hud-top > * { pointer-events: auto; }
 .hud-gap { flex: 1; pointer-events: none; }
-.hud-top .icon-btn { margin: 0; border-radius: 99px; --e: 0px; }
+.hud-top .icon-btn { margin: 0; border-radius: 99px; corner-shape: round; --e: 0px; }
 .hud-streak .ic { color: var(--carrot-c, #ff9d3c); }
 .hud-next { position: absolute; top: calc(66px + var(--safe-t)); left: var(--gutter); }
 .hud-next .btn { --e: 4px; min-height: 52px; padding: 7px 14px 7px 16px; text-align: left; }

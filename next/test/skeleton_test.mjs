@@ -5,7 +5,7 @@ const { page, done } = await browser({ storage: { "pocoapoco.other": "1" } });
 const tap = async (sel) => { await page.waitForSelector(sel, { timeout: 8000 }); await page.$eval(sel, (x) => x.click()); };
 const at = (name) => page.waitForFunction((n) => document.body.dataset.screen === n && !document.body.classList.contains("busy"), { timeout: 8000 }, name).then(() => true, () => false);
 check("a new player sees the welcome", await at("welcome"));
-await tap("#side-en"); await tap("#level-1"); check("then the island", await at("home"));
+await tap("#side-en"); await tap("#go-on"); await tap("#level-1"); check("then the island", await at("home"));
 if (shots) await page.screenshot({ path: shots + "/skeleton-home.png" });
 async function play() {
   await page.waitForFunction(() => document.querySelectorAll(".screen").length === 1);
