@@ -1,8 +1,8 @@
 /* Two phones, two tabs, a full phone, starting over: against a fake server on this machine, in real Chrome. Nobody's work is written over. */
-import { browser, check, finish } from "./lib.mjs";
+import { browser, check, finish, dayNow } from "./lib.mjs";
 import { fakeCloud } from "./fake-cloud.mjs";
 import { oldSave } from "./old-save.mjs";
-const T = new Date().toISOString().slice(0, 10), ME = "me@test.test", YOU = "you@test.test", c = await fakeCloud({ users: { [ME]: { password: "secret1" }, [YOU]: { password: "secret2" } } }), SHOTS = process.env.SHOTS;
+const T = dayNow(), ME = "me@test.test", YOU = "you@test.test", c = await fakeCloud({ users: { [ME]: { password: "secret1" }, [YOU]: { password: "secret2" } } }), SHOTS = process.env.SHOTS;
 const start = oldSave(T); start.eco.carrots = 1000; start.eco.total = 3000; start.savedAt = Date.now() - 6e5;
 const { url, browser: b, done } = await browser({ keep: true }), errors = [], sleep = (n) => new Promise((r) => setTimeout(r, n));
 const row = () => JSON.parse(c.row(ME).json), until = async (f, ms = 12000) => { for (const t = Date.now(); Date.now() - t < ms; await sleep(80)) if (await f()) return true; return false; };

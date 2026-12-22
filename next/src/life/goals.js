@@ -114,5 +114,5 @@ export function note(kind) {
   done.forEach((m) => emit("goal", { type: "done", id: m.id, n: m.pay, name: dress(m, m.goal, "d").name }));
   return done;
 }
-export function friends(n) { const st = store(); if (st.friends !== n) { st.friends = n; save(); } }
+export function friends(n) { const st = store(); if (st.friends !== n) { st.friends = n; game().save({ quiet: true }); } }
 root.MISSIONS = { note, core };

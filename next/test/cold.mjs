@@ -1,6 +1,6 @@
 /* node next/test/cold.mjs <times> <slower CPU> next v90 next:es v90:geo ...    Not a test: how long a cold start takes, for the remake and for v90 the same way. One line of 1.6 Mbps
    and 150 ms for everything together (Chrome's own limit; load_test gives every file its own), no worker, an old save. first = something to use, island = it can be walked on. */
-import { browser } from "./lib.mjs"; import { oldSave } from "./old-save.mjs"; const T = new Date().toISOString().slice(0, 10), sleep = (n) => new Promise((r) => setTimeout(r, n));
+import { browser, dayNow } from "./lib.mjs"; import { oldSave } from "./old-save.mjs"; const T = dayNow(), sleep = (n) => new Promise((r) => setTimeout(r, n));
 async function run(what, cpu, side = "en") {
   const S = oldSave(T); S.settings.island = S.settings.islandEs = S.settings.islandGeo = true; const b = await browser({ keep: true, storage: { "pocoapoco.v1": S, "pocoapoco.side": side } }), { page } = b;
   await page.evaluateOnNewDocument(() => { if (navigator.serviceWorker) navigator.serviceWorker.register = () => new Promise(() => {});

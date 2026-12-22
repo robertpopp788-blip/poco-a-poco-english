@@ -1,8 +1,8 @@
 /* A made-up person who has played one side for ten weeks: old-save.mjs with days, sets learned one after another, medals of every level and
    best scores.   storage for browser({ storage }):  await progressSave("en") */
-import { load } from "./lib.mjs";
+import { load, dayNow } from "./lib.mjs";
 import { oldSave, day } from "./old-save.mjs";
-export async function progressSave(side, { sets = 12, today = new Date().toISOString().slice(0, 10) } = {}) {
+export async function progressSave(side, { sets = 12, today = dayNow() } = {}) {
   const S = oldSave(today), d = (n) => day(today, n);
   const { mods: [{ default: app }, M, P, St], storage, close } = await load(["src/core/app.js", "src/learn/memory/index.js", "src/core/progress.js", "src/core/state.js"], { storage: { "pocoapoco.v1": S, "pocoapoco.side": side }, globals: { document: { baseURI: "http://localhost/next/", addEventListener() {}, body: { dataset: {} }, documentElement: {}, querySelector: () => null }, addEventListener() {}, location: { href: "http://localhost/next/", hash: "", search: "", pathname: "/next/", origin: "http://localhost" }, getComputedStyle: () => ({ getPropertyValue: () => "" }), matchMedia: () => ({ matches: true }) } });
   St.load(); await app.content.load(side); const c = M.catalog(side), mem = M.mem(), days = app.days();

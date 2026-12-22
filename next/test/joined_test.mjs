@@ -1,9 +1,9 @@
 /* The whole game joined, with the 3D island behind the screens: a new player and a made-up old rich save, on all three sides.
    SHOTS=dir keeps a picture of every step;  SIZE=390x844 | 1280x800 ...;  WHO=new | old */
 import { mkdir } from "node:fs/promises";
-import { browser, check, finish } from "./lib.mjs";
+import { browser, check, finish, dayNow } from "./lib.mjs";
 import { homeSave } from "./places/save.mjs";
-const T = new Date().toISOString().slice(0, 10), dir = process.env.SHOTS, sizes = (process.env.SIZE || "390x844,1280x800").split(","), who = process.env.WHO || "new,old";
+const T = dayNow(), dir = process.env.SHOTS, sizes = (process.env.SIZE || "390x844,1280x800").split(","), who = process.env.WHO || "new,old";
 if (dir) await mkdir(dir, { recursive: true });
 const nap = (ms) => new Promise((r) => setTimeout(r, ms));
 for (const size of sizes) for (const w of who.split(",")) {

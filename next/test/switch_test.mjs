@@ -1,10 +1,10 @@
 /* The day of the switch, played through on this machine (SWITCH.md): one phone goes v90 -> remake -> v90 -> remake with its real save, its own
    caches and workers, and the preview beside it comes to its end. The release is built into a folder of its own; nothing here is published. */
-import { browser, check, finish } from "./lib.mjs";
+import { browser, check, finish, dayNow } from "./lib.mjs";
 import { oldSave } from "./old-save.mjs";
 import { release } from "../switch.mjs"; import { NEXT } from "../build.mjs";
 import { readFile, rm, readdir } from "node:fs/promises"; import path from "node:path";
-const T = new Date().toISOString().slice(0, 10), OUT = path.join(NEXT, "test/.tmp/site-" + process.pid), OLD = path.dirname(NEXT), sleep = (n) => new Promise((r) => setTimeout(r, n));
+const T = dayNow(), OUT = path.join(NEXT, "test/.tmp/site-" + process.pid), OLD = path.dirname(NEXT), sleep = (n) => new Promise((r) => setTimeout(r, n));
 const made = await release(OUT), files = await readdir(OUT); check("the release has the game, the old game's files and the end of the preview", ["index.html", "sw.js", "manifest.json", "dist", "models", "draco", "fonts", "art", "app.js", "voice", "flags", "world", "next"].every((f) => files.includes(f)) && made.old > 1000, files);
 { const html = await readFile(path.join(OUT, "index.html"), "utf8"), m = JSON.parse(await readFile(path.join(OUT, "manifest.json"), "utf8")), was = JSON.parse(await readFile(path.join(OLD, "manifest.json"), "utf8"));
   check("the page is open to search engines and has no path of the preview", !/noindex|\.\.\/|pocoapoco\.next/.test(html), html.match(/noindex|\.\.\/\S+|pocoapoco\.next\S*/)?.[0]);
@@ -49,7 +49,7 @@ await go(home + "manifest.json"); await page.evaluate(() => { const S = JSON.par
 delete server.files["/sw.js"]; server.site = OUT; await go(home + "?sw"); check("the remake comes back", await wait(is.now, 60000)); await sleep(1500); await wait(is.now); const last = await page.evaluate(() => ({ items: ["v1-60", "v1-61"].every((k) => app.S.items[k]), carrots: app.S.eco.carrots, others: JSON.parse(localStorage.getItem("pocoapoco.others")).filter((x) => x.why === "before-next").length }));
 check("with what was done in both", last.items && last.carrots >= back.eco.carrots - 20 && last.others === 1, [last, back.eco.carrots]);
 // A month later v90's files go
-await page.evaluate(async () => { const c = await caches.open("poco-game-media"); await c.put(new URL("./__since", location.origin + "/").href, new Response(String(Date.now() - 31 * 86400000))); (await navigator.serviceWorker.ready).active.postMessage("check"); });
+await page.evaluate(async () => { const c = await caches.open("poco-game-media"); await c.put(new URL("./__since", location.origin + "/").href, new Response(String(Math.round(performance.timeOrigin + performance.now()) - 31 * 86400000))); (await navigator.serviceWorker.ready).active.postMessage("check"); });
 check("a month later the old game's cache is cleared", await wait(async () => !(await caches.keys()).some((k) => k.startsWith("pocoapoco-v"))), await names());
 check("nothing went wrong on the pages", !page.errors.filter((e) => !/404|ERR_|Failed to (load|fetch)|NOTFOUND|WebSocket/.test(e)).length, page.errors.filter((e) => !/404|ERR_|Failed to (load|fetch)|NOTFOUND|WebSocket/.test(e)).slice(0, 3));
 await done(); await rm(OUT, { recursive: true, force: true }); finish(); void b;

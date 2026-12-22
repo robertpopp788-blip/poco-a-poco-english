@@ -103,7 +103,7 @@ export function request(id, rnd = Math.random) {
   const open = ["farm", "fields", "kitchen"].some(app.unlocked);
   if (!p.request && open && (!p.done || Date.parse(app.today()) - Date.parse(p.done) >= 2 * 86400000)) {
     const w = [...who.loves, ...who.likes].filter((x) => giftable(item(x)));
-    if (w.length) { const it = w[Math.floor(rnd() * w.length)]; p.request = { item: it, n: item(it).cat === "dish" ? 1 : 2, made: app.today() }; app.save(); }
+    if (w.length) { const it = w[Math.floor(rnd() * w.length)]; p.request = { item: it, n: item(it).cat === "dish" ? 1 : 2, made: app.today() }; app.save({ quiet: true }); }
   }
   if (!p.request) return null;
   const it = item(p.request.item); if (!it) return null;

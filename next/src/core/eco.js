@@ -9,7 +9,10 @@ import { projection } from "./prints.js";
 
 const W = globalThis;
 let rules = null, changed = false, held = false, settled = false; // held: a change waiting until the cloud copy has been compared
-export const needEco = () => (rules = rules || import("./packs/rules.js").then(() => { if (state.S) eco(); emit("eco:ready"); }).catch((e) => { rules = null; throw e; }));
+export const needEco = () => (rules = rules || import("./packs/rules.js").then(() => { if (state.S) (settled ? settle() : eco()); emit("eco:ready"); }).catch((e) => { rules = null; throw e; }));
+/* At the start nobody needs the rules yet, and the island is on its way over the same line: they come right after it (or after a few seconds). Whoever needs them sooner calls needEco. */
+let early = null;
+export const soonEco = () => (rules ? needEco() : (early = early || new Promise((ok) => { setTimeout(ok, 6000); ["world", "eco:ready"].forEach((e) => on(e, ok)); })).then(needEco));
 export const ecoReady = () => !!W.POCO_FARM;
 
 export function eco() {
@@ -34,7 +37,7 @@ export function eco() {
   if (live("jobs", e, t, () => W.POCO_JOBS?.sync(e, t))) changed = true; // first: workers act on each missed day, stepping the farm and fields
   if (live("farm", e, t, () => W.POCO_FARM.sync(e, t))) changed = true;
   if (live("crops", e, t, () => W.POCO_CROPS?.sync(e, t))) changed = true;
-  if (live("pets", e, t, () => W.POCO_PETS?.sync(e, t, side()))) { if (settled) save(); else held = true; } // don't look newer than the cloud before comparing
+  if (live("pets", e, t, () => W.POCO_PETS?.sync(e, t, side()))) { if (settled) save({ quiet: true }); else held = true; } // don't look newer than the cloud before comparing
   if (fresh) print = projection(S); // what the days did by themselves isn't something she did
   return e;
 }
@@ -59,7 +62,7 @@ export function note() {
 }
 on("state", () => { print = null; note(); }); on("before:write", note);
 /* Called once the cloud copy has been compared (or there is none): write what the missed days changed. */
-export function settle() { settled = true; if (state.S?.eco) { eco(); if (changed || held) { changed = held = false; save(); } } }
+export function settle() { settled = true; if (state.S?.eco) { eco(); if (changed || held) { changed = held = false; save({ quiet: true }); } } }
 
 /* ---------- carrots ----------
    New work pays well and is never capped: the first finish ever of a word board or of a Geography game, group and mode pays 30-40 (by
