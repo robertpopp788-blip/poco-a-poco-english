@@ -24,7 +24,7 @@ export const PEOPLE = [
     ["en-kite", "kite", "Kite", "Kite flyer", "Volador de papalotes", "curious", "09-17", "blueberry", "strawberry fluff", "", "beach_a/bench_hill/-/-"],
     ["en-wick", "wick", "Wick", "Lighthouse keeper", "Farero", "grumpy", "12-28", "dish_mushroom_soup", "dish_herb_tea wool", "", "-/-/pier/dock"],
     ["en-dab", "dab", "Dab", "Painter", "Pintor", "curious", "07-23", "marigold", "orange sunflower_cut dish_fruit_cup", "", "beach_b/pond/bench_hill/-"],
-    ["hazel", "hazel", "Hazel", "Café owner", "Dueña del café", "cheerful", "03-14", "dish_berry_pie dish_honey_bread", "strawberry blueberry honey dish", "chile", "cafe/cafe/cafe/-", { shop: "cafe" }],
+    ["hazel", "hazel", "Hazel", "Café owner", "Dueña del café", "cheerful", "03-14", "dish_berry_pie dish_honey_bread", "strawberry blueberry honey dish", "chile", "shop_cafe/shop_cafe/shop_cafe/-", { shop: "cafe" }],
     ["gus", "gus", "Gus", "Handyman", "Carpintero", "grumpy", "07-02", "dish_corn_tortillas", "apple corn beans", "bouquet dish_bouquet", "hardware/hardware/-/-", { shop: "hardware" }],
     ["mabel", "mabel", "Mabel", "Upholsterer", "Tapicera", "calm", "10-21", "wool fluff", "tulip dish_herb_tea dish_flan", "", "furniture/furniture/-/-", { shop: "furniture" }],
     ["pip", "biscuit", "Biscuit", "Pet shop keeper", "Dueño de la tienda de mascotas", "cheerful", "05-30", "dish_pumpkin_pie", "pumpkin freshegg milk", "", "petshop/petshop/petshop/-", { shop: "petshop" }]

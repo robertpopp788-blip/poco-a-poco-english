@@ -121,6 +121,14 @@ next/sw.js is made by the build from core/sw.src.js. It keeps the code of each b
 [PARITY.md](PARITY.md) lists everything v90 does, with a number, its area and its state. When you finish something on your list, say its numbers in your report (D2, D5...); the integrator updates the states at the merge. Dropping or changing something needs a line there with the reason.
 Boards give English and Spanish apart: `app.t(B.name, B.nameEs)`, `app.t(B.about, B.aboutEs)`. `test/load_test.mjs` measures the first screen (slow link, slow phone) and photographs Today, Learn and Me at 360, 390 and 1280 px.
 
+## Geography, the Spanish island and the sea (area 8)
+Art: `bash next/art3d/build.sh geo|es|sea` (Blender; layout in `art3d/<place>/build.py`, buildings on top of the kit in `art3d/arch/`). Look: `TIME=19:00 node next/art3d/view/play.mjs es 1280x800 "js" name`. Test: `node next/test/islands_test.mjs` (`SHOTS=dir` keeps pictures).
+- **Spots free for others.** Geography: shops `fold` `zest` `twill` `pop`; people `photo` `waltz` `walk` `knot` (harbour master); `fishing`. Spanish: shops `panaderia` `floreria` `boutique` `mercado`; people and carts `elote` `tamal` `mariachi` `singer` `knitter` `canal` `fountain`; `church`, `fishing`. Everything else already has its thing to do.
+- **Sailing.** `moor(ctx, { at, turn, spot })` ties up the Ecocat and adds `<place>:sail`. `sail(app, to)` from anywhere. With reduced motion there is no trip.
+- **Rides.** `ride(ctx, { on, seats, seconds, move, view, text, back })` for anything that carries her; one button gets off. `chase()` is the camera, `bikes()` the bicycles. All in `places/trip.js`. Actors `player` and `pet` get a seat.
+- **Deep-sea fishing.** `world.open("sea", { fresh: true })` with nothing else: La Reina far out, by day or night. `voyage.captain = "<model>"` puts the captain at the helm.
+- **The day's answers** (statues, flag, show) are in `S.next.places`, for one day. App event `bell` when she rings the church bells.
+
 ## Requests between areas
 Write here what you need from someone else: `- [ ] 7 → 6: colliders as circles too`. Tick it when it's done. To reach the others the line must be on `t3/next`: the integrator collects them from your branches, so commit this file on yours.
 - [ ] 2 → 1: in index.html, before the stylesheet: `<link rel="preload" href="fonts/display.woff2" as="font" type="font/woff2" crossorigin>` and the same for `fonts/text.woff2` (55 KB together); both belong in the service worker's first list. `#toast` in index.html is no longer needed (ui makes its own).
@@ -146,8 +154,12 @@ Write here what you need from someone else: `- [ ] 7 → 6: colliders as circles
 - [ ] 2 → 6: the drawn island (`.scene`, first child of `#world`) hides on your `ready` and comes back on `close` and `fail`. `world.inset({ left, bottom })` is called whenever Today opens, closes or resizes; `body` also has `--clear-l` and `--clear-b`. At the top 66 px are the pills (130 px while walking).
 - [ ] 2 → 7, 10: visiting a friend is `go("home", { place: "home", visit: <their id> })`; `world.open("home", { visit })` gets the id, `(await app.cloud.api()).isl.visit(id)` the island.
 - [ ] 2 → 10: from friends come the events `visit { id }`, `friend { id }`, `gift:sent { item }` (the old game counted them for goals, and dishes for the kitchen).
-- [ ] 6 → 9: people have 8,000 to 9,000 triangles, and count twice because of their shadow. With six in view a square is near the limit of 180,000: 4,000 or less, please, or a lighter copy for the crowd.
 - [ ] 7 → 10: `home.js` and `house.js` draw all that stands still (farms, plants, placed things, furniture, animals). Contract at the top of home.js: `draws`, `redraw({ hide })`, `fieldsFor()`, `things()`, `show(friend)`, loose models with `single()` from scatter.js. Skip your own still("fields"), still("placed") and ctx.block("life") where `draws` is true, or everything is there twice. Bunkhouse, tavern, mailbox, shops, fields, things and the kitchen have spots and models; what happens there is yours.
-- [ ] 7 → 9: spots for villagers on the English island: `stage noticeboard mailbox green pond bench_a bench_b bench_hill bench_pond home1 home2 tree beach_a beach_b`. On the home island `mailbox tree dock light tavern bunkhouse`.
+- [x] 7 → 9: spots for villagers on the English island: `stage noticeboard mailbox green pond bench_a bench_b bench_hill bench_pond home1 home2 tree beach_a beach_b`. On the home island `mailbox tree dock light tavern bunkhouse`.
 - [ ] 7 → 6: scatter.js puts merged meshes into `world.engine.fixed` so they cast shadows with the scenery. A `ctx.scenery(parts)` would be cleaner; area 10 does the same.
 - 7 → 1: a new shop item needs a model `item_<id>` in next/art3d/things; `places_test.mjs` says which is missing. How to build and look at these places: next/art3d/README-places.md.
+- [ ] 8 → 7: `dyn_*` parts placed with `add()` now keep their own middle and turn in the GLB (art3d/kit/scene.py). Rebuild `en` after merging, so carousel and swing turn where they stand.
+- [x] 8 → 9: riders use `hold("sit")`, the kick `play("kick")`, the piñata `play("hit")`; the companion's actor is called `pet`. Villagers, mariachi, food carts and the photographer have spots but nobody stands there yet. The electric cart became the bikes.
+- [ ] 8 → 10: the shops and the fishing spots on my two islands have spots but no thing to do yet; there are no shop interiors or museum rooms for the Spanish and Geography sides.
+- [ ] 8 → 1: a sound for the app event `bell`.
+- [ ] 8 → 6: `root.add(...meshes)` with no meshes logs an error (a place without a model). I avoid it; one guard in `open` would do. `engine.skip()` fails when the place closes halfway.

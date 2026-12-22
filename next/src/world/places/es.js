@@ -18,6 +18,7 @@ export const spawn = { at: "dock", face: [0, 0] };
 export const { spots, colliders } = layout;
 export const shots = [
   { at: [0, 19.5], r: 5, dist: 30, pitch: 22, lift: 4.5 },               // arriving: over the bridge to the church
+  { at: [-11.6, -10.4], r: 2.6, dist: 23, pitch: 13, lift: 4.4 },        // the bell tower, up to the bell
   { at: [-6.8, -7.4], r: 5.5, dist: 24, pitch: 20, lift: 4.6 },          // the church, with its dome and tower
   { at: [9, -7], r: 4.5, dist: 19, pitch: 28, lift: 1.4 }                // along the arcade
 ];
@@ -92,8 +93,8 @@ function trajinera(ctx) {
   nameplate(ctx, boat, String(ctx.app.S?.settings?.name || "").trim() || "Mi amor");
   ctx.add({ id: "es:trajinera", at: "trajinera", hit: "dyn_trajinera2", radius: 2.1, icon: "play", label: "La trajinera", action: "Get on", run() {
     const { x, z } = boat.position, way = course([[x, z], [20, 10.5], [26.5, 13.3], [33, 17.5], [34.5, 23.5], [28, 27.5], [20, 26.5], [16.5, 23.8], [19.5, 20.8], [25.5, 19.8], [30, 17.6], [27.2, 13.9], [20, 10.6], [x + 0.5, z]]);
-    return ride(ctx, { on: boat, seats: [[-0.52, 0.5, 0.3], [0.52, 0.5, 0.1]], seconds: way.length / 2.9, back: "trajinera", text: { main: "Un paseo por el canal", help: "A ride on the canal" },
-      move(k, o, t) { const p = way.at(way.length * (k + smooth(k)) / 2); o.position.set(p.x, 0.02 * Math.sin(t * 1.4), p.z); o.rotation.set(0, p.turn, 0.012 * Math.sin(t * 1.1)); }, view: chase({ dist: 16, pitch: 14, lift: 1.4 }) });
+    return ride(ctx, { on: boat, seats: [[-0.52, 0.5, 0.3], [0.52, 0.5, 0.1]], seconds: way.length / 2.9, back: "trajinera", text: { main: "Un paseo en trajinera", help: "A ride on a painted boat" },
+      move(k, o, t) { const p = way.at(way.length * (k + smooth(k)) / 2); o.position.set(p.x, 0.02 * Math.sin(t * 1.4), p.z); o.rotation.set(0, p.turn, 0.012 * Math.sin(t * 1.1)); }, view: chase({ dist: 17, pitch: 12, lift: 0.3 }) });
   } });
 }
 function nameplate(ctx, boat, name) {

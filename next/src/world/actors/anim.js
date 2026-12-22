@@ -39,7 +39,11 @@ const TWO = {
   jump: { s: 0.75, full: true, face: "happy", run(p, u, t, b) { p[Y] += 0.3 * b * hump(u); arms(p, -0.3, 1.2 * hump(u)); add(p, "legL", -0.5 * hump(u)); add(p, "legR", 0.35 * hump(u)); } },
   cast: { s: 1.0, run(p, u) { const back = soft(u * 3.4) * (1 - soft((u - 0.42) * 6)); add(p, "armR", -1.5 * back + 0.25 * (1 - back)); add(p, "chest", -0.16 * back + 0.1 * soft((u - 0.42) * 6) * (1 - u)); } },
   pull: { s: 0.9, face: "laugh", run(p, u) { const k = hump(u); arms(p, -0.55 * k, 0, -0.4 * k); add(p, "chest", -0.26 * k); add(p, "head", -0.1 * k); } },
-  pick: { s: 0.9, full: true, run(p, u, t, b) { const k = hump(u); add(p, "chest", 0.75 * k); add(p, "head", -0.25 * k); arms(p, -0.55 * k); p[Y] -= 0.07 * b * k; add(p, "legL", -0.4 * k); add(p, "legR", 0.25 * k); } }
+  pick: { s: 0.9, full: true, run(p, u, t, b) { const k = hump(u); add(p, "chest", 0.75 * k); add(p, "head", -0.25 * k); arms(p, -0.55 * k); p[Y] -= 0.07 * b * k; add(p, "legL", -0.4 * k); add(p, "legR", 0.25 * k); } },
+  // the foot meets the ball half a second in
+  kick: { s: 1.05, full: true, reach: [1.15, 1.15], run(p, u, t, b) { const back = soft(t / 0.3) * (1 - soft((t - 0.34) / 0.14)), hit = soft((t - 0.36) / 0.14) * (1 - soft((u - 0.62) * 3.2)); add(p, "legR", 0.95 * back - 1.35 * hit); add(p, "legL", 0.12 * hit); add(p, "chest", 0.14 * back - 0.2 * hit); add(p, "head", 0.12 * back); arms(p, 0.1, 0.55 * max(back, hit)); add(p, "armL", -0.7 * hit); add(p, "armR", 0.6 * hit); p[Y] += 0.04 * b * hit; } },
+  // both arms over the head and down
+  hit: { s: 1.1, full: true, face: "laugh", reach: [1.2, 1.2], run(p, u, t) { const up = soft(u * 4) * (1 - soft((u - 0.4) * 7)), down = soft((u - 0.42) * 7) * (1 - soft((u - 0.72) * 4)); arms(p, -2.75 * up - 0.75 * down, -0.18 * (up + down), -0.35 * up); add(p, "chest", -0.2 * up + 0.34 * down, 0.35 * up - 0.4 * down); add(p, "head", -0.15 * up + 0.08 * down); add(p, "legL", -0.25 * down); add(p, "legR", 0.2 * down); } }
 };
 const FOUR = {
   hop: { s: 1.2, full: true, face: "happy", run(p, u, t, b) { const h = hops(u, 2); p[Y] += 0.2 * b * h; add(p, "hips", -0.16 * cos(u * TAU * 2)); add(p, "armL", -0.5 * h); add(p, "armR", -0.5 * h); add(p, "legL", 0.5 * h); add(p, "legR", 0.5 * h); add(p, "tail", 0, 0.5 * sin(t * 18)); } },

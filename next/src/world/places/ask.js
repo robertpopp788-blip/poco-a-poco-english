@@ -3,18 +3,18 @@ import { el, Button, Sheet } from "../../ui/index.js";
 import "./trip.css";
 export function ask(app, q, { title, next = app.t("Done", "Listo"), praise = "That's it", miss = (right) => "It's " + right } = {}) {
   return new Promise((done) => {
-    let ok = null, sheet; const pic = (src, c = "") => el("img.ask-pic", { src: app.asset(src), alt: "", class: c });
-    const all = el("div.ask-all"), end = el("div", { "aria-live": "polite" });
+    let ok = null, sheet; const pic = (src, c = "") => el("img.riddle-pic", { src: app.asset(src), alt: "", class: c });
+    const all = el("div.riddle-all"), end = el("div", { "aria-live": "polite" });
     const answer = (o, b) => {
       if (ok !== null) return; ok = o === q.right;
       for (const x of all.children) { x.dataset.is = x.dataset.o === q.right ? "right" : x === b ? "wrong" : "other"; x.setAttribute("aria-disabled", "true"); }
       const a = q.after, go = Button(next, () => sheet.close(ok));
-      end.replaceChildren(el("div.ask-end", a.pic && pic(a.pic), el("div", el("b", ok ? praise : miss(q.right)), ok && a.head !== praise && el("div", a.head), a.text && el("div", a.text)),
+      end.replaceChildren(el("div.riddle-end", a.pic && pic(a.pic), el("div", el("b", ok ? praise : miss(q.right)), ok && a.head !== praise && el("div", a.head), a.text && el("div", a.text)),
         a.table && el("table", a.table.map((r) => el("tr", r.map((c) => el("td", c))))), go));
       go.focus({ preventScroll: true }); go.scrollIntoView({ block: "nearest" });
     };
     all.append(...q.options.map((o) => { const b = Button(o, () => answer(o, b), { kind: "soft", "data-o": o }); return b; }));
-    sheet = Sheet(el("div.ask", q.flag && pic(q.flag, "flag"), el("p.ask-clue", q.clue, q.help && el("small", q.help)), all, end), { title });
+    sheet = Sheet(el("div.riddle", q.flag && pic(q.flag, "flag"), el("p.riddle-clue", q.clue, q.help && el("small", q.help)), all, end), { title });
     sheet.done.then(() => done(ok));
   });
 }
