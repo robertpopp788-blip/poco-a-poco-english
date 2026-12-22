@@ -24,6 +24,13 @@ function stand(p, name, k) {
   }
   return { at: s.at, face: [x, z + 2], spot: name };
 }
+/* The benches: how far from the spot the seat is, and which way it looks. */
+const SEATS = { en: { bench_a: [-.6, .3, 1.1], bench_b: [.6, .4, -1.05], bench_pond: [0, -.5, 0], bench_hill: [.1, -.6, -.2] }, es: { knitter: [.3, -.7, -.85] } };
+function seat(name) {
+  const e = E(), s = e.spots[name], b = SEATS[here.place]?.[name]; if (!s || !b) return null;
+  const [dx, dz, t] = b, at = [s.at[0] + dx + Math.sin(t) * .1, s.at[1] + dz + Math.cos(t) * .1];
+  return { at, face: [at[0] + Math.sin(t) * 2, at[1] + Math.cos(t) * 2], spot: name, seat: true, y: e.nav.height(...s.at) };
+}
 /* The guide's own spot, or just beside where you arrive. */
 function guideSpot(g) {
   const e = E(); if (e.spots.guide) return { at: e.spots.guide.at, face: e.spots.guide.look, spot: "guide" };
@@ -39,16 +46,19 @@ async function plan() {
   const spotOf = (p, any) => { const l = p.day[now] || (any && Object.values(p.day)[0]); return l && l[hash(day + p.id) % l.length]; };
   const people = ofSide(side).filter((p) => !p.guide), rank = (p) => (ask.includes(p.id) ? 0 : p.stand ? 1 : 2) + (hash(day + now + p.id) % 100) / 100;
   const keepers = people.filter((p) => p.shop && spotOf(p)), rest = people.filter((p) => !p.shop && spotOf(p, ask.includes(p.id))).sort((a, b) => rank(a) - rank(b)).slice(0, CROWD);
-  const was = here.folk; here.folk = new Map();
+  let there = null; try { there = (await import("../../story/events.js")).gathering(side); } catch (e) { console.warn("events", e); }
+  if (!here || here.place !== side) return;
+  const free = there ? people.filter((p) => !p.shop && !p.stand).sort((a, b) => rank(a) - rank(b)).slice(0, CROWD) : rest;
+  const was = here.folk; here.folk = new Map(); here.on = there?.x.uid || "";
   const g = guideOf(side); if (g) { const s = guideSpot(g); if (s) here.folk.set(g.id, s); }
-  for (const p of [...keepers, ...rest]) { const x = spotOf(p, true), s = stand(p, x.spot, hash(p.id)); if (s) here.folk.set(p.id, was.get(p.id)?.spot === x.spot ? was.get(p.id) : s); }
+  for (const p of [...keepers, ...free]) { const x = there && !p.shop ? { spot: there.spot } : spotOf(p, true), s = (x.sit && seat(x.spot)) || stand(p, x.spot, hash(p.id)); if (s) here.folk.set(p.id, was.get(p.id)?.spot === x.spot ? was.get(p.id) : s); }
   here.ready = true;
   if (here.asked && !here.folk.has(here.asked)) bring(here.asked);
   look();
 }
 const enter = (id, s) => {
-  const p = person(id), a = E().addActor(id, { model: p.model, at: s.at, face: s.face, name: p.name });
-  a.home = s.face;
+  const p = person(id), a = E().addActor(id, { model: p.model, at: s.at, face: s.face, name: p.name, exact: s.seat, y: s.y });
+  a.home = s.face; if (s.seat) a.ready.then(() => { if (a.model?.hold) { a.held = "sit"; a.model.hold("sit", { h: .47 }); } });
 };
 const leave = (id) => world.actor(id)?.remove();
 /* Now and then: who is near enough to be there, who has gone home, a wave from somebody you come up to. */
@@ -59,8 +69,8 @@ function look() {
     const a = world.actor(id), d = far(s.at);
     if (!a && d < NEAR && (here.fresh || d > 9)) enter(id, s);
     else if (a && d > NEAR + 8) leave(id);
-    else if (a && Math.hypot(a.at[0] - s.at[0], a.at[1] - s.at[1]) > 1 && d > 9 && !a.moving) a.walkTo(s.at, { face: s.face });
-    if (a?.model && d < 4.2 && !here.waved.has(id) && !e.player.moving && !document.body.classList.contains("talking")) { here.waved.add(id); a.face("player"); if (!app.calm()) a.play("wave"); setTimeout(() => { if (!document.body.classList.contains("talking") && world.actor(id) === a) a.face(a.home); }, 2600); }
+    else if (a && Math.hypot(a.at[0] - s.at[0], a.at[1] - s.at[1]) > 1 && d > 9 && !a.moving) { if (s.seat || a.held) { leave(id); enter(id, s); } else a.walkTo(s.at, { face: s.face }); }
+    if (a?.model && d < 4.2 && !here.waved.has(id) && !e.player.moving && !document.body.classList.contains("talking")) { here.waved.add(id); if (!a.held) a.face("player"); if (!app.calm()) a.play("wave"); setTimeout(() => { if (!document.body.classList.contains("talking") && world.actor(id) === a && !a.held) a.face(a.home); }, 2600); }
   }
   for (const id of here.out) if (!here.folk.has(id) && world.actor(id) && far(world.actor(id).at) > 9) leave(id);
   here.fresh = false;
@@ -90,7 +100,7 @@ export async function arrive(place) {
   here = { place, folk: new Map(), waved: new Set(), off: [], fresh: true, out: ofSide(place).map((p) => p.id) };
   if (place !== "sea") pet();
   if (!["en", "es", "geo"].includes(place)) return;
-  here.off.push(world.on("close", leaveAll), app.on("quests", () => {}));
+  here.off.push(world.on("close", leaveAll), app.on("party", () => { for (const [id, s] of here?.folk || []) if (!s.seat && !E().nav.free(...s.at, .3)) { here.folk.delete(id); leave(id); } here && (here.fresh = true, plan()); }));
   for (const p of ofSide(place)) here.off.push(world.add({ id: "talk:" + p.id, place, at: p.id, radius: 1.9, icon: "chat", priority: 2, label: p.name, action: app.t("Talk", "Platicar"), when: () => !!world.actor(p.id)?.model, run: () => talk(p.id) }));
   here.timer = setInterval(look, 450);
   await plan();

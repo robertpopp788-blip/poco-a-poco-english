@@ -7,6 +7,7 @@ import { person } from "./people.js";
 import * as H from "./hearts.js";
 import * as V from "./voice.js";
 import * as Q from "./quests.js";
+import { news } from "./events.js";
 
 const CLOCK = () => app.now?.hour ?? new Date().getHours();
 let games = null; // geo-games.js, only on that side
@@ -23,6 +24,7 @@ export function open(id, { hour = CLOCK(), game } = {}) {
   if (fresh) return { ...beat(c, V.line(id, "intro") || V.line(id, "greet")), move: "wave", next: () => chat(c) };
   if (first && H.birthday(id)) return { ...menu(c, V.line(id, "birthday")), move: "cheer" };
   const s = V.secret(id); if (s) return { ...menu(c, s), move: "nod" };
+  const n = first && app.side === person(id).side ? news(app.side) : null; if (n) return { ...beat(c, V.both(...n)), move: "cheer", next: () => chat(c) };
   if (first) return chat(c);
   return { ...menu(c, V.small(id, c)), move: "wave" };
 }

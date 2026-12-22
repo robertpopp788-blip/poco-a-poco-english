@@ -44,14 +44,14 @@ export async function talk(id, { game } = {}) {
   let beat = null, who = null, done;
   const over = new Promise((r) => { done = r; });
 
-  const home = (x) => { const a = x && world.actor(x); if (a?.home) a.face(a.home); };
+  const home = (x) => { const a = x && world.actor(x); if (a?.home && !a.held) a.face(a.home); };
   /* The two of them, and the camera. A game's host may be somewhere else: then only the bar opens. */
   const stage = (x) => {
     if (x === who) return; const was = who; who = x; me.id = x;
     home(was);
     const a = world.actor(x), p = world.actor("player"); if (!a || !p) return;
     const [ax, az] = a.at, [px, pz] = p.at; if (Math.hypot(ax - px, az - pz) > 6) return;
-    a.face("player"); p.face([ax, az]);
+    if (!a.held) a.face("player"); p.face([ax, az]);
     world.look({ ...view(a.at, p.at), ms: 650 });
   };
   const act = (b) => {
