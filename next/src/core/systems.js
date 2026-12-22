@@ -32,7 +32,7 @@ const dishes = (S) => Object.keys(E(S).inv || {}).some((k) => k.startsWith("dish
     earned: (S) => daysPlayed(S) >= 3, used: (S) => sum(L(S, "quests").count) > 0 },
   { id: "fishing", name: "Fishing", nameEs: "Pesca", line: "A rod from the shop, and any pier.", lineEs: "Una caña de la tienda y cualquier muelle.",
     earned: (S) => total(S) >= 250 && (E(S).carrots || 0) >= 150, used: (S) => !!E(S).inv?.rod || any(E(S).fish) },
-  { id: "trouble", name: "Trouble board", nameEs: "Tablero de difíciles", line: "The ones you mix up, all in one place.", lineEs: "Los que confundes, todos en un lugar.",
+  { id: "trouble", name: "Trouble board", nameEs: "Lo que me cuesta", line: "The ones you mix up, all in one place.", lineEs: "Los que confundes, todos en un lugar.",
     earned: (S) => missed(S) >= 6, used: (S) => Object.values(S.trouble || {}).some((x) => any(x?.ids)) },
   { id: "villages", name: "Village shops", nameEs: "Tiendas del pueblo", line: "Every village has its own shops, with something special each day.", lineEs: "Cada pueblo tiene sus tiendas, con algo especial cada día.",
     earned: (S) => total(S) >= 350, used: (S) => any(S.life?.shops?.visits) },
