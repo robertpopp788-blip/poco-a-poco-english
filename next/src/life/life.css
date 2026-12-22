@@ -90,6 +90,8 @@
 .li-item { display: grid; gap: var(--s3); } .li-item > .big { height: 190px; display: grid; place-items: center; } .li-item > .big > .li-pic { width: 190px; height: 190px; } .li-item .c { text-align: center; }
 .li-yes { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; border-radius: var(--r2); corner-shape: var(--corner); background: var(--good-soft); color: var(--on-good-soft); font: 700 var(--t3)/1.2 var(--font); padding: 8px 16px; }
 .li-door { width: 100%; text-align: left; } .li-door > .li-pic { width: 52px; height: 52px; }
+.li-tile small { display: grid; }
+.li-shut { display: flex; align-items: center; gap: var(--s3); padding: var(--s3) var(--s4); border-radius: var(--r2); background: var(--pop); color: var(--on-pop); font-weight: 650; } .li-shut .help { color: inherit; }
 .li-keeper { display: grid; gap: 6px; max-width: 62ch; }
 
 /* ---------- kitchen ---------- */
@@ -104,6 +106,9 @@
 .li-say { text-align: center; display: grid; gap: 4px; min-height: 84px; align-content: start; }
 .li-pad { position: relative; width: 100%; height: 100%; min-height: 260px; display: grid; place-items: center; touch-action: none; user-select: none; cursor: pointer; outline-offset: -6px; }
 .li-stove { width: min(100%, 440px); max-height: 56vh; overflow: visible; }
+.li-cook.soon .li-pad { visibility: hidden; } .li-cook.out, .li-cook.out .stage-body { background: none; } .li-cook.out .stage-top { background: var(--paper); } body.full:has(.li-cook.out) #world { visibility: visible; } body:has(.li-cook.out) #world .w-hud { visibility: hidden; }
+.li-cook.out .li-say { min-height: 0; margin: var(--s3) var(--gutter) 0; padding: 10px 24px 14px; border-radius: var(--r2); background: var(--night); color: var(--on-night); } .li-cook.out .li-say .dim { color: var(--on-night-2); } .li-cook.out .li-pad { place-items: center start; } .li-cook.out .li-stove { width: 250px; translate: -190px 8%; pointer-events: none; }
+.li-cook.out .li-nice { top: 14px; } .li-cook.out .li-served { align-content: start; padding-top: var(--s4); } .li-cook.out .li-served > * { background: var(--night); color: var(--on-night); border-radius: 99px; padding: 8px 22px; } .li-cook.out .stage-foot { background: var(--paper); }
 .li-stove .shade { fill: color-mix(in oklab, var(--ink) 16%, transparent); } .li-stove .wood { fill: color-mix(in oklab, color-mix(in oklab, var(--ground), var(--carrot) 40%), #1c1420 14%); } .li-stove .hole { fill: var(--paper); }
 .li-stove .steel { fill: color-mix(in oklab, var(--sky-2), var(--night) 22%); } .li-stove .iron { fill: var(--night); } .li-stove .on .steel { fill: var(--pop); }
 .li-stove .aim { stroke: var(--pop); stroke-width: 6; stroke-linecap: round; stroke-dasharray: 2 14; fill: none; } .li-stove .cut { stroke: var(--paper); stroke-width: 7; stroke-linecap: round; }
@@ -149,6 +154,7 @@
 .li-water .sky { fill: var(--sky-1); } .li-water .sun { fill: var(--sun, var(--pop)); } .li-water .cloud, .li-water .white, .li-water .cabin { fill: #fff; } .li-water .far { fill: var(--hill-2); }
 .li-water .sea { fill: var(--sea-1); } .li-water .deepsea { fill: color-mix(in oklab, var(--sea-1), #0b1a4a 16%); } .li-water .wave { fill: color-mix(in oklab, var(--sea-1), #fff 45%); }
 .li-fish.out, .li-fish.out .li-water { background: none; } .li-fish.out .drawn { display: none; } .li-fish.out .stage-top { background: var(--paper); } body.full:has(.li-fish.out) #world { visibility: visible; } body:has(.li-fish.out) #world .w-hud { visibility: hidden; }
+.li-fish.soon .li-water > svg { visibility: hidden; }
 .li-water .shade { fill: color-mix(in oklab, var(--sea-1), #0b1a4a 42%); } .li-water .shade.dark { fill: color-mix(in oklab, var(--sea-1), #0b1a4a 72%); }
 .li-water .deck { fill: color-mix(in oklab, var(--ground), var(--carrot) 40%); } .li-water .post { fill: color-mix(in oklab, color-mix(in oklab, var(--ground), var(--carrot) 40%), #1c1420 35%); }
 .li-water .rod { fill: none; stroke: color-mix(in oklab, var(--carrot) 40%, #1c1420); stroke-width: 7; stroke-linecap: round; } .li-water .string { fill: none; stroke: #fff; stroke-width: 2.5; } .li-water .red { fill: var(--main); }

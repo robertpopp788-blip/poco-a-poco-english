@@ -7,7 +7,7 @@ import { ECO, crops, farm, item, pets, shops, today, save, emit } from "../eco.j
 import * as A from "../actions.js";
 import * as P from "../place.js";
 import * as R from "../round.js";
-import { farmName, hourName, nameOf } from "../words.js";
+import { farmName, nameOf, opensAt } from "../words.js";
 import { SEATS, seated, sit, up } from "./seat.js";
 
 const MOVE = { pick: "pick", clear: "pull", plant: "pick", water: "give", feed: "give", buyfeed: "give", collect: "pick", meal: "give" };
@@ -103,7 +103,7 @@ export function placeThings(place, has, guest = () => false) {
     if (s.island !== place) continue; const at = first(STALL[s.id] || "shop_" + s.id, STALL[s.id] || s.id === "cafe" ? "-" : s.id); if (!at) continue;
     const v = () => shops.view(s.id), open = () => v()?.open;
     add({ id: "shop:" + s.id, at, hit: "bld_" + (STALL[s.id] || s.id), icon: "shop", priority: 1, action: T(["Look inside", "Entrar"]), when: () => app.unlocked("villages") && !!v(),
-      label: () => (open() ? T([s.en, s.es]) : T([`${s.en}, closed. Opens at ${hourName(v().opens)}`, `${s.es}, cerrado. Abre a las ${hourName(v().opens)}`])), run: () => app.go("shop", { id: s.id }) });
+      label: () => (open() ? T([s.en, s.es]) : T(opensAt(v(), { date: app.today(), hour: new Date().getHours() }).map((x, i) => `${i ? s.es : s.en}. ${x}`))), run: () => app.go("shop", { id: s.id }) });
   }
   return list;
 }

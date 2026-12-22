@@ -6,8 +6,7 @@ import * as A from "../actions.js";
 import * as P from "../place.js";
 import { about } from "../about.js";
 import { priceOf, setWish, wish } from "../wish.js";
-import { farmName, hourName, nameOf, weekday } from "../words.js";
-import { addD } from "../rules/dates.js";
+import { farmName, nameOf, openTill, opensAt } from "../words.js";
 
 const CATS = [["fields", "Fields", "farm_flowers"], ["farm", "Animals", "chicken"], ["companions", "Companions", "kitten"], ["cozy", "Outdoors", "bench"], ["home", "Home", "sofa"], ["wear", "Clothes", "sunhat"], ["land", "Land", "land2"], ["villages", "Villages", "shop"]];
 const IN = { farm: ["farm"], companions: ["companions"], cozy: ["cozy", "garden", "fun"], home: ["home"], wear: ["wear", "pet"], land: ["land"] };
@@ -56,7 +55,7 @@ export default async function (root, params, ctx) {
   /* The street: which village shops are open, till when. */
   function street() {
     const by = { en: ["English village", "Pueblo inglés"], es: ["Mexican village", "Pueblo mexicano"], geo: ["Geography village", "Pueblo de geografía"] };
-    return Object.keys(by).sort((a, b) => (b === app.side) - (a === app.side)).flatMap((isl) => [Head(by[isl]), ...shops.list(isl).map((s) => el("button.li-offer.li-door", { type: "button", onclick: () => app.go("shop", { id: s.id }) }, Pic(shops.core.SHOPS.find((x) => x.id === s.id).stock[0][0]), el("span.t", el("b", app.side === "es" ? s.es : s.en), el("small", s.open ? `Open until ${hourName(s.closes)}` : opensLine(s))), Icon("next")))]);
+    return Object.keys(by).sort((a, b) => (b === app.side) - (a === app.side)).flatMap((isl) => [Head(by[isl]), ...shops.list(isl).map((s) => el("button.li-offer.li-door", { type: "button", onclick: () => app.go("shop", { id: s.id }) }, Pic(shops.core.SHOPS.find((x) => x.id === s.id).stock[0][0]), el("span.t", el("b", app.side === "es" ? s.es : s.en), el("small", words(T(hoursOf(s))))), Icon("next")))]);
   }
   page.fill(el("div.li-shop", top, nav, holder)); draw();
   if (params.item) { const x = entry(params.item); if (x && !x.go) open(x); else if (x?.go === "hardware") app.go("shop", { id: "hardware", item: params.item }, { replace: true }); }
@@ -65,7 +64,7 @@ export default async function (root, params, ctx) {
 
 /* One thing for sale. */
 const tile = (x, tap) => el("button.li-tile", { type: "button", "data-id": x.id, class: x.stop?.owned ? "mine" : x.stop ? "far" : "", onclick: tap, "aria-label": `${x.name[0]}, ${x.stop?.owned ? "yours" : money(x.price)}` },
-  x.off ? el("span.chip.pop.li-off", `−${x.off}%`) : null, el("span.p", Pic(x.id)), el("b", L(x.name)), x.stop?.owned ? el("span.own", Icon("check"), "Yours") : Carrots(x.price), x.left != null && !x.stop?.owned && el("small", x.left ? `${x.left} left today` : "Sold out"));
+  x.off ? el("span.chip.pop.li-off", `−${x.off}%`) : null, el("span.p", Pic(x.id)), el("b", L(x.name)), x.stop?.owned ? el("span.own", Icon("check"), L(["Yours", "Ya es tuyo"])) : Carrots(x.price), x.left != null && !x.stop?.owned && el("small", words(T(x.left ? [`${x.left} left today`, `Quedan ${x.left} hoy`] : ["Sold out today", "Agotado hoy"]))));
 /* What it is, what it costs, what you'd have left. Buying shows the thing itself and stays open when you can buy another. */
 function counter(x, { buy, again, done, holder }) {
   const box = el("div.li-item"), sheet = Sheet(box, { title: L(x.name), width: 460 });
@@ -99,13 +98,7 @@ function next(id, sheet) {
   if (id === "rod") return go(["Go fishing", "Ir a pescar"], "fishing");
   return null;
 }
-const opensLine = (s) => {
-  if (s.why === "taxes") return "Closed until your taxes are paid";
-  const t = app.today(), h = new Date().getHours(), off = (k) => s.hours ? s.hours.closed.includes(new Date(k + "T12:00Z").getUTCDay()) : (s.closedDays || []).includes(new Date(k + "T12:00Z").getUTCDay());
-  if (s.why === "closed" && h < s.opens) return `Opens at ${hourName(s.opens)}`;
-  for (let i = 1; i < 8; i++) { const d = addD(t, i); if (!off(d)) return `Opens ${i === 1 ? "tomorrow" : weekday(d)[0]} at ${hourName(s.opens)}`; }
-  return "Closed today";
-};
+const now = () => ({ date: app.today(), hour: new Date().getHours() }), hoursOf = (s) => (s.open ? openTill(s) : opensAt(s, now()));
 
 /* ---------- a village shop ---------- */
 function village(root, id, params, ctx) {
@@ -113,11 +106,13 @@ function village(root, id, params, ctx) {
   const v0 = shops.view(id), holder = el("div.li-grid");
   const page = Screen(root, ctx, { title: app.side === "es" ? v0.es : [v0.en, ""], wide: true });
   page.classList.add("li-village");
-  const line = (l) => ({ id: l.id, name: [l.en, l.es], price: l.price, off: l.off, left: l.left, special: l.special, stop: !l.why ? null : { why: l.why === "carrots" ? [`Need ${l.price - ECO().carrots} more`, `Te faltan ${l.price - ECO().carrots}`] : A.SHOPWHY[l.why], owned: l.why === "owned", short: l.why === "carrots" ? l.price - ECO().carrots : 0, tax: l.why === "taxes" } });
+  const line = (l) => ({ id: l.id, name: [l.en, l.es], price: l.price, off: l.off, left: l.left, special: l.special, stop: !l.why ? null : { why: l.why === "carrots" ? [`Need ${l.price - ECO().carrots} more`, `Te faltan ${l.price - ECO().carrots}`] : l.why === "closed" || l.why === "sunday" || l.why === "dayoff" ? opensAt(shops.view(id), now()) : A.SHOPWHY[l.why], owned: l.why === "owned", short: l.why === "carrots" ? l.price - ECO().carrots : 0, tax: l.why === "taxes" } });
   const open = (l) => counter(line(l), { buy: () => A.buyAt(id, l.id), again: () => { const n = shops.view(id).stock.find((x) => x.id === l.id); return n && line(n); }, done: draw, holder });
   function draw() {
     const v = shops.view(id), hi = v.greeting, left = v.friend < 15 ? (v.visits < 5 ? [5 - v.visits, 10] : v.visits < 12 ? [12 - v.visits, 15] : null) : null;
-    const say = el("div.li-keeper", el("p.lead", el("b", v.keeper.name + ": "), app.side === "es" ? hi.es : hi.en), el("p.small.dim", v.open ? `Open until ${hourName(v.closes)}.` : opensLine(v) + ".", v.friend ? ` Friends pay ${v.friend}% less.` : "", left ? ` Come by ${left[0]} more ${left[0] === 1 ? "day" : "days"} for ${left[1]}% off.` : ""));
+    const p = (pair, cls = "p.small.dim") => el(cls, words(T(pair)));
+    const say = el("div.li-keeper", !v.open && el("div.li-shut", Icon("shop"), p(hoursOf(v), "p")), el("p.lead", el("b", v.keeper.name + ": "), app.side === "es" ? hi.es : hi.en), v.open && p(hoursOf(v)),
+      v.friend > 0 && p([`Friends pay ${v.friend}% less`, `Los amigos pagan ${v.friend}% menos`]), left && p([`Come by ${left[0]} more ${left[0] === 1 ? "day" : "days"} for ${left[1]}% off`, `Ven ${left[0]} ${left[0] === 1 ? "día" : "días"} más y pagas ${left[1]}% menos`]));
     const spec = v.stock.filter((l) => l.special), rest = v.stock.filter((l) => !l.special), row = (list) => el("div.li-grid", list.map((l) => tile(line(l), () => open(l))));
     holder.className = ""; holder.replaceChildren(row(rest));
     page.fill(say, spec.length && el("section", Head(["Only today", "Solo hoy"]), row(spec)), el("section", Head(["Every day", "Todos los días"]), holder));

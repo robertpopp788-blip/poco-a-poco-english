@@ -33,7 +33,7 @@ export default async function (root, params, ctx) {
 
   function open(d) {
     const box = el("div.li-item"), s = Sheet(box, { title: L([d.en, d.es]), width: 460 }), best = mine().stars?.[d.id] || 0, miss = needs(d).find((x) => x.have < x.n);
-    const f = miss && home(miss.id);
+    const f = miss && home(miss.id); if (d.ready) import("../land/cook.js").then((m) => m.warm()).catch(() => {}); // the cottage opens while she reads
     box.append(...[el("div.big", { class: d.known ? "" : "secret" }, Pic(d.id)), best ? el("div.c", Stars(best)) : null,
       el("div.li-need", needs(d).map((x) => el("div", { class: x.have < x.n ? "no" : "" }, Pic(x.id), el("b", nameOf(x.id)[0]), el("span", x.have >= x.n ? [Icon("check"), `${x.n}`] : d.known || x.have ? `${x.have} of ${x.n}` : from(x.id))))),
       el("p.c", `Feeds your companion for ${days(d.feeds)[0]}${d.farmFeed ? `, or gives the farm ${d.farmFeed} portions` : ""}.`),

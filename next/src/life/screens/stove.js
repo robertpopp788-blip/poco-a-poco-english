@@ -25,9 +25,15 @@ export default async function (root, { dish }, ctx) {
   const stage = Stage({ top: StageTop(() => app.back(), dots, el("b", L([d.en, d.es]))), class: "li li-cook" }, el("div.li-say", say, sub), pad);
   root.append(stage);
 
+  /* On the kitchen table of the cottage (land/cook.js) when it can be there in a moment; else drawn here. It never changes over in the middle. */
+  let real = null; stage.classList.add("soon");
+  try { real = await Promise.race([import("../land/cook.js").then((m) => m.open(ctx.signal)), new Promise((r) => setTimeout(r, 2600))]); } catch (e) { console.info("the drawn stove", e); }
+  if (ctx.signal.aborted) return void real?.end();
+  stage.classList.remove("soon"); stage.classList.toggle("out", !!real); if (real) { ctx.signal.addEventListener("abort", real.end); ctx.on("screen", real.awake); } // a full screen stops the world once it is drawn; not this one
+
   /* ---------- drawing: one little scene for each kind of step ---------- */
   const food = (i, x, y, w, more = "") => `<image href="${src(foods[i % foods.length])}" x="${x}" y="${y}" width="${w}" height="${w}" ${more}/>`;
-  const gauge = () => { const [a, b] = g.zone; return `<g transform="translate(324 60)"><rect class="gauge" width="30" height="240" rx="15"/><rect class="gold" y="${240 - b * 240}" width="30" height="${(b - a) * 240}" rx="6"/><rect class="fill" id="g-lv" x="7" width="16" rx="8"/></g>`; };
+  const gauge = () => { const [a, b] = g.kind === "stir" ? [0, 0] : g.zone; return `<g transform="translate(324 60)"><rect class="gauge" width="30" height="240" rx="15"/><rect class="gold" y="${240 - b * 240}" width="30" height="${(b - a) * 240}" rx="6"/><rect class="fill" id="g-lv" x="7" width="16" rx="8"/></g>`; };
   const pot = '<ellipse class="shade" cx="170" cy="316" rx="120" ry="14"/><rect class="iron" x="36" y="176" width="24" height="16" rx="8"/><rect class="iron" x="280" y="176" width="24" height="16" rx="8"/><path class="pot" d="M56 160h228v70a60 60 0 0 1-60 60H116a60 60 0 0 1-60-60z"/><rect class="rim" x="48" y="150" width="244" height="22" rx="11"/>';
   const scenes = {
     chop: () => `<rect class="shade" x="34" y="126" width="292" height="190" rx="34"/><rect class="wood" x="30" y="112" width="300" height="190" rx="34"/><circle class="hole" cx="298" cy="144" r="10"/>${food(g.i, 105, 136, 150)}<g id="cuts"></g><path class="aim" d="M180 92v230"/><g id="knife"><path class="steel" d="M168 60h26v104q-26-10-26-40z"/><rect class="iron" x="168" y="4" width="26" height="62" rx="12"/></g>`,
@@ -41,11 +47,12 @@ export default async function (root, { dish }, ctx) {
   let shown = -1;
   function scene() {
     shown = g.i;
-    svg.dataset.kind = g.kind; svg.innerHTML = scenes[g.kind](); say.replaceChildren(L(SAY[g.kind])); sub.textContent = app.side === "geo" ? "" : L(T(SAY[g.kind]).help || "") || "";
-    if (matchMedia("(pointer: fine)").matches) sub.textContent = `Click, or press Space ${KEY[g.kind] || ""}`; dots.replaceChildren(Steps(3, g.i)); pad.dataset.kind = g.kind;
+    svg.dataset.kind = g.kind; svg.innerHTML = real ? (["heat", "blend", "pour", "stir"].includes(g.kind) ? gauge() : "") : scenes[g.kind](); real?.step(g, foods); say.replaceChildren(L(SAY[g.kind])); sub.textContent = app.side === "geo" ? "" : L(T(SAY[g.kind]).help || "") || "";
+    if (matchMedia("(pointer: fine)").matches) sub.textContent = `Click, or press Space ${KEY[g.kind] || ""}`; dots.replaceChildren(Steps(g.i, 3)); pad.dataset.kind = g.kind;
   }
   function paint() {
-    const lv = q("g-lv"); if (lv) { lv.setAttribute("height", Math.max(8, g.level * 236)); lv.setAttribute("y", 238 - Math.max(8, g.level * 236)); }
+    const lv = q("g-lv"); if (real) { real.draw(g, frame); if (lv && g.kind === "stir") { const h = Math.max(8, Math.min(1, g.turned / TURNS) * 236); lv.setAttribute("height", h); lv.setAttribute("y", 238 - h); return; } } if (lv) { lv.setAttribute("height", Math.max(8, g.level * 236)); lv.setAttribute("y", 238 - Math.max(8, g.level * 236)); }
+    if (real) return;
     if (g.kind === "chop") { q("knife").setAttribute("transform", `translate(${g.swing * 118} ${g.held || g.settled ? 74 : 0})`); q("knife").classList.toggle("on", Math.abs(g.swing) < 0.45); }
     if (g.kind === "stir") { const a = g.angle * 360; q("spoon").setAttribute("transform", `rotate(${a} 180 184)`); q("swirl").setAttribute("transform", `rotate(${a * 0.6} 180 184)`); q("g-turn").style.strokeDasharray = `${Math.min(1, g.turned / TURNS)} 1`; }
     if (g.kind === "heat") q("flame").setAttribute("transform", `translate(170 300) scale(${0.35 + g.level * 0.95}) translate(-170 -300)`);
@@ -55,21 +62,21 @@ export default async function (root, { dish }, ctx) {
   }
   const nice = (ok, text) => { good.replaceChildren(...(ok ? [Icon("check"), text] : [text])); good.getAnimations().forEach((a) => a.cancel()); good.animate([{ opacity: 0, translate: "0 10px" }, { opacity: 1, translate: "0", offset: 0.25 }, { opacity: 1, offset: 0.7 }, { opacity: 0 }], { duration: 750, fill: "forwards" }); };
   g.on = (what, x) => {
-    if (what === "cut") { const n = g.n, c = q("cuts"); c.innerHTML += `<path class="cut" d="M${180 + g.swing * 118 - 4} 136l8 150"/>`; nice(x, x ? "Clean" : `${n} of ${CUTS}`); }
+    if (what === "cut") { const n = g.n, c = q("cuts"); if (c) c.innerHTML += `<path class="cut" d="M${180 + g.swing * 118 - 4} 136l8 150"/>`; nice(x, x ? "Clean" : `${n} of ${CUTS}`); }
     if (what === "press") nice(x, x ? "Flat" : "A little longer"); if (what === "level") nice(x, x ? "Just right" : "Good enough");
     if (what === "done") finish();
   };
 
   /* ---------- hands ---------- */
   let angle = null;
-  const at = (e) => { const r = svg.getBoundingClientRect(); return Math.atan2(e.clientY - r.top - r.height * 0.51, e.clientX - r.left - r.width / 2) / (Math.PI * 2); };
+  const at = (e) => { if (real) { const [x, y] = real.centre(); return Math.atan2(e.clientY - y, e.clientX - x) / (Math.PI * 2); } const r = svg.getBoundingClientRect(); return Math.atan2(e.clientY - r.top - r.height * 0.51, e.clientX - r.left - r.width / 2) / (Math.PI * 2); };
   pad.addEventListener("pointerdown", (e) => { pad.setPointerCapture(e.pointerId); pad.focus({ preventScroll: true }); g.press(); angle = at(e); });
   pad.addEventListener("pointermove", (e) => { if (angle === null || g.kind !== "stir") return; const a = at(e); let dd = a - angle; if (dd > 0.5) dd -= 1; if (dd < -0.5) dd += 1; angle = a; g.turn(dd); });
   for (const ev of ["pointerup", "pointercancel"]) pad.addEventListener(ev, () => { g.release(); angle = null; });
   addEventListener("keydown", (e) => { if (g.done || e.target.closest?.("dialog,button") && e.key !== "ArrowRight") return; if (e.key === " " || e.key === "Enter") { e.preventDefault(); if (!e.repeat) { if (g.kind === "stir") g.turn(0.125); else g.press(); } } else if (/^Arrow/.test(e.key) && g.kind === "stir") { e.preventDefault(); g.turn(0.1); } }, { signal: ctx.signal });
   addEventListener("keyup", (e) => { if (e.key === " " || e.key === "Enter") g.release(); }, { signal: ctx.signal });
-  let prev = performance.now(), raf = 0;
-  const tick = (t) => { g.step((t - prev) / 1000); prev = t; if (g.done) return; if (g.i !== shown) scene(); paint(); raf = requestAnimationFrame(tick); };
+  let prev = performance.now(), frame = 0, raf = 0;
+  const tick = (t) => { frame = Math.min(0.1, (t - prev) / 1000); g.step(frame); prev = t; if (g.done) return; if (g.i !== shown) scene(); paint(); raf = requestAnimationFrame(tick); };
   scene(); paint(); raf = requestAnimationFrame(tick); pad.focus({ preventScroll: true, focusVisible: false });
   ctx.signal.addEventListener("abort", () => cancelAnimationFrame(raf));
 
@@ -81,9 +88,10 @@ export default async function (root, { dish }, ctx) {
     if (!r.ok) return app.go("kitchen", {}, { replace: true });
     const now = kitchen.recipes().find((x) => x.id === dish), pal = ECO().pets?.active, who = pal && low(nameOf(pal))[0];
     const leave = () => app.go("kitchen", {}, { replace: true });
-    stage.body.replaceChildren(el("div.li-served", el("div.big", Pic(dish)), Stars(n), el("h1.display", L([d.en, d.es])), el("p.lead", first ? "Your first one!" : `${now.owned} on the shelf`)));
+    stage.body.replaceChildren(el("div.li-served", !real && el("div.big", Pic(dish)), Stars(n), el("h1.display", L([d.en, d.es])), el("p.lead", first ? "Your first one!" : `${now.owned} on the shelf`)));
     const share = now.plate ? Button(`Share with ${who}`, () => { const s = A.share(dish); if (s.ok) app.toast(T(s.text), { icon: "check" }); leave(); }, { wide: true, kind: "main", icon: Pic(pal), end: el("span.small", days(now.plate)[0]) }) : null;
     stage.foot.replaceChildren(el("div.acts", ...[share, now.ready ? Button("Cook another", () => app.go("stove", { dish }, { replace: true }), { wide: true, kind: share ? "soft" : "main" }) : null, Button("Keep it", leave, { wide: true, kind: share || now.ready ? "quiet" : "main" })].filter(Boolean)));
+    if (real) { real.served(src(dish), stage.foot.offsetHeight); const serve = (t) => { if (ctx.signal.aborted) return; real.draw(g, Math.min(0.1, (t - prev) / 1000)); prev = t; requestAnimationFrame(serve); }; requestAnimationFrame(serve); }
     dots.replaceChildren(Steps(3, 3)); stage.foot.querySelector(".btn").focus({ preventScroll: true, focusVisible: false });
   }
   Object.defineProperty(root, "stove", { value: g }); // the browser test plays it
