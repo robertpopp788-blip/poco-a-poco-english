@@ -37,13 +37,22 @@ function work() {
       const ex = X[q * 3] - X[p * 3], ey = X[q * 3 + 1] - X[p * 3 + 1], ez = X[q * 3 + 2] - X[p * 3 + 2], L = Math.hypot(ex, ey, ez) || 1e-9; let a = ey * m[2] - ez * m[1], b = ez * m[0] - ex * m[2], c = ex * m[1] - ey * m[0]; const l = Math.hypot(a, b, c) || 1e-9; a /= l; b /= l; c /= l;
       const d = -(a * X[p * 3] + b * X[p * 3 + 1] + c * X[p * 3 + 2]), w = L * L * 2; plane(p, a, b, c, d, w); plane(q, a, b, c, d, w);
     }
+    // Writing stays as it is: a small flat piece by itself (a letter) loses half of itself long before it is smaller than a pixel.
+    const pin = new Uint8Array(n), up = Int32Array.from({ length: n }, (_, i) => i), root = i => { while (up[i] !== i) i = up[i] = up[up[i]]; return i; }, piece = new Map();
+    for (let t = 0; t < V.length; t += 3) { up[root(V[t])] = root(V[t + 1]); up[root(V[t + 1])] = root(V[t + 2]); }
+    for (let t = 0; t < V.length; t += 3) {
+      const m = normal(V[t], V[t + 1], V[t + 2]), l = Math.hypot(...m) || 1e-12, r = root(V[t]); let s = piece.get(r); if (!s) piece.set(r, s = { m: m.map(x => x / l), flat: true, lo: [9e9, 9e9, 9e9], hi: [-9e9, -9e9, -9e9] });
+      if (l > 1e-9 && (m[0] * s.m[0] + m[1] * s.m[1] + m[2] * s.m[2]) / l < 0.995) s.flat = false;
+      for (let k = 0; k < 3; k++) for (let j = 0; j < 3; j++) { const x = X[V[t + k] * 3 + j]; if (x < s.lo[j]) s.lo[j] = x; if (x > s.hi[j]) s.hi[j] = x; }
+    }
+    for (let i = 0; i < n; i++) { const s = piece.get(root(i)); if (s?.flat && Math.hypot(s.hi[0] - s.lo[0], s.hi[1] - s.lo[1], s.hi[2] - s.lo[2]) < 1) pin[i] = 1; }
     const cost = (u, v) => { const x = X[v * 3], y = X[v * 3 + 1], z = X[v * 3 + 2]; let s = 0; for (const o of [u * 10, v * 10]) s += Q[o] * x * x + 2 * Q[o + 1] * x * y + 2 * Q[o + 2] * x * z + 2 * Q[o + 3] * x + Q[o + 4] * y * y + 2 * Q[o + 5] * y * z + 2 * Q[o + 6] * y + Q[o + 7] * z * z + 2 * Q[o + 8] * z + Q[o + 9]; return Math.max(0, s) / (W[u] + W[v] + 1e-9); };
     const most = error * error, stamp = new Int32Array(n);
     for (let pass = 1; pass < 14; pass++) {
       const list = [], seen = new Set();
       for (let t = 0; t < V.length; t += 3) if (!dead[t / 3]) for (let k = 0; k < 3; k++) {
         const p = V[t + k], q = V[t + (k + 1) % 3], key = p < q ? p * n + q : q * n + p; if (seen.has(key)) continue; seen.add(key);
-        const a = cost(p, q), b = cost(q, p), c = Math.min(a, b); if (c < most) list.push(a <= b ? [c, p, q] : [c, q, p]);
+        const a = pin[p] ? 9e9 : cost(p, q), b = pin[q] ? 9e9 : cost(q, p), c = Math.min(a, b); if (c < most) list.push(a <= b ? [c, p, q] : [c, q, p]);
       }
       list.sort((a, b) => a[0] - b[0]); let done = 0;
       next: for (const [, u, v] of list) {

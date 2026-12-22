@@ -74,4 +74,11 @@ await small.done();
     const n = await p.evaluate(() => { const e = app.world.engine; e.player.place("dock"); e.rig.snap(e.player.walker); e.skip(1); return { ...e.most(), people: e.actors.size }; }); check(`${side}: a full dock stays under 60 draws and 180,000 triangles`, n.draws < 60 && n.tris < 180000 && n.people > 5, n); await b.done();
   }
 }
+{ // ---------- a talk: nobody in front of the two, and everybody back afterwards ----------
+  const { open: game } = await import("./story/shot.mjs"), b = await game("side=geo&time=11:00", "390x844"), p = b.page; await p.waitForFunction(() => ["marco", "geo_music"].every((k) => app.world.actor(k)?.model), { timeout: 20000 });
+  await p.evaluate(() => { const w = app.world, m = w.actor("marco").at, g = w.actor("geo_music").at; w.actor("player").place([g[0] + .2, g[1] + .9]); app.talk("marco"); }); await wait(2200);
+  const see = () => p.evaluate(() => { const e = app.world.engine; return { gone: [...e.actors.values()].filter((a) => !a.hidden && !a.group.visible).map((a) => a.id), two: ["marco", "player"].map((k) => { const a = app.world.actor(k); return Math.round(e.project(a.position.x, a.position.y + .8, a.position.z)[0]); }) }; }), t = await see();
+  check("somebody who stands between two who talk steps out", t.gone.includes("geo_music"), t); check("and both are in the picture, on a phone too", t.two.every((x) => x > 20 && x < 370), t.two);
+  await p.keyboard.press("Escape"); await wait(500); check("they are back when the talk is over", !(await see()).gone.length); await b.done();
+}
 finish();

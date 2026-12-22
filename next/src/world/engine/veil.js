@@ -7,29 +7,37 @@ import { Paint } from "./paint.js";
 const NX = 28, NY = 20, M = new Matrix4(), V = new Vector3(), B = new Box3();
 /* The chair she sits in stays. */
 const under = (b, p) => b.max.y - p.y < 1.4 && p.x > b.min.x && p.x < b.max.x && p.z > b.min.z && p.z < b.max.z;
-/* People, while the camera is borrowed: whoever stands between it and those it is about steps out of the picture, shadow and all.
-   who: the ids it is about (world.look({ who })), [] for the spot it looks at and nobody. Without it only somebody right in front of the lens goes, and never she or her companion. */
+/* People, while the camera is borrowed: whoever stands in front of those it is about, right in front of the lens or between the two who talk fades out of
+   the picture, shadow and all, and is back when the camera is. about: ids (she herself is one of them unless world.look({ her: false })); nobody of
+   them to be seen: the spot it looks at. Her companion stays unless told otherwise, and so do those who play along (play:...). ["*"] keeps everybody. */
 class Aside {
   constructor() { this.out = new Map(); }
-  clear() { for (const [a, g] of this.out) { g.f.show(0); a.away = false; } this.out.clear(); }
-  look(cam, focus, actors, who) {
-    M.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); const list = [], e = M.elements;
-    const box = a => { const p = a.position, h = a.height || 1.25, w = e[3] * p.x + e[7] * (p.y + h / 2) + e[11] * p.z + e[15]; if (w < 0.1) return null; const u = (e[0] * p.x + e[4] * (p.y + h / 2) + e[8] * p.z + e[12]) / w, v = (e[1] * p.x + e[5] * (p.y + h / 2) + e[9] * p.z + e[13]) / w, ry = cam.projectionMatrix.elements[5] * h * 0.55 / w, rx = cam.projectionMatrix.elements[0] * Math.max(0.36, (a.radius || 0.3) * 1.2) / w; return { x0: u - rx, x1: u + rx, y0: v - ry, y1: v + ry, w }; };
-    for (const a of actors) { if (!a.model || a.hidden) continue; const mine = who ? who.includes(a.id) : a.id === "player" || a.id === "pet", b = box(a); b ? list.push({ a, b, mine }) : !mine && this.out.has(a) && list.push({ a, b: null, mine }); }
-    const about = who ? list.filter(o => o.mine && o.b) : [], mid = V.copy(focus).applyMatrix4(cam.matrixWorldInverse).z * -1, spot = who && !who.length && box({ position: focus, radius: 0.6 }), keep = new Set();
-    if (spot) about.push({ b: spot });
-    for (const { a, b, mine } of list) {
-      if (mine) continue; const out = this.out.has(a), near = out ? 0.3 : 0.5, more = out ? 0.08 : 0.03; let gone = !b ? out : b.w < mid * (out ? 0.55 : 0.48) && b.x1 > -1 && b.x0 < 1 && b.y1 > -1 && b.y0 < 1;
-      if (b) for (const { b: s } of about) if (b.w < s.w - near && b.x0 < s.x1 + more && b.x1 > s.x0 - more && b.y0 < s.y1 + more && b.y1 > s.y0 - more) gone = true;
-      if (gone) keep.add(a);
+  clear() { for (const [a, g] of this.out) { g.show(0); a.away = false; } this.out.clear(); }
+  look(cam, focus, actors, ids, her = true) {
+    M.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); const e = M.elements, [zx, , , , , zy] = cam.projectionMatrix.elements, keep = new Set();
+    const box = (p, h = 1.25, r = 0.3) => { // where on the screen, and how far away
+      const y = p.y + h / 2, w = e[3] * p.x + e[7] * y + e[11] * p.z + e[15]; if (w < 0.1) return null;
+      const u = (e[0] * p.x + e[4] * y + e[8] * p.z + e[12]) / w, v = (e[1] * p.x + e[5] * y + e[9] * p.z + e[13]) / w, rx = zx * Math.max(0.36, r * 1.2) / w, ry = zy * h * 0.55 / w; return { x0: u - rx, x1: u + rx, y0: v - ry, y1: v + ry, w };
+    };
+    if (!ids?.includes("*")) {
+      const list = actors.filter(a => a.model && !a.hidden), mine = list.filter(a => (a.id === "player" ? her : ids?.includes(a.id))), about = mine.map(a => box(a.position, a.height, a.radius)).filter(Boolean), mid = -V.copy(focus).applyMatrix4(cam.matrixWorldInverse).z;
+      if (!about.length) { const b = box(focus, 1.25, 0.6); if (b) about.push(b); }
+      for (const a of list) {
+        if (mine.includes(a) || a.id.startsWith("play:") || (a.id === "pet" && !ids && her)) continue;
+        const b = box(a.position, a.height, a.radius), out = this.out.has(a), more = out ? 0.08 : 0.03, near = out ? 0.3 : 0.5;
+        let gone = !b ? out : b.w < mid * (out ? 0.55 : 0.48) && b.x1 > -1 && b.x0 < 1 && b.y1 > -1 && b.y0 < 1;
+        if (b) for (const s of about) if (b.w < s.w - near && b.x0 < s.x1 + more && b.x1 > s.x0 - more && b.y0 < s.y1 + more && b.y1 > s.y0 - more) gone = true;
+        if (ids && mine.length === 2) { const [p, q] = mine.map(m => m.position), x = q.x - p.x, z = q.z - p.z, l = x * x + z * z || 1, k = ((a.position.x - p.x) * x + (a.position.z - p.z) * z) / l; if (k > 0.08 && k < 0.92 && Math.hypot(a.position.x - p.x - x * k, a.position.z - p.z - z * k) < (out ? 1 : 0.9)) gone = true; }
+        if (gone) keep.add(a);
+      }
     }
-    for (const a of keep) { const g = this.out.get(a); if (g) g.want = 1; else this.out.set(a, { k: 0, want: 1, f: { show: loose(a.model.object, true) } }); }
+    for (const a of keep) { const g = this.out.get(a); if (g) g.want = 1; else this.out.set(a, { k: 0, want: 1, show: loose(a.model.object, true) }); }
     for (const [a, g] of this.out) if (!keep.has(a)) g.want = 0;
   }
   fade(dt, now) {
     for (const [a, g] of this.out) {
       const k = now || g.want === g.k ? g.want : g.want > g.k ? Math.min(1, g.k + dt / 0.22) : Math.max(0, g.k - dt / 0.3); if (k === g.k && k) continue;
-      g.k = k; g.f.show(k); a.away = k === 1; if (!k && !g.want) this.out.delete(a);
+      g.k = k; g.show(k); a.away = k === 1; if (!k && !g.want) this.out.delete(a);
     }
   }
 }
@@ -38,9 +46,9 @@ export class Veil {
   clear() { this.gone.clear(); this.hung.clear(); this.aside.clear(); }
 
   /** Look every few frames; fade every frame. fixed: merged scenery. loose: boats, rides. now: no fading (a jump). people: only while the camera is borrowed. */
-  update(dt, { cam, player, height, fixed, loose, now, w, h, ground, people = [], who, keep }) {
+  update(dt, { cam, player, height, fixed, loose, now, w, h, ground, people = [], who, her, keep }) {
     this.keep = keep;
-    if (now || --this.count <= 0) { this.count = 6; this.#look(cam, player, height, fixed, loose, w / h, ground); if (people.length || this.aside.out.size) this.aside.look(cam, player, people, who); }
+    if (now || --this.count <= 0) { this.count = 6; this.#look(cam, player, height, fixed, loose, w / h, ground); if (people.length || this.aside.out.size) this.aside.look(cam, player, people, who, her); }
     this.aside.fade(dt, now);
     for (const [key, g] of this.gone) {
       const k = now || g.want === g.k ? g.want : g.want > g.k ? Math.min(1, g.k + dt / 0.22) : Math.max(0, g.k - dt / 0.35);

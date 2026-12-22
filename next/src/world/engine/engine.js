@@ -177,7 +177,7 @@ export class Engine {
   // null: no sky here at all. Otherwise: is the weather switched on?
   #outside() { return this.mood.indoor || this.place === "sea" ? null : this.app?.S?.settings?.weather !== false; }
   // While the camera is borrowed (a talk, a ride) it is about what the camera looks at.
-  #veil(dt, now) { const { rig } = this, lent = !!rig.held; this.veil.update(dt, { cam: rig.cam, player: lent ? v2.set(rig.fx.x, rig.fy.x, rig.fz.x) : this.player.position, height: this.player.height ?? 1.25, fixed: this.fixed, loose: lent ? [] : this.root.children, people: lent ? [...this.actors.values()] : [], who: rig.held?.who, keep: this.about, ground: (x, z) => this.nav.height(x, z) || 0, now, w: this.w, h: this.h }); }
+  #veil(dt, now) { const { rig } = this, lent = !!rig.held; this.veil.update(dt, { cam: rig.cam, player: lent ? v2.set(rig.fx.x, rig.fy.x, rig.fz.x) : this.player.position, height: this.player.height ?? 1.25, fixed: this.fixed, loose: lent ? [] : this.root.children, people: lent ? [...this.actors.values()] : [], who: rig.held?.with, her: rig.held?.her, keep: this.about, ground: (x, z) => this.nav.height(x, z) || 0, now, w: this.w, h: this.h }); }
   /** The camera goes there at once, and what is in the way is gone at once. */
   jump() { this.rig.snap(this.player.walker); this.player.sync(); this.#veil(0, true); }
   // Far away the scenery is drawn with fewer triangles, once those are worked out.

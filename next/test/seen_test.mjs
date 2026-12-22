@@ -26,7 +26,7 @@ const TOOLS = () => {
 const RED = "(r, g, b) => r > 150 && g < 110 && b < 130", CREAM = "(r, g, b) => r > 185 && g > 165 && b > 130", GREEN = "(r, g, b) => g > r + 25 && g > 85", BLACK = "(r, g, b) => r < 70 && g < 60 && b < 80";
 
 for (const size of ["390x844", "1280x800"]) {
-  const [W, H] = size.split("x").map(Number), at = size + ": ", start = async (q) => { const b = await open(q + "&time=15:00", size, save((S) => { S.eco.kitchen = { seen: { corn: 1 }, known: ["dish_corn_tortillas"], cooked: {} }; S.eco.inv.corn = 9; })); await b.page.waitForFunction(() => app.world.engine?.live && app.world.actor("pet")?.model, { timeout: 60000 }); await b.page.evaluate(TOOLS); await wait(3500); return b; };
+  if (process.env.ONLY && !size.startsWith(process.env.ONLY)) continue; const [W, H] = size.split("x").map(Number), at = size + ": ", start = async (q) => { const b = await open(q + "&time=15:00", size, save((S) => { S.eco.kitchen = { seen: { corn: 1 }, known: ["dish_corn_tortillas"], cooked: {} }; S.eco.inv.corn = 9; })); await b.page.waitForFunction(() => app.world.engine?.live && app.world.actor("pet")?.model, { timeout: 60000 }); await b.page.evaluate(TOOLS); await wait(3500); return b; };
   let b = await start("side=en"), p = b.page; const js = (s) => p.evaluate(`(async () => { const world = app.world, E = world.engine; ${s} })()`), pic = (n) => pics && p.screenshot({ path: `next/shots/seen-${n}-${W}.png` });
 
   // ---------- the pier, where Ecocat lies too ----------
@@ -73,7 +73,7 @@ for (const size of ["390x844", "1280x800"]) {
 
   // ---------- a talk with somebody in the way ----------
   b = await start("side=geo"); p = b.page; await pier("fishing");
-  const talk = await js(`see.stand([-6.4, 2.9]); await wait(400); const g = world.actor("geo_music"), was = [...g.at]; world.thing("talk:marco").run(); await wait(1600);
+  const talk = await js(`see.stand([-6.4, 2.9]); await wait(400); const g = world.actor("geo_music"), was = [...g.at]; world.thing("talk:marco").run(); for (let i = 0; i < 100 && !E.rig.held; i++) await wait(100); await wait(1600);
     const c = E.rig.cam.position, a = E.player.at, m = world.actor("marco").at, mid = [(a[0] + m[0]) / 2, (a[1] + m[1]) / 2]; g.walker.place(mid[0] * .5 + c.x * .5, mid[1] * .5 + c.z * .5, 0); await wait(1200);
     const out = { away: !!g.away, me: see.body("player", [".tbar", ".dock"]), marco: see.body("marco", [".tbar", ".dock"]), marcoAway: !!world.actor("marco").away }; return out;`); await pic("talk");
   check(at + "a talk: whoever stands in front steps out of the picture, the two of them are seen", talk.away && !talk.marcoAway && talk.marco.n > 2500 && talk.me.n > 2500 && talk.marco.hid < talk.marco.n * 0.15, talk);
