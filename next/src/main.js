@@ -17,6 +17,7 @@ import "./life/register.js";
 const part = (name, f) => { try { return f(); } catch (e) { console.error("start: " + name, e); } }; // one part that fails doesn't stop the others
 part("load", St.load);
 part("dress", dress);
+const visited = St.visited() ? import("./core/tabs.js").then(() => { St.save({ quiet: true }); St.flush(); }).catch((e) => console.error("start: old page", e)) : null; // an old page of v90 wrote here: first the two come together
 let day = app.today();
 const newDay = () => { if (day !== app.today()) { day = app.today(); app.emit("day", { day }); } };
 document.addEventListener("visibilitychange", () => { if (document.hidden) return; app.emit("wake"); newDay(); });
@@ -27,7 +28,7 @@ app.on("state", () => part("adopt", adopt));
 (async () => {
   const recovering = /type=recovery/.test(location.hash); // the "forgot password" email's link
   try { await initCloud(recovering); } catch (e) { console.error("start: account", e); }
-  part("adopt", adopt);
+  await visited; part("adopt", adopt);
   await start(recovering ? "password" : app.isNew ? "welcome" : "home");
   document.body.classList.add("ready"); app.emit("ready");
   if (app.side) app.content.load(app.side).catch((e) => { console.error(e); app.emit("offline", {}); });

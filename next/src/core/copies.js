@@ -25,11 +25,13 @@ export function keep(why, S, who = owner()) {
   const json = typeof S === "string" ? S : S ? JSON.stringify(S) : ""; if (!json) return true;
   const l = all(), was = l.find((x) => x.json === json);
   if (was) { if (was.owner !== who) { was.owner = who; put(l); } return true; }
-  const now = [{ id: id(), at: Date.now(), why, owner: who, json }, ...l];
+  const tabs = l.filter((x) => x.why === "tab").slice(why === "tab" ? 1 : 2), now = [{ id: id(), at: Date.now(), why, owner: who, json }, ...l.filter((x) => !tabs.includes(x))]; // an old page writes after every answer: its last two copies are enough
   while (now.length > MOST) now.splice(now.findLastIndex((x) => x.why !== "before-next"), 1); // the old game's last save stays
   return put(now);
 }
 export const list = (who = owner()) => all().filter((x) => (x.owner || null) === (who || null));
+/* The texts alone, this person's: two copies of the progress may both have grown from one of them (merge.js). */
+export const texts = (who = owner()) => list(who).map((x) => x.json);
 export const drop = (x) => put(all().filter((y) => y.id !== x));
 export function claim(who) { const l = all(); let n = 0; for (const x of l) if (!x.owner) { x.owner = who; n++; } if (n) put(l); }
 export const clean = (who, has) => put(all().filter((x) => (x.owner || null) !== (who || null) || !has(read(x.json))));

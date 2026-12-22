@@ -1,6 +1,7 @@
 /* Goals: v90's daily and weekly missions, picked and paid by rules/missions.js. This file gives them the game to look at and
    their words. State: S.mission, as before. A goal is claimed with one tap and never expires unseen: it says when it ends. */
 import { ECO, game, today, save, emit, items, jobs, kitchen } from "./eco.js";
+import { isPaid, goalName } from "../core/eco.js";
 import { root } from "./rules/links.js";
 import core from "./rules/missions.js";
 import { addD, monday, span } from "./rules/dates.js";
@@ -100,8 +101,9 @@ export function goals() {
   };
 }
 export function claim(which, id) {
+  if (isPaid(goalName(which, id))) { const m = store()[side()]?.[which]?.list?.find((x) => x.id === id); if (m && !m.got) { m.got = true; save({ quiet: true }); } return 0; } // taken before, by a clock that was put back
   const paid = core.claim(store(), context(), which, id, ECO());
-  if (paid) { save(); emit("carrots", { n: paid, why: "goal" }); emit("goal", { type: "claim", id, n: paid }); }
+  if (paid) { save(); emit("carrots", { n: paid, why: "goal" }); emit("goal", { type: "claim", id, which, n: paid }); }
   return paid;
 }
 /* Something happened: "lesson", "board", "ace", "best", "fish", "harvest", "cook", "tax", "outing", "place", "use", "visit", "friend". */

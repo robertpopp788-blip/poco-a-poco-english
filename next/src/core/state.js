@@ -11,6 +11,8 @@ import { mend } from "./mend.js";
 import { keep as aside } from "./copies.js";
 
 export const KEY = "pocoapoco.v1", SIDE_KEY = "pocoapoco.side", ME_KEY = "pocoapoco.me";
+/* The same text as KEY, which only this game writes. v90 shares KEY and knows nothing of what was done since it was opened: when the two differ, it wrote there. */
+const OWN = "pocoapoco.own", OWNER = "pocoapoco.owner", SESSION = "pocoapoco.session";
 export const SIDES = { en: "English", geo: "Geography & History", es: "Spanish" };
 export const SKILLS = ["grammar", "translate", "speaking"]; // the three daily lessons
 export const ALL_SKILLS = ["vocab", "grammar", "reading", "speaking", "translate"]; // every skill a save has progress for
@@ -18,6 +20,10 @@ export const START_LOAD = { vocab: 3, grammar: 3, reading: 1, speaking: 2, trans
 
 export const state = { S: null };
 const get = (k) => localStorage.getItem(k), set = (k, v) => localStorage.setItem(k, v), del = (k) => localStorage.removeItem(k);
+
+/* A name for this device, made up here; it says nothing about anybody. */
+let dev = "";
+export const device = () => { dev = dev || get("pocoapoco.device") || ""; if (!dev) set("pocoapoco.device", (dev = Math.random().toString(36).slice(2, 8))); return dev; };
 
 /* ---------- side and character ---------- */
 let SIDE = null;
@@ -80,7 +86,7 @@ export const parse = (j) => { try { const o = JSON.parse(j); return parts(o) ? o
 export function copyReal(force) {
   if (!PREVIEW || (!force && get("pocoapoco.copied"))) return false;
   const j = oldStorage.getItem(KEY);
-  if (j && (force || !get(KEY))) set(KEY, j);
+  if (j && (force || !get(KEY))) { set(KEY, j); del(OWN); }
   [SIDE_KEY, ME_KEY].forEach((k) => { const v = oldStorage.getItem(k); if (v && (force || !get(k))) set(k, v); });
   set("pocoapoco.copied", new Date().toISOString());
   return !!j;
@@ -88,8 +94,18 @@ export function copyReal(force) {
 export function load() {
   copyReal();
   SIDE = SIDES[get(SIDE_KEY)] ? get(SIDE_KEY) : null; meDefault(SIDE);
-  const j = get(KEY), S = parse(j);
-  raw = j; before = []; full = false;
+  let j = get(KEY); const own = get(OWN);
+  raw = j; before = []; full = false; foreign = false;
+  if (own && own !== j) { // somebody else wrote here since: an old page of v90 that was still open, or v90 after going back to it
+    let who = null; try { who = JSON.parse(get(SESSION))?.id || null; } catch (e) { /* nobody */ }
+    const whose = get(OWNER) || null;
+    if (!j || !parse(own) || (whose && who !== whose)) { // signed out there, or somebody else signed in: what was here waits for its owner
+      if (parse(own)) aside("lost", own, whose);
+      del(OWN); if (whose && who !== whose) who ? set(OWNER, who) : del(OWNER);
+    }
+    else { foreign = true; raw = j = own; } // this game's own progress goes on, and the first write brings the other one in (tabs.js)
+  }
+  const S = parse(j);
   if (j && !S) aside("broken", j); // unreadable: keep it aside rather than writing over it
   if (S && !PREVIEW && !get("pocoapoco.before-next") && aside("before-next", j)) set("pocoapoco.before-next", "1"); // the last save the old game wrote
   state.S = S && repair(S);
@@ -98,13 +114,16 @@ export function load() {
 }
 /* raw: the text this page last read or wrote. If something else is there now, another tab wrote it: `meet` (tabs.js) brings the two together.
    full: the phone has no room. The game goes on from memory, says so ("save:failed", then "save:ok"), and the account still gets everything. */
-let raw = null, before = [], full = false, meet = null; // before: the last few texts, newest first. Two tabs can write in the same moment, and what both grew from is one of these
+let raw = null, before = [], full = false, meet = null, foreign = false; // before: the last few texts, newest first. Two tabs can write in the same moment, and what both grew from is one of these
+/* visited: somebody else wrote here while this game was closed. The next flush() brings it in. */
+export const visited = () => foreign, texts = () => [raw, ...before];
 export const isFull = () => full, pending = () => !!timer, meeting = (fn) => { meet = fn; };
 function write() {
   const j = JSON.stringify(state.S);
   let ok = set(KEY, j) !== false;
+  if (!ok && get(OWN)) { del(OWN); ok = set(KEY, j) !== false; } // no room for both
   if (!ok) { if (get("pocoapoco.base")) { del("pocoapoco.base"); ok = set(KEY, j) !== false; } } // what the account had last (cloud.js) can be asked for again
-  if (ok) { if (raw !== null && raw !== j) before = [raw, ...before].slice(0, 4); raw = j; }
+  if (ok) { if (set(OWN, j) === false) del(OWN); if (raw !== null && raw !== j) before = [raw, ...before].slice(0, 4); raw = j; }
   if (ok === full) { full = !ok; emit(ok ? "save:ok" : "save:failed"); }
   return ok;
 }
@@ -116,7 +135,10 @@ let timer = 0, acted = typeof document === "undefined"; // acted: she has touche
    kept here and sent along with her next change. Whatever could be hers is never quiet. */
 export function save({ quiet = false } = {}) {
   if (!state.S) return;
-  if ((acted && !quiet) || !state.S.savedAt) state.S.next.by = state.S.savedAt = Math.max(Date.now(), (state.S.savedAt || 0) + 1); // later than the copy it grew from, even if that phone's clock runs ahead
+  if ((acted && !quiet) || !state.S.savedAt) {
+    if (state.S.next.by !== state.S.savedAt) state.S.next.did = (state.S.next.did || 0) + 1; // v90 saved it last, and marks nothing: it may have done something on the island
+    state.S.next.by = state.S.savedAt = Math.max(Date.now(), (state.S.savedAt || 0) + 1); // later than the copy it grew from, even if that phone's clock runs ahead
+  }
   if (!timer) timer = setTimeout(flush, 250);
   emit("save", state.S);
 }
@@ -127,21 +149,22 @@ export function flush() {
   emit("before:write");
   const there = get(KEY);
   if (raw !== null && there !== null && there !== raw) {
-    const S = meet ? meet([raw, ...before], there, state.S) : null;
-    if (S) swap(S); else aside("tab", there);
+    const S = meet ? meet(texts(), there, state.S) : null;
+    if (S) { swap(S); before = [there, ...before]; } else aside("tab", there);
   }
+  foreign = false;
   write();
 }
 /* Other contents in the same object: whoever holds S (a lesson that is on) goes on with it. */
 function swap(S) { const o = state.S; if (S === o) return; for (const k of Object.keys(o)) delete o[k]; Object.assign(o, repair(S)); emit("state", o); }
 /* Another tab's newer text, when this one has nothing to say. */
-export function adopt(j) { const S = parse(j); if (!S || !state.S) return; clearTimeout(timer); timer = 0; swap(S); before = [raw, ...before].slice(0, 4); raw = j; }
-export function forget() { clearTimeout(timer); timer = 0; state.S = null; raw = null; before = []; }
+export function adopt(j) { const S = parse(j); if (!S || !state.S) return; clearTimeout(timer); timer = 0; swap(S); before = [raw, ...before].slice(0, 4); raw = j; if (set(OWN, j) === false) del(OWN); }
+export function forget() { del(OWN); clearTimeout(timer); timer = 0; state.S = null; raw = null; before = []; }
 /* Take over another copy of the progress (the cloud's, a pasted backup). keep: don't count it as a new change. */
 export function replace(S, { keep = false } = {}) {
   state.S = S ? repair(S) : null;
   clearTimeout(timer); timer = 0;
-  if (!S) { del(KEY); raw = null; before = []; } else { if (!keep) S.next.by = S.savedAt = Math.max(Date.now(), (S.savedAt || 0) + 1); write(); }
+  if (!S) { del(KEY); del(OWN); raw = null; before = []; } else { if (!keep) S.next.by = S.savedAt = Math.max(Date.now(), (S.savedAt || 0) + 1); write(); }
   if (S) emit("state", S); // no save (signed out): the welcome screen comes next, nobody has anything to draw
 }
 if (typeof document !== "undefined") {

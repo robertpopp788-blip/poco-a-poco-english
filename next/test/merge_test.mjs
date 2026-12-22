@@ -1,8 +1,9 @@
 /* Two copies of one progress that both went on (core/merge.js): what comes together, what is asked, and that nothing is ever paid twice. No page. */
 import { load, check, finish } from "./lib.mjs";
 import { oldSave } from "./old-save.mjs";
-const T = "2026-12-21", { mods: [M, st, eco, pr] } = await load(["src/core/merge.js", "src/core/state.js", "src/core/eco.js", "src/core/progress.js"], { storage: { "pocoapoco.v1": oldSave(T), "pocoapoco.side": "en" }, now: T + "T10:00", preview: false });
+const T = "2026-12-21", { mods: [M, st, eco0, pr] } = await load(["src/core/merge.js", "src/core/state.js", "src/core/eco.js", "src/core/progress.js"], { storage: { "pocoapoco.v1": oldSave(T), "pocoapoco.side": "en" }, now: T + "T10:00", preview: false });
 const cp = (x) => JSON.parse(JSON.stringify(x)), names = {};
+const eco = { ...eco0, pay(t, how, acc = 1, n) { const [, lvl, k] = t.split(":"); if (how === "first") { const S = st.state.S; ((S[lvl] = S[lvl] || {}).bests ||= {})[k + ":tap"] = { pct: Math.round(acc * 100), secs: 60, at: T }; } return eco0.pay(t, how, acc, n); } }; // a board that is finished has a score, in every version
 st.load(); await eco.needEco(); eco.settle(); st.save(); st.flush(); const base = cp(st.state.S);
 let clock = Date.parse(T + "T10:00");
 /* What a phone makes of a copy: play on it, with the real rules. */
@@ -28,8 +29,23 @@ const go = (a, b, B = base) => M.merge(cp(B), cp(a), cp(b)), pays = (S) => S.eco
   const C = phone(base, () => eco.pay("wb:c1:5", "first", 1)); check("v90 played the same one: once", pays(go(B, C).S) === 40, pays(go(B, C).S)); }
 { // an old page overwrote newer work: its copy never had it
   const newer = phone(base, (S) => { learn("v1-3")(S); eco.pay("wb:c1:6", "first", 1); buy("table", 10)(S); }), old = v90(phone(base, (S) => { learn("v1-4")(S); eco.pay("wb:c1:7", "first", 1); }));
-  const r = go(old, newer, newer); check("an old page wrote over newer work: what was learned is brought back, the island is asked", (r.S || (r.ask.mine.items["v1-3"] && r.ask.mine.items["v1-4"] && r.ask.theirs.items["v1-3"])) && !!r.ask);
-  const d = M.decide({ base: newer, theirs: old, mine: newer }); check("also when nothing was played here since", d.do === "ask", d.do); }
+  for (const [n, r] of [["", go(old, newer, newer).S], [", also when nothing was played here since", M.decide({ base: newer, theirs: old, mine: newer }).S], [", also when nobody knows what it grew from", go(old, newer, null).S]])
+    check("an old page wrote over newer work: everything of both is there and nobody is asked" + n, r && r.items["v1-3"] && r.items["v1-4"] && r.eco.inv.table === base.eco.inv.table + 1 && pays(r) === 70, r && pays(r));
+  const shop = v90(phone(base, buy("bench", 20))), x = go(shop, newer); check("an old page that went shopping: the person picks", !x.S && x.ask.theirs.eco.inv.bench === base.eco.inv.bench + 1 && x.ask.mine.eco.inv.table === base.eco.inv.table + 1); }
+{ // which island is only an earlier moment of the other: nobody has to choose
+  const A = phone(base, buy("bench", 10)), B = phone(A, buy("table", 10)), C = phone(A, learn("v1-8")); const r = go(B, C, null).S; check("one phone is two purchases behind: it follows", r && r.eco.inv.table === base.eco.inv.table + 1 && !!r.items["v1-8"]);
+  const s = phone(base, (S) => { (S.life ||= {}).shops = { day: T, stock: { x: 1 } }; S.eco.kitchen = { ...S.eco.kitchen, seen: { soup: 1 } }; }), y = go(s, phone(base, (S) => { S.life = { ...S.life, shops: { day: "2026-12-20", stock: {} } }; })); check("the shops' day and what the cookbook has seen make nobody choose", !!y.S); }
+// Care: fed on either phone is fed (core/care.js)
+{ const H = () => W.POCO_FARM, P = (S, k = "coop") => S.eco.farm.pens[k], hen = (stock, hunger) => (S) => { P(S).stock = stock; P(S).animals.forEach((a) => (a.hunger = hunger)); }, W = globalThis;
+  const poor = phone(base, (S) => { S.eco.farm.feed = 40; hen(0, 2)(S); }), fed = phone(poor, (S) => { H().fill(S.eco, "coop"); }), shop = phone(poor, buy("bench", 10));
+  for (const [n, r] of [["feeding", go(fed, shop, poor)], ["shopping", go(shop, fed, poor)]]) check(`fed on one phone, shopping on the other (${n} was in the account)`, r.S && P(r.S).stock >= P(fed).stock && r.S.eco.inv.bench === base.eco.inv.bench + 1, r.S && P(r.S));
+  const days = (S, n) => { const x = cp(S); H().sync(x.eco, "2026-12-" + (21 + n)); x.next.days.n += n; x.next.days.f = x.eco.farm.date; return x; };
+  const gone = phone(days(poor, 3), buy("bench", 10)); check("(the hens died there)", P(gone).animals.length === 0); const back = go(gone, fed, poor).S;
+  check("starved on one phone, fed on the other: they live, and nobody mourns them", back && P(back).animals.length === P(poor).animals.length && !back.eco.farm.losses.length && !back.eco.diary.some((x) => /^In memory of/.test(x.en || "")), back && [P(back), back.eco.farm.losses]);
+  const pet = (d) => (S) => { S.eco.pets.owned[0].through = d; }, m = go(phone(base, pet("2026-12-23")), phone(base, buy("bench", 10))).S; check("a meal on the other phone counts", m.eco.pets.owned[0].through === "2026-12-23" && m.eco.inv.bench === base.eco.inv.bench + 1);
+  const field = phone(base, (S) => { S.eco.crops = { date: T, farms: { milpa: { plots: [{ crop: "corn", grown: 1, dry: 2, wet: null, planted: "2026-12-18" }], sprinkler: 1, since: T } }, harvested: {} }; }), wet = phone(field, (S) => { S.eco.crops.farms.milpa.plots[0].wet = "2026-12-23"; S.eco.crops.farms.milpa.plots[0].dry = 0; }), dead = phone(field, (S) => { S.eco.crops.farms.milpa.plots[0].dead = true; buy("bench", 10)(S); });
+  const f = go(wet, dead, field).S?.eco.crops.farms.milpa.plots[0]; check("watered on one phone, withered on the other: it lives", f && !f.dead && f.wet === "2026-12-23" && f.dry === 0, f);
+  const pub = (S, k) => { S.life.npc.people.bun = { ...S.life.npc.people.bun, ...k }; }, t = go(phone(base, (S) => pub(S, { points: 55, talked: T })), phone(base, buy("bench", 10))).S; check("an evening with a neighbor on the other phone counts", t.life.npc.people.bun.points === 55 && t.life.npc.people.bun.talked === T); }
 // Learning, field by field
 { const A = phone(base, (S) => { S.items["v1-0"] = { ...S.items["v1-0"], seen: 6, right: 5, box: 4, last: T }; S.days[T] = { grammar: { c: 5, n: 6, new: 2 } }; S.a1.bests.tap = { pct: 100, secs: 50, at: T }; S.mem.decks["en:wb:a1:1"].medal = 3; S.trouble.flags.ids = ["ro"]; S.settings.rate = 1; S.level = 3; S.geo.days[T] = 2; }),
     B = phone(base, (S) => { S.items["v1-0"] = { ...S.items["v1-0"], seen: 5, wrong: 2, box: 1, last: "2026-12-20" }; S.days[T] = { speaking: { c: 1, n: 2 } }; S.es.days[T] = { vocab: 1 }; S.a1.bests.tap = { pct: 100, secs: 70, at: T }; S.a1.bests.one = { pct: 50, secs: 9, at: T }; S.trouble.flags.ids.push("fr"); S.settings.name = "Other"; });
@@ -39,6 +55,8 @@ const go = (a, b, B = base) => M.merge(cp(B), cp(a), cp(b)), pays = (S) => S.eco
 // Goals: taken on one phone is taken
 { const g = (n, got) => (S) => { S.mission = { friends: 1, en: { d: { date: T, list: [{ id: "ace", goal: 1, pay: 20, n, ...(got ? { done: T, got } : {}) }] } } }; if (got) { S.eco.carrots += 20; S.eco.total += 20; eco.named("goal|en|" + T + "|ace", 20); } }, A = phone(base, g(1, true)), B = phone(base, (S) => { g(1, false)(S); buy("table", 5)(S); });
   const { S } = go(A, B); check("a goal's carrots come once and the goal is taken", S.mission.en.d.list[0].got === true && pays(S) === 15, pays(S)); }
+{ const wk = "w2026-12-21", g = (day) => (S) => { S.mission = { friends: 1, en: { w: { start: T, from: T, days: [], list: [{ id: "learn3", goal: 1, pay: 25, n: 1, done: day, got: true }] } } }; S.eco.carrots += 25; S.eco.total += 25; eco.named(`goal|en|${wk}|learn3`, 25); }, x = go(phone(base, g(T)), phone(base, g("2026-12-23"))).S; check("a goal of the week taken on two phones on two days pays once", pays(x) === 25, pays(x));
+  st.replace(cp(base), { keep: true }); check("its name is the week's", eco.goalName("w", "learn3") === `goal|en|${wk}|learn3`, eco.goalName("w", "learn3")); eco.named(eco.goalName("w", "learn3"), 25); check("and a name that was paid is known", eco.isPaid(eco.goalName("w", "learn3"))) }
 // Many random days on two phones: never more than was earned, never less than either learned
 let worst = 0, less = 0, asked = 0; for (let k = 0; k < 300; k++) {
   const all = [], act = (S) => { for (let i = 0; i < 1 + Math.random() * 4; i++) { const n = Math.floor(Math.random() * 6), t = "wb:c1:" + (10 + n); if (Math.random() < 0.6) { if (S.next.pays?.some((x) => x[0] === "first|en:" + t)) continue; const p = eco.pay(t, "first", 1); all.push(["first" + t, p.amount]); } else if (Math.random() < 0.5) { const p = eco.pay("lesson:grammar", "again"); all.push(["again", p.amount]); } else learn("v1-" + (20 + n))(S); } };
