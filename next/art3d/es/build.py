@@ -98,7 +98,7 @@ w.raw("ground_dock_bank", banks)
 deck, rails = B.bridge(); w.put("ground_bridge", deck, 0, 12.2, y=Q - .02); w.put("bld_bridge", rails, 0, 12.2, y=Q - .02)
 for k in (-1, 1): w.box(k * 1.62, 12.2, .34, 8.0)
 for i, (c1, c2) in enumerate((("#e8408f", "#ffc93c"), ("#ff8a3c", "#45b39d"))):
-    w.put(f"dyn_trajinera{i + 1}", B.trajinera(c1, c2), (9.9, 15.9)[i], (10.5, 9.6)[i], (pi / 2 + .22, pi / 2 - .02)[i], y=0)
+    w.put(("bld_trajinera", "dyn_trajinera2")[i], B.trajinera(c1, c2), (9.9, 15.9)[i], (10.5, 9.6)[i], (pi / 2 + .22, pi / 2 - .02)[i], y=0)
 w.spot("trajinera", 11.9, 6.9, (11, 10)); w.spot("canal", 12.6, 7.0, (12.6, 10))
 
 # ---------- the dock and the flower beds ----------

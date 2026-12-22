@@ -22,6 +22,7 @@ The player is about 1.25 m tall. Doors 1.5 m, houses 3 to 5 m, landmarks up to 9
 ```js
 export const glb = "models/en.glb";       // a path in next/, or a function: (app) => "models/home-2.glb"
 export const later = ["models/en-details.glb"];  // optional (or a function), streamed in after the first picture
+export const laterCell = 30;              // optional: how large a piece of the map is one draw there (15 m; larger = fewer draws, for small things)
 export const keep = (name, app) => true;  // optional, asked for every top-level node: false = as if it were not in the file
                                           // (ground, col_, spot_, lamp_ too), before the walking map and the merging
 export const mood = "cozy";               // cozy (en, home) | fiesta (geo) | talavera (es) | sea | indoor

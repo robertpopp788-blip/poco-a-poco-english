@@ -4,6 +4,7 @@
      sail("es")                                        the trip itself (sea.js), then the island. Resolves when she is there */
 import { el, Button, List, Sheet } from "../../ui/index.js";
 import { Group } from "three";
+import { one, still } from "./still.js";
 import { voyage } from "./voyage.js";
 import "./trip.css";
 
@@ -95,7 +96,7 @@ export async function moor(ctx, { at, turn = 0, spot = "boat", mark }) {
   const { app } = ctx;
   ctx.add({ id: ctx.place + ":sail", at: spot, look: at, radius: 2.4, priority: 1, icon: "island", label: app.t("Ecocat", "Ecocat"), action: app.t("Sail", "Navegar"), mark: mark || undefined, run: () => harbour(ctx) });
   const berth = new Group(); berth.name = "berth"; berth.position.set(at[0], 0, at[1]); berth.rotation.y = turn; ctx.root.add(berth);
-  try { berth.add(await ecocat(ctx)); ctx.dirty(); } catch (e) { console.info("no Ecocat", e); }
+  try { berth.add(await ecocat(ctx)); await still(ctx, berth); } catch (e) { console.info("no Ecocat", e); }
 }
 /* Where to? */
 export function harbour({ app, place }) {
@@ -139,7 +140,7 @@ export async function bikes(ctx, { spot, at, turn = 0 }) {
   const { app, world } = ctx; let bike, on = null, shut = false; ctx.onClose(() => { shut = true; });
   if (world.engine?.spec?.later) await new Promise((r) => { const off = world.on("later", () => { off(); r(); }); setTimeout(() => { off(); r(); }, 9000); }); // the island itself first
   if (shut) return;
-  try { bike = (await ctx.load("models/rides.glb")).getObjectByName("dyn_bike"); } catch (e) { return; }
+  try { bike = (await ctx.load("models/rides.glb")).getObjectByName("dyn_bike"); await one(bike); } catch (e) { return; }
   const rack = () => { ctx.root.add(bike); bike.position.set(at[0], ctx.height(...at), at[1]); bike.rotation.set(0, turn, 0.12); ctx.dirty(); };
   const off = () => {
     if (!on) return; const { me, was, stop, gone } = on; on = null; stop(); gone(); Object.assign(me.walker, was); me.group.rotation.z = 0;

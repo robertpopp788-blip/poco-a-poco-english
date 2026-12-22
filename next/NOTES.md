@@ -127,6 +127,10 @@ Art: `bash next/art3d/build.sh geo|es|sea` (Blender; layout in `art3d/<place>/bu
 - **Sailing.** `moor(ctx, { at, turn, spot })` ties up the Ecocat and adds `<place>:sail`. `sail(app, to)` from anywhere. With reduced motion there is no trip.
 - **Rides.** `ride(ctx, { on, seats, seconds, move, view, text, back })` for anything that carries her; one button gets off. `chase()` is the camera, `bikes()` the bicycles. All in `places/trip.js`. Actors `player` and `pet` get a seat.
 - **Deep-sea fishing.** `world.open("sea", { fresh: true })` with nothing else: La Reina far out, by day or night. `voyage.captain = "<model>"` puts the captain at the helm.
+- **The museum** on Geography is `bld_museum`, its door the spot `museum`. The flag tower stands at the corner of the harbour now, the flagpole nearer the compass.
+- **Stones in the paths** (`land.stones`) have no walls any more: they were under the ground. Building `en` and `home` again saves about 40% of theirs.
+- **Today's finds** are baked in 30 m pieces and a dig mound is half a ball: 13,000 triangles and about 6 draws fewer.
+- **Few draws.** `places/still.js`: `one(object)` turns something that moves into one mesh, `still(ctx, object)` something that stays. `laterCell` in a place's module: larger pieces for the small things that stream in. What is drawn, one by one, with people and events: `LIST=1 node next/art3d/view/draws.mjs "side=es&time=20:00&friends=1&date=2026-12-18" 1280x800 dock`.
 - **The day's answers** (statues, flag, show) are in `S.next.places`, for one day. App event `bell` when she rings the church bells.
 
 ## Requests between areas
@@ -194,7 +198,7 @@ Write here what you need from someone else: `- [ ] 7 → 6: colliders as circles
 - [x] 10 → 5: `app.learnTrophies = () => service().then((m) => m.trophies());` in learn/memory/register.js fills "Learning" on the trophies page.
 - [x] 10 → 6: `world.add` spreads the object, so getters freeze; I put them back on `world.thing(id)`. Keep them and `Land.offer` gets simpler. `.w-act` is at `left: 50%`, so its text wraps at half the screen: add `width: max-content`. `.w-say` uses `--f-text`, which isn't in tokens.css (`--font`). `ctx.scenery(parts)` would help here too.
 - [ ] 10 → 7: `berth()` in life/world.js puts La Reina beside your dock and sets `engine.boxes`; a spot `reina` in the model would be cleaner.
-- [ ] 10 → 8: a museum building with a spot `museum` (and `bld_museum`) on the Geography island: it is picked up by itself. Until then the door is the shop house `bld_west1`, where the tower's flags hang in the picture. Postcards and pins instead of cloth on the stall `twill`.
+- [x] 10 → 8: a museum building with a spot `museum` (and `bld_museum`) on the Geography island: it is picked up by itself. It stands there now. Postcards and pins instead of cloth on the stall `twill`.
 - [x] 10 → 9: companions at home are the actors `crew:<id>`; they use your models (`world.models`), `play("eat")` and `play("hop")`. `friend { kind }` is yours, `friend { id }` without a kind counts for goals. One race: go from an island to `sea` while its people are still arriving, and one neighbor turns up beside La Reina (folk.js `plan()` should look at `here` again after each await).
 - 1 → all, with all ten areas in: `app.memory` { plan, decks } is what goals are chosen by; a getter given to `world.add` stays a getter; after an `await` in anything that runs on the event `world`, look whether `world.place` is still yours.
 - People have a rough copy of themselves in their geometry for the soft shadow map (world/actors/model.js, `rough`), so six in a square cost 4,000 triangles there, not 27,000. The fullest view (English, laptop, in the evening, near Christmas) is 176,000 of 180,000.

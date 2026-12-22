@@ -1,4 +1,5 @@
 /* node next/test/islands_test.mjs   Geography, the Spanish island and the sea: the questions, every spot and door, a ride, the trip by Ecocat. SHOTS=dir keeps pictures. */
+import { execFileSync } from "node:child_process";
 import { browser, check, finish, load } from "./lib.mjs";
 import { build } from "./world/serve.mjs";
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -28,6 +29,7 @@ for (const [place, doors] of [["geo", { pres: ["geo", { game: "pres" }], flags: 
   const s = await page.evaluate(() => { world.engine.tick(performance.now()); return world.state().stats; }); check(`${place}: draws and triangles within budget`, s.draws < 60 && s.tris < 180000, s);
   const things = await page.evaluate((p) => [...world.engine.shell.things.values()].filter((t) => t.place === p).map((t) => ({ id: t.id, at: !!world.engine.where(t.at), hit: !t.hit || world.engine.boxes.has(t.hit) || !!world.engine.dynamic.get(t.hit) })), place);
   check(`${place}: every thing to do has its place and its building`, things.length > 9 && things.every((t) => t.at && t.hit), things.filter((t) => !t.at || !t.hit));
+  if (place === "geo") check("the museum has its own building, and she can stand at its door", await page.evaluate(() => { const e = world.engine, s = e.spots.museum; return !!s && e.boxes.has("bld_museum") && e.nav.free(...s.at, 0.35); }));
   const went = await page.evaluate((p, list) => { const go = app.go, seen = {}; app.go = (n, o) => { seen.last = [n, o]; }; for (const k of list) { world.thing(p + ":" + k).run(); seen[k] = seen.last; } app.go = go; delete seen.last; return seen; }, place, Object.keys(doors));
   check(`${place}: each door opens its lesson`, JSON.stringify(went) === JSON.stringify(doors), went);
 }
@@ -64,5 +66,12 @@ await small.done();
   await p.goto(b.url + "test/world/?place=es&time=12:00", { waitUntil: "load" }); await p.waitForFunction("window.ready", { timeout: 40000 });
   await p.evaluate(() => { window.seen = []; world.on("ready", (x) => seen.push(x.place)); app.setSide = async (s, o) => { await world.open(o.params.place); }; world.thing("es:sail").run(); }); await p.waitForSelector("dialog button"); await p.evaluate(() => [...document.querySelectorAll("dialog button")].find((x) => /Geography/.test(x.innerText)).click());
   await p.waitForFunction("world.engine.place === 'geo' && world.engine.live", { timeout: 20000 }); check("with reduced motion she is simply there", await p.evaluate(() => !seen.includes("sea") && !world.engine.frozen), await p.evaluate("seen")); await b.done();
+}
+{ // ---------- a full dock: an event night with two friends ----------
+  const { open: game } = await import("./story/shot.mjs"); execFileSync(process.execPath, [new URL("../build.mjs", import.meta.url).pathname.replace(/^\/(\w:)/, "$1")]);
+  for (const side of ["es", "geo"]) {
+    const b = await game(`side=${side}&time=20:00&friends=1&date=2026-12-18`, "1280x800"), p = b.page; await p.waitForFunction(() => app.friendsHere?.().length === 2 && app.friendsHere().every((f) => f.actor?.model), { timeout: 20000 }); await wait(5000);
+    const n = await p.evaluate(() => { const e = app.world.engine; e.player.place("dock"); e.rig.snap(e.player.walker); e.skip(1); return { ...e.stats, people: e.actors.size }; }); check(`${side}: a full dock stays under 55 draws and 180,000 triangles`, n.draws < 55 && n.tris < 180000 && n.people > 5, n); await b.done();
+  }
 }
 finish();

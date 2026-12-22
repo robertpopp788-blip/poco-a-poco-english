@@ -9,11 +9,13 @@
      play       bells · loteria · futbol · pinata · trajinera · bike
      the shore  dock (where Ecocat lands) · boat · canal · fishing */
 import { CanvasTexture, Color, Euler, InstancedMesh, Matrix4, Mesh, PlaneGeometry, Quaternion, SphereGeometry, SRGBColorSpace, Vector3 } from "three";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import layout from "./layout/es.json";
 import { ask, today } from "./ask.js";
 import * as Q from "./questions.js";
+import { one } from "./still.js";
 import { bikes, calm, chase, course, moor, ride, smooth } from "./trip.js";
-export const glb = "models/es.glb", later = ["models/es-more.glb"], mood = "talavera";
+export const glb = "models/es.glb", later = ["models/es-more.glb"], laterCell = 30, mood = "talavera";
 export const spawn = { at: "dock", face: [0, 0] };
 export const { spots, colliders } = layout;
 export const shots = [
@@ -32,7 +34,7 @@ export async function build(ctx) {
   const { app, world } = ctx, says = (es, en) => world.say("player", { main: es, help: en }, { ms: 2600 });
   for (const [at, hit, label, action, icon, go] of DOORS) ctx.add({ id: "es:" + at, at, hit, radius: 2.1, priority: 2, label, action, icon, run: () => app.go(...go()) });
   moor(ctx, { at: [4.2, 26.2] });
-  bells(ctx, says);
+  bells(ctx, says); one(ctx.node("dyn_bell")); one(ctx.node("dyn_trajinera2"));
 
   // Lotería: a riddle, and four cards
   let card = 0;
@@ -104,6 +106,6 @@ function nameplate(ctx, boat, name) {
     let px = 74; do { px -= 4; g.font = `900 ${px}px "Poco Display", system-ui, sans-serif`; } while (px > 20 && g.measureText(name).width > 440); g.fillText(name, 256, 60);
   };
   paint(); const map = new CanvasTexture(cv); map.colorSpace = SRGBColorSpace; map.anisotropy = 4; document.fonts?.ready.then(() => { paint(); map.needsUpdate = true; });
-  for (const k of [1, -1]) { const board = new Mesh(new PlaneGeometry(1.42, 0.31), ctx.material({ kind: "matte", map })); board.position.set(0, 1.12, 1.72 + k * 0.12); board.rotation.y = k < 0 ? Math.PI : 0; boat.add(ctx.paint(board)); }
+  const side = (turn, z) => new PlaneGeometry(1.42, 0.31).rotateY(turn).translate(0, 1.12, z), board = new Mesh(mergeGeometries([side(0, 1.84), side(Math.PI, 1.6)]), ctx.material({ kind: "matte", map })); boat.add(ctx.paint(board, { cast: false }));
   ctx.onClose(() => map.dispose());
 }
