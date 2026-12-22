@@ -140,20 +140,25 @@ export class Engine {
     this.player = this.addActor("player", { model: "player", at: this.where(at) || this.where(spawn.at) || [0, 0], turn: heading ?? 0, me: this.app?.me, solid: false, face });
     try { await spec.build?.(this.ctx = this.#ctx(name)); } catch (e) { console.error("place " + name, e); }
     if (stale()) return false;
-    this.signs = new Signs(this, this.shell.accent()); this.signs.look();
     await Promise.race([this.player.ready, new Promise(r => setTimeout(r, 2500))]);
     if (stale()) return false;
     this.dirty(); this.rig.small = this.#small(); this.jump();
-    const pre = [false, true].map(d => { const m = new Mesh(new PlaneGeometry(0.01, 0.01), ghostly(d)); m.geometry.setAttribute("color", new BufferAttribute(new Float32Array(12), 3)); m.frustumCulled = false; m.position.y = -50; this.scene.add(m); return m; }); // so a first fade doesn't wait for its shader
-    for (const o of [this.weather.drops, this.weather.bow]) o.visible = true;
     try { await Promise.race([this.renderer.compileAsync(this.scene, this.rig.cam), new Promise(r => setTimeout(r, 4000))]); } catch (e) { /* then the first frame compiles */ }
-    for (const m of pre) { m.removeFromParent(); m.geometry.dispose(); }
     if (stale()) return false;
     this.live = true;
     if (!this.reduce && heading == null) { this.rig.dist.set(this.rig.dist.x * 1.22); this.rig.pitch.set(this.rig.pitch.x + 0.05); } // drift in
     this.last = 0; this.tick(performance.now()); this.#kick();
-    if (spec.later) this.#later(spec, turn);
+    this.#extras(turn); if (spec.later) this.#later(spec, turn);
     return true;
+  }
+  // What the first picture can do without: the flags, the weather, the paint for fading. Their shaders are made while she already walks.
+  async #extras(turn) {
+    await new Promise(r => setTimeout(r, 250)); if (turn !== this.turn || !this.root) return;
+    this.scene.add(this.weather.drops, this.weather.bow); this.signs = new Signs(this, this.shell.accent()); this.signs.mesh.visible = false; this.signs.look();
+    const pre = this.primed ? [] : [false, true].map(d => { const m = new Mesh(new PlaneGeometry(0.01, 0.01), ghostly(d)); m.geometry.setAttribute("color", new BufferAttribute(new Float32Array(12), 3)); m.visible = false; this.scene.add(m); return m; });
+    try { await Promise.race([this.renderer.compileAsync(this.scene, this.rig.cam), new Promise(r => setTimeout(r, 3000))]); } catch (e) { /* then they compile when they are needed */ }
+    this.primed = true; for (const m of pre) { m.removeFromParent(); m.geometry.dispose(); }
+    if (turn === this.turn && this.signs) { this.signs.mesh.visible = true; this.wake(); }
   }
   // null: no sky here at all. Otherwise: is the weather switched on?
   #outside() { return this.mood.indoor || this.place === "sea" ? null : this.app?.S?.settings?.weather !== false; }
@@ -188,10 +193,10 @@ export class Engine {
         if (meshes.length) this.root.add(...meshes); this.fixed.push(...meshes); this.#movable(s.dynamic);
         const list = cols(s.cols); if (list.length) this.nav.block("later " + f, list);
         const m = marks(s.marks); Object.assign(this.spots, m.spots); for (const l of m.lamps) this.lampAt(l.at, l);
-        const more = triangles(s.parts.filter(p => !p.ground && !p.far).map(p => p.mesh)), all = new Float32Array(this.thingTris.length + more.length);
+        const solid = s.parts.filter(p => !p.ground && !p.far); await breathe(); const more = triangles(solid.map(p => p.mesh)), all = new Float32Array(this.thingTris.length + more.length);
         all.set(this.thingTris); all.set(more, this.thingTris.length); this.thingTris = all;
         await breathe(); if (turn !== this.turn) return;
-        const old = this.plan; this.plan = new Plan(this.region, this.groundTris, all, { indoor: this.mood.indoor, shore: this.shoreTris }); this.plan.use(); old.dispose();
+        await this.plan.more(solid.some(isRoof) ? triangles(solid.filter(p => !isRoof(p)).map(p => p.mesh)) : more, breathe); if (turn !== this.turn) return;
         this.dirtyLamps = true; this.dirty();
       } catch (e) { console.error(`place ${this.place}: ${f}`, e); }
     }

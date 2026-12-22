@@ -50,7 +50,7 @@ export class Weather {
         }`,
     }));
     this.bow.renderOrder = 25; this.bow.frustumCulled = false; this.bow.visible = false; this.bow.raycast = () => {};
-    scene.add(this.drops, this.bow); this.size = new Vector2();
+    this.size = new Vector2();
   }
   /** on: this place has a sky, and the switch in Settings is on. True when the light should be mixed again. */
   look(on, time, date = new Date()) {

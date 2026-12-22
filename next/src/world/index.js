@@ -9,6 +9,7 @@ const PLACES = {
   en: () => import("./places/en.js"), geo: () => import("./places/geo.js"), es: () => import("./places/es.js"),
   home: () => import("./places/home.js"), house: () => import("./places/house.js"), sea: () => import("./places/sea.js"), test: () => import("./places/test.js")
 };
+const ISLAND = new Set(["en", "geo", "es"]); // their model is models/<name>.glb: no need to wait for the code to say so
 const MOOD = { en: "cozy", home: "cozy", house: "indoor", geo: "fiesta", es: "talavera", sea: "sea" };
 const things = new Map(), events = new Map(), makers = new Map(), reasons = new Set();
 const stood = new Map(); // where she was in each place, to put her back there
@@ -40,7 +41,7 @@ function start() {
   }).catch((e) => { loading = null; throw e; });
 }
 async function show(name, o) {
-  if (!world.flat && !engine) { start().catch(() => {}); unpacker().catch(() => {}); } // everything at once: the engine, the place, its model
+  if (!world.flat && !engine) { start().catch(() => {}); unpacker().catch(() => {}); if (ISLAND.has(name)) fetchModel(`models/${name}.glb`).catch(() => {}); } // everything at once: the engine, the place, its model
   const spec = await PLACES[name]();
   const without = async () => { try { await spec.build?.(flatCtx(name)); } catch (e) { /* it wanted 3D */ } await flatten(); app.emit("world", { place: name }); };
   if (world.flat) return without();
