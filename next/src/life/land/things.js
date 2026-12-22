@@ -77,7 +77,8 @@ export function placedThings(list, at, guest, lift, ctx) {
     const it = item(p.id); if (!it?.r) continue; const s = at(p), n = [it.en, it.es], u = USE[it.use];
     out.push({ id: "arrange:" + p.uid, at: s.at, stand: s.stand, radius: it.r + 1, priority: 0, icon: "swap", label: T(n), action: T(["Pick up", "Mover"]), when: () => arranging() && !app.current().params.id && !guest(), run: () => lift(p) });
     if (u && it.cat !== "farm") out.push( // below the next job: tap it, or come back when the round is done
-      { id: "enjoy:" + p.uid, at: s.at, stand: s.stand, radius: it.r + 0.75, get priority() { return seated(p.uid) ? 20 : -6; }, label: T(n), action: () => T(seated(p.uid) ? ["Get up", "Levantarse"] : [u[0], u[1]]), when: () => !arranging() && (!seated() || seated(p.uid)),
+      { id: "enjoy:" + p.uid, at: s.at, stand: s.stand, radius: it.r + 0.75, get priority() { return seated(p.uid) ? 20 : -6; }, get mark() { return seated(p.uid) ? [0, -60, 0] : undefined; }, // no pin over her while she sits
+        label: T(n), action: () => T(seated(p.uid) ? ["Get up", "Levantarse"] : [u[0], u[1]]), when: () => !arranging() && (!seated() || seated(p.uid)),
       run() { if (it.use === "cook") return app.go("kitchen"); if (seated(p.uid)) return up(); if (!(SEATS[p.id] && sit(ctx, p))) me()?.play?.(u[2]); if (u[2] === "dance" || u[2] === "jump") for (const x of ["pet"]) world.actor(x)?.play?.("hop"); app.life.note("use"); import("../enjoy.js").then((m) => { const x = m.use(p.id); if (x) say(x, 3600); }); } });
   }
   return out;

@@ -22,7 +22,7 @@ const list = (o) => Object.entries(o).map(([id, n]) => ({ id, n })).sort((a, b) 
    then it is the last day the remake saw her (S.next.life.seen), or the last one she learned or earned something. */
 function lastVisit(e, date) {
   const S = root.POCO_APP?.S || {}, days = [S, S.es, S.geo].map((p) => Object.keys(p?.days || {}).filter((d) => d <= date).sort().pop());
-  return [e.jobs?.date, e.farm?.date, e.crops?.date, S.next?.life?.seen, e.day?.date, ...days].filter((d) => d && d <= date).sort().pop();
+  return [e.jobs?.date, e.farm?.date, e.crops?.date, S.next?.life?.seen, ...(e.pets?.owned || []).map((p) => p.lastMeal), ...days].filter((d) => d && d <= date).sort().pop();
 }
 let before = null; // { e, was, from, date }: the island as it was when the last visit ended
 /* Called just before the missed days are lived through (rules/index.js). */

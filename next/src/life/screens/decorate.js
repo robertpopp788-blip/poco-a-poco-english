@@ -3,7 +3,7 @@
 import { app, el, Button, Icon, Pic, T, L, put, words } from "../kit.js";
 import { IconButton } from "../../ui/index.js";
 import world from "../../world/index.js";
-import { openPlace } from "../../screens/shell.js";
+import { cover, openPlace } from "../../screens/shell.js";
 import { ECO, farm } from "../eco.js";
 import * as P from "../place.js";
 import { here } from "../world.js";
@@ -12,6 +12,7 @@ import { low, nameOf } from "../words.js";
 export default async function (root, params, ctx) {
   await app.needEco();
   if (ctx.signal.aborted) return;
+  cover(); // she comes from a full screen: the buttons stand just above the dock again
   const { id, uid } = params, place = id ? (P.inside(id) ? "house" : "home") : params.place || (world.place === "house" ? "house" : "home"); // a bench goes outside, wherever she is now
   root.classList.add("hud", "li-arr");
   const bar = el("div.li-arrbar", { role: "group", "aria-label": "Arrange" }), top = el("header.li-arrtop", IconButton("back", "Back", () => app.back(), { kind: "night" }), el("p.li-say", { "aria-live": "polite" }));
@@ -30,6 +31,10 @@ export default async function (root, params, ctx) {
     return inset();
   }
   held = await here().carry(id, uid); if (!held || ctx.signal.aborted) return held?.back();
+  /* Her hands are full: the one action (also the action key) is putting it down, and nothing else offers itself or points anywhere. */
+  document.body.classList.add("li-holding");
+  const free = world.add({ id: "life:holding", get at() { return world.actor("player")?.position.toArray() || [0, 0, 0]; }, mark: [0, -60, 0], radius: 90, priority: 99, label: "", action: "", run: () => drop.isConnected && !drop.disabled && drop.click() });
+  ctx.signal.addEventListener("abort", () => { free(); document.body.classList.remove("li-holding"); });
   const n = low(nameOf(id)), drop = Button(T(["Put it here", "Ponerlo aquí"]), () => {
     const s = held.spot; if (!s?.ok) return;
     const at = { x: s.x, z: s.z, rot: s.rot }, r = uid ? P.move(id, uid, at) : P.put(id, at);

@@ -9,6 +9,7 @@ import { ECO, collect, crops, farm, item, today } from "./eco.js";
 import { wallFree } from "./place.js";
 import * as T3 from "./land/things.js";
 import { Crew } from "./land/crew.js";
+import { onGrass } from "./land/soil.js";
 import { sites, taken } from "./land/sites.js";
 
 const DRAWN = { home: () => import("../world/places/home.js"), house: () => import("../world/places/house.js") };
@@ -111,7 +112,7 @@ class Land {
       if (doors.some((d) => Math.hypot(d[0] - x, d[1] - z) < 1.9) || things.some((d) => Math.hypot(d[0] - x, d[1] - z) < 2)) continue;
       (wet ? beach : fossil).push([+x.toFixed(2), +z.toFixed(2)]);
     }
-    return { beach, fossil, sure };
+    return { beach, fossil: onGrass(fossil, (x, z) => c.height(x, z), world.engine.scene, world.engine.thingTris), sure };
   }
 
   /* ---------- after an action: the place draws it, this lets it happen in between ---------- */
@@ -170,7 +171,9 @@ class Land {
   }
   /* Nowhere to put it where she stands: she takes a few steps to where there is room. */
   async roomier(id, held) {
-    const c = this.ctx, me = T3.me(), it = item(id), reach = Math.max(0.9, it.r + 0.55); if (!me || !c || held.spot?.ok) return;
+    const c = this.ctx, me = T3.me(), it = item(id), reach = Math.max(0.9, it.r + 0.55); if (!me || !c) return;
+    const [mx, mz] = me.at; if (this.place !== "house" && c.free(mx, mz + reach, Math.min(0.75, it.r * 0.7)) && this.room(id, mx, mz + reach)) return me.face([mx, mz + 2]); // toward us, so it isn't hidden behind her
+    if (held.spot?.ok) return;
     for (let r = 0.8; r < 9; r += 0.8) for (let k = 0; k < 16; k++) {
       const a = (k / 16) * Math.PI * 2, x = me.at[0] + Math.sin(a) * r, z = me.at[1] + Math.cos(a) * r; if (!c.free(x, z, 0.4)) continue;
       const near = c.nav.nearest(x, z, me.at); if (!near || Math.hypot(near[0] - x, near[1] - z) > 0.3) continue;
