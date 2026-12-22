@@ -6,6 +6,8 @@ The engine itself (`world/engine/`) loads the first time a place opens.
 Try it: `node next/test/world/serve.mjs` and open `http://127.0.0.1:8123/next/test/world/?place=en&stats` (rebuilds when you save).
 `place=` en, geo, es, home, house, sea, test · `time=21:30` · `stats` · `nav` paints where you can't walk red · `goal=cafe` · `side=es`.
 Screenshots: `node next/test/world/shot.mjs out.png "place=en&time=12:00" 390x844 "js to run first"` (repeat the four for more), saved in `next/shots/`.
+Check your place: `node next/test/world/roam.mjs geo` walks to 60 random points and reports walks that don't arrive, the most draws and triangles, and how close to the edge she gets.
+`node next/test/world/load.mjs geo -v` times it on a slow phone with a slow connection, cold and warm.
 While a place's GLB doesn't exist, the grey-box island `places/test.js` stands in for it. That file is also the shortest full example.
 
 1 unit = 1 metre. Y is up. **The camera looks north (toward -Z), from the south**, so fronts face **+Z** (Blender: fronts face -Y).
@@ -162,5 +164,7 @@ Without a model the engine shows a simple peg figure. The player is the actor `p
 Every surface, the sea, the sky and the haze read the same few colours from `engine/moods.js`: sky top, horizon, sun, shade, bounce, shallow and
 deep water, for noon, golden hour and night. Colour grading happens inside the materials, so there is no post-processing pass.
 Shadows are two maps: scenery (redrawn only when the light or the view moves on) and people (small, every frame).
+Everybody costs their triangles twice (once for the shadow): people of 4,000 triangles or less keep a busy square within budget.
+Lamps close together share their light instead of adding up, but a `lamp_*` left at the origin still shines there.
 Between the camera and the player, scenery dissolves in a soft circle, so she is never hidden.
 Moods can be tuned per place with `export const mood = { base: "cozy", noon: { horizon: "#ffe" } }`.
