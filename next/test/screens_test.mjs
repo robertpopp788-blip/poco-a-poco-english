@@ -74,10 +74,10 @@ for (const [width, height] of [[360, 640], [1280, 800]]) {
   }
   await page.evaluate(() => app.setSide("en")); await at("home");
   // something new opened: the first line under Today until she goes there
-  await page.evaluate(() => { app.emit("unlock", { system: "boards", name: "Word boards" }); }); await sleep(100);
-  check(S("something new is announced under Today"), await page.$eval(".td-notes .row", (x) => /New: Word boards/.test(x.innerText)) && !(await look(page)).length, await look(page));
+  await page.evaluate(() => { app.emit("unlock", { system: "shop", name: "Shop" }); }); await sleep(100);
+  check(S("something new is announced under Today"), await page.$eval(".td-notes .row", (x) => /New: Shop/.test(x.innerText)) && !(await look(page)).length, await look(page));
   if (process.env.SHOT) await page.screenshot({ path: `shots/new-${width}.png` });
-  await tap(".td-notes .row"); check(S("a tap leads there"), await at("learn")); await page.evaluate(() => app.go("home")); await at("home"); check(S("and then the line is gone"), !(await page.evaluate(() => /New: Word/.test(document.body.innerText))));
+  await tap(".td-notes .row"); check(S("a tap leads there"), await at("shop")); await page.evaluate(() => app.go("home")); await at("home"); check(S("and then the line is gone"), !(await page.evaluate(() => /New: Shop/.test(document.body.innerText))));
   // the island is Today's neighbor: its buttons wait, and the way to her own island is always there
   check(S("the island's buttons wait while Today is open"), await page.evaluate(() => { const b = document.body.appendChild(Object.assign(document.createElement("button"), { className: "soc-b" })), v = getComputedStyle(b).visibility; b.remove(); return v === "hidden"; }));
   check(S("My island is one tap away on Today"), !!(await page.$("#my-island"))); await tap("#my-island"); await page.waitForFunction(() => app.current().params?.place === "home"); await sleep(300); check(S("and from there the way back"), !!(await page.$("#main-island")) && !(await page.$("#my-island")));

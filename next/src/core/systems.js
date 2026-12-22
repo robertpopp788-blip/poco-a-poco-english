@@ -1,54 +1,45 @@
-/* What opens when, in this order (unlock.js opens at most one a round and two a day).
-     earned(S)  the rule for a new player: mostly days played, any side
-     when(S)    (rare) only then is it announced as the next thing to come
-     used(S)    this save has already used it (v90 had everything open): it must never close
-   Not in the table, so never locked: lessons, the Geography games, the island and its villagers' small talk, switching side and sailing,
-   friends and chat, settings, taxes (a bill shows when there is one: core rules decide that). */
+/* What opens when: the one table (areas 1 and 10). In this order, at most one new thing a day, each because of something she just did
+   and only when there is something to do with it at once.
+     earned(S)  the rule for a new player
+     used(S)    she has used it already, here or in the old game: open, and it counts as that day's new thing. Only real use, never
+                something the game wrote by itself
+     needs      also in an old save it stays away until earned (there is nothing to see without it)
+   Everybody who comes from the old game has all of it: nothing was ever locked there.
+   Not in the table, so never locked: lessons and boards, the Geography games, the three islands and my own, the cottage, my things,
+   companions, neighbours, trophies, diary, album, friends, settings, taxes (a bill shows when there is one). */
 import { system, daysPlayed } from "./unlock.js";
-import { geoDays } from "./state.js";
-const days = (n) => (S) => daysPlayed(S) >= n;
+const W = globalThis;
 const any = (o) => !!o && Object.keys(o).length > 0;
-const E = (S) => S.eco || {}, L = (S, k) => (S.life || {})[k] || {};
-const allDone = (S) => [S, S.es].some((p) => Object.values(p?.days || {}).some((d) => d.grammar && d.translate && d.speaking)); // a whole day's three lessons
-const bests = (p) => ["a1", "a2", "b1", "b2", "c1", "c2"].some((k) => Object.keys(p || {}).some((x) => (x === k || x.startsWith(k + "-")) && any(p[x]?.bests)));
+const sum = (o) => Object.values(o || {}).reduce((a, b) => a + (+b || 0), 0);
+const E = (S) => S.eco || {}, L = (S, k) => (S.life || {})[k] || {}, total = (S) => E(S).total || 0;
+const missed = (S) => Object.values(S.mem?.items || {}).filter((x) => x?.l > 0).length;
+const dishes = (S) => Object.keys(E(S).inv || {}).some((k) => k.startsWith("dish_") && E(S).inv[k] > 0);
 
 [
-  { id: "boards", name: "Word boards", nameEs: "Tableros de palabras", line: "24 words at a time. A first finish pays the most carrots.", lineEs: "24 palabras a la vez. La primera vez es la que más paga.",
-    earned: days(1), used: (S) => bests(S) || bests(S.es) },
-  { id: "home", name: "My island", nameEs: "Mi isla", line: "A little island of your own, to fill as you like.", lineEs: "Una islita tuya, para llenarla a tu gusto.",
-    earned: (S) => allDone(S) || daysPlayed(S) >= 2, used: (S) => any(E(S).placed) || E(S).land?.size > 1 },
   { id: "shop", name: "Shop", nameEs: "Tienda", line: "Your carrots buy things for your island here.", lineEs: "Con tus zanahorias compras cosas para tu isla.",
-    earned: days(2), used: (S) => (E(S).total || 0) > (E(S).carrots || 0) },
+    earned: (S) => total(S) > 0, used: (S) => total(S) > (E(S).carrots || 0) },
+  { id: "missions", name: "Goals", nameEs: "Metas", line: "Small goals each day pay a few extra carrots.", lineEs: "Cada día, metas pequeñas que dan más zanahorias.",
+    earned: (S) => daysPlayed(S) >= 2, used: (S) => ["en", "geo", "es"].some((k) => [S.mission?.[k]?.d, S.mission?.[k]?.w].some((x) => (x?.list || []).some((m) => m?.got))) },
+  { id: "farm", name: "Farm", nameEs: "Granja", line: "Plant something today, pick it in two days.", lineEs: "Siembra algo hoy y cosecha en dos días.",
+    earned: (S) => (E(S).carrots || 0) >= 100, used: (S) => any(E(S).crops?.farms) || any(E(S).farm?.pens) || any(E(S).coop?.chickens) },
+  { id: "kitchen", name: "Kitchen", nameEs: "Cocina", line: "You have everything for a dish. Cook it and share it.", lineEs: "Tienes todo para un platillo. Cocínalo y compártelo.",
+    earned: (S) => { try { return !!W.POCO_KITCHEN?.core.canCook(E(S)); } catch (e) { return false; } }, used: (S) => dishes(S) || any(E(S).kitchen?.cooked) },
+  { id: "museum", name: "Museum", nameEs: "Museo", line: "Alba the owl would love to see what you found.", lineEs: "A Alba, la lechuza, le encantaría ver lo que encontraste.",
+    earned: (S) => any(L(S, "collect").found) || any(E(S).fish), used: (S) => any(L(S, "collect").donated) },
   { id: "reviews", name: "Warm up", nameEs: "Calentamiento", line: "A minute a day, so what you learned doesn't fade.", lineEs: "Un minuto al día, para que no se te olvide.",
-    earned: days(2), used: (S) => Object.values(S.mem?.decks || {}).some((d) => d.checks > 0) },
-  { id: "missions", name: "Missions", nameEs: "Misiones", line: "Three small goals a day. They pay carrots too.", lineEs: "Tres metas pequeñas al día. También dan zanahorias.",
-    earned: days(3), used: (S) => S.next?.from === "v90" && any(S.mission) },
-  { id: "wardrobe", name: "Wardrobe", nameEs: "Guardarropa", line: "Hats and more, for you and your companion.", lineEs: "Sombreros y más, para ti y tu compañero.",
-    earned: days(3), used: (S) => any(E(S).wear?.player) || any(E(S).wear?.pet) },
-  { id: "trouble", name: "Trouble board", nameEs: "Tablero de difíciles", line: "Flag the ones you mix up and beat them here.", lineEs: "Marca los que confundes y véncelos aquí.",
-    when: (S) => any(geoDays(S)), earned: (S) => daysPlayed(S) >= 3 && any(geoDays(S)), used: (S) => Object.values(S.trouble || {}).some((x) => any(x?.ids)) },
-  { id: "fishing", name: "Fishing", nameEs: "Pesca", line: "Cast a line from the dock.", lineEs: "Lanza el anzuelo desde el muelle.",
-    earned: days(4), used: (S) => any(E(S).fish) || !!E(S).inv?.rod },
+    earned: (S) => Object.values(S.mem?.decks || {}).some((d) => d?.learned), used: (S) => Object.values(S.mem?.decks || {}).some((d) => d?.checks > 0) },
   { id: "quests", name: "Favors", nameEs: "Favores", line: "The villagers have a question or two for you.", lineEs: "La gente del pueblo tiene una o dos preguntas para ti.",
-    earned: days(4), used: (S) => any(L(S, "quests").count) || any(L(S, "npc").people) },
-  { id: "trophies", name: "Medals and trophies", nameEs: "Medallas y trofeos", line: "Everything you've made stick, on one shelf.", lineEs: "Todo lo que ya no se te olvida, en un estante.",
-    earned: days(5), used: (S) => Object.values(S.mem?.sides || {}).some((x) => any(x?.ach)) },
-  { id: "pets", name: "Companions", nameEs: "Compañeros", line: "Another friend could come along. They like carrots.", lineEs: "Otro amigo podría acompañarte. Les gustan las zanahorias.",
-    earned: days(5), used: (S) => (E(S).pets?.owned || []).length > 1 },
-  { id: "farm", name: "Farm", nameEs: "Granja", line: "Chickens first. Feed them and collect what they make.", lineEs: "Primero, gallinas. Dales de comer y recoge lo que dan.",
-    earned: days(6), used: (S) => any(E(S).farm?.pens) || any(E(S).coop?.chickens) },
-  { id: "house", name: "My house", nameEs: "Mi casa", line: "Come in: the furniture moves and the walls change.", lineEs: "Pasa: los muebles se mueven y las paredes cambian.",
-    earned: days(6), used: (S) => !!(E(S).wall || E(S).floor) || S.next?.from === "v90" },
-  { id: "fields", name: "Fields", nameEs: "Campos", line: "Plant, water, and pick it when it's ready.", lineEs: "Siembra, riega y cosecha cuando esté listo.",
-    earned: days(7), used: (S) => any(E(S).crops?.farms) },
-  { id: "museum", name: "Beach finds and museum", nameEs: "Hallazgos y museo", line: "Pick up shells and fossils. Alba wants to see them.", lineEs: "Recoge conchas y fósiles. Alba quiere verlos.",
-    earned: days(7), used: (S) => any(L(S, "collect").found) },
-  { id: "kitchen", name: "Kitchen", nameEs: "Cocina", line: "Cook what your farm and fields give you.", lineEs: "Cocina lo que te dan la granja y los campos.",
-    earned: days(8), used: (S) => any(E(S).kitchen?.known) },
+    earned: (S) => daysPlayed(S) >= 3, used: (S) => sum(L(S, "quests").count) > 0 },
+  { id: "fishing", name: "Fishing", nameEs: "Pesca", line: "A rod from the shop, and any pier.", lineEs: "Una caña de la tienda y cualquier muelle.",
+    earned: (S) => total(S) >= 250 && (E(S).carrots || 0) >= 150, used: (S) => !!E(S).inv?.rod || any(E(S).fish) },
+  { id: "trouble", name: "Trouble board", nameEs: "Tablero de difíciles", line: "The ones you mix up, all in one place.", lineEs: "Los que confundes, todos en un lugar.",
+    earned: (S) => missed(S) >= 6, used: (S) => Object.values(S.trouble || {}).some((x) => any(x?.ids)) },
+  { id: "villages", name: "Village shops", nameEs: "Tiendas del pueblo", line: "Every village has its own shops, with something special each day.", lineEs: "Cada pueblo tiene sus tiendas, con algo especial cada día.",
+    earned: (S) => total(S) >= 350, used: (S) => any(S.life?.shops?.visits) },
+  { id: "jobs", name: "Crew", nameEs: "Equipo", line: "A second companion can work for you.", lineEs: "Un segundo compañero puede trabajar contigo.",
+    earned: (S) => (E(S).pets?.owned || []).length > 1, used: (S) => any(E(S).jobs?.workers) || any(E(S).jobs?.reports) || !!E(S).jobs?.house || !!E(S).jobs?.tavern },
   { id: "calendar", name: "Calendar", nameEs: "Calendario", line: "Market days, fiestas and full moons.", lineEs: "Días de mercado, fiestas y lunas llenas.",
-    earned: days(8), used: (S) => any(L(S, "events").seen) },
-  { id: "nameit", name: "Name it", nameEs: "¿Cómo se dice?", line: "Touch anything on the island to learn its word.", lineEs: "Toca cualquier cosa de la isla y aprende su palabra.",
-    earned: days(9), used: (S) => any(L(S, "nameIt").seen) },
-  { id: "jobs", name: "Jobs for companions", nameEs: "Trabajos", line: "Your companions can help out, for a wage.", lineEs: "Tus compañeros pueden ayudar, por un sueldo.",
-    earned: (S) => daysPlayed(S) >= 10 && (E(S).pets?.owned || []).length > 1, used: (S) => any(E(S).jobs?.workers) || !!E(S).jobs?.house || !!E(S).jobs?.tavern }
+    earned: (S) => daysPlayed(S) >= 5, used: (S) => any(L(S, "events").cups) },
+  { id: "deepsea", name: "La Reina", nameEs: "La Reina", line: "Your fisher can take you out to sea.", lineEs: "Tu pescador puede llevarte a alta mar.", needs: true,
+    earned: (S) => (E(S).jobs?.workers || []).some((w) => w?.job === "fisher"), used: (S) => any(E(S).offshore?.records) || !!E(S).offshore?.trips }
 ].forEach(system);

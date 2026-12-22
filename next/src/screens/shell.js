@@ -71,7 +71,7 @@ export function openPlace(place, opts) { if (calm) world.open(place, opts); else
 
 /* ---------- something new opened ---------- */
 /* unlock.js opens one thing at a time at the end of a round. It waits as the first line under Today until she has been there. */
-const WAY = { boards: ["learn", {}], home: ["home", { place: "home" }] }; // the ones that aren't a screen of their own
+const WAY = { villages: ["shop", { cat: "villages" }], deepsea: ["home", { place: "home" }] }; // the ones that aren't a screen of their own
 const intro = () => (app.S ? (app.S.next.intro = app.S.next.intro || []) : []);
 app.on("unlock", ({ system }) => { intro().push(system); app.S.next.intro = intro().slice(-2); app.save(); });
 app.on("screen", ({ name, params }) => {
@@ -80,7 +80,7 @@ app.on("screen", ({ name, params }) => {
 });
 addNote(0, () => {
   const s = intro().map((id) => SYSTEMS.find((x) => x.id === id)).filter((x) => x && (WAY[x.id] || app.hasScreen(x.id))).at(-1);
-  return s ? { icon: LOOK.find((x) => x.id === s.id)?.icon || (s.id === "home" ? "island" : "boards"), hue: 1, title: app.t(`New: ${s.name}`, `Nuevo: ${s.nameEs}`), sub: ((l) => l.help || l)(app.t(s.line, s.lineEs)), go: WAY[s.id] || [s.id, {}] } : null;
+  return s ? { icon: LOOK.find((x) => x.id === s.id)?.icon || (s.id === "deepsea" ? "island" : "shop"), hue: 1, title: app.t(`New: ${s.name}`, `Nuevo: ${s.nameEs}`), sub: ((l) => l.help || l)(app.t(s.line, s.lineEs)), go: WAY[s.id] || [s.id, {}] } : null;
 });
 
 /* From the second day until she has seen to it: a way to be reminded. */

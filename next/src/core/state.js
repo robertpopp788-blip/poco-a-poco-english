@@ -7,6 +7,7 @@ import { PREVIEW } from "./mode.js";
 import { oldStorage } from "./guard.js";
 import { emit } from "./bus.js";
 import { today, addDays, pad } from "./dates.js";
+import { mend } from "./mend.js";
 
 export const KEY = "pocoapoco.v1", SIDE_KEY = "pocoapoco.side", ME_KEY = "pocoapoco.me";
 export const SIDES = { en: "English", geo: "Geography & History", es: "Spanish" };
@@ -50,19 +51,22 @@ export const newState = (name, lvl, content) => Object.assign(newProg(lvl, conte
 export function fixProg(p, content) {
   if (!p || !content) return;
   ["skills", "days", "sorted", "para"].forEach((k) => (p[k] = p[k] || {}));
-  ALL_SKILLS.forEach((k) => { if (!p.skills[k]) p.skills[k] = skill0(content, k, p.level || 1); });
+  ALL_SKILLS.forEach((k) => { p.skills[k] = p.skills[k] ? Object.assign(p.skills[k], { ...skill0(content, k, p.level || 1), ...p.skills[k] }) : skill0(content, k, p.level || 1); });
 }
 /* What any save needs before the first screen, whatever version wrote it. */
 export function repair(S) {
+  try { mend(S); } catch (e) { console.error("mend", e); } // damaged parts are put aside, never thrown away
   if (!S.settings || typeof S.settings !== "object") S.settings = { name: "", es: true, sound: true };
   if (!S.settings.every) { S.settings.every = 3; S.settings.times = hoursEvery(3); } // older saves had three fixed times
   if (!Array.isArray(S.settings.times)) S.settings.times = hoursEvery(S.settings.every, S.settings.from, S.settings.to);
-  S.items = S.items || {}; S.days = S.days || {};
+  S.items = S.items || {}; S.days = S.days || {}; S.skills = S.skills || {};
   const n = S.next = S.next && typeof S.next === "object" ? S.next : {};
   n.v = n.v || 1; n.open = n.open || {}; // systems opened so far (unlock.js)
   return S;
 }
-export const isSave = (o) => !!(o && typeof o === "object" && o.skills && o.items);
+const parts = (o) => (o && typeof o === "object" && !Array.isArray(o) ? ["skills", "items", "days", "eco", "es", "pres", "mem", "settings"].filter((k) => o[k]).length : 0);
+/* A save, also a damaged one: what is wrong in it is mended when it is taken over. */
+export const isSave = (o) => parts(o) >= 2;
 /* Nothing practised yet on any side. */
 export const isBlank = (x) => ![x.items, x.days, x.sorted, x.para, (x.pres || {}).items, (x.pres || {}).best, ...["flags", "caps", "capsEu", "capsAf", "a1", "a2", "b1", "b2", "c1", "c2"].map((k) => (x[k] || {}).bests)].some((o) => o && Object.keys(o).length)
   && !(x.flags || {}).best && (!x.es || isBlank(x.es));
@@ -70,7 +74,7 @@ export const isBlank = (x) => ![x.items, x.days, x.sorted, x.para, (x.pres || {}
 export const P = () => (SIDE === "es" ? state.S?.es : state.S);
 
 /* ---------- reading and writing ---------- */
-const parse = (j) => { try { const o = JSON.parse(j); return o && o.skills ? o : null; } catch (e) { return null; } };
+const parse = (j) => { try { const o = JSON.parse(j); return parts(o) ? o : null; } catch (e) { return null; } };
 /* The preview's one copy of the real progress, made the first time it opens. force: throw the preview's progress away and copy again. */
 export function copyReal(force) {
   if (!PREVIEW || (!force && get("pocoapoco.copied"))) return false;
@@ -87,6 +91,7 @@ export function load() {
   if (j && !S) set("pocoapoco.broken", j); // unreadable: keep it aside rather than writing over it
   if (S && !PREVIEW && !get("pocoapoco.before-next")) set("pocoapoco.before-next", j); // the last save the old game wrote
   state.S = S && repair(S);
+  if (S?.next.aside && !get("pocoapoco.damaged")) try { set("pocoapoco.damaged", j); } catch (e) { /* no room: S.next.aside has the parts */ } // the text as it was, too
   return state.S;
 }
 let timer = 0, acted = typeof document === "undefined"; // acted: she has touched something since the page came to the front
