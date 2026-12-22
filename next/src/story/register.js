@@ -1,6 +1,7 @@
 /* Area 9: villagers, hearts, quests, events, seeing friends live. Loaded at the start, so only names and small listeners here. */
 import app from "../core/app.js";
 import world from "../world/index.js";
+app.world = world; // for the console and the tests
 
 /* ---------- models: everybody in models/actors (test: the list is cast.json's) ---------- */
 const PEOPLE = "barkeep biscuit bun captain click collector dab dash dot fern flint fold gus hazel kite knot lyric mabel marco oak pearl pip pop skiff twill vera waltz wick zest alba beto cata chema chuy ines lalo licha luz lupita memo nico pili rosa sol tono valeria guide_bunny guide_parrot guide_ajo".split(" ");
@@ -17,3 +18,5 @@ app.on("world", ({ place }) => folk().then((f) => { f.dress(); return f.arrive(p
 app.on("me", () => folk().then((f) => f.dress())); app.on("save", () => { if (world.place) folk().then((f) => f.dress()); });
 
 /* ---------- screens ---------- */
+/* A conversation with anybody, from anywhere: app.talk("owl_curator"), app.talk("marco", { game: "quiz" }) */
+app.talk = (id, o) => import("./bar.js").then((m) => m.talk(id, o));

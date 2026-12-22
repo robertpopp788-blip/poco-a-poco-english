@@ -4,7 +4,7 @@
 import app from "../core/app.js";
 import content from "../core/content.js";
 import { geoRound } from "../core/progress.js";
-import "../../../life/util.js";
+import { hash } from "./dice.js";
 import old from "../../../life/geo-learn.js?core";
 import * as M from "../learn/memory/index.js";
 
@@ -24,5 +24,6 @@ export const GAMES = {
   signs: { spot: "signs", who: "ines", icon: "map", name: "The signposts", action: "Read", ask: "Read the signposts", say: "Every arm points to a capital. The numbers are kilometers from Washington, D.C." }
 };
 export const hostOf = (id) => Object.keys(GAMES).find((k) => GAMES[k].who === id) || null;
+export const seed = hash; // keeps the dice loaded before the old file
 /* What a round asks: a list of { prompt, sub, img, choices: [{ t, img, alt }], answer } */
 export const round = (k) => (k === "who" ? game.whoAmI() : k === "tour" ? game.tour() : k === "quiz" ? game.quiz() : []);

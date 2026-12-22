@@ -38,7 +38,9 @@ export async function talk(id, { game } = {}) {
     const a = world.actor(x), p = world.actor("player"); if (!a || !p) return;
     const [ax, az] = a.at, [px, pz] = p.at; if (Math.hypot(ax - px, az - pz) > 6) return;
     a.face("player"); p.face([ax, az]);
-    world.look({ at: [(ax + px) / 2, (az + pz) / 2], dist: 6.4, pitch: 14, lift: .72, ms: 500 });
+    // from beside her shoulder, on the side the camera already is: both faces in view
+    const d = Math.atan2(px - ax, pz - az) * 180 / Math.PI, wrap = (v) => ((v + 540) % 360) - 180, yaw = [wrap(d + 58), wrap(d - 58)].sort((a, b) => Math.abs(a) - Math.abs(b))[0];
+    world.look({ at: [ax * .55 + px * .45, az * .55 + pz * .45], dist: 6.2, pitch: 12, yaw, lift: .8, ms: 650 });
   };
   const act = (b) => {
     const a = world.actor(b.who); if (!a) return;
@@ -59,9 +61,8 @@ export async function talk(id, { game } = {}) {
     box.className = `tbar ${b.quiz ? "quiz" : ""} ${b.done ? (b.good ? "good" : "bad") : ""}`;
     box.replaceChildren(
       el("div.tsay", face(b.who),
-        el("div.ttext", { "aria-live": "polite" }, el("span.tname", p?.name, H.met(b.who) && hearts(H.hearts(b.who), { small: true })),
-          b.why && el("p.twhy", two(b.why)), el("p.tline", two(b.say)), b.spell && el("p.tspell", "Spelled ", el("b", b.spell))),
-        el("button.thear", { type: "button", "aria-label": "Hear it", onclick: () => speak(b.quiz && b.answer ? b.answer : main) }, Icon("sound"))),
+        el("div.ttext", { "aria-live": "polite" }, el("span.tname", p?.name, H.met(b.who) && hearts(H.hearts(b.who), { small: true }), el("button.thear", { type: "button", "aria-label": "Hear it", onclick: () => speak(b.quiz && b.answer ? b.answer : main) }, Icon("sound"))),
+          b.why && el("p.twhy", two(b.why)), el("p.tline", two(b.say)), b.spell && el("p.tspell", "Spelled ", el("b", b.spell)))),
       b.step ? Steps(b.step[0], b.step[1], b.step[2] || []) : "",
       b.img ? el("div.tpic", el("img", { src: app.asset(b.img), alt: "A flag" })) : "",
       b.fact ? el("div.tfact", el("b", b.fact.title), el("span", b.fact.text)) : "",

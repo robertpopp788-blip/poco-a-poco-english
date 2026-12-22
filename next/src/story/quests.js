@@ -4,12 +4,11 @@
      today() -> [{ id, npc, kind, state: "new" | "started" | "done", n, right, gift }]     forNpc(id)     open(): how many are waiting
      ask(q) -> the question now    answer(q, value, "tap" | "type") -> verdict    Emits "quests" */
 import app from "../core/app.js";
-import "../../../life/util.js";
+import { hash, shuffle, rng } from "./dice.js";
 import { helpers, person } from "./people.js";
 import * as H from "./hearts.js";
 import * as M from "../learn/memory/index.js";
 
-const { hash, shuffle, rng } = globalThis.POCO_LIFE_U;
 export const MIN = 3, MAX = 5, QMAX = 3, GIFTS = ["sunflower", "flowerbed", "lantern", "bench"], ODDS = .3;
 const shown = {};
 
