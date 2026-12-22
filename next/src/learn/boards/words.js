@@ -42,6 +42,7 @@ function after(B) {
 export function pick(B) { const A = pr.boards()[B.key], P = app.P(); P.wbLevel = B.key; if (A.all) (P.wbNum = P.wbNum || {})[B.key] = A.all.indexOf(B) + 1; app.save(); }
 
 export function open(params) {
+  if (params.mode === "see") return app.go("boards", { id: params.id, n: params.n || 1, hard: params.hard }, { replace: true });
   const B = byId(params.id, params.n), es = isEs(), mode = params.mode === "one" ? "one" : "tap", hard = !!params.hard, only = params.only && new Set(params.only), asked = only ? B.list.filter((w) => only.has(w.en)) : B.list, missed = new Set(), nb = after(B);
   const title = String(B.about || "").split(" · ")[0], name = `${B.key.toUpperCase()} · ${title}`, pics = {};
   if (!B.plain) B.list.forEach((w) => { if (w.pic) (pics[w.pic] = new Image()).src = asset(w.pic); });

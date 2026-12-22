@@ -137,3 +137,4 @@
 .pl.keys .so-under { min-height: 44px; } .pl.keys .so-mid { padding: 0; }
 .bd-flagstrip { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; } .bd-flagstrip img { height: 34px; width: auto; border-radius: 3px; box-shadow: 0 0 0 1px rgb(0 0 0 / .3); }
 .bd-medal { display: inline-flex; align-items: center; gap: 10px; text-align: left; }
+.so-pres .so-art img { height: min(46cqh, 300px); aspect-ratio: .84; object-fit: cover; object-position: 50% 15%; border-radius: var(--r2); }

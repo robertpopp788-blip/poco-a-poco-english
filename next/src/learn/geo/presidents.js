@@ -1,11 +1,13 @@
 /* The presidents on the boards: find each one's number, or type them all in order or at random. */
 import * as D from "./data.js";
 import * as G from "./state.js";
-import { shuffle } from "../boards/score.js";
-import { app, esc, asset, seen } from "../boards/deps.js";
+import { shuffle, pick } from "../boards/score.js";
+import { app, esc, asset, say, seen } from "../boards/deps.js";
 import { board } from "../boards/board.js";
+import { solo } from "../boards/solo.js";
 import { play } from "../boards/play.js";
 import { finish, go } from "./report.js";
+import { sendMissed } from "./flagit.js";
 
 export const presPeek = (p) => ({ img: D.presPic(p), kicker: `${D.ordinal(p.n)} president`, title: p.name, sub: p.yrs + (p.party === "None" ? "" : ` · ${p.party}`), text: esc(p.clue), say: p.name });
 const short = (p) => D.surname(p.name);
@@ -27,8 +29,9 @@ function onward(range) {
   return n && !best[n.join("-")] ? to(n.join("-"), `Next: ${n[0]} to ${n[1]}`) : best[all] ? null : to(all, `All ${D.PRES.length}`);
 }
 
-/* params: { id: "1-12", mode: "find" | "order" | "random", hard, only: [ids] } */
+/* params: { id: "1-12", mode: "find" | "order" | "random" | "practice", hard, only: [ids] } */
 export function open(params) {
+  if (params.mode === "practice") return practice(params);
   const mode = params.mode || "find", hard = !!params.hard, all = `1-${D.PRES.length}`, range = params.id || all, [from, to] = range.split("-").map(Number), type = mode !== "find";
   const only = params.only && new Set(params.only), list = D.PRES.filter((p) => p.n >= from && p.n <= to), pool = only ? list.filter((p) => only.has(p.id)) : list, full = range === all;
   const key = (type ? (mode === "random" ? "rand" : "type") + (full ? "" : ":" + range) : range) + (hard ? ":hard" : "");
@@ -51,7 +54,29 @@ export function open(params) {
   });
   return play({ id: "pres:" + key, title, total: pool.length, view: board(g), finish: finish({
     game: "pres", key, bests: G.PS().best, thing: "pres:" + key, real: !only, again: () => go(params),
-    missed: () => [...missed].map((p) => ({ id: p.id, text: `${p.n}. ${p.name}`, sub: `${p.yrs} · ${p.clue}`, say: p.name })), practise: (ids) => go({ ...params, only: ids }),
+    missed: () => [...missed].map((p) => ({ id: p.id, text: `${p.n}. ${p.name}`, sub: `${p.yrs} · ${p.clue}`, say: p.name })), practise: (ids) => go({ ...params, only: ids }), notes: () => [sendMissed("pres", [...missed].map((p) => p.id))],
     next: only ? { title: "The whole board", go: () => go({ ...params, only: undefined }) } : onward(range)
+  }) });
+}
+
+/* Learning them bit by bit: what is due today and up to three new ones, one at a time and in order. Once each has been right a couple
+   of times the rounds are shuffled, and ask for the number or the years as well. */
+function practice(params) {
+  const mixed = !G.presOrdered(), st = G.PS().items, missed = new Set();
+  const items = G.presPractice(shuffle).map((q) => ({ ...q, ask: mixed && st[q.p.id]?.box > 3 ? pick(["number", "name", "years"]) : "name" }));
+  preload(items.map((q) => q.p));
+  const img = (p) => `<img src="${asset(D.presPic(p))}" alt="">`, choices = (p) => shuffle([p.yrs, ...shuffle(D.PRES.filter((x) => x.yrs !== p.yrs).map((x) => x.yrs)).slice(0, 3)]).map((y) => ({ text: y, ok: y === p.yrs }));
+  return play({ id: "pres:practice", title: "Presidents, bit by bit", total: items.length, view: solo({
+    kind: "pres", items, gap: 3, wait: [2000, 4600], id: (q) => q.p.id, ph: "Type the answer", start: items[0]?.isNew ? "A new one. Take a guess, or press Show me." : "His last name is enough.",
+    ask: (q) => (q.ask === "years" ? { label: "When was he in office?", main: esc(q.p.name) } : q.ask === "number" ? { label: "What number president?", main: esc(q.p.name) } : { label: q.isNew ? "New: who was the" : "Who was the", main: `${D.ordinal(q.p.n)} president` }),
+    choices: (q) => (q.ask === "years" ? choices(q.p) : null),
+    judge: (v, { p, ask }) => { if (ask === "number") { const m = v.match(/\d+/); return { r: !m ? "empty" : +m[0] === p.n ? "ok" : "no" }; } const r = D.presNumbered(v, p); return { r, msg: r === "close" ? `Close enough: <b>${esc(p.name)}</b>` : "" }; },
+    hint: (q, n) => (q.ask === "name" ? ` It starts with “${esc(D.surname(q.p.name).slice(0, n))}”.` : ""),
+    answer: ({ p }) => ({ art: img(p), main: esc(p.name), sub: `<b>${p.n}</b> · ${esc(p.yrs)}<br>${esc(p.clue)}`, flip: true }), say: (q) => say(q.p.name),
+    seen: (q, ok, e) => { if (e?.seen) return; if (!ok) missed.add(q.p); G.presRecord(q.p, ok, !!q.practice); seen("pres", q.p.id, { ok, easy: q.ask === "years" }); },
+    voice: { match: (v, q) => (q.ask === "name" ? D.presHeard(v, q.p, true) : { end: (v.match(/\d+/) || [])[0] == q.p.n ? 1 : 0, wrong: [] }), name: (q) => q.p.name, ask: "Say his name. You can also say “show me”.", on: !!G.PS().voice, set: (on) => { G.PS().voice = on; app.save(); } }
+  }), finish: finish({
+    game: "pres", key: "practice", bests: {}, thing: "pres:practice", real: false, again: () => go(params), line: `${Object.keys(st).length} of ${D.PRES.length} presidents started`,
+    missed: () => [...missed].map((p) => ({ id: p.id, text: `${p.n}. ${p.name}`, sub: `${p.yrs} · ${p.clue}`, say: p.name })), next: { title: "Another round", go: () => go(params) }
   }) });
 }

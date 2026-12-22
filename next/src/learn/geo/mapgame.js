@@ -53,6 +53,5 @@ export const mapGame = ({ R, map, list, hard, seen, tools }) => (table) => {
   }
   document.addEventListener("keydown", (e) => { if (over || e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey || document.querySelector("dialog[open]")) return; if (e.key === "/") { e.preventDefault(); skip.click(); } }, { signal: ctl.signal });
   ask(true); say(touch ? "Press its dot." : "Click its dot.");
-  globalThis.__map = view;
   return () => { over = true; timers.forEach(clearTimeout); clearTimeout(tipOff); view.destroy(); hush(); ctl.abort(); };
 };

@@ -5,7 +5,7 @@ export function peek(p) {
   const speak = p.say && (() => (p.word ? sayWord(p.say, p.sentence) : say(p.sentence ? `${p.say}. ${p.sentence}` : p.say)));
   const d = el("dialog.over.ask.bd-peek", { "aria-label": p.title }, el("div.panel", { class: p.wide ? "wide" : "" }, p.img && el("img", { src: asset(p.img), alt: "" }),
     el("div.txt", p.kicker && el("p.bd-label", p.kicker), el("h2.display", p.title), p.sub && el("p.lead", p.sub), p.text && el("p", { html: p.text })),
-    el("div.acts", speak && IconButton("sound", "Hear it", speak), IconButton("close", "Close", () => d.close()))));
+    el("div.acts", p.tool, speak && IconButton("sound", "Hear it", speak), IconButton("close", "Close", () => d.close()))));
   d.addEventListener("click", (e) => { if (!e.target.closest(".icon-btn")) d.close(); });
   d.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === " " && !e.target.closest("button")) { e.preventDefault(); d.close(); } });
   d.addEventListener("close", () => { d.remove(); hush(); });

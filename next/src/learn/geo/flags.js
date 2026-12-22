@@ -8,6 +8,7 @@ import { board } from "../boards/board.js";
 import { solo } from "../boards/solo.js";
 import { play } from "../boards/play.js";
 import { finish, go } from "./report.js";
+import { sendMissed } from "./flagit.js";
 
 const FREE = /^(np)$/; // Nepal's flag isn't a rectangle: no frame around it
 export const flagImg = (f) => `<img src="${asset(D.flagPic(f))}" alt="" draggable="false" class="${FREE.test(f.code) ? "free" : ""}">`;
@@ -26,7 +27,7 @@ export function open(params) {
   const done = finish({
     game: "flags", key, bests: FS.bests, thing: "flags:" + key, real: !only, again: () => go(params),
     missed: () => [...missed].map((f) => ({ id: f.code, text: f.name, say: f.name, img: D.flagPic(f) })), practise: (ids) => go({ ...params, mode: "one", hard: false, only: ids }),
-    next: only ? { title: `All ${g.list.length} flags`, go: () => go({ ...params, only: undefined }) } : onward(g, mode, hard), notes: () => [strip([...missed])]
+    next: only ? { title: `All ${g.list.length} flags`, go: () => go({ ...params, only: undefined }) } : onward(g, mode, hard), notes: () => [strip([...missed]), sendMissed("flags", [...missed].map((f) => f.code))]
   });
   const common = { id: "flags:" + key, title, total: pool.length, finish: done };
   if (mode === "one") return play({ ...common, view: solo({
