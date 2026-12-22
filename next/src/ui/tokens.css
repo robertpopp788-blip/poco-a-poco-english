@@ -1,22 +1,22 @@
 /* The design tokens. Everything on screen takes its colour, size, shape and timing from here.
    How to use them: README.md in this folder. See them all: next/test/gallery.html */
 
-@font-face { font-family: "Poco Display"; src: url("./fonts/display.woff2") format("woff2"); font-weight: 900; font-display: swap; }
-@font-face { font-family: "Poco Text"; src: url("./fonts/text.woff2") format("woff2"); font-weight: 400 900; font-display: swap; }
+@font-face { font-family: "Poco Display"; src: url("~/fonts/display.woff2") format("woff2"); font-weight: 900; font-display: swap; }
+@font-face { font-family: "Poco Text"; src: url("~/fonts/text.woff2") format("woff2"); font-weight: 400 900; font-display: swap; }
 
 /* ---------- the bones: the same on every side ---------- */
 :root {
-  --f-display: "Poco Display", "Arial Narrow", Impact, sans-serif;
-  --f-text: "Poco Text", "Trebuchet MS", system-ui, sans-serif;
+  --font-big: "Poco Display", "Arial Narrow", Impact, sans-serif;
+  --font: "Poco Text", "Trebuchet MS", system-ui, sans-serif;
 
   /* type: 15px is the floor */
-  --t-xs: 0.9375rem;                             /* 15  captions, help */
-  --t-s: 1.0625rem;                              /* 17  body, rows */
-  --t-m: 1.25rem;                                /* 20  answers, row titles */
-  --t-l: 1.625rem;                               /* 26  headings, main button (display) */
-  --t-xl: clamp(2rem, 1.6rem + 1.6vw, 2.75rem);  /* 32-44  panel titles (display), lesson sentences */
-  --t-2xl: clamp(2.75rem, 2rem + 3.2vw, 4.5rem); /* 44-72  screen titles, a word being learned (display) */
-  --t-3xl: clamp(4.25rem, 3rem + 6vw, 8rem);     /* 68-128 scores, streaks, the title screen (display) */
+  --t1: 0.9375rem;                             /* 15  captions, help */
+  --t2: 1.0625rem;                              /* 17  body, rows */
+  --t3: 1.25rem;                                /* 20  answers, row titles */
+  --t4: 1.625rem;                               /* 26  headings, main button (display) */
+  --t5: clamp(2rem, 1.6rem + 1.6vw, 2.75rem);  /* 32-44  panel titles (display), lesson sentences */
+  --t6: clamp(2.75rem, 2rem + 3.2vw, 4.5rem); /* 44-72  screen titles, a word being learned (display) */
+  --t7: clamp(4.25rem, 3rem + 6vw, 8rem);     /* 68-128 scores, streaks, the title screen (display) */
   --lh-display: 0.96;
   --lh-text: 1.38;
 
@@ -35,6 +35,8 @@
   --slow: 420ms;
   --out: cubic-bezier(.2, .8, .2, 1);
   --spring: linear(0, .24 8%, .67 18%, .93 26%, 1.07 35%, 1.09 42%, 1.03 56%, .99 70%, 1);
+
+  --round: 999px; --wide: 560px;
 
   /* layers */
   --z-world: 0; --z-hud: 10; --z-panel: 20; --z-dock: 30; --z-stage: 40; --z-sheet: 60; --z-dialog: 80; --z-toast: 90;
@@ -65,10 +67,10 @@
   --eave-1: #e8417a; --eave-2: #fff6f0; --eave-3: #ffd257;
   --eave-bg: repeating-linear-gradient(90deg, var(--eave-1) 0 44px, var(--eave-2) 44px 88px);
   --eave-mask: linear-gradient(#000 0 0) 0 0/100% calc(100% - 20px) no-repeat, radial-gradient(22px 20px at 50% 0, #000 97%, #0000) 0 100%/44px 20.5px repeat-x;
-  --sky-1: #8fd6f4; --sky-2: #d9f3f5; --sun: #fff0b8; --sea-1: #4db6cf; --sea-2: #8ddbe0;
+  --sky-1: #8fd6f4; --bar: #8fd6f4; --sky-2: #d9f3f5; --sun: #fff0b8; --sea-1: #4db6cf; --sea-2: #8ddbe0;
   --hill-1: #b9e2c1; --hill-2: #83cda0; --hill-3: #4fae7f; --ground: #f7dcae;
 
-  --r-l: 34px; --r-m: 24px; --r-s: 16px; --corner: round;
+  --r3: 34px; --r2: 24px; --r1: 16px; --corner: round;
 }
 
 /* ---------- Geography: Fiesta. Papel picado at dusk, violet paper, marigold. ---------- */
@@ -89,10 +91,10 @@
   --eave-1: #ff4f9a; --eave-2: #16b8a6; --eave-3: #ff8a1f;
   --eave-bg: repeating-linear-gradient(90deg, var(--eave-1) 0 72px, var(--eave-2) 72px 144px, var(--eave-3) 144px 216px);
   --eave-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 72 36' preserveAspectRatio='none'%3E%3Cpath fill-rule='evenodd' d='M0 0h72v3h-2v25l-4.25 7-4.25-7-4.25 7-4.25-7-4.25 7-4.25-7-4.25 7-4.25-7-4.25 7-4.25-7-4.25 7-4.25-7-4.25 7-4.25-7-4.25 7-4.25-7V3H0zM36 7c-3 2.5-3 5.5 0 8 3-2.5 3-5.5 0-8zm0 18c3-2.5 3-5 0-7-3 2-3 4.5 0 7zm-3-8.5c-2-3-5.5-3.5-8.5-1.5 2 3 5.5 3.5 8.5 1.5zm6 0c3 2 6.5 1.5 8.5-1.5-3-2-6.5-1.5-8.5 1.5zM14 9.5L9.5 16l4.5 6.5 4.5-6.5zm44 0L53.5 16l4.5 6.5 4.5-6.5z'/%3E%3C/svg%3E") 0 0/72px 100% repeat-x;
-  --sky-1: #5a2aa8; --sky-2: #ff8f6b; --sun: #ffd35c; --sea-1: #2e2a8f; --sea-2: #7a4fc9;
+  --sky-1: #5a2aa8; --bar: #5a2aa8; --sky-2: #ff8f6b; --sun: #ffd35c; --sea-1: #2e2a8f; --sea-2: #7a4fc9;
   --hill-1: #a63f9e; --hill-2: #7a2a94; --hill-3: #4b1a7d; --ground: #e8743a;
 
-  --r-l: 26px; --r-m: 16px; --r-s: 11px; --corner: bevel;
+  --r3: 26px; --r2: 16px; --r1: 11px; --corner: bevel;
 }
 
 /* ---------- Spanish: Talavera. White glaze, cobalt line, a dab of yellow. ---------- */
@@ -113,10 +115,10 @@
   --eave-1: #1d44b8; --eave-2: #ffffff; --eave-3: #ffc629;
   --eave-bg: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 72 36' width='72' height='36'%3E%3Cpath fill='%23fff' d='M0 0h36v36H0z'/%3E%3Cpath fill='%231d44b8' d='M0 0h11A11 11 0 0 1 0 11zM36 0v11A11 11 0 0 1 25 0zM0 36V25a11 11 0 0 1 11 11zM36 36H25a11 11 0 0 1 11-11z'/%3E%3Cpath fill='%235b9be8' d='M18 5c4 4 4 8 0 11-4-3-4-7 0-11zm0 26c-4-4-4-8 0-11 4 3 4 7 0 11zM5 18c4-4 8-4 11 0-3 4-7 4-11 0zm26 0c-4 4-8 4-11 0 3-4 7-4 11 0z'/%3E%3Ccircle cx='18' cy='18' r='4' fill='%23ffc629'/%3E%3Cg transform='translate(36)'%3E%3Cpath fill='%231d44b8' d='M0 0h36v36H0z'/%3E%3Cpath fill='%23fff' d='M18 2c5 7 9 11 16 16-7 5-11 9-16 16C13 27 9 23 2 18 9 13 13 9 18 2z'/%3E%3Cpath fill='%23ffc629' d='M18 9c2.5 4 5 6.5 9 9-4 2.5-6.5 5-9 9-2.5-4-5-6.5-9-9 4-2.5 6.5-5 9-9z'/%3E%3Ccircle cx='18' cy='18' r='3.5' fill='%231d44b8'/%3E%3C/g%3E%3C/svg%3E") 50% 0/auto 100% repeat-x;
   --eave-mask: linear-gradient(#000 0 0);
-  --sky-1: #7cc0f2; --sky-2: #fdeccb; --sun: #ffffff; --sea-1: #1f7fc4; --sea-2: #6cc3dc;
+  --sky-1: #7cc0f2; --bar: #7cc0f2; --sky-2: #fdeccb; --sun: #fff4c9; --sea-1: #1f7fc4; --sea-2: #6cc3dc;
   --hill-1: #a9d3a3; --hill-2: #6fb37c; --hill-3: #3d8a66; --ground: #f0c48a;
 
-  --r-l: 26px; --r-m: 18px; --r-s: 12px; --corner: scoop;
+  --r3: 20px; --r2: 12px; --r1: 8px; --corner: scoop;
 }
 
 /* ---------- six fills for telling things apart (skills, boards, levels). Always with --on-hue on top. ---------- */
@@ -131,3 +133,6 @@
 :root { --carrot: #ff8a2b; --carrot-leaf: #35a862; --scrim: rgb(30 6 40 / .56); --float: 0 18px 50px -12px rgb(30 6 50 / .45); }
 
 @media (prefers-reduced-motion: reduce) { :root { --fast: 1ms; --beat: 1ms; --slow: 1ms; } }
+
+/* the first version's names, still understood. Use the names above in new work. */
+:root, [data-side] { --main-ink: var(--on-main); --ok: var(--good); --ok-soft: var(--good-soft); --no: var(--bad); --no-soft: var(--bad-soft); --card: var(--soft); --shade: none; }

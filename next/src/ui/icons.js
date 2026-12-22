@@ -50,8 +50,6 @@ const P = {
   door: '<path class="d" d="M6 21V3.5h12V21z"/><path d="M6 21V3.5h12V21M3 21h18M14.5 12.5v.5"/>', leave: '<path d="M10 3.5H4.5v17H10M9 12h12M16.5 7.5L21 12l-4.5 4.5"/>', weather: '<path class="d" d="M7 14.5a4.5 4.5 0 0 1-.3-9A5.5 5.5 0 0 1 17 6.5a4 4 0 0 1 0 8z"/><path d="M7 14.5a4.5 4.5 0 0 1-.3-9A5.5 5.5 0 0 1 17 6.5a4 4 0 0 1 0 8zM8 18l-1 3M12.5 18l-1 3M17 18l-1 3"/>', world: '<circle class="d" cx="12" cy="12" r="9.5"/><circle cx="12" cy="12" r="9.5"/><path d="M2.5 12h19M12 2.5c-6 6-6 13 0 19 6-6 6-13 0-19z"/>'
 };
 
-
-
 /** The markup of an icon, for a template string. */
 export const iconSvg = (name, { size, label } = {}) =>
   `<svg class="ic" viewBox="0 0 24 24" ${size ? `width="${size}" height="${size}" ` : ""}${label ? `role="img" aria-label="${label}"` : 'aria-hidden="true"'}>${P[name] || P.info}</svg>`;
@@ -63,6 +61,8 @@ export function Icon(name, opts) {
   t.innerHTML = iconSvg(name, opts);
   return t.content.firstChild;
 }
+/** addIcons({ kite: '<path d="..."/>' }): an area's own icons, drawn on the same 24 grid. */
+export const addIcons = (o) => Object.assign(P, o);
 export const iconNames = Object.keys(P);
 
 /** The carrot, in its own colours. */

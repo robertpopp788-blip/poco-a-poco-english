@@ -37,7 +37,7 @@ const DRAW = {
     <path d="M124 66c32-8 58 14 52 48-8-10-22-12-34-8-14 0-26-10-26-22 0-8 2-16 8-18z" fill="#ffc02e"/><path d="M122 100c8 8 16 10 24 9-2 10-12 14-20 12-8-4-8-14-4-21z" fill="#ff8a1f"/>
     <circle cx="94" cy="80" r="21" fill="#fff"/>${h ? `<path d="M83 84q11-16 22 0" fill="none" stroke="${INK}" stroke-width="6" stroke-linecap="round"/>` : `<circle cx="98" cy="81" r="10.5" fill="${INK}"/><circle cx="102" cy="77" r="3.5" fill="#fff"/>`}`,
   axolotl: (h) => `
-    <g fill="#e9668a">${[-1, 1].map((s) => [[-38, 92, -24], [-44, 112, 0], [-38, 130, 22]].map(([x, y, r]) => `<path d="M0 0c-14-12-36-14-46-4 8 12 32 16 46 4z" transform="translate(${s < 0 ? 100 + x : 100 - x} ${y}) scale(${-s} 1) rotate(${r}) scale(-1 1)" />`).join("")).join("")}</g>
+    ${[1, -1].map((s) => `<g transform="translate(100 0) scale(${s} 1)" fill="#e9668a">${[[50, 88, -34], [58, 110, -4], [52, 132, 26]].map(([x, y, r]) => `<g transform="translate(${x} ${y}) rotate(${r})"><path d="M-6-9C12-16 32-14 42 0 32 14 12 16-6 9z"/><path d="M4 0h28M14-6l6 6-6 6" fill="none" stroke="#c43e68" stroke-width="3" stroke-linecap="round"/></g>`).join("")}</g>`).join("")}
     <path d="M52 200c0-34 18-54 48-54s48 20 48 54z" fill="#ffc3cf"/><path d="M72 200c0-22 10-36 28-36s28 14 28 36z" fill="#fff1ee"/>
     <path d="M40 112c0-36 26-54 60-54s60 18 60 54c0 30-28 46-60 46s-60-16-60-46z" fill="#ffb3c4"/>
     <path d="M56 154c28 14 60 14 88 0l2 14c-30 12-62 12-92 0z" fill="#1d44b8"/>${petals(80, 166, 6, 4, "#fff")}${petals(100, 168, 6, 4, "#ffc629")}${petals(120, 166, 6, 4, "#fff")}
