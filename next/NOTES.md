@@ -67,7 +67,7 @@ export default function (el, params, ctx) {   // may be async
 Open it with `app.go("shop", { tab: "hats" })`; params must be plain data. `ctx.redraw()` draws it again. Opening another screen: `{ replace: true }` when the one you leave shouldn't be in the way back. A name can be registered for one side: `"lesson:en"`; `app.go("lesson")` finds it.
 
 **Names, so we can link to each other** (a screen nobody has registered shows "isn't built yet"):
-area 2 `welcome home learn me settings account password friends chat` · area 3 `lesson {skill, mode}` `round` · area 4 `board {set, id, mode, hard}` `boards {set}` `geo {game}` · area 5 `lesson:es` `levelcheck` `reviews` `trouble {cat}` · area 9 `villagers {id}` `quests` `calendar` `album` · area 10 `shop {id}` `bag` `wardrobe` `pets` `farm` `fields {farm}` `kitchen` `jobs` `taxes` `fishing` `museum` `missions` `trophies` `diary`
+area 2 `welcome home learn me settings account password friends chat` · area 3 `lesson {skill, mode}` (skill grammar, translate, speaking; on the English side also words, sort, paragraph. mode normal, extra, practice; one left half way today goes on where it was) `round` · area 4 `board {set, id, mode, hard}` `boards {set}` `geo {game}` · area 5 `lesson:es` `levelcheck` `reviews` `trouble {cat}` · area 9 `villagers {id}` `quests` `calendar` `album` · area 10 `shop {id}` `bag` `wardrobe` `pets` `farm` `fields {farm}` `kitchen` `jobs` `taxes` `fishing` `museum` `missions` `trophies` `diary`
 
 ## Add an exercise
 ```js
@@ -75,7 +75,7 @@ import { registerExercise, startRound } from "../player.js";
 registerExercise("pick-flag", { render(stage, item, api) { ...; button.onclick = () => api.answer(code); }, check: (item, value) => ({ ok: value === item.code, answer: item.name }) });
 startRound({ id: "flags:eu:one", kind: "board", title: "Flags of Europe", items: [{ type: "pick-flag", code: "fr" }], onAnswer(item, ok, first) {}, onEnd: (r) => ({ reward: app.pay(...), isNew: true, again, next: { title, go } }) });
 ```
-The comment at the top of learn/player.js is the full contract. Area 3 may add to it, not change it.
+The comment at the top of learn/player.js is the full contract. Area 3 may add to it, not change it. **learn/README.md** lists the games that exist already (pick, build, type, say, talk, lines, sort, dash...), what the api offers, and how a round is resumed.
 
 ## Add a place, and things to do there
 `next/src/world/places/<place>.js` exports `{ glb, spawn, bounds, colliders, spots, build(ctx) }`. From any area:
@@ -85,7 +85,7 @@ The comment at the top of learn/player.js is the full contract. Area 3 may add t
 A row in core/systems.js (ask area 1, or add it and say so below): id, name, when a new player gets it (`earned`), and how to tell an old save has it (`used`). Hide the way in while `!app.unlocked(id)`; `app.on("unlock", ({ system }) => ...)` introduces it.
 
 ## Events
-`ready` first screen drawn · `idle` the rest may load · `content {side}` · `side {side, was}` · `state S` another save took over · `save S` · `save:failed` · `screen {name, params, full}` · `offline` something couldn't load · `wake` back to the front · `day {day}` midnight passed · `answer {ok, streak, kind, id}` · `round:end {kind, id, pct, isNew}` · `goal {kind}` · `carrots {n, amount, why, thing, total, hatched}` · `unlock {system, name, nameEs, line, lineEs}` · `eco:ready` · `world {place}` · `me` · `toast {text}` · `cloud {...}`
+`ready` first screen drawn · `idle` the rest may load · `content {side}` · `side {side, was}` · `state S` another save took over · `save S` · `save:failed` · `screen {name, params, full}` · `offline` something couldn't load · `wake` back to the front · `day {day}` midnight passed · `answer {ok, streak, kind, id}` · `round:end {kind, id, pct, isNew}` · `round:leave {kind, id, done, total}` · `goal {kind}` · `carrots {n, amount, why, thing, total, hatched}` · `unlock {system, name, nameEs, line, lineEs}` · `eco:ready` · `world {place}` · `me` · `toast {text}` · `cloud {...}`
 
 ## Tests
 `next/test/fake-cloud.mjs` is a fake account server for this machine: open the page with `?cloud=` and its address, and everything that needs an account can be tried, writes too. `next/test/old-save.mjs` is a made-up v90 save with something in every corner. Set `LOUD=1` to see every check.
@@ -110,3 +110,9 @@ Boards give English and Spanish apart: `app.t(B.name, B.nameEs)`, `app.t(B.about
 Write here what you need from someone else: `- [ ] 7 → 6: colliders as circles too`. Tick it when it's done. To reach the others the line must be on `t3/next`: the integrator collects them from your branches, so commit this file on yours.
 - [ ] 2 → 1: in index.html, before the stylesheet: `<link rel="preload" href="fonts/display.woff2" as="font" type="font/woff2" crossorigin>` and the same for `fonts/text.woff2` (55 KB together); both belong in the service worker's first list. `#toast` in index.html is no longer needed (ui makes its own).
 - 2 → 3, 4, 5, 10: the kit is ready on `t3/next-ui` (`git merge t3/next-ui`), README in src/ui/. The names of the first version still work; `Stage` is now the whole full-screen frame, `Pick` is easy/hard, `Page` is the frame of an ordinary screen.
+- [x] 4 → 3: the garland on the round, and `tick` keeps the last piece.
+- 3 → 2: Learn's lesson rows: `const { lessons } = await import("../learn/en/index.js")`, then `lessons()` gives each lesson and extra with its name, icon, how many questions, and where to go. A review round is `app.go("lesson", { skill, mode: "practice" })`. The step from `app.nextStep()` can have `resume: true` ("Grammar: 4 to go").
+- [ ] 3 → 2: Settings, Sound: switches for `S.settings.gameMusic` and `S.settings.answerSounds` (on unless false) and a slider with `volume(0..1)`, all from `learn/player/sound.js`; call `refresh()` after a change.
+- 3 → 5: `lesson` plays both languages until you register `lesson:es`. `grammarItem`, `speakingItem`, `lessonEnd` in learn/player/lessons.js work for Spanish; give your own exercises to `startRound` and the garland is tiles.
+- [ ] 3 → 6: the island radio is `music` in learn/player/sound.js: `music.island(side)` when a place opens, `music.island(null)` when the world closes, `music.stations()`, `next()`, `stop()`. Rounds take over and give it back by themselves. Import it lazily.
+- [ ] 3 → 1: PARITY C20: an answer she says should count is checked on the phone and counts from then on (S.extra, S.protests); `app.on("protest", row)` has the row if you want to send it to the daily review again.

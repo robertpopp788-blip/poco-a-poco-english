@@ -34,7 +34,7 @@ export default function (el, params, ctx) {
   const o = player.round;
   // Opened again after the page was reloaded, or by the browser's back: go on with the round that was kept, or go home.
   if (!o || o.closed) { app.content.load(app.side || "en").then(async () => { await import("./player/lessons.js"); if (app.side === "en") await import("./en/words.js"); if (!resumeRound()) app.go("home", {}, { replace: true }); }).catch(() => app.go("home", {}, { replace: true })); return; }
-  const S = state.S, side = openSide() || "en", lang = o.lang || (side === "es" ? "es" : "en"), title = String(o.title?.main ?? o.title ?? "Round");
+  const side = openSide() || "en", lang = o.lang || (side === "es" ? "es" : "en"), title = String(o.title?.main ?? o.title ?? "Round");
   const scored = (x) => !x.intro && !x.uncounted, size = (x) => (scored(x) && !x.retry ? x.count || 1 : 0);
   const keep = o.restore || null, queue = o.items.map((i, k) => { const s = keep?.items?.[k]; return s && s.id === i.id ? { ...i, ...s, type: i.type } : { ...i }; });
   const total = keep ? keep.total : o.total || queue.reduce((n, x) => n + size(x), 0);
@@ -77,7 +77,7 @@ export default function (el, params, ctx) {
   function apiFor(item, def, k) {
     const alive = (f) => (...a) => { if (!me.dead) return f(...a); };
     const me = {
-      item, first: !item.retry, ctx, el: null, round: r, side, lang, S, total, def, offs: [], dead: false, settled: false, k,
+      item, first: !item.retry, ctx, el: null, round: r, side, lang, total, get S() { return state.S; }, def, offs: [], dead: false, settled: false, k,
       h, words, t, esc, icon: iconSvg, pop, wobble, burst, fly, glide, buzz, calm, rise,
       later: (f, ms) => { const id = setTimeout(alive(f), ms); me.offs.push(() => clearTimeout(id)); return id; },
       wait: (ms) => new Promise((ok) => me.later(ok, ms)),
@@ -140,7 +140,7 @@ export default function (el, params, ctx) {
   function settle(res) {
     const me = x; if (!me || me.settled || r.gone) return;
     me.settled = busy = true; stopListening(true);
-    const item = me.item, ok = !!res.ok, counts = !item.uncounted && !item.count, before = { streak: r.streak, item: JSON.stringify(S.items?.[item.id] ?? null) };
+    const item = me.item, ok = !!res.ok, counts = !item.uncounted && !item.count, before = { streak: r.streak, item: JSON.stringify(state.S.items?.[item.id] ?? null) };
     if (!item.intro) {
       if (!item.retry) {
         const k = me.k;
@@ -156,7 +156,7 @@ export default function (el, params, ctx) {
     undo = ok ? null : () => {
       if (x !== me || ok) return; undo = null;
       if (item.retry) { if (g.one && item.k >= 0) g.set(item.k, "mended"); o.onAnswer?.(item, true, false, res); } else {
-        const was = JSON.parse(before.item); if (S.items) { if (was) S.items[item.id] = was; else delete S.items[item.id]; }
+        const S = state.S, was = JSON.parse(before.item); if (S.items) { if (was) S.items[item.id] = was; else delete S.items[item.id]; }
         if (counts) { r.right++; if (g.one) g.set(me.k, "full"); }
         r.missed = r.missed.filter((m) => m !== item); const again = queue.findIndex((q) => q.retry && q.id === item.id); if (again >= 0) queue.splice(again, 1);
         o.onAnswer?.(item, true, true, { ...res, ok: true, overturned: true });
