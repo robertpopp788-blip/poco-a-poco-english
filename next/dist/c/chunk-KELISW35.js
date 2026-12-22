@@ -1,0 +1,1 @@
+import{i as e,j as o}from"./chunk-EVT3UTFQ.js";var p=globalThis.POCO_UTIL,g=t=>p.gx(t),c=()=>o()==="en"&&!!(!e.S||e.S.settings.es);function f(t,r){let n=String(t);return{main:n,help:r&&c()?g(r):"",toString:()=>n}}var T=t=>String(t??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");export{g as a,c as b,f as c,T as d};
