@@ -67,7 +67,7 @@ export default function (el, params, ctx) {   // may be async
 Open it with `app.go("shop", { tab: "hats" })`; params must be plain data. `ctx.redraw()` draws it again. Opening another screen: `{ replace: true }` when the one you leave shouldn't be in the way back. A name can be registered for one side: `"lesson:en"`; `app.go("lesson")` finds it.
 
 **Names, so we can link to each other** (a screen nobody has registered shows "isn't built yet"):
-area 2 `welcome home learn me settings account password friends chat` · area 3 `lesson {skill, mode}` `round` · area 4 `board {set, id, mode, hard}` `boards {set}` `geo {game}` · area 5 `lesson:es` `levelcheck` `reviews` `trouble {cat}` · area 9 `villagers {id}` `quests` `calendar` `album` · area 10 `shop {id}` `bag` `wardrobe` `pets` `farm` `fields {farm}` `kitchen` `jobs` `taxes` `fishing` `museum` `missions` `trophies` `diary`
+area 2 `welcome home learn me settings account password friends chat` · area 3 `lesson {skill, mode}` (skill grammar, translate, speaking; on the English side also words, sort, paragraph. mode normal, extra, practice; one left half way today goes on where it was) `round` · area 4 `board {set, id, mode, hard}` `boards {set}` `geo {game}` · area 5 `lesson:es` `levelcheck` `reviews` `trouble {cat}` · area 9 `villagers {id}` `quests` `calendar` `album` · area 10 `shop {id}` `bag` `wardrobe` `pets` `farm` `fields {farm}` `kitchen` `jobs` `taxes` `fishing` `museum` `missions` `trophies` `diary`
 
 ## Add an exercise
 ```js
@@ -75,7 +75,7 @@ import { registerExercise, startRound } from "../player.js";
 registerExercise("pick-flag", { render(stage, item, api) { ...; button.onclick = () => api.answer(code); }, check: (item, value) => ({ ok: value === item.code, answer: item.name }) });
 startRound({ id: "flags:eu:one", kind: "board", title: "Flags of Europe", items: [{ type: "pick-flag", code: "fr" }], onAnswer(item, ok, first) {}, onEnd: (r) => ({ reward: app.pay(...), isNew: true, again, next: { title, go } }) });
 ```
-The comment at the top of learn/player.js is the full contract. Area 3 may add to it, not change it.
+The comment at the top of learn/player.js is the full contract. Area 3 may add to it, not change it. **learn/README.md** lists the games that exist already (pick, build, type, say, talk, lines, sort, dash...), what the api offers, and how a round is resumed.
 
 ## Add a place, and things to do there
 `next/src/world/places/<place>.js` exports `{ glb, spawn, bounds, colliders, spots, build(ctx) }`. From any area:
@@ -92,7 +92,7 @@ The world itself: `next/src/world/README.md` (places, `world.*`, people, light).
 A row in core/systems.js (ask area 1, or add it and say so below): id, name, when a new player gets it (`earned`), and how to tell an old save has it (`used`). Hide the way in while `!app.unlocked(id)`; `app.on("unlock", ({ system }) => ...)` introduces it.
 
 ## Events
-`ready` first screen drawn · `idle` the rest may load · `content {side}` · `side {side, was}` · `state S` another save took over · `save S` · `save:failed` · `screen {name, params, full}` · `offline` something couldn't load · `wake` back to the front · `day {day}` midnight passed · `answer {ok, streak, kind, id}` · `round:end {kind, id, pct, isNew}` · `goal {kind}` · `carrots {n, amount, why, thing, total, hatched}` · `unlock {system, name, nameEs, line, lineEs}` · `eco:ready` · `world {place}` · `me` · `toast {text}` · `cloud {...}`
+`ready` first screen drawn · `idle` the rest may load · `content {side}` · `side {side, was}` · `state S` another save took over · `save S` · `save:failed` · `screen {name, params, full}` · `offline` something couldn't load · `wake` back to the front · `day {day}` midnight passed · `answer {ok, streak, kind, id}` · `round:end {kind, id, pct, isNew}` · `round:leave {kind, id, done, total}` · `goal {kind}` · `carrots {n, amount, why, thing, total, hatched}` · `unlock {system, name, nameEs, line, lineEs}` · `eco:ready` · `world {place}` · `me` · `toast {text}` · `cloud {...}`
 
 ## Tests
 `next/test/fake-cloud.mjs` is a fake account server for this machine: open the page with `?cloud=` and its address, and everything that needs an account can be tried, writes too. `next/test/old-save.mjs` is a made-up v90 save with something in every corner. Set `LOUD=1` to see every check.
@@ -121,3 +121,9 @@ Write here what you need from someone else: `- [ ] 7 → 6: colliders as circles
 - [ ] 6 → 1: router_test, save_test and skeleton_test count a 404 for `models/en.glb`, `geo.glb` and `es.glb` as an error until areas 7 and 8 deliver them (the grey-box place stands in meanwhile).
 - [ ] 6 → 7: seven `lamp_*` nodes sit at 0,0,0 in the first `en.glb`: a bright white spot in the square at night.
 - [x] 6 → 9: people have 4,000 triangles or fewer (now 3,850, companions 2,800, hats under 1,300).
+- [x] 4 → 3: the garland on the round, and `tick` keeps the last piece.
+- 3 → 2: Learn's lesson rows: `const { lessons } = await import("../learn/en/index.js")`, then `lessons()` gives each lesson and extra with its name, icon, how many questions, and where to go. A review round is `app.go("lesson", { skill, mode: "practice" })`. The step from `app.nextStep()` can have `resume: true` ("Grammar: 4 to go").
+- [ ] 3 → 2: Settings, Sound: switches for `S.settings.gameMusic` and `S.settings.answerSounds` (on unless false) and a slider with `volume(0..1)`, all from `learn/player/sound.js`; call `refresh()` after a change.
+- 3 → 5: `lesson` plays both languages until you register `lesson:es`. `grammarItem`, `speakingItem`, `lessonEnd` in learn/player/lessons.js work for Spanish; give your own exercises to `startRound` and the garland is tiles.
+- [ ] 3 → 6: the island radio is `music` in learn/player/sound.js: `music.island(side)` when a place opens, `music.island(null)` when the world closes, `music.stations()`, `next()`, `stop()`. Rounds take over and give it back by themselves. Import it lazily.
+- [ ] 3 → 1: PARITY C20: an answer she says should count is checked on the phone and counts from then on (S.extra, S.protests); `app.on("protest", row)` has the row if you want to send it to the daily review again.
