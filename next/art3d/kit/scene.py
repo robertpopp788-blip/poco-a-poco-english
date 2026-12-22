@@ -36,7 +36,7 @@ def _dirs(n, seed=3):
 class Scene:
     def __init__(self, name, land=None):
         self.name, self.land = name, land
-        self.things, self.assets, self.copies, self.empties, self.cols = [], {}, [], [], []
+        self.things, self.assets, self.copies, self.empties, self.cols = [], {}, [], [], []; self.origins = {}
 
     # -- things
     def ground(self, x, y): return self.land.z(x, y) if self.land else 0
@@ -45,6 +45,7 @@ class Scene:
         """One of a kind. z=None puts it on the ground (at its own x, y)."""
         base = (self.ground(x, y) if z is None and not name.startswith("ground") else (z or 0)) + up
         g = geo.copy().at(x, y, base, turn, scale)
+        if name.startswith("dyn_"): self.origins[name] = (x, y, base, turn)     # a moving part turns around where it was put
         self.things.append([name, g, ao]); return g
 
     def asset(self, name, geo, ao=1.0): self.assets[name] = (geo, ao); return name
@@ -104,7 +105,9 @@ class Scene:
         for name in [t[0] for t in self.things] + [c[7] or c[0] for c in self.copies]:
             if name.startswith(("lamp_", "spot_", "shot_", "col_")): raise ValueError(f"{name}: the engine would read this model as a marker, call it something else")
         for name, g, _ in self.things:
-            if want(name): link(name, to_mesh(name, g)); n += g.tris; k += 1
+            if not want(name): continue
+            x, y, z, a = self.origins.get(name, (0, 0, 0, 0)); own = g if (x, y, z, a) == (0, 0, 0, 0) else g.copy().move(-x, -y, -z).turn(z=-a)
+            link(name, to_mesh(name, own), Matrix.Translation((x, y, z)) @ Matrix.Rotation(a, 4, "Z")); n += g.tris; k += 1
         meshes = {}
         for i, (a, x, y, z, turn, sc, tilt, label) in enumerate(self.copies):
             if not want(a): continue

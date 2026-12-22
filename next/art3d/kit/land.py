@@ -192,6 +192,10 @@ class Land:
             lines.append((q, loop))
         return lines
 
+    def more(self, grid, shape, X, Y, edge):
+        """For a Land with something extra in it (a canal): more lines the mesh must follow, from self._contours."""
+        return []
+
     def build(self, pal, fine=1.25, edge=.45):
         """-> [('ground_grass', Geo), ('ground_path', Geo), ('ground_sand', Geo)]"""
         lo, hi = self.coast.min(0) - self.skirt - .6, self.coast.max(0) + self.skirt + .6
@@ -209,6 +213,7 @@ class Land:
         lines += [(q, True) for q in rims]
         lines += self._contours(G, X, Y, .17, edge)
         lines += self._contours(T, X, Y, 0, edge, (B < 0) & (S > -1.5))        # where a path runs out over the sand
+        lines += self.more(grid, shape, X, Y, edge)
         for x, y, r, ry, _ in self.ponds:                                      # an even waterline
             for k in (.76, .85, .94):
                 n = max(10, int(tau * max(r, ry) * k / .4)); lines.append((np.array([(x + r * k * cos(tau * i / n), y + ry * k * sin(tau * i / n)) for i in range(n)]), True))
@@ -227,6 +232,7 @@ class Land:
                 n = max(6, int(tau * k / .75))
                 fill += [(x + k * cos(tau * i / n), y + k * sin(tau * i / n)) for i in range(n)]
         fill = np.array(fill); d = self.shore(fill); fill = fill[d > -self.skirt + .5]
+        e = self.turf(fill); fill = fill[(e < -.28) | (e > .45)]           # none on the rim, or the edge gets teeth
         keep, cells = [], {}
         for v in base: cells.setdefault((int(v[0] // .5), int(v[1] // .5)), []).append(v)
         for v in fill[::-1]:
