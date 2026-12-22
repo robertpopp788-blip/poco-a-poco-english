@@ -40,7 +40,7 @@ export default async function (root, params, ctx) {
   }
   /* What would help the next time, said once and not sold here. */
   function next(t) {
-    const [en, es] = days(t.days), name = t.id.startsWith("sprinkler") ? ["A sprinkler", "Un aspersor"] : [`A ${low(nameOf(t.id))[0]}`, nameOf(t.id)[1]];
+    const [en, es] = days(t.days), name = t.id.startsWith("sprinkler") ? ["A sprinkler", "Un aspersor"] : ["A food bowl", "Un plato"];
     return t.farm ? [`${name[0]} keeps the plants watered for ${en}.`, `${name[1]} riega solo ${es}.`] : [`${name[0]} from the shop keeps food for ${en}.`, `${name[1]}: guarda comida para ${es}.`];
   }
 

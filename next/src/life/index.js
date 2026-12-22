@@ -66,4 +66,6 @@ app.on("round:end", ({ kind, pct } = {}) => app.needEco().then(() => {
 let asked = false;
 app.on("cloud", async () => { if (asked || !app.cloud.user() || !app.S) return; asked = true; try { const l = await (await app.cloud.api()).isl.friends(); await app.needEco(); friends((l || []).length); } catch (e) { asked = false; } });
 app.on("gift:sent", (e) => globalThis.POCO_KITCHEN?.gave?.(e?.item));
-app.life = { round, headline, wish, act, goals, addExtra, note, item, nameOf, world, get carry() { return world.flat ? null : carry; }, WishBar: (o) => import("./kit.js").then((k) => k.WishBar(o)) };
+/* The way to my own island, always there (Today and the menu show it): no system opens it and nothing closes it. */
+const myIsland = () => ({ icon: "island", title: t(["My island", "Mi isla"]), sub: t(["Your cottage, your farm and your pier", "Tu casita, tu granja y tu muelle"]), go: ["home", { walk: true, place: "home" }] });
+app.life = { round, myIsland, headline, wish, act, goals, addExtra, note, item, nameOf, world, get carry() { return world.flat ? null : carry; }, WishBar: (o) => import("./kit.js").then((k) => k.WishBar(o)) };
