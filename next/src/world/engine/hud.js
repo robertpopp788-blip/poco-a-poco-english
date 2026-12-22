@@ -46,7 +46,7 @@ export class Hud {
   }
   /** project(x, y, z) -> [px, py, inFront] */
   draw(project, headOf, goal) {
-    const { w, h, inset } = this;
+    const { w, h, inset } = this, put = [];
     for (const [id, b] of this.bubbles) {
       const p = headOf(id); if (!p) { this.hush(id); continue; }
       const [x, y, front] = project(p[0], p[1], p[2]);
@@ -54,6 +54,10 @@ export class Hud {
       b.node.style.visibility = seen ? "" : "hidden"; if (!seen) continue;
       const left = Math.max(10 + inset.left, Math.min(w - inset.right - b.w - 10, x - b.w / 2)); let top = y - b.h - 12;
       const under = top < inset.top + 8; if (under) top = Math.min(h - b.h - 8, inset.top + 8);
+      // Two people talking: never over each other. Above the other one if there is room, else under the speaker.
+      const hit = t => put.find(o => left < o.r && left + b.w > o.l && t < o.b + 6 && t + b.h > o.t - 6), other = hit(top);
+      if (other) { const up = other.t - b.h - 14, down = Math.max(other.b + 14, y + 58); top = up >= inset.top + 8 && !hit(up) ? up : Math.min(down, h - inset.bottom - b.h - 104); }
+      put.push({ l: left, r: left + b.w, t: top, b: top + b.h }); b.node.toggleAttribute("data-under", top > y);
       b.node.style.transform = `translate3d(${left.toFixed(1)}px,${top.toFixed(1)}px,0)`;
       b.node.style.setProperty("--tail", Math.max(22, Math.min(b.w - 22, x - left)).toFixed(0) + "px");
     }
@@ -63,7 +67,8 @@ export class Hud {
       if (!front) { x = w - x; y = h; }
       if (!front || x < L - 24 || x > R + 24 || y < T - 44 || y > h - inset.bottom - 60) {
         on = true; const cx = (L + R) / 2, cy = (T + B) / 2, dx = x - cx, dy = y - cy, k = Math.min((R - L) / 2 / Math.abs(dx || 1e-6), (B - T) / 2 / Math.abs(dy || 1e-6));
-        this.far.style.transform = `translate3d(${(cx + dx * k).toFixed(1)}px,${(cy + dy * k).toFixed(1)}px,0)`; this.arrow.style.transform = `rotate(${Math.atan2(dy, dx).toFixed(3)}rad)`;
+        const fx = cx + dx * k, fy = cy + dy * k; if (put.some(o => fx > o.l - 30 && fx < o.r + 30 && fy > o.t - 30 && fy < o.b + 30)) on = false; // words first
+        this.far.style.transform = `translate3d(${fx.toFixed(1)}px,${fy.toFixed(1)}px,0)`; this.arrow.style.transform = `rotate(${Math.atan2(dy, dx).toFixed(3)}rad)`;
         const label = "Go to " + (plain(goal.label) || "the next place"); if (this.far.ariaLabel !== label) this.far.ariaLabel = label;
       }
     }

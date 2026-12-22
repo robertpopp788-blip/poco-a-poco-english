@@ -1,8 +1,8 @@
 // Frames the place and the player. Everything is a critically damped spring: no bounce, no jerks, no surprise turns.
-import { MathUtils, PerspectiveCamera } from "three";
+import { MathUtils, PerspectiveCamera, Vector3 } from "three";
 import { wrap } from "./walker.js";
 
-const { clamp, lerp, degToRad: rad } = MathUtils;
+const { clamp, lerp, degToRad: rad } = MathUtils, V = new Vector3();
 /** Spring toward `to`; v holds the speed. omega: how eager (1/s). Exact, so any frame rate gives the same path. */
 export function spring(x, to, v, omega, dt) {
   const e = Math.exp(-omega * dt), d = x - to, k = (v + omega * d) * dt;
@@ -63,8 +63,8 @@ export class Rig {
     const k = calm ? 0 : this.indoor ? 0.12 : 0.36, lx = clamp(vel[0] * k, -2.5, 2.5), lz = clamp(vel[1] * k * (vel[1] > 0 ? 1.35 : 0.9), -2.2, 3.2);
     this.ax.to(lx, 2.1, dt); this.az.to(lz, 2.1, dt);
     if (moving && this.twist) this.twist *= Math.exp(-0.55 * dt); // comes back by itself when you walk on
-    const h = this.held, t = h || this.target(p, [this.ax.x + vel[0] * 0.16, this.az.x + vel[1] * (vel[1] > 0 ? 0.24 : 0.12)]), o = h ? h.omega : 5.2, slow = h ? h.omega : 1.9;
-    const x = this.fx.to(t.x, o, dt), z = this.fz.to(t.z, o, dt), y = this.fy.to(t.y, h ? o : 3.2, dt);
+    const h = this.held, t = h || this.target(p, [this.ax.x + vel[0] * 0.16, this.az.x + vel[1] * (vel[1] > 0 ? 0.36 : 0.12)]), o = h ? h.omega : 5.2, slow = h ? h.omega : 1.9;
+    const x = this.fx.to(t.x, o, dt), z = this.fz.to(t.z, o, dt), y = this.fy.to(t.y, h ? o : 5, dt);
     const zoom = this.z.to(h ? 1 : this.zoom, 9, dt), near = clamp((1 - zoom) / (1 - this.min || 1), 0, 1), farther = clamp((zoom - 1) / (this.max - 1 || 1), 0, 1);
     const dist = this.dist.to(t.dist, slow, dt) * zoom * (this.back || 1);
     // Closer comes lower and shows the sky, further away looks down like a map.
@@ -97,7 +97,10 @@ export class Rig {
     cam.updateProjectionMatrix();
     // Slide the picture out from under sheets and buttons by shifting the lens, so nothing tilts.
     const i = this.inset, down = clamp(vel[1] / 3, 0, 1); // walking toward us: she moves up the picture, to show what is below
-    const ox = this.ox.to((i.left - i.right) / this.w, 6, dt), oy = this.oy.to((i.bottom - i.top) / this.h + (this.indoor ? 0 : this.h > this.w ? lerp(-0.08, 0.1, down) : lerp(-0.24, 0.14, down)) - (h ? 0 : 0.1 * near), 3.2, dt);
+    const ox = this.ox.to((i.left - i.right) / this.w, 6, dt);
+    // She never sinks toward the bottom edge, where the button is.
+    cam.updateMatrixWorld(); const raw = V.set(p.x, p.y + 0.3, p.z).project(cam).y, rest = (i.bottom - i.top) / this.h + (this.indoor ? -0.18 : this.h > this.w ? lerp(-0.08, 0.1, down) : lerp(-0.24, 0.14, down)) - (h ? 0 : 0.1 * near), want = h ? rest : Math.max(rest, i.bottom / this.h - 0.5 - raw);
+    const oy = this.oy.to(want, want > rest ? 7 : 3.2, dt);
     cam.projectionMatrix.elements[8] -= ox; cam.projectionMatrix.elements[9] -= oy;
     cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();
     cam.updateMatrixWorld();
