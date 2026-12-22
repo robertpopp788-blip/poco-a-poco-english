@@ -111,7 +111,8 @@ const ray = new Vector3();
 function works(me) {
   const { e } = me; if (!active(me.place).some((x) => x.fireworksNow) || !e.player || !e.running) return;
   const t = Date.now(); if (t < me.next) return; me.next = t + (app.calm() ? 7000 : 2600);
-  me.fx ||= new Fx(e, app.calm()); const s = Math.floor(t / 100), { cam } = e.rig, far = 20 + s % 6;
-  ray.set(((s * 7) % 13) / 9 - .67, .62, .5).unproject(cam).sub(cam.position).normalize().multiplyScalar(far).add(cam.position);
-  me.fx.firework(ray.x, ray.z, s, { big: s % 4 === 0, y: Math.max(e.nav.height(ray.x, ray.z) || 0, ray.y - 9) });
+  me.fx ||= new Fx(e, app.calm()); const s = Math.floor(t / 100), { cam } = e.rig, far = e.rig.distance + s % 4;
+  ray.set(((s * 7) % 13) / 9 - .67, .5, .5).unproject(cam).sub(cam.position).normalize().multiplyScalar(far).add(cam.position);
+  const ground = Math.max(e.nav.height(ray.x, ray.z) || 0, ray.y - 9);
+  me.fx.firework(ray.x, ray.z, s, { big: s % 4 === 0, y: ground, up: Math.max(3, ray.y - ground) });
 }

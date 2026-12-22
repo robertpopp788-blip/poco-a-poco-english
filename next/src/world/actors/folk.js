@@ -8,7 +8,7 @@ import { CAST } from "./model.js";
 import { ofSide, guideOf, person, phase } from "../../story/people.js";
 const talk = (id) => import("../../story/bar.js").then((m) => m.talk(id));
 
-const NEAR = 25, CROWD = 3; // CROWD: people besides the guide and the shopkeepers
+const NEAR = 21, CROWD = 3, MOST = 4; // CROWD: people besides the guide and the shopkeepers. MOST: how many are made at once, the nearest ones; fewer when friends are here
 let here = null; // { place, phase, folk: Map id -> { at, face, sit }, off: [], waved: Set }
 const hash = (s) => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; };
 export const petId = () => { const p = app.look().pk; return CAST[p]?.pet ? p : "bunny"; };
@@ -40,16 +40,16 @@ function guideSpot(g) {
 }
 /* Everybody's place at this hour. People with a favour to ask come out first. */
 async function plan() {
-  const side = here.place, now = phase(E().time.hour), day = app.today(); here.phase = now;
+  const side = here.place, now = phase(E().time.hour), day = app.today(); here.phase = now; here.friends = company(); const crowd = Math.max(1, CROWD - here.friends);
   let ask = [];
   try { if (app.unlocked("quests") && app.side === side) { await app.content.load(side); const Q = await import("../../story/quests.js"); ask = Q.today().filter((q) => q.state !== "done").map((q) => q.npc); } } catch (e) { console.warn("favors", e); }
   if (!here || here.place !== side) return;
   const spotOf = (p, any) => { const l = p.day[now] || (any && Object.values(p.day)[0]); return l && l[hash(day + p.id) % l.length]; };
   const people = ofSide(side).filter((p) => !p.guide), rank = (p) => (ask.includes(p.id) ? 0 : p.stand ? 1 : 2) + (hash(day + now + p.id) % 100) / 100;
-  const keepers = people.filter((p) => p.shop && spotOf(p)), rest = people.filter((p) => !p.shop && spotOf(p, ask.includes(p.id))).sort((a, b) => rank(a) - rank(b)).slice(0, CROWD);
+  const keepers = people.filter((p) => p.shop && spotOf(p)), rest = people.filter((p) => !p.shop && spotOf(p, ask.includes(p.id))).sort((a, b) => rank(a) - rank(b)).slice(0, crowd);
   let there = null; try { there = (await import("../../story/events.js")).gathering(side); } catch (e) { console.warn("events", e); }
   if (!here || here.place !== side) return;
-  const free = there ? people.filter((p) => !p.shop && !p.stand).sort((a, b) => rank(a) - rank(b)).slice(0, CROWD) : rest;
+  const free = there ? people.filter((p) => !p.shop && !p.stand).sort((a, b) => rank(a) - rank(b)).slice(0, crowd) : rest;
   const was = here.folk; here.folk = new Map(); here.on = there?.x.uid || "";
   const g = guideOf(side); if (g) { const s = guideSpot(g); if (s) here.folk.set(g.id, s); }
   for (const p of [...keepers, ...free]) { const x = there && !p.shop ? { spot: there.spot } : spotOf(p, true), s = settle(p, x); if (s) here.folk.set(p.id, was.get(p.id)?.spot === x.spot ? was.get(p.id) : s); }
@@ -63,25 +63,33 @@ const enter = (id, s) => {
 };
 const leave = (id) => world.actor(id)?.remove();
 /* Now and then: who is near enough to be there, who has gone home, a wave from somebody you come up to. */
+const seen = (e, at) => { const [x, y, front] = e.project(at[0], .8, at[1]); return front && x > -60 && x < e.w + 60 && y > -60 && y < e.h + 120; };
+const company = () => app.friendsHere?.().length || 0;
 function look() {
   const e = E(); if (!here || !e?.live || !e.player) return;
   const [px, pz] = e.player.at, far = (at) => Math.hypot(at[0] - px, at[1] - pz);
-  for (const [id, s] of here.folk) {
+  const most = Math.max(2, MOST - company()), row = [...here.folk].sort((a, b) => far(a[1].at) - far(b[1].at));
+  for (const [i, [id, s]] of row.entries()) {
     const a = world.actor(id), d = far(s.at);
-    if (!a && d < NEAR && (here.fresh || d > 9)) enter(id, s);
-    else if (a && d > NEAR + 8) leave(id);
+    if (a && i >= most && id !== here.asked && (d > 7 || !seen(e, a.at))) { leave(id); continue; }
+    if (!a && (i < most || id === here.asked) && d < NEAR && (here.fresh || d > 9 || !seen(e, s.at))) enter(id, s);
+    else if (a && d > NEAR + 4) leave(id);
     else if (a && Math.hypot(a.at[0] - s.at[0], a.at[1] - s.at[1]) > 1 && d > 9 && !a.moving) { if (s.seat || a.held) { leave(id); enter(id, s); } else a.walkTo(s.at, { face: s.face }); }
     if (a?.model && d < 4.2 && !here.waved.has(id) && !e.player.moving && !document.body.classList.contains("talking")) { here.waved.add(id); if (!a.held) a.face("player"); if (!app.calm()) a.play("wave"); setTimeout(() => { if (!document.body.classList.contains("talking") && world.actor(id) === a && !a.held) a.face(a.home); }, 2600); }
   }
-  for (const id of here.out) if (!here.folk.has(id) && world.actor(id) && far(world.actor(id).at) > 9) leave(id);
+  for (const id of here.out) { // no longer out: they walk off, and are gone once nobody sees it
+    const a = !here.folk.has(id) && world.actor(id), d = a && far(a.at); if (!a) continue;
+    if (d > 9 || !seen(e, a.at)) leave(id);
+    else if (!a.moving && !a.held && d > 1.5 && !document.body.classList.contains("talking")) a.walkTo(e.nav.nearest(px + (a.at[0] - px) / d * 12, pz + (a.at[1] - pz) / d * 12, a.at));
+  }
   here.fresh = false;
-  if (phase(e.time.hour) !== here.phase) plan();
+  if (phase(e.time.hour) !== here.phase || company() !== here.friends) plan();
 }
 /** Somebody at a certain spot, whatever the hour (tests, events). */
 export function put(id, spot) { leave(id); const p = person(id), s = settle(p, Object.values(p.day).flat().find((x) => x.spot === spot) || { spot }); if (s) { here.folk.set(id, s); enter(id, s); } return s; }
 /** She is looking for somebody: they are out, whatever the crowd. -> where they stand */
 export function bring(id) {
-  if (!here?.ready) return null; const p = person(id), has = here.folk.get(id); if (has) return has.at; if (!p || p.side !== here.place) return null;
+  if (!here?.ready) return null; const p = person(id), has = here.folk.get(id); if (has) { here.asked = id; return has.at; } if (!p || p.side !== here.place) return null;
   const l = p.day[here.phase] || Object.values(p.day)[0], s = l && settle(p, l[0]); if (!s) return null; here.folk.set(id, s); here.asked = id; look(); if (!world.actor(id) && Math.hypot(s.at[0] - E().player.at[0], s.at[1] - E().player.at[1]) < NEAR) enter(id, s); return s.at;
 }
 export const whereIs = (id) => here?.folk.get(id)?.spot || null; world.whereIs = whereIs;

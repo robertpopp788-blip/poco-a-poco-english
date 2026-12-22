@@ -27,8 +27,8 @@ export class Fx {
     });
   }
   /* seed: the same one looks the same on two screens */
-  firework(x, z, seed = 0, { big = false, y = 0 } = {}) {
-    const r = rng(seed + 1), n = big ? 150 : 96, top = 7.5 + r() * 3 + (big ? 2 : 0), color = [new Color(COLORS[Math.floor(r() * COLORS.length)]), new Color(COLORS[Math.floor(r() * COLORS.length)])];
+  firework(x, z, seed = 0, { big = false, y = 0, up = 0 } = {}) {
+    const r = rng(seed + 1), n = big ? 150 : 96, high = 7.5 + r() * 3 + (big ? 2 : 0), top = up || high, color = [new Color(COLORS[Math.floor(r() * COLORS.length)]), new Color(COLORS[Math.floor(r() * COLORS.length)])];
     const g = new BufferGeometry(), pos = new Float32Array(n * 3), col = new Float32Array(n * 3), dir = Array.from({ length: n }, () => { const a = r() * Math.PI * 2, c = r() * 2 - 1, s = Math.sqrt(1 - c * c), v = (big ? 4.6 : 3.4) * (.82 + r() * .3); return [Math.cos(a) * s * v, c * v, Math.sin(a) * s * v]; });
     g.setAttribute("position", new BufferAttribute(pos, 3)); g.setAttribute("color", new BufferAttribute(col, 3));
     const mat = new PointsMaterial({ size: big ? .3 : .24, vertexColors: true, transparent: true, depthWrite: false, blending: AdditiveBlending, fog: false }), p = new Points(g, mat); p.frustumCulled = false; p.name = "firework"; this.e.people.add(p);
