@@ -58,7 +58,7 @@ export default async function (root, params, ctx) {
   const shine = (x, color) => { lit?.off(); lit = x && E() ? W.light(E(), x, { color: color || token("--pop") }) : null; };
   const pin = (x, node) => ({ id: x.id, at: () => W.top(x), node, always: true });
   /* The names on the stones would give a statue away, so they go while one is asked. */
-  const stones = (on) => { const m = E()?.root.children.find((o) => o.name === "plates"); if (m && m.visible !== on) { m.visible = on; E().dirty(); } };
+  const stones = (on) => { if (E()) E().unnamed = !on; const m = E()?.root.children.find((o) => o.name === "plates"); if (m && m.visible !== on) { m.visible = on; E().dirty(); } };
   const fly = (pic) => { if (!world.pole || (!pic && !flying)) return; flying = !!pic; Promise.resolve(pic ? world.pole.fly(pic) : world.pole.back()).catch(() => {}); };
   const about = (key) => { const n = /^bust([1-6])$/.exec(key); if (n) { const q = ask.pres(app.content.get("geo").PRES[six[n[1] - 1]], key); return { name: q.name, small: q.small, note: q.note, q }; } const p = PLACES[key]; return { name: p[0], small: "", note: p[1] }; };
 
