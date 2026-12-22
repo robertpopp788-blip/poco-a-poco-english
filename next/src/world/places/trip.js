@@ -116,7 +116,7 @@ export async function sail(app, to) {
       try { const there = world.open("sea", { fresh: true }).catch(() => end()); await Promise.race([over, there.then(() => over)]); } finally { off(); hide(); voyage.to = voyage.end = null; }
     }
     if (left) return world.place === "sea" && world.open(from);
-    if (to !== "home" && to !== app.side) await app.setSide(to, { params: { walk: true, place: to } });
+    if (to !== "home" && to !== app.side) { if (await app.setSide(to, { params: { walk: true, place: to } }) === false) await world.open(from); }
     else await app.go("home", { walk: true, place: to }, { replace: true });
   })().finally(() => { sailing = null; }));
 }

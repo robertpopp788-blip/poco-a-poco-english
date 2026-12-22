@@ -35,8 +35,9 @@ function dress(e) {
 }
 function shut() { if (!panel) return; panel.remove(); panel = null; btn?.setAttribute("aria-expanded", "false"); world.inset({ bottom: 0 }); app.emit("view", {}); dress(); }
 let who = null, log = null;
+app.on("escape", () => { if (panel) { shut(); btn?.focus(); } });
 function show(id) {
-  who = id || null; if (!panel) { panel = document.body.appendChild(el("section.soc", { role: "dialog", "aria-label": "Moves and friends" })); panel.addEventListener("keydown", (e) => { if (e.key === "Escape") { shut(); btn?.focus(); } if (e.target.tagName === "INPUT" || /^Arrow|^ $|^Enter$/.test(e.key)) e.stopPropagation(); }); }
+  who = id || null; if (!panel) { panel = document.body.appendChild(el("section.soc", { role: "dialog", "aria-label": "Moves and friends" })); panel.addEventListener("keydown", (e) => { if (e.key === "Escape") { e.preventDefault(); shut(); btn?.focus(); } if (e.target.tagName === "INPUT" || /^Arrow|^ $|^Enter$/.test(e.key)) e.stopPropagation(); }); }
   btn?.setAttribute("aria-expanded", "true"); draw();
 }
 function draw() {

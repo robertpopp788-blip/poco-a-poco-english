@@ -137,7 +137,7 @@ Last updated: with all ten areas merged.
 | F8 | Days kept in a row, with free days for rest | keepStreak | 5 | done |
 | F9 | Trophies: milestones, habit, beating yourself; each pays carrots once; progress on the rest | achDefs, award | 10 + 5 | done: earned and paid as in v90, shown on the trophies page with progress |
 | F10 | Trophy room: medals by level, shelf of every set, daily time | trophy | 10 | part: every trophy with its progress, and medals on What you know; no shelf of all sets nor daily time in one room |
-| F11 | Progress page: streak, best streak, days, last 14 days, learned and strong by skill, best scores, presidents to practice, island life | stats, geoStats | 5 + 2 | part: Me has the streak and days, What you know has the rest; no page with best scores and island life |
+| F11 | Progress page: streak, best streak, days, last 14 days, learned and strong by skill, best scores, presidents to practice, island life | stats, geoStats | 5 + 2 | part: Me and Your days have the streak, best streak and days (Geography's older days too), Me > Learning has the level, learned and strong by skill, What you know has the rest; no page with all best scores and island life. The numbers are compared with v90 in test/numbers_test.mjs |
 
 ## G. Carrots and missions
 

@@ -16,6 +16,11 @@ export const PRACTICE_N = { vocab: 8, grammar: 6, reading: 1, speaking: 4, trans
 export const shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 export const pick = (a) => a[Math.floor(Math.random() * a.length)];
 const list = (skill) => (content.now() || {})[skill] || [];
+/* Where she is in a lesson's course: { level: "A2", learned: 12, strong: 4, of: 105 }. The level is that of the next new item. */
+export function levelNow(skill) {
+  const l = list(skill), box = (it) => state.S.items[it.id]?.box ?? -1; if (!l.length) return null;
+  return { level: content.now().levels[l[Math.min(P().skills[skill].ptr, l.length - 1)].lvl].split(" · ")[0], learned: l.filter((it) => box(it) >= 0).length, strong: l.filter((it) => box(it) >= 4).length, of: l.length };
+}
 
 /* hard = "almost knew it": counts as right but the item doesn't move up, and comes back tomorrow. */
 export function record(skill, it, ok, practice, hard) {
