@@ -40,5 +40,5 @@ export function say() {
 export function start(place) {
   off(); clearTimeout(timer); n = Math.floor(Math.random() * 3) * 2; if (world.flat || place === "sea") return;
   off = world.on("tap", ({ actor }) => { if (actor === "pet" || actor?.id === "pet") say(); });
-  timer = setTimeout(() => { if (world.place === place && app.current()?.params?.walk && app.S?.next?.story?.first) say(); }, 9000); // not over the guide's first words
+  timer = setTimeout(() => { if (world.place === place && app.current()?.params?.walk && app.S?.next?.story?.first && !world.engine?.hud.up) say(); }, 9000); // not over the guide's first words
 }

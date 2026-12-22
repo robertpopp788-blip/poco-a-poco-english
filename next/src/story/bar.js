@@ -39,7 +39,7 @@ function view([ax, az], [px, pz]) {
 export async function talk(id, { game } = {}) {
   if (live) return;
   const me = live = { id: game ? T.gameInfo(game)?.who || id : id, end: () => {} };
-  world.freeze(true);
+  world.freeze(true); world.hush();
   try { await T.ready(); } catch (e) { live = null; world.freeze(false); app.emit("offline", { screen: "talk" }); return; }
   const box = el("section.tbar", { role: "dialog", "aria-label": person(id)?.name, tabindex: "-1" }), off = [];
   let beat = null, who = null, done;

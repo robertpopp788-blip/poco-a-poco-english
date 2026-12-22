@@ -47,7 +47,7 @@ function menu(c, say) {
   if (r && r.have >= r.n) picks.push(pick(V.both("I brought you something", "Te traje algo"), () => { H.bring(id); return { ...menu(c, V.line(id, "thanks")), move: "cheer", hearts: true }; }, { icon: "gift", card: { item: r.item, n: r.n } }));
   else if (r && !c.asked) picks.push(pick(V.both("Do you need anything?", "¿Necesitas algo?"), () => { c.asked = true; return { ...menu(c, V.line(id, "ask")), card: { item: r.item, n: r.n, have: r.have } }; }, { icon: "bag" }));
   if (H.canGift(id) && H.gifts(id).length && !who.guide) picks.push(pick(V.both("I have a gift for you", "Te traje un regalo"), () => gifts(c), { icon: "gift" }));
-  if (picks.length < 4 && c.chats.length < 2) picks.push(pick(V.both("Tell me something", "Cuéntame algo"), () => chat(c), { icon: "chat" }));
+  if (picks.length < 4 && c.chats.length < (app.side === "geo" ? 5 : 2)) picks.push(pick(V.both("Tell me something", "Cuéntame algo"), () => chat(c), { icon: "chat" }));
   picks.length = Math.min(picks.length, 4);
   picks.push(pick(V.both("Bye!", "¡Adiós!"), () => null, { kind: "quiet", bye: true }));
   return beat(c, say || V.line(id, "greet"), { picks });

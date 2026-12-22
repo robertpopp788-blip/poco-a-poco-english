@@ -47,7 +47,7 @@ export class Engine {
     U.uNoise.value = noise(); U.uGround.value ||= blank(0, 0, 255, 255); U.uLamps.value ||= blank();
     this.shadow = new Shadow(coarse ? 1536 : 2048, 1); this.cast = new Shadow(coarse ? 512 : 1024, 2);
     U.uShadow.value = this.shadow.texture; U.uCast.value = this.cast.texture;
-    this.hud = new Hud(host, { act: () => this.act(), far: () => this.goal && this.walkTo(this.goal, { run: true }) });
+    this.hud = new Hud(host, { wake: () => this.wake(), act: () => this.act(), far: () => this.goal && this.walkTo(this.goal, { run: true }) });
     this.quality = new Quality(() => this.#size());
     const query = matchMedia("(prefers-reduced-motion: reduce)"), motion = () => { this.reduce = this.rig.reduce = query.matches; };
     motion(); query.addEventListener("change", motion);
