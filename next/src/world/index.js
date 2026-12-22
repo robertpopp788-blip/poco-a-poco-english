@@ -1,26 +1,121 @@
-/* The world's front door (area 6 owns world/). Small on purpose: it's in the first screen. The engine (three.js) loads in the
-   background and calls wait for it; if it can't run (`world.flat`), the drawn backdrop takes its place and every spot becomes a button.
-     world.open("en", { at })  close() pause() resume()          place: "en" | "geo" | "es" | "home" | "house" | "sea"
-     world.add({ id, place, at: [x, z] | "spot name", radius, label, action, run, priority }) -> remove()
-     world.actor(id)  say(actorId, text)  walkTo(id)  follow(id)
-   This stub draws no 3D: it lists the things you can do here, walks "there" at once and shows the one action button. */
+/* The world's front door. Small on purpose: it's in the first screen, and has no three.js in it. README.md in this folder explains places,
+   things to do, people and light. The engine loads when a place opens; calls made before that wait for it.
+   If 3D can't run here, `world.flat` is true and engine/flat.js shows the same things to do as buttons on the drawn picture. */
 import app from "../core/app.js";
-const things = new Map(); let place = null, near = null, box = null;
-const PLACES = { en: () => import("./places/en.js"), geo: () => import("./places/geo.js"), es: () => import("./places/es.js"), home: () => import("./places/home.js"), house: () => import("./places/house.js"), sea: () => import("./places/sea.js") };
-const here = () => [...things.values()].filter((x) => !x.place || x.place === place).sort((a, b) => (b.priority || 0) - (a.priority || 0));
-function draw() {
-  const host = document.getElementById("world"); if (!host || !place) return;
-  box = box || host.appendChild(document.createElement("div")); box.className = "flat-world"; box.style.cssText = "position:absolute;inset:25% 16px 40%;display:flex;flex-wrap:wrap;gap:8px;align-content:center;justify-content:center"; box.replaceChildren();
-  const b = (text, fn, cls) => { const x = document.createElement("button"); x.className = "btn " + cls; x.textContent = text; x.onclick = fn; box.append(x); return x; };
-  here().forEach((x) => b(x.label, () => world.walkTo(x.id), "soft"));
-  if (near) b(near.action, () => near.run(), "act").id = "action";
-}
-const world = {
-  get place() { return place; }, flat: true,
-  async open(p, o = {}) { if (p === place && !o.at) { world.resume(); return; } place = p; near = null; const m = await PLACES[p]?.().catch(() => null); m?.build?.({ world, app, place: p }); draw(); app.emit("world", { place: p }); },
-  close() { place = null; near = null; box?.replaceChildren(); }, pause() {}, resume() {},
-  add(o) { things.set(o.id, o); draw(); return () => { if (things.get(o.id) === o) things.delete(o.id); if (near === o) near = null; draw(); }; },
-  async walkTo(id) { near = things.get(id) || null; draw(); return !!near; }, follow() {}, actor: () => null, say(id, text) { app.toast(text); }
+import { cover } from "./engine/cover.js";
+import { fetchModel, unpacker } from "./engine/fetch.js";
+
+const PLACES = {
+  en: () => import("./places/en.js"), geo: () => import("./places/geo.js"), es: () => import("./places/es.js"),
+  home: () => import("./places/home.js"), house: () => import("./places/house.js"), sea: () => import("./places/sea.js"), test: () => import("./places/test.js")
 };
-app.on("screen", ({ full }) => (full ? world.pause() : world.resume()));
+const MOOD = { en: "cozy", home: "cozy", house: "indoor", geo: "fiesta", es: "talavera", sea: "sea" };
+const things = new Map(), events = new Map(), makers = new Map(), reasons = new Set();
+let engine = null, loading = null, place = null, opening = null, sheet = null, flat = null, inset = { top: 0, right: 0, bottom: 0, left: 0 };
+
+const host = () => document.getElementById("world") || document.body.appendChild(Object.assign(document.createElement("div"), { id: "world" }));
+const emit = (e, data) => { for (const f of [...(events.get(e) || [])]) { try { f(data); } catch (x) { console.error("world " + e, x); } } };
+export const accent = () => getComputedStyle(document.body).getPropertyValue("--main").trim() || "#c21d58";
+
+const shell = {
+  app, things, emit, frozen: false, goal: null,
+  models: { make: (kind, o) => makers.get(kind)?.(o) ?? null, define: (kind, make) => { makers.set(kind, make); } },
+  cover(on) { if (on) sheet = sheet || cover(host(), MOOD[place]); else if (sheet) { sheet.lift(); sheet = null; } },
+  /* 3D can't run here (any more). Everything keeps working on the drawn picture. */
+  fail(error) {
+    console.warn("The 3D world can't run here:", error); world.flat = true; engine = null; host().querySelectorAll(".w-hud, .w-cv").forEach((x) => x.remove());
+    shell.cover(true); flatten(); emit("fail", { error }); app.emit("world:flat", { place });
+  },
+  get world() { return world; }
+};
+async function flatten() { flat = flat || await import("./engine/flat.js"); flat.draw({ host: host(), things, place, inset }); }
+function start() {
+  return loading = loading || import("./engine/engine.js").then((m) => {
+    engine = new m.Engine(host(), shell); engine.rig.inset = inset; engine.hud.setInset(inset); engine.guide.tint(accent());
+    for (const w of reasons) engine.hold(w, true);
+    return engine;
+  }).catch((e) => { loading = null; throw e; });
+}
+async function show(name, o) {
+  if (!world.flat && !engine) { start().catch(() => {}); unpacker().catch(() => {}); } // everything at once: the engine, the place, its model
+  const spec = await PLACES[name]();
+  const without = async () => { try { await spec.build?.(flatCtx(name)); } catch (e) { /* it wanted 3D */ } await flatten(); app.emit("world", { place: name }); };
+  if (world.flat) return without();
+  const file = typeof spec.glb === "function" ? spec.glb(app) : spec.glb;
+  if (file && !engine) fetchModel(file).catch(() => {});
+  let e, ok;
+  try { e = await start(); } catch (x) {
+    if (/import|fetch|load/i.test(String(x.message)) && !/webgl/i.test(String(x.message))) { if (place === name) place = null; app.emit("offline", { screen: "world" }); throw x; }
+    shell.fail(x); return without();
+  }
+  if (place !== name) return;
+  try { ok = await e.open(name, spec, { ...o, progress: (p) => sheet?.progress(p) }); } catch (x) { if (place === name) { place = null; app.emit("offline", { screen: "world" }); } throw x; }
+  if (!ok || place !== name) return;
+  if (shell.goal) e.setGoal(shell.goal);
+  shell.cover(false); emit("ready", { place: name }); app.emit("world", { place: name });
+}
+
+const world = {
+  flat: false, models: shell.models,
+  get place() { return place; },
+  /* Resolves when the place is on screen (or, without 3D, when its buttons are). */
+  async open(name, o = {}) {
+    if (!PLACES[name]) throw new Error("No such place: " + name);
+    world.resume("closed");
+    if (name === place && !o.fresh) {
+      await opening;
+      if (o.at && place === name && engine?.live) { engine.player.place(o.at); engine.rig.snap(engine.player.walker); }
+      return;
+    }
+    place = name; sheet?.lift(true); sheet = cover(host(), MOOD[name]);
+    await (opening = show(name, o));
+  },
+  /* Build the open place again after something in it changed (more land, a new field). She stays where she is. */
+  async refresh() {
+    if (!place || world.flat) return;
+    const w = engine?.player?.walker; await world.open(place, { fresh: true, at: w && [w.x, w.z], turn: w?.heading });
+  },
+  close() { if (!place) return; const was = place; place = null; engine?.close(); emit("close", { place: was }); },
+  /* Stop drawing while something covers the world. Any number of reasons; it runs again when all are gone. */
+  pause(why = "app") { reasons.add(why); engine?.hold(why, true); },
+  resume(why = "app") { reasons.delete(why); engine?.hold(why, false); },
+  add(o) {
+    const t = { radius: 1.9, priority: 0, ...o }; things.set(t.id, t); engine?.wake(); if (world.flat) flatten();
+    return () => { if (things.get(t.id) === t) { things.delete(t.id); if (world.flat) flatten(); } };
+  },
+  thing: (id) => things.get(id) || null,
+  async walkTo(ref, o) {
+    await opening?.catch(() => {});
+    if (world.flat) { const t = things.get(ref); t?.run?.(t); return !!t; }
+    return engine?.live ? engine.walkTo(ref, o) : false;
+  },
+  /* The goal: a quiet trail, a pin, an arrow when it's out of sight. null clears it. Remembered between places. */
+  guide(ref) { shell.goal = ref || null; if (engine?.live) engine.setGoal(ref); },
+  follow(id) { if (engine?.live) engine.follow(id); },
+  actor: (id) => engine?.actors.get(id) || null,
+  say(id, text, o = {}) {
+    if (!engine?.live) { app.toast(text?.main ?? text); return () => {}; }
+    engine.wake(); return engine.hud.say(id, text, { name: engine.actors.get(id)?.name, ...o });
+  },
+  hush(id) { engine?.hud.hush(id); },
+  /* Borrow the camera: { at, dist, pitch, yaw, lift, ms }, or null to give it back. */
+  look(o) { if (!engine?.live) return; engine.rig.hold(o && { ...o, at: o.at && (Array.isArray(o.at) ? o.at : engine.where(o.at)) }, engine.player.walker); engine.wake(); },
+  /* Pixels covered by your sheet or dock: the picture and the button move out from under it. */
+  inset(i) { inset = { top: 0, right: 0, bottom: 0, left: 0, ...i }; if (engine) { engine.rig.inset = inset; engine.hud.setInset(inset); engine.wake(); } if (world.flat) flatten(); },
+  freeze(on) { shell.frozen = !!on; if (engine) { engine.frozen = !!on; if (on) { engine.keys.release(); engine.player?.walker.halt(); } engine.wake(); } },
+  photo: () => (engine?.live ? engine.photo() : null),
+  /* Hold an hour ("21:30"), or null for the real clock. */
+  time(h) { if (engine) { engine.clock.set(h); if (engine.live) engine.setTime(true); engine.wake(); } },
+  state: () => ({ place, ready: !!engine?.live, flat: world.flat, player: engine?.player?.at, moving: !!engine?.player?.moving, action: engine?.near?.id || null, time: engine?.time, stats: engine?.stats, ratio: engine?.quality.ratio }),
+  on(e, fn) { if (!events.has(e)) events.set(e, new Set()); events.get(e).add(fn); return () => events.get(e).delete(fn); },
+  get engine() { return engine; } // for the tests
+};
+/* build(ctx) without 3D: adding things to do works, everything else quietly does nothing. */
+function flatCtx(name) {
+  const nothing = new Proxy(function () {}, { get: (_, k) => (k === "then" || typeof k === "symbol" ? undefined : nothing), apply: () => nothing, construct: () => nothing, set: () => true });
+  const own = { place: name, app, world, add: (o) => world.add({ place: name, ...o }), light: () => ({ darkness: 0, warmth: 0, isNight: false, phase: "day", hour: 12 }), load: async () => nothing, spot: () => null, on: world.on };
+  return new Proxy(own, { get: (t, k) => (k in t ? t[k] : nothing) });
+}
+app.on("screen", ({ full }) => (full ? world.pause("screen") : world.resume("screen")));
+app.on("side", () => requestAnimationFrame(() => engine?.guide.tint(accent())));
 export default world;

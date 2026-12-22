@@ -1,0 +1,125 @@
+// Turns whatever the artists built into a few big draws: one mesh per piece of the map and look.
+import { Box3, BufferAttribute, BufferGeometry, DoubleSide, Matrix3, Mesh, Vector3 } from "three";
+import { Paint, kindOf, repaint } from "./paint.js";
+export const breathe = () => new Promise(r => setTimeout(r));
+const FX = { matte: [0, 0, 0], leaf: [0, 255, 0], glow: [255, 0, 0], gloss: [0, 0, 255] };
+
+export const isGround = n => /^ground/i.test(n), isDynamic = o => /^dyn_/i.test(o.name) || o.userData?.dynamic;
+/** Name of the outermost named part an object belongs to, below the model's root. */
+function top(o, root) { let n = o; while (n.parent && n.parent !== root) n = n.parent; return n.name || o.name; }
+
+/**
+ * Read a loaded model: what is ground, scenery, markers, moving parts.
+ * -> { parts: [{ mesh, ground, far }], boxes: Map, dynamic: Map, marks: [], cols: [] }
+ */
+export function survey(root) {
+  root.updateMatrixWorld(true);
+  const parts = [], boxes = new Map(), dynamic = new Map(), marks = [], cols = [];
+  const box = new Box3();
+  (function walk(o) {
+    const name = o.name || "";
+    if (isDynamic(o)) { dynamic.set(name, o); boxes.set(name, new Box3().setFromObject(o)); return; }
+    if (/^col_/i.test(name)) { cols.push(o); return; }
+    if (/^(spot|lamp|shot)_/i.test(name) && !o.isMesh) marks.push(o);
+    if (o.isMesh) {
+      const owner = top(o, root), ground = isGround(name) || isGround(owner), far = /^far/i.test(owner), deck = ground && /dock|pier|bridge|deck|jetty/i.test(name + owner);
+      parts.push({ mesh: o, ground, far, deck });
+      o.geometry.boundingBox || o.geometry.computeBoundingBox();
+      box.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld);
+      for (const n of new Set([owner, name])) if (n) boxes.has(n) ? boxes.get(n).union(box) : boxes.set(n, box.clone());
+    }
+    for (const c of o.children) walk(c);
+  })(root);
+  return { parts, boxes, dynamic, marks, cols };
+}
+
+/** World-space triangles of some meshes, for the walking map. */
+export function triangles(meshes) {
+  let n = 0;
+  for (const m of meshes) n += (m.geometry.index || m.geometry.attributes.position).count;
+  const out = new Float32Array(n * 3), v = new Vector3(); let k = 0;
+  for (const m of meshes) {
+    const p = m.geometry.attributes.position, idx = m.geometry.index, c = idx ? idx.count : p.count;
+    const w = new Float32Array(p.count * 3);
+    for (let i = 0; i < p.count; i++) v.fromBufferAttribute(p, i).applyMatrix4(m.matrixWorld).toArray(w, i * 3);
+    const flip = m.matrixWorld.determinant() < 0;
+    for (let i = 0; i < c; i++) { const s = flip ? (i % 3 === 1 ? i + 1 : i % 3 === 2 ? i - 1 : i) : i, a = (idx ? idx.getX(s) : s) * 3; out[k++] = w[a]; out[k++] = w[a + 1]; out[k++] = w[a + 2]; }
+  }
+  return out;
+}
+
+const packed = new Map();
+export function scenery({ ground = false, double = false, cut = false } = {}) {
+  const key = `${ground}${double}${cut}`;
+  if (!packed.has(key)) packed.set(key, new Paint({ vertexColors: true, packed: true, cut, ...(double ? { side: DoubleSide } : {}) }));
+  return packed.get(key);
+}
+
+/** Merge parts into cells of the map. Gives the main thread back every few milliseconds. */
+export async function merge(parts, { cell = 15 } = {}) {
+  const groups = new Map(), centre = new Vector3(), out = [];
+  for (const { mesh, ground, far } of parts) {
+    const m = Array.isArray(mesh.material) ? mesh.material[0] : mesh.material, kind = kindOf(m);
+    const glow = kind === "matte" && m.emissive && m.emissive.r + m.emissive.g + m.emissive.b > 0.02 ? "glow" : kind;
+    if (m.map || m.transparent || kind === "flat" || mesh.isSkinnedMesh || mesh.isInstancedMesh) { out.push(own(mesh, { ground, far })); continue; }
+    mesh.geometry.boundingBox || mesh.geometry.computeBoundingBox();
+    mesh.geometry.boundingBox.getCenter(centre).applyMatrix4(mesh.matrixWorld);
+    // Ground is always near the view, so it goes in larger pieces.
+    const s = ground ? cell * 2 : cell, double = m.side === DoubleSide;
+    const key = far ? "far" + double : `${Math.floor(centre.x / s)},${Math.floor(centre.z / s)},${ground},${double}`;
+    if (!groups.has(key)) groups.set(key, { list: [], ground, far, double });
+    groups.get(key).list.push({ mesh, kind: glow, color: m.color });
+  }
+  let t = performance.now();
+  for (const g of groups.values()) {
+    let nv = 0, ni = 0;
+    for (const { mesh } of g.list) { nv += mesh.geometry.attributes.position.count; ni += (mesh.geometry.index || mesh.geometry.attributes.position).count; }
+    const pos = new Float32Array(nv * 3), nor = new Int8Array(nv * 4), col = new Uint16Array(nv * 4), fx = new Uint8Array(nv * 4), idx = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni);
+    const v = new Vector3(), n3 = new Matrix3(); let vo = 0, io = 0;
+    for (const { mesh, kind, color } of g.list) {
+      const { position, normal, color: vc } = mesh.geometry.attributes, index = mesh.geometry.index, count = position.count, k = FX[kind] || FX.matte;
+      if (!normal) mesh.geometry.computeVertexNormals();
+      const N = mesh.geometry.attributes.normal, flip = mesh.matrixWorld.determinant() < 0;
+      n3.getNormalMatrix(mesh.matrixWorld);
+      for (let i = 0; i < count; i++) {
+        const a = vo + i;
+        v.fromBufferAttribute(position, i).applyMatrix4(mesh.matrixWorld).toArray(pos, a * 3);
+        v.fromBufferAttribute(N, i).applyMatrix3(n3).normalize();
+        nor[a * 4] = v.x * 127; nor[a * 4 + 1] = v.y * 127; nor[a * 4 + 2] = v.z * 127;
+        const r = vc ? vc.getX(i) : 1, gg = vc ? vc.getY(i) : 1, b = vc ? vc.getZ(i) : 1;
+        col[a * 4] = Math.sqrt(Math.min(1, r * color.r)) * 65535; col[a * 4 + 1] = Math.sqrt(Math.min(1, gg * color.g)) * 65535; col[a * 4 + 2] = Math.sqrt(Math.min(1, b * color.b)) * 65535; col[a * 4 + 3] = 65535;
+        fx[a * 4] = k[0]; fx[a * 4 + 1] = k[1]; fx[a * 4 + 2] = k[2]; fx[a * 4 + 3] = g.ground ? 0 : 255;
+      }
+      const c = index ? index.count : count;
+      for (let i = 0; i < c; i++) { const s = flip ? (i % 3 === 1 ? i + 1 : i % 3 === 2 ? i - 1 : i) : i; idx[io + i] = vo + (index ? index.getX(s) : s); }
+      vo += count; io += c;
+      if (performance.now() - t > 9) { await breathe(); t = performance.now(); }
+    }
+    const geo = new BufferGeometry();
+    geo.setAttribute("position", new BufferAttribute(pos, 3));
+    geo.setAttribute("normal", new BufferAttribute(nor, 4, true));
+    geo.setAttribute("color", new BufferAttribute(col, 4, true));
+    geo.setAttribute("fx", new BufferAttribute(fx, 4, true));
+    geo.setIndex(new BufferAttribute(idx, 1));
+    geo.computeBoundingBox(); geo.computeBoundingSphere();
+    const mesh = new Mesh(geo, scenery(g));
+    mesh.name = g.far ? "far" : g.ground ? "ground" : "scenery";
+    mesh.userData = { ground: g.ground, far: g.far, double: g.double, box: geo.boundingBox, merged: true };
+    if (!g.far && !g.ground) mesh.layers.enable(1);
+    if (g.ground) mesh.layers.enable(3);
+    out.push(mesh);
+  }
+  for (const m of out) { m.matrixAutoUpdate = false; m.updateMatrix(); m.matrixWorldNeedsUpdate = true; }
+  return out;
+}
+// Textured or see-through: its own draw, but still baked to where it stands.
+function own(mesh, { ground, far }) {
+  const colors = !!mesh.geometry.attributes.color, geo = mesh.isSkinnedMesh ? mesh.geometry : mesh.geometry.clone().applyMatrix4(mesh.matrixWorld);
+  if (mesh.isInstancedMesh) { mesh.material = repaint(mesh.material, false, colors); mesh.layers.enable(1); return mesh; }
+  const o = new Mesh(geo, repaint(mesh.material, false, colors));
+  geo.computeBoundingBox();
+  o.name = mesh.name; o.userData = { ground, far, box: geo.boundingBox };
+  if (!ground && !far && !mesh.material.transparent) o.layers.enable(1);
+  if (ground) o.layers.enable(3);
+  return o;
+}

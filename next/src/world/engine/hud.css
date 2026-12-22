@@ -1,0 +1,29 @@
+/* What the world itself shows over the picture: one button, what people say, an arrow to the goal. Tokens only. */
+.w-hud { position: absolute; inset: 0; overflow: hidden; pointer-events: none; font-family: var(--f-text, var(--font, sans-serif)); --b: calc(var(--w-bottom, 0px) + 18px + env(safe-area-inset-bottom, 0px)); }
+.w-hud > * { position: absolute; left: 0; top: 0; }
+.w-act { left: 50% !important; top: auto !important; bottom: var(--b); translate: -50% 0; pointer-events: auto; cursor: pointer; display: flex; align-items: center; gap: 12px; min-height: 62px; min-width: 148px; max-width: min(88%, 420px); justify-content: center;
+  padding: 9px 26px 11px 20px; border: 0; border-radius: 999px; color: var(--on-main, #fff); background: var(--main, #c21d58); box-shadow: 0 var(--edge, 5px) 0 var(--main-edge, #84093a), 0 14px 30px -8px rgb(20 10 50 / .45);
+  font: 800 1.375rem/1.1 var(--f-text, sans-serif); text-align: left; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+.w-act .icon { width: 30px; height: 30px; flex: none; }
+.w-act small { display: block; font-size: 1rem; font-weight: 650; opacity: .92; margin-top: 2px; }
+.w-act[data-on="0"] { visibility: hidden; opacity: 0; transform: translateY(18px) scale(.94); pointer-events: none; transition: opacity .12s, transform .12s, visibility 0s .12s; }
+.w-act[data-on="1"] { transition: opacity .16s, transform .28s cubic-bezier(.2, 1.3, .4, 1); }
+.w-act:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--main-edge, #84093a), 0 6px 16px -6px rgb(20 10 50 / .45); transition-duration: .05s; }
+.w-act:focus-visible { outline: 3px solid var(--on-main, #fff); outline-offset: -7px; }
+.w-act.nudge { animation: w-nudge .34s ease-out; }
+@keyframes w-nudge { 40% { scale: 1.07; } }
+.w-say { position: absolute; left: 0; top: 0; max-width: min(76%, 300px); width: max-content; padding: 11px 16px 12px; border-radius: 20px; background: var(--paper, #fff); color: var(--ink, #47132f); font: 650 1.0625rem/1.3 var(--f-text, sans-serif); text-wrap: balance; box-shadow: 0 10px 26px -10px rgb(20 10 50 / .5); will-change: transform; transition: opacity .14s; }
+.w-say::after { content: ""; position: absolute; left: calc(var(--tail, 50%) - 9px); bottom: -8px; width: 18px; height: 10px; background: inherit; clip-path: polygon(0 0, 100% 0, 50% 100%); }
+.w-say[data-under]::after { bottom: auto; top: -8px; rotate: 180deg; }
+.w-say b { display: block; font-size: .9375rem; color: var(--ink-2, #7a2f52); margin-bottom: 1px; }
+.w-say .help { display: block; font-size: .9375rem; font-weight: 550; color: var(--ink-2, #7a2f52); margin-top: 3px; }
+.w-say.off { opacity: 0; }
+.w-far { pointer-events: auto; cursor: pointer; width: 50px; height: 50px; margin: -25px 0 0 -25px; border: 0; padding: 0; border-radius: 50%; display: grid; place-items: center; background: var(--paper, #fff); color: var(--main, #c21d58); box-shadow: 0 6px 18px -4px rgb(20 10 50 / .5); transition: opacity .2s, visibility .2s; }
+[data-side="geo"] .w-far { color: var(--main); }
+.w-far svg { width: 26px; height: 26px; }
+.w-far[data-on="0"] { opacity: 0; visibility: hidden; pointer-events: none; }
+.w-cv { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; outline: 0; user-select: none; -webkit-user-select: none; }
+@media (prefers-reduced-motion: reduce) { .w-act, .w-act[data-on], .w-say { transition: none; animation: none !important; transform: none; } }
+/* No 3D: the things to do as a quiet list on the drawn picture. */
+.w-flat { position: absolute; z-index: 3; overflow-y: auto; overscroll-behavior: contain; display: grid; align-content: safe center; justify-items: center; gap: 12px; padding: 12px 20px; }
+.w-flat > * { width: min(100%, 360px); min-height: 52px; }
