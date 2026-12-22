@@ -53,7 +53,8 @@ export default {
     x.keys = (e, typing) => {
       if (typing) return false;
       if (e.key === "Backspace") { const b = built().pop(); if (buf) buf = ""; else if (b) back(b); return true; }
-      if (/^[1-9]$/.test(e.key) && !buf) { const b = tiles[+e.key - 1]; if (b) toggle(b); return !!b; }
+      if (/^[1-9]$/.test(e.key) && !buf && !tiles.some((b) => bare(b.dataset.w).startsWith(e.key))) { // "25" is typed, not tile 2
+        const b = tiles[+e.key - 1]; if (b) toggle(b); return !!b; }
       if (!/^[\p{L}\d]$/u.test(e.key) && !((e.key === " " || e.key === "Enter") && buf)) return e.key === " " && e.target.tagName !== "BUTTON";
       // A word goes on the line when it is complete and couldn't become a longer one; Space or Enter takes the nearest.
       const free = tiles.filter((b) => b.parentNode !== line), like = (s) => free.filter((b) => bare(b.dataset.w).startsWith(s));
