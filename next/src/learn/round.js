@@ -239,7 +239,7 @@ export default function (el, params, ctx) {
   }
   /** Puts more questions in: next (0) or further back. */
   r.add = (items, at = queue.length) => { queue.splice(at, 0, ...items); stash(); };
-  r.advance = advance;
+  r.advance = advance; r.music = game.state; r.api = () => x;
   advance().catch((e) => { console.error(e); app.toast(t("This round couldn't open.", "No se pudo abrir.")); app.go("home", {}, { replace: true }); });
 
   return () => {

@@ -49,7 +49,7 @@
 .pl.keys .pl-pic { width: 84px; }
 
 /* the words light up while they are said */
-.pl-w, .pl-gw { border-radius: 8px; transition: background var(--fast); }
+.pl-w, .pl-gw { border-radius: 8px; }
 .pl-gw { white-space: nowrap; }
 .pl-w.saying, .pl-gw.saying { background: var(--pop); color: var(--on-pop); box-shadow: 0 0 0 4px var(--pop); }
 .pl-gw.saying .pl-gap { color: inherit; }
@@ -205,6 +205,7 @@
 .pl-next { position: relative; overflow: hidden; width: 100%; min-height: 58px; }
 .pl-fuse { display: none; } .pl-fb.auto:not(.held) .pl-fuse { display: block; position: absolute; inset: auto 0 0; height: 5px; background: currentColor; opacity: .55; transform-origin: 0 0; animation: pl-fuse var(--wait) linear forwards; }
 @keyframes pl-fuse { from { transform: scaleX(0); } }
+.pl-more summary { display: inline-block; min-height: 32px; padding: 5px 0; font-weight: 700; text-decoration: underline; text-underline-offset: .28em; cursor: pointer; }
 .pl-protest { font: 500 var(--t2)/1.4 var(--font); }
 .pl-cheer { position: absolute; z-index: 6; left: 50%; top: calc(var(--sky-h) * .72); padding: 9px 20px 11px; border-radius: 99px; background: var(--pop); color: var(--on-pop); font: 900 var(--t4)/1 var(--font-big); white-space: nowrap; opacity: 0; pointer-events: none; }
 .pl-burst { position: fixed; z-index: 50; pointer-events: none; } .pl-burst i { position: absolute; width: 15px; height: 10px; margin: -5px -7px; border-radius: 60% 0 60% 0; background: var(--hue); }

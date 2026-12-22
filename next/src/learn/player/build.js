@@ -4,7 +4,7 @@
 import { t } from "../../core/i18n.js";
 import { shuffle } from "../../core/progress.js";
 import { canSpeak } from "../../core/speech.js";
-import { sentence, clue, tipHtml, heard, heardSlow, keycap } from "./bits.js";
+import { sentence, clue, whyHtml, heard, heardSlow, keycap } from "./bits.js";
 import { draggable } from "./dom.js";
 
 const bare = (s) => s.toLowerCase().normalize("NFD").replace(/[^a-z0-9]/g, "");
@@ -42,7 +42,7 @@ export default {
       order.forEach((b) => { b.classList.remove("off"); b.classList.add(right.has(b) ? "ok" : "fixed"); });
       tiles.forEach((b) => !order.includes(b) && b.classList.add("dim"));
       await new Promise((r) => x.later(r, 420));
-      x.settle({ ok, say: item.full, words: order, why: tipHtml(item.tip) });
+      x.settle({ ok, say: item.full, words: order, why: whyHtml(item.tip, item.s ? item.full.split(/\s+/).filter((w) => !item.s.includes(w)) : []) });
     }
     x.el.append(...[h("p.pl-ask-l", {}, x.words(item.label || t(canSpeak ? "Listen and build it" : "Build the sentence", canSpeak ? "Escucha y ármala" : "Arma la oración"))), item.hint ? clue(item.hint) : null, item.prompt ? h("p.pl-sub", { text: item.prompt }) : null, line, peek, bank].filter(Boolean));
     tiles.forEach((b, i) => x.rise(b, 40 + i * 35));

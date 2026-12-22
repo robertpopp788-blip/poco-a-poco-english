@@ -28,6 +28,21 @@ export function tipHtml(tip, { title = true } = {}) {
   const mark = (s) => esc(s).replace(/([\p{L}'’-]+(?: [\p{L}'’-]+)?) → ([\p{L}'’-]+(?: [\p{L}'’-]+)?)/gu, "<em>$1 → $2</em>").replace(/“([^”]+)”/g, "<em>$1</em>");
   return `${title && tip.title ? `<b class="pl-tt">${esc(tip.title)}</b>` : ""}<p>${mark(tip.text || "")}</p>${tip.help ? `<p class="pl-help" lang="es">${esc(tip.help)}</p>` : ""}`;
 }
+/** "Use am / is / are. I am · you are." -> its sentences ("a.m." and "v.gr." stay whole). */
+export const phrases = (s) => (String(s || "").match(/[^.!?]+(?:\.(?=\w)[^.!?]+)*[.!?]+[)”"]*|[^.!?]+$/g) || []).map((x) => x.trim()).filter(Boolean);
+/** After a miss: at most two sentences of the rule, the ones about these words first. The rest opens with "More". */
+export function whyHtml(tip, about = []) {
+  if (!tip) return "";
+  const cut = (text) => {
+    const all = phrases(text); if (String(text || "").length <= 130 || all.length < 2) return [text || "", ""];
+    const words = about.map((w) => String(w || "").trim().toLowerCase()).filter(Boolean), has = (s) => words.some((w) => (" " + s.toLowerCase().replace(/[^\p{L}'’]+/gu, " ") + " ").includes(" " + w + " "));
+    const rank = all.map((s, i) => [has(s) ? 0 : 1, i]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map((x) => x[1]);
+    let n = 0, len = 0; const keep = new Set(); for (const i of rank) { if (n && (n > 1 || len + all[i].length > 150)) break; keep.add(i); n++; len += all[i].length; }
+    return [all.filter((_, i) => keep.has(i)).join(" "), all.filter((_, i) => !keep.has(i)).join(" ")];
+  };
+  const [a, b] = cut(tip.text), [c, d] = cut(tip.help);
+  return tipHtml({ title: tip.title, text: a, help: c }) + (b || d ? `<details class="pl-more"><summary>${esc(t("More").main)}</summary>${tipHtml({ text: b, help: d })}</details>` : "");
+}
 /** A Hint button that opens the tip in place, for x.minor(). */
 export function hintButton(x, box, tip) {
   return tip && { id: "hint", label: t("Hint", "Pista"), icon: "bulb", run: (b) => { b.remove(); box.replaceChildren(h("div.pl-tip", { html: tipHtml(tip) })); x.rise(box.firstChild); } };

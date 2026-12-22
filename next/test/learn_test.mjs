@@ -76,6 +76,18 @@ const st = (d) => d.round((r) => ({ done: r.done, right: r.right, streak: r.stre
   check("no errors", !p.errors.length, p.errors); await d.done();
 }
 
+{ /* the beat follows the streak, and says nothing when it shouldn't */
+  const d = await open({ sound: true, set: seeded }), p = d.page, mu = () => d.round((r) => r.music());
+  await p.mouse.click(200, 300); await d.lesson("words"); await wait(300); const a = await mu(); check("a beat plays in a round, quietly at first", a.on && a.music && a.want === 0, a);
+  for (let i = 0; i < 14 && (await mu()).want < 2; i++) { const t = await d.type(); await d.answer(true); if (!["meet", "dash"].includes(t)) { await p.waitForSelector(".pl-next"); await d.next(); } else await wait(420); }
+  const b = await mu(); check("more of the band with the streak", b.want >= 2 && b.cues >= 4 && b.misses === 0, b);
+  while ((await d.type()) === "meet") { await d.answer(); await wait(420); } await d.answer(false); await p.waitForSelector(".pl-next"); const c = await mu(); check("a miss sends the band home", c.want === 0 && c.misses === 1, c);
+  await p.evaluate(() => { app.S.settings.gameMusic = false; app.S.settings.answerSounds = false; }); await p.click(".pl-x"); await p.waitForSelector("dialog[open]"); await p.evaluate(() => { window.M = document.querySelector(".pl").round.music; document.querySelector("dialog[open] .btn.quiet").click(); }); await wait(900);
+  check("silence on the island", await p.evaluate(() => !M().on && !M().music));
+  await d.lesson("grammar"); await d.answer(true); await wait(500); const e = await mu(); check("both can be switched off", !e.music && e.cues === c.cues, e);
+  check("no errors", !p.errors.length, p.errors); await d.done();
+}
+
 { /* a laptop, only the keyboard, less motion, no microphone, the misses too */
   const d = await open({ width: 1280, height: 800, calm: true, set: seeded }), p = d.page; await d.lesson("grammar");
   for (let i = 0; i < 40; i++) {
