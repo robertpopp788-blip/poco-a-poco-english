@@ -1,4 +1,6 @@
 /* The drawn island keeps its middle in the part of the screen that isn't covered. */
 .scene > svg { width: calc(100% + var(--clear-l)); height: calc(100% - max(0px, var(--clear-b) - 60px)); }
+/* One rule for every button of the island (the action button, the hand): while Today is open they wait. */
+body:has(.screen:last-child .today) :is(.w-act, .soc-b) { visibility: hidden; pointer-events: none; }
 /* The island's button belongs to the island: with a page open it would peek out from under it */
 body[data-screen]:not([data-screen="home"], [data-screen="decorate"]) .w-act { visibility: hidden; pointer-events: none; }

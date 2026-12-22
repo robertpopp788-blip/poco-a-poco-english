@@ -11,6 +11,7 @@ import { el, Button, IconButton, Icon, Panel, Pill, Reward, Row, Sheet, words } 
 import { Figure, COMPANION } from "../ui/figures.js";
 import { cover, openPlace } from "./shell.js";
 import { notesNow, SYSTEMS } from "./more.js";
+import { lastPlayed } from "./shelves.js";
 import "./home.css";
 
 const t = app.t, plural = (n, one, many = one + "s") => `${n} ${n === 1 ? one : many}`;
@@ -20,21 +21,26 @@ export default function (root, params, ctx) {
   const { place, at } = params, walk = !!(params.walk || place);
   root.classList.add("hud");
   let panel = null;
+  const fit = () => { if (panel) trim(panel); cover(panel); };
   const draw = () => {
     if (!app.S) return; // signed out a moment ago
     root.replaceChildren(top(walk));
     panel = walk ? null : today();
     root.append(panel || strip() || "");
-    cover(panel);
+    fit();
   };
   draw();
   for (const e of ["content", "state", "day", "carrots", "eco:ready", "unlock", "dots", "cloud", "memory", "island"]) ctx.on(e, draw);
-  const fit = () => cover(panel);
   addEventListener("resize", fit, { signal: ctx.signal });
   document.fonts?.ready.then(() => { if (!ctx.signal.aborted) fit(); });
 
-  // On a phone Today covers half of the island: a tap on the half in sight steps out to walk. On a laptop both are used at once.
-  root.addEventListener("click", (e) => { if (e.target === root && !walk) app.go("home", { walk: true }); }, { signal: ctx.signal });
+  // Today steps aside as soon as the island is wanted: a tap on it, or the keys that walk. Its buttons are only there without Today (shell.css).
+  if (!walk) {
+    const out = () => { if (!ctx.signal.aborted && app.current()?.name === "home") app.go("home", { walk: true }); };
+    root.addEventListener("click", (e) => { if (e.target === root) out(); }, { signal: ctx.signal });
+    ctx.signal.addEventListener("abort", world.on?.("tap", out) || (() => {}));
+    addEventListener("keydown", (e) => { if (/^(Arrow|Key[WASD]$)/.test(e.code) && !e.ctrlKey && !e.metaKey && !e.altKey && !document.querySelector("dialog[open]") && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName)) out(); }, { signal: ctx.signal });
+  }
 
   if (place) openPlace(place, { at, visit: params.visit });
   else if (!world.place || lastSide !== app.side) openPlace(app.side, {});
@@ -82,7 +88,8 @@ function days() {
 const greet = (done) => {
   const name = app.S?.settings.name?.trim(), h = new Date().getHours(), who = name ? `, ${name}` : "";
   if (done) return t(`Lovely work${who}!`, `¡Muy bien${who}!`);
-  return h < 5 || h >= 19 ? t(`Good evening${who}!`, `¡Buenas noches${who}!`) : h < 12 ? t(`Good morning${who}!`, `¡Buenos días${who}!`) : t(`Hello${who}!`, `¡Hola${who}!`);
+  if (h < 5) return t(`Up late${who}?`, app.gx(`¿Todavía despiert{o|a}${who}?`));
+  return h >= 19 ? t(`Good evening${who}!`, `¡Buenas noches${who}!`) : h < 12 ? t(`Good morning${who}!`, `¡Buenos días${who}!`) : t(`Good afternoon${who}!`, `¡Buenas tardes${who}!`);
 };
 /* What is waiting in a lesson: new, review, and how long that takes. */
 function inside(skill) {
@@ -104,12 +111,12 @@ function today() {
       const x = waiting ? null : inside(s.id); kicker = `Lesson ${s.n} of ${s.of}`; pay ??= x?.pay;
       line = !x ? "\u00a0" : [x.text, `about ${plural(x.mins, "minute")}`].filter(Boolean).join(", ");
     } else if (s.kind === "board") { kicker = done ? "Today’s lessons are done" : "New board"; line = s.sub || "Find every word. The first time pays the most."; label = t("Play", "Jugar"); }
-    else if (s.again) { kicker = done ? "Today’s lessons are done" : "Another round"; line = "One more round, if you like."; label = t("Practise more", "Practicar más"); }
+    else if (s.again) { kicker = done ? "Today’s lessons are done" : "Another round"; line = "One more round, if you like."; label = t("Practice more", "Practicar más"); }
     else { kicker = s.kicker || "Next"; line = s.sub; }
-    bits.push(el("p.td-k", done && Icon("check"), kicker), el("h1.display.big", words(t(s.title, s.titleEs))), line && el("p.td-l", line),
+    bits.push(el("p.td-k", done && Icon("check"), kicker), el("h1.display.big", { class: s.title.length > 15 ? "long" : "" }, words(t(s.title, s.titleEs))), line && el("p.td-l", line),
       Button(label, () => app.go(...s.go), { wide: true, id: "next-step", icon: "play", end: pay ? Reward(pay) : null }));
   }
-  const p = Panel({ class: "today" }, ...bits, lang && path(), lang && !daysPlayed() && el("p.td-tip", words(t("Three short lessons a day. What you learn keeps coming back, so it sticks.", "Tres lecciones cortas al día. Lo que aprendes regresa, para que no se olvide."))), notes(), el("div.td-days", dayGrid(14)));
+  const p = Panel({ class: "today" }, ...bits, lang ? path() : doors(), again(), lang && !daysPlayed() && el("p.td-tip", words(t("Three short lessons a day. What you learn keeps coming back, so it sticks.", "Tres lecciones cortas al día. Lo que aprendes regresa, para que no se olvide."))), notes(), el("div.td-days", dayGrid(7)));
   p.append(el("div.td-pal", { "aria-hidden": "true" }, el("p", words(greet(done))), Figure(COMPANION[app.side] || "bunny", { mood: done ? "happy" : "" })));
   return p;
 }
@@ -118,4 +125,22 @@ const path = () => el("ol.td-path", SKILLS.map((k, i) => {
   const d = doneToday(k), now = !d && SKILLS.findIndex((x) => !doneToday(x)) === i;
   return el("li", { class: d ? "done" : now ? "now" : "" }, el("button", { type: "button", "aria-label": `${LESSON[k][0]}${d ? ", done today" : ""}`, onclick: () => app.go("lesson", { skill: k, mode: d ? "extra" : "normal" }) }, el("i", Icon(d ? "check" : k)), el("span", LESSON[k][0])));
 }));
+/* Geography has four games instead: each opens the page with all of it. A tick: played today. */
+const GAMES = [["pres", "president", "Presidents"], ["caps", "pin", "Capitals"], ["flags", "flag", "Flags"], ["looks", "twins", "Look-alikes"]];
+const doors = () => {
+  if (!app.hasScreen("geo") || !app.content.now()) return null;
+  const now = new Set(lastPlayed(30).filter((x) => x.at === app.today()).map((x) => (/^pres/.test(x.id) ? "pres" : /^caps/.test(x.id) ? "caps" : /^flags:lk/.test(x.id) ? "looks" : "flags")));
+  return el("section", el("h2.td-h", "See them all"), el("ul.td-path.four", GAMES.map(([game, icon, name]) => el("li", { class: now.has(game) ? "done" : "" }, el("button", { type: "button", id: "all-" + game, "aria-label": `See all: ${name}${now.has(game) ? ", played today" : ""}`, onclick: () => app.go("geo", { game }) }, el("i", Icon(now.has(game) ? "check" : icon)), el("span", name))))));
+};
+/* The boards played last, one tap to play again the same way. */
+const again = () => {
+  const l = app.S && app.content.now() ? lastPlayed(2) : []; if (!l.length) return null;
+  return el("section.td-again", el("h2.td-h", words(t("Play again", "Otra vez"))), el("div", l.map((x) => el("button.press.td-one", { type: "button", "data-again": x.id, onclick: () => app.go(...x.go) }, el("span", el("b", x.title), el("small", x.sub)), x.pct != null && el("b.num", `${x.pct}%`)))));
+};
+/* A laptop shows the whole panel at once: what matters least leaves first when the screen is low. A phone scrolls. */
+const LAST = [".td-days", ".td-notes > :nth-child(3)", ".td-notes > :nth-child(2)", ".td-tip", ".td-notes", ".td-again"];
+function trim(p) {
+  const box = p.querySelector(".panel-in"); p.querySelectorAll(".cut").forEach((x) => x.classList.remove("cut")); if (!matchMedia("(min-width: 900px)").matches) return;
+  for (const s of LAST) { if (box.scrollHeight <= box.clientHeight + 1) return; p.querySelector(s)?.classList.add("cut"); }
+}
 const notes = () => { const n = notesNow(); return n.length ? el("div.rows.td-notes", n.map((x) => Row({ icon: x.icon, hue: x.hue, title: x.title, sub: x.sub, onTap: () => app.go(...x.go) }))) : null; };
