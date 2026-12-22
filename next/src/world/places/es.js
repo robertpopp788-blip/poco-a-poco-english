@@ -8,6 +8,7 @@
      people     mariachi · singer · knitter · fountain · church
      play       bells · loteria · futbol · pinata · trajinera · bike
      the shore  dock (where Ecocat lands) · boat · canal · fishing */
+import { today as flagged } from "../today.js";
 import { CanvasTexture, Color, Euler, InstancedMesh, Matrix4, Mesh, PlaneGeometry, Quaternion, SphereGeometry, SRGBColorSpace, Vector3 } from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import layout from "./layout/es.json";
@@ -32,7 +33,7 @@ const DOORS = [
 ];
 export async function build(ctx) {
   const { app, world } = ctx, says = (es, en) => world.say("player", { main: es, help: en }, { ms: 2600 });
-  for (const [at, hit, label, action, icon, go] of DOORS) ctx.add({ id: "es:" + at, at, hit, radius: 2.1, priority: 2, label, action, icon, run: () => app.go(...go()) });
+  for (const [at, hit, label, action, icon, go] of DOORS) ctx.add({ id: "es:" + at, at, hit, radius: 2.1, priority: 2, today: () => (at === "boards" ? flagged.board() : flagged.lesson(go()[1].skill)), label, action, icon, run: () => app.go(...go()) });
   moor(ctx, { at: [4.2, 26.2] });
   bells(ctx, says); one(ctx.node("dyn_bell")); one(ctx.node("dyn_trajinera2"));
 

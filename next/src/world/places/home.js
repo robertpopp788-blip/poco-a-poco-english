@@ -84,7 +84,7 @@ export function build(ctx) {
   ctx.onClose(() => { offs.forEach((f) => typeof f === "function" && f()); clearTimeout(timer); if (now === me) now = null; });
 
   if (!friend) ctx.add({ id: "home:cottage", at: "cottage", radius: 1.7, hit: "bld_cottage", icon: "home", priority: 2, label: () => app.t("Your cottage", "Tu casita"), action: () => app.t("Go in", "Entrar"), run: () => ctx.world.open("house") });
-  const boat = ctx.spot("boat")?.at; if (boat) moor(ctx, { at: [boat[0] + 2.6, boat[1]] });
+  const boat = ctx.spot("boat")?.at; if (boat) { moor(ctx, { at: [boat[0] + 2.6, boat[1]] }); ctx.shot({ at: boat, r: 5, yaw: -52, dist: 18.5, pitch: 23, lift: 1 }); } // from the side: the boat behind her, not in front of the view
   if (ctx.spot("kayak")) ctx.add({ id: "home:kayak", at: "kayak", radius: 1.4, icon: "play", label: () => app.t("Kayak", "Kayak"), action: () => app.t("Paddle", "Remar"), run: () => kayak(ctx) });
   // The rules (catalog, farms, crops) load after the first screen; the island is walkable meanwhile.
   const ready = defs.size && W.POCO_CROPS ? draw() : (app.needEco?.() || Promise.resolve()).then(() => { if (me !== now) return; for (const d of W.ISLAND_CATALOG?.items || []) defs.set(d.id, d); for (const [pen, a] of Object.entries(W.POCO_FARM?.species || {})) animals[pen] = a.animal; me.later(); }).catch((e) => console.warn("home", e));

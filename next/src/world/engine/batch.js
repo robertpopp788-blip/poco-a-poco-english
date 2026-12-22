@@ -6,7 +6,8 @@ const FX = { matte: [0, 0, 0], leaf: [0, 255, 0], glow: [255, 0, 0], gloss: [0, 
 
 export const isGround = n => /^ground/i.test(n), isDynamic = o => /^dyn_/i.test(o.name) || o.userData?.dynamic;
 /** Name of the outermost named part an object belongs to, below the model's root. */
-function top(o, root) { let n = o; while (n.parent && n.parent !== root) n = n.parent; return n.name || o.name; }
+function outer(o, root) { let n = o; while (n.parent && n.parent !== root) n = n.parent; return n; }
+const high = o => { while (o.parent) o = o.parent; return o; };
 
 /**
  * Read a loaded model: what is ground, scenery, markers, moving parts.
@@ -22,8 +23,8 @@ export function survey(root) {
     if (/^col_/i.test(name)) { cols.push(o); return; }
     if (/^(spot|lamp|shot)_/i.test(name) && !o.isMesh) marks.push(o);
     if (o.isMesh) {
-      const owner = top(o, root), ground = isGround(name) || isGround(owner), far = /^far/i.test(owner), deck = ground && /dock|pier|bridge|deck|jetty/i.test(name + owner);
-      parts.push({ mesh: o, ground, far, deck });
+      const thing = outer(o, root), owner = thing.name || o.name, ground = isGround(name) || isGround(owner), far = /^far/i.test(owner), deck = ground && /dock|pier|bridge|deck|jetty/i.test(name + owner);
+      parts.push({ mesh: o, ground, far, deck, owner: thing });
       o.geometry.boundingBox || o.geometry.computeBoundingBox();
       box.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld);
       for (const n of new Set([owner, name])) if (n) boxes.has(n) ? boxes.get(n).union(box) : boxes.set(n, box.clone());
@@ -49,16 +50,21 @@ export function triangles(meshes) {
 }
 
 const packed = new Map();
-export function scenery({ ground = false, double = false, cut = false } = {}) {
-  const key = `${ground}${double}${cut}`;
-  if (!packed.has(key)) packed.set(key, new Paint({ vertexColors: true, packed: true, cut, ...(double ? { side: DoubleSide } : {}) }));
+export function scenery({ double = false } = {}) {
+  const key = double;
+  if (!packed.has(key)) packed.set(key, new Paint({ vertexColors: true, packed: true, ...(double ? { side: DoubleSide } : {}) }));
   return packed.get(key);
 }
 
 /** Merge parts into cells of the map. Gives the main thread back every few milliseconds. */
 export async function merge(parts, { cell = 15 } = {}) {
-  const groups = new Map(), centre = new Vector3(), out = [];
-  for (const { mesh, ground, far } of parts) {
+  const groups = new Map(), centre = new Vector3(), out = [], tall = new Map(), whole = new Map(), b = new Box3();
+  for (const p of parts) { // which thing each part belongs to, and how big that thing is
+    p.owner ||= outer(p.mesh, high(p.mesh)); const g = p.mesh.geometry; g.boundingBox || g.computeBoundingBox();
+    b.copy(g.boundingBox).applyMatrix4(p.mesh.matrixWorld); whole.has(p.owner) ? whole.get(p.owner).union(b) : whole.set(p.owner, b.clone());
+  }
+  for (const [o, q] of whole) tall.set(o, q.max.y - q.min.y);
+  for (const { mesh, ground, far, deck, owner } of parts) {
     const m = Array.isArray(mesh.material) ? mesh.material[0] : mesh.material, kind = kindOf(m);
     const glow = kind === "matte" && m.emissive && m.emissive.r + m.emissive.g + m.emissive.b > 0.02 ? "glow" : kind;
     if (m.map || m.transparent || kind === "flat" || mesh.isSkinnedMesh || mesh.isInstancedMesh) { out.push(own(mesh, { ground, far })); continue; }
@@ -68,15 +74,26 @@ export async function merge(parts, { cell = 15 } = {}) {
     const s = ground ? cell * 2 : cell, double = m.side === DoubleSide;
     const key = far ? "far" + double : `${Math.floor(centre.x / s)},${Math.floor(centre.z / s)},${ground},${double}`;
     if (!groups.has(key)) groups.set(key, { list: [], ground, far, double });
-    groups.get(key).list.push({ mesh, kind: glow, color: m.color });
+    groups.get(key).list.push({ mesh, kind: glow, color: m.color, owner, deck });
+  }
+  // A cell with next to nothing in it isn't worth a draw of its own: it goes with its nearest neighbour.
+  for (const g of groups.values()) { g.tris = 0; g.at = new Vector3(); for (const { mesh } of g.list) { g.tris += (mesh.geometry.index || mesh.geometry.attributes.position).count / 3; g.at.add(centre.copy(mesh.geometry.boundingBox.min).applyMatrix4(mesh.matrixWorld)); } g.at.divideScalar(g.list.length); }
+  for (const [key, g] of [...groups].sort((p, q) => p[1].tris - q[1].tris)) {
+    if (g.ground || g.far || g.tris > 1200) continue; let to = null, near = 26;
+    for (const h of groups.values()) if (h !== g && !h.ground && !h.far && h.double === g.double && h.at.distanceTo(g.at) < near) { near = h.at.distanceTo(g.at); to = h; }
+    if (to) { to.list.push(...g.list); to.tris += g.tris; groups.delete(key); }
   }
   let t = performance.now();
   for (const g of groups.values()) {
+    // Thing by thing: then a thing can be left out (veil.js).
+    const order = new Map(); for (const x of g.list) if (!order.has(x.owner)) order.set(x.owner, order.size);
+    g.list.sort((p, q) => order.get(p.owner) - order.get(q.owner));
+    const list = [];
     let nv = 0, ni = 0;
     for (const { mesh } of g.list) { nv += mesh.geometry.attributes.position.count; ni += (mesh.geometry.index || mesh.geometry.attributes.position).count; }
     const pos = new Float32Array(nv * 3), nor = new Int8Array(nv * 4), col = new Uint16Array(nv * 4), fx = new Uint8Array(nv * 4), idx = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni);
     const v = new Vector3(), n3 = new Matrix3(); let vo = 0, io = 0;
-    for (const { mesh, kind, color } of g.list) {
+    for (const { mesh, kind, color, owner, deck } of g.list) {
       const { position, normal, color: vc } = mesh.geometry.attributes, index = mesh.geometry.index, count = position.count, k = FX[kind] || FX.matte;
       if (!normal) mesh.geometry.computeVertexNormals();
       const N = mesh.geometry.attributes.normal, flip = mesh.matrixWorld.determinant() < 0;
@@ -88,10 +105,14 @@ export async function merge(parts, { cell = 15 } = {}) {
         nor[a * 4] = v.x * 127; nor[a * 4 + 1] = v.y * 127; nor[a * 4 + 2] = v.z * 127;
         const r = vc ? vc.getX(i) : 1, gg = vc ? vc.getY(i) : 1, b = vc ? vc.getZ(i) : 1;
         col[a * 4] = Math.sqrt(Math.min(1, r * color.r)) * 65535; col[a * 4 + 1] = Math.sqrt(Math.min(1, gg * color.g)) * 65535; col[a * 4 + 2] = Math.sqrt(Math.min(1, b * color.b)) * 65535; col[a * 4 + 3] = 65535;
-        fx[a * 4] = k[0]; fx[a * 4 + 1] = k[1]; fx[a * 4 + 2] = k[2]; fx[a * 4 + 3] = g.ground ? 0 : 255;
+        fx[a * 4] = k[0]; fx[a * 4 + 1] = k[1]; fx[a * 4 + 2] = k[2]; fx[a * 4 + 3] = g.ground ? (deck ? 20 : 0) : 255;
       }
       const c = index ? index.count : count;
       for (let i = 0; i < c; i++) { const s = flip ? (i % 3 === 1 ? i + 1 : i % 3 === 2 ? i - 1 : i) : i; idx[io + i] = vo + (index ? index.getX(s) : s); }
+      if (!g.ground && !g.far) {
+        let t = list.at(-1); if (t?.owner !== owner) list.push(t = { owner, name: owner.name, start: io, count: 0, low: tall.get(owner) < 0.7, box: new Box3() });
+        t.count += c; t.box.union(b.copy(mesh.geometry.boundingBox).applyMatrix4(mesh.matrixWorld));
+      }
       vo += count; io += c;
       if (performance.now() - t > 9) { await breathe(); t = performance.now(); }
     }
@@ -104,7 +125,7 @@ export async function merge(parts, { cell = 15 } = {}) {
     geo.computeBoundingBox(); geo.computeBoundingSphere();
     const mesh = new Mesh(geo, scenery(g));
     mesh.name = g.far ? "far" : g.ground ? "ground" : "scenery";
-    mesh.userData = { ground: g.ground, far: g.far, double: g.double, box: geo.boundingBox, merged: true };
+    mesh.userData = { ground: g.ground, far: g.far, double: g.double, box: geo.boundingBox, merged: true, ...(list.length ? { things: list, fine: geo.index } : {}) };
     if (!g.far && !g.ground) mesh.layers.enable(1);
     if (g.ground) mesh.layers.enable(3);
     out.push(mesh);

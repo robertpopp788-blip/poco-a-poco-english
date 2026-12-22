@@ -10,6 +10,7 @@
 import { Mesh, PlaneGeometry, SRGBColorSpace, TextureLoader } from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import layout from "./layout/geo.json";
+import { today as flagged } from "../today.js";
 import { ask, today } from "./ask.js";
 import * as Q from "./questions.js";
 import { one } from "./still.js";
@@ -30,7 +31,7 @@ const DOORS = [
 const counts = () => import("../../story/geo-games.js");
 export async function build(ctx) {
   const { app } = ctx, geo = () => app.content.load("geo");
-  for (const [at, label, action, icon, go] of DOORS) ctx.add({ id: "geo:" + at, at, hit: at === "pres" ? "bld_hall" : "bld_" + at, radius: 2.2, priority: 2, label, action, icon, run: () => app.go("geo", go) });
+  for (const [at, label, action, icon, go] of DOORS) ctx.add({ id: "geo:" + at, at, hit: at === "pres" ? "bld_hall" : "bld_" + at, radius: 2.2, priority: 2, today: () => flagged.geo(at), label, action, icon, run: () => app.go("geo", go) });
   moor(ctx, { at: [4.2, 22.4] }); one(ctx.node("dyn_balloon"));
 
   // Presidents' Walk: six statues, other people every day
