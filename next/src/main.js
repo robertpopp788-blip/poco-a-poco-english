@@ -17,7 +17,9 @@ import "./life/register.js";
 St.load();
 dress();
 let day = app.today();
-document.addEventListener("visibilitychange", () => { if (document.hidden) return; app.emit("wake"); if (day !== app.today()) { day = app.today(); app.emit("day", { day }); } });
+const newDay = () => { if (day !== app.today()) { day = app.today(); app.emit("day", { day }); } };
+document.addEventListener("visibilitychange", () => { if (document.hidden) return; app.emit("wake"); newDay(); });
+setInterval(newDay, 60000); // left open past midnight
 app.on("round:end", () => setTimeout(check, 0));
 app.on("state", () => adopt());
 
