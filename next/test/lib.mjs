@@ -41,21 +41,23 @@ export async function load(files, { storage = {}, now, fetch, preview = true, gl
 }
 
 const MAIN = "C:/Users/rober/.t3/projects/poco-a-poco/dev/";
-export async function browser({ width = 390, height = 844, storage = {}, slow = false, throttle = 1, path: at = "", keep = false } = {}) {
+export async function browser({ width = 390, height = 844, storage = {}, slow = false, throttle = 1, path: at = "", keep = false, intercept = true } = {}) {
   const require = createRequire(existsSync(MAIN) ? MAIN : import.meta.url), puppeteer = require("puppeteer-core");
   const chrome = process.env.CHROME || ["C:/Program Files/Google/Chrome/Application/chrome.exe", "C:/Program Files (x86)/Google/Chrome/Application/chrome.exe"].find((f) => existsSync(f));
   const server = await serve(8300 + (process.pid % 500), { slow });
-  const b = await puppeteer.launch({ executablePath: chrome, headless: true, args: ["--no-first-run", "--mute-audio", "--enable-unsafe-swiftshader"] });
+  const b = await puppeteer.launch({ executablePath: chrome, headless: true, args: ["--no-first-run", "--mute-audio", "--enable-unsafe-swiftshader", "--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE 127.0.0.1"] });
+  const stop = (e) => { console.log("STOPPED " + (e?.stack || e)); b.process()?.kill(); process.exit(1); }; // never leave a Chrome behind
+  process.on("uncaughtException", stop); process.on("unhandledRejection", stop);
   const page = await b.newPage(); page.errors = []; page.outside = [];
   await page.setViewport({ width, height, isMobile: width < 700, hasTouch: width < 700, deviceScaleFactor: width < 700 ? 2 : 1 });
   page.on("pageerror", (e) => page.errors.push(String(e.stack || e))); page.on("console", (m) => { if (m.type() === "error") page.errors.push(m.text() + " " + (m.location()?.url || "")); });
-  await page.setRequestInterception(true);
-  page.on("request", (r) => { const u = r.url(); if (/^(data|blob):/.test(u) || u.startsWith(new URL(server.url).origin)) r.continue(); else { page.outside.push(u); r.abort(); } });
+  if (intercept) await page.setRequestInterception(true);
+  if (intercept) page.on("request", (r) => { const u = r.url(); if (/^(data|blob):/.test(u) || /^http:\/\/127\.0\.0\.1:/.test(u)) r.continue(); else { page.outside.push(u); r.abort(); } });
   if (Object.keys(storage).length) await page.evaluateOnNewDocument((s) => { if (sessionStorage.getItem("seeded")) return; sessionStorage.setItem("seeded", "1"); for (const k in s) localStorage.setItem(k, s[k]); }, Object.fromEntries(Object.entries(storage).map(([k, v]) => [k, typeof v === "string" ? v : JSON.stringify(v)])));
   if (throttle > 1) await page.emulateCPUThrottling(throttle);
   if (!keep) await page.goto(server.url + at, { waitUntil: "load" });
   return { page, url: server.url, browser: b, done: async () => { await b.close(); await server.close(); } };
 }
 let bad = 0, good = 0;
-export function check(name, ok, more) { if (ok) good++; else { bad++; console.log("FAIL " + name + (more !== undefined ? "  " + (typeof more === "string" ? more : JSON.stringify(more)) : "")); } return ok; }
+export function check(name, ok, more) { if (process.env.LOUD) console.log((ok ? "ok   " : "FAIL ") + name); if (ok) good++; else { bad++; console.log("FAIL " + name + (more !== undefined ? "  " + (typeof more === "string" ? more : JSON.stringify(more)) : "")); } return ok; }
 export function finish() { console.log(`${bad ? "FAILED" : "ok"}: ${good} passed, ${bad} failed`); process.exitCode = bad ? 1 : 0; }

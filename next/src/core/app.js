@@ -9,6 +9,7 @@ import { today, addDays } from "./dates.js";
 import * as eco from "./eco.js";
 import * as progress from "./progress.js";
 import * as unlock from "./unlock.js";
+import { cloud } from "./cloud.js";
 import { PREVIEW, VERSION } from "./mode.js";
 
 const app = {
@@ -50,6 +51,7 @@ const app = {
   /* The open side's days played: { "2026-12-21": ... } */
   days: () => (app.side === "geo" ? app.S?.geo?.days : app.P()?.days) || {},
   unlocked: unlock.unlocked, unlockNext: unlock.next,
+  cloud,
   toast: (text, o) => emit("toast", { text, ...o }),
   calm: () => matchMedia("(prefers-reduced-motion: reduce)").matches
 };
