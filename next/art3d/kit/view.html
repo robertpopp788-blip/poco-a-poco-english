@@ -1,0 +1,44 @@
+<!doctype html><meta charset="utf8"><style>body{margin:0;overflow:hidden}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"/three/build/three.module.js","three/addons/":"/three/examples/jsm/"}}</script>
+<script type="module">
+// A plain look at a model with light close to the game's. Used by shot.mjs; the real engine has the last word.
+import * as T from "three";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { DRACOLoader } from "three/addons/loaders/DRACOLoader.js";
+const q = new URLSearchParams(location.search), num = (k, d) => q.has(k) ? +q.get(k) : d, night = q.has("night"), dusk = q.has("dusk");
+const r = new T.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); r.setPixelRatio(num("dpr", 1)); r.setSize(innerWidth, innerHeight);
+r.shadowMap.enabled = true; r.shadowMap.type = T.PCFSoftShadowMap; document.body.append(r.domElement);
+const L = night ? { sky: "#1d2b5e", hor: "#51589a", sun: "#a9bcff", si: 1.0, top: "#7d8fe0", bot: "#54488c", hi: 1.15, sea: "#2f5a93", shal: "#4f8fae" }
+  : dusk ? { sky: "#8fb4e8", hor: "#ffd2b8", sun: "#ffc48a", si: 2.3, top: "#ffe0dc", bot: "#c9a0b8", hi: 1.5, sea: "#7db4d6", shal: "#ffd9c4" }
+  : { sky: "#86cdf2", hor: "#e6f6f4", sun: "#fff0d6", si: 2.35, top: "#e4f1ff", bot: "#e6c9c8", hi: 1.72, sea: "#5cc3dd", shal: "#a5ecdf" };
+const s = new T.Scene(); s.background = new T.Color(L.hor); s.fog = new T.Fog(L.hor, 45, 130);
+s.add(new T.HemisphereLight(L.top, L.bot, L.hi));
+const sun = new T.DirectionalLight(L.sun, L.si); s.add(sun, sun.target); sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096); sun.shadow.radius = 4; sun.shadow.normalBias = .04; sun.shadow.bias = -.0004;
+const S = num("span", 34); Object.assign(sun.shadow.camera, { left: -S, right: S, top: S, bottom: -S, near: 1, far: 120 });
+const tx = num("x", 0), tz = num("z", 0), ty = num("y", .8);
+sun.target.position.set(tx, 0, tz); sun.position.set(tx - 26, 44, tz + 24);
+const sea = new T.Mesh(new T.PlaneGeometry(500, 500, 1, 1).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: L.sea, transparent: true, opacity: .8 }));
+sea.position.y = 0; if (!q.has("nosea")) s.add(sea);
+const base = new T.Mesh(new T.PlaneGeometry(500, 500).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: L.shal })); base.position.y = -.8; if (!q.has("nosea")) s.add(base);
+const d = new DRACOLoader().setDecoderPath("/world/draco/"), g = new GLTFLoader().setDRACOLoader(d);
+let tris = 0, objs = 0; const lamps = [];
+const hide = (q.get("hide") || "").split(",").filter(Boolean), only = (q.get("only") || "").split(",").filter(Boolean);
+for (const f of q.get("glb").split(",")) {
+  const { scene } = await g.loadAsync("/" + f);
+  scene.traverse(o => {
+    if (/^lamp_/.test(o.name)) { const p = o.getWorldPosition(new T.Vector3()); lamps.push([p, o.userData]); }
+    if (/^col_/.test(o.name) && !q.has("cols")) { o.visible = false; return; }
+    if (hide.some(h => o.name.startsWith(h)) || only.length && o.isMesh && !only.some(h => o.name.startsWith(h) || (o.parent && o.parent.name.startsWith(h)))) { o.visible = false; return; }
+    if (!o.isMesh) return;
+    const n = o.material.name; objs++; tris += o.geometry.index.count / 3;
+    const glow = n.startsWith("glow"), flat = n.startsWith("flat");
+    o.material = flat ? new T.MeshBasicMaterial({ vertexColors: true }) : new T.MeshLambertMaterial({ vertexColors: true, emissive: glow ? (night ? "#ffb45e" : dusk ? "#7a4a20" : "#000") : "#000", emissiveIntensity: glow ? .85 : 0 });
+    o.castShadow = !/^ground/.test(o.name) && !glow; o.receiveShadow = true;
+  });
+  s.add(scene);
+}
+if (night || dusk) lamps.sort((a, b) => a[0].distanceTo(sun.target.position) - b[0].distanceTo(sun.target.position)).slice(0, 14).forEach(([p, u]) => { const l = new T.PointLight(u.color || "#ffb060", night ? 11 : 4, (u.r || 5) * 1.5, 1.6); l.position.copy(p); s.add(l); });
+const cam = new T.PerspectiveCamera(num("fov", 36), innerWidth / innerHeight, .3, 400), D = num("dist", 17), p = num("pitch", 35) * Math.PI / 180, y = num("yaw", 0) * Math.PI / 180;
+cam.position.set(tx + D * Math.cos(p) * Math.sin(y), ty + D * Math.sin(p), tz + D * Math.cos(p) * Math.cos(y)); cam.lookAt(tx, ty, tz);
+r.render(s, cam); r.render(s, cam); window.DONE = { tris, objs };
+</script>
