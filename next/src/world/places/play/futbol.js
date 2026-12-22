@@ -34,7 +34,7 @@ export function futbol(ctx, ball) {
     line(); next = (ok ? 1.5 : 2.6) * (calm() ? 1.3 : 1);
   }
   function finish() {
-    over = true; const s = score(app, "futbol", S.goals), n = S.n >= 3 ? carrot(app, "futbol", S.goals / S.n) : 0; sound.game.finish(S.goals >= 10 ? 95 : 60); rings.forEach((b) => { b.disabled = true; }); timer.set(0);
+    over = true; const s = score(app, "futbol", S.goals), n = S.n >= 3 ? carrot(app, "futbol", S.goals / S.n) : 0; sound.game.leave(); rings.forEach((b) => { b.disabled = true; }); timer.set(0);
     ui.say(S.goals >= ALL ? T("Twenty-five! Lalo wants your autograph.", "¡Veinticinco! Lalo quiere tu autógrafo.") : s.more ? T("A new record on this field!", "¡Nuevo récord de la cancha!") : S.goals > 9 ? T("What a game! Lalo needs to sit down.", "¡Qué partido! Lalo necesita sentarse.") : T("Listen to Pili: she sees where the goal is open.", "Escucha a Pili: ella ve dónde está libre."));
     ui.score(`${S.goals} ${S.goals === 1 ? "gol" : "goles"} · récord ${s.best}`); ui.buttons(Button(T("Play again", "Otra vez"), start), paid(n));
   }

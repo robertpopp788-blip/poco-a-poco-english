@@ -91,7 +91,7 @@
 .play-sweet[data-is="wrong"] span { display: block; transition: transform .22s, opacity .22s; transform: scale(.4); opacity: 0; }
 @media (hover: hover) and (min-width: 760px) { .play-sweet kbd { display: block; position: absolute; right: -2px; bottom: -2px; padding: 2px 6px; border-radius: 6px; background: var(--night, #2b2350); color: var(--on-night, #fff); font: 700 .8125rem/1.2 var(--font); } }
 .play-wave { position: absolute; left: 0; top: 0; width: 90px; height: 90px; pointer-events: none; }
-.play-wave::after { content: ""; position: absolute; inset: 0; border: 7px solid #ffd45c; border-radius: 50%; corner-shape: round; animation: play-wave .85s ease-out both; }
+.play-wave::after { content: ""; position: absolute; inset: 0; border: 7px solid #ffd45c; border-radius: 50%; corner-shape: round; animation: play-wave .7s ease-out both; }
 .play-wave.small::after { inset: 18px; border-color: #fff; border-width: 5px; }
 @keyframes play-wave { from { transform: scale(.6); opacity: 1; } to { transform: scale(2.6); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .play-wave::after { animation-timing-function: step-end; transform: none; } }

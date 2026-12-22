@@ -25,7 +25,7 @@ export async function flags(ctx, { hoist, back }) {
     if (!again) S.res.push({ q, ok }); S.n++; line(); wait = (ok ? 1.7 : 3.2) * (calm() ? 1.3 : 1); then = () => (S.n < list.length ? ask() : finish());
   }
   function finish() {
-    picks.node.remove(); const r = game.finish("poleflags", S.res), s = score(app, "poleflags", r.right); sound.game.finish((r.right / N) * 100); timer.set(0);
+    picks.node.remove(); const r = game.finish("poleflags", S.res), s = score(app, "poleflags", r.right); sound.game.leave(); timer.set(0);
     ui.say(r.right === N ? "Ten out of ten. I'd sail with you." : s.more ? "Your best run on this pole!" : r.right > 6 ? "Not bad at all. Not that I'd say so twice." : "Flags are like people: you know them after the third time."); ui.score(`${r.right} of ${N} at the first try · best ${s.best}`); ui.buttons(Button("Play again", start), paid(+r.reward || 0));
   }
   function start() { list = deal(); Object.assign(S, { n: 0, ok: 0, of: list.length, run: 0, res: [], missed: new Set() }); sound.game.start("geo"); ask(); }

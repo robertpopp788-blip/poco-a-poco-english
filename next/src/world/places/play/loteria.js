@@ -70,13 +70,13 @@ export function loteria(ctx) {
   /* "" = she won, a name = somebody else, null = no cards left */
   function end(who) {
     over = true; pause = 0; then = null; hush(); timer.set(0); S.round++; const last = S.round >= ROUNDS;
-    if (who === "") { aloud("¡Lotería!"); sound.game.cue(true, 10); board.classList.add("won"); } else if (who) (who === "Sol" ? sol : chema).actor.play("cheer");
+    if (who === "") { aloud("¡Lotería!"); board.classList.add("won"); } else if (who) (who === "Sol" ? sol : chema).actor.play("cheer");
     ui.say(who === "" ? T("You called it first. This round is yours!", "¡Lotería! Gritaste primero: la ronda es tuya.") : who ? T(`${who} had three in a row first.`, `¡Lotería! ${who} juntó tres primero.`) : T("No more cards. Nobody wins this one.", "Se acabaron las cartas. Nadie gana esta ronda."));
     if (last) { ui.buttons(Button(T("How did it go?", "¿Cómo me fue?"), finish)); return; }
     const what = ["", T("Next: riddles", "Ahora, adivinanzas"), T("Next: listen first", "Ahora, primero escucha")][S.round]; ui.buttons(Button(what, round));
   }
   function finish() {
-    const acc = S.tries ? S.right / S.tries : 0, points = S.won * 10 + S.right, s = score(app, "loteria", points), n = carrot(app, "loteria", acc); sound.game.finish(acc * 100);
+    const acc = S.tries ? S.right / S.tries : 0, points = S.won * 10 + S.right, s = score(app, "loteria", points), n = carrot(app, "loteria", acc); sound.game.leave();
     ui.score(`${S.won} de ${ROUNDS} rondas · ${S.right} de ${S.tries} cartas`);
     ui.say(s.more ? T("Your best evening at this table!", "¡Tu mejor partida en esta mesa!") : S.won ? T("Well played. Chema shuffles again.", "Bien jugado. Chema baraja otra vez.") : T("The beans were against you. Try again?", "Los frijoles no te ayudaron. ¿Otra?"));
     const miss = [...S.missed.values()].slice(0, 6), words = [...miss, ...shuffle(all.filter((c) => !miss.includes(c)))].slice(0, miss.length > 3 ? 6 : 3);
