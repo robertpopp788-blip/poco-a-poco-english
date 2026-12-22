@@ -52,7 +52,8 @@ function off(f, was) {
   f.ride = null; f.offer?.(); f.offer = null; hide(f.pet, false); ghosts.get(f.id)?.end(); f.bike?.(); f.bike = null; if (f.actor) stand([f.actor]);
   if (mine?.lead === f && mine.trip === was.trip) mine.stop();
 }
-function offer(f) { f.offer = world.add({ id: "along:" + f.id, place: world.place, at: f.actor.id, radius: 9, priority: 1.5, icon: "play", label: f.name, action: t("Ride along", "Acompañar"), when: () => !mine && !!f.ride && !ONE.has(f.ride.kind) && !guestOf(f.ride.trip), run: () => hop(f) }); }
+/* Beside the ride her button is for joining them, wherever they are on their round; further away for what is nearest. */
+function offer(f) { f.offer = world.add({ id: "along:" + f.id, place: world.place, at: f.actor.id, radius: 9, get priority() { const s = world.engine?.spots?.[f.ride?.kind]?.at, p = world.engine?.player?.at; return s && p && Math.hypot(s[0] - p[0], s[1] - p[1]) < 3.5 ? 9 : 1.5; }, icon: "play", label: f.name, action: t("Ride along", "Acompañar"), when: () => !mine && !!f.ride && !ONE.has(f.ride.kind) && !guestOf(f.ride.trip), run: () => hop(f) }); }
 
 /* A friend's ride, seen from here. Ends when they get off. */
 function ghost(ctx, o, kind, f) {
