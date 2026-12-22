@@ -56,10 +56,10 @@ export async function start(place) {
   run.off.push(world.on("near", ({ id }) => { if (x && id === x[0]) { learned(); run.end(); } }), app.on("screen", ({ name }) => { if (name !== "home") { if (run.knows) run.end(); else run.hide?.(); } }));
   for (let i = 0; i < 8 && !run.over && !run.knows && !(take()?.model && await meet(run.a)); i++) await wait(400); // the square may still be getting ready for a party: then the guide is put down again
   const a = run.a; if (run.over || run.knows || a.gone) return;
-  const hand = !!world.teach, touch = matchMedia("(pointer: coarse)").matches; // the hand on the ground says how, if there is one
-  const how = hand ? ["", ""] : touch ? [" Tap the ground to walk.", " Toca el suelo para caminar."] : [" Click the ground to walk, or use the arrow keys.", " Haz clic en el suelo para caminar, o usa las flechas."];
+  const touch = matchMedia("(pointer: coarse)").matches;
+  const how = touch ? [" Tap the ground to walk.", " Toca el suelo para caminar."] : [" Click the ground to walk, or use the arrow keys.", " Haz clic en el suelo para caminar, o usa las flechas."];
   const to = x ? [` Follow the trail to the ${x[1]}!`, ` ¡Sigue el camino ${/^(café|taller)/.test(x[2]) ? "al" : "a la"} ${x[2]}!`] : ["", ""];
   a.play?.("wave"); a.talking = 2.5;
   run.hide = world.say(g.id, V.both(`Hi, I'm ${g.name}.${how[0]}${to[0]}`, `¡Hola! Soy ${g.name}.${how[1]}${to[1]}`, g.id), { ms: Infinity, name: "" });
-  if (hand) world.teach();
+  if (world.teach) { const l = e.hud.hand?.lastChild; if (l) { l.style.display = "none"; run.off.push(() => { l.style.display = ""; }); } world.teach(); } // a hand shows the tap; the guide says the words
 }
