@@ -7,6 +7,7 @@ import * as router from "./router.js";
 import { key } from "./guard.js";
 import { merge, contains } from "./merge.js";
 import { keep, texts } from "./copies.js";
+import { emit } from "./bus.js";
 
 const old = (S) => S.next?.by !== S.savedAt; // v90 saved it: it doesn't know this mark
 /* What both may have grown from: what this page read and wrote, what the account held, kept copies (v90's last save before the switch is one). */
@@ -23,8 +24,8 @@ St.meeting((was, there, mine) => {
 addEventListener("storage", (e) => {
   if (e.key !== key(St.KEY) || !St.state.S) return;
   if (e.newValue === null) { const b = base(); if (!b || !contains(b, St.state.S)) keep("lost", St.state.S); St.forget(); return void router.reset("welcome"); } // signed out or erased over there
+  const theirs = St.parse(e.newValue); if (theirs && old(theirs)) emit("old:page"); // it is about to write over the account too
   if (St.pending()) return St.flush();
-  const theirs = St.parse(e.newValue);
   if (theirs && !old(theirs) && St.texts().includes(e.oldValue) && contains(theirs, St.state.S)) { if (!router.current()?.full) St.adopt(e.newValue); } // in a lesson: at its next save
   else { St.save({ quiet: true }); St.flush(); }
 });

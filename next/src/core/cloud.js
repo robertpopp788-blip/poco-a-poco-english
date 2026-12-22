@@ -138,6 +138,7 @@ function attach() {
   if (attached) return; attached = true;
   on("save", (S) => { if (over && S) { S.next.epoch = over; over = null; } if (S && held && S.savedAt === +held.at && !held.none) return; dirty = true; if (readOnly || !real?.user()) return; if (!timer) timer = setTimeout(push, 1500); });
   on("wake", () => { if (real?.user() && Date.now() - lastPull > 30000) sync(); });
+  let late = 0; on("old:page", () => { clearTimeout(late); late = setTimeout(() => { if (real?.user()) sync(); }, 4000); }); // v90 wrote on this device: a moment later it writes over the account, whatever is there
   addEventListener("online", () => { if (real?.user()) sync(); });
 }
 /* Compare with the cloud, then keep it up to date. Safe to call any time. */

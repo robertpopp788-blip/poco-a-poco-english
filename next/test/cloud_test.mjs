@@ -20,7 +20,8 @@ await page.mouse.click(5, 5); await page.evaluate(() => app.pay("wb:c2:1", "firs
 check("progress goes up", await wait(() => app.cloud.status === "saved") && await (async () => { for (let i = 0; i < 40; i++) { if (JSON.parse(c.row(ME).json).eco.carrots === 5040) return true; await new Promise((r) => setTimeout(r, 100)); } return false; })());
 await page.evaluate(() => app.emit("protest", { kind: "word", item: "v1-0", to_es: false, prompt: "sofá", expected: "couch", answer: "settee", auto_ok: true }));
 check("an answer that should count goes to the review", await (async () => { for (let i = 0; i < 40; i++) { if (c.protests?.[0]?.answer === "settee" && c.protests[0].user_id) return true; await new Promise((r) => setTimeout(r, 100)); } return false; })(), c.protests);
-// Another phone played on
+// Another phone played on, once everything of this one has arrived (what is still waiting here would be brought together with it, and make this phone the newest)
+{ const quiet = async () => { const n = c.saves(ME); await new Promise((r) => setTimeout(r, 2200)); return n === c.saves(ME) && page.evaluate(() => app.cloud.status === "saved"); }; for (let i = 0; i < 8 && !(await quiet()); i++); }
 const other = JSON.parse(c.row(ME).json); other.eco.carrots = 7777; other.savedAt = Date.now() + 1000; c.set(ME, other, other.savedAt); await open(); check("the newer copy wins at the start", await wait(() => app.S.eco.carrots === 7777), await state());
 check("settling missed days doesn't make this phone the newest", await page.evaluate(async (at) => { await app.needEco(); await new Promise((r) => setTimeout(r, 4000)); app.save(); app.flush(); return app.S.savedAt === at; }, other.savedAt)); // what the island tells and prepares by itself (story/day.js, quests.js) comes in those seconds
 // Offline
