@@ -335,7 +335,7 @@ class Land:
         for x, y in self.points(n, lambda p: -self.trail(p) - .3, gap, seed + 3, tries=60):
             r = R.uniform(*size); k = R.integers(6, 9); a0 = R.random() * tau
             o = [(r * R.uniform(.82, 1.1) * cos(a0 + tau * i / k), r * R.uniform(.7, .95) * sin(a0 + tau * i / k)) for i in range(k)]
-            s = slab(o, .035, mix(pal["stone"], pal["stone2"], R.random()), r=.03, soft=80)
+            s = slab(o, .035, mix(pal["stone"], pal["stone2"], R.random()), r=.032, soft=80, sunk=True)
             z = float(self.height(np.array([[x, y]]))[0])
             out += s.move(x, y, z - .012)
         return out
