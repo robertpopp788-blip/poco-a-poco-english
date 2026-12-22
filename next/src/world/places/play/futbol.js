@@ -7,19 +7,10 @@ import { pick } from "../../../core/progress.js";
 import { el, Button } from "../../../ui/index.js";
 import { play, calm } from "../rooms/room.js";
 import { smooth, tall } from "../trip.js";
+import { call, H, V } from "./words.js";
 import { bestOf, carrot, clock, guest, paid, place, score, sound, spots } from "./kit.js";
 
 const TURN = 1.35, SIDE = new Vector3(Math.cos(TURN), 0, -Math.sin(TURN)), OUT = new Vector3(Math.sin(TURN), 0, Math.cos(TURN)), REST = [-17.5, 4.86], GOAL = [-20.4, 4.4], MISSES = 3, ALL = 25;
-const V = ["arriba", "abajo"], H = ["a la izquierda", "al centro", "a la derecha"], EN = [["top", "bottom"], ["left", "middle", "right"]], up = (s) => s[0].toUpperCase() + s.slice(1);
-/* What Pili shouts for one of the six places. Each list is for one level and up. */
-const CALLS = [
-  [(v, h) => `¡${up(V[v])} ${H[h]}!`],
-  [(v, h) => `¡${up(H[h])}, por ${V[v]}!`, (v, h) => `¡Tira ${H[h]}, ${V[v]}!`],
-  [(v, h) => `Por ${V[v]}, pero no ${H[(h + 1) % 3]} ni ${H[(h + 2) % 3]}.`, (v, h) => (h === 1 ? `¡Al centro! Lalo cuida los postes. Por ${V[v]}.` : `¡Pegada al poste ${h ? "derecho" : "izquierdo"}, por ${V[v]}!`), (v, h) => (v ? `¡Al ras del pasto, ${H[h]}!` : `¡Junto al travesaño, ${H[h]}!`)],
-  [(v, h) => `Si yo fuera tú, no tiraría por ${V[1 - v]}. ¡${up(H[h])}!`, (v, h) => `Lalo ya se movió ${H[(h + 1) % 3]}, y ${H[(h + 2) % 3]} tampoco se puede. Por ${V[v]}.`, (v, h) => `Todos esperan que tires por ${V[1 - v]}. Sorpréndelos ${H[h]}.`]
-];
-export function call(level, r = Math.random) { const v = r() < .5 ? 0 : 1, h = Math.floor(r() * 3), l = CALLS.slice(0, level); return { v, h, say: pick(l[Math.max(0, l.length - 1 - (r() < .3 ? 1 : 0))])(v, h), en: `${EN[0][v]} ${EN[1][h]}` }; }
-
 export function futbol(ctx, ball) {
   const level = Math.max(1, Math.min(4, app.P?.()?.level || 1)), slow = calm() ? 1.6 : 1, T = (en, es) => app.t(en, es), y0 = ctx.height(...GOAL), rest = ball.position.clone(), to = new Vector3();
   const zone = (v, h, out = 0) => new Vector3(GOAL[0], y0 + (v ? .28 : 1.02), GOAL[1]).addScaledVector(SIDE, (h - 1) * .84).addScaledVector(OUT, out);

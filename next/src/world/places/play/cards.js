@@ -79,7 +79,7 @@ perro|el perro|the dog|Soy tu amigo y digo guau.|I'm your friend and I say woof.
 casa|la casa|the house|Vives en mí. Tengo una puerta y ventanas.|You live in me. I have a door and windows.|8ed0c0
 arbol|el árbol|the tree|Soy alto y verde. Los pájaros viven en mí.|I'm tall and green. Birds live in me.|bfe4f4
 flor|la flor|the flower|Soy bonita y huelo bien.|I'm pretty and I smell good.|ffe39a
-pan|el pan|the bread|Me compras en la panadería.|You buy me at the bakery.|c05c7c
+pan|el pan|the bread|Soy de harina y me comes en el desayuno.|I'm made of flour and you eat me at breakfast.|c05c7c
 manzana|la manzana|the apple|Soy una fruta roja.|I'm a red fruit.|bfe6a8
 pez|el pez|the fish|Vivo en el agua y no hablo.|I live in the water and I don't talk.|2f86b8
 libro|el libro|the book|Tengo muchas páginas. ¿Me lees?|I have many pages. Will you read me?|ffc98a

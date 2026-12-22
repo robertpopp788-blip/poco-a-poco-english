@@ -7,27 +7,15 @@ import { pick } from "../../../core/progress.js";
 import { el, Button } from "../../../ui/index.js";
 import { play, calm } from "../rooms/room.js";
 import { smooth } from "../trip.js";
+import { COLORS, HEX, TYPES, wish } from "./words.js";
 import { bestOf, carrot, clock, guest, paid, place, score, sound, spots } from "./kit.js";
 
-const HITS = 7, TIME = 26, REACH = .17, COUNT = ["uno", "dos", "tres", "cuatro", "cinco", "seis", "siete"], HEX = { rojo: "#e23c48", amarillo: "#ffc93c", verde: "#45b36b", azul: "#3f8fe0", morado: "#8a5ad0" }, COLORS = Object.keys(HEX);
-const KINDS = { paleta: ["las paletas", "f", "lollipops"], caramelo: ["los caramelos", "m", "wrapped sweets"], estrella: ["las estrellas", "f", "stars"] }, TYPES = Object.keys(KINDS), EN = { rojo: "red", amarillo: "yellow", verde: "green", azul: "blue", morado: "purple" };
-const many = (c, g = "m") => ({ rojo: g === "f" ? "rojas" : "rojos", amarillo: g === "f" ? "amarillas" : "amarillos", verde: "verdes", azul: "azules", morado: g === "f" ? "moradas" : "morados" })[c];
+const HITS = 7, TIME = 26, REACH = .17, COUNT = ["uno", "dos", "tres", "cuatro", "cinco", "seis", "siete"];
 const DRAW = {
   paleta: (c) => `<path d="M30 34v24" stroke="#fffaf0" stroke-width="5" stroke-linecap="round"/><circle cx="30" cy="22" r="18" fill="${c}"/><path d="M30 22a5 5 0 1 1 5 5 11 11 0 1 1 6-12" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" opacity=".85"/>`,
   caramelo: (c) => `<path d="M16 30L3 20v20ZM44 30l13-10v20Z" fill="${c}"/><path d="M16 30L3 20v20ZM44 30l13-10v20Z" fill="#fff" opacity=".35"/><circle cx="30" cy="30" r="16" fill="${c}"/><path d="M21 20q9 10 2 22M33 15q9 12 3 29" fill="none" stroke="#fff" stroke-width="3.5" opacity=".8"/>`,
   estrella: (c) => `<path d="M30 5l7.5 16 17.5 2-13 12 3.5 17.500L30 44l-15.5 8.500L18 35 5 23l17.5-2Z" fill="${c}" stroke="${c}" stroke-width="5" stroke-linejoin="round"/><path d="M22 27l6-10" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".8"/>`
 };
-/* What they shout: { say, en, is(kind, colour) } */
-export function wish(level, r = Math.random) {
-  const c = COLORS[Math.floor(r() * 5)], k = TYPES[Math.floor(r() * 3)], [name, g, en] = KINDS[k], d = COLORS[(COLORS.indexOf(c) + 1 + Math.floor(r() * 4)) % 5], how = level === 1 ? 0 : Math.max(level - 2, 0) + Math.floor(r() * 2);
-  return [
-    { say: `¡Los ${many(c)}!`, en: `the ${EN[c]} ones`, is: (t, x) => x === c },
-    { say: `¡${name[0].toUpperCase()}${name.slice(1)}!`, en: `the ${en}`, is: (t) => t === k },
-    { say: `¡Los ${many(c)} y los ${many(d)}!`, en: `the ${EN[c]} and the ${EN[d]} ones`, is: (t, x) => x === c || x === d },
-    { say: `¡Todos menos ${name}!`, en: `everything but the ${en}`, is: (t) => t !== k },
-    { say: `Ni los ${many(c)} ni los ${many(d)}: ¡los demás!`, en: `neither the ${EN[c]} nor the ${EN[d]} ones: the rest`, is: (t, x) => x !== c && x !== d }
-  ][Math.min(4, how)];
-}
 export function pinata(ctx) {
   const star = ctx.node("dyn_pinata"); if (!star) return; const T = (en, es) => app.t(en, es), level = Math.max(1, Math.min(4, app.P?.()?.level || 1)), slow = calm() ? .62 : 1, pivot = star.position.clone(), under = [pivot.x, pivot.y - 1.3, pivot.z];
   const home = place(ctx, [pivot.x - .1, pivot.z + 1.05], [pivot.x, pivot.z]), kids = [guest(ctx, "es_player", "sol", [pivot.x - 1.9, pivot.z + .7], [pivot.x, pivot.z]), guest(ctx, "es_striker", "pili", [pivot.x + 1.9, pivot.z + .5], [pivot.x, pivot.z])];

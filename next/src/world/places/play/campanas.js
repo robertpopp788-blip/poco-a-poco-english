@@ -2,23 +2,13 @@
    ones the quarters (from level 2). It strikes a little faster every time; three misses end it. */
 import app from "../../../core/app.js";
 import { say as aloud, hush } from "../../../core/speech.js";
-import { pick, shuffle } from "../../../core/progress.js";
+import { pick } from "../../../core/progress.js";
 import { el, Button } from "../../../ui/index.js";
 import { play, calm } from "../rooms/room.js";
+import { clockText, hour } from "./words.js";
 import { bestOf, carrot, options, paid, score, sound, spots } from "./kit.js";
 
-const HOURS = ["", "una", "dos", "tres", "cuatro", "cinco", "seis", "siete", "ocho", "nueve", "diez", "once", "doce"], MISSES = 3, ALL = 20, at = (h) => ((h + 11) % 12) + 1;
-const las = (h) => (h === 1 ? "la una" : "las " + HOURS[h]), is = (h) => (h === 1 ? "Es " : "Son ") + las(h);
-/* 7 and 3 quarters is said as a quarter to eight, as in Mexico */
-export const clockText = (h, q) => (q === 3 ? `Es cuarto para ${las(at(h + 1))}.` : `${is(h)}${["", " y cuarto", " y media"][q]}.`);
-/* One question: { h, q, ring: she rings it, ask, options, right } */
-export function hour(level, n, r = Math.random) {
-  const most = Math.min(12, 5 + n), h = 1 + Math.floor(r() * most), q = level < 2 || n < 1 ? 0 : level === 2 ? (r() < .5 ? 2 : 0) : Math.floor(r() * 4), ring = n > 1 && r() < .4;
-  if (ring) return { h, q, ring, ask: clockText(h, q) };
-  const later = level === 4 && n > 2 && r() < .45 ? 1 : 0, H = at(h + later), ask = later ? "¿Qué hora será dentro de una hora?" : "¿Qué hora es?", right = clockText(H, q);
-  const near = level < 2 ? [[at(H + 1), 0], [at(H + 11), 0], [at(H + 2), 0]] : [[at(H + 1), q], [at(H + 11), q], [H, q === 2 ? 0 : 2], [H, level > 2 && q !== 1 ? 1 : 0]];
-  return { h, q, ring, ask, right, options: shuffle([right, ...[...new Set(near.map((x) => clockText(...x)))].filter((x) => x !== right).slice(0, 3)]) };
-}
+const MISSES = 3, ALL = 20;
 export function campanas(ctx) {
   const bell = ctx.node("dyn_bell"), T = (en, es) => app.t(en, es), level = Math.max(1, Math.min(4, app.P?.()?.level || 1)), S = {}; if (!bell) return;
   const top = [bell.position.x, bell.position.y - .2, bell.position.z], queue = []; let ui, marks, pick4 = null, now = null, swing = 0, swung = 1, wait = 0, then = null, rung = null, quiet = 0, over = false;

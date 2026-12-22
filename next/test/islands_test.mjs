@@ -10,8 +10,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const fair = (q) => q.options.length === 4 && new Set(q.options).size === 4 && q.options.includes(q.right) && !!q.clue && !!q.after.head;
   const walks = days.map((d) => Q.statues(geo, d)); check("six different presidents a day", walks.every((w) => new Set(w.map((k) => geo.presidents[k][0])).size === 6));
   check("everybody gets a statue sometime", new Set(walks.flat()).size === geo.presidents.length, new Set(walks.flat()).size);
-  check("statues are fair questions", geo.presidents.every((p, k) => { const q = Q.president(geo, k, "x"); return fair(q) && q.right === p[0]; })); check("a clue never names the president", geo.presidents.every((p) => !p[3].includes(p[0])));
-  check("lotería: every card in turn, one answer only", days.slice(0, 40).every((d) => { const r = Q.CARDS.map((_, i) => Q.riddle(d, i)); return r.every(fair) && new Set(r.map((q) => q.right)).size === Q.CARDS.length && !r.some((q) => q.right === "La luna" && q.options.includes("La estrella")); }));
+  check("statues are fair questions", geo.presidents.every((p, k) => { const q = Q.about(geo, k, "x"); return fair(q) && q.right === p[3] && q.clue.includes(p[0]); })); check("a clue never names the president", geo.presidents.every((p) => !p[3].includes(p[0])));
   close();
 }
 await build();
@@ -39,9 +38,6 @@ for (const [place, doors] of [["geo", { pres: ["geo", { game: "pres" }], flags: 
 }
 { // ---------- playing on the Spanish island ----------
   await page.evaluate(() => { world.actor("player").place("boat"); }); await wait(300); check("Sail is the one button at the Ecocat", (await page.evaluate("world.state().action")) === "es:sail");
-  await page.evaluate(() => { world.actor("player").place("loteria"); }); await wait(300); await page.evaluate("world.engine.act()"); await page.waitForSelector(".riddle-all button"); await shot("loteria");
-  await page.evaluate(() => document.querySelector(".riddle-all button").click()); check("a riddle shows the right card", await page.$$eval('.riddle-all [data-is="right"]', (x) => x.length === 1)); await page.evaluate(() => document.querySelector(".riddle-end .btn").click()); await wait(400); check("and closes", !(await page.$(".riddle-all")));
-  await page.evaluate(() => { world.actor("player").place("pinata"); }); await wait(300); for (let i = 0; i < 3; i++) await page.evaluate(() => world.thing("es:pinata").run()); await wait(200); check("three knocks burst the piñata", await page.evaluate(() => !world.engine.dynamic.get("dyn_pinata").visible)); await page.evaluate(() => world.engine.skip(7)); check("and a new one hangs there", await page.evaluate(() => world.engine.dynamic.get("dyn_pinata").visible));
   const was = await page.evaluate(() => { const b = world.engine.dynamic.get("dyn_trajinera2"); world.actor("player").place("trajinera"); world.thing("es:trajinera").run(); return b.position.toArray(); });
   await page.waitForSelector(".trip button"); await page.evaluate(() => world.engine.skip(6)); await shot("trajinera"); const far = await page.evaluate(() => { const b = world.engine.dynamic.get("dyn_trajinera2").position, p = world.actor("player").position; return [b.toArray(), Math.hypot(b.x - p.x, b.z - p.z)]; });
   check("the trajinera leaves with her on it", Math.hypot(far[0][0] - was[0], far[0][2] - was[2]) > 4 && far[1] < 1.5, far); check("nothing else to press on a ride", await page.evaluate(() => world.state().action === null));

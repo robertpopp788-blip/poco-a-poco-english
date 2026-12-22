@@ -12,7 +12,7 @@ export async function walk(ctx) {
   const [{ game }, geo] = await Promise.all([import("../../../story/geo-games.js"), app.content.load("geo")]); if (ctx.world.place !== ctx.place) return;
   const six = Q.statues(geo, app.today()), who = six.map((k) => ({ k, name: geo.presidents[k][0], years: geo.presidents[k][1], clue: geo.presidents[k][3], pic: app.asset(Q.portrait(geo.presidents[k][0])), th: Q.ordinal(k + 1), id: geo.PRES[k]?.id })), S = {};
   let ui, picks, order, i = 0, at = null, wait = 0, then = null, mode = "";
-  const look = (tall) => (at === null ? tall ? { at: [i % 2 ? 8.1 : -8.1, -0.9, -5.6], dist: 11.5, pitch: 9, yaw: 0, lift: 0 } : { at: [0, -1.5, -5.6], dist: 16.5, pitch: 12, yaw: 0, lift: 0 } : { at: [SPOT[at], tall ? 0.1 : 0.28, -5.9], dist: tall ? 7 : 6.6, pitch: 9, yaw: 0, lift: 0 }), go = (n) => { at = n; ui.look(); };
+  const look = (tall) => (mode === "end" ? { at: [-8.1, tall ? -0.9 : 0.1, -5.6], dist: tall ? 11.5 : 9.5, pitch: 9, yaw: 0, lift: 0 } : at === null ? tall ? { at: [i % 2 ? 8.1 : -8.1, -0.9, -5.6], dist: 11.5, pitch: 9, yaw: 0, lift: 0 } : { at: [0, -1.5, -5.6], dist: 16.5, pitch: 12, yaw: 0, lift: 0 } : { at: [SPOT[at], tall ? 0.1 : 0.28, -5.9], dist: tall ? 7 : 6.6, pitch: 9, yaw: 0, lift: 0 }), go = (n) => { at = n; ui.look(); };
   const line = () => ui.score(`${S.p} ${S.p === 1 ? "point" : "points"}`);
   const says = (w) => { const before = geo.presidents[w.k - 1], l = [[w.clue, 3], [`I was the ${w.th} president.`, 1], [`I was president ${/\d–\d/.test(w.years) ? "from " + w.years.replace("–", " to ") : w.years.endsWith("–") ? "from " + w.years.slice(0, 4) + " on" : "only in " + w.years}.`, 1], before && before[0] !== w.name ? [`I came right after ${before[0]}.`, 1] : null].filter(Boolean); return pick(l.flatMap(([t, n]) => Array(n).fill(t))); };
   function table(onPick) { picks?.node.remove(); picks = options(who.map((w) => ({ pic: w.pic, text: w.name })), onPick, { cols: 3 }); picks.node.classList.add("faces"); ui.box.insertBefore(picks.node, ui.foot); }
@@ -30,7 +30,7 @@ export async function walk(ctx) {
     });
   }
   function finish() {
-    const r = game.finish("who", S.res), s = score(app, "walk", S.p); sound.game.finish((S.p / 12) * 100); picks.node.remove(); picks = null; go(null); ui.title("Presidents' Walk");
+    const r = game.finish("who", S.res), s = score(app, "walk", S.p); sound.game.finish((S.p / 12) * 100); picks.node.remove(); picks = null; mode = "end"; go(null); ui.title("Presidents' Walk");
     ui.say(S.p === 12 ? "Twelve out of twelve! They'd all vote for you." : s.more ? "Your best walk so far!" : S.p > 7 ? "You know these six well by now." : "Walk past them once more: the plates tell you who's who."); ui.score(`${S.p} of 12 points · best ${s.best}`); ui.buttons(Button("Play again", start), paid(+r.reward || 0));
   }
   function start() { order = shuffle([0, 1, 2, 3, 4, 5]); i = 0; Object.assign(S, { p: 0, run: 0, res: [] }); sound.game.start("geo"); ask(); }
