@@ -2,7 +2,7 @@
      10 points make a heart, 10 hearts at most. The first talk of a day 3, a request brought 8, a gift 10 / 6 / 3 / 0 (loved, liked,
      neutral, disliked), one a day, double on a birthday; favours 10 or 5. Hearts never pay carrots.
      4 hearts: a photo together. 5: that shop is 10% cheaper. 6: a letter.
-   Emits "heart" { id, hearts } · "letter" { id } · "friend" { id, kind: "photo" | "discount" } */
+   Emits "heart" { id, hearts } · "letter" { id } · "perk" { id, kind: "photo" | "discount" } */
 import app from "../core/app.js";
 import { person } from "./people.js";
 
@@ -41,7 +41,7 @@ export function add(id, n) {
     p.unlocked.push(key);
     if (kind === "discount") { const d = state().discounts; d[who.shop] = Math.max(d[who.shop] || 0, .1); }
     if (kind === "letter") { state().mail.push({ from: id, date: app.today(), ...write(id), read: false }); app.emit("letter", { id }); }
-    if (kind === "photo" || kind === "discount") app.emit("friend", { id, kind });
+    if (kind === "photo" || kind === "discount") app.emit("perk", { id, kind });
   });
   return now;
 }

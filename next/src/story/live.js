@@ -6,6 +6,7 @@ import app from "../core/app.js";
 import world from "../world/index.js";
 import { el } from "../ui/index.js";
 import * as M from "./moves.js";
+import { blocked } from "./notes.js";
 
 export const PHRASES = [["Hi!", "¡Hola!"], ["Come to my island!", "¡Ven a mi isla!"], ["Let's study!", "¡A estudiar!"], ["Good job!", "¡Bien hecho!"], ["Love you", "Te quiero"]];
 export const FACES = { wave: "", heart: "", laugh: "", wow: "" }; // drawn in social.js
@@ -15,7 +16,7 @@ let RT = null, room = null; // room: { key, place, owner, friends: Map id -> { i
 export const on = (fn) => { heard.add(fn); return () => heard.delete(fn); };
 const tell = (e) => heard.forEach((f) => { try { f(e); } catch (x) { console.error("live", x); } });
 const keyOf = (l) => (!l?.w ? "" : l.w === "home" ? `home|${l.o}|${l.in ? 1 : 0}` : l.w);
-export const blocked = (id) => !!globalThis.POCO_CHAT?.blocked?.(id);
+export { blocked } from "./notes.js";
 export const me = () => RT?.me?.() || null;
 export const friends = () => (room ? [...room.friends.values()].filter((f) => f.actor && !world.actor(f.actor.id)?.gone) : []);
 export const friend = (id) => room?.friends.get(id) || null;
@@ -50,7 +51,8 @@ export function leave() {
 }
 function gone(f) { f.actor?.remove(); f.pet?.remove(); f.tag?.remove(); f.act?.(); f.actor = f.pet = null; }
 
-function presence() {
+export function presence() {
+  if (!room) return;
   const now = new Map(RT.online().filter((f) => keyOf(f.loc) === room.key && !blocked(f.id)).map((f) => [f.id, f])); let fresh = false;
   for (const [id, f] of room.friends) if (!now.has(id)) { gone(f); room.friends.delete(id); app.toast(app.t(`${f.name} left`, `${f.name} se fue`)); tell({ type: "gone", id }); }
   for (const [id, f] of now) {

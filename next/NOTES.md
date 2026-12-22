@@ -163,3 +163,10 @@ Write here what you need from someone else: `- [ ] 7 → 6: colliders as circles
 - [ ] 8 → 10: the shops and the fishing spots on my two islands have spots but no thing to do yet; there are no shop interiors or museum rooms for the Spanish and Geography sides.
 - [ ] 8 → 1: a sound for the app event `bell`.
 - [ ] 8 → 6: `root.add(...meshes)` with no meshes logs an error (a place without a model). I avoid it; one guard in `open` would do. `engine.skip()` fails when the place closes halfway.
+- 9 → all: people, talks, events and friends are explained in src/story/README.md. `?friends=1` on this machine gives two pretend friends.
+- [ ] 9 → 1: I changed the `?core` loader in build.mjs (life/*.js get their `./util.js`), and two of your tests: save_test allows `life.quests.*` (today's favors are made when the island opens, as in v90), cloud_test ignores the fake server's missing live socket. offline_test needs your newer version: with more files, "more than 25 saved" is true too early.
+- [ ] 9 → 6: hud.css asks for `var(--f-text, sans-serif)`, which nobody defines, so the action button is Arial. `var(--font)` is the game's font.
+- [ ] 9 → 8: the flag, statues, signs and the quiz in `places/geo.js` ask by themselves and don't count for memory, carrots or `S.life.geoLearn`. `app.talk(null, { game: "flag" | "signs" | "quiz" | "globe" | "who" | "tour" })` does, with the villager who hosts it.
+- [ ] 9 → 7, 8: a spot called `guide` would give the guides their own place; today they stand by `green`, `fountain` and `spawn`. Bench seats are in SEATS in world/actors/folk.js: tell me when a bench moves.
+- [ ] 9 → 10: after a sale call `POCO_LIFE_NPC.shopped(keeperId)`. The day's event goal comes through `app.life.addExtra`. In the museum, `app.talk("owl_curator")` is Alba. The event `perk` (a photo, a discount) is not your `friend`. Crew on the lawn (J10) is yours to place with `ctx.cast(id, { model })`.
+- [ ] 9 → 2: a friend's mailbox is `app.go("mailbox", { owner, name })`: guestbook and letters (`life_notes`). Blocking uses your list `pocoapoco.chat.blocked.<me>`.

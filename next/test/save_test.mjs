@@ -40,7 +40,7 @@ const played = await page.evaluate(async () => {
 check("the real save wasn't touched", (await page.evaluate(() => localStorage.getItem("pocoapoco.v1"))) === before);
 check("the preview stayed off the network", !page.outside.filter((u) => !/fonts\.g/.test(u)).length, page.outside);
 check("no errors in the remake", !page.errors.filter(noise).length, page.errors);
-const d2 = compare(v90, played.S), may = /^(savedAt|eco\.(carrots|total|day\.)|(es\.)?days\.)/;
+const d2 = compare(v90, played.S), may = /^(savedAt|eco\.(carrots|total|day\.)|(es\.)?days\.|life\.quests\.)/;
 check("playing lost nothing", !d2.lost.filter((p) => !may.test(p)).length, d2.lost); check("and only changed what was played", d2.changed.every(([p]) => may.test(p)), d2.changed);
 check("carrots were earned", played.carrots > v90.eco.carrots + 70, [v90.eco.carrots, played.carrots]);
 

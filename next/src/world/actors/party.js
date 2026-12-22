@@ -12,7 +12,7 @@ import { Fx } from "./fx.js";
 /* [piece, near which spots] · radius r it needs, or two posts and a string */
 const R = { holiday: 1.35, ofrenda: 1.55, stall_a: 1.2, stall_b: 1.2, stall_c: 1.2, balloons: .3, hearts: .3 }, STRING = 3;
 const SET = {
-  christmas: { en: [["holiday", "green", "stage"]], es: [["holiday", "fountain", "church"]], geo: [["holiday", "photo", "waltz"]], home: [["holiday", "mailbox", "light"]] },
+  christmas: { en: [["holiday", "green", "stage"]], es: [["holiday", "fountain", "church"]], geo: [["holiday", "looks2", "looks", "photo"]], home: [["holiday", "mailbox", "light"]] },
   posadas: { es: [["lights", "pinata"], ["lantern", "dock", "church"]] },
   muertos: { es: [["ofrenda", "church", "fountain"], ["petals", "dock", "church"]] },
   newyear: { en: [["lights", "stage"], ["balloons", "green"]], es: [["lights", "mariachi"], ["balloons", "fountain"]], geo: [["lights", "photo"], ["balloons", "waltz"]], home: [["balloons", "mailbox"], ["balloons", "tree"]] },

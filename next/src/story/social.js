@@ -5,6 +5,7 @@ import { el, Icon, IconButton, Tabs, Button, addIcons, words, Pick } from "../ui
 import * as L from "./live.js";
 import * as M from "./moves.js";
 import * as T from "./together.js";
+import { block } from "./notes.js";
 import "./story.css";
 
 addIcons({ hand: '<path class="d" d="M8 13V6.500a1.500 1.500 0 0 1 3 0V5a1.500 1.500 0 0 1 3 0v1.500a1.500 1.500 0 0 1 3 0V9a1.500 1.500 0 0 1 3 0v5.500a7 7 0 0 1-7 7c-3 0-4.700-1.300-6.200-3.600L4 13.700a1.600 1.600 0 0 1 2.600-1.800z"/><path d="M8 13V6.500a1.500 1.500 0 0 1 3 0V11M11 10.500V5a1.500 1.500 0 0 1 3 0v5.500M14 10.500v-4a1.500 1.500 0 0 1 3 0V11M17 11V9a1.500 1.500 0 0 1 3 0v5.500a7 7 0 0 1-7 7c-3 0-4.700-1.300-6.200-3.600L4 13.700a1.600 1.600 0 0 1 2.600-1.800L8 13.500"/>' });
@@ -57,8 +58,8 @@ function say() {
 }
 /* Her words and theirs are text, never markup. Somebody rude is one tap away from gone. */
 function chat() {
-  if (!log?.isConnected) return; L.read(); const all = L.chatLog(), C = globalThis.POCO_CHAT;
-  log.replaceChildren(...all.map((x) => el("li", { class: x.from === "me" ? "me" : "" }, el("span", x.from !== "me" && el("b", x.name), x.text), x.from !== "me" && C?.block && IconButton("flag", "Report or block", async () => { const { ask } = await import("../ui/index.js"); if (await ask(`Block ${x.name}?`, { text: "You won't see each other's words any more, and we'll take a look at this message.", yes: "Block and report", no: "No", danger: true })) { C.reportLive?.({ from: x.from, name: x.name, text: x.text, place: world.place, at: x.at }); C.block(x.from, true); } }, { kind: "bare" }))));
+  if (!log?.isConnected) return; L.read(); const all = L.chatLog();
+  log.replaceChildren(...all.map((x) => el("li", { class: x.from === "me" ? "me" : "" }, el("span", x.from !== "me" && el("b", x.name), x.text), x.from !== "me" && IconButton("flag", "Report or block", async () => { const { ask } = await import("../ui/index.js"); if (await ask(`Block ${x.name}?`, { text: "You won't see each other's words any more, and we'll take a look at this message.", yes: "Block and report", no: "No", danger: true })) { await block(x.from, { text: x.text, place: world.place }); L.presence(); } }, { kind: "bare" }))));
   log.hidden = !all.length; log.scrollTop = log.scrollHeight; dress();
 }
 function friends() {

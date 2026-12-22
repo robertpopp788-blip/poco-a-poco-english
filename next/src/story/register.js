@@ -19,7 +19,7 @@ app.on("world", ({ place }) => folk().then((f) => { f.dress(); import("./social.
 app.on("me", () => folk().then((f) => f.dress())); app.on("save", () => { if (world.place) folk().then((f) => f.dress()); });
 
 /* ---------- screens ---------- */
-for (const n of ["villagers", "quests", "calendar", "album"]) app.screen(n, { load: () => import(`./screens/${n}.js`) });
+for (const n of ["villagers", "quests", "calendar", "album", "mailbox"]) app.screen(n, { load: () => import(`./screens/${n}.js`) });
 addSystem({ id: "villagers", title: "Neighbors" }); addSystem({ id: "quests", title: "Favors", titleEs: "Favores" });
 /* A conversation with anybody, from anywhere: app.talk("owl_curator"), app.talk("marco", { game: "quiz" }) */
 app.talk = (id, o) => import("./bar.js").then((m) => m.talk(id, o));
