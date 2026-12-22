@@ -7,7 +7,7 @@ import { emit } from "./bus.js";
 
 const W = globalThis;
 let rules = null, changed = false, held = false, settled = false; // held: a change waiting until the cloud copy has been compared
-export const needEco = () => (rules = rules || import("./packs/rules.js").then(() => { eco(); emit("eco:ready"); }));
+export const needEco = () => (rules = rules || import("./packs/rules.js").then(() => { if (state.S) eco(); emit("eco:ready"); }).catch((e) => { rules = null; throw e; }));
 export const ecoReady = () => !!W.POCO_FARM;
 
 export function eco() {
