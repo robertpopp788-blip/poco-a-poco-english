@@ -55,7 +55,7 @@ export function list(e, date, o = {}) {
   const all = [
     ...(open("animals") ? pens(e) : []),
     ...meals(e, date),
-    ...(open("fields") ? crops.core.view(e, date).filter((f) => f.unlocked).flatMap((f) => field(e, f, o.seed)) : []),
+    ...(open("farm") ? crops.core.view(e, date).filter((f) => f.unlocked).flatMap((f) => field(e, f, o.seed)) : []),
     ...bill(e, date)
   ];
   return all.filter((j) => j.urgent).concat(all.filter((j) => !j.urgent));

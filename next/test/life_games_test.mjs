@@ -1,4 +1,4 @@
-/* The two small games. node --test next/test/life-games.test.mjs */
+/* The two small games. node --test next/test/life_games_test.mjs */
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createLine, hands, roll, deepRoll, WINDOW } from "../src/life/games/line.js";

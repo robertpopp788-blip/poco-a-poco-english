@@ -80,8 +80,8 @@ const TEXT = {
   cook3: ["Cook # dishes", "Cocina # platillos", "", "", "pot"]
 };
 /* Where a goal's Go button leads: a screen name, or "" when it is something to do on the island. */
-const GO = { checks: "checks", learn: "learn", lessons: "learn", lots: "learn", ace: "learn", best: "learn", learn2: "learn", medal: "checks", keep5: "checks", days5: "learn", fish: "fishing", fish5: "fishing", harvest: "land", harvest5: "land",
-  taxes: "crew", outing: "crew", cook: "kitchen", cook3: "kitchen", place: "bag", friend: "friends", visit: "friends" };
+const GO = { checks: "reviews", learn: "learn", lessons: "learn", lots: "learn", ace: "learn", best: "learn", learn2: "learn", medal: "reviews", keep5: "reviews", days5: "learn", fish: "fishing", fish5: "fishing", harvest: "farm", harvest5: "farm",
+  taxes: "taxes", outing: "jobs", cook: "kitchen", cook3: "kitchen", place: "bag", friend: "friends", visit: "friends" };
 const words = (s, m) => { const geo = side() === "geo"; return s.replace("#", m.goal).replace("~", geo ? "set" : "board").replace("@", geo ? "boards" : "lessons"); };
 function dress(m, n, which) {
   const T = TEXT[m.id];

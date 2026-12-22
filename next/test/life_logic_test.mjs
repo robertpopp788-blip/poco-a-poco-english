@@ -1,4 +1,4 @@
-/* node --test next/test/life-logic.test.mjs : the round, coming back, the wish, actions, goals and the opening order. */
+/* node --test next/test/life_logic_test.mjs : the round, coming back, the wish, actions, goals and the opening order. */
 import test from "node:test";
 import assert from "node:assert/strict";
 import { game, D } from "./life-game.mjs";
@@ -141,9 +141,9 @@ test("opening order: a new player starts small, an old save has what it used", (
   const open = (S) => OPENING.filter((s) => s.used(S) || s.earned(S)).map((s) => s.id);
   assert.deepEqual(open({ eco: { carrots: 0, total: 0 }, days: {} }), []);
   assert.deepEqual(open({ eco: { carrots: 40, total: 40 }, days: { a: 1 } }), ["shop"]);
-  assert.deepEqual(open({ eco: { carrots: 10, total: 100 }, days: { a: 1, b: 1 } }), ["shop", "fields", "goals"]);
+  assert.deepEqual(open({ eco: { carrots: 10, total: 100 }, days: { a: 1, b: 1 } }), ["shop", "farm", "missions"]);
   const old = { days: { a: 1 }, eco: { total: 900, crops: { farms: { garden: {} }, harvested: { tomato: 30 } }, farm: { pens: { coop: {} } }, inv: { rod: 1 }, pets: { owned: [{}, {}] }, jobs: { workers: [{ job: "fisher" }] }, kitchen: { cooked: { dish_salsa: 1 } } } };
-  assert.deepEqual(open(old).filter((x) => ["goals", "museum", "taxes"].includes(x)), []);
+  assert.deepEqual(open(old).filter((x) => ["missions", "museum", "taxes"].includes(x)), []);
   assert.equal(open(old).length, OPENING.length - 3);
 });
 
