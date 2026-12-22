@@ -93,8 +93,8 @@ export function placeThings(place, has, guest = () => false) {
   if (place === "home" && has("pier")) add({ id: "life:sea", at: "pier", hit: "bld_reina", icon: "boat", priority: 0.2, radius: 1.6, label: "La Reina", action: T(["Set out", "Zarpar"]), when: () => app.unlocked("deepsea") && !arranging() && !guest(), run: () => app.go("sea") });
   if (place === "house" && has("kitchen")) add({ id: "life:kitchen", at: "kitchen", icon: "pot", priority: 1, label: T(["Kitchen", "Cocina"]), action: T(["Cook", "Cocinar"]), when: () => app.unlocked("kitchen") && !arranging(), run: () => app.go("kitchen") });
   if (place === "home") { // the crew's two houses stand there once they are bought
-    if (has("tavern")) add({ id: "life:tavern", at: "tavern", hit: "bld_tavern", icon: "job", priority: 1, label: T(["The tavern", "La taberna"]), action: T(["Go in", "Entrar"]), when: () => !arranging() && !guest(), run: () => app.go("jobs") });
-    if (has("bunkhouse")) add({ id: "life:bunkhouse", at: "bunkhouse", hit: "bld_bunkhouse", icon: "job", priority: 1, label: T(["Bunkhouse", "Dormitorio"]), action: T(["See your crew", "Ver tu equipo"]), when: () => !arranging() && !guest(), run: () => app.go("jobs") });
+    if (has("tavern")) add({ id: "life:tavern", at: "tavern", hit: "bld_tavern", icon: "job", priority: 1, label: T(["The tavern", "La taberna"]), action: T(["Go in", "Entrar"]), when: () => !arranging() && !guest(), run: () => app.go("home", { place: "tavern" }) });
+    if (has("bunkhouse")) add({ id: "life:bunkhouse", at: "bunkhouse", hit: "bld_bunkhouse", icon: "job", priority: 1, label: T(["Bunkhouse", "Dormitorio"]), action: T(["Go in", "Entrar"]), when: () => !arranging() && !guest(), run: () => app.go("home", { place: "bunks" }) });
   }
   if (place === "geo") add({ id: "life:museum", ...(has("museum") ? { at: "museum", hit: "bld_museum" } : MUSEUM), icon: "museum", priority: 1, label: T(["Museum", "Museo"]), action: T(["Go in", "Entrar"]), when: () => app.unlocked("museum"), run: () => app.go("museum") });
   for (const s of shops.core.SHOPS || shops.core.shops || []) {
