@@ -124,17 +124,17 @@ class Land {
     await this.models.still("finds", list.flatMap((s) => {
       const y = this.ctx.height(...s.at), at = (dy) => [s.at[0], y + dy, s.at[1]], used = log()[s.key];
       if (s.kind === "beach") { const m = FIND[s.id]; return used || !m ? [] : [{ kind: "find", name: m[0], color: m[1], at: at(0.04), turn: s.turn, scale: 1.3 }]; }
-      return [{ kind: "find", name: "pit", color: used ? "#8a6048" : "#b98a5e", at: at(0.015), turn: s.turn, scale: used ? 1 : 0.8 }];
+      return used ? [{ kind: "find", name: "pit", at: at(0.015), turn: s.turn }] : this.models.mound(at(0), s.turn);
     }));
   }
-  /* Places to choose from: the wet edge of the sand, and open grass away from doors and paths; spots called find_* and dig_* first. */
+  /* Places to choose from: the edge of the sand, and open grass away from doors and paths; spots called find_* and dig_* first. */
   points() {
     const c = this.ctx, g = c.nav.grid, from = me0(), beach = [], fossil = [], spots = Object.entries(world.engine.spots), sure = { beach: [], fossil: [] };
     for (const [n, s] of spots) if (/^find_/.test(n)) sure.beach.push(s.at); else if (/^dig_/.test(n)) sure.fossil.push(s.at);
     const doors = spots.filter(([n]) => !/^(find|dig)_/.test(n)).map(([, s]) => s.at), fields = Object.values(this.layout).flatMap((f) => f.plots);
-    for (let x = g.x0 + 0.5; x < g.x0 + g.nx * g.step; x += 0.9) for (let z = g.z0 + 0.5; z < g.z0 + g.nz * g.step; z += 0.9) {
+    for (let x = g.x0 + 0.5; x < g.x0 + g.nx * g.step; x += 0.6) for (let z = g.z0 + 0.5; z < g.z0 + g.nz * g.step; z += 0.6) {
       const y = c.height(x, z); if (!(y > 0.05)) continue;
-      const wet = y < 0.3; if (!c.free(x, z, wet ? 0.4 : 0.75)) continue;
+      const wet = y < 0.4; if (!c.free(x, z, wet ? 0.2 : 0.75)) continue;
       const n = c.nav.nearest(x, z, from); if (!n || Math.hypot(n[0] - x, n[1] - z) > 0.4) continue;
       if (doors.some((d) => Math.hypot(d[0] - x, d[1] - z) < 1.9) || fields.some((d) => Math.hypot(d[0] - x, d[2] - z) < 1.6)) continue;
       (wet ? beach : fossil).push([+x.toFixed(2), +z.toFixed(2)]);

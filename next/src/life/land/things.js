@@ -32,7 +32,7 @@ export class Jobs {
   at(id) { return this.by.get(id) || null; }
   next() { return this.list.find((j) => j.cost <= ECO().carrots) || this.list[0] || null; }
 }
-const price = (n) => (n ? [`, ${n} ${n === 1 ? "carrot" : "carrots"}`, `, ${n} ${n === 1 ? "zanahoria" : "zanahorias"}`] : ["", ""]);
+const price = (n) => (n ? [`, ${n}\u00a0${n === 1 ? "carrot" : "carrots"}`, `, ${n}\u00a0${n === 1 ? "zanahoria" : "zanahorias"}`] : ["", ""]);
 const label = (j, can) => { const c = price(j.cost), whole = j.kind === "water" && can && !j.poor, n = whole ? farmName(j.farm) : j.kind === "buyfeed" ? ["Animal feed", "Alimento"] : j.name; return T([n[0] + c[0], n[1] + c[1]]); };
 export function run(j) {
   if (j.kind === "tax") return app.go("taxes");
@@ -98,12 +98,13 @@ export function placeThings(place, has) {
 function foundText(r) {
   const it = r.item, [en, es] = [it.en, it.es], low = (x) => x.charAt(0).toLowerCase() + x.slice(1);
   if (r.kind !== "fossil") return r.isNew ? [`${en}. Your first one!`, `${es}. ¡Es nuevo!`] : [`${en}. You have ${r.count} now.`, `${es}. Ya tienes ${r.count}.`];
+  if (r.of === 1) return r.isNew ? [`${en}! The museum would love it.`, `¡${es}! Al museo le encantaría.`] : [`${en}. You have more than one now.`, `${es}. Ya tienes más de uno.`];
   if (r.assembled) return [`That's all of it! Your ${low(en)} is ready for the museum.`, `¡Está completo! Tu fósil (${low(es)}) ya puede ir al museo.`];
   return r.dup ? [`Another piece of ${low(en)}. You have that one already.`, `Otra pieza de ${low(es)}. Esa ya la tienes.`] : [`A piece of ${low(en)}: ${r.have} of ${r.of}.`, `Una pieza de ${low(es)}: ${r.have} de ${r.of}.`];
 }
 export function findThing(place, s, log, stand, done) {
   const dig = s.kind === "fossil";
-  return { id: "find:" + s.key, at: s.at, stand, radius: 1.5, priority: 3, icon: dig ? "museum" : "bag", label: T(dig ? ["Soft ground", "Tierra suelta"] : ["Something in the sand", "Algo en la arena"]), action: T(dig ? ["Dig", "Cavar"] : ["Pick up", "Recoger"]),
+  return { id: "find:" + s.key, at: s.at, stand, radius: 1.5, priority: 3, icon: dig ? "search" : "bag", label: T(dig ? ["Soft ground", "Tierra suelta"] : ["In the sand", "En la arena"]), action: T(dig ? ["Dig", "Cavar"] : ["Pick up", "Recoger"]),
     when: () => !log()[s.key] && !arranging(),
     run() {
       if (dig && !shops.has("shovel")) return say(["You need a shovel. The hardware store on English Island has one.", "Necesitas una pala. La venden en la ferretería de la isla de Inglés."]);

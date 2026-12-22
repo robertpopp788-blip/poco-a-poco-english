@@ -67,5 +67,13 @@ export class Models {
   }
   /* Dark, freshly watered earth. */
   wet(at, y = 0.02) { this.disc ||= new CylinderGeometry(0.4, 0.44, 0.03, 22); const m = new Mesh(this.disc, material({ color: "#6d4a3a" })); m.updateMatrixWorld(); return { object: m, at: [at[0], at[1] + y, at[2]] }; }
+  /* Loose earth: something is down there. */
+  mound(at, turn) {
+    this.ball ||= new SphereGeometry(1, 20, 12); const out = [];
+    for (const [x, z, r, h, c] of [[0, 0, 0.46, 0.17, "#a8764f"], [0.3, 0.16, 0.2, 0.12, "#8f6040"], [-0.3, 0.2, 0.16, 0.1, "#b98a5e"], [-0.12, -0.34, 0.15, 0.09, "#8f6040"], [0.05, 0.02, 0.2, 0.22, "#b98a5e"]]) {
+      const m = new Mesh(this.ball, material({ color: c })); m.position.set(x, 0.01, z); m.scale.set(r, h, r); m.updateMatrixWorld(); out.push({ object: m, at, turn });
+    }
+    return out;
+  }
 }
 export { FLAT };
