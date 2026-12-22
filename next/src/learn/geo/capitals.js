@@ -23,21 +23,23 @@ export async function open(params) {
     if (!ok) missed.add(c); G.setWon(R, c.st, ok); seen("caps" + R.k, c.st, map ? { ok, easy: true } : { ok });
     if (params.trouble && !counted.has(c)) { counted.add(c); G.trSeen(key, c.st, ok); }
   };
+  const last = only ? null : { set: "caps", mode: map ? "map" : "type", title: `${{ us: "US\u00a0capitals", eu: "Capitals of Europe", af: "Capitals of Africa" }[R.k]}${sel.all ? "" : " " + sel.key.replace(/-/g, "–").replace(/\+/g, " + ")}`, params: { id: R.k, groups }, bests: cs.bests, key: best.replace(":hard", "") };
   const done = finish({
+    hard, last,
     game: "caps" + R.k, key: best, bests: cs.bests, thing: params.trouble ? "trouble:" + key : `caps${R.k}:${best}`, real: !only, again: () => go(params),
     missed: () => [...missed].map((c) => ({ id: c.st, text: c.cap, sub: c.st, say: `${c.cap}, ${c.st}` })), practise: (ids) => go({ set: "caps", id: R.k, groups, mode: "type", hard, only: ids }),
     notes: () => [params.trouble ? ready(R) : sendMissed(key, [...missed].map((c) => c.st))], view: map && { map: R },
     next: params.trouble ? { title: "See the Trouble board", go: () => go({ cat: key }, "trouble") } : only ? { title: sel.name, go: () => go({ set: "caps", id: R.k, groups, mode: params.mode, hard }) }
       : map ? { title: "Next: type them", go: () => go({ set: "caps", id: R.k, groups, mode: "type", hard }) } : { title: "Next: on the map", go: () => go({ set: "caps", id: R.k, groups, mode: "map", hard }) }
   });
-  const common = { id: `caps${R.k}:${best}`, title, total: list.length, finish: done };
+  const common = { id: `caps${R.k}:${best}`, title, total: list.length, hard, last, finish: done };
   if (map) { await loading; return play({ ...common, view: mapGame({ R, map: R.map(), list, hard, seen: note, tools: (c) => flagit(key, c.st, c.st) }) }); }
   let ready_ = !!R.map(); loading.then(() => { ready_ = true; }).catch(() => {});
   if (!ready_) await Promise.race([loading.catch(() => {}), new Promise((r) => setTimeout(r, 900))]);
   const shape = (c, on) => (R.map() ? outline(R.map(), c.st, on ? "on" : "") : "");
   return play({ ...common, view: solo({
-    kind: "cap", items: shuffle(list), gap: 3, wait: [1100, 2400], ph: "Type the capital", start: "Type it and press Enter.", id: (c) => R.mem + c.st,
-    ask: (c) => ({ label: hard ? "Hard: no hints" : "What's the capital of", art: shape(c), main: esc(c.st) }), tools: (c) => flagit(key, c.st, c.st),
+    kind: "cap", items: shuffle(list), gap: 3, wait: [800, 2400], ph: "Type the capital", start: "Type it and press Enter.", id: (c) => R.mem + c.st,
+    ask: (c) => ({ label: "What's the capital of", art: shape(c), main: esc(c.st) }), tools: (c) => flagit(key, c.st, c.st),
     judge: (v, c) => { const r = D.capTyped(v, c); return { r, msg: r === "close" ? `Close enough! It's spelled <b>${esc(c.cap)}</b>.` : "" }; },
     hint: (c, n) => (hard ? null : [`It starts with “${c.cap.slice(0, n)}”.`]), seen: note,
     answer: (c) => ({ art: shape(c, true), main: esc(c.cap), sub: esc(c.st), flip: false })

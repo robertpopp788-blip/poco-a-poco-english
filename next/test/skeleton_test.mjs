@@ -25,6 +25,7 @@ await page.evaluate(() => app.back()); check("back goes to the island", await at
 await page.evaluate(() => app.go("board", { set: "words", id: "a1" })); await at("round"); await page.waitForSelector(".bd-t");
 // Every tile right the first time (boards_test plays the rest)
 await page.evaluate(async () => { for (let i = 0; i < 24; i++) { const who = document.querySelector(".bd-who").firstChild.textContent.trim(); [...document.querySelectorAll(".bd-t")].find((b) => b.item.es === who && !b.dataset.done && (b.dataset.done = 1)).click(); await new Promise((r) => setTimeout(r, 40)); } });
+await page.waitForSelector(".bd.done #on", { timeout: 9000 }).catch(() => {}); await page.evaluate(() => document.querySelector("#on")?.click()); // the finished board stays to be read
 check("a board ends", await page.waitForSelector(".pl-end", { timeout: 9000 }).then(() => true, () => false));
 check("the board has a score", await page.evaluate(() => app.S.a1.bests.tap.pct === 100));
 for (const [k, lvl] of [["geo", 0], ["es", 2]]) { await page.evaluate((s) => app.setSide(s), k); if (lvl) { await at("welcome"); await tap("#level-" + lvl); } check(k + " opens", await at("home")); }

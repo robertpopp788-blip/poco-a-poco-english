@@ -91,10 +91,10 @@ Last updated: with all ten areas merged.
 | # | Feature | From | Area | State |
 |---|---|---|---|---|
 | D1 | Levels A1 to C2, up to 10 boards each, 24 words a board; the board you were on is remembered; it starts at your lesson level | boardSet, esBoards, wbLevel | 4 + 5 | done |
-| D2 | Tap the right word on the board; the word turns into its picture; 3 tries, then it glows; Skip sends it to the back | wbPlay | 4 | done (boards_test) |
+| D2 | Tap the right word on the board; the word turns into its picture; 3 tries, then it glows; Skip sends it to the back | wbPlay | 4 | done (boards_test); found tiles keep picture, word and meaning, and the finished board stays until you go on |
 | D3 | One word at a time: type it, starting letters as a hint after each miss, "Show me", it comes back a few later | wbOne, typeRound | 4 | done |
 | D4 | See all 24 first; tap one to hear it in a sentence | wbLook, wbPopup | 4 | done |
-| D5 | Easy (words stay, with a sentence) and Hard (they vanish, no sentence), remembered a level | WL hard | 4 | changed: one Easy/Hard switch for all of Learn (`S.next.learn.hard`), so she sets it once |
+| D5 | Easy (words stay, with a sentence) and Hard (they vanish, no sentence), remembered a level | WL hard | 4 | changed: one Easy/Hard switch for every board of every side (`S.next.learn.hard`, learn/boards/level.js), so it is set once; each game explains what it means there |
 | D6 | Recorded voice for the drawn boards, the phone's voice for the rest | sayWord, voice/ | 1 + 4 | done |
 | D7 | Spanish: part of speech and article shown, article optional when typing, note when it's wrong | wbPosLabel, wbArtNote | 5 | done |
 | D8 | Best score a board and mode, time, new best | result, WS bests | 1 + 4 | done: the same score as v90, right the first time out of all; it is on screen at once, with "10 of 12 on the first try" |
@@ -120,7 +120,7 @@ Last updated: with all ten areas merged.
 | E11 | Capitals on a map: zoom with buttons, wheel and pinch, drag, tap the nearest dot, blinking dot after 3 tries | capMap, *map.js | 4 | done; changed: 47 of the 54 dots of Africa stood in the middle of the country, now they stand on the capital (learn/geo/afdots.js) |
 | E12 | Practice only the missed ones after any game | flagEnd, capPicker | 4 | done |
 | E13 | Trouble board, one for each capitals set: send missed ones there, play it by typing or on the map, 3 in a row and you may take it off, dots show how close | trPicker, trPage, trEnd | 5 + 4 | done: learn/memory/troubles.js, with the map and typing of area 4 |
-| E14 | Best scores a game, group, mode and difficulty | bests | 4 | done |
+| E14 | Best scores a game, group, mode and difficulty | bests | 4 | done; every one on one page, easy and hard side by side: `geo { game: "best" }` |
 | E15 | Everything in English only | geo | all | done at this merge; a rule for the next ones |
 
 ## F. Memory: checks, medals, trophies, progress
