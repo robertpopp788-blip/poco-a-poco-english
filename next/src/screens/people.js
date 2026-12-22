@@ -40,9 +40,10 @@ function shut(list, ctx) {
   const l = [...blocked()]; if (!l.length) return null;
   return el("details.fr-shut", el("summary", Icon("next"), el("span", words(t(`${l.length} blocked`, `Personas bloqueadas: ${l.length}`)))), l.map((id) => Row({ icon: "shield", hue: 6, title: list.find((f) => f.user_id === id)?.name || "Someone", end: Button(t("Unblock", "Desbloquear"), () => { shutOut(id, false); ctx.redraw(); }, { kind: "soft", small: true }) })));
 }
-/* Unread messages and unopened gifts, for the number on "Me". -> { from: Map(sender -> n), gifts } */
+/* Unread messages and unopened gifts, for the number on "Me". Nothing of somebody she blocked. -> { from: Map(sender -> n), gifts } */
 export async function news(api) {
-  const [rows, gifts] = await Promise.all([api.chat.unread().catch(() => []), api.isl.inbox().catch(() => [])]), no = blocked();
+  const known = Promise.race([app.cloud.blocks(), new Promise((r) => setTimeout(r, 4000))]); // whom she blocked on another phone too; slow line: the list on this one
+  const [rows, gifts] = await Promise.all([api.chat.unread().catch(() => []), api.isl.inbox().catch(() => []), known]), no = blocked();
   const from = new Map((rows || []).filter((r) => r.n > 0 && !no.has(r.sender)).map((r) => [r.sender, r.n | 0]));
   const open = (gifts || []).filter((g) => !no.has(g.from_id));
   setDot("me", [...from.values()].reduce((a, b) => a + b, 0) + open.length);
