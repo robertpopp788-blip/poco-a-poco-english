@@ -48,7 +48,9 @@ export default function (el, params, ctx) {
   const stage = h("main.pl-stage"), minor = h("div.pl-minor"), main = h("button.press.btn.main.pl-main", { hidden: true }), dock = h("footer.pl-dock", {}, minor, main), sheet = h("section.pl-fb", { hidden: true, "aria-live": "polite" });
   const cheer = h("div.pl-cheer", { "aria-hidden": "true" }), pal = h("div.pl-pal", {}, Figure(COMPANION[side])), sky = h("div.pl-sky", { "aria-hidden": "true", html: SUN });
   sky.append(pal); sky.insertAdjacentHTML("beforeend", HILLS);
-  const root = h("div.pl", { "data-kind": o.kind, "aria-label": title }, sky, top, stage, dock, sheet, cheer);
+  /* A phone closes its keyboard when the field it writes in goes away. This one holds it open between two typed answers. */
+  const keeper = h("input.pl-keeper", { tabindex: "-1", "aria-hidden": "true", autocomplete: "off", autocapitalize: "off" });
+  const root = h("div.pl", { "data-kind": o.kind, "aria-label": title }, sky, top, stage, dock, sheet, cheer, keeper);
   root.round = r; r.root = root; root.tabIndex = -1; el.append(root); player.live = r;
   root.style.setProperty("--p", total ? r.done / total : 0);
   root.focus({ preventScroll: true });
@@ -97,6 +99,8 @@ export default function (el, params, ctx) {
         return res;
       },
       settle, tick, next: () => advance(),
+      /** Keeps a phone's keyboard up while the field she wrote in is replaced. */
+      hold() { if (/^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName)) { keeper.value = ""; keeper.focus({ preventScroll: true }); } },
       swap: (other) => { queue.unshift({ ...item, ...other }); advance(); },
       keep(v) { me.kept = v; stash(); },
       quietly(res) { settle({ ...res, bare: true }); }
@@ -117,7 +121,7 @@ export default function (el, params, ctx) {
     if (item.retry) me.el.append(h("p.pl-again", {}, h("span.pl-ic", { html: iconSvg("refresh") }), words(t("Once more", "Otra vez"))));
     const out = def.render(me.el, item, me); if (typeof out === "function") me.off(out);
     anim(me.el, [{ opacity: 0, transform: "translateX(30px)" }, { opacity: 1, transform: "none" }], { duration: 260 });
-    if (!root.contains(document.activeElement)) root.focus({ preventScroll: true });
+    if (!root.contains(document.activeElement) || document.activeElement === keeper) root.focus({ preventScroll: true });
   }
   function hit(ok, at) {
     r.streak = ok ? r.streak + 1 : 0; r.best = Math.max(r.best, r.streak);
@@ -197,7 +201,7 @@ export default function (el, params, ctx) {
   /* ---------- keys ---------- */
   document.addEventListener("keydown", (e) => {
     if (r.ended || e.metaKey || e.ctrlKey || e.altKey || document.querySelector("dialog[open]")) return;
-    const typing = /^(INPUT|TEXTAREA)$/.test(e.target.tagName) && !e.target.readOnly;
+    const typing = /^(INPUT|TEXTAREA)$/.test(e.target.tagName) && !e.target.readOnly && e.target !== keeper;
     if (goOn) { if (e.key === "Enter" || (e.key === " " && !typing)) { if (e.target.closest?.(".pl-fbin button, .pl-top")) return; e.preventDefault(); if (!e.repeat) goOn(); } return; }
     if (x && !busy && x.keys && x.keys(e, typing)) { e.preventDefault(); return; }
     const onButton = e.target.tagName === "BUTTON" && root.contains(e.target);

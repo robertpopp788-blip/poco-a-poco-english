@@ -24,7 +24,7 @@
 - **Buttons**: `main(label, run, { disabled })` -> `{ enable, label, hide }` is the big one, `minor([{ label, icon, aria, run }])` the small ones above it.
 - **Keys**: `api.keys = (event, typing) => true if used`. Enter presses the big button by itself.
 - **Movement**: `fly(el, target)`, `glide(els, change)`, `pop`, `wobble`, `rise`, `burst`. They do nothing with reduced motion. `later(fn, ms)`, `on(el, event, fn)`, `off(fn)` stop when the question is over.
-- `api.touched = true` once she did something (then leaving asks first). `keep(data)` comes back as `item.kept` when the round is resumed. `swap(item)` asks in another way. `api.S`, `api.lang`, `api.round` (`done`, `right`, `streak`, `total`, `garland`, `extra`).
+- `api.touched = true` once she did something (then leaving asks first). `keep(data)` comes back as `item.kept` when the round is resumed. `swap(item)` asks in another way. `hold()` before you take away the field she wrote in keeps a phone's keyboard open. `api.S`, `api.lang`, `api.round` (`done`, `right`, `streak`, `total`, `garland`, `extra`).
 
 ## Leaving and coming back
 With `resume: { plain data }` the round is kept in `S.next.round[side]` for today, and `registerRound(kind, (params, saved) => startRound({ same options, items: saved.items.map(...), restore: saved }))` opens it again (items are matched by `id`). `app.nextStep()` offers it first.
