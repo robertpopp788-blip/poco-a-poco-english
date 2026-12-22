@@ -10,12 +10,13 @@ import { emit } from "../../core/bus.js";
 import content from "../../core/content.js";
 import { t, esc } from "../../core/i18n.js";
 import { checkTyped, wordsOf, wordsEs, alignWords, normT, escRe, deaccent } from "../../core/answers.js";
-import { buildQueue, record, pick, INTERVALS } from "../../core/progress.js";
+import { record, pick, shuffle, INTERVALS } from "../../core/progress.js";
 import { canListen, canSpeak } from "../../core/speech.js";
 import { pictureOf } from "../pictures.js";
 import { useFixes, extraAnswers, protestWord, rememberAnswer, fixedSentence } from "../player/check.js";
 import { lessonEnd } from "../player/lessons.js";
 import { judgeLine } from "../player/line.js";
+import { take, mayBeNew, played } from "../player/enough.js";
 import { h, words } from "../player/dom.js";
 
 const S = () => state.S, C = () => content.now();
@@ -38,6 +39,7 @@ function protestButton(judge, accept) {
 /* ---------- a round of words ---------- */
 /* Words still being learned are always written, in either direction. Strong ones are said, heard or put back into their sentence. */
 function wordMode(q, s) {
+  if (q.mode) return q.mode;
   if (q.check || q.noMic) return "toEn";
   if (q.retry || !s || s.box <= 4) return q.dir || pick(["toEn", "toEs"]);
   const strong = [canListen && "say", canSpeak && "dictate", clozeOf(q.it) && "cloze"].filter(Boolean);
@@ -55,9 +57,15 @@ function wordItem(q) {
   const protest = (es) => (x, typed) => protestButton(() => { const r = protestWord(C().vocab, it, typed, es); log({ kind: "word", item: it.id, to_es: es, prompt: es ? it.en : it.es, expected: es ? it.es : it.en, answer: typed, auto_ok: r.ok }); return r; }, () => { rememberAnswer(S(), it, typed, es, today()); x.round.overturn(); });
   if (mode === "say") return { ...base, type: "say", label: t("Say it in English", "Dila en inglés"), text: it.en, ask: { prompt: it.es, start: it.en[0] }, instead: () => wordItem({ ...q, noMic: true }) };
   if (mode === "dictate") return { ...base, listen: it.en, word: onBoard(it.en), answers: [it.en], check: (v) => checkTyped(v, [it.en], allowTo(it)), noAuto: true, slots: true };
+  if (mode === "pick") { const wrong = shuffle(C().vocab.filter((v) => v.lvl === it.lvl && v.id !== it.id && !esList(v).some((e) => esList(it).includes(e)))).slice(0, 3).map((v) => v.en); return { ...base, type: "pick", label: t("Which word is it?", "¿Cuál palabra es?"), prompt: it.es, options: [it.en, ...wrong], right: it.en, full: it.en }; }
   if (mode === "cloze") return { ...base, s: clozeOf(it), sub: it.es, answers: [it.en], check: toEn(it), show: it.en, protest: protest(false) };
   if (mode === "toEs") return { ...base, label: t("Write it in Spanish", "Escríbela en español"), prompt: it.en, hear: it.en, word: onBoard(it.en), answers: esList(it), show: esList(it)[0] || it.es, check: toEs(it), lang: "es", say: it.en, protest: protest(true) };
   return { ...base, label: q.check ? t("From memory", "De memoria") : t("Write it in English", "Escríbela en inglés"), prompt: it.es, answers: [it.en], check: toEn(it), slots: true, start: it.en[0], say: it.en, protest: protest(false) };
+}
+/** The same word asked another way: back in its sentence, by ear, or picked out of four. */
+function wordOther(x, look) {
+  const it = x.ref, n = wordOther.n = (wordOther.n || 0) + 1, can = [clozeOf(it) && look !== "gap" && "cloze", canSpeak && look !== "dictate" && "dictate", look !== "pick" && "pick"].filter(Boolean);
+  return look === "write" || look === "gap" || look === "dictate" ? wordItem({ it, isNew: x.isNew, practice: x.practice, retry: x.retry, check: x.checkUp, mode: can[n % can.length] }) : wordItem({ it, isNew: x.isNew, practice: x.practice, retry: x.retry, check: x.checkUp, mode: "toEn" });
 }
 /* New words are met first, and asked a couple of cards later. */
 function deal(queue) {
@@ -77,12 +85,12 @@ export function startWords({ mode = "normal", restore = null } = {}) {
   useFixes(content.fixes);
   let items, queue;
   if (restore) { const by = new Map(C().vocab.map((v) => [v.id, v])); queue = restore.items.map((s) => ({ it: by.get(s.id), isNew: s.isNew, practice: s.practice, retry: s.retry, check: s.uncounted })); if (queue.some((q) => !q.it)) return null; items = queue.map(wordItem); }
-  else { queue = buildQueue("vocab", mode); items = deal(queue); }
+  else { queue = take("vocab", mode); items = deal(queue); }
   const refs = queue.map((q) => q.it), lv = (it) => C().levels[it.lvl], known = (l) => C().vocab.filter((v) => lv(v) === l && (S().items[v.id]?.box || 0) >= 1).length;
   const levels = [...new Set(refs.map(lv))], was = new Map(levels.map((l) => [l, known(l)]));
   return startRound({
     id: "lesson:words", kind: "words", title: t("Words", "Palabras"), items, restore, resume: { mode },
-    again: (x) => wordItem({ it: x.ref, dir: x.dir, practice: x.practice, retry: true }),
+    again: (x) => wordItem({ it: x.ref, dir: x.dir, practice: x.practice, retry: true }), vary: wordOther,
     onAnswer(x, ok, first, res) {
       if (!first) return;
       record("vocab", x.ref, ok, !!x.practice, res.hard);
@@ -144,7 +152,7 @@ export function nextPara() {
   let max = S().level || 1;
   for (let L = 1; L < 3; L++) if (all.filter((p) => p.lvl <= L).every((p) => st[p.id])) max = Math.max(max, L + 1);
   const fresh = all.filter((p) => !st[p.id] && p.lvl <= max).sort((a, b) => cover(b) - cover(a) || a.lvl - b.lvl);
-  if (fresh[0]) return { p: fresh[0], isNew: true };
+  if (fresh[0] && mayBeNew("paragraph")) return { p: fresh[0], isNew: true };
   const any = all.slice().sort((a, b) => (st[a.id] ? st[a.id].due : "") < (st[b.id] ? st[b.id].due : "") ? -1 : 1);
   return any[0] ? { p: any[0], isNew: false, practice: true } : null;
 }
@@ -175,7 +183,7 @@ export function startParagraph() {
         else if (avg < 0.55) { st.box = Math.max(0, st.box - 2); st.due = addDays(today(), 1); }
         else st.due = addDays(today(), 1);
       }
-      save(); const full = p.s.map((x) => x.en).join(" ");
+      played("paragraph", "normal", nx.isNew ? 1 : 0); const full = p.s.map((x) => x.en).join(" ");
       return { pct: Math.round(avg * 100), score: Math.round(avg * 100) + "%", line: avg >= 0.8 ? null : t("This paragraph comes back tomorrow.", "Este párrafo vuelve mañana."), missed: sum.extra.lines?.length ? sum.extra.lines : [{ text: full, say: full }], again: { title: t("Another paragraph", "Otro párrafo"), go: () => startParagraph() } };
     } });
 }

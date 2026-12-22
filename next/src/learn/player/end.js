@@ -44,7 +44,7 @@ export function endScreen({ stage, root, sum, view, close, side }) {
   const line = view.line !== undefined ? view.line : pct < 60 && !missed.length ? t("These come back tomorrow.", "Vuelven mañana.") : null;
 
   /* this round */
-  if (sum.best >= 3) bits.push(["fire", t(`${sum.best} in a row`)]);
+  if (sum.best >= 3 && (view.title || !String(titleOf(sum, pct).main).startsWith(sum.best + " "))) bits.push(["fire", t(`${sum.best} in a row`)]);
   if (view.best?.prev) bits.push(view.best.better ? ["star", "New best!", "pop"] : [null, `Best ${view.best.prev.pct}%`]);
   if (c?.amount && !big) bits.push(["carrot", `+${c.amount}`]);
   (view.tags || []).forEach((x) => bits.push([x.icon, x.text, x.cls]));

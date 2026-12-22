@@ -11,6 +11,8 @@
           uncounted: true    asked, but not part of the score                  noRetry: true
         kind: "lesson" | "board" | "check" | "quest" ...    id: what is being played ("lesson:grammar", "wb:a1:1")
         onAnswer(item, ok, firstTry, res)  record it (progress.record ...)
+        vary(item, look)   the same item asked another way: called when a third question in a row would look alike (lookOf, below). What is
+          asked and when never changes, only how. Without it nothing changes (a quick game is one game).
         onEnd({ right, total, pct, missed, best, secs, ... }) -> what the end screen shows:
           { title?, reward? (what pay() gave), lines?: [text], isNew?, again?: fn, next?: { title, go } }   and more: player/end.js
         resume: { any plain data }   she can leave half way and go on later today; needs registerRound (below)
@@ -25,6 +27,14 @@ const types = new Map(), openers = new Map();
 export const registerExercise = (type, def) => types.set(type, def);
 export const exercise = (type) => types.get(type);
 /** round: what is being played (or was played last). live: the round on screen, or null. */
+/** How a question looks to her: two of one kind in a row are enough. Writing a word is one kind, in either direction. */
+export function lookOf(x) {
+  if (x.look) return x.look;
+  const type = x.type.replace(/^es-/, "");
+  if (type === "say") return x.gap ? "say-gap" : x.ask ? "say-word" : x.from ? "say-meaning" : "say-" + (x.stage || 0);
+  if (type === "type") return x.listen ? "dictate" : x.s ? "gap" : "write";
+  return type;
+}
 export const player = { round: null, live: null, means: {} };
 /** What a sentence means, in the language she already speaks: player.means[side] = { "g1-0-0": "Soy de México.", … }, by the item's id (or a function of it).
     The round shows it after every answer (on the English side only with Spanish help on); some games ask by it. "" when nobody wrote one. */
