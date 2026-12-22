@@ -169,7 +169,7 @@ addStep(20, () => {
 addStep(30, () => {
   if (!lang()) return null;
   const B = boardNow(); if (!B || boardDone(B)) return null;
-  return { kind: "board", id: boardThing(B), icon: "boards", title: B.name, titleEs: "", carrots: FIRST_MAX, go: ["board", { set: "words", id: boardId(B) }] };
+  return { kind: "board", id: boardThing(B), icon: "boards", title: B.name, titleEs: B.nameEs, carrots: FIRST_MAX, go: ["board", { set: "words", id: boardId(B) }] };
 });
 addStep(40, () => {
   if (!lang()) return null;
