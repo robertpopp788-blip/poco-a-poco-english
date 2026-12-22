@@ -134,7 +134,7 @@ export class Engine {
     if (stale()) return false;
     await Promise.race([this.player.ready, new Promise(r => setTimeout(r, 2500))]);
     if (stale()) return false;
-    this.dirty(); this.rig.snap(this.player.walker); this.cutNow();
+    this.dirty(); this.rig.small = this.#small(); this.rig.snap(this.player.walker); this.cutNow();
     try { await Promise.race([this.renderer.compileAsync(this.scene, this.rig.cam), new Promise(r => setTimeout(r, 4000))]); } catch (e) { /* then the first frame compiles */ }
     if (stale()) return false;
     this.live = true;
@@ -143,6 +143,7 @@ export class Engine {
     if (spec.later) this.#later(spec, turn);
     return true;
   }
+  #small() { return (this.player.height ?? 1.25) < 0.9 ? 0.82 : 1; } // a puppy or a chick gets a closer look
   #movable(list) {
     for (const o of list.values()) { o.updateWorldMatrix(true, false); const m = o.matrixWorld.clone(); this.root.add(o); m.decompose(o.position, o.quaternion, o.scale); paint(o); }
   }
@@ -361,7 +362,7 @@ export class Engine {
   }
   advance(dt) {
     const p = this.player, w = p.walker, { rig } = this; this.t += dt;
-    if (this.frames % 60 === 0) this.setTime();
+    if (this.frames % 60 === 0) { this.setTime(); rig.small = this.#small(); }
     // Keys and a held finger point relative to the camera.
     let steer = null, fast; const f = this.keys.finger, s = Math.sin(rig.heading), c = Math.cos(rig.heading), k = this.frozen ? null : this.keys.keys();
     if (k) { steer = [k[0] * c + k[1] * s, -k[0] * s + k[1] * c]; fast = this.keys.fast; if (this.following || this.chosen) this.#interrupt(); }

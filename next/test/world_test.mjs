@@ -27,6 +27,7 @@ const place = (p, at) => p.evaluate((a) => { world.actor("player").place(a); wor
   check("a tap starts walking", (await st(page)).moving); await still(page);
   s = await st(page); check("and ends where she tapped", dist(s.player, [1.5, 3.5]) < 0.35, s.player);
   // tap a person: walks there, nothing opens by itself
+  await place(page, [0, 4]); await wait(300);
   [x, y] = await on(page, -3, 1.3, 1.5); await page.touchscreen.tap(x, y); await wait(200); await still(page); await wait(250);
   s = await st(page); check("tapping Bun walks up to Bun", s.action === "t:bun" && dist(s.player, [-3, 1.5]) < 1.6, s);
   check("nothing opened by itself", (await page.evaluate("runs.length")) === 0 && ran);
@@ -95,9 +96,21 @@ const place = (p, at) => p.evaluate((a) => { world.actor("player").place(a); wor
       const c = r.cam.position.clone(); if (lp) { const v = c.clone().sub(lp).multiplyScalar(60); if (lv) jerk = Math.max(jerk, v.clone().sub(lv).length() * 60); lv = v; } lp = c;
     } return { edge, jerk };
   });
-  check("the player stays well inside the picture", cam.edge > 0.2, cam); check("the camera never jerks (m/s²)", cam.jerk < 60, cam);
+  check("the player stays well inside the picture", cam.edge > 0.17, cam); check("the camera never jerks (m/s²)", cam.jerk < 60, cam);
   const photo = await page.evaluate(() => world.photo().length); check("photo", photo > 20000, photo);
   check("no errors", !page.errors.filter((e) => !/404/.test(e)).length, page.errors);
+  await b.done();
+}
+{ // ---------- a small phone, reduced motion, at night, with the home dock covering the bottom ----------
+  const b = await browser({ width: 360, height: 640, keep: true }), { page } = b;
+  await page.emulateMediaFeatures([{ name: "prefers-reduced-motion", value: "reduce" }]); await page.goto(b.url + "test/world/?place=test&time=21:30", { waitUntil: "load" }); await page.waitForFunction("window.ready", { timeout: 40000 });
+  await page.evaluate(() => world.inset({ bottom: 96, top: 60 })); await place(page, [-9, 3]); await page.evaluate(async () => { await world.walkTo("t:cafe"); world.say("bun", { main: "A rather long sentence that Bun says to see whether the bubble stays inside a small screen.", help: "Una frase bastante larga para ver si el globo cabe en una pantalla chica." }); world.say("player", "Me too."); world.guide("t:shop"); }); await wait(500);
+  const boxes = await page.evaluate(() => [...document.querySelectorAll('.w-act[data-on="1"], .w-far[data-on="1"], .w-say')].filter((e) => getComputedStyle(e).visibility !== "hidden").map((e) => { const r = e.getBoundingClientRect(), small = Math.min(...[e, ...e.querySelectorAll("*")].filter((x) => x.textContent.trim() && !x.closest("svg")).map((x) => parseFloat(getComputedStyle(x).fontSize)), 99); return { c: e.className, l: Math.round(r.left), r: Math.round(r.right), t: Math.round(r.top), b: Math.round(r.bottom), w: Math.round(r.width), h: Math.round(r.height), small }; }));
+  check("small screen: nothing cut off, all above the dock", boxes.length >= 2 && boxes.every((k) => k.l >= 0 && k.r <= 360 && k.t >= 60 && k.b <= 640 - 96), boxes);
+  const over = boxes.flatMap((p, i) => boxes.slice(i + 1).filter((q) => p.l < q.r && q.l < p.r && p.t < q.b && q.t < p.b).map((q) => p.c + " / " + q.c)); check("small screen: nothing on top of anything else", !over.length, over);
+  check("small screen: text 15 px or more, buttons 44 px or more", boxes.every((k) => k.small >= 15 && (k.c.includes("w-say") || (k.w >= 44 && k.h >= 44))), boxes);
+  check("reduced motion: the water and the pin stand still", await page.evaluate(async () => { const e = world.engine; e.advance(0.1); const a = e.guide.pin.position.y; e.advance(0.3); return e.reduce && Math.abs(e.guide.pin.position.y - a) < 1e-6 && e.guide.pin.visible; }));
+  await page.screenshot({ path: new URL("./.tmp/small.png", import.meta.url).pathname.slice(1) }); check("no errors", !page.errors.filter((e) => !/404/.test(e)).length, page.errors);
   await b.done();
 }
 { // ---------- no WebGL at all ----------

@@ -81,6 +81,13 @@ The comment at the top of learn/player.js is the full contract. Area 3 may add t
 `next/src/world/places/<place>.js` exports `{ glb, spawn, bounds, colliders, spots, build(ctx) }`. From any area:
 `const remove = world.add({ id: "bakery", place: "en", at: "bakeryDoor", radius: 2, label: "Bakery", action: "Go in", run: () => app.go("shop", { id: "bakery" }), priority: 1 })` with `import world from "../world/index.js"`. One action button does the nearest thing. Put your adds in your register.js behind `app.on("world", ({ place }) => ...)` or in the place's build().
 
+The world itself: `next/src/world/README.md` (places, `world.*`, people, light). Worth knowing from outside:
+- A screen opened with `full: true` pauses the world by itself. Anything else that hides it: `world.pause("why")` / `world.resume("why")`.
+- A sheet or dock over part of it: `world.inset({ bottom: 96 })`, so the picture and the action button move out from under it.
+- `world.guide("bakery")` shows the way to a thing (null clears it), `world.walkTo(id)` walks there, `world.refresh()` rebuilds the place after a purchase.
+- No 3D on this device: `world.flat` is true, app event `world:flat`, and the same things to do are buttons on a drawn picture.
+- `next/draco/` unpacks the models: it must be served, and kept offline with them.
+
 ## Add a system that opens later
 A row in core/systems.js (ask area 1, or add it and say so below): id, name, when a new player gets it (`earned`), and how to tell an old save has it (`used`). Hide the way in while `!app.unlocked(id)`; `app.on("unlock", ({ system }) => ...)` introduces it.
 
@@ -108,4 +115,7 @@ Boards give English and Spanish apart: `app.t(B.name, B.nameEs)`, `app.t(B.about
 
 ## Requests between areas
 Write here what you need from someone else: `- [ ] 7 → 6: colliders as circles too`. Tick it when it's done. To reach the others the line must be on `t3/next`: the integrator collects them from your branches, so commit this file on yours.
-
+- [ ] 6 → 1: keep `draco/` offline like `models/` (`OWN` in core/sw.src.js), or no island opens without a connection.
+- [ ] 6 → 1: router_test, save_test and skeleton_test count a 404 for `models/en.glb`, `geo.glb` and `es.glb` as an error until areas 7 and 8 deliver them (the grey-box place stands in meanwhile).
+- [ ] 6 → 7: seven `lamp_*` nodes sit at 0,0,0 in the first `en.glb`: a bright white spot in the square at night.
+- [ ] 6 → 9: people have 8,000 to 9,000 triangles, and count twice because of their shadow. With six in view a square is near the limit of 180,000: 4,000 or less, please, or a lighter copy for the crowd.

@@ -132,7 +132,7 @@ export class Plan {
         L[k] += rgb[0] * f; L[k + 1] += rgb[1] * f; L[k + 2] += rgb[2] * f;
       }
     }
-    for (let k = 0, q = 0; k < this.lampData.length; k += 4, q += 3) for (let a = 0; a < 3; a++) this.lampData[k + a] = 255 * (1 - Math.exp(-L[q + a] * 1.1));
+    for (let k = 0, q = 0; k < this.lampData.length; k += 4, q += 3) for (let a = 0; a < 3; a++) this.lampData[k + a] = 255 * 0.64 * (1 - Math.exp(-L[q + a] * 1.7)); // many lamps together never burn out
     this.lamps.needsUpdate = true;
   }
   dispose() { this.ground.dispose(); this.lamps.dispose(); }
