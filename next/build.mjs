@@ -27,8 +27,9 @@ const poco = {
     b.onLoad({ filter: /.*/, namespace: "core" }, async (a) => {
       // life/*.js ask for their helper file with require("./util.js"): they get its exports the same way
       const text = await readFile(a.path, "utf8"), needs = /[\\/]life[\\/]/.test(a.path) ? [...new Set([...text.matchAll(/require\("(\.[^"]+)"\)/g)].map((m) => m[1]))] : [];
+      const page = a.path === path.join(ROOT, "util.js") ? "" : "window, "; // util.js reads who the player is from the storage, and is the global POCO_UTIL of every old file: it sees the page
       return {
-        contents: `${needs.map((n, i) => `import r${i} from ${JSON.stringify(n + "?core")};\n`).join("")}const module = { exports: {} };\n(function (window, document, exports, require) {\n${text}\n}).call(undefined, undefined, undefined, module.exports, ${needs.length ? `(p) => ({ ${needs.map((n, i) => `${JSON.stringify(n)}: r${i}`).join(", ")} })[p]` : "undefined"});\nexport default module.exports;`,
+        contents: `${needs.map((n, i) => `import r${i} from ${JSON.stringify(n + "?core")};\n`).join("")}const module = { exports: {} };\n(function (${page}document, exports, require) {\n${text}\n}).call(undefined, ${page && "undefined, "}undefined, module.exports, ${needs.length ? `(p) => ({ ${needs.map((n, i) => `${JSON.stringify(n)}: r${i}`).join(", ")} })[p]` : "undefined"});\nexport default module.exports;`,
         loader: "js", resolveDir: path.dirname(a.path), watchFiles: [a.path]
       };
     });

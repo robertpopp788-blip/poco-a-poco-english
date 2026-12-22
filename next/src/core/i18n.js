@@ -4,9 +4,8 @@
      Spanish side   English only for the interface (the Spanish is what they are learning)
    t(en, es) -> { main, help }. Print main big and help (may be "") small, on its own line: never "English · Español" on one line.
    In a template string, `${t("Play", "Jugar")}` gives the main text. */
-import "../../../util.js";
+import U from "../../../util.js?core";
 import { state, side } from "./state.js";
-const U = globalThis.POCO_UTIL;
 /* Spanish spoken to the player follows the character: gx("¡Bienvenid{o|a}!") */
 export const gx = (s) => U.gx(s);
 export const helpOn = () => side() === "en" && !!(state.S ? state.S.settings.es : true);

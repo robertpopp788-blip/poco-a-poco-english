@@ -68,3 +68,19 @@
   .mm-cols { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: var(--s7); }
   .mm-page > .panel-foot { display: grid; justify-items: center; } .mm-page > .panel-foot > * { width: min(100%, 460px); }
 }
+
+/* medals on the cards of Learn */
+.mm-chip { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; } .mm-chip b { font: 700 var(--t1)/1 var(--font); } .mm-chip.due b { padding: 4px 8px; border-radius: 99px; background: var(--pop); color: var(--on-pop); } .mm-chip.wob svg, .wob > .mm-medal { rotate: -12deg; }
+.mm-line { display: flex; align-items: center; gap: var(--s3); } .mm-line b { display: block; font: 800 var(--t2)/1.2 var(--font); } .mm-line small { display: block; margin-top: 2px; font: 500 var(--t1)/1.25 var(--font); color: var(--ink-2); } .mm-few { display: flex; } .mm-few > * + * { margin-left: -10px; }
+
+/* the room of medals: each set stands on its shelf */
+.mm-room { display: grid; gap: var(--s6); } .mm-room > section { display: grid; gap: var(--s4); min-width: 0; } .mm-help { display: block; margin-top: 3px; font: 500 var(--t1)/1.25 var(--font); color: var(--ink-2); }
+.mm-levels { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s4) var(--s3); } .mm-levels > div { display: grid; grid-template-columns: auto 1fr; column-gap: var(--s3); align-items: center; align-content: start; } .mm-levels > div > span:first-child { grid-row: span 2; } .mm-levels b { font: 900 var(--t5)/1 var(--font-big); } .mm-levels .n { font: 800 var(--t2)/1.1 var(--font); } .mm-levels small { grid-column: 1 / -1; margin-top: 6px; font: 500 var(--t1)/1.25 var(--font); color: var(--ink-2); } .mm-levels .none > span:first-child { opacity: .45; }
+.mm-cases { display: grid; gap: var(--s3); } .mm-case > summary { display: flex; align-items: center; gap: var(--s3); min-height: 48px; cursor: pointer; list-style: none; font: 800 var(--t3)/1.2 var(--font); } .mm-case > summary::-webkit-details-marker { display: none; } .mm-case > summary > span:first-child { flex: 1; } .mm-case > summary .dim { font: 500 var(--t1)/1.2 var(--font); }
+.mm-case > summary::after { content: ""; width: 10px; height: 10px; border: solid var(--ink-2); border-width: 0 3px 3px 0; rotate: 45deg; translate: 0 -3px; margin: 0 4px; transition: rotate var(--beat); } .mm-case[open] > summary::after { rotate: 225deg; translate: 0 3px; }
+.mm-plank { --w: 108px; overflow-x: clip; display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--w), 1fr)); row-gap: var(--s3); margin-top: var(--s2); }
+.mm-stand { display: grid; grid-template-rows: 58px auto 1fr; justify-items: center; align-items: start; min-height: 104px; padding: 0 3px; text-align: center; } .mm-stand:last-child > span::after { content: ""; position: absolute; left: 100%; bottom: -7px; width: 100vw; height: 7px; background: var(--soft-edge); } /* the board runs on to the wall */
+.mm-stand > span { position: relative; align-self: end; justify-self: stretch; display: grid; justify-items: center; padding-bottom: 4px; border-bottom: 7px solid var(--soft-edge); margin-inline: -3px; } .mm-stand b { margin-top: 7px; font: 800 var(--t1)/1.15 var(--font); overflow-wrap: anywhere; } .mm-stand small { font: 500 var(--t1)/1.2 var(--font); color: var(--ink-2); }
+.mm-stand.due small { color: var(--ink); font-weight: 800; } .mm-stand.empty .mm-medal { opacity: .7; } .mm-stand .mm-medal { transition: translate var(--beat) var(--out); } .mm-stand:hover .mm-medal { translate: 0 -4px; }
+.mm-time { max-width: 520px; }
+@media (min-width: 900px) { .mm-levels { grid-template-columns: repeat(4, 1fr); gap: var(--s5); } .mm-cases { grid-template-columns: 1fr 1fr; gap: var(--s5) var(--s7); align-items: start; } }
