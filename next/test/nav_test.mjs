@@ -102,6 +102,13 @@ test("somebody standing in the way is walked round, even in a narrow gap", () =>
   }
   assert.ok(nav.free(0, 0) && nav.free(4, 0), "and leaves the map as it was");
 });
+test("a companion stands beside her, never in the furniture or behind a wall", () => {
+  const nav = new Nav({ region: [-6, -6, 6, 6], colliders: [{ line: [[-5, 1], [5, 1]], r: 0.1 }] });
+  for (const extra of [[], [[0.9, 0, 0.5]], [{ box: [0, -1.4, 3, 1] }], [[-0.9, 0, 0.5], [0.9, 0, 0.5]]]) {
+    nav.block("things", extra);
+    for (const h of [0, 1.5, 3.1, 4.6]) { const q = nav.beside(0, 0.2, h); assert.ok(nav.free(q[0], q[1], 0.2) && q[1] < 1, `free, on her side: ${q}`); }
+  }
+});
 test("a big island plans fast", () => {
   const r = rng(3), colliders = [...Array(220)].map(() => [r() * 60 - 30, r() * 60 - 30, 0.5 + r()]);
   let t = performance.now(); const nav = new Nav({ region: [-32, -32, 32, 32], colliders }); const build = performance.now() - t;

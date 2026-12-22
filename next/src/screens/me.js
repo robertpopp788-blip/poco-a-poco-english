@@ -40,7 +40,7 @@ export default async function (root, params, ctx) {
   const drawNav = () => {
     if (!app.S) return; // signed out a moment ago: this screen is about to close
     const n = app.streak(), b = app.bestStreak(), all = Object.keys(app.days()).length;
-    nav.replaceChildren(el("header.me-top", Figure(app.me), el("div", el("h1.display", app.S.settings.name || "Me"), el("p.dim", n ? `${days(n)} in a row, best ${b}` : all ? `${days(all)} played` : "Just started"))),
+    nav.replaceChildren(el("header.me-top", Figure(app.me), el("div", el("h1.display", app.S.settings.name || "Me"), el("p.dim", all ? [n && `${days(n)} in a row`, b > n && `best ${b}`, all > b && `${days(all)} played`].filter(Boolean).join(", ") : "Just started"))),
       el("div.me-isles", { role: "group", "aria-label": "Island" }, Object.keys(SIDES).map((k) => el("button.me-isle", { type: "button", id: "to-" + k, "data-side": k, "aria-pressed": String(k === app.side), "aria-label": SIDES[k], onclick: () => k !== app.side && app.setSide(k) }, Scene(k, { grow: 5, night: false }), el("b", { en: "English", geo: "Geography", es: "Spanish" }[k])))),
       app.PREVIEW && el("p.me-note.small", Icon("info"), el("span", "A preview, on a copy of your progress")),
       el("nav.rows", { "aria-label": "Me" }, TABS.filter((x) => !x.when || x.when()).map((x) => {

@@ -10,6 +10,7 @@
 .room-score:empty { display: none; }
 .room-acts { position: relative; display: flex; gap: 12px; pointer-events: auto; }
 .room-acts > button { min-height: 52px; min-width: 124px; }
+.room-acts > .reward { align-self: center; padding: 9px 14px 9px 10px; border-radius: 99px; background: var(--night, #2b2350); color: var(--on-night, #fff); }
 .room-tags { position: fixed; inset: 0; z-index: 3; pointer-events: none; overflow: hidden; }
 body.on-trip .room-tags, body.full .room-tags, body:has(dialog[open]) .room-tags { visibility: hidden; }
 .room-tag { position: absolute; left: 0; top: 0; display: grid; grid-template-columns: auto auto; align-items: center; column-gap: 7px; padding: 4px 13px 5px 5px; border: 0; border-radius: 99px; background: var(--night, #2b2350); color: var(--on-night, #fff); font: 700 .9375rem/1.15 var(--font, sans-serif); text-align: left; white-space: nowrap; }

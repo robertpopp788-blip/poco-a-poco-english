@@ -96,7 +96,7 @@ export const whereIs = (id) => here?.folk.get(id)?.spot || null; world.whereIs =
 
 export function pet() {
   const e = E(); if (!e?.live || !e.player) return;
-  const id = petId(), [x, z] = e.player.at, h = e.player.heading, at = e.nav.nearest(x - Math.sin(h) * 1.2 + .7, z - Math.cos(h) * 1.2, [x, z]);
+  const id = petId(), [x, z] = e.player.at, h = e.player.heading, at = e.nav.beside(x, z, h, 1.25);
   const a = e.addActor("pet", { model: id, wear: app.look().wear.pet, at, solid: false, walk: 4.1, run: 7.6 }); a.follow("player", { gap: 1.25 }); a.kindOf = id;
 }
 export function leaveAll() {

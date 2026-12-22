@@ -74,10 +74,10 @@ for (const [width, height] of [[360, 640], [1280, 800]]) {
   }
   await page.evaluate(() => app.setSide("en")); await at("home");
   // something new opened: the first line under Today until she goes there
-  await page.evaluate(() => { app.emit("unlock", { system: "boards", name: "Word boards" }); }); await sleep(100);
-  check(S("something new is announced under Today"), await page.$eval(".td-notes .row", (x) => /New: Word boards/.test(x.innerText)) && !(await look(page)).length, await look(page));
+  await page.evaluate(() => { app.emit("unlock", { system: "shop", name: "Shop" }); }); await sleep(100);
+  check(S("something new is announced under Today"), await page.$eval(".td-notes .row", (x) => /New: Shop/.test(x.innerText)) && !(await look(page)).length, await look(page));
   if (process.env.SHOT) await page.screenshot({ path: `shots/new-${width}.png` });
-  await tap(".td-notes .row"); check(S("a tap leads there"), await at("learn")); await page.evaluate(() => app.go("home")); await at("home"); check(S("and then the line is gone"), !(await page.evaluate(() => /New: Word/.test(document.body.innerText))));
+  await tap(".td-notes .row"); check(S("a tap leads there"), await at("shop")); await page.evaluate(() => app.go("home")); await at("home"); check(S("and then the line is gone"), !(await page.evaluate(() => /New: Shop/.test(document.body.innerText))));
   // the dock
   check(S("the dock shows where you are"), await page.$eval(".dock [aria-current=page]", (x) => x.dataset.tab) === "today");
   await tap("[data-tab=learn]"); check(S("the dock opens Learn"), await at("learn")); await tap("[data-tab=me]"); await at("me"); await page.evaluate(() => app.back()); check(S("Back goes from a tab to Today"), await at("home"));

@@ -15,7 +15,7 @@
      single(ctx, library(THINGS), "item_bench")   one loose thing, for carrying it while decorating (scatter.js) */
 import app from "../../core/app.js";
 import { landSize, farmsOf, plotAt, raft, placements, FIELD } from "./plan.js";
-import { library, scatter } from "./scatter.js";
+import { library, scatter, stepOut } from "./scatter.js";
 import { chase, course, moor, ride, smooth } from "./trip.js";
 
 export const THINGS = "models/things.glb", CROPS = "models/crops.glb";
@@ -70,7 +70,7 @@ export function build(ctx) {
   async function drawThings(turn) {
     const pens = friend ? friend.coop?.counts || {} : eco().farm?.pens || {};
     const p = placements(eco().placed, defs, { pens, animals, hide: me.hide }); me.items = p.items;
-    ctx.block("things", p.solids);
+    ctx.block("things", p.solids); stepOut(ctx, "start");
     const heap = p.models.length ? await scatter(ctx, library(THINGS), p.models, ground) : null;
     if (me !== now || turn !== me.turn) return heap?.remove(); swap("things", heap);
     me.lamps.splice(0).forEach((l) => l.remove());

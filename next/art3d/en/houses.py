@@ -3,12 +3,20 @@ from math import cos, pi, sin, tau
 
 import numpy as np
 
+import letters
 from geo import *
 from palette import COZY as p
 from parts import *
 from plants import *
 from plants import _crown
 from props import *
+
+
+INK, MILK = "#4a2b55", "#fffaf0"
+def name(t, h=.36, board=INK, rim=None, c=MILK, **k): return letters.sign(t, h, c, board, rim or p["gold"], **k)
+def post_name(t, h=.26, board=INK):
+    """A name on two posts, for what has no wall."""
+    g = name(t, h, board); w = letters.wide(t, h) / 2; return g.move(0, 0, 1.0) + join(*(cyl(.05, 1.1, p["wood2"], 7).move(s * w * .8, .02) for s in (-1, 1)))
 
 
 def teapot():
@@ -35,7 +43,7 @@ def teapot():
         g += window(p, .95, .95, "round", sill=False).move(0, 0, 1.1).move(0, -3.12).turn(z=a)
     cup = lathe([(.1, 0), (.3, .12), (.36, .4), (.33, .4), (.26, .14)], p["trim"], 14, soft=40, close=False) + ring(.13, .035, p["trim"], 10, 5).turn(x=pi / 2).move(.38, 0, .24)
     cup += cyl(.42, .04, p["cloth"], 16).move(0, 0, -.02) + cyl(.31, .01, "#a8714c", 12, bevel=0).move(0, 0, .33)
-    return g + cup.scale(1.15).move(0, -3.55, 3.02)
+    return g + name("CHAT CAFÉ", .46, "#c2305f").move(0, -3.62, 2.72) + cup.scale(1.15).move(0, -3.3, 3.62)
 
 
 def pencil(h=6.6, r=.52):
@@ -64,7 +72,7 @@ def workshop():
     q = box(1.3, 1.5, 1.1, p["wall"], .05).move(0, 0, h + .1)          # dormer
     q += (gable(1.5, 1.3, h + 1.2, .62, p["wall"], over=.2, sag=.05) + gable_roof(1.5, 1.3, .62, roofs, over=.2, ends=.16, rows=3, tile=.42, sag=.05, z=h + 1.2)).turn(z=pi / 2)
     g += (q.move(0, -.55) + window(p, .72, .72, "round", sill=False).move(0, -1.3, h + .42)).move(-.55, 0)
-    return g + pencil(6.7).move(w / 2 + .25, .35)
+    return g + name("GRAMMAR", .42, "#1f6f62").move(-.55, -2.42, 2.0) + pencil(6.7).move(w / 2 + .25, .35)
 
 
 def book_house():
@@ -93,8 +101,8 @@ def book_house():
     for x in (-1.55, 1.55): g += window(p, .72, .95, "arch", box_=True, seed=int(x + 3)).move(x, -d / 2, .8)
     for s, ch, c in ((-1, "A", p["cloth"]), (1, "Ñ", p["roof3"])):     # two speech bubbles
         q = panel(rounded(.92, .7, .26, 5), .1, light(c, .8), r=.03) + panel([(s * .1, -.3), (s * .42, -.3), (s * .5, -.56)], .09, light(c, .8), r=.01, both=True) + text(ch, .5, .05, dark(c, .1)).move(0, -.1, -.17)
-        g += q.move(s * .54, -L - .02, h + .3)
-    return g
+        g += q.move(s * .54, -L - .02, h + .42)
+    return g + name("STORY HOUSE", .36, "#2f55b0").move(0, -L - .12, 1.72)
 
 
 def market():
@@ -113,21 +121,18 @@ def market():
     for i, x in enumerate((-2.35, 0, 2.35)):
         g += box(1.9, .8, .72, light(wood, .15 + .1 * (i % 2)), .05, top=light(wood, .45)).move(x, -d / 2 + .75, .14)
         for j in (-1, 1): g += crate(p, .72, .2, fruit[(i * 2 + (j > 0)) % 4], seed=i * 3 + j + 1).move(x + j * .45, -d / 2 + .72, .86)
-    for i, (ch, c) in enumerate(zip("WORDS", cs)):
-        t = panel(rounded(.86, .86, .16, 4), .14, mix(c, "#ffffff", .12), r=.05) + panel(rounded(.68, .68, .1, 3), .15, light(c, .8), r=.01) + text(ch, .56, .05, dark(c, .15)).move(0, -.145, -.2)
-        g += t.turn(y=(.07, -.05, .04, -.06, .05)[i]).move(-1.96 + i * .98, -d / 2 - .02, h + .3 + (.06 if i % 2 else 0))
-    return g
+    return g + name("WORD MARKET", .56, "#a8541e").move(0, -d / 2 - .36, h + .12)
 
 
-def shop_front(w, h, wall, roof, awn, i, icon):
+def shop_front(w, h, wall, roof, awn, i, icon, called, board):
     """One narrow shop with its gable to the street."""
     d, rise = 3.6, 1.35 + .2 * (i % 2); g = walls(w, d, h, wall, p["foot"], seed=i + 5)
     g += (gable(d, w, h, rise, wall, over=.16, sag=.05) + gable_roof(d, w, rise, [roof, light(roof, .2)], over=.16, ends=.12, rows=4, tile=.62, sag=.05, z=h)).turn(z=pi / 2)
     x = -.55 if i % 2 == 0 else .55
     g += door(p, .8, 1.5, roof, style="arch", steps=1).move(x, -d / 2) + window(p, 1.1, 1.05, "square", bars=(1, 0)).move(-x * .95, -d / 2, .62)
     g += awning(w - .3, .72, .36, (awn, p["cloth2"]), 6).move(0, -d / 2, 2.02)
-    if h > 3.2: g += window(p, .6, .8, "arch", box_=True, seed=i).move(0, -d / 2, 2.6)
-    return g + panel(circle(.4, 20), .1, p["trim"], r=.03).move(0, -d / 2 - .02, h + .42) + icon.move(0, -d / 2 - .13, h + .42)
+    if h > 3.2: g += window(p, .6, .8, "arch", box_=True, seed=i).move(0, -d / 2, 2.88)
+    return g + panel(circle(.4, 20), .1, p["trim"], r=.03).move(0, -d / 2 - .02, h + .5) + icon.move(0, -d / 2 - .13, h + .5) + name(called, .34, board, fit=2.35).move(0, -d / 2 - .14, 2.02)
 
 
 def hammer():
@@ -148,8 +153,8 @@ def paw():
 
 def arcade():
     """Three shops in one row: hardware, furniture, pets."""
-    g = shop_front(3.0, 2.75, p["wall4"], p["roof5"], p["roof5"], 0, hammer()).move(-3.0, 0)
-    return g + shop_front(3.0, 3.7, p["wall5"], p["roof"], p["cloth"], 1, chair()) + shop_front(3.0, 2.75, p["wall3"], p["roof2"], p["roof2"], 2, paw()).move(3.0, 0)
+    g = shop_front(3.0, 2.75, p["wall4"], p["roof5"], p["roof5"], 0, hammer(), "HARDWARE", "#27599c").move(-3.0, 0)
+    return g + shop_front(3.0, 3.7, p["wall5"], p["roof"], p["cloth"], 1, chair(), "FURNITURE", "#b03a5e") + shop_front(3.0, 2.75, p["wall3"], p["roof2"], p["roof2"], 2, paw(), "PETS", "#6b4bb0").move(3.0, 0)
 
 
 def cottage(wall, roof, seed=0):
@@ -226,7 +231,7 @@ def zip_tower(h=3.2):
     g += box(.2, .2, 2.6, p["wood2"], .04).move(0, .7, h) + ball(.13, p["gold"], 8).move(0, .7, h + 2.5)
     for i in range(9): g += box(.7, .08, .07, p["wood"], .02, floor=True).move(0, .95, .3 + i * .33)
     for s in (-1, 1): g += tube([(s * .36, .98, 0), (s * .36, .94, h + .5)], .045, p["wood2"], 6)
-    return g
+    return g + name("ZIP LINE", .3, "#c2305f").move(0, -.98, h - .1)
 
 
 def bike(c):
@@ -241,4 +246,4 @@ def bike_stand():
     g = box(3.1, 1.5, .1, p["stone"], .03) + awning(3.3, 1.2, .4, (p["roof3"], p["cloth2"]), 8).move(0, .75, 2.2)
     for s in (-1, 1): g += box(.12, .12, 2.1, p["wood2"], .03).move(s * 1.4, .55)
     for i, c in enumerate((p["accent"], p["roof5"], p["gold"])): g += bike(c).turn(z=.16).move(-.95 + i * .85, .05, .1)
-    return g
+    return g + name("BIKES", .34, "#1f6f62").move(0, -.48, 1.98)
