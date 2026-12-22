@@ -54,7 +54,7 @@ export const verb = {
     lightWho(S, who);
     const end = el("span.es-end", "?"), word = el("p.es-verb", { lang: "es" }, el("span.es-stem", V.stem), end), tip = el("div.pl-tipbox");
     let locked = false;
-    const chips = shuffle(V.ends.map((_, i) => i)).map((i, n) => el("button.pl-chip.es-ending", { type: "button", lang: "es", "aria-label": V.stem + V.ends[i], "data-i": i, onclick: () => choose(i) }, el("span", "-" + V.ends[i]), keycap(n + 1)));
+    const chips = shuffle(V.ends.map((_, i) => i)).map((i, n) => el("button.press.word.pl-chip.es-ending", { type: "button", lang: "es", "aria-label": V.stem + V.ends[i], "data-i": i, onclick: () => choose(i) }, el("span", "-" + V.ends[i]), keycap(n + 1)));
     const chip = (i) => chips.find((c) => +c.dataset.i === i);
     async function snap(i, tone) {
       chip(i).classList.add("gone"); await x.fly(chip(i), end); if (x.dead) return;
@@ -79,7 +79,7 @@ export const gender = {
   render(_, item, x) {
     const { g, means, pic } = item; let locked = false;
     const word = el("div.pl-card.es-noun", pic && el("img.pl-pic", { src: pic, alt: "" }), el("p.es-word", { lang: "es" }, g.word), el("p.es-mean", means));
-    const door = (a, icon) => el("button.es-door", { type: "button", lang: "es", "data-a": a, onclick: () => go(a) }, el("span.es-arch", { "aria-hidden": "true" }), el("b", a), el("small", { lang: "en" }, icon)), doors = { el: door("el", "masculine"), la: door("la", "feminine") };
+    const door = (a, icon) => el("button.es-door", { type: "button", lang: "es", "data-a": a, onclick: () => go(a) }, el("span.es-arch", { "aria-hidden": "true" }), keycap(a === "el" ? "←" : "→"), el("b", a), el("small", { lang: "en" }, icon)), doors = { el: door("el", "masculine"), la: door("la", "feminine") };
     async function go(a) {
       if (locked) return; locked = x.touched = true; const ok = a === g.art, right = `${g.art} ${g.word}`;
       doors[a].classList.add("open"); word.style.visibility = "hidden"; await x.fly(word, doors[a], { duration: 300, arc: 26, scale: 0.35 }); if (x.dead) return;
@@ -104,14 +104,14 @@ export const speaking = {
     const stage = item.gap || item.ask ? 1 : item.stage || 0, S = sentence(item.gap ? item.gap.s : item.text, { lang: "es" }), hidden = stage === 2 || !!item.ask;
     let tries = 0, over = false, check = null;
     if (hidden) S.el.classList.add("es-veil"); if (item.gap) lightWho(S, item.who);
-    const sounds = el("div", { hidden: stage === 1 }, ears(x, item.text)), foot = el("div.es-foot"), note = item.tip && el("div.pl-tip", { html: tipHtml(item.tip) });
+    const sounds = el("div", { hidden: stage === 1 }, ears(x, item.text)), foot = el("div.es-foot"), note = item.tip && el("div.pl-tip", { html: tipHtml(item.tip).replace(/(\p{L})-(?=\p{L})/gu, "$1\u2011") }); // "CÓ-mo" stays on one line
     const show = () => { S.el.classList.remove("es-veil"); sounds.hidden = !!item.ask && !over; };
     const fill = (tone) => { if (item.gap && S.gap) { S.gap.textContent = item.gap.accept[0]; S.gap.className = "pl-gap in " + tone; } };
     const paint = (txt, sure) => { if (item.gap) return 0; const r = scoreSpoken(item.text, txt); r.words.forEach(([, ok], i) => { const w = S.words[i]; if (!w) return; if (ok && !w.classList.contains("hit")) x.pop(w, 1.1); w.classList.toggle("hit", ok); w.classList.toggle("lost", !!sure && !ok); }); return r.words.filter((w) => w[1]).length; };
     const end = (r) => { over = true; mic.off(); foot.remove(); show(); fill(r.ok ? "ok" : "fixed"); x.settle({ at: S.el, words: S.words, ...r }); };
     const n = item.text.split(/\s+/).length;
     const mic = Mic({
-      lang: "es", hint: item.gap ? "Fill the gap in your head, then say it all" : stage === 1 && !item.ask ? "Tap and read it out loud" : "Tap and say it", onSelf: () => { hushed = x.round; self(); },
+      lang: "es", hint: item.gap ? "Fill the gap in your head, then say it all" : stage === 1 && !item.ask ? "Tap and read it out loud" : "Tap and say it", onSelf: (quiet) => { if (quiet) hushed = x.round; self(); },
       onText: (txt) => { if (!hidden) paint(txt); },
       onHeard: (txt) => {
         tries++;
@@ -127,7 +127,7 @@ export const speaking = {
     function self() {
       if (over || check) return; mic.off(); show(); x.minor([]);
       if (item.gap) fill("fixed");
-      check = selfCheck({ model: item.text, start: hidden || item.gap, onRate: (ok, hard) => end({ ok, hard, noRetry: true, title: ok && !hard ? "Good. Your own call" : "It comes back tomorrow", wait: 1300 }) });
+      check = selfCheck({ model: item.text, quiet: hushed === x.round, onRate: (ok, hard) => end({ ok, hard, noRetry: true, title: ok && !hard ? "Good. Your own call" : "It comes back tomorrow", wait: 1300 }) });
       foot.replaceChildren(check.el);
     }
     x.el.append(top(item.gap ? "Say the whole sentence" : item.ask ? "Say it in Spanish" : ["Listen, then say it", "Read it out loud", "Say it from memory"][stage]), card(item.ask && el("p.es-word", item.ask), S.el, item.gap && S.hint && el("p.pl-clue", el("span", "use"), el("b", { lang: "es" }, S.hint)), sounds), note && stage === 0 && !item.gap ? note : "", foot);
@@ -146,10 +146,10 @@ export const talking = {
     const n = el("b.num", "0"), jar = Meter(0, item.min, "Words said"), count = (txt) => { const k = wordsEs(txt).length; if (k >= item.min && +n.textContent < item.min) x.burst(jar, { n: 14 }); n.textContent = k; jar.set(k); return k; };
     const box = el("div.es-talk", el("p.lead", n, ` of ${item.min} words`), jar), foot = el("div.es-foot");
     const end = (r) => { over = true; mic.off(); foot.remove(); x.settle({ at: box, noRetry: true, ...r }); };
-    const mic = Mic({ lang: "es", talk: true, hint: "Tap, talk, and tap again when you're done", onText: count, onSelf: () => { hushed = x.round; self(); }, onHeard: (txt) => { const k = count(txt), ok = k >= item.min; end({ ok, title: ok ? `${k} words. That's real talking!` : `${k} words. A little more next time`, body: el("p", { lang: "es" }, "“" + txt + "”"), wait: 2600 }); } });
+    const mic = Mic({ lang: "es", talk: true, hint: "Tap, talk, and tap again when you're done", onText: count, onSelf: (quiet) => { if (quiet) hushed = x.round; self(); }, onHeard: (txt) => { const k = count(txt), ok = k >= item.min; end({ ok, title: ok ? `${k} words. That's real talking!` : `${k} words. A little more next time`, body: el("p", { lang: "es" }, "“" + txt + "”"), wait: 2600 }); } });
     function self() {
       if (over || check) return; mic.off(); box.hidden = true;
-      check = selfCheck({ talk: true, onRate: (ok, hard) => end({ ok, hard, title: ok && !hard ? "Good. Your own call" : "It comes back tomorrow", wait: 1300 }) }); foot.replaceChildren(check.el);
+      check = selfCheck({ talk: true, quiet: hushed === x.round, onRate: (ok, hard) => end({ ok, hard, title: ok && !hard ? "Good. Your own call" : "It comes back tomorrow", wait: 1300 }) }); foot.replaceChildren(check.el);
     }
     x.el.append(top("Talk about it. Mistakes don't matter"), card(sentence(item.text, { lang: "es" }).el, item.tip && el("p.dim", item.tip)), box, foot); foot.append(mic.el);
     if (!canMic() || hushed === x.round) self();
@@ -172,7 +172,7 @@ export const story = {
       const [q, good, bad] = qs[n], { o } = I.optionSet(good, bad); let locked = false;
       const peek = el("details.es-peek", el("summary", "Look at the story"), text, open);
       open.replaceChildren();
-      const btns = o.map((w, i) => el("button.pl-chip.es-opt", { type: "button", onclick: (e) => {
+      const btns = o.map((w, i) => el("button.press.word.pl-chip.es-opt", { type: "button", onclick: (e) => {
         if (locked) return; locked = true; const ok = w === good, b = e.currentTarget; if (ok) right++;
         btns.forEach((c, j) => c.classList.add(o[j] === good ? "ok" : c === b ? "no" : "dim"));
         x.tick(ok, { at: b, id: it.id + ":" + n }); n++;

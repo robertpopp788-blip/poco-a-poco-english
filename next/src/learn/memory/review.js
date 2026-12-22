@@ -15,7 +15,6 @@ export function startReview() {
   const items = qs.map((q) => recallItem(q.id, { choice: H.asChoice(M.mem(), q, day), land(ok, ms, easy) { const r = M.reviewed(q, { ok, ms, easy }); if (r.set) sets.push(r.set); if (!ok) slips.push(q.id); return r; } }));
   return startRound({
     id: "review", kind: "check", title: app.t("Warm up", "Calentamiento"), items,
-    again: (x) => ({ ...x, choice: false }), // the second time it is typed, or picked again when it was a choice
     onEnd(sum) {
       const got = M.reviewDone(Math.round((Date.now() - t0) / 1000), sum.total), now = H.tiers(M.mem(), decks), all = total(now, 1), p = M.today(), more = p.helpings[0], step = nextUp();
       // The highest shelf that grew comes first: "for good", then a month, then a week.
@@ -26,8 +25,8 @@ export function startReview() {
       return {
         title: sum.pct === 100 ? app.t("Still all there!", "¡Todo sigue ahí!") : app.t("Warmed up!", "¡Ya calentaste!"),
         line: slips.length ? app.t(`${sum.right} stayed with you. ${slips.length === 1 ? "The other one comes" : `The other ${slips.length} come`} back soon.`, `${sum.right} siguen contigo. ${slips.length === 1 ? "La otra vuelve" : "Las otras vuelven"} pronto.`) : grew.length ? null : app.t("Each one keeps longer now.", "Cada una dura más ahora."),
-        grew, missed, missedRun: fresh.length ? { id: "trouble", icon: "trouble", title: app.t(fresh.length === 1 ? "Put it on the Trouble board" : "Put them on the Trouble board", "Al tablero de problemas"), go: () => { fresh.forEach((id) => { const [k, n] = T.boardOf(id); T.add(app.S, k, [n]); }); app.save(); document.querySelector('[data-id="trouble"]')?.replaceWith(h("p.pl-note", { role: "status", text: "On your Trouble board." })); } } : null,
-        notes: sets.map((s) => setNote(s)).concat(got.length ? [`<b>${got.length === 1 ? got[0].name.main || got[0].name : got.length + " new trophies"}</b>: +${got.reduce((a, x) => a + x.pay, 0)} carrots`] : []),
+        grew, missed, missedRun: fresh.length ? { id: "trouble", icon: "trouble", title: app.t(fresh.length > 1 ? "Put them on the Trouble board" : slips.length > 1 ? `Put ${M.catalog().items[fresh[0]].answer} on the Trouble board` : "Put it on the Trouble board", "Al tablero de problemas"), go: () => { fresh.forEach((id) => { const [k, n] = T.boardOf(id); T.add(app.S, k, [n]); }); app.save(); document.querySelector('[data-id="trouble"]')?.replaceWith(h("p.pl-note", { role: "status", text: "On your Trouble board." })); } } : null,
+        notes: sets.map((s) => setNote(s)).concat(got.length ? [h("span", {}, h("b", { text: got.length === 1 ? got[0].name.main || got[0].name : got.length + " new trophies" }), `: +${got.reduce((a, x) => a + x.pay, 0)} carrots`)] : []),
         next: step ? { icon: step.icon, title: app.t(`Next: ${step.title}`, step.titleEs ? `Sigue: ${step.titleEs}` : ""), go: () => app.go(step.go[0], step.go[1], { replace: true }) } : more ? moreBtn(more, p) : null,
         again: step && more ? moreBtn(more, p) : null
       };
@@ -39,5 +38,5 @@ export function startReview() {
 export function nextUp() { M.mute(true); try { return app.nextStep(); } finally { M.mute(false); } }
 function setNote(s) {
   const lvl = (M.mem().decks[s.deck.key] || {}).medal || 0, d = C.diff(app.today(), s.next), [en] = H.span(d);
-  return `<span class="mm-note">${M.medalSvg(lvl, 34)}<span><b>${app.esc(s.deck.name)}</b><br>${s.medalUp ? `Up to ${M.LEVEL[s.medalUp]}. ` : s.wobble ? "One slipped, so it comes back sooner. " : ""}Back in ${en}</span></span>`;
+  return h("span.mm-note", {}, h("span", { html: M.medalSvg(lvl, 34) }), h("span", {}, h("b", { text: s.deck.name }), h("br"), `${s.medalUp ? `Up to ${M.LEVEL[s.medalUp]}. ` : s.wobble ? "One slipped, so it comes back sooner. " : ""}${d <= 1 ? "Back tomorrow" : `Back in ${en}`}`));
 }

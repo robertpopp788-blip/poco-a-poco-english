@@ -1,6 +1,6 @@
 /* The microphone, for both languages. One place that knows everything that can go wrong with it, and says it plainly.
 
-     const m = Mic({ hint, talk, onText(text), onHeard(text), onSelf() });   m.el   m.off()
+     const m = Mic({ hint, talk, onText(text), onHeard(text), onSelf(quiet) });   m.el   m.off()
 
    States (m.el.dataset.state):
      ready      tap to speak
@@ -44,7 +44,8 @@ export function Mic(o) {
   const live = el("p.es-live", { "aria-live": "polite", lang: o.lang });
   const btn = el("button.press.es-mic", { type: "button", onclick: () => tap() }, el("span.es-rings", el("i"), el("i")), Icon("mic"));
   const line = el("p.es-micline", { role: "status" });
-  const self = Button(o.selfLabel || "I can't talk now", () => { m.off(); o.onSelf?.(); }, { kind: "quiet" });
+  let stuck = false;
+  const self = Button("I can't talk now", () => { m.off(); o.onSelf?.(!stuck); }, { kind: "quiet" });
   const box = el("div.es-micbox", live, btn, line, o.onSelf && self);
   function set(s, reason) {
     state = s; why = reason || ""; box.dataset.state = s;
@@ -52,7 +53,8 @@ export function Mic(o) {
     btn.setAttribute("aria-label", s === "listening" ? "Stop" : "Speak"); btn.setAttribute("aria-pressed", String(s === "listening"));
     btn.disabled = s === "thinking" || s === "none" || s === "missing";
     // Once the microphone can't help, checking yourself becomes the main way on.
-    const stuck = ["blocked", "missing", "offline", "none"].includes(s) || (s === "quiet" && silent > 1);
+    stuck = ["blocked", "missing", "offline", "none"].includes(s) || (s === "quiet" && silent > 1);
+    (self.querySelector(".tx") || self).textContent = stuck ? "Check myself instead" : "I can't talk now";
     self.classList.toggle("quiet", !stuck); self.classList.toggle("main", stuck); self.classList.toggle("wide", stuck);
     o.onState?.(s);
   }
@@ -99,14 +101,15 @@ function recorder() {
   };
 }
 
-/** selfCheck({ model, talk, onRate(ok, hard) }): say it, hear both, then you decide. model: the sentence to compare with, or "" for free talk.
+/** selfCheck({ model, talk, quiet, onRate(ok, hard) }): say it, hear both, then you decide. model: the sentence to compare with, or "" for
+    free talk. quiet: this isn't a good moment to talk, so it is whispered or thought, and never recorded.
     onRate(true, false) clear, (true, true) almost, (false) not yet. */
-export function selfCheck({ model = "", talk = false, onRate }) {
-  const box = el("div.es-self"), rec = canRecord() ? recorder() : null;
+export function selfCheck({ model = "", talk = false, quiet = false, onRate }) {
+  const box = el("div.es-self"), rec = canRecord() && !quiet ? recorder() : null;
   let player = null, over = false;
   const model1 = (small) => model && canSpeak && Button("Hear it", () => { player?.pause(); say(model); }, { icon: "sound", kind: "soft", small });
   function first() {
-    box.replaceChildren(el("p.lead", talk ? "Say your answer out loud." : "Say it out loud, like you mean it."),
+    box.replaceChildren(el("p.lead", quiet ? "Whisper it, or say it in your head." : talk ? "Say your answer out loud." : "Say it out loud, like you mean it."),
       rec && Button("Record myself", record, { icon: "mic", wide: true }),
       Button(talk ? "I've answered" : "I've said it", () => rate(""), { kind: rec ? "soft" : "main", wide: true }));
   }

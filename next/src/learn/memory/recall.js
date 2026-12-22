@@ -1,7 +1,7 @@
 /* One question from memory, for the warm-up and the Trouble board: a word, a president, a flag or a capital.
    It is area 3's typing (or picking, for something that has nearly faded) with a picture, a word about the answer, and what the answer
    did for it: "Keeps for 3 weeks".
-     recallItem(id, { choice, key })   an item for startRound; land(ok, ms, easy) -> { keeps, was } is called on the first answer. */
+     recallItem(id, { choice, key })   an item for startRound; land(ok, ms, easy) -> { keeps, was } or { run } is called on the first answer. */
 import app from "../../core/app.js";
 import { say } from "../../core/speech.js";
 import { registerExercise } from "../player.js";
@@ -9,7 +9,7 @@ import typeGame from "../player/type.js";
 import pickGame from "../player/pick.js";
 import { el, Icon, words } from "../../ui/index.js";
 import { typing, accentTitle } from "../es/exercises.js";
-import { catalog, choicesFor, helpings, side } from "./index.js";
+import { catalog, choicesFor, helpings, trouble, side } from "./index.js";
 import "./memory.css";
 
 const VERDICT = new Set(["ok", "close", "accent", "no", "empty"]);
@@ -26,6 +26,8 @@ export function keepChip(days, ok = true) {
   return ok ? el("p.mm-keep", el("span.mm-tile", { "data-l": lvl }), el("span", words(app.t(days >= 90 ? "Yours for good" : `Keeps for ${en}`, days >= 90 ? "Tuyo para siempre" : `Dura ${es}`))))
     : el("p.mm-keep", Icon("refresh"), el("span", words(app.t("Comes back soon", "Vuelve pronto"))));
 }
+/** On the Trouble board: how many of the three in a row are there. */
+const GRAD = trouble.GRAD, runChip = (n) => el("p.mm-keep", el("span.mm-dots", { "aria-hidden": "true" }, Array.from({ length: GRAD }, (_, i) => el("i", { class: i < n ? "on" : "" }))), el("span", words(n >= GRAD ? app.t("Ready to leave the board", "Ya puede salir del tablero") : app.t(`${n} in a row`, `${n} seguidas`))));
 export const recall = {
   render(_, item, x) {
     const it = item.mem, t0 = Date.now(), land = x.settle; let first = 0;
@@ -37,7 +39,7 @@ export const recall = {
       const ms = (first || Date.now()) - t0, r = item.retry ? null : item.land?.(res.ok, ms, !!item.choice), extra = [];
       if (it.after && it.img) extra.push(el("img.mm-after", { src: it.img, alt: "" }));
       const art = res.ok && it.article && res.value && it.article(res.value); if (art) extra.push(el("p", "With its article: ", el("b", { lang: "es" }, art)));
-      if (r) extra.push(keepChip(r.keeps, res.ok));
+      if (r?.run != null) { if (res.ok) extra.push(runChip(r.run)); } else if (r) extra.push(keepChip(r.keeps, res.ok));
       hint.remove();
       return land({ ...res, extra: extra.length ? el("div.mm-extra", extra) : null, wait: res.ok ? Math.max(res.wait || 0, r ? 1500 : 1100) : undefined });
     };

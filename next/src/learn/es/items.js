@@ -29,7 +29,8 @@ export function verbOf(it) {
   if (forms.some((f) => /\s/.test(f))) return { inf, stem: "", ends: null };
   let k = 0;
   while (forms.every((f) => f.length > k + 1 && f[k] === forms[0][k])) k++;
-  return k >= 2 ? { inf, stem: forms[0].slice(0, k), ends: forms.map((f) => f.slice(k)) } : { inf, stem: "", ends: null };
+  // Two or more letters of stem and short endings: otherwise it's no puzzle about endings (llover, lloviendo, llueve).
+  return k >= 2 && forms.every((f) => f.length - k <= 5) ? { inf, stem: forms[0].slice(0, k), ends: forms.map((f) => f.slice(k)) } : { inf, stem: "", ends: null };
 }
 const WHO = ["nosotros|nosotras|y yo", "ellos|ellas|ustedes", "yo", "tú", "él|ella|usted"]; // "y yo" is we, so it goes before "yo"
 /** Who does it, when the sentence says so ("Mi hermano y yo ___"): the word to light up, or "". */

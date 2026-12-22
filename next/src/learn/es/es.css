@@ -6,7 +6,7 @@
 .es-foot { display: grid; justify-items: center; width: 100%; }
 
 /* a verb and its ending */
-.es-verbbox { display: grid; justify-items: center; gap: 2px; margin-top: var(--s4); padding-top: var(--s4); border-top: 3px dashed var(--line); }
+.es-verbbox { display: grid; justify-items: center; gap: 2px; margin-top: var(--s5); }
 .es-inf { font: 600 var(--t2)/1.2 var(--font); color: var(--ink-2); }
 .es-verb { display: flex; align-items: baseline; font: 900 var(--t6)/1 var(--font-big); max-width: 100%; }
 .es-end { min-width: 1.35em; margin-left: 4px; padding: 0 .14em .04em; border-radius: var(--r1); background: var(--paper-2); color: var(--ink-2); text-align: center; transition: background var(--beat); }
@@ -18,6 +18,7 @@
 
 /* el or la */
 .es-noun { display: grid; justify-items: center; align-content: center; gap: 4px; width: min(100%, 420px); min-height: 170px; margin-inline: auto; text-align: center; cursor: grab; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.pl-ex > .es-noun { margin-inline: auto; } .es-door .pl-key { position: absolute; top: 18%; }
 .es-noun .pl-pic { width: 128px; pointer-events: none; }
 .es-word { font: 900 var(--t6)/1 var(--font-big); overflow-wrap: anywhere; text-wrap: balance; }
 .es-word em { font-style: normal; color: var(--good); }
@@ -53,10 +54,10 @@
 .es-talk { display: grid; gap: var(--s2); width: min(100%, 460px); margin-inline: auto; text-align: center; } .es-talk .num { font: 900 var(--t5)/1 var(--font-big); }
 
 /* a story */
-.es-story { margin-top: var(--s3); font: 500 var(--t3)/1.7 var(--font); }
+.es-story { margin-top: var(--s3); text-align: left; font: 500 var(--t3)/1.7 var(--font); }
 .es-gl { display: inline; font: inherit; color: inherit; border-radius: 5px; text-decoration: underline dotted 3px var(--main); text-underline-offset: .24em; }
 .es-gl.on { background: var(--pop); color: var(--on-pop); text-decoration-color: #0000; }
 .es-gloss { min-height: 1.5em; font: 600 var(--t3)/1.35 var(--font); text-align: center; }
 .es-peek { background: var(--paper-2); border-radius: var(--r1); padding: 0 var(--s4); } .es-peek > summary { min-height: 48px; display: flex; align-items: center; font: 700 var(--t2)/1.2 var(--font); cursor: pointer; } .es-peek > summary::before { content: "+"; width: 1.2em; font-weight: 900; } .es-peek[open] > summary::before { content: "–"; } .es-peek > p { padding-bottom: var(--s3); }
-.es-opt { text-align: left; }
+.es-opt { text-align: left; justify-content: flex-start; } .pl-t-es-story .pl-chips.long { width: 100%; }
 @media (max-height: 700px) { .es-door { height: 128px; } .es-noun { min-height: 120px; } .es-mic { width: 76px; height: 76px; font-size: 31px; } }
