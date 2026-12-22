@@ -11,7 +11,7 @@ const put = (l) => l.map(([id, x, z, rot], i) => ({ uid: "t" + i, id, x, z, rot 
 export function homeSave(today, { size = 1, farms = 0, things = "0", crew = 0, beds = 1, stage, wall = null, floor = null } = {}) {
   const S = oldSave(today), e = S.eco, d = (n) => day(today, n), at = stage ? [stage] : ["seed", "sprout", "growing", "ready", "ready", "growing"], out = {};
   ORDER.slice(0, farms).forEach((k, f) => { out[k] = { sprinkler: f % 3 === 1 ? 3 : 1, plots: Array.from({ length: MAX[k] }, (_, n) => {
-    const s = at[(n + f) % at.length], crop = CROP[k][k === "milpa" ? Math.floor(n / 3) % 3 : n % CROP[k].length], grown = { seed: 0, sprout: 1, growing: 2, ready: 9 }[s];
+    if (stage === "empty") return null; const s = at[(n + f) % at.length], crop = CROP[k][k === "milpa" ? Math.floor(n / 3) % 3 : n % CROP[k].length], grown = { seed: 0, sprout: 1, growing: 2, ready: 9 }[s];
     return { crop, planted: d(-3), grown, dry: 0, water: n % 2 ? d(0) : d(-1), watered: d(0) }; }) }; });
   e.crops = { date: today, farms: out, harvested: {} }; e.land = { size };
   const list = things === "all" ? ALL : things === "some" ? SOME : []; e.placed = put(list); e.inv = { ...e.inv }; for (const [id] of list) e.inv[id] = (e.inv[id] || 0) + 1;

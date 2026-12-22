@@ -49,7 +49,9 @@ def seat(w, c, cush, n):
 def i_sofa(): return seat(2.2, "#8fd3bd", p["cloth"], 2)
 def i_armchair(): return seat(1.24, "#f3a3b4", p["gold"], 1)
 def i_beanbag():
-    return blob([(0, 0, .3, .46), (0, .2, .5, .34), (0, -.2, .24, .36), (.25, 0, .24, .3), (-.25, 0, .24, .3)], "#b9a7ee", detail=.08, tris=420).warp(lambda P: np.c_[P[:, :2], np.maximum(P[:, 2], .0)]).grad(dark("#b9a7ee", .15), light("#b9a7ee", .25), 0, .8) + ball(.05, p["gold"], 7).move(0, .3, .84)
+    c = "#a893ea"; o = lambda r, x, y, z, *k: ball(r, c, 18, 11).move(0, 0, -r).scale(*k).move(x, y, z)
+    g = join(o(.5, 0, -.05, .24, 1, 1, .5), o(.44, 0, .2, .46, 1, .62, .86), o(.2, .36, .0, .34, 1, 1.5, .8), o(.2, -.36, .0, .34, 1, 1.5, .8)).grad(dark(c, .16), light(c, .18), 0, .8)
+    return g + ball(.05, p["gold"], 8).scale(1, 1, .6).move(0, .2, .82) + flower("#ffffff", .1, h=0).turn(x=pi / 2 - .25).move(.0, -.12, .6)
 
 
 def i_table():
@@ -96,8 +98,10 @@ def i_desk():
 
 
 def i_rug():
-    g = slab(flower_outline(1.5, 10, 5, depth=.16), .025, p["cloth2"], r=.01) + slab(flower_outline(1.28, 10, 5, depth=.16), .032, "#ffd3dc", r=.005)
-    return g + slab(circle(.55, 24), .037, p["gold"], r=.005) + slab(circle(.4, 20), .042, light(p["gold"], .35), r=.005)
+    g = slab(circle(1.25, 40), .03, "#e8708e", r=.012) + slab(circle(1.12, 38), .034, "#fff0e4", r=0) + slab(circle(1.06, 38), .038, "#f08aa4", r=0)
+    for i in range(24): a = tau * i / 24; g += slab(rounded(.14, .045, .02, 2), .006, "#fff0e4", r=0).turn(z=a + pi / 2).move(cos(a) * .92, sin(a) * .92, .037)
+    for i in range(8): g += slab(circle(.2, 12, .4, 0, ry=.11), .006, "#fffaf4", r=0).turn(z=tau * i / 8).move(0, 0, .037 + .0008 * i)
+    return g + slab(circle(.17, 18), .012, p["gold"], r=.004).move(0, 0, .04)
 def i_pondrug():
     g = slab(circle(1.5, 32, ry=1.2), .025, p["roof3"], r=.01) + slab(circle(1.36, 30, ry=1.06), .032, light(p["water"], .25), r=.005)
     for x, y, r, b in ((.55, .3, .4, 1), (-.6, -.3, .34, 0), (-.35, .5, .24, 1)):
@@ -115,10 +119,9 @@ def i_portrait_flower():
     g = frame(.8, 1.0, p["gold"]) + panel(rounded(.54, .74, .02, 2), .01, "#ffe6ec", r=0).move(0, -.064)
     return g + box(.03, .012, .34, p["stem"], 0).move(0, -.078, -.33) + (slab(flower_outline(.18, 6, 5), .012, p["cloth"], r=0) + slab(circle(.07, 10), .018, p["gold"], r=0)).turn(x=pi / 2).move(0, -.066, .12)
 def i_clock():
-    g = cyl(.44, .1, p["roof3"], 26).turn(x=pi / 2) + cyl(.36, .02, CREAM, 24, bevel=0).turn(x=pi / 2).move(0, -.1)
-    for i in range(12): a = tau * i / 12; g += ball(.022 if i % 3 else .035, W2, 6, squash=.5).move(cos(a) * .3, -.12, sin(a) * .3)
-    g += tube([(0, -.13, 0), (.0, -.13, .24)], .014, p["ink"], 4) + tube([(0, -.13, 0), (.15, -.13, .08)], .018, p["ink"], 4) + ball(.03, p["accent"], 7).move(0, -.13)
-    return g + sum_([lathe([(.13, 0), (.1, .1), (0, .15)], p["roof3"], 10).turn(y=s * .5).move(s * .27, -.05, .37) for s in (-1, 1)])
+    g = cyl(.46, .1, p["roof3"], 28, bevel=.03).turn(x=pi / 2) + cyl(.37, .03, CREAM, 26, bevel=0).turn(x=pi / 2).move(0, -.085) + ring(.385, .025, dark(p["roof3"], .12), 28, 6).turn(x=pi / 2).move(0, -.1)
+    for i in range(12): a = tau * i / 12; g += ball(.02 if i % 3 else .034, W2, 7, squash=.5).turn(x=pi / 2).move(cos(a) * .3, -.115, sin(a) * .3)
+    return g + tube([(0, -.13, 0), (.0, -.13, .25)], .016, p["ink"], 5) + tube([(0, -.135, 0), (.16, -.135, .09)], .02, p["ink"], 5) + ball(.035, p["accent"], 9).move(0, -.14, -.035)
 def sum_(gs): return join(*gs)
 
 

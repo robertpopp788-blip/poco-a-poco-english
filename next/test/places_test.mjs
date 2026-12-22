@@ -18,7 +18,9 @@ const names = (n) => new Set(nodes(n).map((x) => x.name.replace(/\.\d+$/, "")));
   }
   // art for everything the game can sell or grow
   const crops = names("crops"), things = names("things"), room = names("room"), missing = [];
-  for (const f of C.farms) { if (!crops.has("farm_" + f.key)) missing.push("farm_" + f.key); if (P.FIELD[f.key]?.max < f.maxPlots) missing.push(f.key + ": more plots than places"); for (const c of f.crops) for (const s of ["growing", "ready"]) if (!crops.has(`crop_${c.id}_${s}`)) missing.push(`crop_${c.id}_${s}`); }
+  for (const f of C.farms) { if (!crops.has("farm_" + f.key)) missing.push("farm_" + f.key); if (!crops.has("mark_" + f.key)) missing.push("mark_" + f.key); if (P.FIELD[f.key]?.max < f.maxPlots) missing.push(f.key + ": more plots than places"); for (const c of f.crops) for (const s of ["growing", "ready"]) if (!crops.has(`crop_${c.id}_${s}`)) missing.push(`crop_${c.id}_${s}`); }
+  const { mod: { PICTURES } } = await load(["src/life/pictures.js"]), own = [...crops, ...things, ...room].filter((n) => /^(item|animal|farm)_(?!sprinkler)/.test(n)).map((n) => n.replace(/^(item|animal)_/, "")), old = own.filter((id) => !PICTURES.has(id) || !existsSync(path.join(NEXT, "art/items", id + ".webp")));
+  check("the shop shows a picture of the very model (node art3d/things/pictures.mjs)", !old.length && [...PICTURES].every((id) => existsSync(path.join(NEXT, "art/items", id + ".webp"))), old);
   check("a model for every farm and every crop", C.farms.length === 10 && !missing.length, missing);
   const out = C.items.filter((d) => d.r && !things.has("item_" + d.id) && !room.has("item_" + d.id)).map((d) => d.id);
   check("a model for everything that can be placed", out.length === 0, out);
