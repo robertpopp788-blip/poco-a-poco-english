@@ -142,8 +142,8 @@ export default function (el, params, ctx) {
     r.streak = ok ? r.streak + 1 : 0; r.best = Math.max(r.best, r.streak);
     game.cue(ok, r.streak); setHeat(); face(ok);
     if (!ok) return buzz([30, 50, 30]);
-    const heat = heatOf(r.streak); buzz(14); // (the cheer hangs from the streak badge, so the garland stays in sight) if (at) burst(at, { n: 8 + heat * 3, far: 70 + heat * 14, host: root }); pop(badge, 1.3);
-    const c = CHEER[r.streak]; if (!c) return;
+    const heat = heatOf(r.streak); buzz(14); if (at) burst(at, { n: 8 + heat * 3, far: 70 + heat * 14, host: root }); pop(badge, 1.3);
+    const c = CHEER[r.streak]; if (!c) return; // it hangs from the streak badge, so the garland stays in sight
     cheer.textContent = c;
     anim(cheer, [{ opacity: 0, transform: "scale(.3)" }, { opacity: 1, transform: "scale(1.08)", offset: 0.2 }, { opacity: 1, transform: "none", offset: 0.75 }, { opacity: 0, transform: "scale(.6)" }], { duration: 1400 });
   }

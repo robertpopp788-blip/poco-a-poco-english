@@ -26,5 +26,3 @@ export default {
     x.keys = (e) => { const b = /^[1-9]$/.test(e.key) && strips[+e.key - 1]; if (b) choose(b); return !!b; };
   }
 };
-/** The strips of a gap sentence: "She ___ tea." with drinks | drink. */
-export const strips = (s, words) => { const at = s.indexOf("___"); return words.map((w) => ({ text: s.replace("___", w), w, at })); };

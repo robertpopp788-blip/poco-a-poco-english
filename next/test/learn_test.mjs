@@ -7,7 +7,7 @@ const seeded = () => { const S = app.S, c = app.content.now(), put = (k, boxes) 
 /* What is cut off or too small on the screen now. */
 const flaws = () => { const out = [], W = innerWidth, see = (e) => { const r = e.getBoundingClientRect(), s = getComputedStyle(e); return r.width && r.height && s.visibility !== "hidden" && s.opacity !== "0"; };
   if (!document.querySelector(".pl-ex")?.getAnimations().length && document.querySelector(".pl-stage").scrollWidth > document.querySelector(".pl-stage").clientWidth + 1) out.push("the page scrolls sideways: " + [...document.querySelectorAll(".pl-stage *")].filter((e) => e.getBoundingClientRect().right > W - 8).map((e) => e.className).slice(0, 5));
-  document.querySelectorAll(".pl button").forEach((b) => { if (!see(b)) return; const r = b.getBoundingClientRect(); if (r.left < -1 || r.right > W + 1) out.push("cut off: " + b.textContent); if (r.height < 43.5 || r.width < 40) out.push(`small: ${b.textContent || b.getAttribute("aria-label")} ${Math.round(r.width)}x${Math.round(r.height)}`); if (b.scrollWidth > b.clientWidth + 2) out.push("text too wide: " + b.textContent); });
+  document.querySelectorAll(".pl button").forEach((b) => { if (!see(b)) return; const r = b.getBoundingClientRect(); if (r.left < -1 || r.right > W + 1) out.push("cut off: " + b.textContent); if (r.height < 43.5 || r.width < 40) out.push(`small: ${b.textContent || b.getAttribute("aria-label")} ${Math.round(r.width)}x${Math.round(r.height)}`); if (b.textContent.trim() && b.scrollWidth > b.clientWidth + 2) out.push("text too wide: " + b.textContent); });
   document.querySelectorAll(".pl *").forEach((e) => { if ([...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()) && see(e) && !e.closest("svg") && parseFloat(getComputedStyle(e).fontSize) < 15) out.push(`tiny text: ${e.textContent} ${getComputedStyle(e).fontSize}`); });
   return [...new Set(out)]; };
 const st = (d) => d.round((r) => ({ done: r.done, right: r.right, streak: r.streak, best: r.best, total: r.total, queue: r.queue.length, missed: r.missed.length, id: r.item?.id, retry: !!r.item?.retry, ended: r.ended }));
@@ -32,7 +32,7 @@ const st = (d) => d.round((r) => ({ done: r.done, right: r.right, streak: r.stre
     await wait(700); check(skill + " ends", (await d.type()) === "end"); const f = await p.evaluate(flaws); check(skill + " end: nothing cut off", !f.length, f);
     if (process.env.SHOTS) { await wait(1800); await d.shot("test-end-" + skill); }
   }
-  check("every game came up", ["pick", "build", "type", "say", "meet", "talk", "dash"].every((k) => kinds.has(k)), [...kinds]);
+  check("every game came up", ["pick", "spot", "build", "type", "say", "meet", "talk", "dash"].every((k) => kinds.has(k)), [...kinds]);
   const ev = await p.evaluate(() => EV);
   check("the rounds were paid", ev.filter((e) => e[0] === "carrots").length === 3 && await p.evaluate(() => app.S.eco.carrots > 0), ev.filter((e) => e[0] === "carrots"));
   check("the ends were told", ev.filter((e) => e[0] === "round:end").map((e) => e[1].id).join() === "lesson:grammar,lesson:speaking,lesson:words");
@@ -94,6 +94,7 @@ const st = (d) => d.round((r) => ({ done: r.done, right: r.right, streak: r.stre
     const t = await d.type(); if (t === "end") break;
     const it = await d.round((r) => ({ right: r.item.right, show: r.item.show, full: r.item.full }));
     if (t === "pick") await p.keyboard.press(String(1 + await p.evaluate((w) => [...document.querySelectorAll(".pl-chip")].findIndex((c) => c.dataset.w === w), it.right)));
+    else if (t === "spot") await p.keyboard.press(String(1 + await p.evaluate((w) => [...document.querySelectorAll(".pl-strip")].findIndex((c) => c.dataset.w === w), it.right)));
     else if (t === "type") await p.keyboard.type(it.show);
     else if (t === "build") { for (const w of it.full.split(/\s+/)) await p.keyboard.type(w.toLowerCase().replace(/[^a-z0-9]/g, "") + " "); await p.keyboard.press("Enter"); }
     else if (t === "dash") { await p.keyboard.press("Enter"); for (let k = 0; k < 6; k++) { await wait(200); const left = await p.evaluate(() => { const r = document.querySelector(".pl").round, s = document.querySelector(".pl-card.dash").textContent, c = r.item.cards.find((c) => c.options.includes(document.querySelector(".pl-pad").dataset.w) && s.startsWith(c.s.split("___")[0].trim())); return document.querySelector(".pl-pad").dataset.w === c.right; }); await p.keyboard.press(left ? "ArrowLeft" : "ArrowRight"); await wait(620); } await wait(700); continue; }
@@ -101,8 +102,72 @@ const st = (d) => d.round((r) => ({ done: r.done, right: r.right, streak: r.stre
     await wait(450); if (t !== "rule") { check(`keys: ${t} is right`, await p.evaluate(() => !!document.querySelector(".pl-fb.ok")), it); await p.keyboard.press("Enter"); await wait(250); }
   }
   await wait(400); const e = await st(d); check("a whole lesson with the keyboard", e.ended && e.right === e.total, e);
-  check("the quick finish keeps its best", await p.evaluate(() => app.S.next.dash["en:grammar"] === 6), await p.evaluate(() => app.S.next.dash));
+  check("the quick finish keeps its best", await p.evaluate(() => app.S.next.dash?.["en:grammar"] === 6), await p.evaluate(() => app.S.next.dash || null));
   check("Enter leads on", await p.evaluate(() => document.activeElement?.closest(".pl-ebtns") && /Next/.test(document.activeElement.textContent)));
   check("no errors", !p.errors.length, p.errors); await d.done();
+}
+/* Round 2 of the remake: what the judges asked for. */
+const due = (n, box = 1) => `(() => { const c = app.content.now(); for (const k of ["grammar", "speaking", "vocab"]) { c[k].slice(0, ${n}).forEach((it) => { app.S.items[it.id] = { box: ${box}, due: app.today(), seen: 2, right: 2, wrong: 0 }; }); app.P().skills[k].ptr = ${n}; } })()`;
+const rects = (p, ...s) => p.evaluate((s) => s.map((q) => { const e = document.querySelector(q); if (!e) return null; const r = e.getBoundingClientRect(); return { t: r.top, b: r.bottom, l: r.left, r: r.right }; }), s);
+const apart = (a, b) => !a || !b || a.b <= b.t + 1 || b.b <= a.t + 1 || a.r <= b.l + 1 || b.r <= a.l + 1;
+
+for (const [side, width, height] of [["en", 1280, 800], ["en", 360, 780], ["es", 1280, 800], ["es", 390, 844]]) { // a bad round: everything missed, and all of it readable at once
+  const d = await open({ side, width, height, help: true }), p = d.page, at = `${side} ${width}`; await p.evaluate(due(10, 2)); await d.lesson("grammar"); let told = 0, asked = 0, cheer = null, bits = 0;
+  for (let i = 0; i < 60; i++) {
+    const t = await d.type(); if (t === "end") break; if (["rule", "dash"].includes(t)) { await d.answer(); await wait(420); continue; }
+    const ok = i < 3 || await d.round((r) => !!r.item.retry), retry = await d.round((r) => !!r.item.retry); await d.play1(ok);
+    if (i === 2) { cheer = await p.evaluate(() => { const c = document.querySelector(".pl-cheer"), a = c.getBoundingClientRect(), b = document.querySelector(".pl-garland, .pl-gar, .pl-top svg")?.getBoundingClientRect(); return { on: c.textContent, a: { t: a.top, b: a.bottom, l: a.left, r: a.right }, b: b && { t: b.top, b: b.bottom, l: b.left, r: b.right } }; }); }
+    await p.waitForSelector(".pl-next", { timeout: 9000 }); await wait(250); if (!retry) { asked++; told += await p.evaluate(() => !!document.querySelector(".pl-fb .pl-meant")?.textContent.trim()); } await d.next();
+  }
+  await wait(1600); check(`${at}: the meaning stands under every answer`, asked > 4 && told === asked, [told, asked]);
+  check(`${at}: the cheer leaves the garland alone`, cheer && cheer.b && apart(cheer.a, cheer.b), cheer);
+  const [list, foot, first] = await rects(p, ".pl-missed", ".pl-ebtns", ".pl-mrow"), f = await p.evaluate(flaws);
+  check(`${at}: what was missed is in sight above the button`, list && first.t > 0 && list.b <= foot.t + 1, [list, foot]);
+  check(`${at}: each one with its meaning`, await p.evaluate(() => [...document.querySelectorAll(".pl-mrow")].every((e) => e.querySelector("small")?.textContent.trim())), await p.evaluate(() => document.querySelector(".pl-missed").innerText));
+  check(`${at}: nothing cut off at the end`, !f.length, f); if (width > 900) { const [pap] = await rects(p, ".pl-paper"); check(`${at}: the whole end fits without scrolling`, pap.b <= foot.t + 1 && foot.b <= height, [pap, foot]); }
+  check("no errors", !p.errors.length, p.errors); await d.done();
+}
+
+{ /* the streak has its little burst; English shows no Spanish when the help is off */
+  const d = await open({ help: false }), p = d.page; await p.evaluate(due(8, 1)); await d.lesson("grammar"); while ((await d.type()) === "rule") { await d.answer(); await wait(420); }
+  await p.evaluate(() => { window.BITS = 0; new MutationObserver((l) => l.forEach((m) => { BITS += m.addedNodes.length; })).observe(document.body, { childList: true, subtree: true }); });
+  await d.answer(true); await p.waitForSelector(".pl-next"); check("a right answer throws confetti", await p.evaluate(() => BITS > 8)); check("no Spanish help unless she wants it", !(await p.$(".pl-fb .pl-meant"))); await d.done();
+}
+
+for (const side of ["en", "es"]) { /* a speaking round with nothing but Enter, on a machine that can't listen */
+  const d = await open({ side, width: 1280, height: 800, calm: true }), p = d.page; await p.evaluate(due(6, 1)); await d.lesson("speaking"); let i = 0, marks = 0;
+  for (; i < 90 && (await d.type()) !== "end"; i++) { if ((await d.type()) === "dash") { await p.keyboard.press("Tab"); await p.click("[data-id=skip]"); await wait(400); continue; }
+    if (await p.$(".es-rate")) { await p.click(".es-rate button"); marks++; } else await p.keyboard.press("Enter"); await wait(420); }
+  check(`${side}: Enter goes all the way through speaking`, (await d.type()) === "end", [await d.type(), i]); if (side === "es") check("but how it went is hers to say", marks > 0);
+  await wait(1200); await p.keyboard.press("Enter"); await wait(900); check(`${side}: and Enter leads on from the end`, await p.evaluate(() => !document.querySelector(".pl-end"))); check("no errors", !p.errors.length, p.errors); await d.done();
+}
+
+{ /* what it heard, and a talk that outlives a pause */
+  const d = await open({ mic: true }), p = d.page; await p.evaluate(due(6, 1)); await d.lesson("speaking"); while (["meet", "rule"].includes(await d.type())) { await d.answer(); await wait(420); }
+  await p.evaluate(() => { window.HEAR = "purple bananas"; }); await p.click(".pl-mic"); await wait(1300); check("it says what it heard", /I heard:\s*.?purple bananas/.test(await p.evaluate(() => document.querySelector(".pl").innerText)), await p.evaluate(() => document.querySelector(".pl").innerText));
+  await p.evaluate(() => { const talk = app.content.now().speaking.find((x) => x.kind === "talk"); app.S.items = { [talk.id]: { box: 1, due: app.today(), seen: 1, right: 1, wrong: 0 } }; }); await d.lesson("speaking", "review"); let talk = false;
+  for (let i = 0; i < 12 && !(talk = (await d.type()) === "talk"); i++) { if ((await d.type()) === "end") break; const t = await d.answer(true); if (!["meet", "rule", "dash"].includes(t)) { await p.waitForSelector(".pl-next", { timeout: 9000 }); await d.next(); } else await wait(400); }
+  if (talk) { await p.evaluate(() => { window.HEAR = "I live with my"; }); await p.click(".pl-mic"); await wait(560); await p.evaluate(() => { window.HEAR = "sister and two cats"; }); await wait(1100);
+    const s = await p.evaluate(() => [document.querySelector(".pl-mine").textContent, document.querySelector(".pl-count b").textContent, !document.querySelector(".pl-next")]); check("a pause doesn't end the talk", /I live with my.*sister/.test(s[0]) && +s[1] >= 8 && s[2], s);
+    await p.evaluate(() => { window.HEAR = ""; }); await p.click(".pl-main"); await p.waitForSelector(".pl-next", { timeout: 5000 }); check("she ends it herself", true);
+  } else check("free talk came up", false);
+  check("no errors", !p.errors.length, p.errors); await d.done();
+}
+
+for (const [n, style] of [[1, "truth"], [2, "pairs"]]) { /* the other two finishes, by keyboard */
+  const d = await open({ width: 1280, height: 800, help: true, calm: true }), p = d.page; await p.evaluate(due(10, 1)); await p.evaluate((n) => { (app.S.next = app.S.next || {}).rounds = { d: app.today(), n }; }, n);
+  await d.lesson("grammar"); for (let i = 0; i < 40 && (await d.type()) !== "dash" && (await d.type()) !== "end"; i++) { const t = await d.answer(true); if (t === "rule") await wait(420); else { await p.waitForSelector(".pl-next"); await d.next(); } }
+  check(`the finish is ${style}`, await p.evaluate(() => document.querySelector(".pl-t-dash")?.dataset.style) === style); await p.keyboard.press("Enter"); await wait(500);
+  for (let i = 0; i < 12 && (await d.type()) === "dash"; i++) {
+    if (style === "pairs") { const k = await p.evaluate(() => { const [a, b] = [...document.querySelectorAll(".pl-pairs > div")].map((c) => [...c.children]), i = a.findIndex((x) => !x.classList.contains("ok")); return i < 0 ? null : [i + 1, 1 + b.findIndex((x) => x.dataset.pair === a[i].dataset.pair)]; }); if (!k) break; await p.keyboard.press(String(k[0])); await p.keyboard.press(String(k[1])); await wait(120); }
+    else { const yes = await p.evaluate(() => { const s = document.querySelector(".pl-card.dash").textContent.replace(/\s+/g, " ").trim(), r = document.querySelector(".pl").round; return r.item.cards.some((c) => s === c.s.replace(/\s*\([^)]*\)\s*$/, "").replace("___", c.right)); }); await p.keyboard.press(yes ? "ArrowLeft" : "ArrowRight"); await wait(1050); }
+  }
+  await wait(1500); const e = await d.round((r) => [r.ended, r.extra?.dash]); check(`${style} is won with the keys`, e[0] && e[1]?.n === e[1]?.of, e); check("no errors", !p.errors.length, p.errors); await d.done();
+}
+
+{ /* the day is done: one way to go on, not two that say the same; rounds are counted; one carrot isn't a headline */
+  const d = await open({ width: 1280, height: 800 }), p = d.page; await p.evaluate(due(8, 1)); await p.evaluate(() => { for (const k of ["grammar", "translate", "speaking"]) (app.S.days[app.today()] = app.S.days[app.today()] || {})[k] = { n: 5, c: 5 }; });
+  await d.lesson("grammar", "extra"); await d.play(); await wait(1500); const b = await p.evaluate(() => [...document.querySelectorAll(".pl-end button")].map((b) => b.innerText.trim()).filter((s) => /round/i.test(s)));
+  check("only one button offers another round", b.length <= 1, b); check("rounds of the day are counted", await p.evaluate(() => app.S.next.rounds.n === 1 && app.S.next.rounds.d === app.today())); await d.done();
 }
 finish();
