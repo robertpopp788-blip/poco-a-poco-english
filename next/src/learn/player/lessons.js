@@ -1,9 +1,9 @@
 /* The three daily lessons, for both language sides: which questions (core/progress.js, v90's spaced review), which game each one is
    today, what it writes down, and what the end screen says.
-     startLesson(skill, { mode, chain, onExit })      skill: "grammar" | "translate" | "speaking", mode: "normal" | "extra" | "practice"
-   Other lessons made of the same parts use lessonEnd() and lessonKit(). */
+     startLesson(skill, { mode })      skill: "grammar" | "translate" | "speaking", mode: "normal" | "extra" | "practice" */
 import TR from "../../../../translate.js?core";
 import "./types.js";
+import app from "../../core/app.js";
 import { startRound, registerRound } from "../player.js";
 import { state, side as openSide, P, save, streak } from "../../core/state.js";
 import { today } from "../../core/dates.js";
@@ -88,7 +88,7 @@ function growth(list, group, sub) {
   const a = count();
   return () => [...count()].filter(([k, v]) => v.n > a.get(k).n).sort((p, q) => (q[1].n - a.get(q[0]).n) - (p[1].n - a.get(p[0]).n) || q[1].n / q[1].of - p[1].n / p[1].of).slice(0, 2).map(([k, v]) => ({ name: k, sub: sub(v), from: a.get(k).n, to: v.n, of: v.of }));
 }
-/** Pays, writes the lesson down and makes the end screen. o = { skill, mode, sum, acc, correct, total, chain, onExit, grew, list, score } */
+/** Pays, writes the lesson down and makes the end screen. o = { skill, mode, sum, acc, correct, total, grew, score, miss, again } */
 export function lessonEnd(o) {
   const { skill, mode, sum } = o, acc = o.acc ?? sum.acc, was = SKILLS.filter(doneToday).length;
   const carrots = payLesson(skill, acc, mode, sum.newCount), daily = SKILLS.includes(skill);
@@ -99,17 +99,17 @@ export function lessonEnd(o) {
   if (w.trend === "up") notes.push(t(`Level up! Next time: ${n} new ${N[0]}.`, `¡Subes! La próxima: ${n} ${N[1]} nuevas.`));
   else if (w.trend === "down") notes.push(t(`Next time a little easier: ${n} new, more review.`, `La próxima, más fácil: ${n} nuevas y más repaso.`));
   else if (w.trend === "same" && skill !== "translate" && acc >= 0.85) notes.push(t(`One more round like this and you get ${n + 1} new ones.`, `Otra ronda así y te tocan ${n + 1} nuevas.`));
-  const left = SKILLS.filter((k) => !doneToday(k)), nextK = o.chain?.[0] || (daily ? left[0] : null), S = byId(skill), days = streak();
-  const view = { pct: Math.round(acc * 100), carrots, notes, grew: o.grew?.() || [], isNew: false, score: o.score,
+  const S = byId(skill), days = streak(), step = app.nextStep();
+  const view = { pct: Math.round(acc * 100), reward: carrots, notes, grew: o.grew?.() || [], isNew: sum.newCount > 0, score: o.score,
     missed: [...new Set(sum.missedIds)].map((id) => S.get(id)).filter(Boolean).map(o.miss || missLine[skill]),
     day: daily ? SKILLS.map((k) => ({ icon: k, name: LESSON[k][0], done: doneToday(k), now: k === skill && mode === "normal" && SKILLS.filter(doneToday).length > was })) : null,
-    next: nextK ? { id: "next", icon: nextK, label: t(`Next: ${LESSON[nextK][0]}`, `Sigue: ${LESSON[nextK][1]}`), run: () => startLesson(nextK, { chain: (o.chain || []).slice(1), onExit: o.onExit }) } : null,
-    again: { id: "again", label: t("One more round", "Otra ronda"), run: () => (o.again ? o.again() : startLesson(skill, { mode: "extra", onExit: o.onExit })) } };
+    next: step && !(step.again && step.id === skill) ? { id: "next", icon: step.icon, title: step.again ? t(`Another round: ${step.title}`, `Otra ronda: ${step.titleEs}`) : t(`Next: ${step.title}`, `Sigue: ${step.titleEs || step.title}`), go: () => app.go(step.go[0], step.go[1], { replace: true }) } : null,
+    again: { id: "again", title: t("One more round", "Otra ronda"), go: () => (o.again ? o.again() : startLesson(skill, { mode: "extra" })) } };
   if (w.goal) { view.goal = true; view.title = t("Today's three are done!", "¡Las tres de hoy, listas!"); view.line = t(`${days} ${days === 1 ? "day" : "days"} in a row.`, `${days} ${days === 1 ? "día" : "días"} de racha.`); }
   return view;
 }
 
-export function startLesson(skill, { mode = "normal", chain = [], onExit, restore = null } = {}) {
+export function startLesson(skill, { mode = "normal", restore = null } = {}) {
   const C = content.now(); let queue, acc = null;
   if (restore) { const all = byId(skill); queue = restore.items.map((s) => ({ it: all.get(s.id), isNew: s.isNew, practice: s.practice, retry: s.retry })); if (queue.some((q) => !q.it)) return null; }
   else queue = buildQueue(skill, mode);
@@ -121,14 +121,14 @@ export function startLesson(skill, { mode = "normal", chain = [], onExit, restor
   const topics = new Set(refs.map((it) => it.topic)), level = (it) => C.levels[it.lvl].split(" · ")[1] || C.levels[it.lvl];
   const grew = growth(() => (skill === "grammar" ? C.grammar.filter((it) => topics.has(it.topic)) : C[skill].filter((it) => refs.some((r) => r.lvl === it.lvl))), skill === "grammar" ? (it) => it.topic : (it) => `${LESSON[skill][0]}, ${level(it)}`, (v) => `${v.n} of ${v.of} ${NOUN[skill][0]}`);
   return startRound({
-    id: skill, kind: "lesson", title: t(LESSON[skill][0], LESSON[skill][1]), items, restore, onExit,
-    resume: { skill, mode, chain }, again: skill === "grammar" ? (x) => grammarItem({ it: x.ref, practice: x.practice, retry: true }) : skill === "speaking" ? (x) => speakingItem({ it: x.ref, practice: x.practice, retry: true }) : undefined,
-    record: (x, res) => record(skill, x.ref, res.ok, !!x.practice, res.hard),
+    id: "lesson:" + skill, kind: "lesson", title: t(LESSON[skill][0], LESSON[skill][1]), items, restore,
+    resume: { skill, mode }, again: skill === "grammar" ? (x) => grammarItem({ it: x.ref, practice: x.practice, retry: true }) : skill === "speaking" ? (x) => speakingItem({ it: x.ref, practice: x.practice, retry: true }) : undefined,
+    onAnswer: (x, ok, first, res) => first && record(skill, x.ref, ok, !!x.practice, res.hard),
     finale: skill === "grammar" ? (r) => grammarDash(refs, r.missed.map((m) => m.ref)) : undefined,
-    finish(sum) {
-      if (!sum.total) return { pct: 100, score: "", title: t("All caught up!", "¡Vas al día!"), line: t("Nothing to review right now.", "Nada que repasar por ahora."), next: chain[0] ? { icon: chain[0], label: t(`Next: ${LESSON[chain[0]][0]}`, `Sigue: ${LESSON[chain[0]][1]}`), run: () => startLesson(chain[0], { chain: chain.slice(1), onExit }) } : null };
+    onEnd(sum) {
+      if (!sum.total) return { pct: 100, score: "", title: t("All caught up!", "¡Vas al día!"), line: t("Nothing to review right now.", "Nada que repasar por ahora.") };
       const tr = skill === "translate", a = tr ? acc ?? sum.acc : null;
-      const v = lessonEnd({ skill, mode, sum, chain, onExit, grew, acc: a ?? undefined, ...(tr ? { correct: a >= 0.8 ? 1 : 0, total: 1, score: Math.round(a * 100) + "%" } : {}) });
+      const v = lessonEnd({ skill, mode, sum, grew, acc: a ?? undefined, ...(tr ? { correct: a >= 0.8 ? 1 : 0, total: 1, score: Math.round(a * 100) + "%" } : {}) });
       if (tr && mode === "normal") v.notes.push(a >= 0.8 ? t("This paragraph comes back in a few days.", "Este párrafo vuelve en unos días.") : t("This paragraph comes back tomorrow.", "Este párrafo vuelve mañana."));
       if (sum.extra.dash) v.tags = [{ icon: "checks", text: `Quick finish ${sum.extra.dash.n}/${sum.extra.dash.of}${sum.extra.dash.best ? ", your best" : ""}` }];
       if (sum.right === sum.total || tr) v.line = v.goal ? v.line : null;
@@ -136,7 +136,7 @@ export function startLesson(skill, { mode = "normal", chain = [], onExit, restor
     }
   });
 }
-registerRound("lesson", (p, saved) => startLesson(p.skill, { mode: p.mode, chain: p.chain, restore: saved }));
+registerRound("lesson", (p, saved) => startLesson(p.skill, { mode: p.mode, restore: saved }));
 /** How many questions the next round has, for a button: { n, due, isNew } */
 export const lessonSize = (skill) => { const q = buildQueue(skill, "normal"); return { n: q.length, isNew: q.filter((x) => x.isNew).length, due: Math.min(dueItems(skill).length, DUE_CAP[skill]) }; };
 export { today, wordsIn };

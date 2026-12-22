@@ -9,11 +9,11 @@ import { draggable } from "./dom.js";
 
 const bare = (s) => s.toLowerCase().normalize("NFD").replace(/[^a-z0-9]/g, "");
 export default {
-  render(x) {
-    const { item, h } = x, line = h("div.pl-line", { "aria-label": "Your sentence" }), bank = h("div.pl-bank"), peek = h("div.pl-tipbox");
+  render(stage, item, x) {
+    const { h } = x, line = h("div.pl-line", { "aria-label": "Your sentence" }), bank = h("div.pl-bank"), peek = h("div.pl-tipbox");
     let locked = false, buf = "", bufT = 0;
     const tiles = shuffle(item.tiles).map((w, i) => {
-      const b = h("button.pl-tile", { "data-w": w }, h("span", { text: w }), i < 9 ? keycap(i + 1) : null), home = h("span.pl-hole", {}, b);
+      const b = h("button.press.word.pl-tile", { "data-w": w }, h("span", { text: w }), i < 9 ? keycap(i + 1) : null), home = h("span.pl-hole", {}, b);
       b.home = home; bank.append(home); b.addEventListener("click", () => toggle(b));
       draggable(b, { start: () => !locked, drop: (e, under) => { b.style.transform = ""; if (line.contains(under) || (under === line)) place(b, spotAt(e.clientX, e.clientY, b)); else if (b.parentNode === line && !line.contains(under)) back(b); } });
       return b;

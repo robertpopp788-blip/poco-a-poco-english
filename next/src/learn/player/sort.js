@@ -6,8 +6,8 @@ import { t } from "../../core/i18n.js";
 import { draggable } from "./dom.js";
 
 export default {
-  render(x) {
-    const { item, h } = x, deck = item.cards.slice(); let known = 0, learn = 0, lock = false, top = null, card = null;
+  render(stage, item, x) {
+    const { h } = x, deck = item.cards.slice(); let known = 0, learn = 0, lock = false, top = null, card = null;
     const pile = h("div.pl-deck"), kN = h("b", { text: 0 }), lN = h("b", { text: 0 }), kBox = h("div.pl-basket.know", {}, h("span.pl-ic", { html: x.icon("check") }), kN, x.words(t("I know", "Ya sé"))), lBox = h("div.pl-basket.learn", {}, h("span.pl-ic", { html: x.icon("learn") }), lN, x.words(t("To learn", "Por aprender")));
     const inp = h("input.pl-in.wide", { type: "text", autocomplete: "off", autocapitalize: "off", autocorrect: "off", spellcheck: "false", enterkeyhint: "go", "aria-label": "Your answer" }), ask = h("p.pl-ask-l");
     const go = x.main(t("Check", "Revisar"), () => check(), { disabled: true });

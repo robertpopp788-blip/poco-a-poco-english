@@ -6,8 +6,9 @@ import { sentence, clue, hintButton, tipHtml, keycap } from "./bits.js";
 import { draggable } from "./dom.js";
 
 export default {
-  render(x) {
-    const { item, h } = x, S = item.s ? sentence(item.s, { lang: x.lang }) : null, tip = h("div.pl-tipbox"), opts = item.keepOrder ? item.options : shuffle(item.options);
+  render(stage, item, x) {
+    if (item.right == null) item = { ...item, right: item.answer, keepOrder: true, body: true }; // "choice": { prompt, options, answer, label? }
+    const { h } = x, S = item.s ? sentence(item.s, { lang: x.lang }) : null, tip = h("div.pl-tipbox"), opts = item.keepOrder ? item.options : shuffle(item.options);
     const gap = S?.gap, card = h("div.pl-card", {}, item.prompt ? h("p.pl-prompt", { text: item.prompt }) : null, S?.el, S ? clue(S.hint) : null, item.sub ? h("p.pl-sub", { text: item.sub }) : null);
     let locked = false;
     const choose = async (b) => {
@@ -26,7 +27,7 @@ export default {
       (gap || right).classList.add("fixed");
       x.settle({ ok, value: w, say: item.say === false ? null : item.full || item.right, words: S?.words, body: `<s>${x.h("i", { text: w }).innerHTML}</s> <b>${x.h("i", { text: item.right }).innerHTML}</b>`, why: item.why || tipHtml(item.tip) });
     };
-    const chips = opts.map((w, i) => h("button.pl-chip", { "data-w": w, onclick: (e) => choose(e.currentTarget) }, h("span", { text: w }), keycap(i + 1)));
+    const chips = opts.map((w, i) => h("button.press.word.pl-chip", { "data-w": w, onclick: (e) => choose(e.currentTarget) }, h("span", { text: w }), keycap(i + 1)));
     if (gap) chips.forEach((c) => draggable(c, {
       start: () => !locked, move: (e) => { const r = gap.getBoundingClientRect(); gap.classList.toggle("near", Math.hypot(e.clientX - r.left - r.width / 2, e.clientY - r.top - r.height / 2) < 90); },
       drop: (e, under) => { const near = gap.classList.contains("near") || card.contains(under); gap.classList.remove("near"); if (near) choose(c); c.style.transform = ""; }

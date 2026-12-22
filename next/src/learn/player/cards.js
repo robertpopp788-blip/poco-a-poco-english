@@ -5,8 +5,8 @@ import { t } from "../../core/i18n.js";
 import { sentence, tipHtml, heard } from "./bits.js";
 
 export const rule = {
-  render(x) {
-    const { item, h } = x, S = item.example && sentence(item.example.s, { lang: x.lang });
+  render(stage, item, x) {
+    const { h } = x, S = item.example && sentence(item.example.s, { lang: x.lang });
     const lines = String(item.text).match(/[^.!?]+(?:\.(?=\w)[^.!?]+)*[.!?]+[)”"]*|[^.!?]+$/g) || [item.text];
     x.el.append(h("p.pl-ask-l", {}, x.words(t("New idea", "Idea nueva"))), h("div.pl-card.rule", {}, h("h2.pl-rtitle", { text: item.title }), S ? h("div.pl-demo", {}, S.el) : null,
       h("ul.pl-rlist", {}, lines.map((l) => h("li", { html: tipHtml({ text: l.trim() }, { title: false }).replace(/^<p>|<\/p>$/g, "") }))), item.help ? h("p.pl-help", { text: item.help, lang: "es" }) : null));
@@ -16,8 +16,8 @@ export const rule = {
   }
 };
 export const meet = {
-  render(x) {
-    const { item, h } = x; let open = false;
+  render(stage, item, x) {
+    const { h } = x; let open = false;
     const back = h("div.pl-means", { hidden: true }, h("p.pl-mean", { text: item.means, lang: x.lang === "es" ? "en" : "es" }), item.ex ? h("p.pl-ex1", { text: item.ex, lang: x.lang }) : null);
     const card = h("button.pl-card.meet", { "aria-label": item.word, onclick: () => flip() }, item.pic ? h("img.pl-pic", { src: item.pic, alt: "" }) : null, h("span.pl-word", { text: item.word, lang: x.lang, "data-len": item.word.length > 12 ? "l" : "s" }), back, h("span.pl-flip", {}, x.words(t("Tap to see it", "Toca para ver"))));
     const flip = () => { if (open) return x.speak(item.word, { word: item.own }); open = true; back.hidden = false; card.querySelector(".pl-flip").remove(); card.classList.add("open"); x.pop(card, 1.03); x.rise(back); x.speak(item.ex ? item.word + ". " + item.ex : item.word); go.label(t("Got it", "La tengo")); };

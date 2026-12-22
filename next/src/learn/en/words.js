@@ -2,7 +2,7 @@
    fields are the ones these lessons had before v70 (S.items, S.skills.vocab, S.sorted, S.para, S.extra), so old progress counts.
      startWords({ mode })    a round of words       startSort()    the deck       startParagraph()    sentence by sentence */
 import "../player/types.js";
-import { startRound, registerRound } from "../player.js";
+import { startRound, registerRound, player } from "../player.js";
 import { state, save } from "../../core/state.js";
 import { today, addDays } from "../../core/dates.js";
 import { emit } from "../../core/bus.js";
@@ -30,7 +30,7 @@ const drawn = (en) => { if (!art) { art = new Map(); Object.values(C().boards ||
 /* "My answer should count": checked by the rules, and remembered. */
 const log = (row) => emit("protest", row); // core sends it to the daily review
 function protestButton(judge, accept) {
-  const box = h("div.pl-protest"), b = h("button.pl-small", { onclick: (e) => { e.stopPropagation(); const r = judge(); box.replaceChildren(h("p", { text: r.ok ? "You were right! " + r.why : r.why })); if (r.ok) accept(r); } }, words(t("My answer should count", "Mi respuesta es correcta")));
+  const box = h("div.pl-protest"), b = h("button.press.btn.small", { onclick: (e) => { e.stopPropagation(); const r = judge(); box.replaceChildren(h("p", { text: r.ok ? "You were right! " + r.why : r.why })); if (r.ok) accept(r); } }, words(t("My answer should count", "Mi respuesta es correcta")));
   box.append(b); return box;
 }
 
@@ -61,7 +61,7 @@ function deal(queue) {
   if (fresh.length) out.push(...old.splice(0, 1), wordItem(fresh[fresh.length - 1]));
   return out.concat(old);
 }
-export function startWords({ mode = "normal", onExit, restore = null } = {}) {
+export function startWords({ mode = "normal", restore = null } = {}) {
   useFixes(content.fixes);
   let items, queue;
   if (restore) { const by = new Map(C().vocab.map((v) => [v.id, v])); queue = restore.items.map((s) => ({ it: by.get(s.id), isNew: s.isNew, practice: s.practice, retry: s.retry, check: s.uncounted })); if (queue.some((q) => !q.it)) return null; items = queue.map(wordItem); }
@@ -69,31 +69,32 @@ export function startWords({ mode = "normal", onExit, restore = null } = {}) {
   const refs = queue.map((q) => q.it), lv = (it) => C().levels[it.lvl], known = (l) => C().vocab.filter((v) => lv(v) === l && (S().items[v.id]?.box || 0) >= 1).length;
   const levels = [...new Set(refs.map(lv))], was = new Map(levels.map((l) => [l, known(l)]));
   return startRound({
-    id: "vocab", kind: "words", title: t("Words", "Palabras"), items, restore, onExit, resume: { mode }, side: "en",
+    id: "lesson:words", kind: "words", title: t("Words", "Palabras"), items, restore, resume: { mode },
     again: (x) => wordItem({ it: x.ref, dir: x.dir, practice: x.practice, retry: true }),
-    record(x, res) {
-      record("vocab", x.ref, res.ok, !!x.practice, res.hard);
+    onAnswer(x, ok, first, res) {
+      if (!first) return;
+      record("vocab", x.ref, ok, !!x.practice, res.hard);
       // A new word right at once is asked again in a minute. Right twice, it jumps a box.
-      if (x.isNew && res.ok) queueCheck(x.ref);
+      if (x.isNew && ok) queueCheck(x.ref);
     },
     finale: (r) => { const list = [...new Set([...r.missed.map((m) => m.ref), ...refs.slice().reverse()])].slice(0, 6), all = [...new Set(refs)]; return all.length < 4 ? null : { type: "dash", id: "dash", key: "en:words", cards: list.map((it) => ({ id: it.id, word: it.en, options: [it.es, pick(all.filter((o) => o !== it && o.es !== it.es)).es], right: it.es })) }; },
-    finish(sum) {
+    onEnd(sum) {
       if (!sum.total) return { pct: 100, score: "", title: t("All caught up!", "¡Vas al día!"), line: t("No words to review right now.", "No hay palabras que repasar.") };
-      const v = lessonEnd({ skill: "vocab", mode, sum, onExit, miss: (it) => ({ text: it.en, sub: it.es, say: it.en }), again: () => startWords({ mode: "extra", onExit }),
+      const v = lessonEnd({ skill: "vocab", mode, sum, miss: (it) => ({ text: it.en, sub: it.es, say: it.en }), again: () => startWords({ mode: "extra" }),
         grew: () => levels.map((l) => ({ name: l, sub: `${known(l)} words known`, from: was.get(l), to: known(l), of: C().vocab.filter((x) => lv(x) === l).length })).filter((g) => g.to > g.from).slice(0, 2) });
       if (sum.extra.dash) v.tags = [{ icon: "checks", text: `Quick finish ${sum.extra.dash.n}/${sum.extra.dash.of}` }];
       return v;
     }
   });
 }
-function queueCheck(it) { import("../player.js").then(({ currentRound }) => { const r = currentRound(); if (r && !r.over) { r.add([wordItem({ it, check: true })], Math.min(3, r.queue.length)); r.stash(); } }); }
+const queueCheck = (it) => { const r = player.live; if (r && !r.ended) r.add([wordItem({ it, check: true })], Math.min(3, r.queue.length)); };
 registerRound("words", (p, saved) => startWords({ mode: p.mode, restore: saved }));
 
 /* ---------- the deck: which words does she already know? ---------- */
 const SORT_N = 12;
 const sortedMap = () => (S().sorted = S().sorted || {});
 export const unsorted = () => { const s = sortedMap(); return C().vocab.filter((it) => !S().items[it.id] && !s[it.id]); };
-export function startSort({ onExit } = {}) {
+export function startSort() {
   useFixes(content.fixes);
   const batch = unsorted().slice(0, SORT_N), total = C().vocab.length;
   const cards = batch.map((it) => { const es = Math.random() < 0.5; return { id: it.id, ref: it, to: es ? "es" : "en", word: es ? it.en : it.es, answer: es ? it.es : it.en, hear: it.en, hearFirst: es, check: es ? toEs(it) : toEn(it), exact: (v) => normT(v) && (es ? esList(it) : [it.en]).some((a) => a.toLowerCase() === v.trim().toLowerCase()) }; });
@@ -105,12 +106,12 @@ export function startSort({ onExit } = {}) {
     save();
   };
   const protest = (x, c, typed, accept) => protestButton(() => { const es = c.to === "es", r = protestWord(C().vocab, c.ref, typed, es); log({ kind: "word", item: c.id, to_es: es, prompt: c.word, expected: c.answer, answer: typed, auto_ok: r.ok }); return r; }, () => { rememberAnswer(S(), c.ref, typed, c.to === "es", today()); setTimeout(accept, 700); });
-  return startRound({ id: "sort", kind: "sort", title: t("Sort your words", "Ordena tus palabras"), side: "en", onExit, leaveNote: t("The words you sorted stay sorted.", "Las que ya ordenaste se quedan ordenadas."),
+  return startRound({ id: "lesson:sort", kind: "sort", title: t("Sort your words", "Ordena tus palabras"), leaveNote: t("The words you sorted stay sorted.", "Las que ya ordenaste se quedan ordenadas."),
     items: batch.length ? [{ type: "sort", id: "sort", cards, count: cards.length, place, protest, noRetry: true }] : [],
-    finish(sum) {
+    onEnd(sum) {
       const left = unsorted().length, k = sum.extra.known || 0, l = sum.extra.learn || 0;
       return { pct: 100, score: String(k), scoreSub: k === 1 ? "word you know" : "words you know", title: left ? t("All sorted!", "¡Ordenadas!") : t("Every word is sorted!", "¡Todas ordenadas!"), line: l ? t(`${l} new ${l === 1 ? "word" : "words"} to learn, a few at a time.`, `${l} por aprender, poco a poco.`) : t("You knew them all.", "Las sabías todas."),
-        grew: [{ name: "Words sorted", sub: `${total - left} of ${total}`, from: total - left - k - l, to: total - left, of: total }], again: left ? { label: t(`${Math.min(SORT_N, left)} more`, `${Math.min(SORT_N, left)} más`), run: () => startSort({ onExit }) } : null, next: { icon: "learn", label: t("Learn new words", "Aprender nuevas"), run: () => startWords({ onExit }) } };
+        grew: [{ name: "Words sorted", sub: `${total - left} of ${total}`, from: total - left - k - l, to: total - left, of: total }], again: left ? { title: t(`${Math.min(SORT_N, left)} more`, `${Math.min(SORT_N, left)} más`), go: () => startSort() } : null, next: { icon: "learn", title: t("Learn new words", "Aprender nuevas"), go: () => startWords() } };
     } });
 }
 
@@ -134,7 +135,7 @@ export function nextPara() {
   const any = all.slice().sort((a, b) => (st[a.id] ? st[a.id].due : "") < (st[b.id] ? st[b.id].due : "") ? -1 : 1);
   return any[0] ? { p: any[0], isNew: false, practice: true } : null;
 }
-export function startParagraph({ onExit } = {}) {
+export function startParagraph() {
   useFixes(content.fixes);
   const nx = nextPara(); if (!nx) return null;
   const p = nx.p, flip = Math.random() < 0.5, lines = p.s.map((x, i) => { const es = (i % 2 === 1) !== flip; return { text: es ? x.en : x.es, model: es ? x.es : x.en, lang: es ? "en" : "es", to: es ? "es" : "en", es, keys: x.keys }; });
@@ -145,7 +146,7 @@ export function startParagraph({ onExit } = {}) {
     const html = l.model.split(/\s+/).map((w) => { const n = cut(w).length, ok = Array.from({ length: n }, (_, i) => hit[off + i]).every(Boolean); off += n; return `<span class="${ok ? "key" : "key miss"}">${esc(w)}</span>`; }).join(" ");
     return { ok: score >= 0.6, close: score < 0.85, score, html, missed: target.filter((_, i) => !hit[i]) };
   };
-  return startRound({ id: p.id, kind: "paragraph", title: p.title, side: "en", onExit,
+  return startRound({ id: "lesson:paragraph", kind: "paragraph", title: p.title,
     items: [{ type: "lines", id: p.id, title: p.title, lines, count: lines.length, noRetry: true, help: (k) => lines[k].keys.map((v) => (lines[k].es ? { w: v.es.split("/")[0].trim(), m: "" } : { w: v.en, m: "" })),
       live: (k, v) => { const cut = split(lines[k]); return alignWords(cut(lines[k].model), cut(v)); },
       judge(k, v) {
@@ -154,7 +155,7 @@ export function startParagraph({ onExit } = {}) {
         return r;
       },
       finish: () => ({ ok: true }) }],
-    finish(sum) {
+    onEnd(sum) {
       const avg = scores.reduce((a, b) => a + b, 0) / Math.max(1, scores.length), all = (S().para = S().para || {}), st = all[p.id] || (all[p.id] = { box: 0, due: today(), seen: 0 });
       st.seen++; st.last = today(); st.best = Math.max(st.best || 0, avg);
       if (!nx.practice) {
@@ -163,7 +164,7 @@ export function startParagraph({ onExit } = {}) {
         else st.due = addDays(today(), 1);
       }
       save(); const full = p.s.map((x) => x.en).join(" ");
-      return { pct: Math.round(avg * 100), score: Math.round(avg * 100) + "%", line: avg >= 0.8 ? null : t("This paragraph comes back tomorrow.", "Este párrafo vuelve mañana."), missed: [{ text: full, say: full }], again: { label: t("Another paragraph", "Otro párrafo"), run: () => startParagraph({ onExit }) } };
+      return { pct: Math.round(avg * 100), score: Math.round(avg * 100) + "%", line: avg >= 0.8 ? null : t("This paragraph comes back tomorrow.", "Este párrafo vuelve mañana."), missed: [{ text: full, say: full }], again: { title: t("Another paragraph", "Otro párrafo"), go: () => startParagraph() } };
     } });
 }
 export { deaccent };

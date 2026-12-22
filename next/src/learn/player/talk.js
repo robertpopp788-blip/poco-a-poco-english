@@ -5,8 +5,8 @@ import { canListen, listen, stopListening } from "../../core/speech.js";
 import { wordsIn } from "./check.js";
 
 export default {
-  render(x) {
-    const { item, h } = x, C = 2 * Math.PI * 54;
+  render(stage, item, x) {
+    const { h } = x, C = 2 * Math.PI * 54;
     let on = null, got = "", done = false;
     const num = h("b", { text: "0" }), arc = h("div.pl-goal", { html: `<svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="54"/><circle class="v" cx="60" cy="60" r="54" stroke-dasharray="${C}" stroke-dashoffset="${C}" transform="rotate(-90 60 60)"/></svg>` });
     const ring = arc.querySelector(".v"), mic = h("button.pl-mic", { "aria-label": "Talk", onclick: () => (on ? on() : start()) }, h("i.pl-ring"), h("i.pl-ring"), h("span.pl-ic", { html: x.icon("mic") }));

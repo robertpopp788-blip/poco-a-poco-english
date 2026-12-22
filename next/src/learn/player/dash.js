@@ -8,8 +8,8 @@ import { game } from "./sound.js";
 import { sentence, keycap } from "./bits.js";
 
 export default {
-  render(x) {
-    const { item, h } = x, cards = item.cards; let i = -1, right = 0, lock = true, raf = 0, until = 0, span = 0, alive = true;
+  render(stage, item, x) {
+    const { h } = x, cards = item.cards; let i = -1, right = 0, lock = true, raf = 0, until = 0, span = 0, alive = true;
     const N = state.S.next = state.S.next || {}, best = (N.dash = N.dash || {})[item.key] || 0;
     const fuse = h("i"), score = h("div.pl-dscore", {}, cards.map(() => h("i"))), card = h("div.pl-card.dash"), pads = h("div.pl-pads");
     const over = () => { alive = false; cancelAnimationFrame(raf); x.round.extra = { ...x.round.extra, dash: { n: right, of: cards.length, best: right > best } }; if (right > best) { N.dash[item.key] = right; save(); } x.minor([]); game.scene(null); x.later(() => x.next(), 650); };
@@ -18,7 +18,7 @@ export default {
       if (x.dead) return; if (++i >= cards.length) return over();
       const c = cards[i], S = c.s ? sentence(c.s, { lang: x.lang }) : null; pads.dataset.gap = "";
       card.replaceChildren(S ? S.el : h("p.pl-word", { text: c.word, "data-len": c.word.length > 12 ? "l" : "s" })); card.S = S;
-      pads.replaceChildren(...shuffle(c.options).map((o, k) => h("button.pl-pad", { "data-w": o, onclick: (e) => hit(e.currentTarget) }, h("span", { text: o }), keycap(k ? "→" : "←"))));
+      pads.replaceChildren(...shuffle(c.options).map((o, k) => h("button.press.pl-pad", { "data-w": o, onclick: (e) => hit(e.currentTarget) }, h("span", { text: o }), keycap(k ? "→" : "←"))));
       x.rise(card, 0, 24); span = Math.max(3600, 7000 - i * 500); until = performance.now() + span; lock = false; cancelAnimationFrame(raf); burn();
     };
     const hit = (b) => {

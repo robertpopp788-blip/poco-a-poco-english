@@ -6,13 +6,14 @@
    Without a microphone (or when it fails) she rates herself. Space starts and stops listening. */
 import { t } from "../../core/i18n.js";
 import { canListen, canSpeak, listen, stopListening } from "../../core/speech.js";
-import { spoken, heardAll } from "./check.js";
+import { heardAll } from "../../core/answers.js";
+import { spoken } from "./check.js";
 import { sentence, clue } from "./bits.js";
 
 const LABEL = [t("Listen, then say it", "Escucha y repite"), t("Read it out loud", "Léela en voz alta"), t("From memory", "De memoria")];
 export default {
-  render(x) {
-    const { item, h } = x, stage = item.gap || item.ask ? 1 : item.stage || 0, tipBox = h("div.pl-tipbox"), sub = h("p.pl-heard", { "aria-live": "polite" });
+  render(_, item, x) {
+    const { h } = x, stage = item.gap || item.ask ? 1 : item.stage || 0, tipBox = h("div.pl-tipbox"), sub = h("p.pl-heard", { "aria-live": "polite" });
     const S = sentence(item.gap ? item.gap.s : item.text, { lang: x.lang }), W = S.words, hidden = stage === 2 || !!item.ask;
     if (hidden) S.el.classList.add("hush");
     let tries = 0, on = null, got = "", done = false;

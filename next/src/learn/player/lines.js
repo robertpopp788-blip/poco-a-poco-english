@@ -9,8 +9,8 @@ import { t } from "../../core/i18n.js";
 import { h as H } from "./dom.js";
 
 export default {
-  render(x) {
-    const { item, h } = x, L = item.lines, mine = (item.kept || []).slice();
+  render(_, item, x) {
+    const { h } = x, L = item.lines, mine = (item.kept || []).slice();
     let k = mine.length, locked = false, end = null;
     const rows = L.map((l) => h("div.pl-ln", {}, h("p.pl-src", { text: l.text, lang: l.lang }), h("p.pl-own", { hidden: true }))), page = h("div.pl-page", {}, h("h2", { text: item.title }), rows);
     const lights = h("div.pl-lights", { "aria-hidden": "true" }), inp = h("textarea.pl-write", { rows: "2", autocomplete: "off", autocapitalize: "sentences", spellcheck: "false", enterkeyhint: "done" }), help = h("div.pl-tipbox"), ask = h("p.pl-ask-l");

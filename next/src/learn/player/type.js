@@ -6,8 +6,8 @@ import { normT } from "../../core/answers.js";
 import { sentence, clue, tipHtml, hintButton, letters, heard, heardSlow } from "./bits.js";
 
 export default {
-  render(x) {
-    const { item, h } = x, right = item.show || item.answers[0], tip = h("div.pl-tipbox");
+  render(stage, item, x) {
+    const { h } = x, right = item.show || item.answers[0], tip = h("div.pl-tipbox");
     const inp = h("input.pl-in", { type: "text", autocomplete: "off", autocapitalize: "off", autocorrect: "off", spellcheck: "false", enterkeyhint: "go", "aria-label": "Your answer", lang: item.lang || x.lang });
     const S = item.s ? sentence(item.s, { gap: h("span.pl-gap.typing", {}, inp), lang: x.lang }) : null, slots = item.slots && !S ? h("div.pl-slots", { "aria-hidden": "true" }) : null;
     const field = S ? null : h("div.pl-field", { class: slots ? "slotted" : "" }, slots, inp);

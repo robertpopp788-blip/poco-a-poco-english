@@ -199,12 +199,14 @@ function onBeatTime() {
 }
 export const game = {
   start(side) {
-    clearTimeout(G.fadeT);
+    clearTimeout(G.fadeT); clearTimeout(G.stopT);
     G.side = GAME[side] ? side : "en"; G.on = true; G.fin = false; G.heat = G.want = G.run = 0; G.scene = null;
     if (tone0) tone0.frequency.setTargetAtTime(18000, ac.currentTime, 0.05);
     if (setting("gameMusic")) play(loop()); else if (cur && cur.game) halt();
   },
-  stop() { clearTimeout(G.fadeT); G.on = false; if (cur && cur.game) { halt(); if (isl) music.island(isl); } },
+  /** Stops in a moment, unless another game starts: the beat goes on from one round to the next. */
+  leave() { clearTimeout(G.stopT); G.stopT = setTimeout(game.stop, 250); },
+  stop() { clearTimeout(G.fadeT); clearTimeout(G.stopT); G.on = false; if (cur && cur.game) { halt(); if (isl) music.island(isl); } },
   scene(name) { G.scene = name || null; },
   heat(streak) { G.run = streak; G.want = heatOf(streak); return G.want; },
   cue(ok, streak) {
