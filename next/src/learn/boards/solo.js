@@ -5,6 +5,7 @@
      kind, items (in order), gap (how many later a missed one comes back), wait: [ms after a right answer, ms after a miss]
      ask(item, { again }) -> { label, main, sub, art }      html; art is the picture on the card
      judge(text, item) -> { r: "ok" | "close" | "accent" | "no" | "empty" | "wait", msg }          choices(item) -> [{ text, ok }] instead
+     real(text, item) -> { html, free } what a wrong answer really is, meet: who is introduced first (both as in board.js)     slow(item) -> more ms for a told answer with more to read
      hint(item, tries) -> [English, Spanish] after a miss, or null   answer(item, ok) -> { main, art }: what the card turns into
      tools(item) -> element, next to the question           seen(item, first), say(item), id(item), ph, caps, lang, start, voice (see board.js) } */
 import { el, esc, t, words, Icon, Button, hush, canListen } from "./deps.js";
@@ -39,6 +40,7 @@ export const solo = (game) => (table) => {
     if (many) opts.replaceChildren(...many.map((c, i) => el("button.press.so-opt", { type: "button", onclick: (e) => choose(c, e.currentTarget, many) }, el("kbd", String(i + 1)), c.text)));
     if (!first) { drop(card); if (!many && asked && !voice?.on()) inp.focus({ preventScroll: true }); }
     asked++;
+    game.meet?.hold(q.item, () => { if (root.isConnected && !many && !voice?.on()) inp.focus({ preventScroll: true }); }, first ? 250 : 0);
   }
   function settle(ok) {
     const q = cur(), it = q.item; pause = true; right = ok; const mine = ++turn;
@@ -48,24 +50,25 @@ export const solo = (game) => (table) => {
     game.seen?.(it, first, q); game.say?.(it, ok);
     show.hidden = skip.hidden = true; inp.value = ""; if (ok) inp.classList.add("right"); root.classList.add("told");
     const a = game.answer(it, ok); if (a.flip === false) { face(a, ok ? "ok" : "no"); pop(who, 1.1); } else flip(card, () => { if (turn === mine) face(a, ok ? "ok" : "no"); });
-    goNow = () => { clearTimeout(timer); goNow = null; if (!root.isConnected || over) return; if (D.over) { over = true; voice?.off(); inp.blur(); return table.end(); } say(""); ask(); };
-    timer = setTimeout(goNow, wait[ok ? 0 : 1]);
+    goNow = () => { clearTimeout(timer); goNow = null; if (!root.isConnected || over) return; if (D.over) { over = true; game.meet?.done(); voice?.off(); inp.blur(); return table.end(); } say(""); ask(); };
+    timer = setTimeout(goNow, wait[ok ? 0 : 1] + (game.slow?.(it, ok) || 0));
   }
   const back = () => words("It'll come back in a moment.", "Volverá en un momento.");
-  function reveal() { if (pause || over) return; say(back()); settle(false); }
-  function doSkip() { if (pause || over || !D.skip()) return; say(""); inp.value = ""; ask(); }
-  function miss(said) {
-    const n = D.miss(), it = cur().item; table.no(inp, id(it)); inp.classList.add("wrong"); inp.dataset.len = inp.value.length;
-    if (n >= TRIES) { say(back()); return settle(false); }
-    say(`${said ? esc(said) + "? " : ""}${notQuite(TRIES - n, game.hint?.(it, n))}`, "bad");
+  function reveal() { if (pause || over || game.meet?.on()) return; say(back()); settle(false); }
+  function doSkip() { if (pause || over || game.meet?.on() || !D.skip()) return; say(""); inp.value = ""; ask(); }
+  function miss(said, real = said && game.real?.(said, cur().item)) {
+    if (real?.free) { say(real.html, "tip"); return; }
+    const lead = real?.html || (said ? esc(said) + "?" : ""), n = D.miss(), it = cur().item; table.no(inp, id(it)); inp.classList.add("wrong"); inp.dataset.len = inp.value.length;
+    if (n >= TRIES) { say(real ? `${lead} ${back()}` : back()); return settle(false); }
+    say(notQuite(TRIES - n, game.hint?.(it, n), lead), "bad");
   }
   function check() {
     if (pause) { goNow?.(); return; } // Enter goes on now
-    if (over) return;
+    if (over || game.meet?.on()) return;
     const v = game.judge(inp.value, cur().item);
     if (v.r === "empty") return;
     if (v.r === "wait") { say(v.msg, "tip"); inp.select(); return; }
-    if (v.r === "no") { miss(); inp.select(); return; }
+    if (v.r === "no") { miss("", game.real?.(inp.value, cur().item)); inp.select(); return; }
     say(v.msg || words(RIGHT[D.n % RIGHT.length], "¡Bien!"), "good"); settle(true);
   }
   function choose(c, b, many) {
@@ -74,8 +77,8 @@ export const solo = (game) => (table) => {
     if (c.ok) { say(words(RIGHT[D.n % RIGHT.length], "¡Bien!"), "good"); return settle(true); }
     b.classList.add("wrong"); D.miss(); table.no(b, id(cur().item)); say(back()); settle(false);
   }
-  const voice = mic && listener({
-    match: game.voice.match, alive: () => !over && inp.isConnected, target: () => (pause || over ? null : cur().item), placed: (nm) => recent.includes(nm),
+  const voice = !mic ? null : listener({
+    match: game.voice.match, alive: () => !over && inp.isConnected, target: () => (pause || over || game.meet?.on() ? null : cur().item), placed: (nm) => recent.includes(nm),
     hit: () => { say(words("Right!", "¡Bien!"), "good"); settle(true); }, miss, reveal, which: (nm) => say(`Which ${esc(nm)}? Say the full name.`, "tip"),
     heard: (x, fin) => say(`I heard “${esc(x.length > 34 ? "…" + x.slice(-34) : x)}”${fin ? ". Try again." : ""}`, "tip"),
     state: (on, why) => { mic.classList.toggle("on", on); mic.setAttribute("aria-pressed", on); inp.placeholder = on ? "Listening…" : game.ph; if (on) { inp.blur(); say(game.voice.ask); } else say(why || ""); }
@@ -94,5 +97,5 @@ export const solo = (game) => (table) => {
   }, { signal });
   ask(true); say(game.start || "");
   if (voice && game.voice.on) voice.start(); else if (opts.hidden) setTimeout(() => root.isConnected && inp.focus({ preventScroll: true }), 120);
-  return () => { over = true; clearTimeout(timer); voice?.off(); hush(); ctl.abort(); };
+  return () => { over = true; game.meet?.off(); clearTimeout(timer); voice?.off(); hush(); ctl.abort(); };
 };

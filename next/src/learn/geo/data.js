@@ -6,7 +6,9 @@ export { flat };
 import { AF_DOTS } from "./afdots.js";
 
 const W = globalThis;
-const caps = (s) => s.split(";").map((r) => { const [st, c] = r.split(":"), alts = c.split("|"); return { id: st, st, cap: alts[0], alts }; });
+/* st is the key of the maps and of saved progress; name is what is shown, the same as in flags.js (and as geo.js has it) */
+const SHOWN = { "Cabo Verde": "Cape Verde", "Côte d'Ivoire": "Ivory Coast", "Gambia": "The Gambia" };
+const caps = (s) => s.split(";").map((r) => { const [st, c] = r.split(":"), alts = c.split("|"); return { id: st, st, name: SHOWN[st] || st, cap: alts[0], alts }; });
 export const CAPS = caps("Alabama:Montgomery;Alaska:Juneau;Arizona:Phoenix;Arkansas:Little Rock;California:Sacramento;Colorado:Denver;Connecticut:Hartford;Delaware:Dover;Florida:Tallahassee;Georgia:Atlanta;Hawaii:Honolulu;Idaho:Boise;Illinois:Springfield;Indiana:Indianapolis;Iowa:Des Moines;Kansas:Topeka;Kentucky:Frankfort;Louisiana:Baton Rouge;Maine:Augusta;Maryland:Annapolis;Massachusetts:Boston;Michigan:Lansing;Minnesota:Saint Paul|St Paul|St. Paul;Mississippi:Jackson;Missouri:Jefferson City;Montana:Helena;Nebraska:Lincoln;Nevada:Carson City;New Hampshire:Concord;New Jersey:Trenton;New Mexico:Santa Fe;New York:Albany;North Carolina:Raleigh;North Dakota:Bismarck;Ohio:Columbus;Oklahoma:Oklahoma City;Oregon:Salem;Pennsylvania:Harrisburg;Rhode Island:Providence;South Carolina:Columbia;South Dakota:Pierre;Tennessee:Nashville;Texas:Austin;Utah:Salt Lake City;Vermont:Montpelier;Virginia:Richmond;Washington:Olympia;West Virginia:Charleston;Wisconsin:Madison;Wyoming:Cheyenne");
 export const EUCAPS = caps("Albania:Tirana|Tirane;Andorra:Andorra la Vella|Andorra;Austria:Vienna;Belarus:Minsk;Belgium:Brussels;Bosnia and Herzegovina:Sarajevo;Bulgaria:Sofia;Croatia:Zagreb;Cyprus:Nicosia;Czechia:Prague;Denmark:Copenhagen;Estonia:Tallinn;Finland:Helsinki;France:Paris;Germany:Berlin;Greece:Athens;Hungary:Budapest;Iceland:Reykjavik;Ireland:Dublin;Italy:Rome;Kosovo:Pristina|Prishtina;Latvia:Riga;Liechtenstein:Vaduz;Lithuania:Vilnius;Luxembourg:Luxembourg|Luxembourg City;Malta:Valletta;Moldova:Chisinau;Monaco:Monaco|Monaco City;Montenegro:Podgorica;Netherlands:Amsterdam;North Macedonia:Skopje;Norway:Oslo;Poland:Warsaw;Portugal:Lisbon;Romania:Bucharest;Russia:Moscow;San Marino:San Marino|City of San Marino;Serbia:Belgrade;Slovakia:Bratislava;Slovenia:Ljubljana;Spain:Madrid;Sweden:Stockholm;Switzerland:Bern|Berne;Ukraine:Kyiv|Kiev;United Kingdom:London");
 export const AFCAPS = caps("Algeria:Algiers;Angola:Luanda;Benin:Porto-Novo;Botswana:Gaborone;Burkina Faso:Ouagadougou;Burundi:Gitega;Cabo Verde:Praia;Cameroon:Yaoundé;Central African Republic:Bangui;Chad:N'Djamena|N Djamena;Comoros:Moroni;Côte d'Ivoire:Yamoussoukro;Djibouti:Djibouti|Djibouti City;DR Congo:Kinshasa;Egypt:Cairo;Equatorial Guinea:Ciudad de la Paz|Oyala;Eritrea:Asmara;Eswatini:Mbabane;Ethiopia:Addis Ababa|Addis Abeba;Gabon:Libreville;Gambia:Banjul;Ghana:Accra;Guinea:Conakry;Guinea-Bissau:Bissau;Kenya:Nairobi;Lesotho:Maseru;Liberia:Monrovia;Libya:Tripoli;Madagascar:Antananarivo;Malawi:Lilongwe;Mali:Bamako;Mauritania:Nouakchott;Mauritius:Port Louis;Morocco:Rabat;Mozambique:Maputo;Namibia:Windhoek;Niger:Niamey;Nigeria:Abuja;Republic of the Congo:Brazzaville;Rwanda:Kigali;São Tomé and Príncipe:São Tomé;Senegal:Dakar;Seychelles:Victoria;Sierra Leone:Freetown;Somalia:Mogadishu;South Africa:Pretoria|Tshwane;South Sudan:Juba;Sudan:Khartoum;Tanzania:Dodoma;Togo:Lomé;Tunisia:Tunis;Uganda:Kampala;Zambia:Lusaka;Zimbabwe:Harare");
@@ -23,6 +25,8 @@ export const capSize = (R) => Math.ceil(R.list.length / R.groups);
 export const capAll = (R) => Array.from({ length: R.groups }, (_, i) => i + 1);
 export const capRange = (R, g) => { const z = capSize(R); return `${g * z - z + 1}-${Math.min(g * z, R.list.length)}`; };
 export const capGroup = (R, g) => { const z = capSize(R); return R.list.slice(g * z - z, g * z); };
+/* "Albania to Liechtenstein": what a group is called, instead of its numbers */
+export const span = (list) => `${list[0].name} to ${list[list.length - 1].name}`;
 export const capTyped = (v, c) => checkTyped(deaccent(v), c.alts.map(deaccent));
 
 /* ---------- presidents ---------- */
@@ -31,6 +35,8 @@ let presAns = () => [], presNames = { exact: {}, keys: [] };
 const words = (nm) => nm.replace(/\./g, "").split(/\s+/);
 export const lastName = (nm) => words(nm).pop();
 export const surname = (nm) => (/ Van /.test(nm) ? nm.slice(nm.indexOf("Van ")) : nm.split(" ").slice(-1)[0]);
+/* "Lincoln", but "J. Q. Adams" and "G. W. Bush": a last name two presidents share gets the initials */
+export const shortName = (p) => { const s = surname(p.name); return PRES.some((x) => x.name !== p.name && surname(x.name) === s) ? `${words(p.name).slice(0, -1).map((w) => w[0] + ".").join(" ")} ${s}` : s; };
 export const ordinal = (n) => n + (["th", "st", "nd", "rd"][(n % 100 >= 11 && n % 100 <= 13) ? 0 : n % 10 < 4 ? n % 10 : 0]);
 export const presPic = (p) => "pics/" + p.name.toLowerCase().normalize("NFD").replace(/[^a-z ]/g, "").trim().replace(/ +/g, "-") + ".jpg";
 
@@ -77,7 +83,15 @@ export function presNumbered(v, p) {
   if (who) return who[0] === "?" && flat(p.name).endsWith(flat(last)) && flat(who).endsWith(flat(last)) ? "ok" : "no";
   return checkTyped(v, [last], false);
 }
-function mentions(ws, dict) {
+/* Whoever was typed, when it is really somebody (small typos too): [presidents], both terms and both Adamses. Else [] */
+const all = (nm) => PRES.filter((p) => p.name === nm);
+export function presWho(v) {
+  const who = presNames.exact[flat(v)];
+  if (who) return who[0] === "?" ? PRES.filter((p) => flat(p.name).endsWith(flat(lastName(who)))) : all(who);
+  const near = [...new Set(PRES.filter((p) => presTyped(v, p) === "close").map((p) => p.name))];
+  return near.length === 1 ? all(near[0]) : [];
+}
+export function mentions(ws, dict) {
   const { exact, keys } = dict, out = [];
   for (let i = 0; i < ws.length; i++) {
     let hit = null;
@@ -92,7 +106,7 @@ function mentions(ws, dict) {
   }
   return out;
 }
-const earHit = (ws, ear, max) => { if (ear.length) for (let i = 0; i < ws.length; i++) for (let n = 1; n <= max && i + n <= ws.length; n++) if (ear.includes(ws.slice(i, i + n).join(""))) return i + n; return 0; };
+export const earHit = (ws, ear, max) => { if (ear.length) for (let i = 0; i < ws.length; i++) for (let n = 1; n <= max && i + n <= ws.length; n++) if (ear.includes(ws.slice(i, i + n).join(""))) return i + n; return 0; };
 // Was p said? { end } = how many words are used up, or { wrong } = somebody else, or { which } = a name two people share.
 export function presHeard(text, p, numbered) {
   const ws = normT(text).split(" ").filter(Boolean), m = mentions(ws, presNames), hit = m.find((x) => x.who === p.name);
@@ -120,6 +134,11 @@ export function flagTyped(v, f) {
   const r = checkTyped(v, f.ans, false);
   return r === "close" && flagNames.keys.some((x) => flagNames.exact[x] !== f.name && lev(x, k) <= 1) ? "Check the spelling?" : r; // "Nigera": Niger or Nigeria?
 }
+/* The flag that was typed, when it is another country's */
+export function flagWho(v) {
+  const who = flagNames.exact[flat(deaccent(v))], near = who ? [] : FLAGS.filter((f) => checkTyped(deaccent(v), f.ans, false) === "close");
+  return who ? FLAGS.find((f) => f.name === who) || null : near.length === 1 ? near[0] : null;
+}
 export function flagHeard(text, f) {
   const ws = normT(deaccent(text)).split(" ").filter(Boolean), m = mentions(ws, flagNames), hit = m.find((x) => x.who === f.name);
   if (hit) return { end: hit.end, wrong: [] };
@@ -136,6 +155,8 @@ export function flagGroup(k) {
   if (ps.length === 1) return ps[0];
   return { key: flagKey(ps), name: ps.length === SETS.length ? "All regions" : ps.map((g) => g.name).join(" + ").replace("Africa 1 + Africa 2", "All Africa").replace("Asia 1 + Asia 2", "All Asia"), list: [].concat(...ps.map((g) => g.list)) };
 }
+/* Asia and Africa have too many flags for one board, so each is two: "Asia 1" says little without this */
+export const inside = (g) => { const n = g.list.map((f) => f.name).sort((a, b) => a.localeCompare(b)); return `${g.name}: ${n.slice(0, 3).join(", ")} and ${n.length - 3} more`; };
 /* Look-alikes: the curated families in flags.js (FLAG_LOOK), exactly as listed. */
 function lookSets(L) {
   if (!L || !L.one) return {};

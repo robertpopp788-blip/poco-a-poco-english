@@ -9,9 +9,13 @@ import { play } from "../boards/play.js";
 import { finish, go } from "./report.js";
 import { sendMissed } from "./flagit.js";
 import { ALL, keyOf } from "./keys.js";
+import { byThrees, introduce, isNew } from "../boards/meet.js";
 
 export const presPeek = (p) => ({ img: D.presPic(p), kicker: `${D.ordinal(p.n)} president`, title: p.name, sub: p.yrs + (p.party === "None" ? "" : ` · ${p.party}`), text: esc(p.clue), say: p.name });
-const short = (p) => D.surname(p.name);
+const short = (p) => D.shortName(p);
+/* What a wrong name really is: "That's Richard Nixon, the 37th." */
+const and = (a) => a.join(" and the ");
+const real = (v) => { const who = D.presWho(v), nm = [...new Set(who.map((p) => p.name))]; return who.length ? { html: `That's ${nm.map((x) => `<b>${esc(x)}</b>, the ${and(who.filter((p) => p.name === x).map((p) => D.ordinal(p.n)))}`).join(", or ")}.` } : null; };
 const front = (p) => `<b class="bd-num">${p.n}</b>`;
 const face = (p, { tw, th }) => `<span class="bd-face"><img src="${asset(D.presPic(p))}" alt="" draggable="false">${tw >= 92 ? `<span class="cap">${esc(tw >= 140 ? p.name : short(p))}${th >= 150 ? `<small>${esc(p.yrs)}</small>` : ""}</span>` : ""}<b class="n">${p.n}</b></span>`;
 // The faces are downloaded when a board opens, so each is there the moment it's needed
@@ -38,8 +42,11 @@ export function open(params) {
   const title = only ? "Presidents to practice" : type ? (mode === "random" ? "Presidents, any order" : "Presidents, in order") : full ? "All the presidents" : `Presidents ${from} to ${to}`, missed = new Set();
   preload(pool);
   const last = only ? null : { set: "presidents", mode, title: full ? "All the presidents" : `Presidents ${from}–${to}`, pics: list.slice(0, 3).map(D.presPic), params: { id: range }, bests: G.PS().best, key: key.replace(":hard", "") };
+  // A first board goes in order, three at a time, each three met before they are asked
+  const newcomer = !only && isNew("presidents"), queue = mode === "order" ? pool.slice() : newcomer && !type ? byThrees(pool, shuffle) : shuffle(pool);
+  const meet = newcomer ? introduce(queue, presPeek, { kind: "presidents", order: pool }) : null;
   const g = Object.assign(base(only && !type ? list : pool, hard), {
-    mode: type ? "type" : "find", queue: mode === "order" ? pool.slice() : shuffle(pool), title, jumps: mode === "random", id: (p) => p.id,
+    mode: type ? "type" : "find", queue, meet, real, title, jumps: mode === "random", id: (p) => p.id,
     seen: (p, ok) => { if (!ok) missed.add(p); G.presBoardRecord(p, ok); seen("pres", p.id, { ok, easy: !type }); }
   });
   Object.assign(g, type ? {
@@ -67,12 +74,15 @@ function practice(params) {
   const mixed = !G.presOrdered(), st = G.PS().items, missed = new Set();
   const items = G.presPractice(shuffle).map((q) => ({ ...q, ask: mixed && st[q.p.id]?.box > 3 ? pick(["number", "name", "years"]) : "name" }));
   preload(items.map((q) => q.p));
+  // The new ones are met first: his face, his number and one thing to remember
+  const fresh = items.filter((q) => q.isNew), meet = fresh.length ? introduce(items, (q) => presPeek(q.p), { items: fresh, size: G.PRES_NEW }) : null;
   const img = (p) => `<img src="${asset(D.presPic(p))}" alt="">`, choices = (p) => shuffle([p.yrs, ...shuffle(D.PRES.filter((x) => x.yrs !== p.yrs).map((x) => x.yrs)).slice(0, 3)]).map((y) => ({ text: y, ok: y === p.yrs }));
   return play({ id: "pres:practice", title: "Presidents, bit by bit", total: items.length, view: solo({
-    kind: "pres", items, gap: 3, wait: [2000, 4600], id: (q) => q.p.id, ph: "Type the answer", start: items[0]?.isNew ? "A new one. Take a guess, or press Show me." : "His last name is enough.",
-    ask: (q) => (q.ask === "years" ? { label: "When was he in office?", main: esc(q.p.name) } : q.ask === "number" ? { label: "What number president?", main: esc(q.p.name) } : { label: q.isNew ? "New: who was the" : "Who was the", main: `${D.ordinal(q.p.n)} president` }),
+    kind: "pres", items, meet, gap: 3, wait: [2000, 4600], id: (q) => q.p.id, ph: "Type the answer", start: "His last name is enough.",
+    ask: (q) => (q.ask === "years" ? { label: "When was he in office?", main: esc(q.p.name) } : q.ask === "number" ? { label: "What number president?", main: esc(q.p.name) } : { label: q.isNew ? "You just met him. Who was the" : "Who was the", main: `${D.ordinal(q.p.n)} president` }),
     choices: (q) => (q.ask === "years" ? choices(q.p) : null),
     judge: (v, { p, ask }) => { if (ask === "number") { const m = v.match(/\d+/); return { r: !m ? "empty" : +m[0] === p.n ? "ok" : "no" }; } const r = D.presNumbered(v, p); return { r, msg: r === "close" ? `Close enough: <b>${esc(p.name)}</b>` : "" }; },
+    real: (v, q) => { if (q.ask === "name") return real(v); const x = D.PRES[+(v.match(/\d+/) || [])[0] - 1]; return x ? { html: `The ${D.ordinal(x.n)} was <b>${esc(x.name)}</b>.` } : null; },
     hint: (q, n) => (q.ask === "name" ? [`It starts with “${D.surname(q.p.name).slice(0, n)}”.`] : null),
     answer: ({ p }) => ({ art: img(p), main: esc(p.name), sub: `<b>${p.n}</b> · ${esc(p.yrs)}<br>${esc(p.clue)}`, flip: true }), say: (q) => say(q.p.name),
     seen: (q, ok, e) => { if (e?.seen) return; if (!ok) missed.add(q.p); G.presRecord(q.p, ok, !!q.practice); seen("pres", q.p.id, { ok, easy: q.ask === "years" }); },

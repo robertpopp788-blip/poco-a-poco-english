@@ -10,6 +10,7 @@ import { solo } from "./solo.js";
 import { play } from "./play.js";
 import { finish, go } from "./report.js";
 import { boardName, boardPics } from "./last.js";
+import { introduce } from "./meet.js";
 
 const isEs = () => app.side === "es";
 export const blank = (w, full) => esc(w.ex).replace("___", full ? `<b>${esc(w.en)}</b>` : '<span class="gap"></span>');
@@ -56,17 +57,20 @@ export function open(params) {
     missed: () => [...missed].map((w) => ({ id: w.en, text: w.en, sub: w.es, say: w.ex ? `${w.en}. ${w.ex.replace("___", w.en)}` : w.en, img: w.pic })), practise: (ids) => go({ ...params, only: ids }),
     next: only ? { title: t("The whole board", "Todo el tablero"), go: () => go({ ...params, only: undefined }) } : nb && { title: t(`Next: ${titleOf(nb)}`, "Siguiente tablero"), go: () => { pick(nb); go({ ...ref(nb), mode, hard }); } }
   });
+  // A word typed that is really another one: what it means, which is what they mixed up
+  const real = (v, w) => { const x = [...B.list, ...pr.allBoards().flatMap((b) => b.list)].find((y) => y.en !== w.en && y.es !== w.es && judge(v, y, es).r === "ok"); return x ? { html: words(`“${x.en}” is ${x.es}.`, `“${x.en}” es ${x.es}.`) } : null; };
   const fresh = { done: pr.boardDone(B) }, common = { id: pr.boardThing(B), title: name, total: asked.length, hard, last, finish: done };
+  const queue = shuffle(asked), meet = only ? null : introduce(queue, wordPeek, { kind: "words" });
   if (mode === "one") return play({ ...common, view: solo({
-    kind: "word", items: shuffle(asked), gap: 3, wait: [1150, 2600], id: (w) => w.en, caps: "off", lang: es ? "es" : "en", ph: es ? "Type it in Spanish" : "Type it in English",
+    kind: "word", items: queue, meet, real, gap: 3, wait: [1150, 2600], id: (w) => w.en, caps: "off", lang: es ? "es" : "en", ph: es ? "Type it in Spanish" : "Type it in English",
     start: words("Type it and press Enter.", "Escríbelo y presiona Enter."),
     ask: (w) => ({ label: es ? "In Spanish?" : words("In English?", "¿En inglés?"), main: esc(w.es), sub: es ? (w.pos ? `<span class="chip">${esc(posLabel(w))}</span>` : "") : hard ? "" : blank(w) }),
-    judge: (v, w) => judge(v, w, es), hint: (w, k) => [`It starts with “${w.en.slice(0, k)}”.`, `Empieza con “${w.en.slice(0, k)}”.`],
+    judge: (v, w) => judge(v, w, es), hint: (w, k) => (hard ? null : [`It starts with “${w.en.slice(0, k)}”.`, `Empieza con “${w.en.slice(0, k)}”.`]),
     seen: (w, ok) => note(w, ok), say: (w) => speak(w, es && w.pos === "noun" ? artOf(w) : ""),
     answer: (w) => ({ art: w.pic ? `<img src="${asset(w.pic)}" alt="">` : "", main: (es && w.pos === "noun" && artOf(w) ? `<small>${artOf(w)}</small> ` : "") + esc(w.en), sub: hard || es ? esc(w.es) : blank(w, true) })
   }) });
   return play({ ...common, view: board({
-    kind: "words", mode: "find", hard, cells: shuffle(B.list), queue: shuffle(asked), title: name, id: (w) => w.en,
+    kind: "words", mode: "find", hard, cells: shuffle(B.list), queue, meet, title: name, id: (w) => w.en,
     tile: { ratio: 1.25, minW: 78, minH: 50, tall: B.plain ? 1.05 : 1.2, roomy: 132, texts: B.list.map((w) => w.en), pairs: B.list.map((w) => [w.en, mean(w)]), pic: B.list.some((w) => w.pic) }, alt: (w) => w.en, peek: wordPeek,
     front: (w) => `<span class="bd-word" lang="${es ? "es" : "en"}">${esc(w.en)}</span>`,
     open: (w) => { const cap = `<b lang="${es ? "es" : "en"}">${esc(w.en)}</b>${mean(w) ? `<small lang="${es ? "en" : "es"}">${esc(w.es)}</small>` : ""}`; return w.pic ? `<span class="bd-pic"><img src="${asset(w.pic)}" alt="" draggable="false"><span class="cap">${cap}</span></span>` : `<span class="bd-plain">${cap}</span>`; },

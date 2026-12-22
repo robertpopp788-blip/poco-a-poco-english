@@ -1,0 +1,21 @@
+/* Meeting three before they are asked */
+.mt > .panel { width: min(520px, calc(100vw - 20px)); max-height: calc(100dvh - 20px - var(--safe-t)); overflow: hidden; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: var(--s3); padding: var(--s5) var(--s4) var(--s3); text-align: left; }
+.mt header { text-align: center; } .mt header h2 { font-size: var(--t5); line-height: 1; } .mt header p { margin: 6px 0 0; } .mt .help { display: block; font: 600 var(--t1)/1.2 var(--font); }
+.mt-cards { display: grid; gap: var(--s3); min-height: 0; overflow: hidden auto; align-content: start; grid-auto-rows: max-content; }
+.mt-card { position: relative; display: grid; grid-template-columns: 104px minmax(0, 1fr) 24px; gap: var(--s3); align-items: center; width: 100%; padding: var(--s2) var(--s3) var(--s2) var(--s2); border-radius: var(--r2); corner-shape: var(--corner); background: var(--paper-2); text-align: left; min-height: 96px; }
+.mt-card:not(:has(> img, > .mt-art)) { grid-template-columns: minmax(0, 1fr) 24px; padding-left: var(--s4); }
+.mt-card > img, .mt-art { width: 104px; max-height: 122px; object-fit: contain; border-radius: var(--r1); } .mt-art { display: grid; place-items: center; height: 84px; } .mt-art svg { width: 96px; height: 80px; --shape: var(--hue-4); }
+.mt-t { display: grid; gap: 2px; min-width: 0; } .mt-t > small { font: 700 var(--t1)/1.2 var(--font); color: var(--ink-2); } .mt-t > b { font: 900 1.375rem/1.05 var(--font-big); overflow-wrap: anywhere; } .mt-t > span { font: 600 var(--t1)/1.25 var(--font); color: var(--ink-2); } .mt-t > .mt-x { font-weight: 500; color: var(--ink); margin-top: 3px; } .mt-x b { color: var(--main); }
+.mt-card > i { color: var(--ink-2); font-size: 22px; }
+.mt footer { display: grid; justify-items: center; gap: 0; } .mt footer .btn { margin-top: 0; }
+@media (max-width: 379px) {
+  .mt-card { grid-template-columns: 88px minmax(0, 1fr); } .mt-card:not(:has(> img, > .mt-art)) { grid-template-columns: minmax(0, 1fr); } .mt-card > img, .mt-art { width: 88px; } .mt-art svg { width: 82px; }
+  .mt-card > i { position: absolute; right: 10px; top: 8px; } .mt-t > b { font-size: 1.25rem; padding-right: 26px; } .mt-t > small + b { padding-right: 0; }
+}
+@media (min-width: 900px) {
+  .mt > .panel { width: min(960px, calc(100vw - 96px)); padding: var(--s6) var(--s6) var(--s4); gap: var(--s5); }
+  .mt-cards { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+  .mt-card, .mt-card:not(:has(> img, > .mt-art)) { grid-template-columns: minmax(0, 1fr); align-items: start; align-content: start; justify-items: center; text-align: center; padding: var(--s4); align-self: stretch; }
+  .mt-card > img { width: 100%; max-height: 210px; height: 210px; } .mt-art { width: 100%; height: 190px; max-height: none; } .mt-art svg { width: 190px; height: 180px; } .mt-card > .mt-t { grid-area: 2 / 1; width: 100%; } .mt-t > b { padding: 0 28px; } .mt-card > i { grid-area: 2 / 1; justify-self: end; align-self: start; }
+  .mt footer { grid-auto-flow: column; justify-content: center; align-items: center; gap: var(--s4); } .mt footer .btn.wide { width: auto; min-width: 260px; }
+}
