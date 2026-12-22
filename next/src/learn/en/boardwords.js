@@ -1,6 +1,6 @@
 /* More word boards for beginners, 24 words each, made from words the lessons of the same level teach and with our own drawings
    (art/words, drawn by art3d/words/draw.mjs). They come after the boards of boards.js and boards2.js in their level.
-     level: [{ t: "theme · tema", pics: three words whose drawings stand on the card, w: [[english, spanish, sentence with ___, drawing if it isn't called like the word]] }]
+     level: [{ t: "theme · tema", pics: three drawings for the card, w: [[english, spanish, sentence with ___, drawing if it isn't called like the word]] }]
    Loaded with the English pack. Add new boards at the end of a level only: a board's number is how its best scores are kept. */
 import { unrecorded } from "../../core/speech.js";
 
@@ -111,6 +111,86 @@ export const MORE = {
       ["cry", "llorar", "Sad movies make me ___."],
       ["smile", "sonreír / sonrisa", "Look at the camera and ___!"],
       ["win", "ganar", "Our team played well, but we didn't ___."]
+    ] },
+    { t: "Work, money and food · Trabajo, dinero y comida", pics: ["boss", "cash", "fry"], w: [
+      ["boss", "jefe", "My ___ gives me work every morning."],
+      ["meeting", "reunión", "The whole team has a ___ at ten."],
+      ["interview", "entrevista", "I have a job ___ tomorrow. I want that job!"],
+      ["message", "mensaje", "She sent a ___ to my phone."],
+      ["report", "informe / reporte", "I write a ___ about our work every month."],
+      ["busy", "ocupado", "I can't talk now. I'm very ___."],
+      ["appointment", "cita", "I have a doctor's ___ on Monday at nine."],
+      ["cash", "efectivo", "They don't take cards. Do you have ___?"],
+      ["bill", "cuenta / recibo", "We finished eating. Can we have the ___, please?"],
+      ["change", "cambio", "It was nine dollars. I gave ten, so here is my ___."],
+      ["pay", "pagar", "You can ___ with cash or with a card."],
+      ["sale", "oferta / rebaja", "Everything is cheaper today. There is a ___!"],
+      ["price", "precio", "What is the ___ of this shirt?"],
+      ["pharmacy", "farmacia", "I buy my medicine at the ___."],
+      ["post office", "oficina de correos", "I sent the letter from the ___.", "post-office"],
+      ["fry", "freír", "I ___ the eggs in a little oil."],
+      ["mix", "mezclar", "Put the flour and the milk in a bowl and ___ them."],
+      ["sweet", "dulce", "There is a lot of sugar in this. It's too ___."],
+      ["sour", "agrio / ácido", "Lemons are ___."],
+      ["delicious", "delicioso", "These tacos are ___. Can I have more?"],
+      ["birthday", "cumpleaños", "Today is my ___. I am twenty years old."],
+      ["surprise", "sorpresa", "Don't tell her about the party. It's a ___!"],
+      ["invite", "invitar", "I want to ___ all my friends to my house."],
+      ["celebrate", "celebrar", "We ___ the new year with our family."]
+    ] },
+    { t: "Streets and every day · Las calles y el día a día", pics: ["ride", "wake-up", "behind"], w: [
+      ["corner", "esquina", "The store is on the ___ of the two streets."],
+      ["traffic", "tráfico", "There are too many cars. I hate this ___!"],
+      ["turn", "dar vuelta", "Go to the light and ___ right."],
+      ["straight", "derecho / recto", "Don't turn. Go ___ for two blocks."],
+      ["tourist", "turista", "The ___ takes a photo of the church."],
+      ["travel", "viajar", "I want to ___ to Japan by plane."],
+      ["vacation", "vacaciones", "I don't work next week. I'm on ___!"],
+      ["between", "entre", "B is ___ A and C."],
+      ["behind", "detrás de", "The cat is hiding ___ the door."],
+      ["in front of", "enfrente de", "Stand ___ me, so I can see you.", "in-front"],
+      ["next to", "al lado de", "I sit ___ my best friend in class.", "next-to"],
+      ["look for", "buscar", "I can't find my keys. Help me ___ them.", "look-for"],
+      ["wake up", "despertarse", "I ___ when I hear the alarm.", "wake-up"],
+      ["get up", "levantarse", "I'm awake, but I don't want to ___ from my bed.", "get-up"],
+      ["fall asleep", "quedarse dormido", "I ___ on the sofa when the movie is boring.", "fall-asleep"],
+      ["hurry", "darse prisa", "We are late! We have to ___."],
+      ["catch", "alcanzar / atrapar", "I throw the ball and you ___ it."],
+      ["ride", "andar (en bici)", "I ___ my bike to school."],
+      ["miss the bus", "perder el camión", "Run, or you will ___!", "miss-the-bus"],
+      ["exercise", "hacer ejercicio", "I ___ at the gym three times a week."],
+      ["clean up", "limpiar / recoger", "What a mess! Please ___ your room.", "clean-up"],
+      ["throw away", "tirar / botar", "This food is old. We have to ___ all of it.", "throw-away"],
+      ["turn on", "encender", "It's dark in here. Can you ___ the light?", "turn-on"],
+      ["turn off", "apagar", "Please ___ the light when you leave the room.", "turn-off"]
+    ] }
+  ],
+  b1: [
+    { t: "Screens, work and the world · Pantallas, trabajo y el mundo", pics: ["screen", "environment", "dream"], w: [
+      ["battery", "batería", "My phone died. The ___ is empty."],
+      ["charge", "cargar", "I ___ my phone every night."],
+      ["screen", "pantalla", "Don't look at the ___ all day. Your eyes need a rest."],
+      ["password", "contraseña", "I forgot my ___, so I can't open my email."],
+      ["download", "descargar", "You have to ___ the app before you can use it."],
+      ["website", "sitio web", "You can buy the tickets on their ___."],
+      ["internet", "internet", "There is no ___ here, so I can't send the email."],
+      ["subtitle", "subtítulo", "I didn't hear him, but I read the ___."],
+      ["news", "noticias", "I read the ___ to know what is happening in the world."],
+      ["company", "empresa / compañía", "She works for a big ___ with offices in ten countries."],
+      ["profit", "ganancia", "We sold a lot this year and made a good ___."],
+      ["rent", "rentar / alquilar", "We don't own this house. We ___ it."],
+      ["law", "ley", "You can't do that. It's against the ___."],
+      ["government", "gobierno", "People vote to choose a new ___."],
+      ["environment", "medio ambiente", "Plant trees and use less plastic to help the ___."],
+      ["language", "idioma / lenguaje", "Spanish is her first ___."],
+      ["lesson", "lección", "Today's ___ is about the past tense."],
+      ["peace", "paz", "After the war, everyone wanted ___."],
+      ["relax", "relajarse", "On vacation I ___ and do nothing."],
+      ["stress", "estrés", "Too much work gives me a lot of ___."],
+      ["nervous", "nervioso", "I get ___ before an exam."],
+      ["dream", "sueño", "Last night I had a strange ___."],
+      ["famous", "famoso", "Everybody knows her. She is ___."],
+      ["give up", "rendirse", "It's hard, but keep trying. Don't ___!", "give-up"]
     ] }
   ]
 };
