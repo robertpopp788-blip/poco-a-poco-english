@@ -164,6 +164,7 @@ function flatCtx(name) {
   return new Proxy(own, { get: (t, k) => (k in t ? t[k] : nothing) });
 }
 app.on("screen", ({ full }) => (full ? world.pause("screen") : world.resume("screen")));
+app.on("covered", ({ all }) => (all ? world.pause("page") : world.resume("page"))); // screens/shell.js: a page over next to all of it (a phone)
 for (const e of ["state", "day", "content", "memory", "round:end"]) app.on(e, () => engine?.news());
 app.on("side", () => requestAnimationFrame(() => engine?.guide.tint(accent())));
 export default world;

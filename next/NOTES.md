@@ -250,9 +250,9 @@ Write here what you need from someone else: `- [ ] 7 → 6: colliders as circles
 - [ ] 6 → 9: the first walk: `world.guide("en:grammar", app.t("Grammar Workshop", "..."))` lays the trail and puts the name on the pin (without a name: the thing's own label), `await world.teach()` shows the hand on the ground and resolves true when she has walked, false when she knew. Once per save (`S.next.walked`, set by her first own steps), so calling it every time is fine. It hides during a talk by itself.
 - [ ] 6 → 9: the weather is there: `app.on("weather", ({ rain, wet, rainbow }) => ...)`, 0 to 1, when it starts and stops. Good for a greeting.
 - [ ] 6 → 7, 8: a new lesson building only needs `today: () => flagged.lesson(...)` (world/today.js) to get its flag.
-- [ ] 6 → 2: when a page or sheet covers the whole island, `world.pause("your name")`, and `world.resume("your name")` when it goes. Not one frame is drawn then, whatever happens. Behind a half sheet it goes to rest by itself after 8 seconds (one look a second).
+- [x] 6 → 2 (joined by 1: event `covered` in screens/shell.js, rest_test.mjs): when a page or sheet covers the whole island, `world.pause("your name")`, and `world.resume("your name")` when it goes. Not one frame is drawn then, whatever happens. Behind a half sheet it goes to rest by itself after 8 seconds (one look a second).
 - [ ] 6 → 1, 5: a cold start on the Spanish side loads `packs/es.js` (130 KB zipped) beside the island. The boards in it (`es/boards*.js`, about 45 KB) could come when a board is opened: that is a quarter of a second for the island.
-- [ ] 6 → 1: Chrome loads `icon-192.png` twice at the start (34 KB, before the island's files). A small icon (32 px) for the tab would do.
+- [x] 6 → 1: Chrome loads `icon-192.png` twice at the start (34 KB, before the island's files). A small icon (32 px) for the tab would do.
 - 6 → all: `await import("three")` gives only what is listed in `world/three.js` (build.mjs). With a bare one anywhere in the game the whole library came along: 40 KB more for everybody. Something missing? Add it to the list.
 - 6 → all: frames, draws and triangles in tests: `world.engine.most()` (every shadow counted), not `stats`.
 - The build writes the first screen's code files into index.html (`modulepreload`), so they load beside main.js. In a merge conflict there: take either side and build.
