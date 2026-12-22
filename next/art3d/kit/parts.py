@@ -27,7 +27,7 @@ def roof_line(d, rise, over=.35, sag=.12):
 def gable(w, d, h, rise, c, over=.35, sag=.12):
     """The wall under a gabled roof whose ridge runs along x. Use the same rise, over and sag as the roof."""
     f = roof_line(d, rise, over, sag)
-    half = [(y, f(y) - .05) for y in np.linspace(d / 2, 0, 6)]
+    half = [(y, f(y) - .11) for y in np.linspace(d / 2, 0, 6)]
     prof = [(d / 2, -.2)] + half + [(-y, z) for y, z in half[-2::-1]] + [(-d / 2, -.2)]
     return sweep(prof, -w / 2, w / 2, light(c, .12), soft=1).move(0, 0, h)
 
@@ -40,7 +40,7 @@ def round_wall(r, h, c, foot=None, foot_h=.32, n=28, taper=0, seed=0):
 
 
 # ---------- roofs ----------
-def scales(S, rows, cols, colors, lift=.055, round_=.5, seed=0, stagger=True, steps=4):
+def scales(S, rows, cols, colors, lift=.055, round_=.5, seed=0, stagger=True, steps=3):
     """Rounded tiles over any surface S(u, v) -> (x, y, z), u across 0..1, v from the top (0) to the eaves (1).
     cols is a number, or fn(row) -> number. colors is a list, picked in a gentle mix."""
     R = np.random.default_rng(seed); P, N, C, T = [], [], [], []
@@ -83,7 +83,7 @@ def scales(S, rows, cols, colors, lift=.055, round_=.5, seed=0, stagger=True, st
     return g
 
 
-def gable_roof(w, d, rise, colors, over=.35, ends=.3, rows=6, tile=.5, sag=.12, trim=None, seed=0, z=0, ridge=True):
+def gable_roof(w, d, rise, colors, over=.35, ends=.3, rows=5, tile=.62, sag=.12, trim=None, seed=0, z=0, ridge=True):
     """A tiled roof, ridge along x, over walls w x d. The eaves swing out a little (sag) for a storybook line."""
     L, D = w / 2 + ends, d / 2 + over; g = Geo(); f = roof_line(d, rise, over, sag)
     def side(s):
@@ -105,7 +105,7 @@ def gable_roof(w, d, rise, colors, over=.35, ends=.3, rows=6, tile=.5, sag=.12, 
     return g.move(0, 0, z)
 
 
-def cone_roof(r, h, colors, over=.3, rows=6, n=14, curve=.18, seed=0, top=0.0, tip=None, z=0):
+def cone_roof(r, h, colors, over=.3, rows=5, n=12, curve=.18, seed=0, top=0.0, tip=None, z=0):
     """A round tiled roof. curve > 0 swings the eaves out like a witch hat; < 0 makes a dome-ish bell. top = radius left flat."""
     R = r + over
     def S(u, v):
@@ -144,7 +144,7 @@ def vault(w, d, rise, colors, stripes=8, over=.25, z=0, t=.09, n=12, hem=.22):
 def window(p, w=.7, h=.9, style="arch", frame=None, bars=(1, 1), box_=False, shutters=None, sill=True, seed=0, deep=.07, curtain=None):
     """A lit window. style: arch | square | round. The pane is the `glow` material."""
     f = frame or p["trim"]
-    out = arch(w, h, 8) if style == "arch" else (circle(w / 2, 18, 0, w / 2) if style == "round" else [(-w / 2, 0), (w / 2, 0), (w / 2, h), (-w / 2, h)])
+    out = arch(w, h, 6) if style == "arch" else (circle(w / 2, 16, 0, w / 2) if style == "round" else [(-w / 2, 0), (w / 2, 0), (w / 2, h), (-w / 2, h)])
     if style == "round": h = w
     g = Geo(); t = .075
     big = [(x * (1 + 2 * t / w), (y - h / 2) * (1 + 2 * t / h) + h / 2) for x, y in out]
@@ -169,10 +169,10 @@ def window(p, w=.7, h=.9, style="arch", frame=None, bars=(1, 1), box_=False, shu
 def flowerbox(p, w=1, seed=0, c=None):
     from plants import flower, bush
     R = np.random.default_rng(seed); g = box(w, .24, .2, c or p["wood"], .03, floor=True).move(0, -.13, -.2)
-    b = Geo(); n = max(3, int(w / .19))
+    b = Geo(); n = max(3, int(w / .24))
     for i in range(n):
         x = -w / 2 + .1 + (w - .2) * i / (n - 1)
-        b += ball(.115, p["leaf"], 6, 4).move(x, -.13, -.05)
+        b += box(.27, .22, .13, p["leaf"], .06, top=p["leaf2"]).turn(z=.3 * (i % 2)).move(x, -.13, -.02)
         b += flower(p["petals"][(i + seed) % len(p["petals"])], .1, p["gold"], h=0).turn(x=.5 + R.uniform(-.2, .3)).move(x + R.uniform(-.03, .03), -.2 + R.uniform(-.02, .05), .1 + R.uniform(0, .06))
     return g + b
 

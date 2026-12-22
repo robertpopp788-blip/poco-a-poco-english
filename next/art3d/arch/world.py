@@ -43,6 +43,17 @@ class Shore(Land):
             k = np.clip((.15 - self.wet(p)) / .3, 0, 1)
             z = z * (1 - k) + np.minimum(z, self.canals[0][2]) * k
         return z
+    def trail(self, p): return np.maximum(super().trail(p), .25 - self.wet(p)) if self.canals else super().trail(p)
+    def _sand(self, P, pal):
+        """Under water the canal's bed is as deep a colour as the sea's."""
+        c = super()._sand(P, pal)
+        if self.canals:
+            from land import _lin, _srgb, rgb
+            k = np.clip(-self.wet(P[:, :2]) * 1.4, 0, 1)[:, None]; c = _srgb(_lin(c) * (1 - k) + _lin(rgb(pal["sand_deep"])) * k)
+        return c
+    def more(self, grid, shape, X, Y, edge):
+        if not self.canals: return []
+        w = self.wet(grid).reshape(shape); return self._contours(w, X, Y, -.16, .8) + self._contours(w, X, Y, .16, .8)
     def turf(self, p):
         s = super().turf(p)
         return np.minimum(s, self.wet(np.asarray(p, float).reshape(-1, 2)) - .2) if self.canals else s
@@ -108,10 +119,10 @@ class Island:
         s, late = self.s, lambda n: n.startswith(tuple(later)) if later else False
         things, copies = s.things, s.copies
         s.things, s.copies = [t for t in things if not late(t[0])], [c for c in copies if not late(c[0])]
-        s.export(ROOT / f"models/{self.name}.glb", bits=(13, 7, 7))
+        s.export(ROOT / f"models/{self.name}.glb")
         if later:
             s.things, s.copies, s.empties, s.cols = [t for t in things if late(t[0])], [c for c in copies if late(c[0])], [], []
-            s.export(ROOT / f"models/{self.name}-more.glb", bits=(13, 7, 7))
+            s.export(ROOT / f"models/{self.name}-more.glb")
         out = ROOT / f"src/world/places/layout/{self.name}.json"; out.parent.mkdir(parents=True, exist_ok=True)
         out.write_text(json.dumps(self.layout, separators=(",", ":")) + "\n", encoding="utf8")
 

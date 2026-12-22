@@ -155,15 +155,16 @@ def patch(p, seed=0, r=.55, n=9, kind="daisy", colors=None):
 
 
 def tuft(p, seed=0, h=.2, n=4, c=None):
-    """A few blades of grass."""
-    R = np.random.default_rng(seed); P, N, T, C = [], [], [], []
-    a0 = R.random() * tau; lo, hi = np.array(mix(p["grass2"], p["leaf"], .5)), np.array(light(c or p["grass_top"], .1))
+    """A few blades of grass, lit like the lawn they stand in. Add with ao=0."""
+    R = np.random.default_rng(seed); P, C, T = [], [], []
+    a0 = R.random() * tau; lo, hi = mix(p["grass2"], p["leaf"], .35), light(c or p["grass_top"], .1)
     for i in range(n):
-        a = a0 + i * tau / n; w = h * .16; L = h * R.uniform(.8, 1.2); o = .3 * h
-        k = len(P); s = (-sin(a) * w, cos(a) * w)
-        P += [(cos(a) * .02 - s[0], sin(a) * .02 - s[1], -.02), (cos(a) * .02 + s[0], sin(a) * .02 + s[1], -.02), (cos(a) * o, sin(a) * o, L)]
-        N += [(cos(a) * .3, sin(a) * .3, 1)] * 3; C += [lo, lo, hi]; T += [(k, k + 1, k + 2), (k, k + 2, k + 1)]
-    return Geo(P, unit(np.array(N, float)), C, T, ["leaf"] * len(T))
+        a = a0 + i * tau / n + R.uniform(-.3, .3); w = h * .2; L = h * R.uniform(.75, 1.15); o = h * R.uniform(.3, .6)
+        k = len(P); x, y = -sin(a) * w, cos(a) * w
+        P += [(-x, -y, -.02), (x, y, -.02), (cos(a) * o * .5 + x * .7, sin(a) * o * .5 + y * .7, L * .6), (cos(a) * o, sin(a) * o, L), (cos(a) * o * .5 - x * .7, sin(a) * o * .5 - y * .7, L * .6)]
+        C += [lo, lo, mix(lo, hi, .6), hi, mix(lo, hi, .6)]
+        for t in ((0, 1, 2), (0, 2, 4), (4, 2, 3)): T += [(k + t[0], k + t[1], k + t[2]), (k + t[0], k + t[2], k + t[1])]
+    return Geo(P, [(0, 0, 1)] * len(P), C, T, ["leaf"] * len(T))
 
 
 def sprinkle(g, n, colors, seed=0, r=.1, up=-.2, centers="#ffd98a"):

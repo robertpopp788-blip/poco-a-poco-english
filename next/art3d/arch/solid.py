@@ -211,6 +211,13 @@ class Solid:
             self.face([(*inner[k], z), (*inner[i], z), (*outer[i], z), (*outer[k], z)], col, kind)
             if t: self.face([(*outer[k], z), (*outer[i], z), (*outer[i], z - t), (*outer[k], z - t)], col, kind)
 
+    def band_open(self, inner, outer, z, col, t=0, kind=None):
+        """Like band, for lines that don't close: the hood over an arch."""
+        for i in range(len(inner) - 1):
+            q = [(*inner[i + 1], z), (*inner[i], z), (*outer[i], z), (*outer[i + 1], z)]
+            self.face(q, col, kind)
+            if t: self.face([(*outer[i + 1], z), (*outer[i], z), (*outer[i], z - t), (*outer[i + 1], z - t)], col, kind)
+
     def triangles(self):
         V, C, K = [], [], []
         for pts, cols, kind in self.faces:

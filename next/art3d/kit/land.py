@@ -191,6 +191,10 @@ class Land:
             lines.append((q, loop))
         return lines
 
+    def more(self, grid, shape, X, Y, edge):
+        """For a Land with something extra in it (a canal): more lines the mesh must follow, from self._contours."""
+        return []
+
     def build(self, pal, fine=1.25, edge=.45):
         """-> [('ground_grass', Geo), ('ground_path', Geo), ('ground_sand', Geo)]"""
         lo, hi = self.coast.min(0) - self.skirt - .6, self.coast.max(0) + self.skirt + .6
@@ -207,6 +211,7 @@ class Land:
         lines += self._contours(G, X, Y, 0, edge)
         lines += self._contours(G, X, Y, .17, edge)
         lines += self._contours(T, X, Y, 0, edge, (B < 0) & (S > -1.5))        # where a path runs out over the sand
+        lines += self.more(grid, shape, X, Y, edge)
         pts, edges = [], []
         for q, loop in lines:
             k, n = len(pts), len(q)

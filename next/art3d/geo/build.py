@@ -104,7 +104,7 @@ for i in range(16):                                                   # big flag
     for j in range(4):
         c = (light(B.STONE, .4), light(B.STONE, .05), mix(B.STONE, "#f0b48c", .22))[(i * 5 + j * 7 + i * j) % 3]
         x0, z0 = -qx + .12 + i * 1.185, 12.84 + j * 1.05; quay.prism([(x0, z0), (x0 + 1.12, z0), (x0 + 1.12, z0 + .99), (x0, z0 + .99)], Q - .01, Q + .022, c, c)
-w.raw("ground_quay", quay)
+w.raw("ground_dock_quay", quay)
 dock = props.dock(P, 2.6, 7.6, 1.5, seed=3); w.s.add("ground_dock", dock, 0, -17.6, Q + .03)
 w.level([(-qx, 12.7), (qx, 12.7), (qx, 17.8), (-qx, 17.8)], Q)
 w.many("bollard", B.bollard(), [(x, 17.3, 0, 1) for x in (-8.6, -5.2, -2.2, 2.2, 5.2, 8.6)])
