@@ -1,5 +1,6 @@
 /* Island life in the 3D world: called each time a place is on screen (register.js). It puts the plants on the fields, the things the player
    owns where they stand, and today's finds on the beach, and gives the one action button something to do at each of them.
+   Where the place draws its own farms and things (home.js and house.js: `draws`), this only adds what a hand does and what it moves.
    Everything also works without 3D (world.flat): then only the next job and the doors are offered, as buttons on the drawn picture. */
 import { app } from "./kit.js";
 import world from "../world/index.js";
@@ -39,8 +40,9 @@ class Land {
     on("screen", () => this.guest());
     this.offer("place", T3.placeThings(place, (n) => (ctx ? !!ctx.spot(n) : ["dock", "pier", "kitchen"].includes(n))));
     if (ctx) {
-      const [{ Models }, { layout }] = await Promise.all([import("./land/models.js"), import("./land/layout.js")]); if (this.over) return;
-      this.models = new Models(ctx, world.engine);
+      const own = { home: () => import("../world/places/home.js"), house: () => import("../world/places/house.js") }[place];
+      const [{ Models }, { layout }, m] = await Promise.all([import("./land/models.js"), import("./land/layout.js"), own?.()]); if (this.over) return;
+      this.host = m?.draws ? m : null; this.models = new Models(ctx, world.engine, this.host);
       this.layout = place === "home" ? await layout(ECO().land?.size || 1, ctx.height, crops.farms()) : {};
       if (this.over) return;
     }
@@ -50,6 +52,7 @@ class Land {
     const v = this.place === "home" ? visiting() : null; if (v === guest && !quiet) return;
     guest = v; this.eco = ECO();
     if (v) { try { const api = await app.cloud.api(), isle = await api.isl.visit(v); if (guest === v && isle?.eco) this.eco = isle.eco; } catch (e) { /* their island stays empty */ } }
+    if (this.host?.show && (v || !quiet)) return this.host.show(v ? this.eco : null); // it opens the place again, and so this
     if (!quiet) await this.all();
   }
   async all() { if (this.over || !app.S?.eco) return; if (!guest) this.eco = ECO(); this.jobs.look(); this.home(); await Promise.all([this.fields(), this.placed()]).catch((e) => console.error("island life", e)); await this.finds().catch((e) => console.error("finds", e)); }
@@ -73,22 +76,23 @@ class Land {
   /* ---------- the fields ---------- */
   async fields() {
     if (!this.models || this.place !== "home") return;
-    const list = [], busy = this.busy ||= new Set(), farms = guest ? crops.core.view(this.eco, today()) : crops.farms();
+    const list = [], busy = this.busy ||= new Set(), mine = !this.host, farms = guest ? crops.core.view(this.eco, today()) : crops.farms();
     this.stages = new Map();
     for (const f of farms) {
       const L = this.layout[f.key]; if (!L || !f.unlocked) continue;
       f.plots.forEach((p, i) => {
         const at = L.plots[i]; if (!at) return; const id = p.id || `${f.key}:${i}`, y = L.soil ? 0.2 : 0;
-        const base = [at[0], at[1] + y, at[2]]; this.stages.set(id, { at: base, crop: p.crop, stage: p.stage });
+        const base = [at[0], at[1] + y, at[2]]; this.stages.set(id, { at: base, crop: p.crop, stage: p.stage, farm: f.key, plot: p }); if (!mine) return;
         if (L.soil && f.kind !== "fish") list.push({ kind: "crop", name: f.key === "mushrooms" ? "bed_log" : "bed_soil", at });
         if (p.watered && f.kind !== "fish") list.push(this.models.wet(base));
         if (p.crop && !busy.has(id)) list.push({ kind: "crop", name: this.cropName(p.crop, p.stage), at: base, scale: 0.95 });
       });
-      if (f.sprinkler > 1) { const a = L.plots[0]; list.push({ kind: "crop", name: "sprinkler" + f.sprinkler, at: L.sprinkler || [a[0] - 0.62, a[1], a[2] - 0.62] }); }
+      if (mine && f.sprinkler > 1) { const a = L.plots[0]; list.push({ kind: "crop", name: "sprinkler" + f.sprinkler, at: L.sprinkler || [a[0] - 0.62, a[1], a[2] - 0.62] }); }
     }
-    await this.models.still("fields", list);
+    if (mine) return this.models.still("fields", list);
+    await this.host.redraw({ hide: [...busy, this.held].filter(Boolean) });
   }
-  cropName(crop, stage) { return `crop_${crop}_${stage === "dead" ? "wilted" : stage}`; }
+  cropName(crop, stage) { stage = stage === "dead" ? "wilted" : stage; return this.host && ["seed", "sprout", "wilted"].includes(stage) ? "crop_" + stage : `crop_${crop}_${stage}`; }
 
   /* ---------- what was put out ---------- */
   pos(p, up = 0) { const c = this.ctx, [x, z] = [+p.x, +p.z]; return c ? [x, c.height(x, z) + up, z] : [x, up, z]; }
@@ -98,6 +102,7 @@ class Land {
     const all = this.out().filter((p) => p.uid !== this.held && item(p.id)?.r);
     this.offer("placed", this.ctx ? T3.placedThings(all, (p) => ({ at: this.pos(p, 0.9), stand: this.stand(p.x, p.z, (item(p.id).r || 0.6) + 0.45) }), () => !!guest, (p) => app.go("decorate", { id: p.id, uid: p.uid })) : []);
     if (!this.models) return;
+    if (this.host) return this.host.redraw({ hide: [...(this.busy || []), this.held].filter(Boolean) });
     const { FLAT } = await import("./land/models.js"); if (this.over) return;
     this.ctx.block("life", all.filter((p) => !FLAT.includes(p.id)).map((p) => [+p.x, +p.z, Math.max(0.2, item(p.id).r * 0.78)]));
     const list = all.map((p) => ({ kind: "item", name: "item_" + p.id, at: this.pos(p), turn: +p.rot || 0 }));
@@ -145,7 +150,7 @@ class Land {
   /* ---------- after an action ---------- */
   async changed(e) {
     if (this.over || guest) return;
-    if (e.type === "buy" && this.place === "home" && !world.flat && (e.farm && e.big || item(e.id)?.size)) return world.refresh(); // more land
+    if (e.type === "buy" && this.place === "home" && !world.flat && !this.host && (e.farm && e.big || item(e.id)?.size)) return world.refresh(); // more land
     const was = e.plot && this.stages?.get(e.plot); this.jobs.look();
     if (["buy", "place", "away", "hire", "fire", "follow"].includes(e.type)) this.home();
     if (e.type === "place" || e.type === "away" || (e.type === "buy" && this.eco.farm?.pens?.[e.pen])) this.placed();
@@ -163,7 +168,7 @@ class Land {
   }
   /* Everybody jumps when dinner comes. */
   async hop(p) {
-    if (app.calm() || this.hopping) return; this.hopping = p.id; const list = this.herd(p, this.eco.farm.pens[p.id]); await this.placed();
+    if (app.calm() || this.hopping || this.host) return; this.hopping = p.id; const list = this.herd(p, this.eco.farm.pens[p.id]); await this.placed();
     await Promise.all(list.map((a, i) => this.models.move("item", a.name, a.at, a.turn, 0.9, (u, g) => { g.scale.setScalar(0.9); g.position.y = a.at[1] + Math.abs(Math.sin(Math.max(0, u * 1.2 - i * 0.07) * Math.PI * 2)) * 0.28 * (1 - u); })));
     this.hopping = null; await this.placed();
   }
@@ -174,11 +179,13 @@ class Land {
     this.held = uid || null; await this.placed();
     const old = uid && this.out().find((p) => p.uid === uid), o = await m.one("item", "item_" + id); if (!o) return null;
     const { Group } = await import("three"), g = new Group(); g.add(c.paint(o)); c.root.add(g);
-    let rot = +old?.rot || 0, spot = null, was = null; const reach = Math.max(0.9, it.r + 0.55), step = (v) => Math.round(v * 4) / 4;
+    let hang = it.hang && this.place === "house", rot = +old?.rot || 0, spot = null, was = null; const reach = Math.max(0.9, it.r + 0.55), step = (v) => Math.round(v * 4) / 4;
     const look = () => {
       const p = T3.me(); if (!p) return; const x = step(p.at[0] + Math.sin(p.heading) * reach), z = step(p.at[1] + Math.cos(p.heading) * reach);
-      const ok = c.free(x, z, Math.min(0.75, it.r * 0.7)) && this.clear(id, x, z, uid);
-      spot = { x, z, rot: +rot.toFixed(3), ok }; g.position.set(x, c.height(x, z) + 0.03, z); g.rotation.y = rot;
+      let ok = true, at = [x, z];
+      if (hang) { const north = Math.abs(z + 4.5) < Math.abs(x + 5); at = north ? [Math.max(-4.2, Math.min(4.2, x)), -4.5] : [-5, Math.max(-3.8, Math.min(3.2, z))]; rot = north ? 0 : Math.PI / 2; ok = !this.out().some((o) => o.uid !== uid && item(o.id)?.hang && Math.hypot(o.x - at[0], o.z - at[1]) < 1.1); } // pictures go on a wall
+      else ok = c.free(x, z, Math.min(0.75, it.r * 0.7)) && this.clear(id, x, z, uid);
+      spot = { x: at[0], z: at[1], rot: +rot.toFixed(3), ok }; g.position.set(at[0], hang ? 0 : c.height(x, z) + 0.03, at[1]); g.rotation.y = rot;
       if (was !== ok) { was = ok; this.onSpot?.(ok); }
     };
     look(); const off = c.frame(look);

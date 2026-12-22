@@ -14,13 +14,15 @@ export const cropModel = (crop, stage) => `crop_${crop}_${STAGE[stage] || stage}
 
 const m4 = new Matrix4(), q = new Quaternion(), e = new Euler(), v = new Vector3(), s3 = new Vector3();
 export class Models {
-  constructor(ctx, engine) { this.ctx = ctx; this.engine = engine; this.files = new Map(); this.sets = new Map(); this.moving = new Set(); this.gone = false; ctx.onClose(() => { this.gone = true; }); }
+  constructor(ctx, engine, host) { this.ctx = ctx; this.host = host; this.engine = engine; this.files = new Map(); this.sets = new Map(); this.moving = new Set(); this.gone = false; ctx.onClose(() => { this.gone = true; }); }
   async file(kind) {
     if (!this.files.has(kind)) this.files.set(kind, this.ctx.load(app.asset(FILES[kind])).then((g) => { const by = new Map(g.children.map((o) => [o.name, o])); this.ctx.onClose(() => {}); return by; }));
     return this.files.get(kind);
   }
   /* A copy of one model standing at the middle, sharing its shape. null when there is no such model. */
   async one(kind, name) {
+    const h = this.host, file = h && { crop: h.CROPS, item: h.FURNITURE || h.THINGS }[kind];
+    if (file) { const { library, single } = await import("../../world/places/scatter.js").catch(() => ({})); if (single) return single(this.ctx, library(file), name); }
     const o = (await this.file(kind)).get(name); if (!o) return null;
     const c = o.clone(true); c.position.set(0, 0, 0); c.updateMatrixWorld(true); return c;
   }

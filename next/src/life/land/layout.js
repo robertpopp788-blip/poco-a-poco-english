@@ -3,7 +3,7 @@
 const ROWS = ["garden", "orchard", "berries", "flowers", "mushrooms", "pond", "agave", "milpa", "greenhouse", "cacao"];
 export async function layout(level, height, farms) {
   try {
-    const m = await import("../../world/places/home.js"), f = m.fieldsFor?.(level) || m.fields;
+    const m = await import("../../world/places/home.js"), f = m.fieldsFor?.(level);
     if (f && Object.keys(f).length) return f;
   } catch (e) { /* the stand-in */ }
   const out = {};

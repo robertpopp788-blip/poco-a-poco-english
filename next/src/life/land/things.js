@@ -88,7 +88,7 @@ export function placeThings(place, has) {
   if (place === "house" && has("kitchen")) add({ id: "life:kitchen", at: "kitchen", icon: "pot", priority: 1, label: T(["Kitchen", "Cocina"]), action: T(["Cook", "Cocinar"]), when: () => app.unlocked("kitchen") && !arranging(), run: () => app.go("kitchen") });
   const hall = first("museum"); if (hall) add({ id: "life:museum", at: hall, hit: "bld_museum", icon: "museum", priority: 1, label: T(["Museum", "Museo"]), action: T(["Go in", "Entrar"]), when: () => app.unlocked("museum"), run: () => app.go("museum") });
   for (const s of shops.core.SHOPS || shops.core.shops || []) {
-    if (s.island !== place) continue; const at = first("shop_" + s.id, place === "geo" ? "-" : s.id); if (!at) continue;
+    if (s.island !== place) continue; const at = first("shop_" + s.id, place === "geo" || s.id === "cafe" ? "-" : s.id); if (!at) continue;
     const v = () => shops.view(s.id), open = () => v()?.open;
     add({ id: "shop:" + s.id, at, hit: "bld_" + s.id, icon: "shop", priority: 1, action: T(["Look inside", "Entrar"]), when: () => app.unlocked("villages") && !!v(),
       label: () => (open() ? T([s.en, s.es]) : T([`${s.en}, closed. Opens at ${hourName(v().opens)}`, `${s.es}, cerrado. Abre a las ${hourName(v().opens)}`])), run: () => app.go("shop", { id: s.id }) });
