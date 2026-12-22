@@ -186,6 +186,7 @@ function over(kind, inner) {
   d.addEventListener("pointerdown", (e) => { if (e.target === d) d.close(); });
   d.addEventListener("keydown", (e) => { if (e.key !== "Escape") e.stopPropagation(); }); // keys typed here never reach the world
   document.body.append(d);
+  inner.tabIndex = -1; inner.setAttribute("autofocus", ""); // the sheet itself takes the focus, not its close button
   d.showModal();
   return d;
 }

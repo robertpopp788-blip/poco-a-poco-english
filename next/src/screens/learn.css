@@ -1,0 +1,78 @@
+/* Learn. Phone: one column. Laptop: search and lessons at the left, the boards beside them, each scrolling by itself. */
+.learn .field { margin-top: var(--s4); }
+.learn h1 .help { margin-top: 4px; }
+.ln-lessons { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s2); margin-top: var(--s4); }
+.ln-lesson { --bg: var(--hue); --fg: var(--on-hue); --ec: var(--hue-edge); flex-direction: column; justify-content: center; gap: 6px; padding: 14px 4px 12px; text-align: center; }
+.ln-lesson .ic { font-size: 30px; }
+.ln-lesson b { display: block; font: 800 var(--t2)/1.1 var(--font); }
+.ln-lesson small { display: block; margin-top: 4px; font: 500 var(--t1)/1.15 var(--font); }
+.ln-lesson .help { color: inherit; }
+.ln-extra { display: flex; flex-wrap: wrap; gap: var(--s2); margin-top: var(--s3); }
+.ln-extra .btn { flex: 1; white-space: nowrap; }
+
+/* the levels: A1 to C2, each with how far it is */
+.ln-main { margin-top: var(--s6); }
+.ln-levels { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; padding: 5px; border-radius: calc(var(--r1) + 5px); corner-shape: var(--corner); background: var(--paper-2); }
+.ln-levels > button { min-height: 54px; padding: 6px 6px 8px; border-radius: var(--r1); corner-shape: var(--corner); text-align: center; }
+.ln-levels b { display: block; font: 900 1.5rem/1 var(--font-big); }
+.ln-levels i { display: block; height: 5px; margin: 6px auto 0; width: 70%; border-radius: 9px; background: linear-gradient(var(--good), var(--good)) 0 0 / calc(var(--v) * 100%) 100% no-repeat color-mix(in oklab, var(--ink) 18%, #0000); }
+.ln-levels > [aria-pressed="true"] { background: var(--pop); color: var(--on-pop); }
+.ln-levels > [aria-pressed="true"] i { background-color: color-mix(in oklab, var(--on-pop) 22%, #0000); }
+
+/* the games of Geography */
+.ln-games { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s2); margin-top: var(--s4); }
+.ln-game { display: flex; align-items: center; gap: 10px; min-height: 64px; padding: 7px; border-radius: var(--r2); corner-shape: var(--corner); text-align: left; background: var(--paper-2); }
+.ln-game .badge { width: 46px; height: 46px; }
+.ln-game .t { min-width: 0; font: 800 var(--t2)/1.1 var(--font); }
+.ln-game small { display: block; margin-top: 3px; font: 500 var(--t1)/1.1 var(--font); color: var(--ink-2); }
+.ln-game[aria-pressed="true"] { background: var(--pop); color: var(--on-pop); }
+.ln-game[aria-pressed="true"] small { color: inherit; }
+
+.ln-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s4); margin: var(--s5) 0 var(--s3); }
+.ln-head > .dim { flex: none; }
+.ln-head .help { display: inline; margin-left: 10px; }
+.ln-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s3); }
+.ln-card { display: grid; grid-template: "c c" auto "t t" 1fr "r r" auto / 1fr auto; gap: 0; padding: 6px 6px 10px; text-align: left; align-items: start; }
+.ln-grid.one { grid-template-columns: minmax(0, 1fr); max-width: 520px; }
+.one .ln-card { grid-template: "c t" auto "c r" 1fr / 56% 1fr; padding-bottom: 6px; }
+.one .ln-cover { height: 128px; }
+.one .ln-t { padding: 16px 6px 0 16px; } .one .ln-t b { font-size: var(--t3); } .one .ln-r { padding-left: 16px; }
+.ln-card > .ln-cover { grid-area: c; }
+.ln-t { grid-area: t; padding: 9px 8px 0; min-width: 0; }
+.ln-t b { display: block; font: 800 var(--t2)/1.12 var(--font); text-wrap: balance; }
+.ln-t small { display: block; margin-top: 3px; font: 500 var(--t1)/1.2 var(--font); color: color-mix(in oklab, var(--on-soft), var(--soft) 22%); }
+.ln-r { grid-area: r; padding: 8px 8px 0; min-height: 28px; }
+.ln-best { display: inline-flex; align-items: center; gap: 5px; font: 900 1.25rem/1 var(--font-big); }
+.ln-best .ic { color: #e08a00; fill: currentColor; font-size: 18px; }
+.ln-cover { position: relative; display: flex; align-items: center; justify-content: center; height: 92px; border-radius: calc(var(--r2) - 6px); corner-shape: var(--corner); background: var(--hue, var(--paper-2)); color: var(--on-hue, var(--ink)); overflow: hidden; }
+.ln-cover.words { flex-direction: column; align-items: flex-start; justify-content: center; gap: 1px; padding: 0 14px; }
+.ln-cover.words span { font: 900 1.3125rem/1.12 var(--font-big); white-space: nowrap; }
+.ln-cover.words span:nth-child(2) { margin-left: 14px; } .ln-cover.words span:nth-child(3) { margin-left: 28px; }
+.ln-cover.icon .ic { font-size: 46px; }
+.ln-cover.pics img { width: 62px; height: 62px; object-fit: cover; border-radius: var(--r1); box-shadow: 0 0 0 3px var(--soft); rotate: -5deg; }
+.ln-cover.pics img + img { margin-left: -14px; rotate: 3deg; } .ln-cover.pics img:last-child { rotate: -2deg; }
+.ln-cover.wide { gap: 6px; } .ln-cover.wide img { width: 29%; box-shadow: 0 0 0 2px var(--soft); border-radius: 3px; }
+
+.ln-open { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s4); }
+.ln-open .ln-cover { --hue: var(--paper-2); --on-hue: var(--ink); height: 118px; }
+.ln-open .ln-cover.pics img { width: 84px; height: 84px; }
+.ln-open .ln-cover.wide img { width: 100px; }
+.ln-open .ln-cover.words span { font-size: 1.625rem; }
+.ln-was { margin-top: -6px; text-align: center; }
+.ln-open .rows .btn { width: 100%; }
+
+@media (max-width: 899px) { .finding :is(.ln-lessons, .ln-extra, .ln-games, .ln-levels, h1) { display: none; } .finding .ln-main { margin-top: 0; } }
+@media (min-width: 900px) {
+  .learn > .panel-in { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 40px; padding: calc(var(--eave) + 26px) 0 0 36px; overflow: hidden; }
+  .ln-side { overflow: hidden auto; padding: 0 6px 32px 0; scrollbar-width: none; }
+  .ln-main { margin: 0; padding: 4px 36px 32px 4px; overflow: hidden auto; scrollbar-width: thin; scrollbar-color: var(--line) #0000; }
+  .ln-lessons { grid-template-columns: 1fr; gap: var(--s3); }
+  .ln-lesson { flex-direction: row; justify-content: flex-start; gap: 16px; padding: 12px 18px; text-align: left; }
+  .ln-lesson b { font-size: var(--t3); }
+  .ln-games { grid-template-columns: 1fr; gap: 6px; }
+  .ln-game { min-height: 62px; }
+  .ln-levels { max-width: 640px; }
+  .ln-levels > button { min-height: 58px; }
+  .ln-grid { grid-template-columns: repeat(auto-fill, minmax(188px, 1fr)); gap: var(--s4); }
+  .ln-cover { height: 108px; } .ln-cover.pics img { width: 72px; height: 72px; }
+}

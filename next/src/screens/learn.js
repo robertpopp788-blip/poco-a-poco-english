@@ -1,10 +1,79 @@
-/* First simple version (area 2). */
+/* Learn: everything there is to play, on one page. Lessons (or the games of Geography) first, then the boards of a shelf; the search
+   goes through all of them, also through the words inside the boards. Phone: one column. Laptop: lessons and search stay at the left
+   while the boards fill the rest.   go("learn", { shelf: "b2" | "flags", open: item id }) */
 import app from "../core/app.js";
-import * as pr from "../core/progress.js";
-import { el, Card, List, Button } from "../ui/index.js";
-export default async function (root) {
-  root.append(el("div.row", Button("Back", app.back, { kind: "soft" }), el("h1", "Learn"))); await app.content.load(app.side);
-  if (app.side === "geo") return void root.append(Card(el("p", "The Geography games go here.")));
-  root.append(Card(el("h3", "Lessons"), List(pr.SKILLS.map((k) => ({ title: app.t(...pr.LESSON[k]), sub: pr.doneToday(k) ? "Done today" : "", onTap: () => app.go("lesson", { skill: k, mode: pr.doneToday(k) ? "extra" : "normal" }) })))),
-    Card(el("h3", "Boards"), List(Object.values(pr.boards()).map((B) => ({ title: B.name, sub: B.about, onTap: () => app.go("board", { set: "words", id: pr.boardId(B) }) })))));
+import { SKILLS, LESSON, buildQueue, doneToday, dueItems, boardLevel } from "../core/progress.js";
+import { el, Button, Field, Icon, Page, Pick, Reward, Ring, Row, Sheet, words } from "../ui/index.js";
+import { shelves, search, itemBest } from "./shelves.js";
+import "./shell.js";
+import "./learn.css";
+
+const t = app.t, mine = () => (app.S.next.learn = app.S.next.learn || {});
+export default async function (root, params, ctx) {
+  const page = Page({ wide: true, class: "learn" }); root.append(page);
+  const inn = page.body, side = app.side, geo = side === "geo";
+  if (!app.content.now()) { inn.append(el("h1.display.big", "Learn"), el("p.dim", "One moment…")); try { await app.content.load(side); } catch (e) { inn.lastChild.textContent = "This needs a connection the first time."; return; } if (ctx.signal.aborted) return; }
+
+  let list = shelves(), on = list.find((s) => s.id === params.shelf) || list.find((s) => s.id === (geo ? mine().shelf : boardLevel()?.key)) || list[0];
+  const find = Field(null, { type: "search", placeholder: geo ? "President, place or flag" : t("Find a board or a word", "").main, "aria-label": "Search", enterkeyhint: "search", autocomplete: "off", id: "find" });
+  const tabs = el("div", { class: geo ? "ln-games" : "ln-levels", role: "group", "aria-label": geo ? "Games" : "Levels" }), hall = el("div.ln-hall");
+  inn.replaceChildren(el("div.ln-side", el("h1.display.big", words(t("Learn", "Aprender"))), find, geo ? tabs : lessons(), extras()), el("div.ln-main", geo ? null : tabs, hall));
+
+  function drawTabs() {
+    tabs.replaceChildren(...list.map((s) => {
+      const items = s.items(), done = items.filter((x) => x.done).length, b = { type: "button", id: "shelf-" + s.id, "aria-pressed": String(s === on && !find.input.value.trim()), onclick: () => { on = s; find.input.value = ""; keep(); draw(); } };
+      return geo ? el("button.ln-game", b, el("span.badge", { "data-hue": s.hue }, Icon(s.icon)), el("span.t", s.title, el("small", `${done} of ${items.length} done`))) : el("button", { ...b, "aria-label": `${s.short}, ${s.title}, ${done} of ${items.length} boards done` }, el("b", s.short), el("i", { style: { "--v": items.length ? done / items.length : 0 } }));
+    }));
+  }
+  function keep() { if (geo) mine().shelf = on.id; else app.P().wbLevel = on.id; app.save(); }
+  function draw() {
+    drawTabs();
+    const q = find.input.value.trim();
+    page.classList.toggle("finding", !!q);
+    if (q) {
+      const hits = search(q, list);
+      return hall.replaceChildren(el("header.ln-head", el("h2.title", hits.length ? `${hits.length === 40 ? "The first 40" : hits.length} found` : t("Nothing found", "No hay nada").main)), hits.length ? grid(hits.map((x) => card(x.item, x.shelf, x.hit))) : el("p.dim", "Try one word, in either language."));
+    }
+    const items = on.items();
+    hall.replaceChildren(el("header.ln-head", el("h2.title", words(geo ? on.title : t(on.title, on.titleEs))), el("span.dim", geo ? on.about : `${items.filter((x) => x.done).length} of ${items.length} done`)), grid(items.map((x) => card(x, on))));
+  }
+  draw();
+  find.input.addEventListener("input", draw);
+  ctx.on("shelves", () => { list = shelves(); on = list.find((s) => s.id === on.id) || list[0]; draw(); });
+  // "/" starts a search on a laptop
+  addEventListener("keydown", (e) => { if (e.key === "/" && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName)) { e.preventDefault(); find.input.focus(); } }, { signal: ctx.signal });
+  if (params.open) { const it = on.items().find((x) => x.id === params.open); if (it) openItem(it, on); }
+}
+
+const lessons = () => el("div.ln-lessons", SKILLS.map((k, i) => {
+  const d = doneToday(k), due = dueItems(k).length, fresh = d ? 0 : buildQueue(k, "normal").filter((x) => x.isNew).length;
+  return el("button.press.ln-lesson", { type: "button", "data-hue": [1, 3, 4][i], id: "lesson-" + k, onclick: () => app.go("lesson", { skill: k, mode: d ? "extra" : "normal" }) }, Icon(d ? "check" : k), el("span", el("b", words(t(...LESSON[k]))), el("small", d ? "Done today" : due ? `${due} to review` : k === "translate" ? "A paragraph" : fresh ? `${fresh} new` : "Practice")));
+}));
+const extras = () => { const x = [["reviews", "checks", "Quick checks", "Repasos"], ["trouble", "trouble", "Tricky ones", "Lo que me cuesta"]].filter(([n]) => app.hasScreen(n)); return x.length ? el("div.ln-extra", x.map(([n, ic, en, es]) => Button(t(en, es), () => app.go(n), { kind: "soft", small: true, icon: ic }))) : null; };
+const grid = (cards) => el("div.ln-grid", { class: cards.length === 1 ? "one" : "" }, cards);
+
+/* One board: what is in it, and how it went. */
+function card(x, shelf, hit) {
+  const best = itemBest(x);
+  return el("button.press.ln-card", { type: "button", "data-hue": shelf.hue, "data-item": x.id, onclick: () => openItem(x, shelf) }, cover(x),
+    el("span.ln-t", el("b", hit !== undefined && shelf.short ? `${shelf.short} ` : hit !== undefined ? `${shelf.title}, ` : "", x.title), el("small", hit || x.sub)),
+    el("span.ln-r", best ? el("span.ln-best", { class: best.pct === 100 ? "full" : "" }, best.pct === 100 && Icon("star"), `${best.pct}%`) : x.pay?.isNew ? Reward(x.pay.n) : null));
+}
+const cover = (x) => el("span.ln-cover", { class: x.pics?.length ? (x.wide ? "wide" : "pics") : x.icon ? "icon" : "words", "aria-hidden": "true" },
+  x.pics?.length ? x.pics.map((p) => el("img", { src: p, alt: "", loading: "lazy" })) : x.icon ? Icon(x.icon) : (x.peek || [x.title]).slice(0, 3).map((w) => el("span", w)));
+
+/* How to play it: easy or hard, the usual way first, one tap. */
+function openItem(x, shelf) {
+  let hard = !!mine().hard;
+  const body = el("div.ln-open"), play = (m) => { d.close(); app.go(...m.go(hard)); };
+  const pct = (m) => { const b = hard ? m.bestHard : m.best; return b ? Ring(b.pct / 100, String(b.pct), { size: 48, label: `Best: ${b.pct}%` }) : null; };
+  const draw = () => {
+    const [first, ...rest] = x.modes, p = first.pay?.(hard) || x.pay;
+    body.replaceChildren(cover(x),
+      x.hard ? Pick([{ id: "easy", title: t("Easy", "Fácil"), sub: "What you find stays open" }, { id: "hard", title: t("Hard", "Difícil"), sub: "It closes again" }], hard ? "hard" : "easy", (v) => { hard = v === "hard"; mine().hard = hard; app.save(); draw(); }, { label: "Easy or hard" }) : "",
+      Button(t(first.title, first.titleEs), () => play(first), { wide: true, id: "play", icon: "play", end: p?.n ? Reward(p.n) : null }), pct(first) ? el("p.small.dim.ln-was", `Your best: ${(hard ? first.bestHard : first.best).pct}%`) : "",
+      el("div.rows", rest.map((m) => Row({ icon: m.icon, hue: shelf.hue, title: t(m.title, m.titleEs), end: m.see ? Icon("next") : pct(m) || (m.pay?.(hard)?.isNew ? Reward(m.pay(hard).n) : Icon("next")), onTap: () => play(m) }))));
+  };
+  const d = Sheet(body, { title: x.titleEs && app.helpOn() ? t(x.title, x.titleEs) : x.title, sub: [shelf.short || shelf.title, x.sub].filter(Boolean).join(", "), width: 540 });
+  draw();
 }
