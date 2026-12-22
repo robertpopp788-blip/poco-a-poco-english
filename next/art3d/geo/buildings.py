@@ -359,15 +359,21 @@ def armillary():
 
 
 def stage():
-    """The quiz stage: a round floor, two stands with big buttons, one star behind."""
+    """The quiz stage: a round floor, two stands (their big buttons move, see buzzer), the name up on the wall and a star on top."""
     g = lathe([(1.9, 0), (1.9, .2), (1.84, .26)], P["wood"], 28).mottle(.05, .5) + lathe([(1.93, .06), (1.95, .1), (1.93, .15)], GOLD, 28, close=False)
     back = [(1.55 * cos(a), 1.75 + 1.05 * sin(a)) for a in np.linspace(0, pi, 15)]; back = [(-1.55, 0), (1.55, 0), *back]
     g += panel(back, .16, P["roof2"], r=.05, both=True).move(0, 1.12, .24) + panel([(x * .88, z * .93 + .05) for x, z in back], .2, light(P["roof2"], .22), r=.03).move(0, 1.12, .24)
-    g += panel([(x * .62, z * .62) for x, z in star(1, .5)], .12, GOLD, r=.05).scale(.62).move(0, .92, 2.32)
-    g += text("QUIZ SHOW", .46, GLOW, fit=2.3, kind="glow").move(0, .9, 1.5)
+    g += panel([(x * .62, z * .62) for x, z in star(1, .5)], .12, GOLD, r=.05).scale(.5).move(0, 1.06, 3.0)
+    g += text("QUIZ SHOW", .4, GLOW, fit=1.95, kind="glow").move(0, .9, 2.06)
     for k, c in ((-1, "#e4007c"), (1, "#00a091")):
-        g += box(.62, .5, .8, c, .06, taper=-.05).move(k * .82, .05, .26) + box(.78, .62, .08, "#fffaf0", .03, floor=True).move(k * .82, .05, 1.06) + lathe([(.17, 0), (.17, .05), (.12, .11), (0, .13)], GOLD, 14, soft=80).move(k * .82, .05, 1.14).mat("gloss")
+        g += box(.62, .5, .8, c, .06, taper=-.05).move(k * .82, .05, .26) + box(.78, .62, .08, "#fffaf0", .03, floor=True).move(k * .82, .05, 1.06)
+        g += lathe([(.24, 0), (.24, .03), (.2, .05)], P["wood2"], 18).move(k * .82, .05, 1.14)
     return g
+
+
+def buzzer(color):
+    """What one hits when one knows it. Origin: on the stand."""
+    return lathe([(.19, 0), (.19, .06), (.14, .13), (0, .16)], color, 18, soft=80).mat("gloss")
 
 
 def balloon():

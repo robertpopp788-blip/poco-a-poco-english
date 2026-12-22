@@ -32,7 +32,7 @@ const counts = () => import("../../story/geo-games.js");
 export async function build(ctx) {
   const { app } = ctx, geo = () => app.content.load("geo");
   for (const [at, label, action, icon, go] of DOORS) ctx.add({ id: "geo:" + at, at, hit: at === "pres" ? "bld_hall" : "bld_" + at, radius: 2.2, priority: 2, today: () => flagged.geo(at), label, action, icon, run: () => app.go("geo", go) });
-  moor(ctx, { at: [4.2, 22.4] }); one(ctx.node("dyn_balloon"));
+  moor(ctx, { at: [6.0, 23.8] }); one(ctx.node("dyn_balloon"));
 
   // Presidents' Walk: six statues, other people every day, their names on the stones
   const names = []; geo().then((g) => Q.statues(g, app.today()).forEach((k, i) => { names[i] = g.presidents[k][0]; })).catch(() => {});

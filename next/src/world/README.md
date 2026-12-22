@@ -140,7 +140,8 @@ world.guide("cafe" | null, "Chat Café")     // the goal: a quiet trail on the g
 world.teach({ at })                         // a hand shows a tap on the ground (on the trail, if there is a goal) until she walks. Only ever once: -> false if she knows it
 world.follow("friend-1" | null)             // the player keeps up with someone until the next tap or key
 world.actor("player"); world.say("bun", "Hello!", { ms, help })   // -> hide()
-world.look({ at, dist, pitch, yaw, ms } | null)              // borrow the camera (a talk, a reveal); null gives it back
+world.look({ at, dist, pitch, yaw, ms, with } | null)        // borrow the camera (a talk, a reveal); null gives it back. Close by (dist under 11), whoever stands
+                                                             // in front of the player, of the people in `with: [ids]` or of the point looked at steps out meanwhile; with: ["*"] keeps everybody
 world.inset({ bottom: 240 })                // pixels covered by your screen: the picture and the button move out from under it
 world.cover("talk", { bottom: 300 } | null) // the same for a panel that comes and goes: null gives back what the screen under it wants now
 world.photo()                               // data URL
