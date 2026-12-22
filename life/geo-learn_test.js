@@ -91,6 +91,9 @@ let flagsFound = 0, all = 0;
 ok(flagsFound / all > 0.9, `most globe countries show their flag (${flagsFound}/${all})`);
 ok(/data-action="country"/.test(G.browseHtml("af")) && G.countries("af").length === 54, "Pick a country lists Africa's 54");
 
+{ const bad = []; for (let s = 0; s < 400; s++) [...G.tour(G.seeded(s)), ...G.quiz(G.seeded(s))].filter((q) => q.kind === "cap").forEach((q) => { const right = q.choices[q.answer].t; if (q.prompt.endsWith(` of ${right}?`) || q.prompt.startsWith(right + " is the capital")) bad.push(q.prompt + " " + right); });
+ok(!bad.length, "no question has its answer in it (Luxembourg, Monaco, San Marino, Djibouti)" + (bad.length ? ": " + bad.slice(0, 3).join(" | ") : "")); }
+
 console.log("Trouble boards");
 const capMiss = tq.map((q, i) => ({ q, ok: i > 1 }));
 const r3 = G.finish("tour", capMiss);

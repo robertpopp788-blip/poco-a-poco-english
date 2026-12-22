@@ -797,6 +797,9 @@ window.POCO_GEO = function (K) {
   // Africa: the 54 countries, A to Z. Typing ignores accents, apostrophes and hyphens (Lome, Ndjamena, Porto Novo all count).
   const AFCAPS = "Algeria:Algiers;Angola:Luanda;Benin:Porto-Novo;Botswana:Gaborone;Burkina Faso:Ouagadougou;Burundi:Gitega;Cabo Verde:Praia;Cameroon:Yaoundé;Central African Republic:Bangui;Chad:N'Djamena|N Djamena;Comoros:Moroni;Côte d'Ivoire:Yamoussoukro;Djibouti:Djibouti|Djibouti City;DR Congo:Kinshasa;Egypt:Cairo;Equatorial Guinea:Ciudad de la Paz|Oyala;Eritrea:Asmara;Eswatini:Mbabane;Ethiopia:Addis Ababa|Addis Abeba;Gabon:Libreville;Gambia:Banjul;Ghana:Accra;Guinea:Conakry;Guinea-Bissau:Bissau;Kenya:Nairobi;Lesotho:Maseru;Liberia:Monrovia;Libya:Tripoli;Madagascar:Antananarivo;Malawi:Lilongwe;Mali:Bamako;Mauritania:Nouakchott;Mauritius:Port Louis;Morocco:Rabat;Mozambique:Maputo;Namibia:Windhoek;Niger:Niamey;Nigeria:Abuja;Republic of the Congo:Brazzaville;Rwanda:Kigali;São Tomé and Príncipe:São Tomé;Senegal:Dakar;Seychelles:Victoria;Sierra Leone:Freetown;Somalia:Mogadishu;South Africa:Pretoria|Tshwane;South Sudan:Juba;Sudan:Khartoum;Tanzania:Dodoma;Togo:Lomé;Tunisia:Tunis;Uganda:Kampala;Zambia:Lusaka;Zimbabwe:Harare"
     .split(";").map((r) => { const [st, c] = r.split(":"), alts = c.split("|"); return { st, cap: alts[0], alts }; });
+  // What a place is called on screen: the same names as in flags.js. st stays the key of the maps and of saved progress.
+  const SHOWN = { "Cabo Verde": "Cape Verde", "Côte d'Ivoire": "Ivory Coast", "Gambia": "The Gambia" };
+  [CAPS, EUCAPS, AFCAPS].forEach((l) => l.forEach((c) => { c.name = SHOWN[c.st] || c.st; }));
   // One set of capitals games for each place. US keeps its saved scores in S.caps, Europe in S.capsEu, Africa in S.capsAf.
   // mem: the memory.js item id prefix; file: the map, loaded on first use; world: shown under "World Capitals".
   const CAPREG = {

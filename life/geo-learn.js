@@ -80,7 +80,7 @@
 
     /* ---------- questions. q = { kind, game, raw, mem, prompt, img, choices:[{t, img}], answer (index), say, trouble } ---------- */
     const capRegions = () => Object.values(D().caps || {});
-    const capRow = (R, st_) => R.list.find((c) => c.st === st_);
+    const capRow = (R, st_) => R.list.find((c) => c.st === st_ || c.name === st_);
     function choicesFrom(right, others, n, rnd, key) {
       const seenK = new Set([key(right)]), pick = [];
       for (const o of shuffle(others, rnd)) { if (pick.length >= n - 1) break; if (!seenK.has(key(o))) { seenK.add(key(o)); pick.push(o); } }
@@ -95,15 +95,21 @@
       const prompt = style === "number" ? `Who was the ${ordinal(p.n)} president?` : `${p.clue} Who am I?`;
       return { kind: "pres", game: "pres", raw: p.id, mem: p.id, prompt, sub: style === "number" ? p.yrs : `The ${ordinal(p.n)} president, ${p.yrs}`, choices: c.all.map((x) => ({ t: x.name })), answer: c.answer, say: p.name, n: p.n };
     }
+    // A capital named like its country (Luxembourg, Monaco, San Marino, Djibouti) can't be a choice under its own name: it is asked the other way round.
+    const named = (c) => c.name || c.st, same = (c) => c.cap === c.st;
     function capQ(R, row, rnd) {
+      if (same(row)) {
+        const c = choicesFrom(row, R.list.filter((x) => x !== row && !x.st.includes(x.cap)), 4, rnd, (x) => x.st);
+        return { kind: "cap", game: "caps" + R.k, raw: row.st, mem: R.mem + row.st, prompt: "Which country has a capital with the same name?", sub: R.title, choices: c.all.map((x) => ({ t: named(x) })), answer: c.answer, say: row.cap, trouble: "caps:" + R.k, region: R.k };
+      }
       const others = R.list.filter((x) => x !== row);
       const c = choicesFrom(row, others, 4, rnd, (x) => x.cap);
-      return { kind: "cap", game: "caps" + R.k, raw: row.st, mem: R.mem + row.st, prompt: `What is the capital of ${row.st}?`, sub: R.title, choices: c.all.map((x) => ({ t: x.cap })), answer: c.answer, say: row.cap, trouble: "caps:" + R.k, region: R.k };
+      return { kind: "cap", game: "caps" + R.k, raw: row.st, mem: R.mem + row.st, prompt: `What is the capital of ${named(row)}?`, sub: R.title, choices: c.all.map((x) => ({ t: x.cap })), answer: c.answer, say: row.cap, trouble: "caps:" + R.k, region: R.k };
     }
     // Which country is this capital in? Recognition, from a signpost.
     function capBackQ(R, row, rnd) {
       const c = choicesFrom(row, R.list.filter((x) => x !== row), 3, rnd, (x) => x.st);
-      return { kind: "cap", game: "caps" + R.k, raw: row.st, mem: R.mem + row.st, prompt: `${row.cap} is the capital of…`, sub: R.title, choices: c.all.map((x) => ({ t: x.st })), answer: c.answer, say: row.st, trouble: "caps:" + R.k, region: R.k };
+      return { kind: "cap", game: "caps" + R.k, raw: row.st, mem: R.mem + row.st, prompt: `${row.cap} is the capital of…`, sub: R.title, choices: c.all.map((x) => ({ t: named(x) })), answer: c.answer, say: named(row), trouble: "caps:" + R.k, region: R.k };
     }
     const flagRegion = (f) => (D().flagSets.find((g) => g.list.some((x) => x.code === f.code)) || {}).list;
     function flagQ(f, rnd, n, mode) {
@@ -175,10 +181,10 @@
       const R = (D().caps || {})[k], row = R && capRow(R, name);
       if (!row) return null;
       const f = D().flags.find((x) => x.name === name || (x.ans || []).includes(String(name).toLowerCase()) || flagAlias(x, name));
-      return { k, region: R.where, name: row.st, capital: row.cap, flag: f ? D().flagPic(f) : "", R, row };
+      return { k, region: R.where, name: row.name || row.st, capital: row.cap, flag: f ? D().flagPic(f) : "", R, row };
     }
     // A few capitals lists use other names than the flag list.
-    const ALIAS = { "Czechia": "Czech Republic", "Côte d'Ivoire": "Ivory Coast", "DR Congo": "Democratic Republic of the Congo", "Cabo Verde": "Cape Verde", "Eswatini": "Swaziland" };
+    const ALIAS = { "Côte d'Ivoire": "Ivory Coast", "Gambia": "The Gambia", "Cabo Verde": "Cape Verde", "Eswatini": "Swaziland" };
     const flagAlias = (f, name) => { const a = ALIAS[name]; return a && (f.name === a || (f.ans || []).includes(a.toLowerCase())); };
     const countries = (k) => { const R = (D().caps || {})[k]; return R ? R.list.map((c) => c.st) : []; };
     function signs() {
