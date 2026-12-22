@@ -11,6 +11,7 @@
 .ln-lesson small { display: block; margin-top: 4px; font: 500 var(--t1)/1.15 var(--font); }
 .ln-lesson .help { color: inherit; }
 .ln-extra { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s2); margin-top: var(--s2); }
+.ln-extra > :last-child:nth-child(odd) { grid-column: 1 / -1; }
 .ln-more { justify-content: flex-start; gap: 10px; min-height: 60px; padding: 8px 10px; text-align: left; }
 .ln-more .ic { flex: none; font-size: 24px; }
 .ln-more > span { min-width: 0; } .ln-more b { display: block; font: 800 var(--t2)/1.1 var(--font); }
@@ -34,10 +35,9 @@
 .ln-game[aria-pressed="true"] { background: var(--pop); color: var(--on-pop); }
 .ln-game[aria-pressed="true"] small { color: inherit; }
 
-.ln-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s4); margin: var(--s5) 0 var(--s3); }
-.ln-head > .dim { flex: none; }
+.ln-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s4); margin: var(--s5) 0 var(--s3); }
+.ln-head > div:first-child { min-width: 0; } .ln-head small { display: block; margin-top: 3px; font: 500 var(--t1)/1.2 var(--font); }
 .ln-head .help { display: inline; margin-left: 10px; }
-.ln-head > .title { margin-right: auto; }
 .ln-head .pick { flex: none; align-self: center; margin: 0; } .ln-head .pick button { min-height: 44px; padding: 0 14px; }
 .ln-door { display: flex; align-items: center; gap: var(--s4); width: 100%; min-height: 104px; margin: 0 0 var(--s4); padding: 12px 14px 12px 18px; --bg: var(--pop); --fg: var(--on-pop); --ec: var(--pop-edge); text-align: left; }
 .ln-door .ln-dt { flex: 1; min-width: 0; } .ln-door b { display: block; font: 900 1.625rem/1 var(--font-big); } .ln-door small { display: block; margin-top: 6px; font: 600 var(--t1)/1.25 var(--font); }
@@ -54,7 +54,7 @@
 .ln-t b { display: block; font: 800 var(--t2)/1.12 var(--font); text-wrap: balance; }
 .ln-t small { display: block; margin-top: 3px; font: 500 var(--t1)/1.2 var(--font); color: color-mix(in oklab, var(--on-soft), var(--soft) 22%); }
 .ln-r { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; grid-area: r; padding: 8px 8px 0; min-height: 28px; }
-.ln-r > small { font: 600 var(--t1)/1.2 var(--font); color: color-mix(in oklab, var(--on-soft), var(--soft) 22%); }
+.ln-r > small { flex-basis: 100%; font: 600 var(--t1)/1.2 var(--font); color: color-mix(in oklab, var(--on-soft), var(--soft) 22%); }
 .ln-best { display: inline-flex; align-items: center; gap: 5px; font: 900 1.25rem/1 var(--font-big); }
 .ln-best .ic { color: #e08a00; fill: currentColor; font-size: 18px; }
 .ln-cover { position: relative; display: flex; align-items: center; justify-content: center; height: 92px; border-radius: calc(var(--r2) - 6px); corner-shape: var(--corner); background: var(--hue, var(--paper-2)); color: var(--on-hue, var(--ink)); overflow: hidden; }
@@ -85,7 +85,7 @@
   .ln-lessons { grid-template-columns: 1fr; gap: var(--s3); }
   .ln-lesson { flex-direction: row; justify-content: flex-start; gap: 16px; padding: 12px 18px; text-align: left; }
   .ln-lesson b { font-size: var(--t3); }
-  .ln-extra { grid-template-columns: 1fr; margin-top: var(--s3); }
+  .ln-extra > :nth-child(n) { grid-column: auto; } .ln-extra { grid-template-columns: 1fr; margin-top: var(--s3); }
   .ln-games { grid-template-columns: 1fr; gap: 6px; }
   .ln-game { min-height: 62px; }
   .ln-levels { max-width: 640px; }

@@ -1,7 +1,7 @@
 /* The island, and Today on top of it: the next thing to do, one tap to start.
      go("home")                  Today is open
      go("home", { walk: true })  Today steps aside: walking around, with the next lesson one tap away
-     go("home", { place, at })   the same, at another place (world/). visit: a friend's id, with place "home"  */
+     go("home", { place, at })   the same, at another place (world/). visit: a friend's id, with place "home" (name: theirs)  */
 import app from "../core/app.js";
 import world from "../world/index.js";
 import { SIDES } from "../core/state.js";
@@ -26,9 +26,9 @@ export default function (root, params, ctx) {
   const fit = () => { if (panel) trim(panel); cover(panel); };
   const draw = () => {
     if (!app.S) return; // signed out a moment ago
-    root.replaceChildren(top(walk));
+    root.replaceChildren(params.visit ? guest(params) : top(walk));
     panel = walk ? null : today();
-    root.append(panel || strip() || "");
+    root.append(panel || (!params.visit && strip()) || "");
     fit();
   };
   draw();
@@ -50,22 +50,31 @@ export default function (root, params, ctx) {
 }
 
 /* ---------- on the world ---------- */
+const ISLAND = { en: ["English Island", "Isla de Inglés"], es: ["Spanish Island", "Isla de Español"], geo: ["Geography Island", "Isla de Geografía"] };
 function top(walk) {
   const n = app.streak(), carrots = app.S?.eco?.carrots || 0;
   return el("header.hud-top",
     Pill("fire", n, { onTap: days, "aria-label": `${plural(n, "day")} in a row`, class: "hud-streak" }),
-    el("span.hud-gap"),
+    isle(walk), el("span.hud-gap"),
     Pill("carrot", carrots.toLocaleString("en"), { onTap: carrotsInfo, "aria-label": plural(carrots, "carrot"), id: "carrots" }),
     walk && systems().length ? IconButton("bag", t("My things", "Mis cosas"), menu, { kind: "night", id: "menu" }) : null);
 }
+/* The lasting way to her own island, and from there back to the island of this side. */
+function isle(walk) {
+  if (!app.unlocked("home")) return null;
+  const there = app.current()?.params?.place === "home" || (world.place === "home" && !app.current()?.params?.place), [en, es] = there ? ISLAND[app.side] || ISLAND.en : ["My island", "Mi isla"], name = words(t(en, es));
+  return el("button.pill.hud-isle", { type: "button", id: there ? "main-island" : "my-island", class: walk ? "small" : "", "aria-label": en, onclick: () => app.go("home", { place: there ? app.side : "home" }) }, Icon(there ? "island" : "home"), el("span", name));
+}
+/* At a friend's: whose island it is and the way home. Your own lesson, carrots and things wait. */
+const guest = ({ name }) => el("header.hud-top.visit", el("span.pill", Icon("friends"), el("span", name ? `${name}${/s$/i.test(name) ? "’" : "’s"} island` : t("A friend’s island", "La isla de una amistad").main || "A friend’s island")), el("span.hud-gap"), Button(t("Go home", "Volver a casa"), () => app.go("home", { place: app.unlocked("home") ? "home" : app.side }), { icon: "home", small: true, id: "go-home" }));
 /* While walking: the next lesson, always one tap away. */
 function strip() {
   const s = app.nextStep(); if (!s) return null;
   return el("div.hud-next", Button(el("span", el("b", s.title), el("small", s.of ? `Lesson ${s.n} of ${s.of}` : s.again ? "Another round" : s.kind === "board" ? "New board" : "Next")), () => app.go(...s.go), { kind: "soft", icon: s.icon || "play", end: Icon("next"), id: "next-step" }));
 }
-const systems = () => SYSTEMS.filter((s) => app.hasScreen(s.id) && app.unlocked(s.id));
+const systems = () => SYSTEMS.filter((s) => app.hasScreen(s.go?.[0] || s.id) && app.unlocked(s.id));
 function menu() {
-  const d = Sheet(el("div.sys", systems().map((s) => el("button.press.sys-i", { type: "button", "data-hue": s.hue, onclick: () => { d.close(); app.go(s.id); } }, Icon(s.icon), el("span", words(t(s.title, s.titleEs)))))), { title: t("My things", "Mis cosas"), width: 760 });
+  const d = Sheet(el("div.sys", systems().map((s) => el("button.press.sys-i", { type: "button", "data-hue": s.hue, onclick: () => { d.close(); app.go(...(s.go || [s.id])); } }, Icon(s.icon), el("span", words(t(s.title, s.titleEs)))))), { title: t("My things", "Mis cosas"), width: 760 });
 }
 function carrotsInfo() {
   if (app.hasScreen("shop") && app.unlocked("shop")) return app.go("shop");
@@ -118,7 +127,7 @@ function today() {
     bits.push(el("p.td-k", done && Icon("check"), kicker), el("h1.display.big", { class: s.title.length > 15 ? "long" : "" }, words(t(s.title, s.titleEs))), line && el("p.td-l", line),
       Button(label, () => app.go(...s.go), { wide: true, id: "next-step", icon: "play", end: pay ? Reward(pay) : null }));
   }
-  const p = Panel({ class: "today" }, ...bits, lang ? path() : doors(), again(), lang && !daysPlayed() && el("p.td-tip", words(t("Three short lessons a day. What you learn keeps coming back, so it sticks.", "Tres lecciones cortas al día. Lo que aprendes regresa, para que no se olvide."))), notes(), el("div.td-days", dayGrid(7)));
+  const p = Panel({ class: "today" }, ...bits, lang ? path() : "", again(), lang ? "" : doors(), lang && !daysPlayed() && el("p.td-tip", words(t("Three short lessons a day. What you learn keeps coming back, so it sticks.", "Tres lecciones cortas al día. Lo que aprendes regresa, para que no se olvide."))), notes(), el("div.td-days", dayGrid(7)));
   p.append(el("div.td-pal", { "aria-hidden": "true" }, el("p", words(greet(done))), Figure(COMPANION[app.side] || "bunny", { mood: done ? "happy" : "" })));
   return p;
 }
@@ -131,13 +140,13 @@ const path = () => el("ol.td-path", SKILLS.map((k, i) => {
 const GAMES = [["pres", "president", "Presidents"], ["caps", "pin", "Capitals"], ["flags", "flag", "Flags"], ["looks", "twins", "Look-alikes"]];
 const doors = () => {
   if (!app.hasScreen("geo") || !app.content.now()) return null;
-  const now = new Set(lastPlayed(30).filter((x) => x.at === app.today()).map((x) => (/^pres/.test(x.id) ? "pres" : /^caps/.test(x.id) ? "caps" : /^flags:lk/.test(x.id) ? "looks" : "flags")));
+  const now = new Set(lastPlayed(30).filter((x) => new Date(x.at).toDateString() === new Date().toDateString()).map((x) => ({ presidents: "pres", flags: "flags", looks: "looks" })[x.set] || "caps"));
   return el("section", el("h2.td-h", "See them all"), el("ul.td-path.four", GAMES.map(([game, icon, name]) => el("li", { class: now.has(game) ? "done" : "" }, el("button", { type: "button", id: "all-" + game, "aria-label": `See all: ${name}${now.has(game) ? ", played today" : ""}`, onclick: () => app.go("geo", { game }) }, el("i", Icon(now.has(game) ? "check" : icon)), el("span", name))))));
 };
 /* The boards played last, one tap to play again the same way. */
 const again = () => {
   const l = app.S && app.content.now() ? lastPlayed(2) : []; if (!l.length) return null;
-  return el("section.td-again", el("h2.td-h", words(t("Play again", "Otra vez"))), el("div", l.map((x) => el("button.press.td-one", { type: "button", "data-again": x.id, onclick: () => app.go(...x.go) }, el("span", el("b", x.title), el("small", x.sub)), x.pct != null && el("b.num", `${x.pct}%`)))));
+  return el("section.td-again", el("h2.td-h", words(t("Play again", "Otra vez"))), el("div", l.map((x) => el("button.press.td-one", { type: "button", "data-again": x.id, onclick: () => app.go(...x.go) }, el("span", el("b", x.title), el("small", x.way + (x.hard ? ", hard" : ""))), x.best && el("b.num", `${x.best.pct}%`)))));
 };
 /* A laptop shows the whole panel at once: what matters least leaves first when the screen is low. A phone scrolls. */
 const LAST = [".td-days", ".td-notes > :nth-child(3)", ".td-notes > :nth-child(2)", ".td-tip", ".td-notes", ".td-again"];

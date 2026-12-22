@@ -6,7 +6,7 @@ import app from "../core/app.js";
 import world from "../world/index.js";
 import { addNote, setDot } from "../screens/more.js";
 import { ECO, mine, today, item } from "./eco.js";
-import { report, merge } from "./catchup.js";
+import { report, merge, absent } from "./catchup.js";
 import * as act from "./actions.js";
 import * as R from "./round.js";
 import { goals, addExtra, note, friends } from "./goals.js";
@@ -29,7 +29,7 @@ function came() {
 /* The one line for Today: coming back first, then what needs hands, then what will be ready. */
 export function headline() {
   const b = mine().back;
-  if (b) return { id: "back", icon: "island", hue: 4, title: t(["Welcome back", "Qué bueno que volviste"]), sub: b.quiet ? t(["The island rested while you were away.", "La isla descansó mientras no estabas."]) : t([`What happened in ${days(b.days)[0]}`, `Lo que pasó en ${days(b.days)[1]}`]), go: ["back"] };
+  if (b) return { id: "back", icon: "island", hue: 4, title: t(absent(b) ? ["Welcome back", "Qué bueno que volviste"] : ["News from your island", "Noticias de tu isla"]), sub: b.quiet ? t(["The island rested while you were away.", "La isla descansó mientras no estabas."]) : t([`What happened in ${days(b.days)[0]}`, `Lo que pasó en ${days(b.days)[1]}`]), go: ["back"] };
   const list = R.groups(round(), { can: !!ECO().inv.watering_can_big, carrots: ECO().carrots }), j = list[0];
   if (j) { const l = R.groupLine(j); return { id: "round", icon: j.kind === "meal" ? "paw" : j.kind === "pick" ? "barn" : j.kind === "tax" ? "letter" : "sprout", hue: 3, title: t(l), sub: list.length > 1 ? t([`and ${list.length - 1} more on your farm`, `y ${list.length - 1} más en tu granja`]) : "", go: j.kind === "tax" ? ["taxes"] : ["farm"] }; }
   return null;

@@ -132,12 +132,12 @@ Last updated: with all ten areas merged.
 | F3 | Quick checks: a few questions from each due set, weakest first, within 3, 5, 10 or 15 minutes a day; the rest waits for tomorrow | plan, startChecks | 5 | done: learn/memory, in helpings of 12 at most |
 | F4 | End of the checks: what held, what wobbles, when it returns | summary | 5 | done |
 | F5 | Learned, Solid (a week), Locked in (a month), Permanent (three months); a wobbly medal and its comeback | finishCheck, passed | 5 | done: the rule is the same file, shown on What you know |
-| F6 | Medal chips on each game with the next check | chips | 5 + 4 | part: in the atlas and on What you know; not on the cards of Learn |
+| F6 | Medal chips on each game with the next check | chips | 5 + 4 | done (progress_test): the medal and its next check on every card of Learn, a sentence in its sheet; also in the atlas and on What you know |
 | F7 | "Hold off on new sets" when behind; "Learn something new" when light | todayCard | 5 | done |
 | F8 | Days kept in a row, with free days for rest | keepStreak | 5 | done |
 | F9 | Trophies: milestones, habit, beating yourself; each pays carrots once; progress on the rest | achDefs, award | 10 + 5 | done: earned and paid as in v90, shown on the trophies page with progress |
-| F10 | Trophy room: medals by level, shelf of every set, daily time | trophy | 10 | part: every trophy with its progress, and medals on What you know; no shelf of all sets nor daily time in one room |
-| F11 | Progress page: streak, best streak, days, last 14 days, learned and strong by skill, best scores, presidents to practice, island life | stats, geoStats | 5 + 2 | part: Me and Your days have the streak, best streak and days (Geography's older days too), Me > Learning has the level, learned and strong by skill, What you know has the rest; no page with all best scores and island life. The numbers are compared with v90 in test/numbers_test.mjs |
+| F10 | Trophy room: medals by level, shelf of every set, daily time | trophy | 10 | done (progress_test): medals by level, a shelf with every set, daily time and pace, on top of the trophies page |
+| F11 | Progress page: streak, best streak, days, last 14 days, learned and strong by skill, best scores, presidents to practice, island life | stats, geoStats | 5 + 2 | done (progress_test): `progress`, from Me and What you know, with a line of what was learned day by day as well |
 
 ## G. Carrots and missions
 
@@ -227,7 +227,7 @@ Last updated: with all ten areas merged.
 | L10 | Spanish village: trajinera with your name, lotería, penalty kicks, mariachi, food carts with options, bell | es-folk.js | 8 + 9 | part: trajinera, lotería, penalty, piñata, bells, mariachi and vendors with their talks; no choosing how your corn is made, no name on the boat |
 | L11 | Geography village: photographer, map folder, corn cook, harbour flags, lighthouse, air mail | geo-folk.js | 8 + 9 | part: photographer, map seller, corn cook and harbor master talk and lead the games; no air mail |
 | L12 | Rides: bike, cart, carousel, zip line, balloon tour, trajinera, kayak; a friend can ride along | rides.js | 8 + 9 | part: carousel, swing, zip line, balloon, kayak, trajinera, bikes. The cart became the bikes. No friend along yet |
-| L13 | Name it: touch anything to learn its word; "find it", "what's this?", my words; type the name; counts for memory | name-it.js | 5 + 6 | open |
+| L13 | Name it: touch anything to learn its word; "find it", "what's this?", my words; type the name; counts for memory | name-it.js | 5 + 6 | done (nameit_test): on every island, at home and in the house; tap, type or say, and find it; the words named keep their tag. The rules and words are v90's own file |
 | L14 | Moves: wave, dance, bow, laugh, cry, clap, cheer, point, shrug, spin, sit, sleep | socialMoves.js | 9 | done: the hand button on the island |
 | L15 | Photo mode: poses, filters by island, frame, download; album of 24 | socialPhoto.js, social.js | 9 | done: poses, looks, frame, the album of 24 |
 | L16 | Village life pages: villagers, shops, collection, events, favours, album | ui-pages.js | 9 + 10 | done: neighbors, favors, calendar, album, shops, collection |

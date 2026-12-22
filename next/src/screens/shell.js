@@ -14,7 +14,7 @@ const TABS = [
   ["today", "today", "Today", ["home", {}]], ["learn", "learn", "Learn", ["learn", {}]],
   ["island", "island", "Island", ["home", { walk: true }]], ["me", "me", "Me", ["me", {}]]
 ];
-const OF = { learn: "learn", boards: "learn", geo: "learn", reviews: "learn", trouble: "learn", me: "me", settings: "me", account: "me", password: "me", friends: "me", chat: "me", overseer: "me" };
+const OF = { learn: "learn", boards: "learn", geo: "learn", reviews: "learn", trouble: "learn", me: "me", progress: "me", settings: "me", account: "me", password: "me", friends: "me", chat: "me", overseer: "me" };
 const tabOf = (c) => (!c ? "" : c.name === "home" ? (c.params?.walk || c.params?.place ? "island" : "today") : OF[c.name] || "island");
 const dock = el("nav.dock", { "aria-label": "Main" }, TABS.map(([id, ic, name, go]) => {
   const b = el("button", { type: "button", "data-tab": id }, el("span.i", Icon(ic)), el("span", name));
@@ -30,7 +30,7 @@ function drawDock() {
   dock.querySelectorAll("button").forEach((b) => {
     const id = b.dataset.tab, n = dot(id);
     if (id === now) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
-    b.querySelector(".dot")?.remove(); if (n) b.append(el("span.dot", n > 99 ? "99+" : String(n)));
+    b.querySelector(".dot")?.remove(); if (n) b.append(id === "me" ? el("span.dot", n > 99 ? "99+" : String(n)) : el("span.dot.plain", { role: "img", "aria-label": "Something waits here" })); // a number is for messages, never a count of chores
   });
 }
 document.body.append(dock);

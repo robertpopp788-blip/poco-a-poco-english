@@ -4,13 +4,14 @@ import { ECO, mine, save, crops, jobs } from "../eco.js";
 import * as A from "../actions.js";
 import * as R from "../round.js";
 import { round } from "../index.js";
+import { absent } from "../catchup.js";
 import { and, days, low, nameOf } from "../words.js";
 
 export default async function (root, params, ctx) {
   await app.needEco();
   if (ctx.signal.aborted) return;
   const b = mine().back; if (!b) return app.go("farm", {}, { replace: true });
-  const foot = el("div.li-next.stack"), page = Screen(root, ctx, { title: ["Welcome back", "Qué bueno que volviste"], sub: null, foot, purse: false });
+  const foot = el("div.li-next.stack"), page = Screen(root, ctx, { title: absent(b) ? ["Welcome back", "Qué bueno que volviste"] : ["News from your island", "Noticias de tu isla"], sub: null, foot, purse: false });
   const got = (list) => el("div.li-got", list.map((x) => el("div", Pic(x.id), x.n > 1 && el("b.num", String(x.n)), el("span", nameOf(x.id)[0]))));
   const crew = {}; for (const c of b.crew) (crew[c.pet] ||= []).push(c);
   const gone = b.companions.map((id) => low(nameOf(id))[0]), names = b.animals.map((a) => a.name);

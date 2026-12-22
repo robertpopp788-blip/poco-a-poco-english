@@ -37,7 +37,7 @@ export default function (el, params, ctx) {
   const side = openSide() || "en", lang = o.lang || (side === "es" ? "es" : "en"), title = String(o.title?.main ?? o.title ?? "Round");
   const scored = (x) => !x.intro && !x.uncounted, size = (x) => (scored(x) && !x.retry ? x.count || 1 : 0);
   const keep = o.restore || null, queue = o.items.map((i, k) => { const s = keep?.items?.[k]; return s && s.id === i.id ? { ...i, ...s, type: i.type } : { ...i }; });
-  const total = keep ? keep.total : o.total || queue.reduce((n, x) => n + size(x), 0);
+  let total = keep ? keep.total : o.total || queue.reduce((n, x) => n + size(x), 0);
   const g = garland(side, total), t0 = Date.now() - (keep?.secs || 0) * 1000;
   const r = { id: o.id, kind: o.kind, title: o.title, side, lang, total, done: keep?.done || 0, right: keep?.right || 0, best: keep?.best || 0, streak: 0, missed: [], newCount: keep?.newCount ?? queue.filter((x) => x.isNew).length, queue, item: null, ended: false, gone: false, extra: {}, garland: g };
   (keep?.marks || []).forEach((m, k) => m && g.set(k, m));
@@ -103,6 +103,8 @@ export default function (el, params, ctx) {
       hold() { if (/^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName)) { keeper.value = ""; keeper.focus({ preventScroll: true }); } },
       swap: (other) => { queue.unshift({ ...item, ...other }); advance(); },
       keep(v) { me.kept = v; stash(); },
+      /** This question can't be asked (its picture didn't load): it leaves the round and nothing is counted. */
+      drop(why) { if (me.dead || me.settled) return; me.settled = true; if (!item.intro && !item.retry && !item.uncounted) { r.total = total -= item.count || 1; g.less(); } if (why) app.toast(why); if (!total && !queue.length) { r.ended = true; return app.back(); } progress(); advance().then(stash); },
       quietly(res) { settle({ ...res, bare: true }); }
     };
     return me;
@@ -179,7 +181,7 @@ export default function (el, params, ctx) {
     const body = res.body ?? (!ok && res.answer ? h("b", { text: res.answer }) : null), why = res.why ?? (res.note ? h("p", { text: res.note }) : null);
     sheet.className = "pl-fb " + (ok ? "ok" : "no"); root.classList.add(ok ? "fb-ok" : "fb-no");
     sheet.replaceChildren(h("div.pl-fbin", {}, h("div.pl-fbt", {}, h("span.pl-ic", { html: iconSvg(ok ? "check" : "bulb") }), words(head, "b")),
-      ...[body && h("div.pl-fbb", {}, node(body)), why && h("div.pl-why", {}, node(why)), node(res.extra)].filter(Boolean)), next);
+      ...[body && h("div.pl-fbb", {}, node(body)), me.item.english && !(me.item.lvl === 1 && me.item.type === "es-talk") && h("p.pl-en", { lang: "en", text: me.item.english }), why && h("div.pl-why", {}, node(why)), node(res.extra)].filter(Boolean)), next);
     sheet.hidden = false; main.hidden = true; minor.replaceChildren();
     me.el.querySelector(".pl-gap, .pl-sentence, .pl-typed, .pl-line")?.scrollIntoView({ block: "center" });
     anim(sheet, [{ transform: "translateY(100%)" }, { transform: "none" }], { duration: 300 });
@@ -188,7 +190,7 @@ export default function (el, params, ctx) {
     goOn = go;
     /* A right answer goes on by itself once the sentence has been said. A miss waits for her. */
     if (ok && res.wait !== false && !why && !calm()) {
-      const min = res.wait || 1100, hold = () => { clearTimeout(timer); sheet.classList.add("held"); };
+      const min = Math.max(res.wait || 1100, me.item.english ? 1300 + 28 * me.item.english.length : 0), hold = () => { clearTimeout(timer); sheet.classList.add("held"); };
       sheet.style.setProperty("--wait", min + "ms"); sheet.classList.add("auto");
       const timer = setTimeout(async () => { await quiet(5000); if (goOn === go && !asking && !sheet.classList.contains("held")) { goOn = null; advance(); } }, min);
       me.off(() => clearTimeout(timer));

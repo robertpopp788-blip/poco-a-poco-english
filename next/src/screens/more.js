@@ -2,8 +2,8 @@
      addNote(order, fn)     a line under Today: fn() -> null or { icon, hue, title, sub, go: [screen, params] }  (hungry animals, a gift,
                             taxes). At most three are shown, lowest order first. Only things worth acting on today.
      addSystem({ id, icon, hue, title, titleEs, order })     a tile in the island's menu. Shown when a screen with that id exists and
-                            app.unlocked(id). The usual ones are listed below already.
-     setDot("today" | "learn" | "island" | "me", n)          the number on a button of the dock */
+                            app.unlocked(id). go: [screen, params] when it opens something else. The usual ones are listed below already.
+     setDot("today" | "learn" | "island" | "me", n)          a mark on a button of the dock: a small dot. Only "me" shows the number: messages. */
 import { emit } from "../core/bus.js";
 const notes = [], dots = {};
 export function addNote(order, fn) { notes.push({ order, fn }); notes.sort((a, b) => a.order - b.order); }
@@ -14,9 +14,10 @@ export const SYSTEMS = [
   ["bag", "bag", 1, "Bag", "Bolsa"], ["shop", "shop", 2, "Shop", "Tienda"], ["missions", "goal", 3, "Missions", "Misiones"], ["pets", "paw", 4, "Companions", "Compañeros"],
   ["farm", "barn", 5, "Farm", "Granja"], ["fields", "sprout", 6, "Fields", "Campos"], ["kitchen", "pot", 1, "Kitchen", "Cocina"], ["fishing", "fish", 2, "Fishing", "Pesca"],
   ["jobs", "job", 3, "Jobs", "Trabajos"], ["taxes", "letter", 4, "Taxes", "Impuestos"], ["wardrobe", "shirt", 5, "Wardrobe", "Guardarropa"], ["museum", "museum", 6, "Museum", "Museo"],
-  ["villagers", "friends", 1, "Neighbours", "Vecinos"], ["quests", "flag", 2, "Favours", "Favores"], ["calendar", "calendar", 3, "Calendar", "Calendario"], ["album", "camera", 4, "Album", "Álbum"],
+  ["villagers", "friends", 1, "Neighbors", "Vecinos"], ["quests", "flag", 2, "Favors", "Favores"], ["calendar", "calendar", 3, "Calendar", "Calendario"], ["album", "camera", 4, "Album", "Álbum"],
   ["diary", "reading", 5, "Diary", "Diario"], ["trophies", "trophy", 6, "Trophies", "Trofeos"]
 ].map(([id, icon, hue, title, titleEs], i) => ({ id, icon, hue, title, titleEs, order: i * 10 }));
+SYSTEMS.unshift({ id: "home", icon: "home", hue: 5, title: "My island", titleEs: "Mi isla", order: -10, go: ["home", { place: "home" }] });
 export function addSystem(o) { const i = SYSTEMS.findIndex((x) => x.id === o.id); if (i >= 0) Object.assign(SYSTEMS[i], o); else SYSTEMS.push({ order: 500, hue: 1, ...o }); SYSTEMS.sort((a, b) => a.order - b.order); }
 /* A block of an area's own inside Me: addSettings("learning" | "sound" | "more", (pane) => node or null). Learning has "Warm-up time a day". */
 const blocks = [];

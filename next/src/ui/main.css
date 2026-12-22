@@ -259,7 +259,8 @@
   .dock > button[aria-current="page"] { color: var(--on-night); }
   .dock > button[aria-current="page"] > .i { background: var(--pop); color: var(--on-pop); }
   .dock :focus-visible { outline-color: var(--on-night); outline-offset: -4px; }
-  .dock .dot { top: 8px; right: calc(50% - 32px); }
+  .dot.plain { min-width: 0; width: 13px; height: 13px; padding: 0; }
+  .dock .dot { top: 8px; right: calc(50% - 32px); } .dock .dot.plain { top: 9px; right: calc(50% - 25px); }
   body.full .dock, body:not(.ready) .dock { translate: 0 120%; }
 
   @media (min-width: 900px) {

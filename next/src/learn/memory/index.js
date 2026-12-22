@@ -27,7 +27,7 @@ const FLAG_FAM = { eu: "Europe", af: "Africa", as: "Asia", ca: "the Caribbean", 
 const FAMS = { pres: ["US Presidents", "presidents"], capsus: ["US capitals", "state capitals"], capseu: ["Capitals of Europe", "capitals of Europe"], capsaf: ["Capitals of Africa", "capitals of Africa"] };
 
 /* ---------- the catalog: every set and every item that can be reviewed ----------
-   An item: { kind, ask, askEs, prompt, answer, img?, pic?, hint, say?, check(v) -> verdict, note(v, verdict) -> [text, bold?], pool } */
+   An item: { kind, ask, askEs, prompt, answer, img? (a whole address), pic? (for app.asset), hint, say?, check(v) -> verdict, note(v, verdict) -> [text, bold?], pool } */
 const cats = {};
 export const ready = (s = side()) => !!content.get(s);
 export function catalog(s = side()) {
@@ -43,26 +43,26 @@ function geography(G, add, items) {
   G.PB_RANGES.forEach(([a, b]) => {
     const list = G.PRES.filter((p) => p.n >= a && p.n <= b);
     add("pres", { key: `geo:pres:${a}-${b}`, fam: "pres", name: `Presidents ${a} to ${b}`, short: `${a}–${b}`, a, b, items: list.map((p) => p.id), go: ["board", { set: "presidents", id: `${a}-${b}` }] });
-    list.forEach((p) => { items[p.id] = { kind: "pres", ask: "Who was the", prompt: `${G.ordinal(p.n)} president`, answer: p.name, img: G.presPic(p), after: true, hint: p.name.split(" ").pop(), check: (v) => G.presTyped(v, p), pool: () => G.PRES.map((x) => x.id) }; });
+    list.forEach((p) => { items[p.id] = { kind: "pres", ask: "Who was the", prompt: `${G.ordinal(p.n)} president`, answer: p.name, img: app.asset(G.presPic(p)), after: true, hint: p.name.split(" ").pop(), check: (v) => G.presTyped(v, p), pool: () => G.PRES.map((x) => x.id) }; });
   });
   Object.values(G.CAPREG).forEach((R) => {
     const z = G.capSize(R), N = R.list.length;
     for (let g = 1; g <= R.groups; g++) {
       const list = R.list.slice(g * z - z, Math.min(g * z, N));
-      add("caps" + R.k, { key: `geo:caps${R.k}:${g}`, fam: "caps" + R.k, name: `${R.where} capitals ${g}`, short: `${g}`, sub: `${list[0].st} to ${list[list.length - 1].st}`, items: list.map((c) => R.mem + c.st), go: ["geo", { game: "caps", region: R.k, groups: [g] }] });
+      add("caps" + R.k, { key: `geo:caps${R.k}:${g}`, fam: "caps" + R.k, name: `${R.where} capitals ${g}`, short: `${g}`, range: `${g * z - z + 1}–${Math.min(g * z, N)}`, sub: `${list[0].st} to ${list[list.length - 1].st}`, items: list.map((c) => R.mem + c.st), go: ["geo", { game: "caps", region: R.k, groups: [g] }] });
       list.forEach((c) => { items[R.mem + c.st] = { kind: "cap", ask: "The capital of", prompt: c.st, answer: c.cap, hint: c.cap, check: (v) => checkTyped(deaccent(v), c.alts.map(deaccent)), pool: () => R.list.map((x) => R.mem + x.st) }; });
     }
   });
   G.FLAG_SETS.forEach((g) => add("flags", { key: `geo:flags:${g.key}`, fam: "flags:" + g.key.replace(/\d$/, ""), name: `Flags of ${g.name}`, short: g.name, items: g.list.map((f) => "f:" + f.code), go: ["geo", { game: "flags", group: g.key }] }));
   ["lk1", "lk2"].filter((k) => G.LOOKS[k]).forEach((k, i) => add("looks", { key: `geo:flags:${k}`, fam: "looks", name: G.LOOKS[k].name, short: `Set ${i + 1}`, items: G.LOOKS[k].list.map((f) => "f:" + f.code), go: ["geo", { game: "looks", set: k }] }));
-  G.FLAGS.forEach((f) => { items["f:" + f.code] = { kind: "flag", ask: "Whose flag is this?", prompt: "", answer: f.name, img: G.flagPic(f), hint: f.name, check: (v) => G.flagTyped(v, f), pool: () => { const set = G.FLAG_SETS.find((g) => g.list.includes(f)); return (set ? set.list : G.FLAGS).map((x) => "f:" + x.code); } }; });
+  G.FLAGS.forEach((f) => { items["f:" + f.code] = { kind: "flag", ask: "Whose flag is this?", prompt: "", answer: f.name, img: app.asset(G.flagPic(f)), hint: f.name, check: (v) => G.flagTyped(v, f), pool: () => { const set = G.FLAG_SETS.find((g) => g.list.includes(f)); return (set ? set.list : G.FLAGS).map((x) => "f:" + x.code); } }; });
 }
 function words(boards, s, add, items) {
   const es = s === "es", pre = es ? "ws:" : "we:";
   Object.values(boards || {}).forEach((A) => (A.all || [A]).forEach((B) => {
     const n = B.n || 1, k = `${pre}${B.key}:${n}:`;
-    const name = B.theme || B.n ? `${B.key.toUpperCase()} ${String(B.about || "").split(" · ")[0]}`.trim() : `${B.key.toUpperCase()} words`;
-    add("words", { key: `${s}:wb:${B.key}:${n}`, fam: "wb:" + B.key, name, short: name.replace(/^\w\d /, ""), level: B.key.toUpperCase(), board: B, n, items: B.list.map((w) => k + w.en), go: ["board", { set: "words", id: es && B.n ? `${B.key}-${B.n}` : B.key, n }] });
+    const about = String(B.about || "").split(" · ")[0], plain = !(B.theme || B.n) || /drawings/i.test(about), name = `${B.key.toUpperCase()} ${plain ? "first words" : about}`.trim(); // as the shelves of Learn call them
+    add("words", { key: `${s}:wb:${B.key}:${n}`, fam: "wb:" + B.key, name, short: plain ? "First words" : about || name, level: B.key.toUpperCase(), board: B, n, items: B.list.map((w) => k + w.en), go: ["board", { set: "words", id: es && B.n ? `${B.key}-${B.n}` : B.key, n }] });
     B.list.forEach((w) => {
       const answers = es ? esAnswers(w.en) : [w.en];
       items[k + w.en] = {
