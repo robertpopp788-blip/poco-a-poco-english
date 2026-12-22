@@ -3,8 +3,9 @@
 import * as esbuild from "esbuild"; import { mkdir } from "node:fs/promises"; import path from "node:path";
 import { NEXT, options } from "../../build.mjs"; import { serve } from "../../dev.mjs"; import { browser } from "../lib.mjs";
 export const build = () => esbuild.build(options({ target: "es2022", entryPoints: { page: "test/actors/page.mjs" }, outdir: "test/.tmp/actors", splitting: true, minify: true, chunkNames: "c/[name]-[hash]", logLevel: "warning" }));
-const a = process.argv.slice(2); await build();
-if (a[0] === "serve") console.log("Everybody: " + (await serve(8133)).url + "test/actors/");
+const a = process.argv[1]?.endsWith("shot.mjs") ? process.argv.slice(2) : []; if (a.length) await build();
+if (!a.length) { /* used by portraits.mjs */ }
+else if (a[0] === "serve") console.log("Everybody: " + (await serve(8133)).url + "test/actors/");
 else {
   await mkdir(path.join(NEXT, "shots"), { recursive: true }); const b = await browser({ width: 1280, height: 800, keep: true });
   for (let i = 0; i < a.length; i += 3) {

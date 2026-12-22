@@ -1,0 +1,102 @@
+/* Who is on the island now. Runs each time a place is on screen (story/register.js):
+     your companion follows you · the guide stays on the square · the people whose day has them here at this hour, few at a time
+   People come from story/people.js. They are made only when you get near, so a first visit downloads just the ones in sight.
+     actor ids: "player", "pet", and each person's own id ("en-bun", "guide_bunny" ...)     whereIs(id) -> the spot they're at now, or null */
+import app from "../../core/app.js";
+import world from "../index.js";
+import { CAST } from "./model.js";
+import { ofSide, guideOf, person, phase } from "../../story/people.js";
+const talk = (id) => import("../../story/bar.js").then((m) => m.talk(id));
+
+const NEAR = 25, CROWD = 4; // CROWD: people besides the guide and the shopkeepers
+let here = null; // { place, phase, folk: Map id -> { at, face, sit }, off: [], waved: Set }
+const hash = (s) => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; };
+export const petId = () => { const p = app.look().pk; return CAST[p]?.pet ? p : "bunny"; };
+const E = () => world.engine;
+
+/* A place to stand by a spot: beside it, so the way to a door stays free, and turned to whoever comes up from the shore. */
+function stand(p, name, k) {
+  const e = E(), s = e.spots[name]; if (!s) return null;
+  const [x, z] = s.at, l = s.look || [x, z + 1], a = Math.atan2(l[0] - x, l[1] - z), side = p.shop ? 1.25 : .95;
+  for (const [d, turn] of [[side, 1.35], [side, -1.35], [side + .5, 1.2], [side + .5, -1.2], [side, Math.PI], [.6, 0]]) {
+    const w = k % 2 ? -turn : turn, at = [x + Math.sin(a + w) * d, z + Math.cos(a + w) * d];
+    if (e.nav.free(...at, .35) && ![...here.folk.values()].some((o) => Math.hypot(o.at[0] - at[0], o.at[1] - at[1]) < 1.1)) return { at, face: [at[0] + ((k % 7) - 3) * .3, at[1] + 2], spot: name };
+  }
+  return { at: s.at, face: [x, z + 2], spot: name };
+}
+/* The guide's own spot, or just beside where you arrive. */
+function guideSpot(g) {
+  const e = E(); if (e.spots.guide) return { at: e.spots.guide.at, face: e.spots.guide.look, spot: "guide" };
+  const c = e.spots.green ? "green" : e.spots.fountain ? "fountain" : e.spots.maps ? "maps" : e.spots.hall ? "hall" : "spawn";
+  return stand({ shop: 1 }, c, 1) || (e.player && { at: [e.player.at[0] + 1.6, e.player.at[1] - 1], face: e.player.at, spot: "guide" });
+}
+/* Everybody's place at this hour. People with a favour to ask come out first. */
+async function plan() {
+  const side = here.place, now = phase(E().time.hour), day = app.today(); here.phase = now;
+  let ask = [];
+  try { if (app.unlocked("quests") && app.side === side) { await app.content.load(side); const Q = await import("../../story/quests.js"); ask = Q.today().filter((q) => q.state !== "done").map((q) => q.npc); } } catch (e) { console.warn("favors", e); }
+  if (!here || here.place !== side) return;
+  const spotOf = (p, any) => { const l = p.day[now] || (any && Object.values(p.day)[0]); return l && l[hash(day + p.id) % l.length]; };
+  const people = ofSide(side).filter((p) => !p.guide), rank = (p) => (ask.includes(p.id) ? 0 : p.stand ? 1 : 2) + (hash(day + now + p.id) % 100) / 100;
+  const keepers = people.filter((p) => p.shop && spotOf(p)), rest = people.filter((p) => !p.shop && spotOf(p, ask.includes(p.id))).sort((a, b) => rank(a) - rank(b)).slice(0, CROWD);
+  const was = here.folk; here.folk = new Map();
+  const g = guideOf(side); if (g) { const s = guideSpot(g); if (s) here.folk.set(g.id, s); }
+  for (const p of [...keepers, ...rest]) { const x = spotOf(p, true), s = stand(p, x.spot, hash(p.id)); if (s) here.folk.set(p.id, was.get(p.id)?.spot === x.spot ? was.get(p.id) : s); }
+  look();
+}
+const enter = (id, s) => {
+  const p = person(id), a = E().addActor(id, { model: p.model, at: s.at, face: s.face, name: p.name });
+  a.home = s.face;
+};
+const leave = (id) => world.actor(id)?.remove();
+/* Now and then: who is near enough to be there, who has gone home, a wave from somebody you come up to. */
+function look() {
+  const e = E(); if (!here || !e?.live || !e.player) return;
+  const [px, pz] = e.player.at, far = (at) => Math.hypot(at[0] - px, at[1] - pz);
+  for (const [id, s] of here.folk) {
+    const a = world.actor(id), d = far(s.at);
+    if (!a && d < NEAR && (here.fresh || d > 9)) enter(id, s);
+    else if (a && d > NEAR + 8) leave(id);
+    else if (a && Math.hypot(a.at[0] - s.at[0], a.at[1] - s.at[1]) > 1 && d > 9 && !a.moving) a.walkTo(s.at, { face: s.face });
+    if (a?.model && d < 4.2 && !here.waved.has(id) && !e.player.moving && !document.body.classList.contains("talking")) { here.waved.add(id); a.face("player"); if (!app.calm()) a.play("wave"); setTimeout(() => { if (!document.body.classList.contains("talking") && world.actor(id) === a) a.face(a.home); }, 2600); }
+  }
+  for (const id of here.out) if (!here.folk.has(id) && world.actor(id) && far(world.actor(id).at) > 9) leave(id);
+  here.fresh = false;
+  if (phase(e.time.hour) !== here.phase) plan();
+}
+export const whereIs = (id) => here?.folk.get(id)?.spot || null;
+
+export function pet() {
+  const e = E(); if (!e?.live || !e.player) return;
+  const id = petId(), [x, z] = e.player.at, h = e.player.heading, at = e.nav.nearest(x - Math.sin(h) * 1.2 + .7, z - Math.cos(h) * 1.2, [x, z]);
+  const a = e.addActor("pet", { model: id, wear: app.look().wear.pet, at, solid: false, walk: 4.1, run: 7.6 }); a.follow("player", { gap: 1.25 }); a.kindOf = id;
+}
+export function leaveAll() {
+  if (!here) return; here.off.forEach((f) => f()); clearInterval(here.timer);
+  here = null;
+}
+export async function arrive(place) {
+  leaveAll(); if (world.flat) return flat(place);
+  const e = E(); if (!e?.live) return;
+  here = { place, folk: new Map(), waved: new Set(), off: [], fresh: true, out: ofSide(place).map((p) => p.id) };
+  if (place !== "sea") pet();
+  if (!["en", "es", "geo"].includes(place)) return;
+  here.off.push(world.on("close", leaveAll), app.on("quests", () => {}));
+  for (const p of ofSide(place)) here.off.push(world.add({ id: "talk:" + p.id, place, at: p.id, radius: 2.1, icon: "chat", priority: p.shop ? 1 : 0, label: p.name, action: app.t("Talk", "Platicar"), when: () => !!world.actor(p.id)?.model, run: () => talk(p.id) }));
+  here.timer = setInterval(look, 450);
+  await plan();
+}
+/* Without 3D everybody at home now is a button. */
+function flat(place) {
+  if (!["en", "es", "geo"].includes(place)) return;
+  here = { place, folk: new Map(), off: [], out: [] }; const now = phase(new Date().getHours());
+  for (const p of ofSide(place)) if (p.day[now]) here.off.push(world.add({ id: "talk:" + p.id, place, at: [0, 0], icon: "chat", label: p.name, action: app.t("Talk", "Platicar"), run: () => talk(p.id) }));
+}
+/* New clothes, another companion, the other character. */
+let worn = "";
+export function dress() {
+  const l = app.look(), key = JSON.stringify(l), was = worn; worn = key; if (!was || was === key || !E()?.live) return;
+  const a = JSON.parse(was), p = world.actor("player"), c = world.actor("pet");
+  if (p) { if (a.p !== l.p) p.wear(E().models.make("player", {}), {}); else p.model?.wear?.(l.wear.player); }
+  if (c && c.kindOf !== petId()) pet(); else c?.model?.wear?.(l.wear.pet);
+}
