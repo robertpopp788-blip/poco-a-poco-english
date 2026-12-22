@@ -1,0 +1,22 @@
+/* On a boat, a balloon or a kayak: the picture is everything. One line at the top, one button at the bottom. */
+body.on-trip .dock, body.on-trip #screen { visibility: hidden; }
+.trip { position: fixed; inset: 0; z-index: 40; pointer-events: none; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: calc(20px + env(safe-area-inset-top, 0px)) 16px calc(26px + env(safe-area-inset-bottom, 0px)); }
+.trip > .trip-to { margin: 0; padding: 10px 22px 12px; border-radius: 999px; background: var(--night, #2b2350); color: var(--on-night, #fff); font: 700 1.25rem/1.2 var(--font-big, var(--font, sans-serif)); text-align: center; transition: opacity .5s; }
+.trip > .trip-to small { display: block; font: 600 .9375rem/1.3 var(--font, sans-serif); opacity: .85; }
+.trip > .trip-to.gone { opacity: 0; }
+.trip > button { pointer-events: auto; min-height: 48px; }
+.trip-veil { position: fixed; inset: 0; z-index: 39; pointer-events: none; opacity: 0; background: var(--night, #2b2350); transition: opacity .26s; }
+.trip-veil.on { opacity: 1; }
+/* A small question on the island: a picture or a line, four answers, then one true thing about it. */
+.ask-pic { display: block; margin: 0 auto 14px; max-width: min(100%, 260px); max-height: 200px; border-radius: 10px; }
+.ask-pic.flag { box-shadow: 0 0 0 1px rgb(0 0 0 / .18); max-height: 150px; }
+.ask-clue { margin: 0 0 16px; font: 650 1.25rem/1.4 var(--font, sans-serif); text-wrap: pretty; }
+.ask-clue small { display: block; margin-top: 6px; font-size: 1rem; font-weight: 500; color: var(--ink-2, inherit); }
+.ask-all { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.ask-all > button { min-height: 58px; text-wrap: balance; }
+.ask-all > button[data-is="right"] { background: var(--good, #1d8a55); color: var(--on-good, #fff); }
+.ask-all > button[data-is="wrong"] { background: var(--bad, #c23a3a); color: var(--on-bad, #fff); }
+.ask-all > button[data-is="other"] { opacity: .5; }
+.ask-end { margin: 18px 0 0; display: grid; gap: 14px; justify-items: center; text-align: center; font: 600 1.125rem/1.4 var(--font, sans-serif); }
+.ask-end b { font: 700 1.5rem/1.2 var(--font-big, var(--font, sans-serif)); }
+.ask-end table { border-collapse: collapse; font-variant-numeric: tabular-nums; } .ask-end td { padding: 3px 12px; text-align: left; } .ask-end td + td { text-align: right; }

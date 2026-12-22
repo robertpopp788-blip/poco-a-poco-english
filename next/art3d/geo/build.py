@@ -95,6 +95,8 @@ w.put("bld_twill", B.stall(("#e4007c", "#ffd3e2"), [B.bolts(), B.bolts(1)]), 13.
 w.put("bld_quiz", B.stage(), -8.2, -.6, .42, clear=2.1); w.circle(-8.2, -.6, 2.0); w.spot("quiz", -6.6, 2.4, (-8.2, -.6))
 w.put("bld_pop", B.popcorn(), 7.6, 4.9, -.5); w.circle(7.6, 4.9, .62); w.spot("pop", 6.5, 5.9, (7.6, 4.9))
 w.put("bld_signs", props.signpost(P, ((1, "#2f63d6"), (-1, "#e4007c"), (1, "#00a091")), 2.3), 3.6, -1.6); w.circle(3.6, -1.6, .2); w.spot("signs", 3.2, -.4, (3.6, -1.6))
+pole = Solid("bld_flagpole"); pole.cyl(0, 0, 0, .5, .22, "#fff6e0", 16, b=.05); pole.cyl(0, .22, 0, .34, .16, "#ffc53d", 16, b=.04); pole.tube([(0, .3, 0), (0, 5.6, 0)], .07, "#fffaf0", 10, .045, kind="gloss"); pole.ball(0, 5.68, 0, .13, "#ffc53d", 12, 7, kind="gloss")
+w.put("bld_flagpole", pole, -12.6, 8.4); w.circle(-12.6, 8.4, .5)
 w.put("dyn_balloon", B.balloon(), 20.3, 2.6, .3); w.circle(20.3, 2.6, .95); w.spot("balloon", 18.4, 2.6, (20.3, 2.6))
 
 quay = Solid("quay"); qx = 9.6
