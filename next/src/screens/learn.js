@@ -35,7 +35,7 @@ export default async function (root, params, ctx) {
       return hall.replaceChildren(el("header.ln-head", el("h2.title", hits.length ? `${hits.length === 40 ? "The first 40" : hits.length} found` : t("Nothing found", "No hay nada").main)), hits.length ? grid(hits.map((x) => card(x.item, x.shelf, x.hit))) : el("p.dim", "Try one word, in either language."));
     }
     const items = on.items();
-    hall.replaceChildren(el("header.ln-head", el("h2.title", words(geo ? on.title : t(on.title, on.titleEs))), el("span.dim", geo ? on.about : `${items.filter((x) => x.done).length} of ${items.length} done`)), grid(items.map((x) => card(x, on))));
+    hall.replaceChildren(el("header.ln-head", el("h2.title", words(geo ? on.title : t(on.title, on.titleEs))), el("span.dim", geo ? on.about : `${items.filter((x) => x.done).length} of ${items.length} done`)), geo && on.all && app.hasScreen("geo") ? el("div.ln-all", Button("See them all, or mix", () => app.go("geo", on.all), { kind: "soft", icon: on.icon, id: "atlas" })) : "", grid(items.map((x) => card(x, on))));
     // A level with one board: what the other levels have is right under it, new ones first
     if (!geo && items.length < 3) {
       const rest = list.filter((x) => x !== on).flatMap((x) => x.items().map((item) => ({ item, shelf: x }))).sort((a, b) => a.item.done - b.item.done || Math.abs(list.indexOf(a.shelf) - list.indexOf(on)) - Math.abs(list.indexOf(b.shelf) - list.indexOf(on)));

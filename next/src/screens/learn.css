@@ -34,6 +34,7 @@
 .ln-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s4); margin: var(--s5) 0 var(--s3); }
 .ln-head > .dim { flex: none; }
 .ln-head .help { display: inline; margin-left: 10px; }
+.ln-all { margin: 0 0 var(--s3); }
 .ln-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s3); }
 .ln-card { display: grid; grid-template: "c c" auto "t t" 1fr "r r" auto / 1fr auto; gap: 0; padding: 6px 6px 10px; text-align: left; align-items: start; }
 .ln-grid.one { grid-template-columns: minmax(0, 1fr); max-width: 520px; }

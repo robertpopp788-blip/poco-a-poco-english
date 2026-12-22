@@ -92,6 +92,7 @@ for (const [width, height] of [[360, 640], [1280, 800]]) {
   check(S("play opens that board, the hard way"), asked[0] === "board" && asked[1].id === "b2" && asked[1].n === 3 && asked[1].mode === "tap" && asked[1].hard === true, asked);
   await page.evaluate(() => app.setSide("geo")); await at("home"); await page.evaluate(() => app.go("learn", { shelf: "flags" })); await at("learn"); await page.waitForSelector(".ln-card");
   check(S("Geography has its six games and eight sets of flags"), (await page.$$(".ln-game")).length === 6 && (await page.$$(".ln-card")).length === 8);
+  check(S("the atlas has its door once it exists"), !(await page.$("#atlas")) === !(await page.evaluate(() => app.hasScreen("geo"))));
   await page.type("#find", "iceland"); await sleep(150); check(S("a country is found in capitals and flags"), (await page.$$(".ln-card")).length === 3);
   await page.evaluate(() => app.setSide("en")); await at("home");
   // Me

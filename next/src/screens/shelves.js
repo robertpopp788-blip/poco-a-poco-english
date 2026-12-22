@@ -1,5 +1,6 @@
 /* What the Learn screen shows: shelves of things to play. Pure data, no DOM, so the search and the tests use it too.
    A shelf: { side, id, order, short, title, titleEs, icon, hue, about, items() }
+     all: what go("geo", all) opens: that game's atlas, where groups are mixed (Geography)
    An item: { id, title, titleEs?, sub?, pics?: [url], text?: "13–24", icon?, done, best, pay, find: "words to search", hard: true if it has
               an easy and a hard way, modes: [{ id, title, titleEs, icon, best, bestHard, pay, go: (hard) => [screen, params] }] }
      best = { pct, secs } or null;   an item's pay = what app.payTag gives, a mode's pay = (hard) => the same
@@ -61,7 +62,7 @@ function geo() {
   const item = (thing, o) => { const done = !!itemBest(o); return { hard: true, ...o, id: thing, done, pay: app.payTag(thing, done) }; };
   const pres = (id, m) => (hard) => ["board", { set: "presidents", id, mode: m, hard: !!hard }], full = `1-${G.PRES.length}`;
   const pic = (p) => app.asset(G.presPic(p));
-  const presidents = { side: "geo", id: "presidents", order: 10, title: "Presidents", icon: "president", hue: 2, about: `All ${G.PRES.length} of them, in order`, items: () => [
+  const presidents = { side: "geo", id: "presidents", order: 10, all: { game: "pres" }, title: "Presidents", icon: "president", hue: 2, about: `All ${G.PRES.length} of them, in order`, items: () => [
     ...G.PB_RANGES.map(([a, b]) => { const k = `${a}-${b}`, list = G.PRES.filter((p) => p.n >= a && p.n <= b); return item("pres:" + k, { title: range([a, b]), sub: `${last(list[0].name)} to ${last(list.at(-1).name)}`, pics: list.slice(0, 3).map(pic), find: list.map((p) => p.name).join(" "), modes: [mode("find", "Find their number", "", "boards", pb, k, pres(k, "find"), "pres:" + k)] }); }),
     item("pres:" + full, { title: "All of them", sub: `One board, ${G.PRES.length} presidents`, icon: "boards", find: "full board", modes: [mode("find", "Find their number", "", "boards", pb, full, pres(full, "find"), "pres:" + full)] }),
     item("pres:type", { title: "All in order", sub: "Type or say every name", icon: "order", find: "type order say", modes: [mode("order", "Type or say them in order", "", "type", pb, "type", pres(full, "order"), "pres:type")] }),
@@ -71,14 +72,14 @@ function geo() {
     const R = G.CAPREG[r], bests = S[R.store || { us: "caps", eu: "capsEu", af: "capsAf" }[r]]?.bests || {}, N = R.list.length, z = G.capSize(R);
     const one = (id, list, title, sub, icon) => { const all = id === `1-${N}`, go = (m) => (hard) => ["board", { set: r, id, mode: m, hard: !!hard }];
       return item(`caps${r}:${id}`, { title, sub, icon, find: list.map((c) => c.st + " " + c.cap).join(" "), peek: all ? null : list.map((c) => c.st), modes: [mode("map", "On the map", "", "map", bests, all ? "map" : "map:" + id, go("map"), `caps${r}:${all ? "map" : "map:" + id}`), mode("type", "Type or say the capital", "", "type", bests, id, go("type"), `caps${r}:${id}`)] }); };
-    return { side: "geo", id: r, order: 20 + i, title: { us: "US states", eu: "Europe", af: "Africa" }[r], icon: "pin", hue: [3, 4, 5][i], about: `${N} capitals`, items: () => [
+    return { side: "geo", id: r, order: 20 + i, all: { game: "caps", region: r }, title: { us: "US states", eu: "Europe", af: "Africa" }[r], icon: "pin", hue: [3, 4, 5][i], about: `${N} capitals`, items: () => [
       ...Array.from({ length: R.groups }, (_, g) => { const a = g * z + 1, b = Math.min((g + 1) * z, N), list = R.list.slice(a - 1, b); return one(`${a}-${b}`, list, range([a, b]), `${list[0].st} to ${list.at(-1).st}`); }),
       one(`1-${N}`, R.list, "All of them", `${N} capitals`, "map")] };
   });
   const flagModes = (k, set, more = []) => { const go = (m) => (hard) => ["board", { set, id: k, mode: m, hard: !!hard }]; return [mode("tap", "Find the flag", "", "boards", fb, k + ":tap", go("tap"), `flags:${k}:tap`), mode("one", "One flag at a time", "", "cards", fb, k + ":one", go("one"), `flags:${k}:one`), mode("type", "Type or say the country", "", "type", fb, k + ":type", go("type"), `flags:${k}:type`), ...more]; };
   const flag = (f) => app.asset(G.flagPic(f));
-  const flags = { side: "geo", id: "flags", order: 30, title: "Flags", icon: "flag", hue: 6, about: "The whole world", items: () => G.FLAG_SETS.map((g) => item("flags:" + g.key, { title: g.name, sub: `${g.list.length} flags`, pics: g.list.slice(0, 3).map(flag), wide: true, find: g.list.map((f) => f.name).join(" "), modes: flagModes(g.key, "flags") })) };
-  const looks = { side: "geo", id: "looks", order: 40, title: "Look-alikes", icon: "twins", hue: 1, about: "Flags that are easy to mix up", items: () => ["lk1", "lk2", "lk"].filter((k) => G.LOOKS[k]).map((k, i) => item("flags:" + k, { title: ["Set 1", "Set 2", "Both sets"][i], sub: `${G.LOOKS[k].list.length} flags`, pics: G.LOOKS[k].list.slice(0, 3).map(flag), wide: true, find: G.LOOKS[k].list.map((f) => f.name).join(" "), modes: flagModes(k, "looks", [{ id: "see", title: "See them side by side", titleEs: "", icon: "eye", see: true, go: () => ["board", { set: "looks", id: k, mode: "see" }] }]) })) };
+  const flags = { side: "geo", id: "flags", order: 30, all: { game: "flags" }, title: "Flags", icon: "flag", hue: 6, about: "The whole world", items: () => G.FLAG_SETS.map((g) => item("flags:" + g.key, { title: g.name, sub: `${g.list.length} flags`, pics: g.list.slice(0, 3).map(flag), wide: true, find: g.list.map((f) => f.name).join(" "), modes: flagModes(g.key, "flags") })) };
+  const looks = { side: "geo", id: "looks", order: 40, all: { game: "looks" }, title: "Look-alikes", icon: "twins", hue: 1, about: "Flags that are easy to mix up", items: () => ["lk1", "lk2", "lk"].filter((k) => G.LOOKS[k]).map((k, i) => item("flags:" + k, { title: ["Set 1", "Set 2", "Both sets"][i], sub: `${G.LOOKS[k].list.length} flags`, pics: G.LOOKS[k].list.slice(0, 3).map(flag), wide: true, find: G.LOOKS[k].list.map((f) => f.name).join(" "), modes: flagModes(k, "looks", [{ id: "see", title: "See them side by side", titleEs: "", icon: "eye", see: true, go: () => ["board", { set: "looks", id: k, mode: "see" }] }]) })) };
   return [presidents, ...caps, flags, looks];
 }
 const last = (n) => n.replace(/^.* Van /, "Van ").split(" ").slice(/ Van /.test(n) ? 0 : -1).join(" ");

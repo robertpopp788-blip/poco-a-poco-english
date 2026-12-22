@@ -12,6 +12,7 @@ Object.assign(c.more, {
   [R + "send_message"]: (b) => { const m = { id: chat.length + 2, sender: mine, receiver: b.to, body: b.body, created: new Date().toISOString(), read: false, reported: false }; chat.push(m); return [m]; },
   "/rest/v1/messages": () => [...chat].reverse(), "/rest/v1/gifts": (b, e, m) => (m === "PATCH" ? gifts.splice(0, 1) : gifts), "/rest/v1/chat_blocks": () => null
 });
+Object.assign(c.more, { "/auth/v1/recover": () => ({}), "/auth/v1/user": (b) => { c.users[OLD].password = b.password; return { id: "00000000-0000-4000-8000-000000000001", email: OLD }; } });
 const sleep = (n) => new Promise((r) => setTimeout(r, n));
 for (const width of [390, 1280]) {
   const N = (n) => `${n} (${width})`, { page, url, done } = await browser({ width, height: 800, keep: true });
@@ -57,5 +58,14 @@ for (const width of [390, 1280]) {
   // The fake has no live socket
   const errors = page.errors.filter((e) => !/Failed to load resource|^WebSocket connection to 'ws:\/\/127/.test(e)); check(N("no errors"), !errors.length, errors); check(N("nothing left this machine"), !page.outside.length, page.outside);
   await done();
+}
+// The link in the "forgot your password" email
+{
+  const { page, url, done } = await browser({ width: 390, height: 844, keep: true }), until = (f, ...a) => page.waitForFunction(f, { timeout: 9000, polling: 50 }, ...a).then(() => true, () => false);
+  await page.goto(`${url}?cloud=${c.url}#access_token=t:${OLD}&refresh_token=r:${OLD}&expires_in=3600&type=recovery`, { waitUntil: "load" });
+  check("the email's link asks for a new password", await until(() => app.current()?.name === "password" && !!document.querySelector("#password")));
+  await page.type("#password", "brandnew"); await page.click("#send");
+  check("the new password is saved and brings everything back", await until(() => app.S?.eco?.carrots === 5000 && app.current().name !== "password") && c.users[OLD].password === "brandnew", await page.evaluate(() => [app.current().name, document.body.innerText.slice(0, 300)]));
+  check("the key is gone from the address", !/access_token/.test(page.url())); await done();
 }
 await c.close(); finish();
