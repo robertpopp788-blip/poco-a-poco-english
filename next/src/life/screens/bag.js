@@ -7,6 +7,7 @@ import * as P from "../place.js";
 import { about } from "../about.js";
 import { days, low, nameOf } from "../words.js";
 
+const up = (x) => x.charAt(0).toUpperCase() + x.slice(1);
 const LISTS = [["Outdoors", "Afuera", (it) => P.canPlace(it.id) && it.cat !== "home"], ["Home", "Casa", (it) => (P.canPlace(it.id) && it.cat === "home") || P.FINISH(it.id)], ["Food", "Comida", (it) => it.feeds || it.cat === "dish"],
   ["From the farm", "De la granja", (it) => ["produce", "basket"].includes(it.cat)], ["Tools", "Herramientas", (it) => it.cat === "tool" || ["rod", "bowl", "bigbowl"].includes(it.id)], ["Gifts and keepsakes", "Regalos y recuerdos", (it) => ["flowers", "spice", "toy", "souvenir", "map", "keepsakes", "museum"].includes(it.cat)]];
 
@@ -23,18 +24,17 @@ export default async function (root, params, ctx) {
   function things() {
     const e = ECO(), used = new Set(), have = items.filter((it) => (e.inv[it.id] || 0) > 0 && !it.animal && !it.slot && !it.meal && !it.portions && !it.days && it.cat !== "land" && !e.farm.pens[it.id] && !["bunkhouse", "tavern"].includes(it.id));
     const finds = collect.bag().filter((f) => f.kind !== "fossil-piece");
-    const secs = LISTS.map(([en, es, ok]) => { const l = have.filter((it) => !used.has(it.id) && ok(it)); l.forEach((it) => used.add(it.id)); return l.length && el("section", Head([en, es]), el("div.li-grid.small", l.map(tile))); });
+    const secs = LISTS.map(([en, es, ok]) => { const l = have.filter((it) => !used.has(it.id) && ok(it)); l.forEach((it) => used.add(it.id)); return l.length && el("section", Head([en, es], (["Outdoors", "Home"].includes(en) && app.life.carry && Button(T(["Decorate", "Decorar"]), () => app.go("decorate", { place: en === "Home" ? "house" : "home" }), { kind: "soft", small: true })) || null), el("div.li-grid.small", l.map(tile))); });
     put(live, secs, finds.length && el("section", Head(["Found on the beach", "De la playa"], Button(T(["Museum", "Museo"]), () => app.go("museum"), { kind: "quiet", small: true })), el("div.li-grid.small", finds.map((f) => el("div.li-tile.mine", el("span.p", Find(f.kind, f.id)), el("b", app.side === "es" ? f.es : f.en), el("small", `×${f.n}`))))),
       !have.length && !finds.length && Empty(Pic("backpack"), ["Your bag is empty", "Tu bolsa está vacía"], ["What you buy, pick and find comes here.", "Aquí llega lo que compras, cosechas y encuentras."], Button(T(["To the shop", "A la tienda"]), () => app.go("shop"), { kind: "main" })));
   }
-  const state = (id) => { if (P.FINISH(id)) return ECO()[P.FINISH(id)] === id ? W("In use", "En uso") : W("Not in use", "Sin usar"); if (!P.canPlace(id)) return `×${ECO().inv[id]}`; const n = P.spare(id), o = P.out(id); return n && o ? W(`${n} here, ${o} out`, `${n} aquí, ${o} afuera`) : o ? W(o > 1 ? `${o} out` : "Out", o > 1 ? `${o} afuera` : "Afuera") : n > 1 ? `×${n}` : W("In the bag", "En la bolsa"); };
+  const state = (id) => { if (P.FINISH(id)) return ECO()[P.FINISH(id)] === id ? W("In use", "En uso") : W("Not in use", "Sin usar"); if (!P.canPlace(id)) return `×${ECO().inv[id]}`; const n = P.spare(id), o = P.out(id); const [en, es] = P.inside(id) ? ["in the cottage", "en la casita"] : ["on the island", "en la isla"]; return n && o ? W(`${n} here, ${o} ${en}`, `${n} aquí, ${o} ${es}`) : o ? W(o > 1 ? `${o} ${en}` : up(en), o > 1 ? `${o} ${es}` : up(es)) : n > 1 ? `×${n}` : W("In the bag", "En la bolsa"); };
   const tile = (it) => { const can = P.canPlace(it.id) ? P.spare(it.id) > 0 : P.FINISH(it.id) ? ECO()[P.FINISH(it.id)] !== it.id : true; return el("button.li-tile", { type: "button", "data-id": it.id, class: can ? "" : "mine", onclick: () => open(it.id) }, el("span.p", Pic(it.id)), el("b", L([it.en, it.es])), el("small", state(it.id))); };
   function open(id) {
     const it = item(id), box = el("div.li-item"), s = Sheet(box, { title: L([it.en, it.es]), width: 440 }), pal = ECO().pets?.active, who = pal && low(nameOf(pal))[0];
     const go = (fn) => () => { const r = act(fn()); if (r.ok) { if (P.canPlace(id)) draw(); else s.close(); } };
     const draw = () => put(box, el("div.big", Pic(id)), el("p.c", words(T(about(id)))),
-      P.canPlace(id) && [P.spare(id) > 0 && app.life.carry && Button(T(["Choose a spot", "Elegir un lugar"]), () => { s.close(); app.life.carry(id); }, { wide: true, kind: "main", icon: "walk" }),
-        P.spare(id) > 0 && Button(T(P.inside(id) ? ["Put it in the cottage", "Ponerlo en la casita"] : app.life.carry ? ["Put it anywhere", "Donde sea"] : ["Put it on the island", "Ponerlo en la isla"]), go(() => P.put(id)), { wide: true, kind: app.life.carry && !P.inside(id) ? "soft" : "main" }),
+      P.canPlace(id) && [P.spare(id) > 0 && Button(T(P.inside(id) ? ["Put it in the cottage", "Ponerlo en la casita"] : ["Put it on the island", "Ponerlo en la isla"]), app.life.carry ? () => { s.close(); app.life.carry(id); } : go(() => P.put(id)), { wide: true, kind: "main" }),
         P.out(id) > 0 && Button(T(["Put one away", "Guardar uno"]), go(() => P.away(id)), { wide: true, kind: "soft" }), el("p.small.dim.c", state(id))],
       P.FINISH(id) && Button(ECO()[P.FINISH(id)] === id ? "Take it off" : "Use it", go(() => P.finish(id)), { wide: true, kind: ECO()[P.FINISH(id)] === id ? "soft" : "main" }),
       it.cat === "dish" && Button(T(["To the kitchen", "A la cocina"]), () => { s.close(); app.go("kitchen", { dish: id }); }, { wide: true, kind: "main" }),

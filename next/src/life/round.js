@@ -104,7 +104,7 @@ export function groupLine(g) {
   const farms = new Set(g.jobs.map((j) => j.farm)), f = farms.size === 1 && g.farm && low(farmName(g.farm));
   if (g.kind === "collect" || g.kind === "pick") return ["Collect it all", "Recoge todo"];
   if (g.kind === "feed") return ["Feed the animals", "Alimenta a los animales"];
-  if (g.kind === "meal") return ["Feed your companions", "Dales de comer a todos"];
+  if (g.kind === "meal") return ["Feed them all", "Dales de comer"];
   if (g.kind === "water" && g.fish) return ["Feed the fish", "Alimenta a los peces"];
   if (g.kind === "clear") return ["Clear the dry plants", "Quita las plantas secas"];
   const v = verb(g);

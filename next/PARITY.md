@@ -175,7 +175,7 @@ Last updated: second round, all ten areas merged, after Judge C's check of saves
 |---|---|---|---|---|
 | I1 | Shop with 9 sections; price, "N more to go", owned, limits, what must come first; closed while taxes are late | shop.js page, unavailable | 10 | done (life_screens_test) |
 | I2 | Village shops' extra goods: snacks, tools, finishes, pet things, flowers, clothes in new colours, spices, souvenirs, maps | life/shops.js | 10 | done (life_world_test) |
-| I3 | Decorate: place, move, turn and put away, only where there is room; old layouts are packed so nothing overlaps | furnish.js, islandUI.js | 10 + 6 | part: walk the thing to its place, in 3D, only where there is room; "Put it anywhere" without. Old layouts are not packed: everything stands exactly where v90 had it, so two things that overlapped there still do. No spot v90 allowed lies over water here |
+| I3 | Decorate: place, move, turn and put away, only where there is room; old layouts are packed so nothing overlaps | furnish.js, islandUI.js | 10 + 6 | done: the whole garden or room from above, a row of everything she owns, one piece after another; green or red for where it fits; drag, tap, turn, put away (also with the keys). Without 3D a piece finds its own place. Old layouts are not packed: everything stands exactly where v90 had it, so two things that overlapped there still do. No spot v90 allowed lies over water here |
 | I4 | Decorate the house: 26 pieces, on the floor or a wall, wall and floor finishes, starter furniture | catalog home | 10 + 7 | done; pictures keep clear of the window and the door |
 | I5 | Bigger island in 4 sizes | land2 to land4 | 10 + 7 | done |
 | I6 | My things: what you own and have placed; place it, wear it, share a snack | bag | 10 | done |

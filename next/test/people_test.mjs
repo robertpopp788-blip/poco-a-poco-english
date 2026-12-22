@@ -90,7 +90,7 @@ if (!process.env.ONLY || process.env.ONLY === "5") { /* after a panel closes the
   }
 }
 if (!process.env.ONLY || process.env.ONLY === "6") { /* on Leo's island, through the fake server */
-  const { fakeCloud } = await import("./fake-cloud.mjs"), { browser } = await import("./lib.mjs"), LEO = "22222222-2222-4222-8222-222222222222", ME = "you@test.test", S = save((s) => { s.eco.inv.bench = 2; s.eco.inv.sunflower_cut = 4; });
+  const { fakeCloud } = await import("./fake-cloud.mjs"), { browser } = await import("./lib.mjs"), LEO = "22222222-2222-4222-8222-222222222222", ME = "you@test.test", S = save((s) => { s.eco.inv.bench = 2; s.eco.inv.sunflower_cut = 4; for (const id of ["cafe_cookie", "watering_can_big", "shovel", "treat_crunchy", "spice_canela", "spice_comino"]) s.eco.inv[id] = 1; });
   const theirs = save(), eco = { ...theirs.eco, land: { size: 2 }, wear: { player: { hat: "beanie" }, pet: {}, p: "boy", pk: "fox" }, placed: [{ id: "bench", uid: "leo1", x: 3, z: -1, rot: 0 }] }, sent = [];
   const c = await fakeCloud({ users: { [ME]: { password: "secret2" } } }); c.set(ME, S, Date.now());
   Object.assign(c.more, { "/rest/v1/rpc/list_friends": () => [{ user_id: LEO, name: "Leo", sent_today: false }], "/rest/v1/chat_blocks": () => null, "/rest/v1/life_notes": () => [], "/rest/v1/islands": () => [{ user_id: LEO, name: "Leo", eco, updated: new Date().toISOString() }], "/rest/v1/rpc/send_gift": (b) => { sent.push(b); return true; } });

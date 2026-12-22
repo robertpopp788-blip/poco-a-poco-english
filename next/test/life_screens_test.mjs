@@ -61,7 +61,8 @@ for (const side of ["en", "es", "geo"]) {
 {
   const b = await island({ kind: "away" }), { page } = b;
   check("days away are told", await page.evaluate(() => app.life.headline()?.id) === "back");
-  await b.go("back"); check("the coming-back card is whole", !(await look(page)).length, (await look(page)).join("; "));
+  await b.go("back"); { const t = await page.evaluate(() => document.querySelector(".li-lost")?.innerText || ""), y = await page.evaluate(() => document.querySelector(".li-lost p")?.getBoundingClientRect().bottom); check("everyone who is gone is named, in sight", ["Clara", "Pinta", "Nube", "Mochi", "Clover", "Pebble", "kitten", "fox", "panda"].every((n) => t.includes(n)) && y < 700, y + " " + t); check("nobody says all was well", !/well looked after/i.test(await page.evaluate(() => document.body.innerText))); }
+  check("the coming-back card is whole", !(await look(page)).length, (await look(page)).join("; "));
   await page.$eval(".li-next .btn.main", (x) => x.click()); await sleep(500);
   check("it leads to the one thing to do, and is told once", await page.evaluate(() => app.current().name === "farm" && app.life.headline()?.id !== "back"));
   check("coming back: no errors", !real(b).length, real(b).slice(0, 3).join(" | ")); await b.done();
@@ -82,11 +83,19 @@ for (const side of ["en", "es", "geo"]) {
   const eggs = await S(() => app.S.eco.inv.freshegg || 0); check("the button holds the next job", await S(() => app.life.world.state().action) === "life:next", await S(() => JSON.stringify(app.life.world.state())));
   await S(() => document.querySelector(".w-act").click()); await sleep(600); await still(); await sleep(700);
   check("it walks there and collects", await S(() => app.S.eco.inv.freshegg || 0) > eggs);
-  await S(() => app.go("decorate", { id: "bench" })); await page.waitForSelector(".li-arrbar .btn.main", { timeout: 15000 });
-  await S(() => app.life.world.walkTo([-1, 9])); await still(); await sleep(500); let n = 0;
-  while (n++ < 6 && await page.$(".li-arrbar .btn.main[disabled]")) { await S((n) => app.life.world.walkTo([[3, 11], [-6, 11], [0, 12], [-1, 7], [2, 8], [-5, 3]][n - 1]), n); await still(); await sleep(400); }
-  const out = await S(() => app.S.eco.placed.length); await S(() => { document.querySelector(".li-arrbar .btn").click(); document.querySelector(".li-arrbar .btn.main").click(); }); await sleep(600);
-  const p = await S(() => app.S.eco.placed.at(-1)); check("a bench is put where she stands, turned", await S(() => app.S.eco.placed.length) === out + 1 && p.id === "bench" && p.rot > 0.7, JSON.stringify(p));
+  /* decorating: from the shop or the bag, then one piece after another */
+  const ready = () => page.waitForFunction(() => { const b = document.querySelector("#li-down"); return b && !b.disabled; }, { timeout: 60000 }), tray = (n) => page.evaluate((n) => document.querySelectorAll(".li-tray .btn")[n].click(), n), rowed = () => page.waitForSelector(".li-own", { timeout: 20000 }), owned = (id) => page.evaluate((id) => document.querySelector(`.li-own [data-id="${id}"]`)?.click(), id);
+  let out = await S(() => app.S.eco.placed.length); await S(() => app.go("decorate", { id: "bench" })); await ready(); await tray(0); await S(() => document.querySelector("#li-down").click()); await page.waitForFunction(() => !document.querySelector("#li-down"), { timeout: 15000 }); await sleep(400);
+  let p = await S(() => app.S.eco.placed.at(-1)); check("a bench is put down, turned, and looked at", await S(() => app.S.eco.placed.length) === out + 1 && p.id === "bench" && p.rot > 0.7 && !!(await page.$(".li-tray .btn.main")), JSON.stringify(p));
+  await S(() => app.go("decorate", { place: "house" })); await rowed(); await sleep(1200); const px = (x, z) => S((x, z) => app.world.engine.project(x, 0, z), x, z);
+  for (const [id, x, z] of [["bed", 3, 1.5], ["sofa", -2, 0]]) { await owned(id); await ready(); await sleep(900); await page.mouse.click(...await px(x, z)); await S(() => document.querySelector("#li-down").click()); await rowed(); await sleep(900); }
+  let inn = await S(() => app.S.eco.indoor.map((p) => [p.id, p.x, p.z])); check("one piece after another, where she taps", JSON.stringify(inn) === '[["bed",3,1.5],["sofa",-2,0]]', JSON.stringify(inn));
+  await page.mouse.click(...await px(-2, 0)); await ready(); await sleep(900); await page.mouse.click(...await px(3, 1.5)); await sleep(200);
+  check("on the bed it is red and stays in the hand", await S(() => document.querySelector("#li-down").disabled)); { const said = await look(page); check("decorating fits its screen", !said.length, said.join("; ")); }
+  await page.keyboard.press("Escape"); await rowed(); check("leaving it puts it back", JSON.stringify(await S(() => app.S.eco.indoor.map((p) => [p.id, p.x, p.z]))) === JSON.stringify(inn));
+  await page.mouse.click(...await px(-2, 0)); await ready(); await tray(0); await rowed(); check("a tap picks it up, one button puts it away", await S(() => app.S.eco.indoor.length === 1 && app.S.eco.inv.sofa === 1));
+  await S(() => app.go("home", { place: "home" }, { replace: true })); await page.waitForFunction(() => app.life.world.state().ready && app.life.world.state().place !== "house" && !!app.life.world.thing("life:next"), { timeout: 60000 }).catch(() => {}); await sleep(1500);
+  await S(() => app.life.world.walkTo([2, 15.8])); await still(); await sleep(500); check("the end of the pier says Fish", /^Fish/.test(await S(() => document.querySelector(".w-act")?.innerText || "")), await S(() => document.querySelector(".w-act")?.innerText));
   const s = await S(() => app.world.engine.most()); check("the island stays light", s.draws < 60 && s.tris < 180000, JSON.stringify(s));
   check("in the world: no errors", !real(b).length, real(b).slice(0, 3).join(" | ")); await b.done();
 }

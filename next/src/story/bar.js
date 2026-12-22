@@ -9,6 +9,7 @@ import { el, Icon, Reward, Steps, List } from "../ui/index.js";
 import { person, PORTRAIT } from "./people.js";
 import { plain, rich } from "./script.js";
 import * as T from "./talk.js";
+import { src } from "../life/pic.js";
 import * as H from "./hearts.js";
 import * as M from "../learn/memory/index.js";
 import "./story.css";
@@ -18,7 +19,7 @@ export const talking = () => live?.id || null;
 export const stop = () => live?.end();
 export const face = (id) => el("img.face", { src: app.own(PORTRAIT(id)), alt: "", width: 72, height: 72, draggable: "false" });
 export const hearts = (n, { small } = {}) => el("span.hearts", { class: small ? "small" : "", role: "img", "aria-label": `${n} of 10 hearts` }, small ? [Icon("heart"), el("b.num", String(n))] : Array.from({ length: 10 }, (_, i) => el("i", { class: i < n ? "on" : "" }, Icon("heart"))));
-export const picture = (it) => el("img", { src: app.asset(`art/items/${it.id}.png`), alt: "", loading: "lazy", onerror: (e) => { e.target.style.visibility = "hidden"; } });
+export const picture = (it) => el("img", { src: src(it.id), alt: "", loading: "lazy", onerror: (e) => { e.target.style.visibility = "hidden"; } });
 const two = (x) => [el("span", { html: rich(x.main) }), x.help && el("small", { lang: app.side === "es" ? "en" : "es", html: rich(x.help) })];
 
 /* From beside her shoulder, both faces in view, on the side the camera already is, unless a tree or a roof is in the way there. */
