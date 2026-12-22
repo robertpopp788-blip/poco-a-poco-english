@@ -55,6 +55,10 @@ export function scenery({ ground = false, double = false, cut = false } = {}) {
   return packed.get(key);
 }
 
+/* Which thing a mesh is part of: the node right under the model. Name it (learn/nameit) lights one thing up inside the big draws. */
+const partOf = (o) => { let n = o; while (n.parent?.parent) n = n.parent; return n; };
+const pieceOf = (mesh, start, count) => { const o = partOf(mesh); return { name: o.name, id: o.id, start, count, box: new Box3().copy(mesh.geometry.boundingBox).applyMatrix4(mesh.matrixWorld) }; };
+
 /** Merge parts into cells of the map. Gives the main thread back every few milliseconds. */
 export async function merge(parts, { cell = 15 } = {}) {
   const groups = new Map(), centre = new Vector3(), out = [];
@@ -75,7 +79,7 @@ export async function merge(parts, { cell = 15 } = {}) {
     let nv = 0, ni = 0;
     for (const { mesh } of g.list) { nv += mesh.geometry.attributes.position.count; ni += (mesh.geometry.index || mesh.geometry.attributes.position).count; }
     const pos = new Float32Array(nv * 3), nor = new Int8Array(nv * 4), col = new Uint16Array(nv * 4), fx = new Uint8Array(nv * 4), idx = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni);
-    const v = new Vector3(), n3 = new Matrix3(); let vo = 0, io = 0;
+    const v = new Vector3(), n3 = new Matrix3(), pieces = []; let vo = 0, io = 0;
     for (const { mesh, kind, color } of g.list) {
       const { position, normal, color: vc } = mesh.geometry.attributes, index = mesh.geometry.index, count = position.count, k = FX[kind] || FX.matte;
       if (!normal) mesh.geometry.computeVertexNormals();
@@ -92,7 +96,7 @@ export async function merge(parts, { cell = 15 } = {}) {
       }
       const c = index ? index.count : count;
       for (let i = 0; i < c; i++) { const s = flip ? (i % 3 === 1 ? i + 1 : i % 3 === 2 ? i - 1 : i) : i; idx[io + i] = vo + (index ? index.getX(s) : s); }
-      vo += count; io += c;
+      pieces.push(pieceOf(mesh, io, c)); vo += count; io += c;
       if (performance.now() - t > 9) { await breathe(); t = performance.now(); }
     }
     const geo = new BufferGeometry();
@@ -104,7 +108,7 @@ export async function merge(parts, { cell = 15 } = {}) {
     geo.computeBoundingBox(); geo.computeBoundingSphere();
     const mesh = new Mesh(geo, scenery(g));
     mesh.name = g.far ? "far" : g.ground ? "ground" : "scenery";
-    mesh.userData = { ground: g.ground, far: g.far, double: g.double, box: geo.boundingBox, merged: true };
+    mesh.userData = { ground: g.ground, far: g.far, double: g.double, box: geo.boundingBox, merged: true, pieces };
     if (!g.far && !g.ground) mesh.layers.enable(1);
     if (g.ground) mesh.layers.enable(3);
     out.push(mesh);
@@ -114,11 +118,12 @@ export async function merge(parts, { cell = 15 } = {}) {
 }
 // Textured or see-through: its own draw, but still baked to where it stands.
 function own(mesh, { ground, far }) {
+  mesh.geometry.boundingBox || mesh.geometry.computeBoundingBox();
   const colors = !!mesh.geometry.attributes.color, geo = mesh.isSkinnedMesh ? mesh.geometry : mesh.geometry.clone().applyMatrix4(mesh.matrixWorld);
   if (mesh.isInstancedMesh) { mesh.material = repaint(mesh.material, false, colors); mesh.layers.enable(1); return mesh; }
   const o = new Mesh(geo, repaint(mesh.material, false, colors));
   geo.computeBoundingBox();
-  o.name = mesh.name; o.userData = { ground, far, box: geo.boundingBox };
+  o.name = mesh.name; o.userData = { ground, far, box: geo.boundingBox, pieces: [pieceOf(mesh, 0, (geo.index || geo.attributes.position).count)] };
   if (!ground && !far && !mesh.material.transparent) o.layers.enable(1);
   if (ground) o.layers.enable(3);
   return o;

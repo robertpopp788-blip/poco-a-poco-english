@@ -52,6 +52,12 @@ export async function open({ side = "en", level = 1, width = 390, height = 844, 
         else if (t === "es-gender") await key((it.art === "el") === ok ? "ArrowLeft" : "ArrowRight");
         else if (t === "es-hear") await page.evaluate((w, ok) => [...document.querySelectorAll(".pl-chip")].find((c) => (c.dataset.w === w) === ok).click(), it.right, ok);
         else if (t === "es-type") { await page.type(".pl-in", ok ? it.show || it.answers[0] : "zzz"); if (await d.type() !== "sheet") await key("Enter"); }
+        else if (t === "es-say" || t === "es-talk") { // the microphone when she says it right, the self check ("Not yet") when she doesn't
+          const push = (re) => page.evaluate((re) => { const b = [...document.querySelectorAll(".pl-stage button, .pl-main")].find((b) => b.offsetWidth && new RegExp(re, "i").test(b.innerText)); b?.click(); return !!b; }, re);
+          if (ok && t === "es-say" && await page.$(".es-mic:not(:disabled)")) { await page.evaluate(() => { const r = document.querySelector(".pl").round, i = r.item; window.HEAR = i.full || i.text || i.model || ""; }); await page.click(".es-mic"); await wait(2200); if (await d.type() !== t) return t; }
+          if (await push("can.t talk|check myself")) await wait(250);
+          if (await push("I.ve (said|answered)")) await wait(250);
+          await push(ok ? "^(clear|I said enough)" : "^not yet"); await wait(500); return t; }
         else if (t === "es-story") { await page.click(".pl-main"); for (let i = 0; i < 9 && await d.type() === t; i++) { await wait(250); await key("1"); await wait(300); if (await page.$(".pl-main:not([hidden])")) await page.click(".pl-main"); await wait(300); } }
         else { for (let i = 0; i < 6 && await d.type() === t; i++) { const b = await page.evaluateHandle((ok) => { const l = [...document.querySelectorAll(".pl-stage .es-foot button, .pl-main")].filter((b) => b.offsetWidth && !/mic/.test(b.className)); const g = l.filter((b) => (ok ? /yes|easy|got|good|said|done|reveal|check|hear|tap/i : /not|no|again|said|done|reveal/i).test(b.innerText)); return g[0] || l[0] || null; }, ok); if (b.asElement()) await b.asElement().click(); else { const m = await page.$(".es-foot button, .pl-mic"); if (m) await m.click(); } await wait(900); } }
         return t; }

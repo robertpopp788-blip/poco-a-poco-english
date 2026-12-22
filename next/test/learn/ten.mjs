@@ -16,7 +16,7 @@ for (let r = 1; r <= +N; r++) {
     const t = await d.type(); if (t === "end") break;
     if (t === "sheet") { await d.next(); continue; }
     kinds.push(t); await wait(700); await shot(`r${String(r).padStart(2, "0")}-${String(q).padStart(2, "0")}a-${t}`);
-    const ok = rnd() > 0.17; await d.play1(ok); if (!["rule", "meet", "dash", "lines", "sort"].includes(t)) await wait(900);
+    const ok = rnd() > 0.17; await d.play1(ok); if (!["rule", "meet", "dash", "lines", "sort"].includes(t)) { await wait(900); for (let i = 0; i < 12 && !["sheet", "end"].includes(await d.type()); i++) await wait(150); }
     if (await d.type() === "sheet") { await shot(`r${String(r).padStart(2, "0")}-${String(q).padStart(2, "0")}b-${ok ? "ok" : "no"}`); await d.next(); } else await wait(300);
   }
   await wait(2300); await shot(`r${String(r).padStart(2, "0")}-99end`);

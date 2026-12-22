@@ -43,7 +43,7 @@ export default async function (root, params, ctx) {
     nav.replaceChildren(el("header.me-top", Figure(app.me), el("div", el("h1.display", app.S.settings.name || "Me"), el("p.dim", n ? `${days(n)} in a row, best ${b}` : all ? `${days(all)} played` : "Just started"))),
       el("div.me-isles", { role: "group", "aria-label": "Island" }, Object.keys(SIDES).map((k) => el("button.me-isle", { type: "button", id: "to-" + k, "data-side": k, "aria-pressed": String(k === app.side), "aria-label": SIDES[k], onclick: () => k !== app.side && app.setSide(k) }, Scene(k, { grow: 5, night: false }), el("b", { en: "English", geo: "Geography", es: "Spanish" }[k])))),
       app.PREVIEW && el("p.me-note.small", Icon("info"), el("span", "A preview, on a copy of your progress")),
-      el("nav.rows", { "aria-label": "Me" }, TABS.filter((x) => !x.when || x.when()).map((x) => {
+      el("nav.rows", { "aria-label": "Me" }, app.hasScreen("progress") && el("button.row.me-row", { type: "button", id: "to-progress", onclick: () => app.go("progress") }, Badge({ icon: "growth", hue: 5 }), el("span.t", words(t("Your progress", "Tu progreso"))), el("span.go", Icon("next"))), TABS.filter((x) => !x.when || x.when()).map((x) => {
         const c = x.count?.(), here = x.id === id;
         return el("button.row.me-row", { type: "button", id: "tab-" + x.id, "aria-current": here ? "page" : null, onclick: () => app.go("me", { tab: x.id }, { replace: wide.matches }) }, Badge({ icon: x.icon, hue: x.hue }), el("span.t", x.sub ? x.title[0] : words(t(...x.title)), x.sub && el("small", x.sub())), c ? el("span.chip.pop", String(c)) : el("span.go", Icon("next")));
       })));

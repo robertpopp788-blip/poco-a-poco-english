@@ -42,7 +42,7 @@ export default function (el, params, ctx) {
   const side = openSide() || "en", lang = o.lang || (side === "es" ? "es" : "en"), title = String(o.title?.main ?? o.title ?? "Round");
   const scored = (x) => !x.intro && !x.uncounted, size = (x) => (scored(x) && !x.retry ? x.count || 1 : 0);
   const keep = o.restore || null, queue = o.items.map((i, k) => { const s = keep?.items?.[k]; return s && s.id === i.id ? { ...i, ...s, type: i.type } : { ...i }; });
-  const total = keep ? keep.total : o.total || queue.reduce((n, x) => n + size(x), 0);
+  let total = keep ? keep.total : o.total || queue.reduce((n, x) => n + size(x), 0);
   const g = garland(side, total), t0 = Date.now() - (keep?.secs || 0) * 1000;
   const r = { id: o.id, kind: o.kind, title: o.title, side, lang, total, done: keep?.done || 0, right: keep?.right || 0, best: keep?.best || 0, streak: 0, missed: [], newCount: keep?.newCount ?? queue.filter((x) => x.isNew).length, queue, item: null, ended: false, gone: false, extra: {}, garland: g };
   (keep?.marks || []).forEach((m, k) => m && g.set(k, m));
@@ -115,6 +115,8 @@ export default function (el, params, ctx) {
       hold() { if (/^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName)) { keeper.value = ""; keeper.focus({ preventScroll: true }); } },
       swap: (other) => { queue.unshift({ ...item, ...other }); advance(); },
       keep(v) { me.kept = v; stash(); },
+      /** This question can't be asked (its picture didn't load): it leaves the round and nothing is counted. */
+      drop(why) { if (me.dead || me.settled) return; me.settled = true; if (!item.intro && !item.retry && !item.uncounted) { r.total = total -= item.count || 1; g.less(); } if (why) app.toast(why); if (!total && !queue.length) { r.ended = true; return app.back(); } progress(); advance().then(stash); },
       quietly(res) { settle({ ...res, bare: true }); }
     };
     return me;
@@ -186,7 +188,7 @@ export default function (el, params, ctx) {
   /** "My answer should count" was accepted: the miss is taken back. */
   r.overturn = () => undo?.();
   /* What it meant. On the English side that is Spanish help, so the setting decides. */
-  const meansOf = (item) => item.means ?? (side === "en" && !state.S.settings.es ? "" : meaning(item.ref, side));
+  const meansOf = (item) => item.means ?? (item.english && !(item.lvl === 1 && item.type === "es-talk") ? item.english : null) ?? (side === "en" && !state.S.settings.es ? "" : meaning(item.ref, side));
   const node = (v) => (v == null || v === "" ? null : typeof v === "string" ? h("div", { html: v }) : v);
   function showSheet(me, res, ok) {
     fbAt = Date.now();

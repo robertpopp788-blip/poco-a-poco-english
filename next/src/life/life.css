@@ -181,3 +181,4 @@
 .li-scope .n { fill: color-mix(in oklab, var(--night), #0b1a4a 50%); } .li-scope .d { fill: var(--sky-1); } .li-scope .m { fill: #ffe7a3; } .li-scope .s { fill: #fff; } .li-scope .l { fill: none; stroke: #fff; stroke-width: 1.5; stroke-dasharray: 2 5; opacity: .6; } .li-scope .h1 { fill: var(--hill-1); } .li-scope .h2 { fill: var(--hill-2); }
 @media (prefers-reduced-motion: reduce) { .li-scope svg { transition: none; } }
 .li-alba { width: 84px; height: 84px; border-radius: 50%; object-fit: cover; flex: none; }
+@media (min-width: 900px) { .li-more:has(> .li-cup) { grid-template-columns: 1fr 1fr; gap: var(--s4) var(--s7); } .li-more:has(> .li-cup) > .btn { grid-column: 1 / -1; justify-self: start; } } /* trophies side by side */

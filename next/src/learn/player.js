@@ -26,9 +26,9 @@ export const registerExercise = (type, def) => types.set(type, def);
 export const exercise = (type) => types.get(type);
 /** round: what is being played (or was played last). live: the round on screen, or null. */
 export const player = { round: null, live: null, means: {} };
-/** What a sentence means, in the language she already speaks: player.means[side] = { "g1-0-0": "Soy de México.", … }, by the item's id.
+/** What a sentence means, in the language she already speaks: player.means[side] = { "g1-0-0": "Soy de México.", … }, by the item's id (or a function of it).
     The round shows it after every answer (on the English side only with Spanish help on); some games ask by it. "" when nobody wrote one. */
-export const meaning = (it, side = openSide()) => (it && (it.means || player.means[side]?.[it.id])) || "";
+export const meaning = (it, side = openSide()) => { const m = player.means[side]; return (it && (it.means || (typeof m === "function" ? m(it.id) : m?.[it.id]))) || ""; };
 /** How many rounds she has finished today: each one is played a little later in the day (the sky), with another finish. */
 export const roundsToday = () => { const n = state.S?.next?.rounds; return n && n.d === today() ? n.n : 0; };
 export function countRound() { if (!state.S) return 0; const n = roundsToday() + 1; (state.S.next = state.S.next || {}).rounds = { d: today(), n }; save(); return n; }

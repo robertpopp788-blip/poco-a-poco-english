@@ -26,7 +26,8 @@ function titleOf(sum, pct) {
   return one([t("You kept going!", "¡Seguiste adelante!"), t("A tough one!", "¡Estuvo difícil!"), t("That's how it sticks!", "¡Así se aprende!")]);
 }
 const WHY = { first: () => t("First finish!", "¡Primera vez!"), new: () => t("for new material", "por material nuevo"), again: () => t("for practicing today", "por practicar hoy") };
-const SHOWN = 3; // missed ones in sight on a phone; the rest open with a tap
+/* Missed ones in sight at once; the rest open with a tap. A laptop has room for two columns, unless each has a story to tell. */
+const shown = (list) => (!matchMedia("(min-width: 900px)").matches ? 3 : list.some((m) => String(m.sub || "").length > 44 || m.text.length > 44) ? 4 : 12);
 const tx = (v) => (v?.nodeType ? v : words(v));
 
 function count(el, to, ms = 700) {
@@ -53,7 +54,8 @@ export function endScreen({ stage, root, sum, view, close, side }) {
   /* what to remember */
   if (missed.length) {
     const row = (m) => h(m.say ? "button.pl-mrow" : "div.pl-mrow", { onclick: m.say ? () => speak(m.say) : null }, m.say ? ic("sound") : null, h("span", {}, h("b", { text: m.text }), m.sub ? h("small", { text: m.sub }) : null));
-    const list = h("div.pl-mlist", { "data-n": missed.length }, missed.map(row)), more = missed.length > SHOWN && h("button.pl-mmore", { onclick: () => { list.classList.add("all"); more.remove(); } }, words(t(`${missed.length - SHOWN} more`, `${missed.length - SHOWN} más`)));
+    const SHOWN = shown(missed), list = h("div.pl-mlist", { class: SHOWN === 12 && missed.length > 4 ? "two" : "" }, missed.map(row)), more = missed.length > SHOWN && h("button.pl-mmore", { onclick: () => { [...list.children].forEach((e) => { e.hidden = false; }); more.remove(); } }, words(t(`${missed.length - SHOWN} more`, `${missed.length - SHOWN} más`)));
+    [...list.children].slice(SHOWN).forEach((e) => { e.hidden = true; });
     parts.push(h("section.pl-missed", {}, h("div.pl-mhead", {}, h("h2", {}, words(t("To remember", "Para recordar"))), btn(view.missedRun, "small")), list, more));
   }
   const notes = (view.notes || []).concat(view.lines || []).filter(Boolean), note = (n) => h("p.pl-note", {}, tx(n));

@@ -137,11 +137,13 @@ export const speaking = {
     if (stage === 2 && canMic()) x.minor([{ id: "peek", icon: "eye", label: t("Show the words"), run: (b) => { b.remove(); show(); } }]);
     if (!canMic() || hushed === x.round) self();
     if (stage !== 1) x.later(() => x.speak(item.text, { words: S.words }), 350);
-    x.keys = (e) => { if (e.key !== " " || check || e.target.closest?.("button, [role=button]")) return false; mic.tap(); return true; };
+    x.keys = (e) => { if (check) return selfKey(e, check); if (e.key !== " " || e.target.closest?.("button, [role=button]")) return false; mic.tap(); return true; };
     x.off(() => { mic.off(); check?.off(); });
   }
 };
-/** Talk about something. Every word counts, right or wrong. item = { text, min, tip } */
+/* Enter says "I've said it". How it went is hers to say, so there no key answers. */
+const selfKey = (e, check) => e.key === "Enter" && !e.repeat && !e.target.closest?.("button") && check.said();
+/** Talk about something. Every word counts, right or wrong. item = { text, min, tip, english, lvl } - at A1 the English stands under the question */
 export const talking = {
   render(_, item, x) {
     let over = false, check = null;
@@ -153,9 +155,10 @@ export const talking = {
       if (over || check) return; mic.off(); box.hidden = true;
       check = selfCheck({ talk: true, quiet: hushed === x.round, onRate: (ok, hard) => end({ ok, hard, title: ok && !hard ? "Good. Your own call" : "It comes back tomorrow", wait: 1300 }) }); foot.replaceChildren(check.el);
     }
-    x.el.append(top("Talk about it. Mistakes don't matter"), card(sentence(item.text, { lang: "es" }).el, item.tip && el("p.es-aside", item.tip)), box, foot); foot.append(mic.el);
+    x.el.append(top("Talk about it. Mistakes don't matter"), card(sentence(item.text, { lang: "es" }).el, item.lvl === 1 && item.english && el("p.es-mean", item.english), item.tip && el("p.es-aside", item.tip)), box, foot); foot.append(mic.el);
+    if (item.lvl > 1 && item.english) x.minor([{ id: "en", icon: "eye", label: t("In English"), run: (b) => { b.remove(); x.el.querySelector(".pl-card .pl-sentence").after(el("p.es-mean", item.english)); } }]);
     if (!canMic() || hushed === x.round) self();
-    x.keys = (e) => { if (e.key !== " " || check || e.target.closest?.("button")) return false; mic.tap(); return true; };
+    x.keys = (e) => { if (check) return selfKey(e, check); if (e.key !== " " || e.target.closest?.("button")) return false; mic.tap(); return true; };
     x.off(() => { mic.off(); check?.off(); });
   }
 };

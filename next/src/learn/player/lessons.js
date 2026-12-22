@@ -30,7 +30,7 @@ const tipOf = (it) => ({ title: it.topic, text: it.tip, help: !isEs() && helpOn(
 export function grammarItem(q, force) {
   const it = q.it, lang = isEs() ? "es" : "en", mode = force || grammarMode(q, state.S.items[it.id], canListen), full = cleanFull(it);
   const base = { id: it.id, ref: it, isNew: q.isNew, practice: q.practice, full, tip: tipOf(it) };
-  if (mode === "pick" && !q.retry && !force && turn++ % 2) return { ...base, type: "spot", ...stripsOf(it) };
+  if (mode === "pick" && !q.retry && turn++ % 2) return { ...base, type: "spot", ...stripsOf(it) };
   if (mode === "pick") return { ...base, type: "pick", s: it.s, options: [it.a[0], ...it.d], right: it.a[0] };
   if (mode === "build") { const w = tilesOf(it, lang), from = !force && knownMeaning(it); return { ...base, type: "build", ...(from && turn++ % 2 ? { from, means: "" } : {}), tiles: w.bank, trap: w.trap, s: it.s, hint: hintOf(it), check: (mine) => checkTiles(it, mine, lang) }; }
   if (mode === "say") return { ...base, type: "say", text: full, gap: { s: it.s, accept: it.a }, tip: null, instead: () => grammarItem(q, "build") };
@@ -91,9 +91,9 @@ const MAKE = { grammar: (q) => grammarItem(q), speaking: speakingItem };
 const byId = (skill) => new Map(content.now()[skill].map((it) => [it.id, it]));
 const missLine = { grammar: (it) => ({ text: cleanFull(it), sub: knownMeaning(it), say: cleanFull(it) }), speaking: (it) => ({ text: it.text, sub: knownMeaning(it), say: it.text }), translate: (it) => ({ text: it.title, sub: t("comes back tomorrow").main }) };
 /* A round with speaking ends on the sentences and what they mean. */
-const speakPairs = (list) => { const cards = list.filter((it) => it.kind !== "talk" && meaning(it)).map((it) => ({ id: it.id, word: it.text, right: meaning(it) })); return cards.length < 4 ? null : { type: "dash", id: "dash", key: openSide() + ":speaking", style: "pairs", cards }; };
+export const speakPairs = (list) => { const cards = list.filter((it) => it.kind !== "talk" && meaning(it)).map((it) => ({ id: it.id, word: it.text, right: meaning(it) })); return cards.length < 4 ? null : { type: "dash", id: "dash", key: openSide() + ":speaking", style: "pairs", cards }; };
 /** Days from now until an item comes back, and in words. */
-const inDays = (it) => { const s = state.S.items[it.id]; return s ? Math.max(1, Math.round((new Date(s.due + "T12:00") - new Date(today() + "T12:00")) / 864e5)) : 1; };
+export const inDays = (it) => { const s = state.S.items[it.id]; return s ? Math.max(1, Math.round((new Date(s.due + "T12:00") - new Date(today() + "T12:00")) / 864e5)) : 1; };
 /** The reviews she got right: how many stay with her longer now, and when they come back. null when there were none. */
 function kept(refs, missed, fresh) {
   const S = state.S.items, l = [...new Set(refs)].filter((it) => it && S[it.id] && !missed.has(it.id) && !fresh.has(it.id)); if (!l.length) return null;
