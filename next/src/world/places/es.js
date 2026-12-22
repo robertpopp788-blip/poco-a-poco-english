@@ -41,11 +41,12 @@ export async function build(ctx) {
   ctx.add({ id: "es:pinata", at: "pinata", hit: "dyn_pinata", radius: 1.8, icon: "gift", label: "La piñata", action: "Play", when: () => !!ctx.node("dyn_pinata"), run: () => import("./play/pinata.js").then((m) => { m.pinata(ctx); }) });
   bikes(ctx, { spot: "bike", at: [-12, -1], turn: 0.5 });
 }
-/* The ball waits on its spot; the game is play/futbol.js. */
-async function penalty(ctx) {
-  let ball; try { ball = (await ctx.load("models/rides.glb")).getObjectByName("dyn_ball"); } catch (e) { return; }
-  ball.position.set(-17.5, ctx.height(-17.5, 4.86), 4.86); ctx.root.add(ball); ctx.dirty();
-  ctx.add({ id: "es:futbol", at: "futbol", hit: "bld_goal", radius: 1.9, icon: "play", label: "La cancha", action: "Penalty kicks", run: () => import("./play/futbol.js").then((m) => { m.futbol(ctx, ball); }) });
+/* The ball waits on its spot and comes with the goal, after the first picture; the game is play/futbol.js. */
+function penalty(ctx) {
+  const ball = new Promise((r) => { if (ctx.world.flat) return r(); const off = ctx.on("later", () => { off(); r(); }); }).then(() => ctx.load("models/rides.glb")).then((all) => {
+    const b = all.getObjectByName("dyn_ball"); b.position.set(-17.5, ctx.height(-17.5, 4.86), 4.86); ctx.root.add(b); ctx.dirty(); return b;
+  }).catch(() => null);
+  ctx.add({ id: "es:futbol", at: "futbol", hit: "bld_goal", radius: 1.9, icon: "play", label: "La cancha", action: "Penalty kicks", run: async () => { const b = await ball; if (b) (await import("./play/futbol.js")).futbol(ctx, b); } });
 }
 /* Down the canal, out along the beach and home again. The boat carries her name. */
 function trajinera(ctx) {

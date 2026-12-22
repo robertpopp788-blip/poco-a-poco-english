@@ -90,13 +90,11 @@ export function placedThings(list, at, guest, ctx) {
 /* On the Geography island "maps" is the Map House, where one learns: the two shops are stalls on the market. Alba's museum is the shop house
    with the awning, up on the left. */
 const STALL = { maps: "fold", souvenirs: "twill" }, MUSEUM = { at: [-15.4, -6.7], hit: "bld_west1", radius: 2.2 };
-/* At the pier, turned to La Reina: then the button is hers. */
-const toBoat = () => { const w = me()?.walker, b = world.engine?.boxes?.get("bld_reina"); if (!w || !b) return false; const x = (b.min.x + b.max.x) / 2 - w.x, z = (b.min.z + b.max.z) / 2 - w.z; return (Math.sin(w.heading) * x + Math.cos(w.heading) * z) / (Math.hypot(x, z) || 1) > 0.9; };
 export function placeThings(place, has, guest = () => false) {
   const list = [], first = (...names) => names.find(has), add = (o) => list.push(Object.defineProperties({ radius: 2 }, Object.getOwnPropertyDescriptors(o)));
   const pier = first("fishing", "pier", "dock");
-  if (pier && place !== "house" && place !== "sea") add({ id: "life:fish", at: pier, icon: "fish", ...(pier === "dock" ? { priority: 0 } : { priority: 2.5, radius: place === "home" ? 0.75 : 1.2 }), /* the very end of it is for fishing; the boat is boarded a step before */ label: T(["The pier", "El muelle"]), action: T(["Fish", "Pescar"]), when: () => app.unlocked("fishing") && !arranging() && !guest(), run: () => app.go("fishing") });
-  if (place === "home" && has("pier")) add({ id: "life:sea", at: "pier", hit: "bld_reina", icon: "boat", get priority() { return toBoat() ? 3 : 0.2; }, radius: 1.6, label: "La Reina", action: T(["Set out", "Zarpar"]), when: () => app.unlocked("deepsea") && !arranging() && !guest(), run: () => app.go("sea") });
+  if (pier && place !== "house" && place !== "sea") add({ id: "life:fish", at: pier, icon: "fish", priority: place === "home" ? 0 : pier === "dock" ? 0 : 1, label: T(["The pier", "El muelle"]), action: T(["Fish", "Pescar"]), when: () => app.unlocked("fishing") && !arranging() && !guest(), run: () => app.go("fishing") });
+  if (place === "home" && has("pier")) add({ id: "life:sea", at: "pier", look: "reina", hit: "bld_reina", icon: "boat", priority: 0.2, radius: 1.6, label: "La Reina", action: T(["Set out", "Zarpar"]), when: () => app.unlocked("deepsea") && !arranging() && !guest(), run: () => app.go("sea") });
   if (place === "house" && has("kitchen")) add({ id: "life:kitchen", at: "kitchen", icon: "pot", priority: 1, label: T(["Kitchen", "Cocina"]), action: T(["Cook", "Cocinar"]), when: () => app.unlocked("kitchen") && !arranging() && !guest(), run: () => app.go("kitchen") });
   if (place === "home") { // the crew's two houses stand there once they are bought
     if (has("tavern")) add({ id: "life:tavern", at: "tavern", hit: "bld_tavern", icon: "job", priority: 1, label: T(["The tavern", "La taberna"]), action: T(["Go in", "Entrar"]), when: () => !arranging() && !guest(), run: () => app.go("home", { place: "tavern" }) });

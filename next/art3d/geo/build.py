@@ -150,4 +150,4 @@ w.many("bench", props.bench(P, 1.6), [(-3.6, -.9, -2.4 + pi, 1), (-4.9, 6.2, .9,
 
 w.shot(0, 3, 10, dist=25, pitch=24, lift=2.4); w.shot(0, 3, 3.4, dist=20, pitch=22, lift=2.2)
 w.finish(stones=L.stones(P, 190, 1.05, size=(.22, .44)), rays=16 if FAST else 40,
-         later=("bld_east", "bld_fold", "bld_zest", "bld_twill", "bld_pop", "bld_bust", "bld_knot", "tuft", "bed_", "rock", "bench"))
+         later=("bld_world", "bld_rail", "bld_signs", "bld_quiz", "dyn_buzz", "pine", "post", "bollard", "bld_east", "bld_fold", "bld_zest", "bld_twill", "bld_pop", "bld_bust", "bld_knot", "tuft", "bed_", "rock", "bench"))

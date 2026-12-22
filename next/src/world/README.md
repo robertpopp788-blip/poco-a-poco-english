@@ -121,7 +121,8 @@ const remove = world.add({
   action: "Speak",         // the verb on the button (same)
   icon: "chat",            // optional icon name from ui
   hit: "bld_cafe",         // optional: tapping this object walks here (an actor needs none)
-  priority: 0,             // bigger wins when several are near
+  priority: 0,             // the nearest and the one she faces wins; 0 to 3 only tips the scales (a third of a metre each) or decides at the very same spot. Below 0: when there is nothing else. 9 and up: always
+  look: "reina",           // optional: what she turns to there (else the look of the spot). It is also how two things at one spot are told apart
   when: () => true,        // optional: hide it for now
   today: () => true,       // optional: something waits here today. A small flag with a lantern stands beside the door (world/today.js)
   run() { app.go("lesson", ...) },
@@ -141,10 +142,12 @@ world.teach({ at })                         // a hand shows a tap on the ground 
 world.follow("friend-1" | null)             // the player keeps up with someone until the next tap or key
 world.actor("player"); world.say("bun", "Hello!", { ms, help })   // -> hide(). One bubble at a time, never over the player: new words take the place of the old ones,
                                             // { wait: true } lets them finish first, ms: Infinity steps back meanwhile and returns
-world.look({ at, dist, pitch, yaw, ms, with } | null)        // borrow the camera (a talk, a reveal); null gives it back. Close by (dist under 11), whoever stands
-                                                             // in front of the player, of the people in `with: [ids]` or of the point looked at steps out meanwhile; with: ["*"] keeps everybody
+world.look({ at, dist, pitch, yaw, ms, with } | null)        // borrow the camera (a talk, a reveal); null gives it back. Whoever stands in front of her or of the people in
+                                                             // `with: [ids]`, or between the two of them, fades out until then. with: ["*"] keeps everybody; her: false = not even she
+                                                             // may stand before the spot (the jukebox). engine.crowd([x, z], spots, ids): how many would be in the way of a camera there
 world.inset({ bottom: 240 })                // pixels covered by your screen: the picture and the button move out from under it
 world.cover("talk", { bottom: 300 } | null) // the same for a panel that comes and goes: null gives back what the screen under it wants now
+world.cover("moves", { bottom, top, her: true }) // and she is what one looks at: the camera comes close and stands her in the middle of what is left free; button, arrow and hand wait
 world.photo()                               // data URL
 world.weather()                             // { rain, wet, rainbow } 0..1; with an object it holds that, with null it lets go
 world.landing("es")                         // coming by boat: at the dock. Otherwise open() puts her where she stood in that place
@@ -187,6 +190,7 @@ Lamps close together share their light instead of adding up, but a `lamp_*` left
 **What stands in front of her** goes away as a whole or not at all (`engine/veil.js`): a house, a tree, a lamp post fades out when it covers enough of her, with
 what hangs on it, and comes back behind her. Its shadow stays. A thing is a top-level node of the GLB, so keep a lamp's cap, post and foot in one node.
 `object.userData.stays = true` on something of your own keeps it there. While the camera is borrowed (a talk, a ride) it is about what the camera looks at.
+The room she and the camera are both in never goes, nor does the thing the button is about (`hit`), also while she is busy with it. `test/seen_test.mjs` looks at the pixels.
 **A roof she can stand under** (an arcade, a porch): make it a top-level node called `roof_*`, without the posts. It fades as soon as she is under it, and the
 camera doesn't climb to look over it.
 **Far away** (17 m) scenery is drawn with fewer triangles, worked out in a worker once the island is up (`engine/coarse.js`): an eighth less in the widest view.
