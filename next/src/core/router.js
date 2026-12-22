@@ -4,7 +4,8 @@
    The loaded module's default export draws the screen:
      export default function (el, params, ctx) { el.innerHTML = ...; return () => { cleanup } }      (may be async)
      ctx.on(event, fn)   app events, stopped when the screen closes          ctx.signal   an AbortSignal, aborted then (addEventListener, fetch)
-     ctx.onBack(fn)      asked before leaving by back, Escape or a swipe: return true to stay (a sheet closed, "leave the lesson?")
+     ctx.onBack(fn)      asked before leaving by back, Escape or a swipe: return true to stay (a sheet closed, "leave the lesson?").
+                         On "home" Escape never leaves; it is the app event "escape", for what is open over the island
      ctx.redraw()        draws the same screen again in place                  ctx.title(text)   the window's title
    A name can be registered per side: go("lesson") opens "lesson:en" on the English side if there is one, else "lesson".
    go() options: { replace: true } takes this screen's place in the history (the end card after a round). params must be plain data. */
@@ -12,7 +13,8 @@ import { side } from "./state.js";
 import { emit, on } from "./bus.js";
 
 const defs = new Map(), layer = () => document.getElementById("screen");
-let now = null, depth = 0, turn = 0, skip = 0;
+let now = null, depth = 0, turn = 0, skip = 0, forgot = null;
+const entry = (name, params) => ({ poco: depth, name, params, side: side() });
 export const screen = (name, def) => { defs.set(name, def); };
 export const has = (name) => defs.has(name + ":" + side()) || defs.has(name);
 export const current = () => (now ? { name: now.name, params: now.params, full: now.full } : null);
@@ -62,8 +64,8 @@ async function draw(name, params, dir) {
 const url = (name) => "#" + name;
 export function go(name, params = {}, { replace = false } = {}) {
   const same = now && now.name === name;
-  if (!replace && !(same && JSON.stringify(now.params) === JSON.stringify(params))) { depth++; history.pushState({ poco: depth, name, params }, "", url(name)); }
-  else history.replaceState({ poco: depth, name, params }, "", url(name));
+  if (!replace && !(same && JSON.stringify(now.params) === JSON.stringify(params))) { depth++; history.pushState(entry(name, params), "", url(name)); }
+  else history.replaceState(entry(name, params), "", url(name));
   return draw(name, params, same && replace ? "none" : "go");
 }
 /* Asks the open screen first. true = it stays. */
@@ -73,17 +75,28 @@ export function back() {
   if (depth > 0) { skip = 1; history.back(); } else if (now?.name !== "home") go("home", {}, { replace: true });
 }
 /* Back to the first screen, forgetting the way here (after switching side, signing out). */
-export function reset(name = "home", params = {}) { return go(name, params, { replace: true }); }
+export async function reset(name = "home", params = {}) {
+  const mine = turn;
+  if (depth > 0) { const n = depth; depth = 0; await new Promise((r) => { forgot = r; history.go(-n); setTimeout(r, 600); }); forgot = null; }
+  if (mine === turn) return go(name, params, { replace: true }); // unless something else was opened meanwhile
+}
 
 export function start(name, params = {}) {
   addEventListener("popstate", (e) => {
-    const st = e.state; if (!st || !st.poco && st.poco !== 0) return;
+    if (forgot) return forgot();
+    let st = e.state; if (!st || !st.poco && st.poco !== 0) return;
     const asked = skip === 1; skip = 0;
-    if (st.poco < depth && !asked && stays()) { history.pushState({ poco: depth, name: now.name, params: now.params }, "", url(now.name)); return; }
+    if (st.poco < depth && !asked && stays()) { history.pushState(entry(now.name, now.params), "", url(now.name)); return; }
+    // A page of another side (the browser's forward, or from before a reload): that side is closed now, so this one's first screen
+    if ((st.side ?? null) !== (side() ?? null)) { depth = st.poco; return void go(side() ? "home" : "welcome", {}, { replace: true }); }
     const dir = st.poco < depth ? "back" : "go";
     depth = st.poco; draw(st.name, st.params || {}, dir);
   });
-  addEventListener("keydown", (e) => { if (e.key === "Escape" && !e.defaultPrevented && !document.querySelector("dialog[open]")) { e.preventDefault(); back(); } });
-  history.replaceState({ poco: 0, name, params }, "", url(name));
+  addEventListener("keydown", (e) => { 
+    if (e.key !== "Escape" || e.defaultPrevented || document.querySelector("dialog[open]")) return;
+    e.preventDefault();
+    if (now?.name === "home") { if (!stays()) emit("escape", {}); } else back(); // on the island it only closes what is open there
+  });
+  history.replaceState(entry(name, params), "", url(name));
   return draw(name, params, "none");
 }

@@ -26,7 +26,7 @@ export default function (root, params, ctx) {
 const DOORS = { en: ["English", "", "Aprende inglés, un poco cada día"], geo: ["Geography", "& History", "Flags, capitals and presidents"], es: ["Spanish", "", "Mexican Spanish, a little every day"] };
 function pick(root) {
   const open = async (k) => {
-    await app.setSide(k, { to: null });
+    if (await app.setSide(k, { to: null }) === false) return; // no connection: it says so
     if (!app.isNew) return app.reset("home");
     app.go("welcome", { step: app.S ? "level" : "name" });
   };

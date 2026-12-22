@@ -2,7 +2,7 @@
    time, at the end of a round, at most two a day, so there is never more than one new thing to understand. The table is systems.js.
    Nobody ever loses anything: what a save already used is open, and what opened once stays open (S.next.open[id] = the day).
      unlocked("farm")   next() -> the next system to come      event "unlock" { system, name, nameEs, line, lineEs } when one opens */
-import { state, save, isBlank } from "./state.js";
+import { state, save, isBlank, geoDays } from "./state.js";
 import { today } from "./dates.js";
 import { emit } from "./bus.js";
 
@@ -11,7 +11,7 @@ export const SYSTEMS = [];
 export const system = (o) => { SYSTEMS.push(o); };
 const uses = (s, S) => { try { return !!s.used(S); } catch (e) { return false; } };
 const earns = (s, S) => { try { return !!s.earned(S); } catch (e) { return false; } };
-export const daysPlayed = (S = state.S) => new Set([S, S?.es, S?.geo].flatMap((x) => Object.keys(x?.days || {}))).size;
+export const daysPlayed = (S = state.S) => new Set([S?.days, S?.es?.days, geoDays(S)].flatMap((x) => Object.keys(x || {}))).size;
 
 /* A system that isn't in the table is never locked. */
 export const unlocked = (id) => { const s = SYSTEMS.find((x) => x.id === id), S = state.S; return !s || !!(S && (S.next.open[id] || uses(s, S))); };

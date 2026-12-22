@@ -5,6 +5,7 @@
    Not in the table, so never locked: lessons, the Geography games, the island and its villagers' small talk, switching side and sailing,
    friends and chat, settings, taxes (a bill shows when there is one: core rules decide that). */
 import { system, daysPlayed } from "./unlock.js";
+import { geoDays } from "./state.js";
 const days = (n) => (S) => daysPlayed(S) >= n;
 const any = (o) => !!o && Object.keys(o).length > 0;
 const E = (S) => S.eco || {}, L = (S, k) => (S.life || {})[k] || {};
@@ -25,7 +26,7 @@ const bests = (p) => ["a1", "a2", "b1", "b2", "c1", "c2"].some((k) => Object.key
   { id: "wardrobe", name: "Wardrobe", nameEs: "Guardarropa", line: "Hats and more, for you and your companion.", lineEs: "Sombreros y más, para ti y tu compañero.",
     earned: days(3), used: (S) => any(E(S).wear?.player) || any(E(S).wear?.pet) },
   { id: "trouble", name: "Trouble board", nameEs: "Tablero de difíciles", line: "Flag the ones you mix up and beat them here.", lineEs: "Marca los que confundes y véncelos aquí.",
-    when: (S) => any(S.geo?.days), earned: (S) => daysPlayed(S) >= 3 && any(S.geo?.days), used: (S) => Object.values(S.trouble || {}).some((x) => any(x?.ids)) },
+    when: (S) => any(geoDays(S)), earned: (S) => daysPlayed(S) >= 3 && any(geoDays(S)), used: (S) => Object.values(S.trouble || {}).some((x) => any(x?.ids)) },
   { id: "fishing", name: "Fishing", nameEs: "Pesca", line: "Cast a line from the dock.", lineEs: "Lanza el anzuelo desde el muelle.",
     earned: days(4), used: (S) => any(E(S).fish) || !!E(S).inv?.rod },
   { id: "quests", name: "Favours", nameEs: "Favores", line: "The villagers have a question or two for you.", lineEs: "La gente del pueblo tiene una o dos preguntas para ti.",

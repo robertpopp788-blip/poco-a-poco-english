@@ -118,6 +118,13 @@ if (typeof document !== "undefined") {
 }
 
 /* ---------- days in a row ---------- */
+/* Days with a finished Geography round. Rounds older than S.geo.days are recovered from the dates saved with their scores, as in v90. */
+export function geoDays(S = state.S) {
+  const s = S || {}, d = { ...(s.geo || {}).days }, add = (k) => { if (k) d[k] = d[k] || 1; };
+  Object.values((s.pres || {}).items || {}).forEach((x) => add(x?.last));
+  [s.pres?.best, s.flags?.bests, s.caps?.bests, s.capsEu?.bests, s.capsAf?.bests].forEach((b) => Object.values(b || {}).forEach((x) => add(x?.at)));
+  return d;
+}
 export function streak(days = P()?.days) {
   days = days || {};
   let n = 0, d = today();

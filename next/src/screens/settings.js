@@ -2,6 +2,7 @@
    from, to, times, remindersSet, weather, gameMusic. The music volume and the station are in S.life.sound. */
 import app from "../core/app.js";
 import { ALL_SKILLS, SIDES, firstIdx, hoursEvery, isSave, replace, copyReal, storeSide } from "../core/state.js";
+import { SKILLS, LESSON } from "../core/progress.js";
 import { rankedVoices, voice, voiceKey, voiceScore, say, canSpeak } from "../core/speech.js";
 import { pad } from "../core/dates.js";
 import { el, ask, Button, Field, Icon, List, Pick, Row, Slider, Toggle, words } from "../ui/index.js";
@@ -31,7 +32,8 @@ export async function learning(box, { ctx }) {
       ALL_SKILLS.forEach((k) => { app.P().skills[k].ptr = firstIdx(c, k, l); });
       app.P().level = l; app.save(); app.toast(`New lessons start at ${CODE[l - 1]} now`); ctx.redraw();
     };
-    box.append(block(t("Your level", "Tu nivel"), List(CODE.slice(0, app.side === "es" ? 4 : 3).map((x, i) => Row({ text: x, hue: [3, 2, 5, 6][i], title: LEVELS[i], end: i + 1 === now ? Icon("check") : null, onTap: () => to(i + 1), "aria-current": i + 1 === now ? "true" : null }))),
+    box.append(block(t("How far you are", "Hasta dónde vas"), el("div.rows", SKILLS.map((k) => { const x = app.levelNow(k); return x && Row({ icon: k, hue: SKILLS.indexOf(k) + 1, title: t(...LESSON[k]), sub: `${x.learned} of ${x.of} learned${x.strong ? `, ${x.strong} strong` : ""}`, end: el("b", x.level) }); }))),
+      block(t("New lessons start from", "Las lecciones nuevas empiezan en"), List(CODE.slice(0, app.side === "es" ? 4 : 3).map((x, i) => Row({ text: x, hue: [3, 2, 5, 6][i], title: LEVELS[i], end: i + 1 === now ? Icon("check") : null, onTap: () => to(i + 1), "aria-current": i + 1 === now ? "true" : null }))),
       app.hasScreen("levelcheck") && el("div.acts", Button(t("Check my level", "Ver mi nivel"), () => app.go("levelcheck", {}), { kind: "soft", icon: "level" }))));
   }
   box.append(Toggle(t("Bigger tiles on the boards", "Fichas más grandes en los tableros"), !!app.S.next.bigTiles, (v) => { app.S.next.bigTiles = v; app.save(); }, { icon: "boards", hue: 2, sub: "The board scrolls instead of fitting the screen" }), ...settingsFor("learning"));

@@ -1,6 +1,6 @@
 /* Every account's progress, for the overseer only, read-only. The server decides who that is; anyone else gets an empty list. */
 import app from "../core/app.js";
-import { streak } from "../core/state.js";
+import { geoDays, streak } from "../core/state.js";
 import { el, Button, Chip } from "../ui/index.js";
 
 const ago = (x) => { if (!x) return "never"; const m = Math.round((Date.now() - new Date(x)) / 60000); return m < 2 ? "just now" : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} days ago`; };
@@ -12,8 +12,8 @@ export function summary(x) {
   if (!x) return [];
   const words = (pre) => Object.entries(x.items || {}).filter(([k, v]) => k.startsWith(pre) && v.box >= 2).length, out = [];
   for (const [name, d, pre] of [["English", x, "v"], ["Spanish", x.es, "ev"]]) if (d && size(d.days)) out.push({ name, days: d.days, text: `${streak(d.days)} in a row, ${some(size(d.days), "day")}, ${some(words(pre), "word")} known` });
-  const n = [x.flags?.bests, x.caps?.bests, x.capsEu?.bests, x.capsAf?.bests, x.pres?.best].reduce((a, b) => a + size(b), 0);
-  if (n || size(x.geo?.days)) out.push({ name: "Geography", days: x.geo?.days, text: `${some(size(x.geo?.days), "day")}, ${some(n, "saved score")}` });
+  const n = [x.flags?.bests, x.caps?.bests, x.capsEu?.bests, x.capsAf?.bests, x.pres?.best].reduce((a, b) => a + size(b), 0), geo = geoDays(x);
+  if (n || size(geo)) out.push({ name: "Geography", days: geo, text: `${streak(geo)} in a row, ${some(size(geo), "day")}, ${some(n, "saved score")}` });
   if (x.eco) out.push({ name: "Island", text: `${some(x.eco.carrots || 0, "carrot")}, ${x.eco.total || 0} earned in all, ${some((x.eco.placed || []).length, "thing")} placed` });
   return out;
 }
