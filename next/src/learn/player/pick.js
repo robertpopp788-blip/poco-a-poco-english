@@ -2,7 +2,7 @@
    item = { s: "She ___ tea.", options: ["drinks", "drink"], right: "drinks", full, tip, prompt?: words over it (then s is optional) } */
 import { t } from "../../core/i18n.js";
 import { shuffle } from "../../core/progress.js";
-import { sentence, clue, hintButton, tipHtml, keycap } from "./bits.js";
+import { sentence, clue, hintButton, whyHtml, keycap } from "./bits.js";
 import { draggable } from "./dom.js";
 
 export default {
@@ -24,8 +24,8 @@ export default {
       const no = gap || b; no.classList.add("no"); x.wobble(no); x.buzz([30, 50, 30]);
       await new Promise((r) => x.later(r, 620));
       if (gap) { right.classList.add("gone"); gap.classList.remove("no"); gap.classList.add("swap"); await x.fly(right, gap); if (x.dead) return; gap.textContent = item.right; } else right.classList.add("ok");
-      (gap || right).classList.add("fixed");
-      x.settle({ ok, value: w, say: item.say === false ? null : item.full || item.right, words: S?.words, body: `<s>${x.h("i", { text: w }).innerHTML}</s> <b>${x.h("i", { text: item.right }).innerHTML}</b>`, why: item.why || tipHtml(item.tip) });
+      (gap || right).classList.remove("swap"); (gap || right).classList.add("fixed");
+      x.settle({ ok, value: w, say: item.say === false ? null : item.full || item.right, words: S?.words, body: `<s>${x.h("i", { text: w }).innerHTML}</s> <b>${x.h("i", { text: item.right }).innerHTML}</b>`, why: item.why || whyHtml(item.tip, [item.right, w]) });
     };
     const chips = opts.map((w, i) => h("button.press.word.pl-chip", { "data-w": w, onclick: (e) => choose(e.currentTarget) }, h("span", { text: w }), keycap(i + 1)));
     if (gap) chips.forEach((c) => draggable(c, {

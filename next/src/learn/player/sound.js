@@ -199,7 +199,7 @@ function onBeatTime() {
 }
 export const game = {
   start(side) {
-    clearTimeout(G.fadeT); clearTimeout(G.stopT);
+    clearTimeout(G.fadeT); clearTimeout(G.stopT); if (globalThis.navigator?.userActivation?.hasBeenActive) unlock(); // she tapped to get here
     G.side = GAME[side] ? side : "en"; G.on = true; G.fin = false; G.heat = G.want = G.run = 0; G.scene = null;
     if (tone0) tone0.frequency.setTargetAtTime(18000, ac.currentTime, 0.05);
     if (setting("gameMusic")) play(loop()); else if (cur && cur.game) halt();

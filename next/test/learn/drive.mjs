@@ -5,7 +5,7 @@ import { browser } from "../lib.mjs";
 import path from "node:path"; import { fileURLToPath } from "node:url";
 const SHOTS = path.join(path.dirname(fileURLToPath(import.meta.url)), "../../shots");
 export const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-export async function open({ side = "en", level = 1, width = 390, height = 844, help = false, mic = false, calm = false, voice = true, set } = {}) {
+export async function open({ side = "en", level = 1, width = 390, height = 844, help = false, mic = false, calm = false, voice = true, sound = false, set } = {}) {
   const b = await browser({ width, height, keep: true }), { page, url } = b;
   if (calm) await page.emulateMediaFeatures([{ name: "prefers-reduced-motion", value: "reduce" }]);
   // A voice and a microphone the test decides about: window.HEAR = "what she says"
@@ -16,9 +16,10 @@ export async function open({ side = "en", level = 1, width = 390, height = 844, 
     const R = mic ? class { start() { const words = (window.HEAR ?? "").split(" "); let n = 0; const tick = () => { if (this.off) return; n++; this.onresult?.({ resultIndex: 0, results: [Object.assign([{ transcript: words.slice(0, n).join(" ") }], { isFinal: n >= words.length, length: 1 })] }); if (n < words.length) this.t = setTimeout(tick, 90); else if (!window.HOLD) this.t = setTimeout(() => this.onend?.(), 120); }; this.t = setTimeout(tick, 120); } stop() { clearTimeout(this.t); this.off = true; setTimeout(() => this.onend?.(), 10); } abort() { this.stop(); } } : undefined;
     window.SpeechRecognition = window.webkitSpeechRecognition = R;
   }, mic, voice);
+  if (sound) await page.evaluateOnNewDocument(() => { window.WITH_SOUND = true; });
   await page.goto(url, { waitUntil: "load" });
   await page.waitForFunction(() => window.app && document.body.classList.contains("ready"));
-  await page.evaluate(async (side, level, help) => { await app.setSide(side, { to: null }); await app.content.load(side); await app.begin({ name: "", level }); app.S.settings.es = help; app.S.settings.sound = false; app.save(); }, side, level, help);
+  await page.evaluate(async (side, level, help) => { await app.setSide(side, { to: null }); await app.content.load(side); await app.begin({ name: "", level }); app.S.settings.es = help; app.S.settings.sound = !!window.WITH_SOUND; app.save(); await app.reset("home"); }, side, level, help);
   if (set) await page.evaluate(set);
   const d = {
     ...b, page,

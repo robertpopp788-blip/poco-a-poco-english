@@ -48,6 +48,7 @@ export default {
       const v = item.judge ? item.judge(s, tries) : item.gap ? { ok: item.gap.accept.some((a) => heardAll(a, s)) && r.score >= 0.75 } : item.ask ? { ok: heardAll(item.text, s) } : { ok: r.score >= (item.need || 0.7) };
       if (stage === 2) S.el.classList.remove("hush"); paint(s, true);
       if (!item.gap && !item.ask) sub.innerHTML = `<b>${pct}%</b>`; else sub.textContent = `“${s}”`;
+      if (pct < 30 && !item.gap && !item.ask) sub.textContent = "";
       if (v.ok) return finish(true, { title: item.gap || item.ask ? undefined : pct === 100 ? t("Every word!", "¡Todas las palabras!") : t(`Clear! ${pct}%`, `¡Claro! ${pct}%`) });
       if (tries >= 2) return finish(false, { body: item.gap || item.ask ? `<b>${h("i", { text: item.text }).innerHTML}</b>` : null, why: item.tip || null });
       if (!item.gap && !item.ask) {

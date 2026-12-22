@@ -2,12 +2,12 @@
    RULE  the idea behind the next questions, once per topic: item = { intro: true, title, text, help, example: { s, a } }
    MEET  a new word: item = { intro: true, word, means, ex?, pic?, own?: recorded } - tap the card (or Space) to see what it means */
 import { t } from "../../core/i18n.js";
-import { sentence, tipHtml, heard } from "./bits.js";
+import { sentence, tipHtml, phrases, heard } from "./bits.js";
 
 export const rule = {
   render(stage, item, x) {
     const { h } = x, S = item.example && sentence(item.example.s, { lang: x.lang });
-    const lines = String(item.text).match(/[^.!?]+(?:\.(?=\w)[^.!?]+)*[.!?]+[)”"]*|[^.!?]+$/g) || [item.text];
+    const lines = phrases(item.text);
     x.el.append(h("p.pl-ask-l", {}, x.words(t("New idea", "Idea nueva"))), h("div.pl-card.rule", {}, h("h2.pl-rtitle", { text: item.title }), S ? h("div.pl-demo", {}, S.el) : null,
       h("ul.pl-rlist", {}, lines.map((l) => h("li", { html: tipHtml({ text: l.trim() }, { title: false }).replace(/^<p>|<\/p>$/g, "") }))), item.help ? h("p.pl-help", { text: item.help, lang: "es" }) : null));
     x.el.querySelectorAll("li").forEach((l, i) => x.rise(l, 500 + i * 220));

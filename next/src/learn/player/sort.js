@@ -34,7 +34,7 @@ export default {
       lock = false; field.hidden = false;
       top = h("div.pl-wcard", {}, h("p.pl-word", { text: card.word, "data-len": card.word.length > 12 ? "l" : "s" })); pile.replaceChildren(...deck.slice(0, 2).map((_, i) => h("i.pl-under", { style: { "--i": i + 1 } })).reverse(), top); x.rise(top, 0, -14);
       const el = top; draggable(el, { axis: "x", start: () => !lock, move: (e, dx) => { el.dataset.lean = dx < -60 ? "learn" : ""; lBox.classList.toggle("near", dx < -60); }, drop: (e, u, dx) => { lBox.classList.remove("near"); el.dataset.lean = ""; if (dx < -90) { el.style.transform = ""; notYet(); } else { el.animate?.([{ transform: el.style.transform }, { transform: "none" }], { duration: 200 }); el.style.transform = ""; } } });
-      ask.replaceChildren(x.words(card.to === "es" ? t("Say it in Spanish", "Escríbela en español") : t("Say it in English", "Escríbela en inglés")));
+      ask.replaceChildren(x.words(card.to === "es" ? t("Write it in Spanish", "Escríbela en español") : t("Write it in English", "Escríbela en inglés")));
       inp.value = ""; inp.lang = card.to; x.main(t("Check", "Revisar"), check, { disabled: true });
       x.minor([{ id: "idk", icon: "back", label: t("Not yet", "Todavía no"), run: notYet }]);
       if (card.hearFirst) x.speak(card.hear); inp.focus({ preventScroll: true });
