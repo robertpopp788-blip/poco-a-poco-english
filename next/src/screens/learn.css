@@ -46,6 +46,7 @@
 .ln-head > div:first-child { min-width: 0; } .ln-head small { display: block; margin-top: 3px; font: 500 var(--t1)/1.2 var(--font); }
 .ln-head .help { display: inline; margin-left: 10px; }
 .ln-head .pick { flex: none; align-self: center; margin: 0; } .ln-head .pick button { min-height: 44px; padding: 0 14px; }
+.ln-pay { display: grid; justify-items: end; gap: 3px; } .ln-pay small { font: 600 var(--t1)/1 var(--font); white-space: nowrap; }
 .ln-door { display: flex; align-items: center; gap: var(--s4); width: 100%; min-height: 104px; margin: 0 0 var(--s4); padding: 12px 14px 12px 18px; --bg: var(--pop); --fg: var(--on-pop); --ec: var(--pop-edge); text-align: left; }
 .ln-door .ln-dt { flex: 1; min-width: 0; } .ln-door b { display: block; font: 900 1.625rem/1 var(--font-big); } .ln-door small { display: block; margin-top: 6px; font: 600 var(--t1)/1.25 var(--font); }
 .ln-door .ln-cover { flex: none; width: auto; height: auto; background: none; color: inherit; overflow: visible; } .ln-door .ln-cover.pics img { width: 64px; height: 64px; } .ln-door .ln-cover.wide img { width: 50px; } .ln-door .ln-cover.icon .ic { font-size: 68px; }
