@@ -2,10 +2,10 @@
    Importing this file puts both in place. */
 import app from "../core/app.js";
 import world from "../world/index.js";
-import { daysPlayed } from "../core/unlock.js";
+import { daysPlayed, SYSTEMS } from "../core/unlock.js";
 import { el, Icon } from "../ui/index.js";
 import { Scene, isNight } from "../ui/scene.js";
-import { dot } from "./more.js";
+import { addNote, dot, setDot, SYSTEMS as LOOK } from "./more.js";
 import "../ui/scene.css";
 import "./shell.css";
 
@@ -68,3 +68,29 @@ export function cover(panel) {
 let calm = false, asked = null;
 app.on("idle", () => { calm = true; if (asked) { const a = asked; asked = null; world.open(...a); } });
 export function openPlace(place, opts) { if (calm) world.open(place, opts); else asked = [place, opts]; }
+
+/* ---------- something new opened ---------- */
+/* unlock.js opens one thing at a time at the end of a round. It waits as the first line under Today until she has been there. */
+const WAY = { boards: ["learn", {}], home: ["home", { place: "home" }] }; // the ones that aren't a screen of their own
+const intro = () => (app.S ? (app.S.next.intro = app.S.next.intro || []) : []);
+app.on("unlock", ({ system }) => { intro().push(system); app.S.next.intro = intro().slice(-2); app.save(); });
+app.on("screen", ({ name, params }) => {
+  const left = intro().filter((id) => (WAY[id] ? WAY[id][0] !== name || (WAY[id][1].place && WAY[id][1].place !== params?.place) : id !== name));
+  if (left.length !== intro().length) { app.S.next.intro = left; app.save(); }
+});
+addNote(0, () => {
+  const s = intro().map((id) => SYSTEMS.find((x) => x.id === id)).filter((x) => x && (WAY[x.id] || app.hasScreen(x.id))).at(-1);
+  return s ? { icon: LOOK.find((x) => x.id === s.id)?.icon || (s.id === "home" ? "island" : "boards"), hue: 1, title: app.t(`New: ${s.name}`, `Nuevo: ${s.nameEs}`), sub: ((l) => l.help || l)(app.t(s.line, s.lineEs)), go: WAY[s.id] || [s.id, {}] } : null;
+});
+
+/* From the second day until she has seen to it: a way to be reminded. */
+addNote(90, () => (app.S && !app.S.settings.remindersSet && daysPlayed(app.S) >= 2 ? { icon: "bell", hue: 6, title: app.t("Set daily reminders", "Pon recordatorios"), go: ["me", { tab: "reminders" }] } : null));
+
+/* ---------- news from the account ---------- */
+/* Messages and gifts put a number on "Me"; an answered report is a line under Today. */
+const news = async () => { const c = app.cloud; if (!c?.on || !c.api || !c.user?.()) return setDot("me", 0); try { await (await import("./people.js")).news(await c.api()); } catch (e) { /* offline: next time */ } };
+let told = 0;
+app.on("cloud", () => { if (app.cloud?.status !== "busy" && Date.now() - told > 20000) { told = Date.now(); news(); } });
+app.on("wake", () => { if (Date.now() - told > 60000) { told = Date.now(); news(); } });
+addNote(60, () => { const n = app.cloud?.reviews?.length; return n ? { icon: "check", hue: 3, title: n === 1 ? "Your report was answered" : `${n} of your reports were answered`, go: ["me", { tab: "reports" }] } : null; });
+addNote(70, () => (dot("me") ? { icon: "chat", hue: 4, title: "Something new from your friends", go: ["me", { tab: "friends" }] } : null));

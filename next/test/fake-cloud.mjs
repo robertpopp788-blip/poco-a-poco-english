@@ -1,9 +1,10 @@
 /* A tiny stand-in for the account server, on this machine only: sign in, the progress row, and the read-only functions.
      const c = await fakeCloud({ users: { "a@test.test": { password: "secret1", json, at } } })   open the page with ?cloud=c.url
-     c.row(email) -> { json, at }   c.set(email, S, at)   c.down = true (every call fails)   c.log = ["POST /rest/v1/progress", ...] */
+     c.row(email) -> { json, at }   c.set(email, S, at)   c.down = true (every call fails)   c.log = ["POST /rest/v1/progress", ...]
+     c.more = { "/rest/v1/rpc/add_friend": (body, email, method, url) => answer }   answers of your own (friends, chat) */
 import { createServer } from "node:http";
 export async function fakeCloud({ users = {} } = {}) {
-  const c = { log: [], down: false, users, rows: {} }, ids = {}; let n = 0;
+  const c = { log: [], down: false, users, rows: {}, more: {} }, ids = {}; let n = 0;
   const id = (email) => (ids[email] ||= `00000000-0000-4000-8000-${String(++n).padStart(12, "0")}`);
   for (const e in users) if (users[e].json) c.rows[e] = { json: users[e].json, at: users[e].at || 0 };
   c.row = (e) => c.rows[e] || null; c.set = (e, S, at) => { c.rows[e] = { json: JSON.stringify(S), at }; };
@@ -18,6 +19,7 @@ export async function fakeCloud({ users = {} } = {}) {
     if (p === "/auth/v1/signup") { if (users[body.email]) return say(400, { msg: "User already registered" }); users[body.email] = { password: body.password }; return say(200, session(body.email)); }
     if (p === "/auth/v1/token") { const e = body.email || String(body.refresh_token).slice(2); return !users[e] || (body.password && users[e].password !== body.password) ? say(400, { error_description: "Invalid login credentials" }) : say(200, session(e)); }
     const email = String(req.headers.authorization || "").replace("Bearer t:", ""); if (!users[email]) return say(401, {});
+    if (c.more[p]) { const r = c.more[p](body, email, req.method, u); return r?.status ? say(r.status, r) : say(200, r); }
     if (p === "/rest/v1/progress") { if (req.method === "GET") return say(200, c.rows[email] ? [c.rows[email]] : []); c.rows[email] = { json: body.json, at: body.at }; return say(201); }
     if (p === "/rest/v1/rpc/is_admin") return say(200, false);
     if (p === "/rest/v1/rpc/list_friends") return say(200, []);

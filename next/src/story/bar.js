@@ -88,8 +88,8 @@ export async function talk(id, { game } = {}) {
     requestAnimationFrame(fit);
   }
   const option = (x, i, b) => el("button.press.tpick", { type: "button", class: `${x.kind || ""} ${x.mark || ""}`, disabled: !!x.off, onclick: () => go(x.run), "aria-label": b.flags ? `Flag ${i + 1}` : null },
-    x.img ? el("img.tflag", { src: app.asset(x.img), alt: b.done ? x.say.main : "A flag" }) : x.card ? picture(x.card.item) : x.icon ? Icon(x.icon) : "",
-    b.flags ? (b.done ? el("span.tx", x.say.main) : "") : el("span.tx", two(x.say)), x.liked && Icon("heart"), x.card && x.card.n > 1 && el("b.num.tn", "×" + x.card.n), x.mark === "right" && Icon("check"), x.mark === "wrong" && Icon("close"));
+    x.img ? el("img.tflag", { src: app.asset(x.img), alt: b.done ? x.say.main : "A flag" }) : x.card ? el("span.tpile", picture(x.card.item), x.card.n > 1 && el("b.num.tn", "×" + x.card.n)) : x.icon ? Icon(x.icon) : "",
+    b.flags ? (b.done ? el("span.tx", x.say.main) : "") : el("span.tx", two(x.say)), x.liked && Icon("heart"), x.mark === "right" && Icon("check"), x.mark === "wrong" && Icon("close"));
   const wanted = ({ item, n, have }) => el("div.tcard", picture(item), el("span", el("b", app.side === "es" ? item.es : item.en), app.side === "es" ? el("small", item.en) : app.helpOn() && app.side === "en" ? el("small", item.es) : ""), el("b.num", have === undefined ? `×${n}` : `${Math.min(have, n)} of ${n}`));
   const reward = ({ reward: r }) => el("div.treward", r.n > 1 && el("span", `${r.right} of ${r.n} right`), r.carrots ? Reward(r.carrots) : "", r.item && el("span.tgot", picture(r.item), "For your island: " + r.item.en.toLowerCase()));
   function typing(b) {

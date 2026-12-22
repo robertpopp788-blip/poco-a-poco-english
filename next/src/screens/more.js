@@ -11,10 +11,14 @@ export const notesNow = (n = 3) => { const out = []; for (const x of notes) { tr
 export function setDot(tab, n) { if (dots[tab] === n) return; dots[tab] = n; emit("dots"); }
 export const dot = (tab) => dots[tab] || 0;
 export const SYSTEMS = [
-  ["bag", "bag", 1, "Bag", "Bolsa"], ["shop", "shop", 2, "Shop", "Tienda"], ["missions", "goal", 3, "Goals", "Metas"], ["pets", "paw", 4, "Companions", "Compañeros"],
+  ["bag", "bag", 1, "Bag", "Bolsa"], ["shop", "shop", 2, "Shop", "Tienda"], ["missions", "goal", 3, "Missions", "Misiones"], ["pets", "paw", 4, "Companions", "Compañeros"],
   ["farm", "barn", 5, "Farm", "Granja"], ["fields", "sprout", 6, "Fields", "Campos"], ["kitchen", "pot", 1, "Kitchen", "Cocina"], ["fishing", "fish", 2, "Fishing", "Pesca"],
-  ["jobs", "job", 3, "Jobs", "Trabajos"], ["taxes", "letter", 4, "Taxes", "Impuestos"], ["wardrobe", "shirt", 5, "Clothes", "Ropa"], ["museum", "museum", 6, "Museum", "Museo"],
-  ["villagers", "friends", 1, "Neighbours", "Vecinos"], ["quests", "flag", 2, "Errands", "Encargos"], ["calendar", "calendar", 3, "Calendar", "Calendario"], ["album", "camera", 4, "Album", "Álbum"],
+  ["jobs", "job", 3, "Jobs", "Trabajos"], ["taxes", "letter", 4, "Taxes", "Impuestos"], ["wardrobe", "shirt", 5, "Wardrobe", "Guardarropa"], ["museum", "museum", 6, "Museum", "Museo"],
+  ["villagers", "friends", 1, "Neighbours", "Vecinos"], ["quests", "flag", 2, "Favours", "Favores"], ["calendar", "calendar", 3, "Calendar", "Calendario"], ["album", "camera", 4, "Album", "Álbum"],
   ["diary", "reading", 5, "Diary", "Diario"], ["trophies", "trophy", 6, "Trophies", "Trofeos"]
 ].map(([id, icon, hue, title, titleEs], i) => ({ id, icon, hue, title, titleEs, order: i * 10 }));
 export function addSystem(o) { const i = SYSTEMS.findIndex((x) => x.id === o.id); if (i >= 0) Object.assign(SYSTEMS[i], o); else SYSTEMS.push({ order: 500, hue: 1, ...o }); SYSTEMS.sort((a, b) => a.order - b.order); }
+/* A block of an area's own inside Me: addSettings("learning" | "sound" | "more", (pane) => node or null). Learning has "Quick checks a day". */
+const blocks = [];
+export const addSettings = (tab, fn) => { blocks.push({ tab, fn }); };
+export const settingsFor = (tab) => blocks.filter((b) => b.tab === tab).map((b) => { try { return b.fn(); } catch (e) { console.error("settings", e); return null; } }).filter(Boolean);

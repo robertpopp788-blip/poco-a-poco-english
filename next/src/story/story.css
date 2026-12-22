@@ -19,7 +19,9 @@
 .tpick.quiet { --bg: transparent; --fg: var(--ink-2); --ec: transparent; }
 .tpick small { color: inherit; font-weight: 500; }
 .tpick .tx { min-width: 0; overflow-wrap: anywhere; }
-.tpick > img { width: 40px; height: 40px; object-fit: contain; }
+.tpile { position: relative; flex: none; } .tpile .tn { position: absolute; right: -4px; bottom: -4px; padding: 0 5px; border-radius: var(--round); background: var(--main); color: var(--on-main); font: 800 15px/1.25 var(--font); }
+.tpicks.gift .tpick { padding: 8px 10px; } .tpicks.gift .tx { overflow-wrap: break-word; hyphens: auto; }
+.tpick > img, .tpile img { display: block; width: 40px; height: 40px; object-fit: contain; }
 .tpick > .icon, .tpick > svg { flex: none; font-size: 22px; }
 .tpicks.four, .tpicks.gift { display: grid; grid-template-columns: 1fr 1fr; }
 .tpicks.flags { display: grid; grid-template-columns: repeat(3, 1fr); }

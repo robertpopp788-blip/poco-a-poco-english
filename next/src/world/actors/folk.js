@@ -27,7 +27,7 @@ function stand(p, name, k) {
 /* The guide's own spot, or just beside where you arrive. */
 function guideSpot(g) {
   const e = E(); if (e.spots.guide) return { at: e.spots.guide.at, face: e.spots.guide.look, spot: "guide" };
-  const c = e.spots.green ? "green" : e.spots.fountain ? "fountain" : e.spots.maps ? "maps" : e.spots.hall ? "hall" : "spawn";
+  const c = ["green", "fountain", "spawn"].find((n) => e.spots[n]);
   return stand({ shop: 1 }, c, 1) || (e.player && { at: [e.player.at[0] + 1.6, e.player.at[1] - 1], face: e.player.at, spot: "guide" });
 }
 /* Everybody's place at this hour. People with a favour to ask come out first. */
@@ -64,6 +64,8 @@ function look() {
   here.fresh = false;
   if (phase(e.time.hour) !== here.phase) plan();
 }
+/** Somebody at a certain spot, whatever the hour (tests, events). */
+export function put(id, spot) { leave(id); const s = stand(person(id), spot, hash(id)); if (s) { here.folk.set(id, s); enter(id, s); } return s; }
 export const whereIs = (id) => here?.folk.get(id)?.spot || null;
 
 export function pet() {
