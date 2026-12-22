@@ -12,6 +12,7 @@ import kitchen from "./kitchen.js";
 import jobs from "./jobs.js";
 import collect from "./collect.js";
 import { watch } from "../catchup.js";
+import { excuse } from "../excuse.js";
 
 addKeepsakes(); // after the shops' goods, as in v90
 // Pier fish [id, en, es, rarity, weight], from shop.js. The fisher and the aquarium use the same list.
@@ -26,6 +27,7 @@ export const FISH = [
 /* The companions' jobs are the first thing to live through a missed day (core/eco.js, v90's order), so this is the moment
    to take the "before" picture for the coming-back card. The rules themselves are untouched. */
 root.POCO_JOBS = { ...jobs, sync(e, date) { watch(e, date); return jobs.sync(e, date); } };
+excuse(root); // a day on which the farm couldn't be reached because of us doesn't count as unfed
 
 export { pets, farm, crops, shops, kitchen, jobs, collect };
 export { item, items, farms, offshore } from "./catalog.js";

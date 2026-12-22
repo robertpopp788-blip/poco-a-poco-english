@@ -91,7 +91,9 @@ export function groups(list, { can, carrots = Infinity } = {}) {
     const alone = j.kind === "tax" || j.kind === "buyfeed" || j.poor || (j.kind === "water" && !can), k = alone ? j.kind + j.id : j.kind === "pick" ? "collect" : j.kind + (j.fish ? "fish" : "");
     if (by.has(k)) by.get(k).push(j); else by.set(k, [j]);
   }
-  return [...by.values()].map((jobs) => {
+  // Who can't wait, then the harvest, then a bill that is late, then the rest: nobody comes home to a bill first.
+  const rank = (jobs) => (jobs[0].kind === "tax" ? (jobs[0].urgent ? 2 : 4) : jobs.some((j) => j.urgent) ? 0 : jobs.some((j) => j.kind === "pick") ? 1 : 3);
+  return [...by.values()].sort((a, b) => rank(a) - rank(b)).map((jobs) => {
     let left = carrots; // only what can be paid for today
     const can2 = jobs.filter((j) => !j.cost || (left -= j.cost) >= 0), use = can2.length ? can2 : jobs.slice(0, 1);
     return { ...use[0], jobs: use, n: use.reduce((a, j) => a + j.n, 0), cost: use.reduce((a, j) => a + j.cost, 0), urgent: use.some((j) => j.urgent) };

@@ -14,11 +14,16 @@ What learning earns: carrots, shops, bag, decorating, farm, fields, kitchen, cre
 | `games/`, `screens/fishing.js`, `screens/stove.js` | the line and the stove: rules without a screen, then the picture |
 | `screens/` | farm · shop (and the ten village shops) · bag · decorate · kitchen · crew (jobs, taxes) · collection (museum, trophies, diary) · goals |
 
+Fishing and cooking in 3D: `land/pier.js` (she stands on the real pier with the rod; `open(signal)` gives `draw, fresh, land, end`) and `land/cook.js` (a table in the cottage; `warm()` loads it early). `games/line.js` and `games/stove.js` decide, these only draw. Without 3D, or while it is still loading, the drawn picture plays the same game. `land/seat.js` is sitting down, `land/soil.js` says where the ground is grass (finds only lie there).
+
+`excuse.js`: a day on which the farm couldn't be loaded or shown (`S.next.life.faults`, written by `register.js`) doesn't count as unfed: nobody dies of a fault of ours. `guest.js`: a friend's published island without its damaged entries. `land/extras.js`: the air mail (`postcards.js`) and the birthday cake.
+
 **For others**
+- `app.life.myIsland()` the lasting way to her island: `{ icon, title, sub, go }`.
 - `app.life.WishBar()` a bar for the end of a lesson, `app.life.headline()` the one line for Today, `app.life.addExtra(fn)` an extra goal (event days), `app.life.note(kind)` something counted for goals (`lesson board ace best visit friend …`).
 - Events: `island { type, … }` after every change; `goal { type: "done" | "claim" }`.
 - `app.learnTrophies = () => list or promise` (area 5) fills "Learning" on the trophies page.
 - Spots the button looks for: `fishing|pier|dock`, `kitchen`, `tavern`, `bunkhouse`, `mailbox`, `museum`, a shop's own id or `shop_<id>`. On the Geography island the two shops are the stalls `fold` and `twill`.
 - Actors at home: `pet` walks with you, the others are `crew:<id>`.
 
-**Tests** `node test/run.mjs life` · `life_rules_test` runs v90's own test files on these rules · `life_logic_test` · `life_games_test` · `life_screens_test` every screen, three sides, 360 wide · `life_world_test` walks to every door and presses the button (`--shots`) · `life-play.mjs` plays the line and the stove with the mouse · `life-land.mjs`, `life-shots.mjs` pictures.
+**Tests** `node test/run.mjs life` · `life_rules_test` runs v90's own test files on these rules · `life_logic_test` · `life_games_test` · `life_screens_test` every screen, three sides, 360 wide · `life_world_test` walks to every door and presses the button (`--shots`) · `life_play_test.mjs` plays the line and the stove with the mouse · `life-land.mjs`, `life-shots.mjs` pictures.

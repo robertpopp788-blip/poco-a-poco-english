@@ -6,10 +6,12 @@
 import { app } from "./kit.js";
 import world from "../world/index.js";
 import { ECO, collect, crops, farm, item, today } from "./eco.js";
+import { nameOf } from "./words.js";
 import { wallFree } from "./place.js";
 import * as T3 from "./land/things.js";
 import { Crew } from "./land/crew.js";
 import { onGrass } from "./land/soil.js";
+import { tidy } from "./guest.js";
 import { sites, taken } from "./land/sites.js";
 
 const DRAWN = { home: () => import("../world/places/home.js"), house: () => import("../world/places/house.js") };
@@ -45,12 +47,18 @@ class Land {
     on("screen", () => this.guest());
     if (ctx) { const [{ Models }, m] = await Promise.all([import("./land/models.js"), DRAWN[place]?.()]); if (this.over) return; this.host = m; this.models = new Models(ctx, world.engine); if (place === "home") this.crew = new Crew(this); }
     await this.guest(); if (this.over) return;
-    this.berth().catch((e) => console.info("no boat", e)); this.doors(); this.all(); if (ctx) setTimeout(() => !this.over && this.finds().catch((e) => console.error("finds", e)), 400); // after the first look around
+    this.berth().catch((e) => console.info("no boat", e)); this.doors(); this.all(); if (ctx) { setTimeout(() => !this.over && this.finds().catch((e) => console.error("finds", e)), 400); this.extras().catch((e) => console.error("extras", e)); } // after the first look around
+  }
+  /* The air mail at the Geography quay, and a cake in the cottage on a companion's birthday. */
+  async extras() {
+    const day = this.place === "house" ? (await import("../story/events.js")).active("house").find((x) => x.id === "birthday") : null; if (this.over || guest || (this.place !== "geo" && !day)) return;
+    const { airmail, cake } = await import("./land/extras.js"); if (this.over) return;
+    const x = day ? await cake(this, { id: day.pet, name: nameOf(day.pet) }) : await airmail(this); if (x && !this.over) this.offer("extras", [x.thing]);
   }
   async guest() {
     const v = this.place === "home" ? visiting() : null; if (v === guest) return;
     guest = v; theirs = null;
-    if (v) { try { const api = await app.cloud.api(), isle = await api.isl.visit(v); if (guest !== v) return; theirs = isle?.eco || null; } catch (e) { /* their island stays empty */ } }
+    if (v) { try { const api = await app.cloud.api(), isle = await api.isl.visit(v); if (guest !== v) return; theirs = tidy(isle?.eco, (id) => !!item(id)); } catch (e) { /* their island stays empty */ } }
     if (this.host?.show) await this.host.show(v ? theirs || {} : null); // opens the place again, and so this
   }
   /* La Reina lies at the end of your own dock, across from the Ecocat, once the deep sea is open. */
@@ -165,9 +173,12 @@ class Land {
   async admire(uid) {
     const p = this.out().find((x) => x.uid === uid), c = this.ctx, me = T3.me(); if (!p || !c) return; const it = item(p.id), hung = it.hang && this.place === "house", y = c.height(+p.x, +p.z) || 0;
     const a = me ? Math.atan2(me.at[0] - p.x, me.at[1] - p.z) : 0, side = [0.95, -0.95].map((d) => a + d).sort((x, z) => Math.abs(x - 0.2) - Math.abs(z - 0.2))[0]; // from beside her, never over her shoulder
-    const yaw = this.place === "house" ? (hung && p.x <= -4.9 ? 52 : 24) : Math.max(-60, Math.min(60, (side * 180) / Math.PI));
+    // Behind it she would be seen through it (the engine keeps her visible): she walks round and stands beside it, a little in front.
+    const w = me?.walker, away = (it.r || 0.6) + 0.55, beside = this.place !== "house" && w && Math.cos(a) < 0.3 && [[1, 0.35], [-1, 0.35], [0.8, 0.8], [-0.8, 0.8], [1.3, 0.5], [-1.3, 0.5]].map(([x, z]) => [+p.x + x * away, +p.z + z * away]).filter(([x, z]) => c.free(x, z, 0.25) && c.height(x, z) > 0.05).sort((m, n) => Math.hypot(m[0] - me.at[0], m[1] - me.at[1]) - Math.hypot(n[0] - me.at[0], n[1] - me.at[1]))[0];
+    if (beside) { w.go(beside, { face: [+p.x, +p.z], done: () => !this.over && !app.calm() && me.play?.("cheer") }); }
+    const yaw = beside ? (this.place === "home" && p.z > 2 ? -22 : beside[0] > p.x ? -14 : 14) : this.place === "house" ? (hung && p.x <= -4.9 ? 52 : 24) : Math.max(-60, Math.min(60, (side * 180) / Math.PI));
     world.look({ at: [+p.x, y + (hung ? 2.1 : 0.35 + (it.r || 0.6) * 0.3), +p.z], dist: 5.2 + (it.r || 0.6) * 3.2, pitch: this.place === "house" ? 24 : 17, yaw, ms: app.calm() ? 100 : 1500 });
-    me?.face([+p.x, +p.z]); if (!app.calm()) { this.models?.drops([+p.x, y + 0.7, +p.z], "#ffe08a", 12); setTimeout(() => !this.over && me?.play?.("cheer"), 500); }
+    if (!beside) me?.face([+p.x, +p.z]); if (!app.calm()) { this.models?.drops([+p.x, y + 0.7, +p.z], "#ffe08a", 12); if (!beside) setTimeout(() => !this.over && me?.play?.("cheer"), 500); }
   }
   /* Nowhere to put it where she stands: she takes a few steps to where there is room. */
   async roomier(id, held) {

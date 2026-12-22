@@ -154,6 +154,7 @@ export default async function (root, params, ctx) {
 
   /* ---------- fields you don't have yet ---------- */
   function offers(have) {
+    if (!app.unlocked("farm")) return null; // it opens by itself, the day she can pay for a field
     const locked = crops.farms().filter((f) => !f.unlocked).sort((a, b) => a.price - b.price); if (!locked.length) return null;
     const w = wishId(), first = locked.filter((f) => "farm_" + f.key === w).concat(locked.filter((f) => "farm_" + f.key !== w)), list = showAll ? first : first.slice(0, have ? 1 : 2), e = ECO();
     return el("section.li-all", Head(have ? ["Another field", "Otro campo"] : ["Your first field", "Tu primer campo"], locked.length > list.length ? Button(T([`See all ${locked.length}`, `Ver los ${locked.length}`]), () => { showAll = true; draw(); }, { kind: "quiet", small: true }) : null, have ? null : ["Plant today, pick in two days, keep what grows.", "Siembra hoy, cosecha en dos días."]),
@@ -169,6 +170,6 @@ export default async function (root, params, ctx) {
   }
   draw();
   if (params.farm) root.querySelector(`[data-farm="${params.farm}"]`)?.scrollIntoView({ block: "center" });
-  if (app.life.promised) { app.life.promised = false; setTimeout(() => { if (!ctx.signal.aborted) page.querySelector("#next-job")?.click(); }, app.calm() ? 60 : 450); } // pressed on the coming-back card: one press does it
+  if (app.life.promised) { const kind = app.life.promised; app.life.promised = null; setTimeout(() => { const g = !ctx.signal.aborted && handfuls().find((x) => x.kind === kind); if (g) doGroup(g, page.querySelector("#next-job")); }, app.calm() ? 60 : 450); } // pressed on the coming-back card: one press does it
   ctx.on("day", draw); ctx.on("state", draw); ctx.on("eco:ready", draw);
 }

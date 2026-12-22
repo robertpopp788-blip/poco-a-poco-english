@@ -31,14 +31,22 @@ function came() {
 /* The one line for Today: coming back first, then what needs hands, then what will be ready. */
 export function headline() {
   const b = mine().back;
-  if (b) return { id: "back", icon: "island", hue: 4, title: t(["Welcome back", "Qué bueno que volviste"]), sub: b.quiet ? t(["The island rested while you were away.", "La isla descansó mientras no estabas."]) : t(["See what the island did meanwhile", "Mira qué hizo la isla mientras tanto"]), go: ["back"] };
+  if (b) return { id: "back", icon: "island", hue: 4, title: t(["Welcome back", "Qué bueno que volviste"]), sub: helped(["Welcome back", "Qué bueno que volviste"], ["See what the island did meanwhile", "Mira qué hizo la isla mientras tanto"]), go: ["back"] };
   const list = R.groups(round(), { can: !!ECO().inv.watering_can_big, carrots: ECO().carrots }), j = list[0];
-  if (j) { const l = R.groupLine(j); return { id: "round", icon: j.kind === "meal" ? "paw" : j.kind === "pick" ? "barn" : j.kind === "tax" ? "letter" : "sprout", hue: 3, title: t(l), sub: j.kind === "tax" ? "" : t(["On your farm", "En tu granja"]), go: j.kind === "tax" ? ["taxes"] : ["farm"] }; }
-  return null;
+  if (!j) return null;
+  const ripe = !j.urgent && list.find((g) => g.jobs.some((x) => x.kind === "pick")), one = ripe && new Set(ripe.jobs.map((x) => x.crop || x.art)).size === 1 && ripe.jobs[0].name;
+  if (ripe) { const l = one ? [`${one[0]}: ready to pick`, `Ya puedes cosechar: ${low(one)[1]}`] : ["Your harvest is ready", "Tu cosecha está lista"]; return { id: "round", icon: "barn", hue: 3, title: t(l), sub: helped(l, ["On your farm", "En tu granja"]), go: ["farm"] }; } // good news before chores
+  // Before the farm has opened there is only a companion to feed: on the island itself, with the action button. No page for it.
+  const l = R.groupLine(j), farm = app.unlocked("farm"), tax = j.kind === "tax", where = farm ? ["On your farm", "En tu granja"] : ["On your island", "En tu isla"];
+  return { id: "round", icon: j.kind === "meal" ? "paw" : j.kind === "pick" ? "barn" : tax ? "letter" : "sprout", hue: 3, title: t(l), sub: helped(l, tax ? null : where), go: tax ? ["taxes"] : farm ? ["farm"] : myIsland().go };
 }
-const ready = () => { const w = wish(); return w?.ready ? { icon: "shop", hue: 1, title: t([`You can get: ${low(w.name)[0]}`, `Ya te alcanza: ${low(w.name)[1]}`]), sub: t([`${w.price} carrots`, `${w.price} zanahorias`]), go: ["shop", { item: w.id }] } : null; };
-const goal = () => { if (!app.unlocked("missions")) return null; const n = goals().ready; return n ? { icon: "goal", hue: 5, title: t([n === 1 ? "A goal is done" : `${n} goals are done`, n === 1 ? "Cumpliste una meta" : `Cumpliste ${n} metas`]), sub: t(["Take your carrots", "Recoge tus zanahorias"]), go: ["missions"] } : null; };
-addNote(20, () => (globalThis.POCO_FARM && app.S?.eco ? headline() : null));
+/* The small second line: on the English side the same thing in Spanish, elsewhere a word more. */
+const helped = (l, more) => t(l).help || (more ? t(more) : "");
+const ready = () => { if (app.S.next.intro?.length) return null; const w = wish(); return w?.ready ? { icon: "shop", hue: 1, title: t([`You can get: ${low(w.name)[0]}`, `Ya te alcanza: ${low(w.name)[1]}`]), sub: helped([`You can get: ${low(w.name)[0]}`, `Ya te alcanza: ${low(w.name)[1]}`], [`${w.price} carrots`, `${w.price} zanahorias`]), go: ["shop", { item: w.id }] } : null; };
+const goal = () => { if (!app.unlocked("missions") || app.S.next.intro?.includes("missions")) return null; // "New: Goals" says it already
+  const n = goals().ready; return n ? { icon: "goal", hue: 5, title: t([n === 1 ? "A goal is done" : `${n} goals are done`, n === 1 ? "Cumpliste una meta" : `Cumpliste ${n} metas`]), sub: helped([n === 1 ? "A goal is done" : `${n} goals are done`, n === 1 ? "Cumpliste una meta" : `Cumpliste ${n} metas`], ["Take your carrots", "Recoge tus zanahorias"]), go: ["missions"] } : null; };
+const back = () => (app.S?.eco && mine().back ? headline() : null);
+addNote(-1, back); addNote(20, () => (globalThis.POCO_FARM && app.S?.eco && !back() ? headline() : null)); // coming back is told first, before anything new
 addNote(30, goal); addNote(40, ready);
 /* A plain dot, never a number: something ripened, or somebody is hungry. How much is waiting is nobody's homework. */
 const DOT = "\u00a0"; // the dock writes what it is given

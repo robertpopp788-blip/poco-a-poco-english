@@ -1,4 +1,4 @@
-/* node next/test/life-play.mjs : plays the fishing line and the stove with the mouse in a real browser, with a picture of each moment (next/shots/play-*.png) */
+/* node next/test/life_play_test.mjs : plays the fishing line and the stove with the mouse in a real browser, with a picture of each moment (next/shots/play-*.png) */
 import { island } from "./life-save.mjs";
 import { check, finish } from "./lib.mjs";
 const b = await island({ width: +process.argv[2] || 390, height: +process.argv[3] || 844 }), { page } = b, wait = (ms) => new Promise((r) => setTimeout(r, ms));

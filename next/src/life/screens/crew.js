@@ -24,8 +24,8 @@ const jobOf = (id) => jobs.jobs.find((j) => j.id === id);
 export default async function (root, params, ctx) {
   await app.needEco();
   if (ctx.signal.aborted) return;
-  const live = el("div.li-body"), page = Screen(root, ctx, { title: ["Crew", "Equipo"], wide: true });
-  let on = ctx.name === "taxes" ? "taxes" : "jobs";
+  let on = ctx.name === "taxes" ? "taxes" : "jobs"; const crewOpen = app.unlocked("jobs");
+  const live = el("div.li-body"), page = Screen(root, ctx, { title: on === "taxes" && !crewOpen ? ["Taxes", "Impuestos"] : ["Crew", "Equipo"], wide: true });
   const redraw = () => { (on === "taxes" ? bills : team)(); page.purse.sync(); };
   const act = (r) => { app.toast(T(r.ok ? r.text : r.why), r.ok ? { icon: "check" } : {}); redraw(); return r; };
 
@@ -86,10 +86,13 @@ export default async function (root, params, ctx) {
         t.accountant ? el("p", `Your ${low(nameOf(t.accountant.pet || jobs.team().workers.find((w) => w.job === "accountant")?.pet))[0]} pays this for you.`) : Buy(["Pay", "Pagar"], t.total, e.carrots < t.total ? { why: [`Need ${t.total - e.carrots} more. A lesson helps`, `Te faltan ${t.total - e.carrots}. Una lección ayuda`] } : null, () => { const r = A.payTax(); act(r); }, { wide: true, kind: "main" }),
         t.locked && el("p.small", W("Shops for big things stay closed until it's paid. Learning, feeding and watering always work.", "Aprender, dar de comer y regar siempre se puede.")))
         : el("div.paper", el("h2.title", W("Nothing to pay", "Nada que pagar")), el("p", first ? W("Every Monday the otter asks for a small part of what you earned last week. It keeps the paths and the pier in good shape.", "Cada lunes la nutria pide una pequeña parte de lo que ganaste.") : W(`The next bill comes ${dayName(t.next, today())[0]}.`, `La próxima cuenta llega ${dayName(t.next, today())[1]}.`)))),
-    el("section", Head(["Next Monday, so far", "El próximo lunes, hasta ahora"]), el("div.li-sums", sum(W(`${t.rate}% of the ${earned} carrots you earned`, `${t.rate}% de las ${earned} zanahorias que ganaste`), Math.round((earned * t.rate) / 100)), t.property > 0 && sum(W(...own(t.property)), t.property * t.perProperty), el("div.sum.all", el("b", W("About", "Más o menos")), Carrots(soon))), !t.accountant && el("p.small.dim", W("An accountant brings it down to 2% and pays on time.", "Con contador es solo el 2%."))),
+    first && t.bills.length > 0 && el("p.dim", W("Every Monday the otter asks for a small part of what you earned. It keeps the paths and the pier in good shape.", "Cada lunes la nutria pide una pequeña parte de lo que ganaste, para cuidar los caminos y el muelle.")),
+    el("section", Head(["Next Monday, so far", "El próximo lunes, hasta ahora"]), el("div.li-sums", sum(W(`${t.rate}% of the ${earned} carrots you earned`, `${t.rate}% de las ${earned} zanahorias que ganaste`), Math.round((earned * t.rate) / 100)), t.property > 0 && sum(W(...own(t.property)), t.property * t.perProperty), el("div.sum.all", el("b", W("About", "Más o menos")), Carrots(soon))), !t.accountant && crewOpen && el("p.small.dim", W("An accountant brings it down to 2% and pays on time.", "Con contador es solo el 2%."))),
     t.history.some((b) => b.paid) && el("section", Head(["Paid", "Pagado"]), el("div.li-sums", t.history.filter((b) => b.paid).slice(0, 5).map((b) => sum(`Week of ${dayName(b.week, today())[0]}`, b.base + b.fee)))));
   }
   const sum = (what, n) => el("div.sum", el("span", what), Carrots(n));
+  // The first bill comes long before a crew can: then this is only the otter's page.
+  if (on === "taxes" && !crewOpen) { page.fill(live); bills(); } else
   page.fill(Tabs([{ id: "jobs", title: L(["Team", "Equipo"]), draw: (p) => { on = "jobs"; p.append(live); team(); } }, { id: "taxes", title: L(["Taxes", "Impuestos"]), draw: (p) => { on = "taxes"; p.append(live); bills(); } }], { on }));
   ctx.on("state", redraw); ctx.on("day", redraw);
   if (params.pet && jobs.team().workers.some((w) => w.pet === params.pet)) sheet(params.pet); // "Their work", from the island

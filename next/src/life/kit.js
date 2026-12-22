@@ -18,7 +18,8 @@ export const T = (p) => (Array.isArray(p) ? app.t(p[0], p[1]) : p);
 export const L = (p) => (Array.isArray(p) ? p[0] : p?.main ?? p);
 
 /* ---------- pictures ---------- */
-export const src = (id) => { const it = item(id); return id === "sea_meal" || it?.life === "shops" ? app.own(`art/life/${id}.webp`) : app.asset(`art/items/${id}.png`); };
+/* The bunny of the old pictures is another animal than the brown one that walks beside her: its own portrait. */
+export const src = (id) => { const it = item(id); return id === "bunny" ? app.own("art/people/bunny.webp") : id === "sea_meal" || it?.life === "shops" ? app.own(`art/life/${id}.webp`) : app.asset(`art/items/${id}.png`); };
 export const findSrc = (kind, id) => app.own(`art/life/${kind === "fish" && id === "koi" ? "cherry_koi" : id}.webp`);
 export const bigFish = (id) => app.own(`art/life/fish-${id === "koi" ? "cherry_koi" : id}.webp`);
 const img = (s, alt = "", cls = "") => el("img.li-pic", { src: s, alt, class: cls, loading: "lazy", decoding: "async", draggable: "false" });
