@@ -7,6 +7,7 @@
      grew         [{ name, sub, from, to, of }]                          tags: [{ icon, text }]
      missed       [{ text, sub?, say? }], missedRun: { title, go }       day: [{ icon, name, done, now }]    goal: true
      best         { prev: { pct }, better }  (progress.best()) */
+import app from "../../core/app.js";
 import { t } from "../../core/i18n.js";
 import { iconSvg, carrotSvg } from "../../ui/icons.js";
 import { h, words, anim, rise, burst, calm, pop } from "./dom.js";
@@ -35,6 +36,9 @@ export function endScreen({ stage, root, sum, view, close, side }) {
     const num = h("b", { text: c.amount });
     parts.push(c.amount ? h("div.pl-carrots", {}, h("span.pl-cic", { html: carrotSvg(40) }), h("span.pl-cn", {}, "+", num), words(WHY[c.why] || WHY.new)) : h("p.pl-eline.small", {}, words(WHY.done)));
     if (c.amount) count(num, c.amount);
+    if (c.amount && app.life && app.unlocked("shop")) { // what the carrots go to
+      const w = h("div.pl-wish"); parts.push(w); app.life.WishBar({ onTap: () => { const x = app.life.wish(); app.go("shop", x ? { item: x.id } : {}, { replace: true }); } }).then((b) => b && w.replaceChildren(b)).catch(() => {});
+    }
   }
   if (sum.best >= 3) bits.push(["fire", `${sum.best} in a row`]);
   if (view.best?.prev) bits.push(view.best.better ? ["star", "New best!", "pop"] : [null, `Best ${view.best.prev.pct}%`]);

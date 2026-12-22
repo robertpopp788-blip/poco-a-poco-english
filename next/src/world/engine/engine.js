@@ -191,7 +191,7 @@ export class Engine {
       load: async f => paint(await model(f)),
       instances: (o, list) => { const g = instances(o, list); e.root.add(g); e.dirty(); return g; },
       lamp: (at, o) => e.lampAt(at, o), cast: (id, o) => e.addActor(id, o),
-      add: o => { const off = e.shell.world.add({ place, ...o }); e.closers.add(off); return off; },
+      add: o => { const off = e.shell.world.add(o.place ? o : Object.defineProperties({ place }, Object.getOwnPropertyDescriptors(o))); e.closers.add(off); return off; },
       block: (id, shapes) => e.nav.block(id, shapes), height: (x, z) => e.nav.height(x, z), free: (x, z, r = 0.35) => e.nav.free(x, z, r),
       spot: n => e.spots[n] || null, frame: f => { e.frameSubs.add(f); return () => e.frameSubs.delete(f); },
       light: () => e.time, on: (n, f) => { const off = e.shell.world.on(n, f); e.closers.add(off); return off; },

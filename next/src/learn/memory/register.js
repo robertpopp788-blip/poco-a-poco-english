@@ -9,7 +9,8 @@ app.screen("levelcheck", { load: () => import("./levelcheck.js"), full: true });
 /* The warm-up is offered first. The service is fetched right after the first screen, together with the side's content (which is ten
    times its size), so it is there when Today asks for the next step. If it comes later all the same, Today draws itself once more. */
 let memory = null, coming = null;
-const service = () => (coming ||= import("./index.js").then((m) => (memory = m)));
+const service = () => (coming ||= import("./index.js").then((m) => { app.memory = { plan: m.today, decks: () => m.catalog()?.decks || [] }; return (memory = m); })); // app.memory: what the goals are chosen by
+app.learnTrophies = () => service().then((m) => m.trophies()); // "Learning" on the trophies page
 app.on("ready", () => { if (app.side) service(); });
 app.on("content", async ({ side }) => { const late = !memory; await service(); memory.catalog(side); if (app.S) { app.emit("memory", {}); if (late) app.emit("dots"); } });
 app.addStep(10, () => (memory && memory.ready() && app.S && app.P() !== undefined ? memory.step() : null));

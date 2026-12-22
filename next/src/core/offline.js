@@ -1,6 +1,8 @@
 /* Offline play and updates (sw.src.js -> next/sw.js, for /next/ only). On the dev server it stays off, unless the address has ?sw. */
 import { current } from "./router.js";
 import { on, emit } from "./bus.js";
+import { state } from "./state.js";
+import { unlocked } from "./unlock.js";
 export function startOffline() {
   const sw = navigator.serviceWorker;
   if (!sw || !/^https?:/.test(location.protocol)) return;
@@ -15,7 +17,7 @@ export function startOffline() {
     const r = await sw.ready; if (r !== reg) return;
     reg.active?.postMessage("check");
     setTimeout(() => {
-      reg.active?.postMessage("warm");
+      reg.active?.postMessage("warm"); if (state.S && unlocked("home")) reg.active?.postMessage("life");
       reg.active?.postMessage({ keep: performance.getEntriesByType("resource").map((x) => x.name).filter((x) => x.startsWith(location.origin)) });
     }, 8000);
   }).catch((e) => console.warn("offline", e));

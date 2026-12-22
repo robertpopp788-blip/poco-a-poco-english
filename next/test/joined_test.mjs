@@ -37,6 +37,7 @@ for (const size of sizes) for (const w of who.split(",")) {
       await page.evaluate(() => void app.world.thing("geo:bust1").run()); await page.waitForSelector(".riddle-all button", { timeout: 8000 }).catch(() => {}); await nap(500); await shot("geo-statue"); await page.evaluate(() => document.querySelector(".riddle-all button").click()); await nap(400); check(`${tag}: a statue counts`, (await page.evaluate(() => { document.querySelector(".riddle-end .btn").click(); return new Promise((r) => setTimeout(() => r(JSON.stringify(app.S.mem.items).length), 900)); })) !== (now.mem - await page.evaluate(() => Object.keys(app.S.mem.items).length)));
     }
     if (old || side === "en") for (const p of ["villagers", "quests", "calendar", "album", "mailbox"]) { await go(p, {}); check(`${tag}: ${side} ${p} opens`, await at(p)); await nap(600); await fits(`${side} ${p}`); if (side === "en") await shot("p-" + p); }
+    if (old) for (const [p, o, n = p] of [["shop", {}], ["shop", { id: { en: "hardware", geo: "maps", es: "panaderia" }[side] }, "village"], ["bag", {}], ["farm", {}], ["kitchen", {}], ["jobs", {}], ["museum", {}], ["trophies", {}], ["missions", {}], ["diary", {}]]) { await go(p, o); check(`${tag}: ${side} ${n} opens`, await at(p)); await nap(900); await fits(`${side} ${n}`); await shot(`${side}-l-${n}`); }
     await page.click('[data-tab="learn"]'); check(`${tag}: ${side} Learn`, await at("learn")); await nap(1200); await fits(side + " Learn"); await shot(side + "-learn");
     await page.click('[data-tab="me"]'); await at("me"); await nap(700); await fits(side + " Me"); await shot(side + "-me");
     await go("me", { tab: "sound" }); await nap(700); await fits(side + " sound"); await shot(side + "-sound");
@@ -47,6 +48,7 @@ for (const size of sizes) for (const w of who.split(",")) {
     await page.evaluate(() => app.reset("home")); await at("home"); await nap(300);
   }
   if (old) for (const p of ["home", "house"]) { await go("home", { place: p }); await nap(9000); await fits(p); await shot(p); }
+  if (old) for (const [p, o] of [["fishing", {}], ["sea", {}], ["stove", { dish: "dish_elote" }]]) { await go(p, o); await nap(4000); await shot("g-" + p); await page.evaluate(() => app.reset("home")); await at("home"); }
   check(`${tag}: nothing left this machine`, !page.outside.length, page.outside); check(`${tag}: no errors`, !page.errors.length, page.errors.slice(0, 6));
   await done();
 }

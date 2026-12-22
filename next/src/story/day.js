@@ -4,7 +4,7 @@ import app from "../core/app.js";
 import world from "../world/index.js";
 import * as E from "./events.js";
 import * as H from "./hearts.js";
-import { person } from "./people.js";
+import { person, PEOPLE } from "./people.js";
 import { addNote } from "../screens/more.js";
 import * as Buddy from "./buddy.js";
 
@@ -19,6 +19,8 @@ export function announce(place) {
   s.seen[x.uid] = k; for (const id in s.seen) if (s.seen[id] < E.core.addDays(k, -40)) delete s.seen[id];
   app.save(); app.toast(app.t(x.title[0], x.title[1]), { icon: "calendar" }); return x;
 }
+/* The first thing bought from a keeper each day makes friends. */
+app.on("island", (e) => { const k = e?.type === "buy" && e.shop && PEOPLE.find((p) => p.shop === e.shop); if (k) H.shopped(k.id); });
 /* The mailbox by the gate, hers or a friend's. */
 let box = null;
 function mailbox(place) {

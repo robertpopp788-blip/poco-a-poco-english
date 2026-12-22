@@ -15,7 +15,7 @@ for (const id of [...PEOPLE, ...PETS]) world.models.define(id, (o) => make(id, o
 
 /* ---------- the island's people ---------- */
 const folk = world.folk = () => import("../world/actors/folk.js");
-app.on("world", ({ place }) => folk().then((f) => { f.dress(); import("./social.js").then((m) => m.start(place)); import("./day.js").then((m) => m.start(place)); import("../world/actors/party.js").then((m) => m.start(place)).catch((e) => console.error("party", e)); return f.arrive(place); }).catch((e) => console.error("folk", e)));
+app.on("world", ({ place }) => folk().then((f) => { f.dress(); const still = (m) => world.place === place && m.start(place); import("./social.js").then(still); import("./day.js").then(still); import("../world/actors/party.js").then(still).catch((e) => console.error("party", e)); return f.arrive(place); }).catch((e) => console.error("folk", e)));
 app.on("me", () => folk().then((f) => f.dress())); app.on("save", () => { if (world.place) folk().then((f) => f.dress()); });
 
 /* ---------- screens ---------- */

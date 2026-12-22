@@ -39,7 +39,7 @@ async function start(storage, o = {}) { const r = await load([...files, "src/cor
   check("Spanish starts beside it", S.es.level === 3 && S.level === 2 && app.P() === S.es && S.es.skills.grammar.ptr > 0);
   check("answers: accents forgiven, and said", ans.checkEs("raton", ["ratón"]) === "accent" && ans.checkEs("casa", ans.esAnswers("la casa")) === "ok" && ans.checkTyped("aple", ["apple"]) === "close");
   const geo = app.content.get("geo"); check("geography checks its answers", geo.presTyped("john adams", geo.PRES[1]) === "ok" && geo.presTyped("Jefferson", geo.PRES[1]) === "no" && geo.flagTyped("france", geo.FLAGS.find((f) => f.code === "fr")) === "ok");
-  r.close();
+  st.flush(); r.close(); // no save left waiting: it would land in the next page's storage
 }
 { // someone from v90
   const old = oldSave(T), [{ default: app }, , un, , , st, r] = await start({ "pocoapoco.v1": old, "pocoapoco.side": "geo", "pocoapoco.me": "boy" });
