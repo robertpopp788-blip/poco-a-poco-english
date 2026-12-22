@@ -7,11 +7,23 @@ export default function () {
   const loc = (f) => ({ ...at, p: f.p, pk: f.pk, wear: f.wear }), msg = (f, ev, data) => emit({ type: "msg", from: f.id, ev, data }), key = () => (at?.w === "home" ? `home|${at.o}|${at.in ? 1 : 0}` : at?.w);
   const walk = (f, x, z, r = 0) => { [f.x, f.z] = world.engine.nav.nearest(x, z); msg(f, "mv", { k: key(), x: f.x, z: f.z, r, m: 0 }); };
   function here(l) {
-    clearInterval(timer); at = l && { ...l }; if (!l) return; const p = () => world.engine?.player?.at || [0, 0];
+    const was = at && key(); if (l && was) { at = { ...l }; if (key() === was) return; } clearInterval(timer); at = l && { ...l }; if (!l) return; const p = () => world.engine?.player?.at || [0, 0];
     setTimeout(() => { if (!at) return; emit({ type: "presence" }); all.forEach((f) => walk(f, p()[0] + f.off[0], p()[1] + f.off[1])); }, 700);
     let n = 0; timer = setInterval(() => { const f = all[n++ % 2]; if (!f.busy && f.x !== undefined) { const [x, z] = p(); walk(f, x + (Math.random() - .5) * 5, z - 1 + (Math.random() - .5) * 4, Math.random() * 6); } }, 5200);
   }
+  /* On a ride: Nube takes the second seat a moment after she gets on. ride("carousel", 16) puts Kiwi on one by himself, for "Ride along". */
+  const seat = (f, r) => msg(f, "mv", { k: key(), x: f.x || 0, z: f.z || 0, r: 0, m: r ? 1 : 0, riding: r });
+  let trip = 0, since = 0;
+  function together(r) {
+    const f = all[0]; if (!r || r.guest) { if (trip) { trip = 0; f.busy = false; seat(f, null); } return; }
+    if (trip !== r.trip) { trip = r.trip; since = Date.now(); f.busy = true; } if (Date.now() - since > 1200) seat(f, { ...r, guest: true });
+  }
+  function ride(kind, s = 16) {
+    const f = all[1], n = Date.now() % 1e9, from = Date.now(), s0 = world.engine.spots[kind]?.at; f.busy = true; if (s0) walk(f, ...s0); const go = setInterval(() => { const t = (Date.now() - from) / 1000, over = !at || (s && t > s) || f.off2; seat(f, over ? null : { kind, trip: n, guest: false, t, y: 0, s: kind === "bike" ? 0 : s }); if (over) { clearInterval(go); f.busy = f.off2 = false; } }, 240);
+    return () => { f.off2 = true; };
+  }
   function send(ev, d) {
+    if (ev === "mv") together(d.riding);
     if (ev !== "mv") sent.push([ev, d]); const f = all.find((x) => x.id === d.to) || all[0], reply = (ms, data) => setTimeout(() => msg(f, "soc", { key: key(), ...data }), ms);
     if (ev === "chat") setTimeout(() => msg(f, "chat", { t: "Yes! Let's go.", key: key() }), 900);
     if (ev === "emo") setTimeout(() => msg(f, "emo", { k: "heart", key: key() }), 700);
@@ -22,5 +34,5 @@ export default function () {
     }
     return true;
   }
-  return { on: true, start: () => true, stop() {}, me: () => uid(9), connected: () => true, here, where: () => at, online: () => (at ? all.map((f) => ({ id: f.id, name: f.name, loc: loc(f) })) : []), friend: (id) => all.find((f) => f.id === id) || null, send, listen: (f) => { fns.add(f); return () => fns.delete(f); }, refresh() {}, sent, from: msg, friends: all };
+  return world.pretend = { ride, on: true, start: () => true, stop() {}, me: () => uid(9), connected: () => true, here, where: () => at, online: () => (at ? all.map((f) => ({ id: f.id, name: f.name, loc: loc(f) })) : []), friend: (id) => all.find((f) => f.id === id) || null, send, listen: (f) => { fns.add(f); return () => fns.delete(f); }, refresh() {}, sent, from: msg, friends: all };
 }

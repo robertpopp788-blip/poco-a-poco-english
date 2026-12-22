@@ -1,6 +1,6 @@
 /* Friends on the same island, live. The transport is the old realtime.js (app.cloud.live(); silent in the preview): everybody sends on a
    private channel only their friends can read. Rooms and messages are v90's: "home|<owner>|0" outside, "|1" in the house, else the island.
-     mv { k, x, z, r, m }   where she is      emo { k, key }   say { k, key }   chat { t, key }      soc { a, ... }   together.js
+     mv { k, x, z, r, m, riding }   where she is, and on what (along.js)      emo { k, key }   say { k, key }   chat { t, key }      soc { a, ... }   together.js
    Everything that arrives is checked here before it is used. ?friends=1 on this machine: two pretend friends (pretend.js), for looking and tests. */
 import app from "../core/app.js";
 import world from "../world/index.js";
@@ -12,7 +12,7 @@ export const PHRASES = [["Hi!", "¡Hola!"], ["Come to my island!", "¡Ven a mi i
 export const FACES = { wave: "", heart: "", laugh: "", wow: "" }; // drawn in social.js
 const SEND = 160, KEEP = 3000, FAR = 6, CROWD = 4, UID = /^[0-9a-f-]{36}$/i, log = [], heard = new Set();
 const num = (v, lo, hi) => (typeof v === "number" && Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : null);
-let RT = null, room = null; // room: { key, place, owner, friends: Map id -> { id, name, actor, pet, look, tag, at }, off: [], flood: Map }
+let RT = null, room = null, Ride = null; // room: { key, place, owner, friends: Map id -> { id, name, actor, pet, look, tag, at }, off: [], flood: Map }
 export const on = (fn) => { heard.add(fn); return () => heard.delete(fn); };
 const tell = (e) => heard.forEach((f) => { try { f(e); } catch (x) { console.error("live", x); } });
 const keyOf = (l) => (!l?.w ? "" : l.w === "home" ? `home|${l.o}|${l.in ? 1 : 0}` : l.w);
@@ -41,15 +41,15 @@ export async function arrive(place) {
   const r = room, frame = (dt) => step(dt); world.engine.frameSubs.add(frame);
   r.off.push(() => world.engine?.frameSubs.delete(frame), rt.listen((e) => { if (r !== room) return; if (e.type === "msg") receive(e); else if (e.type === "presence") presence(); }), app.on("me", where), app.on("save", where), world.on("close", leave),
     M.onMove((k) => send("soc", { a: "act", k })));
-  presence();
+  presence(); import("./along.js").then((m) => { if (r === room) { Ride = m; r.off.push(m.start()); } }).catch((e) => console.warn("rides", e));
 }
 /* Where she is and what she wears, for the friends list and for whoever stands beside her. */
 let told = "";
-function where() { if (!room) return; const h = room.place === "home" || room.place === "house", l = app.look(), j = JSON.stringify([room.key, l]); if (j === told) return; told = j; RT.here({ w: h ? "home" : room.place, o: h ? room.key.split("|")[1] : null, in: room.place === "house", riding: null }, l); }
+function where() { if (!room) return; const h = room.place === "home" || room.place === "house", l = app.look(), on = Ride?.now()?.kind || null, j = JSON.stringify([room.key, l, on]); if (j === told) return; told = j; RT.here({ w: h ? "home" : room.place, o: h ? room.key.split("|")[1] : null, in: room.place === "house", riding: on }, l); }
 export function leave() {
   if (!room) return; const r = room; room = null; told = ""; r.off.forEach((f) => f()); r.friends.forEach(gone); r.tags.remove(); RT?.here(null); tell({ type: "friends" });
 }
-function gone(f) { f.actor?.remove(); f.pet?.remove(); f.tag?.remove(); f.act?.(); f.actor = f.pet = null; }
+function gone(f) { f.actor?.remove(); f.pet?.remove(); f.offer?.(); f.offer = f.ride = null; f.tag?.remove(); f.act?.(); f.actor = f.pet = null; }
 
 export function presence() {
   if (!room) return;
@@ -76,9 +76,10 @@ function step1(id, p) {
     if (friends().length >= CROWD) return;
     f.actor = e.addActor("friend:" + id, { make: () => world.models.make("player", { look: f.look }), at: [p.x, p.z], turn: p.r, solid: false, name: f.name });
     f.tag = room.tags.appendChild(el("button.ftag", { type: "button", onclick: () => tell({ type: "tap", id }) }, f.name));
-    f.act = world.add({ id: "friend:" + id, place: room.place, at: "friend:" + id, radius: 1.7, priority: .2, icon: "friends", label: f.name, action: app.t("Together", "Juntos"), when: () => !document.querySelector(".tog"), run: () => tell({ type: "tap", id }) });
+    f.act = world.add({ id: "friend:" + id, place: room.place, at: "friend:" + id, radius: 1.7, priority: .2, icon: "friends", label: f.name, action: app.t("Together", "Juntos"), when: () => !f.ride && !document.querySelector(".tog"), run: () => tell({ type: "tap", id }) });
     body(f); app.toast(app.t(`${f.name} is here!`, `¡${f.name} está aquí!`), { icon: "friends" }); tell({ type: "friends" });
   }
+  if (Ride?.got(f, p.riding)) return e.wake();
   const w = f.actor.walker, d = Math.hypot(p.x - w.x, p.z - w.z); f.turn = p.r;
   if (d > FAR) { w.place(p.x, p.z, p.r); return; }
   if (d > .12) { if (f.actor.held) M.rest(f.actor); w.go([p.x, p.z], { run: d > 1.6 || (p.m && d > .9), face: p.m ? null : [p.x + Math.sin(p.r) * 2, p.z + Math.cos(p.r) * 2] }); } else if (!p.m) f.actor.face([w.x + Math.sin(p.r) * 2, w.z + Math.cos(p.r) * 2]);
@@ -88,7 +89,7 @@ function receive({ from, ev, data: d }) {
   if (!room || !d || typeof d !== "object" || !UID.test(String(from)) || blocked(from)) return;
   if (ev === "mv") {
     const x = num(d.x, -80, 80), z = num(d.z, -80, 80), r = num(d.r, -50, 50); if (x === null || z === null || typeof d.k !== "string") return;
-    const p = { k: d.k, x, z, r: r || 0, m: !!d.m }; if (d.k !== room.key) return void room.last.delete(from); room.last.set(from, p); return step1(from, p);
+    const p = { k: d.k, x, z, r: r || 0, m: !!d.m, riding: Ride?.read(d.riding) || null }; if (d.k !== room.key) return void room.last.delete(from); room.last.set(from, p); return step1(from, p);
   }
   const f = room.friends.get(from), t = performance.now(), fl = room.flood.get(from) || { n: 0, at: t }; if (t - fl.at > 1000) { fl.n = 0; fl.at = t; } if (++fl.n > 10) return; room.flood.set(from, fl);
   if (!f?.actor || d.key !== room.key) return;
@@ -118,8 +119,8 @@ export const unread = () => log.filter((x) => x.fresh).length;
 
 function step() {
   const r = room, e = world.engine, p = e?.player; if (!r || !p) return;
-  const t = performance.now(), s = r.sent, [x, z] = p.at, moved = s.x === undefined || Math.hypot(x - s.x, z - s.z) > .02 || Math.abs(p.heading - s.r) > .05;
-  if (r.friends.size && ((moved && t - s.at > SEND) || (!moved && s.m) || t - s.at > KEEP)) { RT.send("mv", { k: r.key, x: +x.toFixed(2), z: +z.toFixed(2), r: +p.heading.toFixed(2), m: moved ? 1 : 0 }); Object.assign(s, { at: t, x, z, r: p.heading, m: moved }); }
+  const t = performance.now(), s = r.sent, up = Ride?.now(), [x, z] = up ? [p.position.x, p.position.z] : p.at, moved = !!up || s.x === undefined || Math.hypot(x - s.x, z - s.z) > .02 || Math.abs(p.heading - s.r) > .05;
+  if (r.friends.size && ((moved && t - s.at > (up?.s ? SEND * 2 : SEND)) || (!moved && s.m) || t - s.at > KEEP)) { RT.send("mv", { k: r.key, x: +x.toFixed(2), z: +z.toFixed(2), r: +p.heading.toFixed(2), m: moved ? 1 : 0, ...(up && { riding: up }) }); Object.assign(s, { at: t, x, z, r: p.heading, m: moved }); if (s.up !== up?.kind) { s.up = up?.kind; where(); } }
   if (r.friends.size) tags(r, e);
 }
 /* The names over friends' heads give way: to words, to the button, to the goal's name, to each other. Under the feet if there is room, else away. */
