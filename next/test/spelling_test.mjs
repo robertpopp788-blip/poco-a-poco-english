@@ -2,7 +2,7 @@
    (learn/player/check.js) may be British. */
 import { readdirSync, readFileSync, statSync } from "node:fs"; import path from "node:path"; import { fileURLToPath } from "node:url"; import { check, finish } from "./lib.mjs";
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "../src"), files = (d) => readdirSync(d).flatMap((f) => { const p = path.join(d, f); return statSync(p).isDirectory() ? files(p) : p.endsWith(".js") ? [p] : []; });
-const BRITISH = /\b(practis(e|es|ed|ing)|colour\w*|neighbour\w*|favour\w*|honour\w*|flavour\w*|harbour|cos(y|ier)|centres?|theatres?|grey|travell(ed|er|ers|ing)|jewellery|pyjamas|aeroplane|metres?|kilometres?|litres?|organis\w+|realis\w+|recognis\w+|apologis\w+|programme|cheque|tyres?|moustache|storeys?|ploughs?)\b/i;
+const BRITISH = /\b(practis(e|es|ed|ing)|colour\w*|neighbour\w*|favour\w*|honour\w*|flavour\w*|harbour|cos(y|ier)|centres?|theatres?|grey|travell(ed|er|ers|ing)|jewellery|pyjamas|aeroplane|metres?|kilometres?|litres?|organis\w+|realis(e|es|ed|ing)|recognis\w+|apologis\w+|programme|cheque|tyres?|moustache|storeys?|ploughs?)\b/i;
 const bad = [];
 for (const f of files(root)) {
   if (/check\.js$/.test(f)) continue;
