@@ -1,7 +1,8 @@
 /* What other areas can add to my screens. Tiny, so a register.js may import it.
      addNote(order, fn)     a line under Today: fn() -> null or { icon, hue, title, sub, go: [screen, params] }  (hungry animals, a gift,
                             taxes). At most three are shown, lowest order first. Only things worth acting on today.
-                            first: true puts it right under Start, in sight on every phone (coming back after days away)
+                            first: true puts it right under Start, in sight on every phone (coming back after days away, somebody hungry, a bill). One
+                            stands there; a second one waits with the others
      addSystem({ id, icon, hue, title, titleEs, order })     a tile in the island's menu. Shown when a screen with that id exists and
                             app.unlocked(id). go: [screen, params] when it opens something else. The usual ones are listed below already.
      setDot("today" | "learn" | "island" | "me", n)          a mark on a button of the dock: a small dot. Only "me" shows the number: messages. */

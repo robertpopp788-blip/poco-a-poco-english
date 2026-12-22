@@ -128,7 +128,7 @@ function today() {
     bits.push(el("p.td-k", done && Icon("check"), kicker), el("h1.display.big", { class: s.title.length > 15 ? "long" : "" }, words(t(s.title, s.titleEs))), line && el("p.td-l", words(line)),
       Button(label, () => app.go(...s.go), { wide: true, id: "next-step", icon: "play", end: pay ? Reward(pay) : null }));
   }
-  const all = notesNow(), p = Panel({ class: "today" }, ...bits, notes(all.filter((x) => x.first), "td-first"), lang ? path() : "", lang ? AllNow() : "", again(), lang ? "" : doors(), lang && !daysPlayed() && el("p.td-tip", words(t("Three short lessons a day. What you learn keeps coming back, so it sticks.", "Tres lecciones cortas al día. Lo que aprendes regresa, para que no se olvide."))), notes(all.filter((x) => !x.first)), el("div.td-days", dayGrid(7)));
+  const all = notesNow(), lead = all.find((x) => x.first), p = Panel({ class: "today" }, ...bits, notes(all.filter((x) => x === lead), "td-first"), lang ? path() : "", lang ? AllNow() : "", again(), lang ? "" : doors(), lang && !daysPlayed() && el("p.td-tip", words(t("Three short lessons a day. What you learn keeps coming back, so it sticks.", "Tres lecciones cortas al día. Lo que aprendes regresa, para que no se olvide."))), notes(all.filter((x) => x !== lead)), aims(), el("div.td-days", dayGrid(7)));
   p.append(el("div.td-pal", { "aria-hidden": "true" }, el("p", words(greet(done))), Figure(COMPANION[app.side] || "bunny", { mood: done ? "happy" : "" })));
   return p;
 }
@@ -149,8 +149,15 @@ const again = () => {
   const l = app.S && app.content.now() ? lastBoards(2) : []; if (!l.length) return null;
   return el("section.td-again", el("h2.td-h", words(t("Play again", "Otra vez"))), el("div", l.map((x) => el("button.press.td-one", { type: "button", "data-again": x.id, onclick: () => app.go(...x.go) }, el("b", x.title.replace(/–/g, "\u2060–\u2060")), el("small", x.way + (x.hard ? ", hard" : "")), x.best && el("b.num", `${x.best.pct}%`)))));
 };
+/* Today's goals, small and last: the next one by its name, a dot for each. Nothing when all are done, or when a line above says there is something to collect. */
+function aims() {
+  let g = null; try { g = app.S?.eco && app.hasScreen("missions") && app.unlocked("missions") && !app.S.next.intro?.includes("missions") ? app.life?.goals?.() : null; } catch (e) { console.error("goals", e); }
+  const next = g?.day.find((x) => !x.done); if (!next || g.ready) return null;
+  const n = g.day.filter((x) => x.done).length;
+  return el("button.td-goals", { type: "button", id: "goals", "aria-label": `Goal today: ${next.name[0]}. ${n} of ${g.day.length} done`, onclick: () => app.go("missions") }, Icon("goal"), el("span.t", words(t(next.name[0], next.name[1]))), el("span.dots", g.day.map((x) => el("i", { class: x.done ? "on" : "" }))));
+}
 /* A laptop shows the whole panel at once: what matters least leaves first when the screen is low. A phone scrolls. */
-const LAST = [".td-days", ".td-notes > :nth-child(3)", ".td-notes > :nth-child(2)", ".td-tip", ".td-notes", ".td-again"];
+const LAST = [".td-days", ".td-goals", ".td-notes > :nth-child(3)", ".td-notes > :nth-child(2)", ".td-tip", ".td-notes", ".td-again"];
 function trim(p) {
   const box = p.querySelector(".panel-in"); p.querySelectorAll(".cut").forEach((x) => x.classList.remove("cut")); if (!matchMedia("(min-width: 900px)").matches) return;
   for (const s of LAST) { if (box.scrollHeight <= box.clientHeight + 1) return; p.querySelector(s)?.classList.add("cut"); }

@@ -25,7 +25,7 @@ export function shelves(side = app.side) {
 const top = (...xs) => xs.filter(Boolean).sort((a, b) => b.pct - a.pct || (a.secs || 0) - (b.secs || 0))[0] || null;
 /* thing: the name this way of playing is paid under. The easy and the hard way are paid apart, except on the word boards. */
 const orSay = (s) => (canListen ? s : s.replace(" or say", "")); // no promise of a microphone where the browser has none
-const mode = (set, id, bests, key, go, thing, done) => ({ id, ...way(set, id), title: orSay(way(set, id).title), best: bests[key] || null, bestHard: bests[key + ":hard"] || null, go, pay: (hard) => (thing.startsWith("wb:") ? app.payTag(thing, !!done) : app.payTag(thing + (hard ? ":hard" : ""), !!bests[key + (hard ? ":hard" : "")])) });
+const mode = (set, id, bests, key, go, thing, done) => ({ id, ...way(set, id), best: bests[key] || null, bestHard: bests[key + ":hard"] || null, go, pay: (hard) => (thing.startsWith("wb:") ? app.payTag(thing, !!done) : app.payTag(thing + (hard ? ":hard" : ""), !!bests[key + (hard ? ":hard" : "")])) });
 /* The best anywhere in an item. */
 export const itemBest = (it) => top(...it.modes.flatMap((m) => [m.best, m.bestHard]));
 /* How an item stands the easy or the hard way: { best, open: carrots for a first finish still to be had, or 0 } */
@@ -73,7 +73,7 @@ function geo() {
   const pres = (id, m) => (hard) => ["board", { set: "presidents", id, mode: m, hard: !!hard }], full = `1-${G.PRES.length}`;
   const pic = (p) => app.asset(G.presPic(p));
   const presidents = { side: "geo", id: "presidents", order: 10, all: { game: "pres" }, door: [`See all ${G.PRES.length}`, "Every face and number. Learn them bit by bit, or mix.", [1, 16, 44].map((n) => pic(G.PRES.find((p) => p.n === n)))], title: "Presidents", icon: "president", hue: 2, about: `All ${G.PRES.length} of them, in order`, items: () => [
-    ...G.PB_RANGES.map(([a, b]) => { const k = `${a}-${b}`, list = G.PRES.filter((p) => p.n >= a && p.n <= b); return item("pres:" + k, { title: range([a, b]), sub: `${last(list[0].name)} to ${last(list.at(-1).name)}`, pics: list.slice(0, 3).map(pic), find: list.map((p) => p.name).join(" "), modes: [mode("presidents", "find", pb, k, pres(k, "find"), "pres:" + k)] }); }),
+    ...G.PB_RANGES.map(([a, b]) => { const k = `${a}-${b}`, list = G.PRES.filter((p) => p.n >= a && p.n <= b); return item("pres:" + k, { title: range([a, b]), sub: `${short(list[0], G.PRES)} to ${short(list.at(-1), G.PRES)}`, pics: list.slice(0, 3).map(pic), find: list.map((p) => p.name).join(" "), modes: [mode("presidents", "find", pb, k, pres(k, "find"), "pres:" + k)] }); }),
     item("pres:" + full, { title: "All of them", sub: `One board, ${G.PRES.length} presidents`, icon: "boards", find: "full board", modes: [mode("presidents", "find", pb, full, pres(full, "find"), "pres:" + full)] }),
     item("pres:type", { title: "All in order", sub: orSay("Type or say every name"), icon: "order", find: "type order say", modes: [mode("presidents", "order", pb, "type", pres(full, "order"), "pres:type")] }),
     item("pres:rand", { title: "Random numbers", sub: "A number comes, you name him", icon: "shuffle", find: "random number type say", modes: [mode("presidents", "random", pb, "rand", pres(full, "random"), "pres:rand")] })
@@ -81,9 +81,9 @@ function geo() {
   const caps = ["us", "eu", "af"].map((r, i) => {
     const R = G.CAPREG[r], bests = S[R.store || { us: "caps", eu: "capsEu", af: "capsAf" }[r]]?.bests || {}, N = R.list.length, z = G.capSize(R);
     const one = (id, list, title, sub, icon) => { const all = id === `1-${N}`, go = (m) => (hard) => ["board", { set: r, id, mode: m, hard: !!hard }];
-      return item(`caps${r}:${id}`, { title, sub, icon, level: "caps", find: list.map((c) => c.st + " " + c.cap).join(" "), peek: all ? null : list.map((c) => c.st), modes: [mode("caps", "map", bests, all ? "map" : "map:" + id, go("map"), `caps${r}:${all ? "map" : "map:" + id}`), mode("caps", "type", bests, id, go("type"), `caps${r}:${id}`)] }); };
+      return item(`caps${r}:${id}`, { title, sub, icon, level: "caps", find: list.map((c) => `${named(c)} ${c.st} ${c.cap}`).join(" "), peek: all ? null : list.map(named), modes: [mode("caps", "map", bests, all ? "map" : "map:" + id, go("map"), `caps${r}:${all ? "map" : "map:" + id}`), mode("caps", "type", bests, id, go("type"), `caps${r}:${id}`)] }); };
     return { side: "geo", id: r, order: 20 + i, all: { game: "caps", region: r }, door: ["See the whole map", `All ${N} capitals. Mix any groups you like.`, []], title: { us: "US states", eu: "Europe", af: "Africa" }[r], icon: "pin", hue: [3, 4, 5][i], about: `${N} capitals`, items: () => [
-      ...Array.from({ length: R.groups }, (_, g) => { const a = g * z + 1, b = Math.min((g + 1) * z, N), list = R.list.slice(a - 1, b); return one(`${a}-${b}`, list, range([a, b]), `${list[0].st} to ${list.at(-1).st}`); }),
+      ...Array.from({ length: R.groups }, (_, g) => { const a = g * z + 1, b = Math.min((g + 1) * z, N), list = R.list.slice(a - 1, b); return one(`${a}-${b}`, list, `${named(list[0])} to ${named(list.at(-1))}`, `${list.length} capitals`); }),
       one(`1-${N}`, R.list, "All of them", `${N} capitals`, "map")] };
   });
   const flagModes = (k, set, more = []) => { const go = (m) => (hard) => ["board", { set, id: k, mode: m, hard: !!hard }]; return [mode("flags", "tap", fb, k + ":tap", go("tap"), `flags:${k}:tap`), { ...mode("flags", "one", fb, k + ":one", go("one"), `flags:${k}:one`), bestHard: null, same: true, pay: () => app.payTag(`flags:${k}:one`, !!fb[k + ":one"]) }, mode("flags", "type", fb, k + ":type", go("type"), `flags:${k}:type`), ...more]; };
@@ -94,6 +94,9 @@ function geo() {
   const looks = { side: "geo", id: "looks", order: 40, all: { game: "looks" }, door: ["See them side by side", "What tells them apart, one family at a time.", G.LOOKS.lk1.list.slice(0, 3).map(flag), true], title: "Look-alikes", icon: "twins", hue: 1, about: "Flags that are easy to mix up", items: () => ["lk1", "lk2", "lk"].filter((k) => G.LOOKS[k]).map((k, i) => item("flags:" + k, { title: ["Set 1", "Set 2", "Both sets"][i], sub: `${G.LOOKS[k].list.length} flags`, pics: G.LOOKS[k].list.slice(0, 3).map(flag), wide: true, find: G.LOOKS[k].list.map((f) => f.name).join(" "), modes: flagModes(k, "looks", [{ id: "see", title: "See them side by side", titleEs: "", icon: "eye", see: true, go: () => ["board", { set: "looks", id: k, mode: "see" }] }]) })) };
   return [presidents, ...caps, flags, looks];
 }
+/* As the boards say it: "Czechia", "Ivory Coast"; "J. Q. Adams" where two presidents share a last name. */
+const named = (c) => c.name || c.st;
+const short = (p, all) => { const s = last(p.name); return all.some((x) => x.name !== p.name && last(x.name) === s) ? `${p.name.replace(/\./g, "").split(/\s+/).slice(0, -1).map((w) => w[0] + ".").join(" ")} ${s}` : s; };
 const last = (n) => n.replace(/^.* Van /, "Van ").split(" ").slice(/ Van /.test(n) ? 0 : -1).join(" ");
 
 /* ---------- finding something ---------- */

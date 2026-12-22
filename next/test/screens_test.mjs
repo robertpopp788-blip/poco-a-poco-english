@@ -118,6 +118,10 @@ for (const [width, height] of [[360, 640], [1280, 800]]) {
   check(S("Geography has its six games and eleven sets of flags"), (await page.$$(".ln-game")).length === 6 && (await page.$$(".ln-card")).length === 11);
   check(S("the atlas has its door once it exists"), !(await page.$("#atlas")) === !(await page.evaluate(() => app.hasScreen("geo"))));
   await page.type("#find", "iceland"); await sleep(150); check(S("a country is found in capitals and flags"), (await page.$$(".ln-card")).length === 4);
+  await page.evaluate(() => { app.S.next.learn.levels = { flags: true }; app.go("learn", { shelf: "presidents" }); }); await sleep(400); const easy = await page.$eval(".ln-head .pick [aria-pressed=true]", (x) => x.textContent); await tap("#shelf-flags"); await sleep(100);
+  check(S("easy and hard are remembered for each kind of game"), easy === "Easy" && (await page.$eval(".ln-head .pick [aria-pressed=true]", (x) => x.textContent)) === "Hard"); await tap(".ln-card"); await page.waitForSelector("dialog #play");
+  const way = await page.evaluate(() => { const real = app.go; return new Promise((ok) => { app.go = (...a) => { app.go = real; ok(a); }; document.querySelector("#play").click(); }); });
+  check(S("and Play opens it that way"), way[1].set === "flags" && way[1].hard === true, way); await tap("#shelf-eu"); await sleep(100); check(S("groups of capitals are called by their countries"), /Albania to/.test(await page.$eval(".ln-card b", (x) => x.innerText)), await page.$eval(".ln-card", (x) => x.innerText));
   await page.evaluate(() => app.setSide("en")); await at("home");
   // Me
   await page.evaluate(() => app.go("me", { tab: "learning" })); await at("me"); await page.waitForSelector(".toggle input");
@@ -140,6 +144,10 @@ for (const [width, height] of [[360, 640], [1280, 800]]) {
   check(S("messages and gifts are counted on Me"), await page.$eval("[data-tab=me] .dot", (x) => x.textContent) === "3");
   await page.evaluate(() => [...document.querySelectorAll(".fr-one .btn")].find((b) => /new/.test(b.textContent)).click()); await at("chat"); await page.waitForSelector(".ch-m"); check(S("a message is text, never code"), !(await page.$(".ch-m img")));
   await page.type(".ch-form input", "On my way"); await tap(".ch-form .btn"); await page.waitForFunction(() => document.querySelectorAll(".ch-m.mine").length === 1); check(S("a message is sent"), await page.evaluate(() => __sent.at(-1)[1] === "On my way")); check(S("chat is clean"), !(await look(page)).length, await look(page));
+  await page.evaluate(() => [...document.querySelectorAll(".me-pane .btn")].find((b) => /^Block/.test(b.innerText)).click()); await page.waitForSelector("dialog .btn.main"); await page.$eval("dialog .btn.main", (x) => x.click()); await at("friends"); await page.waitForSelector(".fr-shut"); await sleep(200);
+  check(S("whoever she blocks is on no list, and doesn't count on Me"), !(await page.$(".fr-one")) && !/heart/.test(await text()) && !(await page.$("[data-tab=me] .dot")) && /1 blocked/.test(await text()), await text());
+  await page.$eval(".fr-shut summary", (x) => x.click()); await sleep(100); check(S("the way back is at the foot"), /Leo/.test(await page.$eval(".fr-shut", (x) => x.innerText)) && !(await look(page)).length, await look(page));
+  await page.$eval(".fr-shut .btn", (x) => x.click()); await page.waitForSelector(".fr-one"); check(S("and then Leo is back"), !(await page.$(".fr-shut")));
   await page.evaluate(() => app.go("overseer")); await page.waitForSelector(".ov"); check(S("the overseer sees the accounts"), /ana@example.com/.test(await text())); check(S("the overseer is clean"), !(await look(page)).length, await look(page));
   await page.evaluate(() => app.go("account")); await page.waitForSelector(".me-pane .btn.soft"); check(S("the account says it is saved"), /ana@example.com/.test(await text()) && /Saved to your account/.test(await text()));
   await page.evaluate(() => [...document.querySelectorAll(".me-pane .btn")].find((b) => /Sign out/.test(b.textContent)).click()); await page.waitForSelector("dialog .acts"); await page.evaluate(() => document.querySelector("dialog .btn.main").click()); await sleep(100); check(S("signing out asks first"), await page.evaluate(() => window.__out === 1));
@@ -175,6 +183,8 @@ for (const [width, height, calm] of [[360, 640, false], [1280, 800, true]]) {
   await run(() => { const d = app.today(); app.S.days[d] = { grammar: { c: 5, n: 5 }, translate: { c: 1, n: 1 }, speaking: { c: 3, n: 3 } }; app.S.next.round = { en: { kind: "lesson", id: "lesson:grammar", title: "Grammar", params: { skill: "grammar", mode: "extra" }, day: d, items: [{ id: "x" }], marks: [], done: 4, total: 7 } }; app.emit("state"); }); await sleep(200);
   check(S("done stays done: an extra round left half way is only an offer"), /Today’s lessons are done/.test(await text()) && !/to go/.test(await text()) && /Go on/.test(await page.$eval("#next-step", (x) => x.innerText)), await text());
   check(S("and nothing is left to do in a row"), !(await page.$("#all-now")));
+  await run(async () => { await app.needEco(); app.life.goals(); app.S.mission.en.d.list = [{ id: "lessons", ev: "lesson", goal: 3, pay: 15, n: 3, done: app.today(), got: true }, { id: "fish", ev: "fish", goal: 1, pay: 15, n: 0 }]; app.emit("state"); }); await sleep(200);
+  if (await run(() => app.unlocked("missions"))) check(S("the goals of the day: one small line, the next by its name"), (await page.$$(".td-goals")).length === 1 && /Catch a fish/.test(await page.$eval(".td-goals", (x) => x.innerText)) && (await page.$$(".td-goals i.on")).length === 1 && !(await look(page)).length, await look(page));
   await run(() => app.go("home", { walk: true })); await sleep(300); check(S("the island says the same"), !/to go/.test(await page.$eval("#next-step", (x) => x.innerText)) && /Another round/.test(await page.$eval("#next-step", (x) => x.innerText)));
   await run(() => { app.S.next.round.en.params.mode = "normal"; delete app.S.days[app.today()].grammar; app.go("home"); }); await sleep(300); check(S("one of the day's three left half way still says how much is left"), /Grammar: 3 to go/.test(await text())); await run(() => { delete app.S.next.round; });
   // my things: the daily ones first
@@ -188,6 +198,18 @@ for (const [width, height, calm] of [[360, 640, false], [1280, 800, true]]) {
   await run(() => document.body.classList.remove("full")); await sleep(700); check(S("it comes when the round is over"), /^Trophy/.test((await said()).join()) && (await said()).length === 1, await said());
   await sleep(1300); const was = (await said())[0]; await run(() => app.go("learn")); await at("learn"); check(S("read, it doesn't linger over the next page"), !!was && !(await said()).includes(was), await said());
   check(S("no errors in a row"), !page.errors.length, page.errors); await done();
+}
+
+/* ---------- after the switch: the same game without PREVIEW ---------- */
+for (const side of ["en", "geo", "es"]) {
+  const { page, done } = await browser({ width: 390, height: 844, storage: { "pocoapoco.next.v1": SAVE, "pocoapoco.next.side": side, "pocoapoco.next.copied": "1" } }), { at } = tools(page); await at("home");
+  const odd = await page.evaluate(async () => {
+    app.PREVIEW = false; await app.needEco(); const out = [], see = async (name, params) => { if (!app.hasScreen(name)) return; await app.go(name, params); await new Promise((r) => setTimeout(r, 350)); const x = document.body.innerText.match(/.{0,40}\b(false|null|undefined|NaN)\b.{0,30}|.{0,30}\[object.{0,20}/); if (x) out.push(name + " " + JSON.stringify(params || {}) + ": " + x[0]); };
+    for (const tab of ["", "you", "friends", "account", "learning", "sound", "reminders", "more", "list", "which", "full"]) await see("me", tab ? { tab } : {});
+    for (const n of ["home", "learn", "progress", "farm", "fields", "shop", "kitchen", "bag", "wardrobe", "pets", "jobs", "taxes", "museum", "trophies", "diary", "missions", "back", "villagers", "quests", "calendar", "album", "words", "mywords", "reviews", "trouble", "mailbox"]) await see(n);
+    if (app.side === "geo") for (const game of ["pres", "caps", "flags", "looks", "best"]) await see("geo", { game }); return out;
+  });
+  check(`no page prints a word of the code after the switch (${side})`, !odd.length, odd); check(`and none breaks (${side})`, !page.errors.length, page.errors.slice(0, 2)); await done();
 }
 
 /* ---------- someone who set their browser to bigger text (22 instead of 16) ---------- */

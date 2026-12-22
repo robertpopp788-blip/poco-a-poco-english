@@ -2,7 +2,7 @@
      go("me")   go("me", { tab: "sound" })   and by their own names: settings, account, password, friends, chat { id, name }, overseer */
 import app from "../core/app.js";
 import { SIDES } from "../core/state.js";
-import { el, Badge, Icon, IconButton, Page, words } from "../ui/index.js";
+import { el, add, Badge, Icon, IconButton, Page, words } from "../ui/index.js";
 import { Figure } from "../ui/figures.js";
 import { Scene } from "../ui/scene.js";
 import { dot } from "./more.js";
@@ -42,7 +42,7 @@ export default async function (root, params, ctx) {
   const drawNav = () => {
     if (!app.S) return; // signed out a moment ago: this screen is about to close
     const n = app.streak(), b = app.bestStreak(), all = Object.keys(app.days()).length;
-    nav.replaceChildren(el("header.me-top", Figure(app.me), el("div", el("h1.display", app.S.settings.name || "Me"), el("p.dim", all ? [n && `${days(n)} in a row`, b > n && `best ${b}`, all > b && `${days(all)} played`].filter(Boolean).join(", ") : "Just started"))),
+    nav.replaceChildren(); add(nav, el("header.me-top", Figure(app.me), el("div", el("h1.display", app.S.settings.name || "Me"), el("p.dim", all ? [n && `${days(n)} in a row`, b > n && `best ${b}`, all > b && `${days(all)} played`].filter(Boolean).join(", ") : "Just started"))),
       el("div.me-isles", { role: "group", "aria-label": "Island" }, Object.keys(SIDES).map((k) => el("button.me-isle", { type: "button", id: "to-" + k, "data-side": k, "aria-pressed": String(k === app.side), "aria-label": SIDES[k], onclick: () => k !== app.side && app.setSide(k) }, Scene(k, { grow: 5, night: false }), el("b", { en: "English", geo: "Geography", es: "Spanish" }[k])))),
       app.PREVIEW && el("p.me-note.small", Icon("info"), el("span", "A preview, on a copy of your progress")),
       el("nav.rows", { "aria-label": "Me" }, app.hasScreen("progress") && el("button.row.me-row", { type: "button", id: "to-progress", onclick: () => app.go("progress") }, Badge({ icon: "growth", hue: 5 }), el("span.t", words(t("Your progress", "Tu progreso"))), el("span.go", Icon("next"))), TABS.filter((x) => !x.when || x.when()).map((x) => {

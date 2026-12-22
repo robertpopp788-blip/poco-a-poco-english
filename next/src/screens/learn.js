@@ -28,7 +28,7 @@ export default async function (root, params, ctx) {
     const at = tabs.contains(document.activeElement) && document.activeElement.id; // the keyboard stays on the level it pressed
     tabs.replaceChildren(...list.map((s) => {
       const items = s.items(), done = items.filter((x) => x.done).length, b = { type: "button", id: "shelf-" + s.id, "aria-pressed": String(s === on && !find.input.value.trim()), onclick: () => { on = s; find.input.value = ""; keep(); draw(); } };
-      return geo ? el("button.ln-game", b, el("span.badge", { "data-hue": s.hue }, Icon(s.icon)), el("span.t", s.title, el("small", `${done} of ${items.length} done`))) : el("button", { ...b, "aria-label": `${s.short}, ${s.title}, ${done} of ${items.length} boards done` }, el("b", s.short), el("i", { style: { "--v": items.length ? done / items.length : 0 } }));
+      return geo ? el("button.ln-game", b, el("span.badge", { "data-hue": s.hue }, Icon(s.icon)), el("span.t", s.title, el("small", `${done} of ${items.length} boards`))) : el("button", { ...b, "aria-label": `${s.short}, ${s.title}, ${done} of ${items.length} boards played` }, el("b", s.short), el("i", { style: { "--v": items.length ? done / items.length : 0 } }));
     }));
     if (at) document.getElementById(at)?.focus({ focusVisible: false });
   }
@@ -42,15 +42,16 @@ export default async function (root, params, ctx) {
       return hall.replaceChildren(el("header.ln-head", el("h2.title", hits.length ? `${hits.length === 40 ? "The first 40" : hits.length} found` : t("Nothing found", "No hay nada").main)), hits.length ? grid(hits.map((x) => card(x.item, x.shelf, x.hit))) : el("p.dim", "Try one word, in either language."));
     }
     const items = on.items();
-    hall.replaceChildren(el("header.ln-head", el("div", el("h2.title", words(geo ? on.title : t(on.title, on.titleEs))), el("small.dim", `${items.filter((x) => x.done).length} of ${items.length} done`)), level()), geo && on.all && app.hasScreen("geo") ? door(on) : "", grid(items.map((x) => card(x, on))));
+    hall.replaceChildren(el("header.ln-head", el("div", el("h2.title", words(geo ? on.title : t(on.title, on.titleEs))), el("small.dim", `${items.filter((x) => x.done).length} of ${items.length} boards played`)), level()), geo && on.all && app.hasScreen("geo") ? door(on) : "", grid(items.map((x) => card(x, on))));
     // A level with one board: what the other levels have is right under it, new ones first
     if (!geo && items.length < 3) {
       const rest = list.filter((x) => x !== on).flatMap((x) => x.items().map((item) => ({ item, shelf: x }))).sort((a, b) => a.item.done - b.item.done || Math.abs(list.indexOf(a.shelf) - list.indexOf(on)) - Math.abs(list.indexOf(b.shelf) - list.indexOf(on)));
       hall.append(el("header.ln-head", el("h2.title", words(t("Other levels", "Otros niveles")))), grid(rest.map((x) => card(x.item, x.shelf, x.item.sub))));
     }
   }
-  /* One switch for easy and hard: the cards below show how each board stands that way. */
-  const level = () => Pick([{ id: "easy", title: "Easy" }, { id: "hard", title: "Hard" }], isHard() ? "hard" : "easy", (v) => { setHard(v === "hard"); draw(); hall.querySelector(".pick [aria-pressed=true]")?.focus({ focusVisible: false }); }, { label: "Easy or hard" });
+  /* One switch for easy and hard, for this kind of game (learn/boards/level.js): the cards below show how each board stands that way. */
+  const kind = () => on.items()[0]?.level;
+  const level = () => Pick([{ id: "easy", title: "Easy" }, { id: "hard", title: "Hard" }], isHard(kind()) ? "hard" : "easy", (v) => { setHard(v === "hard", kind()); draw(); hall.querySelector(".pick [aria-pressed=true]")?.focus({ focusVisible: false }); }, { label: "Easy or hard" });
   draw();
   ctx.on("learn:hard", draw); // changed in the sheet of a board
   find.input.addEventListener("input", draw);
@@ -87,7 +88,7 @@ const grid = (cards) => el("div.ln-grid", { class: cards.length === 1 ? "one" : 
 const door = (s) => { const [title, line, pics = [], wide] = s.door || ["See them all", "Mix any groups you like."]; return el("button.press.ln-door", { type: "button", id: "atlas", "data-hue": s.hue, onclick: () => app.go("geo", s.all) }, el("span.ln-dt", el("b", title), el("small", line)), el("span.ln-cover", { class: pics.length ? (wide ? "wide" : "pics") : "icon", "aria-hidden": "true" }, pics.length ? pics.map((p) => el("img", { src: p, alt: "" })) : Icon("map")), Icon("next")); };
 /* One board: what is in it, and how it stands the way that is switched on. The other way is named when it differs. */
 function card(x, shelf, hit) {
-  const hard = isHard(), { best, open } = standing(x, hard), other = standing(x, !hard), name = hard ? "Easy" : "Hard";
+  const hard = isHard(x.level), { best, open } = standing(x, hard), other = standing(x, !hard), name = hard ? "Easy" : "Hard";
   return el("button.press.ln-card", { type: "button", "data-hue": shelf.hue, "data-item": x.id, onclick: () => openItem(x, shelf) }, cover(x),
     el("span.ln-t", el("b", hit !== undefined && shelf.short ? `${shelf.short} ` : hit !== undefined ? `${shelf.title}, ` : "", hit !== undefined && !shelf.short ? x.title.replace(/^(All|Both|Random|Set)/, (w) => w.toLowerCase()) : x.title), el("small", hit || x.sub)),
     el("span.ln-r", best ? el("span.ln-best", { class: best.pct === 100 ? "full" : "" }, best.pct === 100 && Icon("star"), `${best.pct}%`) : open ? Reward(open) : null, medals?.chip(x.id), !best && other.best ? el("small", `${name}: ${other.best.pct}%`) : best && !other.best && other.open ? el("small", `${name}: +${other.open}`) : null));
@@ -97,14 +98,14 @@ const cover = (x) => el("span.ln-cover", { class: x.pics?.length ? (x.wide ? "wi
 
 /* How to play it: easy or hard, the usual way first, one tap. */
 function openItem(x, shelf) {
-  let hard = isHard();
+  let hard = isHard(x.level);
   const body = el("div.ln-open"), play = (m) => { d.close(); app.go(...m.go(hard)); };
   const pct = (m) => { const b = hard && !m.same ? m.bestHard : m.best; return b ? Ring(b.pct / 100, String(b.pct), { size: 48, label: plainText(bestLabel(b.pct, m.same ? null : hard)) }) : null; };
   const draw = () => {
     const [first, ...rest] = x.modes, p = first.pay?.(hard) || x.pay;
     body.replaceChildren(cover(x),
       x.hard ? levelPick(x.level, (v) => { hard = v; app.emit("learn:hard"); draw(); body.querySelector(".pick [aria-pressed=true]").focus({ focusVisible: false }); }) : "",
-      Button(t(first.title, first.titleEs), () => play(first), { wide: true, id: "play", icon: "play", end: p?.n ? Reward(p.n) : null }), pct(first) ? el("p.small.dim.ln-was", words(bestLabel((hard && !first.same ? first.bestHard : first.best).pct, x.hard && !first.same ? hard : null))) : "", x.hard && standing(x, !hard).open && !first.pay?.(hard)?.isNew ? el("p.small.dim.ln-was", `${hard ? "Easy" : "Hard"} still pays ${standing(x, !hard).open} the first time`) : "", medals?.line(x.id) || "",
+      Button(t(first.title, first.titleEs), () => play(first), { wide: true, id: "play", icon: "play", end: p?.n ? el("span.ln-pay", p.isNew && el("small", "up to"), Reward(p.n)) : null }), pct(first) ? el("p.small.dim.ln-was", words(bestLabel((hard && !first.same ? first.bestHard : first.best).pct, x.hard && !first.same ? hard : null))) : "", x.hard && standing(x, !hard).open && !first.pay?.(hard)?.isNew ? el("p.small.dim.ln-was", `${hard ? "Easy" : "Hard"} still pays ${standing(x, !hard).open} the first time`) : "", medals?.line(x.id) || "",
       el("div.rows", rest.map((m) => Row({ icon: m.icon, hue: shelf.hue, title: t(m.title, m.titleEs), end: m.see ? Icon("next") : pct(m) || (m.pay?.(hard)?.isNew ? Reward(m.pay(hard).n) : Icon("next")), onTap: () => play(m) }))));
   };
   const d = Sheet(body, { title: x.titleEs && app.helpOn() ? t(x.title, x.titleEs) : shelf.short ? x.title : fullTitle(shelf, x), sub: [shelf.short, x.sub].filter(Boolean).join(", "), width: 540 });
