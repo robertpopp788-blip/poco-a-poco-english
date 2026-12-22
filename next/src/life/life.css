@@ -25,7 +25,7 @@
 .li-wish .t { display: grid; gap: 4px; min-width: 0; }
 .li-wish .t b { font: 900 var(--t4)/1 var(--font-big); }
 .li-wish .t small, .li-wish .n small { font: 600 var(--t1)/1.2 var(--font); color: var(--ink-2); }
-.li-wish .t small .help { display: inline; margin-left: .5em; }
+.li-wish .t small { display: grid; }
 .li-wish .meter { height: 14px; margin-top: 4px; }
 .li-wish .n { font: 900 var(--t4)/1 var(--font-big); text-align: right; display: grid; justify-items: end; gap: 4px; }
 
@@ -90,7 +90,6 @@
 .li-item { display: grid; gap: var(--s3); } .li-item > .big { height: 190px; display: grid; place-items: center; } .li-item > .big > .li-pic { width: 190px; height: 190px; } .li-item .c { text-align: center; }
 .li-yes { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; border-radius: var(--r2); corner-shape: var(--corner); background: var(--good-soft); color: var(--on-good-soft); font: 700 var(--t3)/1.2 var(--font); padding: 8px 16px; }
 .li-door { width: 100%; text-align: left; } .li-door > .li-pic { width: 52px; height: 52px; }
-.li-tile small { display: grid; }
 .li-shut { display: flex; align-items: center; gap: var(--s3); padding: var(--s3) var(--s4); border-radius: var(--r2); background: var(--pop); color: var(--on-pop); font-weight: 650; } .li-shut .help { color: inherit; }
 .li-keeper { display: grid; gap: 6px; max-width: 62ch; }
 
@@ -124,7 +123,7 @@
 /* ---------- bag, companions, crew ---------- */
 .li-grid.small { grid-template-columns: repeat(auto-fill, minmax(min(30%, 112px), 1fr)); gap: var(--s2) var(--s2); }
 .li-grid.small .li-tile > .p { height: 76px; } .li-grid.small .li-tile > .p > .li-pic { height: 76px; } .li-grid.small .li-tile > b { font-size: var(--t1); overflow-wrap: anywhere; }
-.li-tile.on { background: var(--pop); color: var(--on-pop); box-shadow: 0 var(--edge) 0 var(--pop-edge); } .li-tile > small { display: inline-flex; align-items: center; gap: 3px; }
+.li-tile.on { background: var(--pop); color: var(--on-pop); box-shadow: 0 var(--edge) 0 var(--pop-edge); } .li-tile > small:has(.help) { display: grid; gap: 2px; line-height: 1.15; } .li-tile > small:not(:has(.help)) { display: inline-flex; align-items: center; gap: 3px; }
 .li-pet { display: grid; grid-template-columns: 88px 1fr auto; align-items: center; gap: var(--s3); width: 100%; text-align: left; padding: 6px 0; }
 .li-pet > .home { width: 88px; height: 88px; padding: 6px; border-radius: var(--r2); corner-shape: var(--corner); background: var(--hill-1); } .li-pet.on > .home { background: var(--pop); }
 .li-pet .t { min-width: 0; } .li-pet .t b { display: block; font: 700 var(--t3)/1.15 var(--font); } .li-pet .t small { display: block; font: 500 var(--t1)/1.35 var(--font); color: var(--ink-2); } .li-pet .t small.bad, .li-offer .t small.bad { color: var(--ink); font-weight: 700; } .li-pet .meter { margin-top: 6px; height: 10px; }

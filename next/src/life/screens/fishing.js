@@ -1,11 +1,11 @@
 /* Fishing, at the pier (go("fishing")) and far out on La Reina (go("sea")). games/line.js is the game; this draws it and gives it
    one finger, the mouse or the space bar. The whole picture is the button. What bites was decided by the old odds before the cast. */
-import { app, el, Pic, Buy, Button, Carrots, Icon, T, L, put, words, bigFish, src, collect } from "../kit.js";
+import { app, el, W, Pic, Buy, Button, Carrots, Icon, T, L, put, words, bigFish, src, collect } from "../kit.js";
 import { Stage, StageTop } from "../../ui/index.js";
 import { ECO, FISH, offshore } from "../eco.js";
 import * as A from "../actions.js";
 import { createLine, roll, deepRoll } from "../games/line.js";
-import { nameOf } from "../words.js";
+import { low, nameOf } from "../words.js";
 
 const ROD = [1.15, 2.6, -4.5]; // the tip of La Reina's left rod, on her own model
 const NS = "http://www.w3.org/2000/svg", S = (tag, at = {}, html = "") => { const n = document.createElementNS(NS, tag); for (const k in at) n.setAttribute(k, at[k]); n.innerHTML = html; return n; };
@@ -128,18 +128,18 @@ export default async function (root, params, ctx) {
   const card = (...kids) => { pad.classList.add("over"); pad.querySelector(".li-card")?.remove(); const c = el("section.li-card", kids.flat().filter(Boolean)); pad.append(c); bar.hidden = true; put(say); c.querySelector(".btn")?.focus({ preventScroll: true, focusVisible: false }); return c; };
   function lost() {
     if (ctx.signal.aborted) return;
-    if (deep) return card(el("h1.display", L(g.tension >= 1 ? ["The line snapped", "Se rompió el hilo"] : ["It got away", "Se escapó"])), el("p", words(T(["Reel while it rests, and let go when it runs.", "Recoge cuando descansa y suelta cuando jala."]))), Button("Back to port", dock, { wide: true, kind: "main" }));
-    card(el("h1.display", L(["It swam off", "Se fue nadando"])), el("p", words(T(["Pull as soon as the float goes under.", "Jala en cuanto se hunda el flotador."]))), Button(T(["Cast again", "Lanzar otra vez"]), start, { wide: true, kind: "main" }), Button("Done", () => app.back(), { wide: true, kind: "quiet" }));
+    if (deep) return card(el("h1.display", L(g.tension >= 1 ? ["The line snapped", "Se rompió el hilo"] : ["It got away", "Se escapó"])), el("p", words(T(["Reel while it rests, and let go when it runs.", "Recoge cuando descansa y suelta cuando jala."]))), Button(T(["Back to port", "Volver al puerto"]), dock, { wide: true, kind: "main" }));
+    card(el("h1.display", L(["It swam off", "Se fue nadando"])), el("p", words(T(["Pull as soon as the float goes under.", "Jala en cuanto se hunda el flotador."]))), Button(T(["Cast again", "Lanzar otra vez"]), start, { wide: true, kind: "main" }), Button(T(["Done", "Listo"]), () => app.back(), { wide: true, kind: "quiet" }));
   }
   function landed() {
     if (ctx.signal.aborted) return;
     if (deep) return aboard();
     const r = A.landFish(prize.id), it = collect.info("fish", prize.id), give = !collect.donated("fish", prize.id) && app.unlocked("museum");
     put(right, Icon("fish"), el("span.num", String(caught())));
-    const c = card(r.first && el("span.chip.pop", L(["New!", "¡Nuevo!"])), el("img.fish", { src: bigFish(prize.id), alt: "" }), el("h1.display", tr(prize)), el("p.dim", `${L(RARE[prize.rarity])}. ${r.first ? "Your first one" : `Your number ${r.n}`}.`), r.first && el("p", tr(it.fact)),
+    const c = card(r.first && el("span.chip.pop", L(["New!", "¡Nuevo!"])), el("img.fish", { src: bigFish(prize.id), alt: "" }), el("h1.display", tr(prize)), el("p.dim", r.first ? W(`${RARE[prize.rarity][0]}. Your first one.`, `${RARE[prize.rarity][1]}. El primero que pescas.`) : W(`${RARE[prize.rarity][0]}. You have caught ${r.n}.`, `${RARE[prize.rarity][1]}. Ya pescaste ${r.n}.`)), r.first && el("p", tr(it.fact)),
       Button(T(["Cast again", "Lanzar otra vez"]), start, { wide: true, kind: "main" }),
-      give && Button("Tell Alba at the museum", (ev) => { const d = collect.donate("fish", prize.id); if (d.ok) { ev.currentTarget.replaceWith(el("p.li-yes", Icon("check"), "It's in the aquarium now")); app.emit("island", { type: "donate", kind: "fish", id: prize.id }); d.rewards.forEach((x) => app.toast(tr(x), { icon: "trophy" })); } }, { wide: true, kind: "soft" }),
-      Button("Done", () => app.back(), { wide: true, kind: "quiet" }));
+      give && Button(T(["Give it to the museum", "Darlo al museo"]), (ev) => { const d = collect.donate("fish", prize.id); if (d.ok) { ev.currentTarget.replaceWith(el("p.li-yes", Icon("check"), W("It's in the aquarium now", "Ya está en el acuario"))); app.emit("island", { type: "donate", kind: "fish", id: prize.id }); d.rewards.forEach((x) => app.toast(tr(x), { icon: "trophy" })); } }, { wide: true, kind: "soft" }),
+      Button(T(["Done", "Listo"]), () => app.back(), { wide: true, kind: "quiet" }));
     c.classList.add(prize.rarity);
   }
 
@@ -149,19 +149,19 @@ export default async function (root, params, ctx) {
     scene(); at("rod").remove(); at("string").remove(); at("float").remove(); g = null;
     const cap = A.captain(), stop = A.seaBlocked(), left = A.tripsLeft(), stars = ECO().offshore?.stars || 0;
     put(right, stars > 0 && [Icon("star"), el("span.num", String(stars))]);
-    card(el("h1.display", "La Reina"), cap ? el("p", `Captain ${nameOf(cap)[0]} is ready. ${night ? "A night trip." : "A day trip."}`) : el("p", "The captain is your fisher. Give a companion the fisher's job and a meal, and the boat goes out."),
-      cap && el("p.small.dim", `${left} of ${A.TRIPS} trips left today. One big fish each trip.`),
-      stop?.need === "captain" ? Button("To the crew", () => app.go("jobs"), { wide: true, kind: "main" }) : stop?.need === "tomorrow" ? el("p.li-why.wide", el("span", L(stop.why))) : Buy(["Go out to sea", "Salir al mar"], A.FARE, stop, sail, { wide: true, kind: "main" }),
-      Button("Records", () => app.go("trophies"), { wide: true, kind: "soft" }), Button("Not now", dock, { wide: true, kind: "quiet" }));
+    card(el("h1.display", "La Reina"), cap ? el("p", W(`Captain ${nameOf(cap)[0]} is ready. ${night ? "A night trip." : "A day trip."}`, `Capitanea: ${low(nameOf(cap))[1]}. ${night ? "Viaje de noche." : "Viaje de día."}`)) : el("p", W("The captain is your fisher. Give a companion the fisher's job and a meal, and the boat goes out.", "Dale a un compañero el puesto de pesca y una comida, y el barco sale.")),
+      cap && el("p.small.dim", W(`${left} of ${A.TRIPS} trips left today. One big fish each trip.`, `Quedan ${left} de ${A.TRIPS} viajes hoy. Un pez grande en cada uno.`)),
+      stop?.need === "captain" ? Button(T(["To the crew", "A mi equipo"]), () => app.go("jobs"), { wide: true, kind: "main" }) : stop?.need === "tomorrow" ? el("p.li-why.wide", el("span", L(stop.why))) : Buy(["Go out to sea", "Salir al mar"], A.FARE, stop, sail, { wide: true, kind: "main" }),
+      Button(T(["Records", "Récords"]), () => app.go("trophies"), { wide: true, kind: "soft" }), Button(T(["Not now", "Ahora no"]), dock, { wide: true, kind: "quiet" }));
   }
   function sail() { const r = A.board(); if (!r.ok) return port(); start(); }
   function aboard() {
     const r = A.landDeep(prize), f = prize.fish, pen = 3 - (ECO().offshore.stars || 0), done = (x) => { app.toast(T(x.text), { icon: "check" }); if (x.pennant) app.toast("The gold pennant flies on La Reina", { icon: "star" }); port(); };
     const c = card(r.best && el("span.chip.pop", r.first ? L(["New!", "¡Nuevo!"]) : L(["Your biggest", "Tu récord"])), el("img.fish", { src: bigFish(f.id), alt: "" }), el("h1.display", tr(f)), el("p.lead.num", `${prize.kg} kg`),
-      el("p", pen > 0 ? `Let it go for stars: ${pen} more for the gold pennant. Or keep it to eat.` : "Let it go, or keep it to eat."),
+      el("p", pen > 0 ? W(`Let it go for stars: ${pen} more for the gold pennant. Or keep it to eat.`, `Libéralo y gana estrellas: ${pen} más para el banderín dorado. O guárdalo para comer.`) : W("Let it go, or keep it to eat.", "Libéralo o guárdalo para comer.")),
       Button(T(["Let it go", "Liberarlo"]), () => done(A.letGoFish(prize)), { wide: true, kind: "main", end: el("span.li-price", Icon("star"), `+${prize.stars}`) }),
-      Button("Keep it", () => done(A.keepFish(prize)), { wide: true, kind: "soft", end: el("span.small", `${prize.meals} ${prize.meals === 1 ? "meal" : "meals"}`) }),
-      Button("Save a photo", () => photo(f), { wide: true, kind: "quiet", icon: "camera" }));
+      Button(T(["Keep it", "Guardarlo"]), () => done(A.keepFish(prize)), { wide: true, kind: "soft", end: el("span.small", `${prize.meals} ${prize.meals === 1 ? "meal" : "meals"}`) }),
+      Button(T(["Save a photo", "Guardar foto"]), () => photo(f), { wide: true, kind: "quiet", icon: "camera" }));
     c.classList.add("sea");
   }
   async function photo(f) {
@@ -184,6 +184,6 @@ export default async function (root, params, ctx) {
   Object.defineProperty(root, "line", { get: () => g }); // the browser test plays it
 
   if (deep) { port(); sailOut(); }
-  else if (!e.inv.rod) { pier(); scene(); ["rod", "string", "float"].forEach((i) => at(i).remove()); card(Pic("rod"), el("h1.display", "You need a rod"), el("p", "One rod fishes from every pier, for ever."), Button("See it in the shop", () => app.go("shop", { item: "rod" }, { replace: true }), { wide: true, kind: "main", end: Carrots(150) }), Button("Not now", () => app.back(), { wide: true, kind: "quiet" })); }
+  else if (!e.inv.rod) { pier(); scene(); ["rod", "string", "float"].forEach((i) => at(i).remove()); card(Pic("rod"), el("h1.display", L(["You need a rod", "Necesitas una caña"])), el("p", W("One rod fishes from every pier, for ever.", "Una sola caña sirve en todos los muelles, para siempre.")), Button(T(["See it in the shop", "Verla en la tienda"]), () => app.go("shop", { item: "rod" }, { replace: true }), { wide: true, kind: "main", end: Carrots(150) }), Button(T(["Not now", "Ahora no"]), () => app.back(), { wide: true, kind: "quiet" })); }
   else { start(); pier(); }
 }
