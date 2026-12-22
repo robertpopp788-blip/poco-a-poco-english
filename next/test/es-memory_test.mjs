@@ -176,7 +176,7 @@ section("Level check");
   for (let l = 1; l <= 3; l++) { const x = questions(C, l, "es", rng(l)); ok(x.qs.length === 5 && x.qs.slice(0, 2).every((q) => q.kind === "word") && x.qs.every((q) => new Set(q.o).size === q.o.length && q.o[q.idx]), `level ${l}: 2 words then 3 grammar, choices all different`); }
   // Four of five passes, three doesn't, exactly as v90.
   const c = levelCheck(C, "es", rng(3)); if (c.q.gift) c.answer(true); [true, false, true, true, true].forEach((x) => c.answer(x)); ok(c.lvl === 2 && c.scores[1] === 4, "four of five moves up");
-  const d = levelCheck(C, "es", rng(3)); if (d.q.gift) d.answer(true); [true, true, true, false, false].forEach((x) => d.answer(x)); ok(d.done && d.level === 1 && d.scores[1] === 3, "three of five stays");
+  const d = levelCheck(C, "es", rng(3)); if (d.q.gift) d.answer(true); [true, true, true, false, false].forEach((x) => d.answer(x)); ok(d.of[1] === 5 && c.of[1] === 5, "each level knows how many it asked"); ok(d.done && d.level === 1 && d.scores[1] === 3, "three of five stays");
 }
 
 console.log(`\n${passes} passed, ${fails} failed`);

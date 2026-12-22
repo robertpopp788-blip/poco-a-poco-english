@@ -6,7 +6,7 @@
      kept         { n, text }  the reviews that stay longer now         day: [{ icon, name, done, now }]    goal: true
      next         { title, go, icon? }     again: fn or { title, go }    home: { title, go }
      score, scoreSub   instead of "7/8"    pct    marks                  notes: [html, t() or an element], like lines
-     grew         [{ name, sub, from, to, of }]                          tags: [{ icon, text }]
+     grew         [{ name, sub, from, to, of }]                          tags: [{ icon, text, cls: "pop" for the one that shines }]
      missed       [{ text, sub?, say? }], missedRun: { title, go }       best: { prev: { pct }, better }  (progress.best()) */
 import app from "../../core/app.js";
 import { t } from "../../core/i18n.js";
@@ -47,7 +47,7 @@ export function endScreen({ stage, root, sum, view, close, side }) {
   if (sum.best >= 3) bits.push(["fire", t(`${sum.best} in a row`)]);
   if (view.best?.prev) bits.push(view.best.better ? ["star", "New best!", "pop"] : [null, `Best ${view.best.prev.pct}%`]);
   if (c?.amount && !big) bits.push(["carrot", `+${c.amount}`]);
-  (view.tags || []).forEach((x) => bits.push([x.icon, x.text]));
+  (view.tags || []).forEach((x) => bits.push([x.icon, x.text, x.cls]));
   const head = h("div.pl-ehead", {}, h("h1.pl-etitle", {}, words(view.title || titleOf(sum, pct))), line ? h("p.pl-eline", {}, tx(line)) : null,
     bits.length ? h("div.pl-tags", {}, bits.map(([i, text, cls]) => h("span.chip", { class: cls }, i === "carrot" ? h("span.pl-ic", { html: carrotSvg(20) }) : i ? ic(i) : null, String(text)))) : null);
 

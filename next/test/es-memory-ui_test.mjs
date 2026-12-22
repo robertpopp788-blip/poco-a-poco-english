@@ -48,6 +48,22 @@ const type = (page, v) => page.evaluate((v) => { const i = document.querySelecto
   check("no errors", !page.errors.length, page.errors); await b.done();
 }
 
+for (const [side, width, height] of [["es", 360, 780], ["en", 1280, 800]]) { // someone who knows A1, and half of A2: the score of each level, as in v90
+  const b = await open({ width, height }), { page } = b; await page.evaluate((s) => app.setSide(s, { to: "" }), side); await b.go("levelcheck", { name: "Test", start: true });
+  for (let n = 0; n < 16 && !(await page.evaluate(() => document.body.innerText.includes("This is your place"))); n++) {
+    await b.until(() => document.querySelector(".mm-opts button:not(:disabled)") || document.querySelector(".mm-scores"));
+    await page.evaluate((side) => { const C = app.content.get(side), q = document.querySelector(".mm-q p")?.innerText; if (!q) return; const clean = (s) => String(s).replace(/\s*\([^)]*\)/g, ""), own = side === "es" ? "en" : "es", learn = side === "es" ? "es" : "en";
+      const w = C.vocab.filter((x) => x[learn] === q), g = C.grammar.filter((x) => x.s.replace("___", "_____") === q), it = w[0] || g[0], right = [...w.map((x) => clean(x[own])), ...g.map((x) => x.a[0])], bs = [...document.querySelectorAll(".mm-opts button")], hit = (e) => right.some((r) => e.innerText.replace(/^\d\s*|\s*\d$/g, "").trim() === r);
+      const lvl2 = it.lvl > 1, ok = !lvl2 || !(window.N2 = (window.N2 || 0) + 1, N2 % 2 === 0); (bs.find((e) => hit(e) === ok) || bs[0]).click(); }, side);
+    await wait(900);
+    await b.until(() => document.querySelector(".mm-opts button:not(:disabled)") || document.body.innerText.includes("This is your place"));
+  }
+  const s = await page.evaluate(() => [...document.querySelectorAll(".mm-scores li")].map((e) => e.innerText.replace(/\s+/g, " ")));
+  check(side + ": the level check says how each level went", s.length === 2 && /^A1 4 of [45] right/.test(s[0]) && /^A2 [12] of [34] right/.test(s[1]), s);
+  await wait(500); await b.shot("levelcheck-scores-" + side); check(side + ": and it fits", await page.evaluate(() => { const l = document.querySelector(".mm-scores").getBoundingClientRect(); const f = document.querySelector(".stage-foot").getBoundingClientRect(); return document.querySelector(".mm-known").getBoundingClientRect().bottom <= f.top + 1 && l.left >= 0 && l.right <= innerWidth && document.documentElement.scrollWidth <= innerWidth; }));
+  check("no errors", !page.errors.length, page.errors); await b.done();
+}
+
 /* ---------- lessons ---------- */
 {
   const b = await open({}), { page } = b; await b.side("es", 1);

@@ -5,9 +5,9 @@
 import app from "../../core/app.js";
 import { firstIdx, ALL_SKILLS } from "../../core/state.js";
 import { say, hush, canSpeak } from "../../core/speech.js";
-import { el, Stage, StageTop, Button, Choice, Row, List, Pick, IconButton } from "../../ui/index.js";
+import { el, Stage, StageTop, Button, Choice, Row, List, Pick, IconButton, Icon } from "../../ui/index.js";
 import { Figure, COMPANION } from "../../ui/figures.js";
-import { levelCheck } from "./level.js";
+import { levelCheck, NEED } from "./level.js";
 import "./memory.css";
 
 const CODE = { 1: "A1", 2: "A2", 3: "B1", 4: "B2" }, EN = { 1: "Beginner", 2: "Elementary", 3: "Intermediate", 4: "Upper intermediate" }, ES = { 1: "Principiante", 2: "Básico", 3: "Intermedio", 4: "Intermedio alto" };
@@ -52,7 +52,7 @@ export default async function (root, params, ctx) {
   const put = (...kids) => { body.replaceChildren(...kids.flat().filter(Boolean)); stage.body.scrollTop = 0; if (!app.calm()) body.animate([{ opacity: 0, transform: "translateX(18px)" }, { opacity: 1, transform: "none" }], { duration: 220, easing: "cubic-bezier(.2,.8,.2,1)" }); };
 
   function first() {
-    clearTimeout(timer); c = null; keys = null; over = false; busy = false; sea.set(0); stage.classList.add("first");
+    clearTimeout(timer); c = null; keys = null; over = false; busy = false; sea.set(0); stage.classList.add("first"); body.classList.remove("scored");
     put(el("h1.display", t("Where do we start?", "¿Por dónde empezamos?")), List([
       Row({ icon: "learn", hue: 3, title: t(es ? "I'm new to Spanish" : "I'm new to English", "Soy principiante"), sub: es ? "Start with the very first words" : null, onTap: () => result(1, true) }),
       Row({ icon: "boat", hue: 1, title: t("I know some already", "Ya sé un poco"), sub: es ? "A short crossing finds your place" : null, onTap: begin }),
@@ -60,7 +60,7 @@ export default async function (root, params, ctx) {
     ]));
     stage.say("");
   }
-  function begin() { stage.classList.remove("first"); c = levelCheck(C, side); sea.set(0); ask(); }
+  function begin() { stage.classList.remove("first"); body.classList.remove("scored"); c = levelCheck(C, side); sea.set(0); ask(); }
 
   function ask() {
     const q = c.q, word = q.kind === "word"; busy = false;
@@ -90,16 +90,18 @@ export default async function (root, params, ctx) {
     clearTimeout(timer); keys = null; over = true; hush(); stage.classList.remove("first");
     let lvl = level;
     const head = el("h1.display.huge"), sub = el("p.lead"), next = el("p.dim"), right = c && !picked ? c.right : 0, known = picked ? [] : (c?.know || []).filter((q) => q.kind === "word").slice(-6);
+    /* How each level went. A level without a single right answer isn't shown: someone new came to start, not to fail. */
+    const scores = picked || !c ? [] : levels.filter((l) => c.scores[l]).map((l) => el("li", { class: c.scores[l] >= NEED ? "ok" : "" }, el("b", CODE[l]), el("span.mm-dots", { "aria-hidden": "true" }, Array.from({ length: c.of[l] }, (_, i) => el("i", { class: i < c.scores[l] ? "on" : "" }))), el("span", t(`${c.scores[l]} of ${c.of[l]} right`, `${c.scores[l]} de ${c.of[l]} bien`)), c.scores[l] >= NEED ? Icon("check") : el("span")));
     const show = (l) => {
       lvl = l; head.replaceChildren(CODE[l]);
       const g = C.grammar[firstIdx(C, "grammar", l)], n = t(EN[l], es ? "" : ES[l]);
       sub.replaceChildren(n.main, n.help ? el("span.help", { lang: "es" }, n.help) : ""); next.textContent = g ? `First up: ${g.topic}` : "";
       sea.set(Math.min(12, (l - 1) * 4 + (l === level ? right : 0)) || 1);
     };
-    show(level);
-    put(el("p.mm-ask", picked ? t("Your starting point", "Tu punto de partida") : t("This is your place", "Este es tu lugar")), head, sub, next,
-      known.length ? el("div.mm-known", el("p.lead", t("You already know", "Ya sabes")), el("div.mm-chips", known.map((q) => el("span.chip.good", { lang: learn }, q.know)))) : null,
-      el("div.mm-pick", Pick(levels.map((l) => ({ id: l, title: CODE[l] })), level, show, { label: "Level" }), el("p.small.dim", c?.passedTop && !picked && levels.includes(4) ? t("You sailed past every island. Want more? Pick B2.", "Pasaste todas las islas. ¿Quieres más? Elige B2.") : t("Too easy or too hard? Change it any time.", "¿Muy fácil o muy difícil? Cámbialo cuando quieras."))));
+    show(level); body.classList.toggle("scored", scores.length > 0);
+    put(el("p.mm-ask", picked ? t("Your starting point", "Tu punto de partida") : t("This is your place", "Este es tu lugar")), head, sub, next, scores.length ? el("ul.mm-scores", { "aria-label": "How each level went" }, scores) : null,
+      el("div.mm-pick", Pick(levels.map((l) => ({ id: l, title: CODE[l] })), level, show, { label: "Level" }), el("p.small.dim", c?.passedTop && !picked && levels.includes(4) ? t("You sailed past every island. Want more? Pick B2.", "Pasaste todas las islas. ¿Quieres más? Elige B2.") : t("Too easy or too hard? Change it any time.", "¿Muy fácil o muy difícil? Cámbialo cuando quieras."))),
+      known.length ? el("div.mm-known", el("p.lead", t("You already know", "Ya sabes")), el("div.mm-chips", known.map((q) => el("span.chip.good", { lang: learn }, q.know)))) : null);
     stage.say("", Button(t("Start here", "Empezar aquí"), () => apply(lvl), { wide: true }));
     stage.foot.querySelector("button").focus({ preventScroll: true });
   }

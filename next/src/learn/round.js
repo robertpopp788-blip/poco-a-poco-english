@@ -188,7 +188,7 @@ export default function (el, params, ctx) {
   /** "My answer should count" was accepted: the miss is taken back. */
   r.overturn = () => undo?.();
   /* What it meant. On the English side that is Spanish help, so the setting decides. */
-  const meansOf = (item) => item.means ?? (item.english && !(item.lvl === 1 && item.type === "es-talk") ? item.english : null) ?? (side === "en" && !state.S.settings.es ? "" : meaning(item.ref, side));
+  const meansOf = (item) => item.means ?? (item.type === "es-talk" && item.lvl === 1 ? "" : item.english || null) ?? (side === "en" && !state.S.settings.es ? "" : meaning(item.ref, side));
   const node = (v) => (v == null || v === "" ? null : typeof v === "string" ? h("div", { html: v }) : v);
   function showSheet(me, res, ok) {
     fbAt = Date.now();

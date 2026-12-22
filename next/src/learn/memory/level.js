@@ -24,9 +24,10 @@ export function questions(C, lvl, side, rng = Math.random) {
   return { gift: gift ? word(gift, true) : null, qs: words.filter((w) => w !== gift).slice(0, 2).map((w) => word(w)).concat(gram) };
 }
 
-/** const c = levelCheck(C, side); c.q is the question; c.answer(true | false | null for "new to me"); c.done, c.level, c.know, c.scores */
+/** const c = levelCheck(C, side); c.q is the question; c.answer(true | false | null for "new to me"); c.done, c.level, c.know,
+    c.scores[level] = right answers, c.of[level] = how many were asked (the gift doesn't count) */
 export function levelCheck(C, side, rng = Math.random) {
-  const c = { lvl: 1, level: 1, asked: 0, right: 0, wrong: 0, know: [], scores: {}, done: false, q: null, up: false, side };
+  const c = { lvl: 1, level: 1, asked: 0, right: 0, wrong: 0, know: [], scores: {}, of: {}, done: false, q: null, up: false, side };
   let set = questions(C, 1, side, rng), i = 0;
   c.q = set.gift || set.qs[0];
   c.answer = (ok) => {
@@ -34,8 +35,8 @@ export function levelCheck(C, side, rng = Math.random) {
     c.asked++; c.up = false;
     if (ok) c.know.push(q);
     if (!q.gift) { if (ok) c.right++; else c.wrong++; i++; }
+    if (!q.gift) { c.scores[c.lvl] = c.right; c.of[c.lvl] = c.right + c.wrong; }
     if (c.right >= NEED || c.wrong > OF - NEED) {
-      c.scores[c.lvl] = c.right;
       const pass = c.right >= NEED;
       if (pass && c.lvl < TOP) { c.lvl++; c.up = true; c.right = c.wrong = i = 0; set = questions(C, c.lvl, side, rng); }
       else { c.done = true; c.level = c.lvl; c.passedTop = pass; c.q = null; return c; }
