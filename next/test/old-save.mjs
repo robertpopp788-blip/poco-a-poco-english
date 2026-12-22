@@ -25,7 +25,7 @@ export function oldSave(t) {
       carrots: 845, total: 2310, inv: { coop: 1, chicken: 2, egg: 4, rod: 1, bowl: 1, bench: 2, tomato: 5, honey: 1, bed: 1, floorlamp: 1, table: 1, rug: 1, dish_salsa: 1, hat_sun: 1, farm_salsa: 1 },
       placed: [{ uid: "p1", id: "bench", x: 2, z: 1.5, rot: 0.5 }], indoor: [{ uid: "quilt", id: "bed", x: -3, z: -2, rot: 0 }], wall: "wall_mint", floor: null, diary: [{ id: "bench", date: d(-6), en: "We sat.", es: "Nos sentamos." }], fish: { goby: 3, koi: 1 },
       wear: { player: { hat: "hat_sun" }, pet: { neck: "bow" } }, coop: { eggs: [], chickens: [{ color: "white", born: d(-20) }, { color: "gold", born: d(-9) }] }, land: { size: 3 }, day: { date: d(-1), earned: 60, runs: { "en:lesson:grammar": 2 }, paid: { "en:wb:a1:1": 1 } },
-      pets: { starter: "bunny", owned: [{ id: "bunny", through: d(1), lastMeal: d(-1) }, { id: "cat", through: d(2) }], active: "bunny", stones: 1 }
+      pets: { starter: "bunny", owned: [{ id: "bunny", through: d(1), lastMeal: d(-1) }, { id: "kitten", through: d(2) }], active: "bunny", stones: 1 }
     },
     life: { npc: { people: { bun: { met: d(-9), points: 45, talked: d(-1), gifted: null, recent: ["o1"], likes: ["honey"], request: null, done: null, unlocked: ["photo"] } }, mail: [{ from: "bun", date: d(-3), read: true }], discounts: { bun: 10 } },
       quests: { v: 1, day: d(-1), sides: { en: { list: [] } }, count: { en: 7 } }, collect: { bag: { "beach:conch": 1 }, found: { "beach:conch": d(-4) }, donated: { "beach:olive": d(-3) }, pieces: { trex: [0, 2] }, rewards: {} },

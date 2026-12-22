@@ -22,7 +22,7 @@ const at = (name) => page.waitForFunction((n) => document.body.dataset.screen ==
 check("no welcome for someone who already plays", await at("home"));
 const S0 = await page.evaluate(() => JSON.parse(JSON.stringify(app.S))), d0 = compare(v90, S0);
 check("the copy is complete", !d0.lost.length && !d0.changed.length, d0);
-check("it knows where they come from", S0.next.from === "v90" && ["boards", "shop", "farm", "missions", "reviews", "museum", "quests", "home"].every((k) => S0.next.open[k]), S0.next);
+check("it knows where they come from", S0.next.from === "v90" && ["shop", "farm", "missions", "reviews", "museum", "quests", "kitchen", "fishing"].every((k) => S0.next.open[k]), S0.next);
 await page.evaluate(() => app.needEco()); const S1 = await page.evaluate(() => JSON.parse(JSON.stringify(app.S))), d1 = compare(v90, S1);
 check("opening it changes nothing v90 hadn't already settled", !d1.lost.length && !d1.changed.length, d1);
 const click = () => page.mouse.click(5, 5);

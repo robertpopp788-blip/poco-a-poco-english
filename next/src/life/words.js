@@ -7,6 +7,7 @@ const MONTHS = [["Jan", "ene"], ["Feb", "feb"], ["Mar", "mar"], ["Apr", "abr"], 
 export const weekday = (key) => DAYS[(dnum(key) + 4) % 7];
 /* A day the way people say it: today, tomorrow, Thursday, Jan 4. */
 export function dayName(key, today) {
+  if (!/^\d{4}-\d\d-\d\d/.test(key)) return ["some time ago", "hace tiempo"]; // a date that couldn't be read
   const n = diff(today, key);
   if (n === 0) return ["today", "hoy"];
   if (n === 1) return ["tomorrow", "mañana"];

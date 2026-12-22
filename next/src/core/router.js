@@ -56,7 +56,7 @@ async function draw(name, params, dir) {
   layer().append(el);
   close(old, dir);
   if (dir !== "none" && !calm()) el.animate?.(dir === "back" ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 0, transform: "translateY(14px)" }, { opacity: 1, transform: "none" }], { duration: 220, easing: "cubic-bezier(.2,.8,.3,1)" });
-  try { me.cleanup = await mod.default(el, params, ctx) || null; } catch (e) { console.error("screen " + name, e); emit("screen:failed", { name, error: e }); }
+  try { me.cleanup = await mod.default(el, params, ctx) || null; } catch (e) { console.error("screen " + name, e); if (now === me) emit("screen:failed", { name, error: e, el }); }
   if (now !== me) { try { me.cleanup?.(); } catch (e) { /* closed while it was drawing */ } return; }
   if (!el.contains(document.activeElement)) el.focus({ preventScroll: true });
   emit("screen", { name, params, full: me.full });

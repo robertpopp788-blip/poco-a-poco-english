@@ -56,7 +56,7 @@ async function pull() {
   const doc = real.doc(), row = await doc.get(); lastPull = Date.now();
   if (!row.exists) { known = 0; return false; }
   const d = row.data(), theirs = read(d.json), at = theirs?.savedAt || d.at || 0;
-  if (!St.isSave(theirs)) return false;
+  if (!St.isSave(theirs)) { if (d.json && !readOnly) localStorage.setItem("pocoapoco.lost", JSON.stringify({ at: Date.now(), json: d.json })); return false; } // can't be read at all: kept here before it is written over
   const mine = St.state.S, stranger = localStorage.getItem(OWNER) !== real.user().id;
   const newer = !mine || (St.isBlank(mine) && !St.isBlank(theirs)) || (stranger ? size(theirs) >= size(mine) : at > (mine.savedAt || 0));
   if (!newer) { if (stranger && !readOnly) localStorage.setItem("pocoapoco.lost", JSON.stringify({ at: Date.now(), json: d.json })); known = stranger ? 0 : at; return false; }

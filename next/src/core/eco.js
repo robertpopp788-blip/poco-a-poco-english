@@ -4,6 +4,7 @@
 import { state, side, save } from "./state.js";
 import { today } from "./dates.js";
 import { emit } from "./bus.js";
+import { mendIds } from "./mend.js";
 
 const W = globalThis;
 let rules = null, changed = false, held = false, settled = false; // held: a change waiting until the cloud copy has been compared
@@ -18,7 +19,7 @@ export function eco() {
     for (const item of e.indoor) e.inv[item.id] = (e.inv[item.id] || 0) + 1;
   }
   e.wall ??= null; e.floor ??= null;
-  e.wear = e.wear || { player: {}, pet: {} }; e.coop = e.coop || { eggs: [], chickens: [] }; e.land = e.land || {};
+  e.wear = e.wear || { player: {}, pet: {} }; e.coop = e.coop || {}; e.coop.eggs = e.coop.eggs || []; e.coop.chickens = e.coop.chickens || []; e.land = e.land || {};
   if (!e.land.size) {
     e.land.size = e.land.islet || e.inv.islet ? 4 : 1;
     delete e.land.islet; delete e.inv.islet; // v64's islet became land size 4
@@ -27,12 +28,25 @@ export function eco() {
   if (!e.day || e.day.date !== today()) e.day = { date: today(), earned: 0, runs: {}, paid: {} };
   e.day.paid = e.day.paid || {}; e.day.runs = e.day.runs || {};
   if (!ecoReady()) return e;
+  if (seen !== S) { seen = S; lived = {}; mendIds(S, W); } // what this version doesn't know is put aside first (mend.js)
   const t = today();
-  if (W.POCO_JOBS?.sync(e, t)) changed = true; // first: workers act on each missed day, stepping the farm and fields
-  if (W.POCO_FARM.sync(e, t)) changed = true;
-  if (W.POCO_CROPS?.sync(e, t)) changed = true;
-  if (W.POCO_PETS?.sync(e, t, side())) { if (settled) save(); else held = true; } // don't look newer than the cloud before comparing
+  if (live("jobs", e, t, () => W.POCO_JOBS?.sync(e, t))) changed = true; // first: workers act on each missed day, stepping the farm and fields
+  if (live("farm", e, t, () => W.POCO_FARM.sync(e, t))) changed = true;
+  if (live("crops", e, t, () => W.POCO_CROPS?.sync(e, t))) changed = true;
+  if (live("pets", e, t, () => W.POCO_PETS?.sync(e, t, side()))) { if (settled) save(); else held = true; } // don't look newer than the cloud before comparing
   return e;
+}
+/* One part of the missed days. If it fails, the island is exactly as it was before it, and that part rests until the next visit: nothing
+   is paid, lost or eaten twice, and everything else goes on. */
+let seen = null, lived = {};
+function live(name, e, t, step) {
+  if (lived[name] === "broken") return false;
+  const was = lived[name] === t ? null : JSON.stringify(e);
+  try { const r = step(); lived[name] = t; return r; } catch (err) {
+    console.error("island days: " + name, err); lived[name] = "broken";
+    if (was) { for (const k of Object.keys(e)) delete e[k]; Object.assign(e, JSON.parse(was)); }
+    return false;
+  }
 }
 /* Called once the cloud copy has been compared (or there is none): write what the missed days changed. */
 export function settle() { settled = true; if (state.S?.eco) { eco(); if (changed || held) save(); } }
@@ -59,7 +73,7 @@ export function pay(thing, how, acc = 1, nNew = 0) {
   if (how === "again") day.paid[key] = 1;
   day.runs[key] = (day.runs[key] || 0) + 1;
   day.earned += amount; e.carrots += amount; e.total += amount;
-  const hatched = !!(ecoReady() && W.POCO_FARM.hatch(e));
+  let hatched = false; try { hatched = !!(ecoReady() && e.farm && W.POCO_FARM.hatch(e)); } catch (err) { console.error("hatch", err); } // whatever happens there, the round is paid
   save();
   const out = { amount, why, thing, total: e.carrots, hatched };
   emit("carrots", { n: amount, ...out });
