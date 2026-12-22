@@ -47,7 +47,7 @@
   .wl-name b { font-size: clamp(2.6rem, 3.9vw, 4rem); }
   .wl-go { right: 28px; bottom: 68px; width: 58px; height: 58px; }
   .wl > .scene > svg { width: 130%; height: 100%; }
-  .wl-ask { inset: auto auto 40px max(72px, 9vw); width: 480px; max-height: calc(100% - 210px); padding: 0; border-radius: 14px; box-shadow: var(--float); }
+  .wl-ask { inset: auto auto 40px max(72px, 9vw); --pw: 480px; max-height: calc(100% - 210px); padding: 0; border-radius: 14px; box-shadow: var(--float); }
   .wl-ask > .eave { margin-inline: -12px; }
   .wl-ask > .panel-in { padding: calc(var(--eave) + 24px) 36px 36px; }
   .wl-who { left: 4px; } .wl-who .figure { width: 150px; } .wl-who h1 { font-size: 2rem; margin-top: 20px; }
