@@ -32,6 +32,7 @@ export default function (root, params, ctx) {
     root.replaceChildren(params.visit ? guest(params) : top(walk, place));
     panel = walk ? null : today();
     root.append(panel || (!params.visit && strip()) || "");
+    if (panel) steady(panel);
     fit();
   };
   draw();
@@ -155,6 +156,15 @@ function aims() {
   const next = g?.day.find((x) => !x.done); if (!next || g.ready) return null;
   const n = g.day.filter((x) => x.done).length;
   return el("button.td-goals", { type: "button", id: "goals", "aria-label": `Goal today: ${next.name[0]}. ${n} of ${g.day.length} done`, onclick: () => app.go("missions") }, Icon("goal"), el("span.t", words(t(next.name[0], next.name[1]))), el("span.dots", g.day.map((x) => el("i", { class: x.done ? "on" : "" }))));
+}
+/* The lessons come after the island (main.js), and with them the last rows. Until then the panel is as tall as it was last time on this screen, so
+   Start doesn't move under a finger. */
+const TALL = () => "pocoapoco.today." + app.side, size = () => innerWidth + "x" + innerHeight;
+function steady(p) {
+  try {
+    if (matchMedia("(min-width: 900px)").matches) return; const [on, h] = (localStorage.getItem(TALL()) || "").split(":");
+    if (!app.content.now()) { if (on === size() && h > 0) p.style.minHeight = h + "px"; } else requestAnimationFrame(() => { const n = Math.round(p.getBoundingClientRect().height); if (p.isConnected && n && `${size()}:${n}` !== `${on}:${h}`) localStorage.setItem(TALL(), `${size()}:${n}`); });
+  } catch (e) { /* no storage */ }
 }
 /* A laptop shows the whole panel at once: what matters least leaves first when the screen is low. A phone scrolls. */
 const LAST = [".td-days", ".td-goals", ".td-notes > :nth-child(3)", ".td-notes > :nth-child(2)", ".td-tip", ".td-notes", ".td-again"];

@@ -25,7 +25,7 @@ export function cover(host, name = "cozy", time = clock().now()) {
       <path d="M31 53c3-4.500 9-4 11-7 2-3.500 8-4.500 11-1 3-1.500 8 .3 9 3.500 3 .2 7 2 8 4.500z" fill="${dark}" opacity=".9"/><path d="M27 53.600c8-2.600 38-2.600 47 0-9 2-38 2-47 0z" fill="${land}"/>
       <g stroke="${c("horizon")}" stroke-width=".5" stroke-linecap="round" opacity=".55"><path d="M${x - 5} 58h10M${x - 8} 63h9M${x - 3} 69h13M${x - 9} 77h12"/></g></svg>`;
   }
-  div.style.cssText += ";position:absolute;inset:0;z-index:2;opacity:1;transition:opacity .45s ease;pointer-events:none";
+  div.style.cssText += ";position:absolute;inset:0;z-index:2;opacity:1;transition:opacity .3s ease;pointer-events:none";
   const bar = document.createElement("div"); // only shows itself when it takes a while
   bar.style.cssText = "position:absolute;left:50%;top:62%;width:132px;height:8px;margin-left:-66px;border-radius:9px;background:rgb(255 255 255/.35);overflow:hidden;opacity:0;transition:opacity .4s";
   bar.innerHTML = '<i style="display:block;height:100%;width:100%;border-radius:9px;background:#fff;transform:translateX(-100%);transition:transform .3s"></i>';
@@ -39,6 +39,6 @@ export function cover(host, name = "cozy", time = clock().now()) {
       node.style.cssText = "position:absolute;inset:calc(var(--safe-t) + 60px) 16px calc(var(--clear-b) + 16px) calc(var(--clear-l) + 16px);display:grid;place-content:center";
       node.firstChild.style.cssText = "gap:14px;align-items:center;padding:20px 22px 24px;border-radius:var(--r3);font-weight:800;font-size:var(--t3);text-align:center;pointer-events:auto"; },
     /** Leave. now: without the fade. */
-    lift(now) { clearTimeout(slow); if (now) return div.remove(); div.style.opacity = 0; setTimeout(() => div.remove(), 480); },
+    lift(now) { clearTimeout(slow); if (now) return div.remove(); div.style.opacity = 0; setTimeout(() => div.remove(), 330); },
   };
 }

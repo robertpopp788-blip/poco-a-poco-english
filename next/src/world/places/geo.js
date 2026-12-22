@@ -109,6 +109,6 @@ async function plates(ctx, geo, six) {
     fit(name.slice(0, -last.length).trim(), 46, y + 44, "#ffd98a"); fit(last.toUpperCase(), 100, y + 112, "#fff6e0");
     const p = new PlaneGeometry(1.46, 0.5), uv = p.attributes.uv; for (let j = 0; j < 4; j++) uv.setY(j, 1 - (i + 1 - uv.getY(j)) / 6); all.push(p.translate(SPOT[i], 0.78 + 0.4, -6.75 + 0.355));
   });
-  const map = new CanvasTexture(cv); map.colorSpace = SRGBColorSpace; map.anisotropy = 8; const m = new Mesh(mergeGeometries(all), ctx.material({ kind: "matte", map })); m.name = "plates"; m.userData.stays = true; ctx.root.add(ctx.paint(m, { cast: false })); ctx.onClose(() => map.dispose()); ctx.dirty();
+  const map = new CanvasTexture(cv); map.colorSpace = SRGBColorSpace; map.anisotropy = 8; const m = new Mesh(mergeGeometries(all), ctx.material({ kind: "matte", map })); m.name = "plates"; m.visible = ctx.world.plates !== false; /* Name it is asking about a statue right now */ m.userData.stays = true; ctx.root.add(ctx.paint(m, { cast: false })); ctx.onClose(() => map.dispose()); ctx.dirty();
 }
 const SPOT = [-10.6, -8.1, -5.6, 5.6, 8.1, 10.6]; // the statues, west to east (art3d/geo/build.py)

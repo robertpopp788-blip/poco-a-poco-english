@@ -280,6 +280,6 @@ Last updated: second round, all ten areas merged, after Judge C's check of saves
 
 | # | Feature | From | Area | State |
 |---|---|---|---|---|
-| P1 | Daily review of answers she said should count | review/fetch.js, mark.js, fixes.js | 1 | done: untouched, the remake reads the same fixes |
+| P1 | Daily review of answers she said should count | review/fetch.js, mark.js, fixes.js | 1 | done: the remake reads fixes.js while it runs, so an approved answer counts without a new build (review/README.md) |
 | P2 | Reminder sender | server/push.ts | 1 | done: untouched |
 | P3 | Preview a date or hour with `?date=` and `?time=` | events.js, timeOfDay.js | 9 + 6 | done: both |

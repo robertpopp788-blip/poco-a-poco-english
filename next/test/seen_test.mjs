@@ -38,14 +38,14 @@ for (const size of ["390x844", "1280x800"]) {
   await pier("pier");
 
   // ---------- a panel is open: she is seen, whole, in the free part ----------
-  await js(`see.stand([0, 7]); await wait(600); document.querySelector(".soc-b").click(); await wait(2600); [...document.querySelectorAll(".soc-m")][1].click(); await wait(350);`); await pic("moves");
+  await js(`see.stand([0, 7]); await wait(600); document.querySelector(".soc-b").click(); await wait(2600); [...document.querySelectorAll(".soc-m:not(.main)")][1].click(); await wait(350);`); await pic("moves");
   const m = await js(`const r = document.querySelector(".soc").getBoundingClientRect(), top = Math.max(...[...document.querySelectorAll(".hud-top > *, .hud-next")].map((x) => x.getBoundingClientRect().bottom)); return { ...see.body("player", [".soc", ".hud-top > *", ".hud-next", ".dock", ".w-say", ".w-hand", ".w-act"]), panel: r.top, top };`);
   check(at + "with the moves open she stands in the free part, whole and big enough to see her dance", m.hid < m.n * 0.04 && m.box[3] <= m.panel + 2 && m.box[1] >= m.top - 8 && m.box[3] - m.box[1] > 85, m);
   const turned = await js(`const w = E.player.walker, c = E.rig.cam.position; return Math.cos(w.heading - Math.atan2(c.x - w.x, c.z - w.z));`); check(at + "and she turns to us for it", turned > 0.7, turned);
   await p.keyboard.press("Escape"); await js(`if (document.querySelector(".soc")) document.querySelector(".soc-b").click(); await wait(1800);`); check(at + "closed again: the camera is back where it was", await js(`return !E.rig.inset.her && !document.querySelector(".soc") && E.rig.dist.x > 12;`), await js("return [E.rig.inset, E.rig.dist.x]"));
 
   // ---------- the photo: she fits above the buttons ----------
-  await js(`document.querySelector(".soc-b").click(); await wait(700); [...document.querySelectorAll(".soc button")].find((b) => /Take a photo/.test(b.innerText)).click(); await wait(2600);`); await pic("photo");
+  await js(`document.querySelector(".soc-b").click(); await wait(700); document.querySelector(".soc #photo").click(); await wait(2600);`); await pic("photo");
   const ph = await js(`return see.body("player", [".cam-panel"]);`); check(at + "in photo mode the buttons don't cover her", ph.hid < ph.n * 0.04 && ph.box[3] - ph.box[1] > 120, ph); await p.keyboard.press("Escape"); await wait(500);
 
   // ---------- the rooms, from everywhere one can stand, far and near ----------
