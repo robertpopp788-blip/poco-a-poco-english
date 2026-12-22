@@ -34,6 +34,8 @@ async function start(storage, o = {}) { const r = await load([...files, "src/cor
   check("reading can", g.allowed("https://x.supabase.co/rest/v1/progress?select=json,at") && g.allowed("https://x.supabase.co/rest/v1/rpc/list_friends", { method: "POST" }));
   check("the old session is never renewed", !g.allowed("https://x.supabase.co/auth/v1/token?grant_type=refresh_token", { method: "POST", body: "{}" }));
   await app.content.load("geo"); await app.content.load("es"); st.storeSide("es"); await app.begin({ level: 3 });
+  { const all = Object.values(app.content.now().boards || {}).concat(Object.values((await app.content.load("en")).boards || {})).flatMap((A) => A.all || [A]);
+    check("no board name has two languages on one line", all.length > 60 && all.every((B) => B.about && B.nameEs && !/ · /.test(B.name + B.about)), all.length); }
   check("Spanish starts beside it", S.es.level === 3 && S.level === 2 && app.P() === S.es && S.es.skills.grammar.ptr > 0);
   check("answers: accents forgiven, and said", ans.checkEs("raton", ["ratón"]) === "accent" && ans.checkEs("casa", ans.esAnswers("la casa")) === "ok" && ans.checkTyped("aple", ["apple"]) === "close");
   const geo = app.content.get("geo"); check("geography checks its answers", geo.presTyped("john adams", geo.PRES[1]) === "ok" && geo.presTyped("Jefferson", geo.PRES[1]) === "no" && geo.flagTyped("france", geo.FLAGS.find((f) => f.code === "fr")) === "ok");
