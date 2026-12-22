@@ -22,6 +22,7 @@ The player is about 1.25 m tall. Doors 1.5 m, houses 3 to 5 m, landmarks up to 9
 ```js
 export const glb = "models/en.glb";       // a path in next/, or a function: (app) => "models/home-2.glb"
 export const later = ["models/en-details.glb"];  // optional (or a function), streamed in after the first picture
+export const laterCell = 30;              // optional: how large a piece of the map is one draw there (15 m; larger = fewer draws, for small things)
 export const keep = (name, app) => true;  // optional, asked for every top-level node: false = as if it were not in the file
                                           // (ground, col_, spot_, lamp_ too), before the walking map and the merging
 export const mood = "cozy";               // cozy (en, home) | fiesta (geo) | talavera (es) | sea | indoor
@@ -53,6 +54,7 @@ Everything except `build` can also come **from the GLB**, which is easier to kee
 | `shot_*` | Empty: a camera shot, custom props `r`, `dist`, `pitch`, `yaw`, `lift` |
 | `dyn_*` | Kept as its own object, so code can move or hide it: `ctx.node("dyn_boat")` |
 | `ground_dock*`, `*bridge*`, `*pier*`, `*deck*` | Ground that stands over water: walkable like the rest, but the sea draws no beach around it |
+| `roof_*` | A roof she can stand under, without its posts: it fades as soon as she is under it, and the camera doesn't climb over it |
 | `far*` | Distant scenery (other islands): no shadow, drawn in the haze |
 | anything else | Scenery. The engine merges all of it into a few big draws. Keep good names on buildings (`bld_cafe`): tapping works through `ctx.box("bld_cafe")` |
 
@@ -139,7 +141,8 @@ world.teach({ at })                         // a hand shows a tap on the ground 
 world.follow("friend-1" | null)             // the player keeps up with someone until the next tap or key
 world.actor("player"); world.say("bun", "Hello!", { ms, help })   // -> hide()
 world.look({ at, dist, pitch, yaw, ms } | null)              // borrow the camera (a talk, a reveal); null gives it back
-world.inset({ bottom: 240 })                // pixels covered by your sheet: the picture moves out from under it
+world.inset({ bottom: 240 })                // pixels covered by your screen: the picture and the button move out from under it
+world.cover("talk", { bottom: 300 } | null) // the same for a panel that comes and goes: null gives back what the screen under it wants now
 world.photo()                               // data URL
 world.weather()                             // { rain, wet, rainbow } 0..1; with an object it holds that, with null it lets go
 world.landing("es")                         // coming by boat: at the dock. Otherwise open() puts her where she stood in that place

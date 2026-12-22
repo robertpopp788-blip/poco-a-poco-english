@@ -126,7 +126,7 @@ def island(t):
     for n, g in land.build(p): s.add(n, g)
     s.add("stones", land.stones(p, 12 + 9 * t, 1.1, size=(.16, .32)), z=0)
     s.spot("cottage", 0, 1.18, look=(0, 3.5)); s.spot("start", 1.15, -2.3, look=(0, 3.5)); s.spot("mailbox", 3.0, -3.3, look=(2, -3)); s.spot("tree", TREE[0] + .3, TREE[1] - 1.3, look=TREE)
-    s.spot("dock", 2, end + 1.4, look=(2, 0), z=DZ); s.spot("boat", 2, end + 1.2, look=(6, end + 1), z=DZ); s.spot("pier", 2, end + .55, look=(2, end - 4), z=DZ); s.spot("kayak", 1.6, end + 2.4, look=(-3, end + 2), z=DZ)
+    s.spot("dock", 2, end + 1.4, look=(2, 0), z=DZ); s.spot("boat", 2, end + 1.2, look=(6, end + 1), z=DZ); s.spot("pier", 2, end + .55, look=(2, end - 4), z=DZ); s.spot("reina", -1.4, end - .65, look=(-1.4, end - 4)); s.spot("kayak", 1.6, end + 2.4, look=(-3, end + 2), z=DZ)
     sandy = lambda q: np.minimum(land.shore(q) - .45, land.sandy(q) - land.shore(q) - .25)
     for i, (x, y) in enumerate(land.points(6, sandy, 2.2, 21, [(c[1], c[2], max(c[3], c[4]) + .4) for c in s.cols])): s.spot(f"find_{i + 1}" if i < 4 else f"dig_{i - 3}", x, y, look=(0, 0))
     s.shot("start", 1.2, -1.0, r=4.5, dist=15 + t, pitch=28, lift=1.5)

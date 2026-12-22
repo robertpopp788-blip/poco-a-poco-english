@@ -15,10 +15,19 @@ export async function scatter(ctx, lib, list, floor = () => 0) {
   const nodes = await lib, stage = new Group(), parts = [];
   for (const it of list) {
     const src = nodes.get(it.model); if (!src) { if (!told.has(it.model)) { told.add(it.model); console.info("no model yet:", it.model); } continue; }
-    const o = src.clone(); o.position.set(it.at[0], floor(it.at[0], it.at[1]) + (it.up || 0), it.at[1]); o.rotation.set(0, it.turn || 0, 0); o.scale.setScalar(it.scale || 1); stage.add(o);
+    const o = src.clone(); o.position.set(it.at[0], floor(it.at[0], it.at[1]) + (it.up || 0), it.at[1]); o.rotation.set(0, it.turn || 0, 0); o.scale.setScalar(it.scale || 1); if (it.low) o.userData.low = true; stage.add(o);
   }
   stage.updateMatrixWorld(true); stage.traverse((o) => { if (o.isMesh) parts.push(o); });
   return ctx.scenery(parts);
 }
 /* A single thing on its own, to hold while decorating: not merged, painted, yours to dispose. */
 export async function single(ctx, lib, name) { const src = (await lib).get(name); return src ? ctx.paint(src.clone()) : null; }
+/* Furniture has just been put down (ctx.block): whoever stands inside it steps out, to where the door can be reached. Who sits or lies on it stays. */
+export function stepOut(ctx, from) {
+  const { world } = ctx, nav = world.engine?.nav, door = ctx.spot(from)?.at; if (!nav) return;
+  for (const id of ["player", "pet"]) {
+    const a = world.actor(id), w = a?.walker; if (!w || a.held || a.model?.anim?.held || nav.free(w.x, w.z, 0.3)) continue;
+    const p = id === "pet" && world.actor("player")?.walker, [x, z] = p ? nav.beside(p.x, p.z, p.heading) : nav.nearest(w.x, w.z, door);
+    w.place(x, z, w.heading); a.sync();
+  }
+}

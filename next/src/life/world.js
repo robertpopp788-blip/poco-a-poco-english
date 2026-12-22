@@ -9,6 +9,7 @@ import { ECO, collect, crops, farm, item, today } from "./eco.js";
 import { wallFree } from "./place.js";
 import * as T3 from "./land/things.js";
 import { Crew } from "./land/crew.js";
+import { onGrass } from "./land/soil.js";
 import { sites, taken } from "./land/sites.js";
 
 const DRAWN = { home: () => import("../world/places/home.js"), house: () => import("../world/places/house.js") };
@@ -17,13 +18,22 @@ export const here = () => open;
 
 export default async function ({ place }) {
   open?.end(); open = null;
+  if (!visiting()) for (const p in shown) if (p !== place && shown[p]) { shown[p] = null; DRAWN[p]().then((m) => m.show(null)); } // back to her own, before it is opened again
   await app.needEco();
   if (world.place !== place || !app.S?.eco) return;
   open = new Land(place); await open.start();
 }
 /* A friend's island: go("home", { place: "home", visit: id }). home.js shows theirs; nothing of it can be touched. */
 let guest = null, theirs = null;
-const visiting = () => { const c = app.current(); return c?.name === "home" ? c.params?.visit || null : null; };
+const shown = {}; // place -> whose it is drawn as (their island, their cottage)
+export const friendly = () => (guest ? { id: guest, eco: theirs } : null);
+const visiting = () => { const c = app.current(); return c?.name === "home" ? c.params?.visit || null : c?.name === "decorate" ? null : guest; }; // a page opened on a visit doesn't end it
+const fetchIsle = async (id) => { try { return (await (await app.cloud.api()).isl.visit(id))?.eco || null; } catch (e) { return null; } }; // null: their island stays empty
+/* Before a place opens for a visit (world/index.js, spec.before): theirs from the first picture on, not hers for a moment. */
+export async function prepare(place, id) {
+  if (id !== guest || !theirs) { const eco = await fetchIsle(id); if (!eco) return; guest = id; theirs = eco; }
+  const m = await DRAWN[place](); shown[place] = id; await m.show(theirs);
+}
 
 class Land {
   constructor(place) { this.place = place; this.offs = []; this.sets = new Map(); this.jobs = new T3.Jobs(); this.jobs.look(); this.ctx = world.flat ? null : world.engine?.ctx || null; this.moving = new Set(); }
@@ -47,16 +57,17 @@ class Land {
     this.berth().catch((e) => console.info("no boat", e)); this.doors(); this.all(); if (ctx) setTimeout(() => !this.over && this.finds().catch((e) => console.error("finds", e)), 400); // after the first look around
   }
   async guest() {
-    const v = this.place === "home" ? visiting() : null; if (v === guest) return;
-    guest = v; theirs = null;
-    if (v) { try { const api = await app.cloud.api(), isle = await api.isl.visit(v); if (guest !== v) return; theirs = isle?.eco || null; } catch (e) { /* their island stays empty */ } }
+    const place = this.place, v = DRAWN[place] ? visiting() : null, was = guest; if (v === was && (shown[place] || null) === v) return;
+    guest = v; if (v !== was) theirs = null;
+    if (v && !theirs) { const eco = await fetchIsle(v); if (guest !== v) return; theirs = eco; }
+    if (this.over || !DRAWN[place] || (shown[place] || null) === v) return; shown[place] = v;
     if (this.host?.show) await this.host.show(v ? theirs || {} : null); // opens the place again, and so this
   }
   /* La Reina lies at the end of your own dock, across from the Ecocat, once the deep sea is open. */
   async berth() {
-    const c = this.ctx, at = this.place === "home" && !guest && app.unlocked("deepsea") && c?.spot("pier")?.at; if (!at) return;
+    const c = this.ctx, at = this.place === "home" && !guest && app.unlocked("deepsea") && c?.spot("reina")?.at; if (!at) return;
     const boat = await c.load("models/reina.glb"); if (this.over) return; const { Box3 } = await import("three");
-    boat.position.set(at[0] - 3.4, 0.02, at[1] + 1.2); boat.rotation.y = 0; c.root.add(boat); boat.updateMatrixWorld(true); world.engine.boxes.set("bld_reina", new Box3().setFromObject(boat)); c.dirty();
+    boat.position.set(at[0], 0.02, at[1]); boat.rotation.y = 0; c.root.add(boat); boat.updateMatrixWorld(true); world.engine.boxes.set("bld_reina", new Box3().setFromObject(boat)); c.dirty();
   }
   /* Look again at what there is to do, once the place has drawn the change. */
   soon() { this.jobs.look(); clearTimeout(this.timer); this.timer = setTimeout(() => !this.over && this.all(), 250); }
@@ -82,8 +93,8 @@ class Land {
   }
 
   /* ---------- what was put out ---------- */
-  out() { return (this.place === "home" ? (guest ? theirs : ECO())?.placed : this.place === "house" ? ECO().indoor : null) || []; }
-  placed() { this.offer("placed", this.host ? T3.placedThings(this.out().filter((p) => p.uid !== this.held), (p) => ({ at: this.pos(p, 0.9), stand: this.stand(p.x, p.z, (item(p.id)?.r || 0.6) + 0.45) }), () => !!guest, (p) => app.go("decorate", { id: p.id, uid: p.uid })) : []); }
+  out() { return (this.place === "home" ? (guest ? theirs : ECO())?.placed : this.place === "house" ? (guest ? theirs : ECO())?.indoor : null) || []; }
+  placed() { this.offer("placed", this.host ? T3.placedThings(this.out().filter((p) => p.uid !== this.held), (p) => ({ at: this.pos(p, 0.9), stand: this.stand(p.x, p.z, (item(p.id)?.r || 0.6) + 0.45) }), () => !!guest, (p) => app.go("decorate", { id: p.id, uid: p.uid }), this.ctx) : []); }
   redraw() { return this.host?.redraw({ hide: [...this.moving, this.held].filter(Boolean) }); }
 
   /* ---------- what the tide brought ---------- */
@@ -111,7 +122,7 @@ class Land {
       if (doors.some((d) => Math.hypot(d[0] - x, d[1] - z) < 1.9) || things.some((d) => Math.hypot(d[0] - x, d[1] - z) < 2)) continue;
       (wet ? beach : fossil).push([+x.toFixed(2), +z.toFixed(2)]);
     }
-    return { beach, fossil, sure };
+    return { beach, fossil: onGrass(fossil, (x, z) => c.height(x, z), world.engine.scene, world.engine.thingTris), sure };
   }
 
   /* ---------- after an action: the place draws it, this lets it happen in between ---------- */
@@ -159,6 +170,26 @@ class Land {
     look(); const off = c.frame(look);
     const stop = () => { off(); g.removeFromParent(); this.held = null; this.onSpot = null; c.dirty(); };
     return { get spot() { return spot; }, canTurn: !wall, turn: () => { rot = (rot + Math.PI / 4) % (Math.PI * 2); look(); world.engine.wake(); }, onSpot: (f) => { this.onSpot = f; f(was); }, stop, back: () => { stop(); if (!this.over) { this.redraw(); this.placed(); } } };
+  }
+  /* It is down: the camera comes close and stays on it, so buying ends with seeing it stand there. */
+  async admire(uid) {
+    const p = this.out().find((x) => x.uid === uid), c = this.ctx, me = T3.me(); if (!p || !c) return; const it = item(p.id), hung = it.hang && this.place === "house", y = c.height(+p.x, +p.z) || 0;
+    const a = me ? Math.atan2(me.at[0] - p.x, me.at[1] - p.z) : 0, side = [0.95, -0.95].map((d) => a + d).sort((x, z) => Math.abs(x - 0.2) - Math.abs(z - 0.2))[0]; // from beside her, never over her shoulder
+    const yaw = this.place === "house" ? (hung && p.x <= -4.9 ? 52 : 24) : Math.max(-60, Math.min(60, (side * 180) / Math.PI));
+    world.look({ at: [+p.x, y + (hung ? 2.1 : 0.35 + (it.r || 0.6) * 0.3), +p.z], dist: 5.2 + (it.r || 0.6) * 3.2, pitch: this.place === "house" ? 24 : 17, yaw, ms: app.calm() ? 100 : 1500 });
+    me?.face([+p.x, +p.z]); if (!app.calm()) { this.models?.drops([+p.x, y + 0.7, +p.z], "#ffe08a", 12); setTimeout(() => !this.over && me?.play?.("cheer"), 500); }
+  }
+  /* Nowhere to put it where she stands: she takes a few steps to where there is room. */
+  async roomier(id, held) {
+    const c = this.ctx, me = T3.me(), it = item(id), reach = Math.max(0.9, it.r + 0.55); if (!me || !c) return;
+    const [mx, mz] = me.at; if (this.place !== "house" && c.free(mx, mz + reach, Math.min(0.75, it.r * 0.7)) && this.room(id, mx, mz + reach)) return me.face([mx, mz + 2]); // toward us, so it isn't hidden behind her
+    if (held.spot?.ok) return;
+    for (let r = 0.8; r < 9; r += 0.8) for (let k = 0; k < 16; k++) {
+      const a = (k / 16) * Math.PI * 2, x = me.at[0] + Math.sin(a) * r, z = me.at[1] + Math.cos(a) * r; if (!c.free(x, z, 0.4)) continue;
+      const near = c.nav.nearest(x, z, me.at); if (!near || Math.hypot(near[0] - x, near[1] - z) > 0.3) continue;
+      const tx = x + Math.sin(a) * reach, tz = z + Math.cos(a) * reach;
+      if (c.free(tx, tz, Math.min(0.75, it.r * 0.7)) && this.room(id, tx, tz)) return me.walkTo([x, z], { face: [tx, tz] });
+    }
   }
   /* Room for it: nothing else there, and not in front of a door. */
   room(id, x, z, uid) {

@@ -115,7 +115,7 @@ export async function merge(parts, { cell = 15 } = {}) {
       for (let i = 0; i < c; i++) { const s = flip ? (i % 3 === 1 ? i + 1 : i % 3 === 2 ? i - 1 : i) : i; idx[io + i] = vo + (index ? index.getX(s) : s); }
       pieces.push(pieceOf(mesh, io, c));
       if (!g.ground && !g.far) {
-        let t = list.at(-1); if (t?.owner !== owner) list.push(t = { owner, name: owner.name, start: io, count: 0, low: tall.get(owner) < 0.7, box: new Box3() });
+        let t = list.at(-1); if (t?.owner !== owner) list.push(t = { owner, name: owner.name, start: io, count: 0, low: owner.userData.low || tall.get(owner) < 0.7 || whole.get(owner).max.y < 0.9 /* a raft in the water covers nobody */, box: new Box3() });
         t.count += c; t.box.union(b.copy(mesh.geometry.boundingBox).applyMatrix4(mesh.matrixWorld));
       }
       vo += count; io += c;

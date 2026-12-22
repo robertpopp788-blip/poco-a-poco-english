@@ -3,6 +3,7 @@ from math import cos, pi, sin, tau
 
 import numpy as np
 
+import letters
 from geo import *
 from palette import COZY as p
 from parts import *
@@ -52,7 +53,7 @@ def bunkhouse():
     g += door(p, .9, 1.5, p["roof2"], steps=1).move(0, -d / 2 - .07) + chimney(p, .9, .38).move(1.3, .4, h + .8)
     for x in (-1.45, 1.45): g += window(p, .72, .72, "round", sill=False).move(x, -d / 2 - .07, .72)
     moon = [(cos(a) * .34, sin(a) * .34) for a in np.linspace(.6, tau - .6, 14)] + [(.12 + cos(a) * .24, sin(a) * .24) for a in np.linspace(tau - .95, .95, 12)]
-    return g + panel(circle(.46, 20), .06, p["roof5"], r=.02).move(0, -d / 2 - .1, h + .32) + panel(moon, .05, p["gold"], r=.01).move(-.04, -d / 2 - .15, h + .32)
+    return g + letters.sign("BUNKHOUSE", .36, "#fffaf0", "#27599c", p["gold"]).move(0, -d / 2 - .42, h - .3) + panel(circle(.4, 20), .06, p["roof5"], r=.02).move(0, -d / 2 - .44, h + .72) + panel(moon, .05, p["gold"], r=.01).scale(.86).move(-.04, -d / 2 - .5, h + .72)
 
 
 def tavern():
@@ -65,7 +66,7 @@ def tavern():
     for a in (-.78, .78): g += window(p, .8, .8, "round", sill=False).move(0, -r + .02, .75).turn(z=a)
     mug = lathe([(.17, -.2), (.2, -.18), (.2, .14), (.16, .14), (.15, -.1)], p["roof3"], 12, soft=40) + ring(.1, .03, p["roof3"], 10, 5).turn(x=pi / 2).move(.24, 0, -.02) + ball(.17, p["trim"], 10, squash=.5).move(0, 0, .15)
     g += tube([(.95, -r + .25, 1.86), (1.3, -r - .5, 1.95)], .035, p["ink"], 5) + tube([(1.28, -r - .45, 1.95), (1.28, -r - .45, 1.72)], .012, p["ink"], 4) + mug.move(1.28, -r - .45, 1.5)
-    return g + barrel(p).move(-1.5, -r - .15) + barrel(p, p["roof3"]).scale(.8).move(-2.15, -r + .25)
+    return g + letters.sign("TAVERN", .38, "#fffaf0", "#7a3b50", p["gold"]).move(0, -2.78, h - .42) + barrel(p).move(-1.5, -r - .15) + barrel(p, p["roof3"]).scale(.8).move(-2.15, -r + .25)
 
 
 def deck(w, L, seed=0, deep=1.3):
