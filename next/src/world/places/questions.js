@@ -8,8 +8,8 @@ export function dice(seed) {
   return () => { h = (h + 0x9e3779b9) | 0; let x = Math.imul(h ^ (h >>> 16), 2246822507); x = Math.imul(x ^ (x >>> 13), 3266489909); return ((x ^ (x >>> 16)) >>> 0) / 4294967296; };
 }
 export const mixed = (list, r) => { const a = [...list]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-const ordinal = (n) => n + (n % 100 > 10 && n % 100 < 14 ? "th" : ["th", "st", "nd", "rd"][n % 10] || "th");
-const portrait = (name) => "pics/" + name.toLowerCase().normalize("NFD").replace(/[^a-z ]/g, "").trim().replace(/ +/g, "-") + ".jpg";
+export const ordinal = (n) => n + (n % 100 > 10 && n % 100 < 14 ? "th" : ["th", "st", "nd", "rd"][n % 10] || "th");
+export const portrait = (name) => "pics/" + name.toLowerCase().normalize("NFD").replace(/[^a-z ]/g, "").trim().replace(/ +/g, "-") + ".jpg";
 
 /* ---------- presidents: six statues a day, one from each stretch of history ---------- */
 export function statues(geo, day) {
@@ -21,6 +21,12 @@ export function president(geo, k, seed) {
   const list = geo.presidents, [name, years, , clue] = list[k], r = dice("pres" + seed + k), near = [];
   for (let d = 1; near.length < 6; d++) for (const j of [k - d, k + d]) if (list[j] && list[j][0] !== name && !near.includes(list[j][0])) near.push(list[j][0]);
   return { clue, right: name, options: mixed([name, ...mixed(near, r).slice(0, 3)], r), after: { head: name, text: `${ordinal(k + 1)} president, ${years}`, pic: portrait(name) } };
+}
+/* The name is on the stone, so the question is about the one who stands there. */
+export function about(geo, k, seed) {
+  const list = geo.presidents, [name, years, , clue] = list[k], r = dice("about" + seed + k), near = [];
+  for (let d = 1; near.length < 6; d++) for (const j of [k - d, k + d]) if (list[j] && list[j][0] !== name && !near.includes(list[j][3])) near.push(list[j][3]);
+  return { clue: `I'm ${name}. Which one is about me?`, right: clue, options: mixed([clue, ...mixed(near, r).slice(0, 3)], r), after: { head: name, text: `${ordinal(k + 1)} president, ${years}`, pic: portrait(name) } };
 }
 /* ---------- lotería: a riddle, and the card it means ---------- */
 export const CARDS = [

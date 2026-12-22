@@ -1,5 +1,5 @@
 /* What the outdoor games share (the frame round a game is rooms/room.js):
-     guest(ctx, id, model, at, face)    somebody who plays along; the villager of that name steps out of the picture meanwhile
+     guest(ctx, id, model, at, face, { lift })    somebody who plays along; the villager of that name steps out of the picture meanwhile
      score(app, key, n)                 keeps the best one for good -> { best, more: better than ever before }
      carrot(app, key, acc)              one carrot a day for each game, like every small game
      spots(ctx, ui), place(ctx, at, look)   things to tap over the place; where she stands while playing
@@ -10,10 +10,12 @@ import { today } from "../ask.js";
 import "./play.css";
 export { sound };
 
-export function guest(ctx, id, model, at, face, o = {}) {
+/* Up on a stage or a box: people walk on the ground, so it is the model that is lifted. */
+const raise = (a, h) => (a.ready || Promise.resolve()).then(() => { if (a.model) a.model.object.position.y = h; });
+export function guest(ctx, id, model, at, face, { lift = 0, ...o } = {}) {
   const { world } = ctx, actor = ctx.cast("play:" + id, { model, at, face, solid: false, exact: true, ...o }), hidden = new Set();
   const swap = () => { const real = world.actor(id); if (real && !hidden.has(real)) { hidden.add(real); real.set({ hidden: true }).sync(); } };
-  swap(); const off = ctx.frame(swap);
+  if (lift) raise(actor, lift); swap(); const off = ctx.frame(swap);
   return { actor, off() { off?.(); actor.remove(); hidden.forEach((a) => !a.gone && a.set({ hidden: false }).sync()); } };
 }
 export function score(app, key, n) {
@@ -39,11 +41,12 @@ export function spots(ctx, ui) {
   return { add(n, at) { all.set(n, at); ui.pad.append(n); put(); return n; }, move(n, at) { all.set(n, at); }, drop(n) { all.delete(n); n.remove(); }, put };
 }
 /* She takes her place for a game and whoever strolls by stays out of the picture; the returned function puts it all back. */
-export function place(ctx, at, look) {
+export function place(ctx, at, look, lift = 0) {
   const p = ctx.world.actor("player"); if (!p) return () => {}; const w = p.walker, was = [w.x, w.y, w.z, w.heading], put = ([x, y, z, h]) => { w.place(x, z, h); w.x = x; w.z = z; w.y = y; w.heading = h; p.sync(); };
   put([at[0], ctx.height(...at), at[1], Math.atan2(look[0] - at[0], look[1] - at[1])]);
   const away = new Set(), near = () => { for (const a of ctx.world.engine?.actors.values() || []) if (!a.hidden && a !== p && !a.id.startsWith("play:") && Math.hypot(a.at[0] - at[0], a.at[1] - at[1]) < 9) { away.add(a); a.set({ hidden: true }).sync(); } }; near(); const off = ctx.frame(near);
-  return () => { off?.(); away.forEach((a) => !a.gone && a.set({ hidden: false }).sync()); if (!p.gone) put(was); };
+  raise(p, lift);
+  return () => { off?.(); raise(p, 0); away.forEach((a) => !a.gone && a.set({ hidden: false }).sync()); if (!p.gone) put(was); };
 }
 /* The thin line of time that is left: 1 is full. */
 export const clock = () => { const n = el("i.play-clock", { "aria-hidden": "true" }); return { node: n, set(k) { n.style.setProperty("--k", Math.max(0, Math.min(1, k)).toFixed(3)); n.classList.toggle("low", k < .3); } }; };

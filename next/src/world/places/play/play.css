@@ -73,6 +73,8 @@
 .play-on > header h2 { font-size: 1.0625rem; opacity: .85; }
 .play-on .room-say { font-size: 1.375rem; font-weight: 700; }
 .play-on .room-pad { cursor: default; }
+.play-on .room-acts { flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px; }
+.play-on .room-acts > button { min-width: 104px; }
 .play-ring { position: absolute; left: 0; top: 0; width: 58px; height: 58px; padding: 0; border: 4px solid #fff; border-radius: 50%; corner-shape: round; background: rgb(255 255 255 / .2); cursor: pointer; }
 .play-ring[hidden] { display: none; }
 .play-ring:hover { background: rgb(255 255 255 / .45); }
@@ -93,3 +95,20 @@
 .play-wave.small::after { inset: 18px; border-color: #fff; border-width: 5px; }
 @keyframes play-wave { from { transform: scale(.6); opacity: 1; } to { transform: scale(2.6); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .play-wave::after { animation-timing-function: step-end; transform: none; } }
+
+/* ---------- questions with a stage behind them ---------- */
+.quiz-card { position: relative; margin-top: auto; margin-bottom: 12px; width: min(560px, 100%); display: grid; justify-items: center; gap: 10px; pointer-events: auto; }
+.quiz-card .play-picks { margin: 0; }
+.quiz-flag { height: 92px; border-radius: 8px; box-shadow: 0 0 0 4px #fff, 0 8px 0 rgb(0 0 0 / .2); }
+.quiz-foe { position: absolute; right: 8px; top: -9px; padding: 3px 9px; border-radius: 99px; background: #00786c; color: #fff; font: 700 .8125rem/1.2 var(--font); }
+.play-pick[data-mine] { outline: 3px solid #ffd45c; outline-offset: 2px; }
+.quiz-end { display: grid; justify-items: center; gap: 6px; padding: 14px 22px; border-radius: 20px; background: var(--night); color: var(--on-night); font: 600 1rem/1.35 var(--font); text-align: center; text-wrap: balance; }
+.quiz-end b { font-size: 1.25rem; }
+.play-picks.faces { width: min(620px, 100%); }
+.play-picks.faces .play-pick { flex-direction: column; gap: 4px; padding: 8px 6px; min-height: 0; font-size: .9375rem; justify-content: flex-start; }
+.play-picks.faces img { width: 58px; height: 58px; border-radius: 50%; object-fit: cover; object-position: 50% 15%; }
+.play-picks.faces kbd { position: absolute; left: 10px; top: 10px; }
+.play-pick.shake { animation: lot-no .3s; }
+.play-picks.pics .play-pick { padding: 10px; }
+@media (min-width: 760px) { .play-picks.pics:not(.faces) { width: min(760px, 100%); } }
+@media (prefers-reduced-motion: reduce) { .play-pick.shake { animation: none; outline: 3px solid var(--bad); } }
