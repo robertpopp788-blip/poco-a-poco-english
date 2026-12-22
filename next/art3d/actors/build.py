@@ -12,12 +12,20 @@ OUT = HERE.parents[1] / "models" / "actors"
 CAST = HERE.parents[1] / "src" / "world" / "actors" / "cast.json"
 from toon import export
 
+# Triangles each may use. They count twice, because of their shadow, and a square has six people in it.
+BUDGET = {"wear_crown": 1300, "wear_sunhat": 800, "wear_beanie": 600, "wear_backpack": 600}
+
+
+def budget(n, mod):
+    return BUDGET.get(n) or (2800 if mod == "pets" else 500 if mod == "wear" else 3850)
+
+
 want = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 
 
 def all_makers():
     import people
-    out = {"girl": people.girl, "boy": people.boy}
+    out = {"girl": (people.girl, "people"), "boy": (people.boy, "people")}
     for mod in ("neighbours", "animals", "pets", "wear"):
         try:
             m = __import__(mod)
@@ -25,7 +33,7 @@ def all_makers():
             if e.name != mod:
                 raise
             continue
-        out.update(m.MAKERS)
+        out.update({k: (f, mod) for k, f in m.MAKERS.items()})
     return out
 
 
@@ -36,9 +44,10 @@ def main():
     names = [n for n in makers if not want or n in want or any(w.endswith("*") and n.startswith(w[:-1]) for w in want)]
     for n in names:
         bpy.ops.wm.read_factory_settings(use_empty=True)
-        t = makers[n]()
+        make, mod = makers[n]
+        t = make()
         t.name = n
-        t.build()
+        t.build(budget(n, mod))
         export(OUT / (n + ".glb"))
         r = lambda x: round(float(x), 3)
         # Game axes: x the same, y up, z forward.

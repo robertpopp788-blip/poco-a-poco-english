@@ -346,6 +346,33 @@ class Toon:
             shade[i] = 1 - .62 * A[i] * hit / wsum
         return shade
 
+    def lighten(self, obj, N, Z, budget):
+        """Fewer triangles, spent where they show: the face keeps nearly all of its own, big calm shapes give theirs up."""
+        mesh = obj.data
+        a = mesh.attributes.new("flow", "FLOAT_VECTOR", "POINT")
+        a.data.foreach_set("vector", N.ravel())
+        g = obj.vertex_groups.new(name="give")
+        face = Z == ZONES["face"]
+        g.add([int(i) for i in np.nonzero(~face)[0]], 1.0, "REPLACE")
+        g.add([int(i) for i in np.nonzero(face)[0]], .35, "REPLACE")
+        bpy.context.view_layer.objects.active = obj
+        for _ in range(3):
+            m = obj.modifiers.new("fewer", "DECIMATE")
+            m.ratio, m.vertex_group, m.vertex_group_factor = budget / self.tris * .995, "give", 1.0
+            m.use_collapse_triangulate = True
+            bpy.ops.object.modifier_move_to_index(modifier="fewer", index=0)
+            bpy.ops.object.modifier_apply(modifier="fewer")
+            self.tris = sum(len(p.vertices) - 2 for p in mesh.polygons)
+            if self.tris <= budget * 1.03:
+                break
+        n = np.zeros(len(mesh.vertices) * 3)
+        mesh.attributes["flow"].data.foreach_get("vector", n)
+        n = n.reshape(-1, 3)
+        n /= np.maximum(np.linalg.norm(n, axis=1), 1e-9)[:, None]
+        mesh.attributes.remove(mesh.attributes["flow"])
+        obj.vertex_groups.remove(obj.vertex_groups["give"])
+        mesh.normals_split_custom_set_from_vertices(n.tolist())
+
     def build(self, budget=None):
         V, N, C = np.vstack(self.V), np.vstack(self.N), np.vstack(self.C)
         k, drop = getattr(self, "scale", 1), getattr(self, "drop", 0)
@@ -411,6 +438,8 @@ class Toon:
         obj.parent = rig
         obj.modifiers.new("rig", "ARMATURE").object = rig
         self.tris = sum(len(p) - 2 for p in self.F)
+        if budget and self.tris > budget:
+            self.lighten(obj, N, Z, budget)
         if self.tris > 9500:
             import collections
             print("BUILT-NOTE heavy", self.name, " ".join("%s:%s:%d" % (b, z, n) for n, b, z, c in sorted(self.log, reverse=True)[:9]))
