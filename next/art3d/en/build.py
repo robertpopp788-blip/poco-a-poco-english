@@ -103,9 +103,9 @@ for i, (x, y, c) in enumerate(((12.94, -11.93, (p["cloth"], p["cloth2"])), (16.3
     s.add(f"parasol{i}", join(parasol(p, 1.25, 2.2, c), box(.8, 1.7, .04, light(c[0], .35), .02).turn(z=.3).move(.9, -.5)), x, y); s.wall(x, y, .2)
 
 # lamps along the paths and over the doors
-s.asset("lamp_post", lamp_post(p))
+s.asset("streetlamp", lamp_post(p))
 for i, (x, y) in enumerate(((3.7, -11.9), (-1.3, -6.0), (-7.3, 1.4), (-4.7, 6.4), (8.2, 3.7), (9.4, 1.0), (4.1, 8.3))):
-    s.put("lamp_post", x, y); s.wall(x, y, .16); s.lamp(x, y, 2.3, r=4.4, up=True)
+    s.put("streetlamp", x, y); s.wall(x, y, .16); s.lamp(x, y, 2.3, r=4.4, up=True)
 for b, x, y, z in ((CAFE, -.72, -4.0, 1.7), (WORK, -.55, -2.6, 1.9), (BOOK, 0, -2.7, 1.9), (MARKET, 0, -1.4, 2.0), (SHOPS, 0, -2.8, 1.8)): s.lamp(*local(b, x, y), z, r=4, up=True)
 s.lamp(*FAIR, 2.6, r=5, up=True, color="#ffc070")
 
