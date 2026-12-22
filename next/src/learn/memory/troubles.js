@@ -31,9 +31,11 @@ export default async function (root, params, ctx) {
   ] : el("div.mm-none", el("div.mm-empty", { "aria-hidden": "true" }, dots(1), dots(3), dots(2)), el("p.lead", t("Nothing here yet.", "Aquí no hay nada todavía.")),
     el("p", t("Put the ones that keep slipping here and practise only those. Three right in a row and one is ready to leave.", "Pon aquí las que se te escapan y practica solo esas. Con tres aciertos seguidos, una ya puede salir.")));
   const n = Math.min(20, list.length);
+  /* The capitals can be found on the map or typed one after another as well: area 4's games, which count the same three in a row. */
+  const way = (text, mode, icon) => Button(text, () => app.go("board", { set: "caps", id: key.slice(5), mode, trouble: true }), { kind: "soft", icon });
   root.append(Page({
     title: t("Trouble board", "Tablero de problemas"), back: () => app.back(), wide: true, class: "mm-page", end: list.length ? Button(t("Add"), add, { kind: "soft", small: true }) : null,
-    foot: list.length ? Button(t(`Practise ${n}`, `Practicar ${n}`), () => play(key, ctx), { icon: "play", wide: true }) : Button(t("Pick some", "Elegir algunas"), add, { wide: true })
+    foot: list.length ? el("div.mm-foot", key.startsWith("caps:") ? el("div.mm-ways", way("On the map", "map", "map"), way("Type", "type", "type")) : null, Button(t(`Practise ${n}`, `Practicar ${n}`), () => play(key, ctx), { icon: "play", wide: true })) : Button(t("Pick some", "Elegir algunas"), add, { wide: true })
   }, cats, body));
 }
 

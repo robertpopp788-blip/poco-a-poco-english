@@ -43,8 +43,8 @@ Last updated: at the skeleton and core stage, before the nine areas are merged.
 |---|---|---|---|---|
 | B1 | Pick a side first: English, Geography or Spanish; sign in from there | pickSide | 2 | part: a plain version |
 | B2 | Name; choose the level yourself (A1, A2, B1; Spanish also B2) | onboarding | 2 | part: a plain version |
-| B3 | Level check: 5 questions a level (2 words, 3 grammar), 4 right to go on, "I don't know", the result with each level's score, start there or elsewhere | placement | 5 | open |
-| B4 | Retake the level check or jump to a level later; old progress stays | settings level, retest | 5 + 2 | open |
+| B3 | Level check: 5 questions a level (2 words, 3 grammar), 4 right to go on, "I don't know", the result with each level's score, start there or elsewhere | placement | 5 | done: the same questions and pass mark, stops as soon as a level is decided; the words known are shown, not a score per level |
+| B4 | Retake the level check or jump to a level later; old progress stays | settings level, retest | 5 + 2 | done: from Me |
 | B5 | Switch side from anywhere; each side keeps its own progress; the phone opens to the last one | setSide, switchLine | 2 | part: `app.setSide` and a plain switch |
 | B6 | Today: greeting by time of day, name, streak, how many lessons are left | home | 2 | part |
 | B7 | **Continue**, the one big button: checks due, then the next lesson, then a new word board (or an unfinished Geography game), then more practice or beating a best score | nextStep, checksStep, geoHome | 1 + 2 | part: `app.nextStep()` chooses, plain look |
@@ -72,7 +72,7 @@ Last updated: at the skeleton and core stage, before the nine areas are merged.
 | C8 | Grammar, say the whole sentence; "can't talk now" turns it into tiles | grammarSay | 3 | open |
 | C9 | The question type follows how well you know the item (choose, build, type, say) | grammarMode | 3 | open |
 | C10 | Translate: a paragraph into your own language, words that help, listen, key words marked found or missed next to the model text, then **you** decide "I got it" or "Not quite" | exTranslate, translate.js | 3 (en), 5 (es) | open |
-| C11 | Speaking: listen and repeat, then read it first, then from memory; the words you said light up; percent; pronunciation tips | exSpeaking | 3 + 5 | open |
+| C11 | Speaking: listen and repeat, then read it first, then from memory; the words you said light up; percent; pronunciation tips | exSpeaking | 3 + 5 | done for Spanish: "5 of 6 words came through" instead of a percent |
 | C12 | Free talk on a topic with a goal in words, shown as you speak | exTalk | 3 + 5 | open |
 | C13 | No microphone or no speech support: rate yourself | selfBtns | 3 | open |
 | C14 | The microphone stops when the app is hidden and never fights with the voice | startRec, visibilitychange | 1 | done in `core/speech.js` |
@@ -94,9 +94,9 @@ Last updated: at the skeleton and core stage, before the nine areas are merged.
 | D2 | Tap the right word on the board; the word turns into its picture; 3 tries, then it glows; Skip sends it to the back | wbPlay | 4 | open |
 | D3 | One word at a time: type it, starting letters as a hint after each miss, "Show me", it comes back a few later | wbOne, typeRound | 4 | open |
 | D4 | See all 24 first; tap one to hear it in a sentence | wbLook, wbPopup | 4 | open |
-| D5 | Easy (words stay, with a sentence) and Hard (they vanish, no sentence), remembered a level | WL hard | 4 | open |
+| D5 | Easy (words stay, with a sentence) and Hard (they vanish, no sentence), remembered a level | WL hard | 4 | changed: one Easy/Hard switch for all of Learn (`S.next.learn.hard`), so she sets it once |
 | D6 | Recorded voice for the drawn boards, the phone's voice for the rest | sayWord, voice/ | 1 + 4 | part: `speech.word` |
-| D7 | Spanish: part of speech and article shown, article optional when typing, note when it's wrong | wbPosLabel, wbArtNote | 5 | open |
+| D7 | Spanish: part of speech and article shown, article optional when typing, note when it's wrong | wbPosLabel, wbArtNote | 5 | part: the warm-up and Words accept the answer without its article and note a wrong one; the boards are area 4's |
 | D8 | Best score a board and mode, time, new best | result, WS bests | 1 + 4 | part: saved in the same place |
 | D9 | End: practice only the missed ones, again, next board (across levels) | wbEnd, wbAfter | 4 | open |
 | D10 | Laptop: arrow keys move, typing the first letters jumps to a word | ui-games.js | 4 | open |
@@ -117,9 +117,9 @@ Last updated: at the skeleton and core stage, before the nine areas are merged.
 | E8 | Look-alike flags: set 1, set 2 or both, same modes, and a page to see families side by side | lookSets, lookSee | 4 | open |
 | E9 | Capitals: US states, Europe, Africa; groups A to Z in any mix; type or say; hints; spelling forgiven; Easy and Hard | capPlay, capSel | 4 | open |
 | E10 | See them all, pick the hard ones | capSee | 4 | open |
-| E11 | Capitals on a map: zoom with buttons, wheel and pinch, drag, tap the nearest dot, blinking dot after 3 tries | capMap, *map.js | 4 | open |
+| E11 | Capitals on a map: zoom with buttons, wheel and pinch, drag, tap the nearest dot, blinking dot after 3 tries | capMap, *map.js | 4 | open; changed: 47 of the 54 dots of Africa stood in the middle of the country, now they stand on the capital (learn/geo/afdots.js) |
 | E12 | Practice only the missed ones after any game | flagEnd, capPicker | 4 | open |
-| E13 | Trouble board, one for each capitals set: send missed ones there, play it by typing or on the map, 3 in a row and you may take it off, dots show how close | trPicker, trPage, trEnd | 5 + 4 | open |
+| E13 | Trouble board, one for each capitals set: send missed ones there, play it by typing or on the map, 3 in a row and you may take it off, dots show how close | trPicker, trPage, trEnd | 5 + 4 | done: learn/memory/troubles.js, with the map and typing of area 4 |
 | E14 | Best scores a game, group, mode and difficulty | bests | 4 | part: saved in the same place |
 | E15 | Everything in English only | geo | all | rule: review at each merge |
 
@@ -128,13 +128,13 @@ Last updated: at the skeleton and core stage, before the nine areas are merged.
 | # | Feature | From | Area | State |
 |---|---|---|---|---|
 | F1 | Every answer updates how well you remember that item (time, hints, easy or hard question) | memory.js seen | 1 | done: the same file |
-| F2 | 90% on the first try and a set is "learned" and joins the checks | learnRun | 1 + 5 | part: rule done |
-| F3 | Quick checks: a few questions from each due set, weakest first, within 3, 5, 10 or 15 minutes a day; the rest waits for tomorrow | plan, startChecks | 5 | open |
-| F4 | End of the checks: what held, what wobbles, when it returns | summary | 5 | open |
-| F5 | Learned, Solid (a week), Locked in (a month), Permanent (three months); a wobbly medal and its comeback | finishCheck, passed | 5 | open |
+| F2 | 90% on the first try and a set is "learned" and joins the checks | learnRun | 1 + 5 | done |
+| F3 | Quick checks: a few questions from each due set, weakest first, within 3, 5, 10 or 15 minutes a day; the rest waits for tomorrow | plan, startChecks | 5 | done: learn/memory, in helpings of 12 at most |
+| F4 | End of the checks: what held, what wobbles, when it returns | summary | 5 | done |
+| F5 | Learned, Solid (a week), Locked in (a month), Permanent (three months); a wobbly medal and its comeback | finishCheck, passed | 5 | done: the rule is the same file, shown on What you know |
 | F6 | Medal chips on each game with the next check | chips | 5 + 4 | open |
-| F7 | "Hold off on new sets" when behind; "Learn something new" when light | todayCard | 5 | open |
-| F8 | Days kept in a row, with free days for rest | keepStreak | 5 | open |
+| F7 | "Hold off on new sets" when behind; "Learn something new" when light | todayCard | 5 | done |
+| F8 | Days kept in a row, with free days for rest | keepStreak | 5 | done |
 | F9 | Trophies: milestones, habit, beating yourself; each pays carrots once; progress on the rest | achDefs, award | 10 + 5 | open |
 | F10 | Trophy room: medals by level, shelf of every set, daily time | trophy | 10 | open |
 | F11 | Progress page: streak, best streak, days, last 14 days, learned and strong by skill, best scores, presidents to practice, island life | stats, geoStats | 5 + 2 | open |

@@ -1,0 +1,33 @@
+/* The end of a round: the best score, the carrots, the memory, and what to play next. The rules are v90's.
+
+   finish(o)(sum) -> the view of the end screen (learn/player/end.js).   o = {
+     game      what the memory calls it: "pres" | "flags" | "capsus" ... | a word board      key    the name of its best score ("1-12", "eu:tap:hard")
+     bests     where the best scores live            thing  what is paid for ("pres:1-12")     first()  is this its first finish ever?
+     again()   the same round once more              next: { title, icon, go }                  the next best thing to play
+     missed()  [{ text, sub, say, id }]              practise(ids)                              a round of only those
+     real      false: a round of only some items (missed ones, quick practice). No best score, no first finish
+     after()   more to write down                    line, tags, notes()                        more for the end screen } */
+import { app, el, finished, esc } from "./deps.js";
+import { mmss, today, result } from "./score.js";
+
+/* Opens a round, or another screen, in this one's place. */
+export const go = (params, name = "board") => app.go(name, params, { replace: true });
+
+const when = (d) => { const n = Math.round((new Date(d + "T12:00") - new Date(today() + "T12:00")) / 864e5); return n <= 1 ? "tomorrow" : `in ${n} days`; };
+/* What the memory says about the sets of this round: learned for the first time, or a better medal. */
+const medals = ({ news, m }) => news.slice(0, 3).map((x) => `<span class="bd-medal">${m?.medalSvg?.(x.level, 34) || ""}<span><b>${esc(x.deck.name)}</b>: ${x.learned ? "learned" : (m?.LEVEL?.[x.level] || "").toLowerCase()}${x.next ? `. Next check ${when(x.next)}` : ""}</span></span>`);
+
+export const finish = (o) => async (sum) => {
+  const real = o.real !== false, first = real && o.first();
+  const { prev, better } = result(o.bests, o.key, sum.right, sum.total, sum.secs, real);
+  o.after?.(); app.save();
+  const mem = await finished(o.game, o.key, { pct: sum.pct, secs: sum.secs, prev, better, all: real });
+  const reward = app.pay(o.thing, first ? "first" : "again", sum.acc), missed = o.missed?.() || [], n = missed.length;
+  return {
+    score: sum.pct + "%", scoreSub: `${sum.right} of ${sum.total}`, isNew: first, reward, best: { prev, better }, line: o.line ?? null, goal: better && !!prev,
+    tags: [{ icon: "clock", text: mmss(sum.secs) }, ...(o.tags || [])], notes: [...medals(mem), ...(o.notes?.(sum) || [])].filter(Boolean).map((x) => (typeof x === "string" ? el("span", { html: x }) : x)),
+    missed: missed.slice(0, 12).map(({ text, sub, say }) => ({ text, sub, say })),
+    missedRun: n && o.practise ? { title: app.t(n === 1 ? "Practise this one" : `Practise these ${n}`, n === 1 ? "Practica esta" : `Practica estas ${n}`), icon: "refresh", go: () => o.practise(missed.map((x) => x.id)) } : null,
+    again: { title: app.t("Play again", "Otra vez"), go: o.again }, next: o.next || null
+  };
+};
