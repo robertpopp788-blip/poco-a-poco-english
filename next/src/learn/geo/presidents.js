@@ -35,7 +35,7 @@ export function open(params) {
   const mode = params.mode || "find", hard = !!params.hard, all = `1-${D.PRES.length}`, range = params.id || all, [from, to] = range.split("-").map(Number), type = mode !== "find";
   const only = params.only && new Set(params.only), list = D.PRES.filter((p) => p.n >= from && p.n <= to), pool = only ? list.filter((p) => only.has(p.id)) : list, full = range === all;
   const key = (type ? (mode === "random" ? "rand" : "type") + (full ? "" : ":" + range) : range) + (hard ? ":hard" : "");
-  const title = only ? "Presidents to practise" : type ? (mode === "random" ? "Presidents, any order" : "Presidents, in order") : full ? "All the presidents" : `Presidents ${from} to ${to}`, missed = new Set();
+  const title = only ? "Presidents to practice" : type ? (mode === "random" ? "Presidents, any order" : "Presidents, in order") : full ? "All the presidents" : `Presidents ${from} to ${to}`, missed = new Set();
   preload(pool);
   const g = Object.assign(base(only && !type ? list : pool, hard), {
     mode: type ? "type" : "find", queue: mode === "order" ? pool.slice() : shuffle(pool), title, jumps: mode === "random", id: (p) => p.id,

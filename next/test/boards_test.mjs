@@ -58,7 +58,7 @@ await page.keyboard.press("ArrowRight"); check("the arrows walk the tiles", awai
 await view(PHONE); await open("board", { set: "presidents", id: "1-12" }, ".bd-grid"); { const n = await solve(99, 3); check("twelve presidents, one with help", n === 12, n); } await sleep(700); await pic("board-finish");
 check("then the end", await ended()); await sleep(1200); await pic("board-end");
 check("eleven of twelve is 92%", /92%/.test(await endText()) && (await best("pres|best|1-12"))?.pct === 92, await endText());
-check("the first finish pays", await page.evaluate(() => app.S.eco.carrots >= 30)); check("the missed one can be practised", /Practise this one/.test(await endText()));
+check("the first finish pays", await page.evaluate(() => app.S.eco.carrots >= 30)); check("the missed one can be practiced", /Practice this one/.test(await endText()));
 await page.keyboard.press("Enter"); check("Enter goes on to the next range", await wait(() => document.querySelector(".pl")?.getAttribute("aria-label") === "Presidents 13 to 24"));
 await open("board", { set: "presidents", id: "13-24", hard: true }, ".bd-grid"); check("hard: played to the end", (await solve()) === 12); check("hard has its own best", (await ended()) && (await best("pres|best|13-24:hard"))?.pct === 100);
 await view(LAPTOP); await open("board", { set: "presidents", id: "1-47", mode: "order" }, ".bd-in");

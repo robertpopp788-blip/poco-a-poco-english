@@ -18,7 +18,7 @@ export default async function (root, params, ctx) {
   const n = T.BOARDS[app.side].reduce((a, k) => a + T.ids(app.S, k).length, 0), won = Object.keys(M.sideRec().ach || {}).length;
   const right = el("div.mm-col", List([
     p.suggest && (p.light || !p.n) ? { icon: "cards", hue: 3, title: t("Learn something new", "Aprende algo nuevo"), sub: p.suggest.name, onTap: () => app.go(...p.suggest.go) } : null,
-    { icon: "trouble", hue: 2, title: t("Trouble board", "Tablero de problemas"), sub: n ? `${n} to practise` : "The ones that keep slipping", onTap: () => app.go("trouble", {}) },
+    { icon: "trouble", hue: 2, title: t("Trouble board", "Tablero de problemas"), sub: n ? `${n} to practice` : "The ones that keep slipping", onTap: () => app.go("trouble", {}) },
     { icon: "medal", hue: 1, title: t("Trophies", "Trofeos"), sub: `${won} of ${M.defs().length}`, onTap: () => app.go("trophies", {}) }
   ].filter((x) => x && (x.icon !== "medal" || app.hasScreen("trophies")))), el("h2.title", t("Your sets", "Tus sets")), el("div", o.fams.map(family)));
   root.append(Page({ title: t("What you know", "Lo que sabes"), back: () => app.back(), wide: true, class: "mm-page" }, el("div.mm-cols", left, right)));

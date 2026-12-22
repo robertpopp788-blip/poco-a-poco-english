@@ -10,8 +10,8 @@ import { stopListening } from "../core/speech.js";
 import { iconSvg } from "../ui/icons.js";
 import { Dialog } from "../ui/index.js";
 import { Figure, COMPANION } from "../ui/figures.js";
-import { player, exercise, keepRound, dropSaved, resumeRound } from "./player.js";
-import { h, words, esc, buzz, anim, pop, wobble, rise, burst, fly, glide, calm } from "./player/dom.js";
+import { player, exercise, keepRound, dropSaved, resumeRound, meaning, roundsToday, countRound } from "./player.js";
+import { h, words, esc, buzz, anim, pop, wobble, rise, burst, fly, glide, calm, fitWords } from "./player/dom.js";
 import { garland } from "./player/garland.js";
 import { game, onBeat, heatOf } from "./player/sound.js";
 import { speak, hush, quiet, talking } from "./player/follow.js";
@@ -21,13 +21,18 @@ async function typeOf(name) {
   if (!d.render && d.load) Object.assign(d, (await d.load()).default);
   return d;
 }
-const PRAISE = ["Nice!", "Yes!", "You got it!", "Lovely!", "Perfect!", "Exactly!", "That's it!"];
+const PRAISE = ["Nice!", "Yes!", "You got it!", "Lovely!", "Perfect!", "Exactly!", "That's it!", "Good one!", "Spot on!", "Just right!", "Of course!", "Easy for you!"], FIXED = ["Now you have it!", "Got it this time!", "And it's fixed!"];
 const CHEER = { 3: "3 in a row", 5: "5 in a row!", 7: "On a roll!", 10: "10! Unstoppable", 15: "15! Wow", 20: "20 in a row!" };
-let praise = 0;
+let praise = Math.floor(Math.random() * 12);
+const SKIES = ["morning", "noon", "gold", "sunset", "night"]; // the day goes on from round to round
 
 /* The land behind the round. The sun climbs with every answer and grows its rays with the streak; the nearest hill is the paper she
    works on, and her companion looks over it. */
-const HILLS = `<svg class="pl-hills" viewBox="0 0 400 120" preserveAspectRatio="none" aria-hidden="true"><path class="a" d="M0 66C50 18 118 18 186 56S320 96 400 34V121H0z"/><path class="b" d="M0 96C40 60 96 44 168 72S330 104 400 64V121H0z"/><path class="c" d="M0 104C96 84 176 84 250 97S360 108 400 98V121H0z"/></svg>`;
+const hills = (n) => `<svg class="pl-hills" viewBox="0 0 400 120" preserveAspectRatio="none" aria-hidden="true">${LAND[n].map((d, i) => `<path class="${"abc"[i]}" d="${d}"/>`).join("")}</svg>`;
+const STARS = `<svg class="pl-stars" viewBox="0 0 400 100" preserveAspectRatio="xMidYMid slice">${[[24, 62], [58, 28], [96, 74], [128, 40], [171, 66], [203, 30], [238, 58], [276, 76], [301, 34], [338, 62], [374, 44]].map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="${i % 3 ? 1 : 1.7}"/>`).join("")}</svg>`;
+const LAND = [["M0 66C50 18 118 18 186 56S320 96 400 34V121H0z", "M0 96C40 60 96 44 168 72S330 104 400 64V121H0z", "M0 104C96 84 176 84 250 97S360 108 400 98V121H0z"],
+  ["M0 40C70 14 120 70 190 62S300 12 400 58V121H0z", "M0 84C60 92 120 50 210 66S340 92 400 52V121H0z", "M0 96C90 108 170 86 240 90S350 104 400 94V121H0z"],
+  ["M0 74C80 70 130 22 214 24S340 74 400 60V121H0z", "M0 70C70 48 140 88 220 84S330 48 400 76V121H0z", "M0 100C80 90 180 104 262 92S360 88 400 100V121H0z"]];
 const SUN = `<svg class="pl-sun" viewBox="-100 -100 200 200" aria-hidden="true"><g class="rays">${Array.from({ length: 16 }, (_, i) => `<path transform="rotate(${i * 22.5})" d="M-6-54L0-94 6-54z"/>`).join("")}</g><circle r="46"/></svg>`;
 
 export default function (el, params, ctx) {
@@ -46,11 +51,11 @@ export default function (el, params, ctx) {
   /* ---------- the screen ---------- */
   const badge = h("div.pl-streak", { role: "status" }), top = h("header.pl-top", {}, h("button.press.icon-btn.bare.pl-x", { "aria-label": "Leave", html: iconSvg("close"), onclick: () => app.back() }), g.el, h("div.pl-badge", {}, badge));
   const stage = h("main.pl-stage"), minor = h("div.pl-minor"), main = h("button.press.btn.main.pl-main", { hidden: true }), dock = h("footer.pl-dock", {}, minor, main), sheet = h("section.pl-fb", { hidden: true, "aria-live": "polite" });
-  const cheer = h("div.pl-cheer", { "aria-hidden": "true" }), pal = h("div.pl-pal", {}, Figure(COMPANION[side])), sky = h("div.pl-sky", { "aria-hidden": "true", html: SUN });
-  sky.append(pal); sky.insertAdjacentHTML("beforeend", HILLS);
+  const cheer = h("div.pl-cheer", { "aria-hidden": "true" }), pal = h("div.pl-pal", {}, Figure(COMPANION[side])), sky = h("div.pl-sky", { "aria-hidden": "true", html: STARS + SUN });
+  sky.append(pal); sky.insertAdjacentHTML("beforeend", hills(roundsToday() % 3));
   /* A phone closes its keyboard when the field it writes in goes away. This one holds it open between two typed answers. */
   const keeper = h("input.pl-keeper", { tabindex: "-1", "aria-hidden": "true", autocomplete: "off", autocapitalize: "off" });
-  const root = h("div.pl", { "data-kind": o.kind, "aria-label": title }, sky, top, stage, dock, sheet, cheer, keeper);
+  const root = h("div.pl", { "data-kind": o.kind, "data-sky": SKIES[roundsToday() % SKIES.length], "data-land": roundsToday() % 3, "aria-label": title }, sky, top, stage, dock, sheet, cheer, keeper);
   root.round = r; r.root = root; root.tabIndex = -1; el.append(root); player.live = r;
   root.style.setProperty("--p", total ? r.done / total : 0);
   root.focus({ preventScroll: true });
@@ -72,6 +77,13 @@ export default function (el, params, ctx) {
   setHeat();
   const spot = () => (g.one ? Math.min(g.n - 1, r.done) : Math.min(g.n - 1, Math.floor((r.done / total) * g.n)));
   const progress = () => { root.style.setProperty("--p", total ? Math.min(1, r.done / total) : 1); if (!g.one) g.fill(r.done / total); };
+
+  /* A question that needs little room gives it to the land: the hills rise, and the letters grow. 0, 1 or 2 steps, only as many as fit. */
+  const settleRoom = (under = 0) => {
+    if (!x || o.kind === "board") return; const e = x.el, H = root.clientHeight; e.style.minHeight = "0"; const free = H * 0.81 - e.offsetHeight - (under || dock.offsetHeight || 96); e.style.minHeight = "";
+    room = under ? Math.min(room, free > H * 0.2 ? 2 : free > H * 0.09 ? 1 : 0) : free > H * 0.36 ? 2 : free > H * 0.22 ? 1 : 0; root.dataset.room = room; root.style.setProperty("--room", room);
+  };
+  let room = 0;
 
   /* ---------- one question ---------- */
   let x = null, busy = false, fbAt = 0, goOn = null, leaving = false, asking = false, undo = null;
@@ -120,6 +132,7 @@ export default function (el, params, ctx) {
     stage.replaceChildren(me.el); stage.scrollTop = 0; root.classList.remove("fb-ok", "fb-no");
     if (item.retry) me.el.append(h("p.pl-again", {}, h("span.pl-ic", { html: iconSvg("refresh") }), words(t("Once more", "Otra vez"))));
     const out = def.render(me.el, item, me); if (typeof out === "function") me.off(out);
+    fitWords(me.el); settleRoom();
     anim(me.el, [{ opacity: 0, transform: "translateX(30px)" }, { opacity: 1, transform: "none" }], { duration: 260 });
     if (!root.contains(document.activeElement) || document.activeElement === keeper) root.focus({ preventScroll: true });
   }
@@ -127,10 +140,10 @@ export default function (el, params, ctx) {
     r.streak = ok ? r.streak + 1 : 0; r.best = Math.max(r.best, r.streak);
     game.cue(ok, r.streak); setHeat(); face(ok);
     if (!ok) return buzz([30, 50, 30]);
-    const heat = heatOf(r.streak); buzz(14); if (at) burst(at, { n: 8 + heat * 3, far: 70 + heat * 14, host: root }); pop(badge, 1.3);
+    const heat = heatOf(r.streak); buzz(14); // (the cheer hangs from the streak badge, so the garland stays in sight) if (at) burst(at, { n: 8 + heat * 3, far: 70 + heat * 14, host: root }); pop(badge, 1.3);
     const c = CHEER[r.streak]; if (!c) return;
     cheer.textContent = c;
-    anim(cheer, [{ opacity: 0, transform: "translate(-50%,20px) scale(.6) rotate(-6deg)" }, { opacity: 1, transform: "translate(-50%,0) scale(1.08) rotate(-3deg)", offset: 0.25 }, { opacity: 1, transform: "translate(-50%,-4px) scale(1) rotate(-3deg)", offset: 0.7 }, { opacity: 0, transform: "translate(-50%,-30px) scale(.95) rotate(-3deg)" }], { duration: 1300 });
+    anim(cheer, [{ opacity: 0, transform: "scale(.3)" }, { opacity: 1, transform: "scale(1.08)", offset: 0.2 }, { opacity: 1, transform: "none", offset: 0.75 }, { opacity: 0, transform: "scale(.6)" }], { duration: 1400 });
   }
   /** One answer inside a longer game (a line of a paragraph, a card of a deck). at: the element it landed on. */
   function tick(ok, { at, id, count = true, mark, quiet: silent = false, bonus = false } = {}) {
@@ -172,15 +185,17 @@ export default function (el, params, ctx) {
   }
   /** "My answer should count" was accepted: the miss is taken back. */
   r.overturn = () => undo?.();
+  /* What it meant. On the English side that is Spanish help, so the setting decides. */
+  const meansOf = (item) => item.means ?? (side === "en" && !state.S.settings.es ? "" : meaning(item.ref, side));
   const node = (v) => (v == null || v === "" ? null : typeof v === "string" ? h("div", { html: v }) : v);
   function showSheet(me, res, ok) {
     fbAt = Date.now();
-    const head = res.title ?? (ok ? PRAISE[praise++ % PRAISE.length] : t("Let's look", "Vamos a ver")), next = h("button.press.btn.pl-next", { class: ok ? "good" : "main", onclick: () => go() }, words(ok ? t("Next", "Seguir") : t("Got it", "Entendido")), h("i.pl-fuse"));
+    const list = me.item.retry ? FIXED : PRAISE, mean = meansOf(me.item), head = res.title ?? (ok ? list[praise++ % list.length] : t("Let's look", "Vamos a ver")), next = h("button.press.btn.pl-next", { class: ok ? "good" : "main", onclick: () => go() }, words(ok ? t("Next", "Seguir") : t("Got it", "Entendido")), h("i.pl-fuse"));
     const body = res.body ?? (!ok && res.answer ? h("b", { text: res.answer }) : null), why = res.why ?? (res.note ? h("p", { text: res.note }) : null);
     sheet.className = "pl-fb " + (ok ? "ok" : "no"); root.classList.add(ok ? "fb-ok" : "fb-no");
     sheet.replaceChildren(h("div.pl-fbin", {}, h("div.pl-fbt", {}, h("span.pl-ic", { html: iconSvg(ok ? "check" : "bulb") }), words(head, "b")),
-      ...[body && h("div.pl-fbb", {}, node(body)), why && h("div.pl-why", {}, node(why)), node(res.extra)].filter(Boolean)), next);
-    sheet.hidden = false; main.hidden = true; minor.replaceChildren();
+      ...[body && h("div.pl-fbb", {}, node(body)), mean && h("p.pl-meant", { text: mean, lang: side === "en" ? "es" : "en" }), why && h("div.pl-why", {}, node(why)), node(res.extra)].filter(Boolean)), next);
+    sheet.hidden = false; main.hidden = true; minor.replaceChildren(); settleRoom(sheet.offsetHeight);
     me.el.querySelector(".pl-gap, .pl-sentence, .pl-typed, .pl-line")?.scrollIntoView({ block: "center" });
     anim(sheet, [{ transform: "translateY(100%)" }, { transform: "none" }], { duration: 300 });
     if (!/^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName)) next.focus({ preventScroll: true });
@@ -188,7 +203,7 @@ export default function (el, params, ctx) {
     goOn = go;
     /* A right answer goes on by itself once the sentence has been said. A miss waits for her. */
     if (ok && res.wait !== false && !why && !calm()) {
-      const min = res.wait || 1100, hold = () => { clearTimeout(timer); sheet.classList.add("held"); };
+      const read = mean ? 700 + 36 * mean.length : 0, min = Math.max(res.wait || 1100, read) * (heatOf(r.streak) >= 2 ? 0.8 : 1), hold = () => { clearTimeout(timer); sheet.classList.add("held"); };
       sheet.style.setProperty("--wait", min + "ms"); sheet.classList.add("auto");
       const timer = setTimeout(async () => { await quiet(5000); if (goOn === go && !asking && !sheet.classList.contains("held")) { goOn = null; advance(); } }, min);
       me.off(() => clearTimeout(timer));
@@ -200,12 +215,22 @@ export default function (el, params, ctx) {
 
   /* ---------- keys ---------- */
   document.addEventListener("keydown", (e) => {
-    if (r.ended || e.metaKey || e.ctrlKey || e.altKey || document.querySelector("dialog[open]")) return;
+    if (e.metaKey || e.ctrlKey || e.altKey || document.querySelector("dialog[open]")) return;
+    if (r.ended) { // the last Enter of the round must not run past the end screen
+      if (e.key !== "Enter") return;
+      if (e.repeat || Date.now() - endAt < 900) return e.preventDefault();
+      const b = root.querySelector(".pl-ebtns .main"); if (b && !e.target.closest?.("button, a, input, summary")) { e.preventDefault(); b.click(); }
+      return;
+    }
     const typing = /^(INPUT|TEXTAREA)$/.test(e.target.tagName) && !e.target.readOnly && e.target !== keeper;
     if (goOn) { if (e.key === "Enter" || (e.key === " " && !typing)) { if (e.target.closest?.(".pl-fbin button, .pl-top")) return; e.preventDefault(); if (!e.repeat) goOn(); } return; }
     if (x && !busy && x.keys && x.keys(e, typing)) { e.preventDefault(); return; }
-    const onButton = e.target.tagName === "BUTTON" && root.contains(e.target);
-    if (e.key === "Enter" && !e.repeat && !main.hidden && !main.disabled && !(e.target.tagName === "TEXTAREA" && e.shiftKey) && !(onButton && e.target !== main)) { e.preventDefault(); main.click(); }
+    /* Enter is the main button, wherever it is: the round's own, one an exercise drew in the stage, or the microphone. A button she went
+       to with Tab keeps its own Enter; one she clicked a moment ago doesn't. */
+    if (e.key !== "Enter" || e.repeat || (e.target.tagName === "TEXTAREA" && e.shiftKey)) return;
+    const tabbed = e.target.closest?.("button, a, summary, [role=button]"); if (tabbed && root.contains(tabbed) && tabbed.matches(":focus-visible") && tabbed !== main) return;
+    const go = main.hidden ? [...stage.querySelectorAll(".btn.main, [data-enter], .pl-mic, .es-mic")].find((b) => b.offsetWidth && !b.disabled) : main;
+    if (go && !go.disabled) { e.preventDefault(); go.click(); } else if (tabbed && !main.hidden) e.preventDefault();
   }, { signal: ctx.signal });
 
   /* ---------- leaving ---------- */
@@ -226,13 +251,14 @@ export default function (el, params, ctx) {
   });
 
   /* ---------- the end ---------- */
+  let endAt = 0;
   async function end() {
     const fin = !r.finaleDone && o.finale?.(r); r.finaleDone = true;
     if (fin) { queue.push({ ...fin, intro: true, finale: true }); return advance(); }
-    r.ended = true; clearX();
+    r.ended = true; endAt = Date.now(); clearX(); r.nth = countRound();
     if (o.resume) dropSaved(side);
     const pct = total ? Math.round((r.right / total) * 100) : 100;
-    const sum = { kind: o.kind, id: o.id, title: o.title, side, right: r.right, total, pct, acc: total ? r.right / total : 1, best: r.best, secs: Math.round((Date.now() - t0) / 1000), missed: r.missed, missedIds: (keep?.missed || []).concat(r.missed.map((i) => i.id)), newCount: r.newCount, marks: g.marks.slice(), extra: r.extra };
+    const sum = { kind: o.kind, id: o.id, title: o.title, side, right: r.right, total, pct, acc: total ? r.right / total : 1, best: r.best, secs: Math.round((Date.now() - t0) / 1000), missed: r.missed, missedIds: (keep?.missed || []).concat(r.missed.map((i) => i.id)), newCount: r.newCount, marks: g.marks.slice(), extra: r.extra, nth: r.nth, items: o.items };
     const view = (await o.onEnd?.(sum)) || {};
     if (r.gone) return;
     game.finish(view.pct ?? pct);
@@ -240,7 +266,7 @@ export default function (el, params, ctx) {
     const { endScreen } = await import("./player/end.js"); if (r.gone) return;
     clearTimeout(moodT); dock.remove(); sheet.remove(); badge.classList.remove("on"); g.el.style.visibility = "hidden";
     root.classList.add("ended"); root.style.setProperty("--p", 1); pal.replaceChildren(Figure(COMPANION[side], { mood: "happy" }));
-    r.view = view; endScreen({ stage, root, sum, view, close: () => app.back(), side });
+    endAt = Date.now(); r.view = view; endScreen({ stage, root, sum, view, close: () => app.back(), side });
   }
   /** Puts more questions in: next (0) or further back. */
   r.add = (items, at = queue.length) => { queue.splice(at, 0, ...items); stash(); };

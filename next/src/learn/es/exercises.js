@@ -120,7 +120,7 @@ export const speaking = {
         const { score } = scoreSpoken(item.text, txt), gap = !item.gap || item.gap.accept.some((a) => heardAll(a, txt)), ok = item.ask ? heardAll(item.text, txt) : gap && score >= (item.gap ? 0.75 : item.need || 0.7), k = paint(txt, true);
         if (!item.ask) show();
         if (ok) return end({ ok, title: item.gap || item.ask ? undefined : k === n ? "Every word came through!" : `${k} of ${n} words came through`, wait: 1600 });
-        if (tries >= 2) return end({ ok: false, title: "We'll practise this one again", body: el("p", { lang: "es" }, item.text), say: item.text, why: item.tip ? tipHtml(item.tip) : null });
+        if (tries >= 2) return end({ ok: false, title: "We'll practice this one again", body: el("p", { lang: "es" }, item.text), say: item.text, why: item.tip ? tipHtml(item.tip) : null });
         if (item.gap || item.ask) return mic.hint(item.ask ? "Not that one. Once more?" : gap ? "That word is right. Now the whole sentence" : "Look at the gap again, then say it all");
         S.words.forEach((w) => { if (w.classList.contains("lost")) { w.setAttribute("role", "button"); w.tabIndex = 0; w.onclick = () => say(w.textContent.replace(/[^\p{L}\s]/gu, ""), { slow: true }); w.onkeydown = (e) => { if (e.key === "Enter") { e.stopPropagation(); w.onclick(); } }; } });
         mic.hint("Almost. Tap a marked word to hear it, then try again");

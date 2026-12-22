@@ -23,6 +23,8 @@ export function h(tag, props, ...kids) {
 export const words = (x, tag = "span") => h(tag + ".pl-words", {}, h("span", { text: x?.main ?? x }), x?.help ? h("small.pl-help", { text: x.help, lang: "es" }) : null);
 
 export function buzz(p) { try { if (state.S?.settings?.buzz !== false && navigator.vibrate) navigator.vibrate(p); } catch (e) { /* no motor */ } }
+/** Tells the css how long the longest word is (--w), so big type gets smaller before a word breaks. */
+export const fitWords = (box) => box.querySelectorAll(".pl-word, .pl-prompt, .pl-sentence, .pl-pad, .pl-pair").forEach((e) => e.style.setProperty("--w", Math.max(4, ...(e.firstElementChild?.tagName === "SPAN" && e.tagName === "BUTTON" ? e.firstElementChild : e).textContent.trim().split(/\s+/).map((w) => [...w].length))));
 const EASE = "cubic-bezier(.2,.8,.2,1)", SPRING = "cubic-bezier(.3,1.6,.5,1)";
 export function anim(el, frames, o) { return calm() || !el?.animate ? null : el.animate(frames, { easing: EASE, fill: "none", ...o }); }
 export const pop = (el, to = 1.12) => anim(el, [{ transform: "scale(1)" }, { transform: `scale(${to})`, offset: 0.35 }, { transform: "scale(1)" }], { duration: 380, easing: SPRING });

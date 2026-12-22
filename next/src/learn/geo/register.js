@@ -15,7 +15,7 @@ function boards() {
   game.push(["lk1", "lk2"].filter((k) => G.LOOKS[k]).map((k, i) => ({ id: `flags:${k}:tap`, title: `Look-alikes ${i + 1}`, icon: "twins", best: fb[k + ":tap"], go: ["board", { set: "looks", id: k, mode: "tap" }] })));
   return game;
 }
-const SUB = { president: "A name comes up, you find his number.", map: "Press each capital and watch the map fill with colour.", pin: "One place at a time. Type or say its capital.", flag: "A country comes up, you find its flag.", twins: "The ones that are easy to mix up, side by side." };
+const SUB = { president: "A name comes up, you find his number.", map: "Press each capital and watch the map fill with color.", pin: "One place at a time. Type or say its capital.", flag: "A country comes up, you find its flag.", twins: "The ones that are easy to mix up, side by side." };
 /* The game with the least finished comes next; when everything has been won, the lowest best score. */
 app.addStep(20, () => {
   const all = boards().map((g) => ({ done: g.filter((x) => x.best).length / g.length, open: g.find((x) => !x.best) })).filter((g) => g.open).sort((a, b) => a.done - b.done)[0], x = all?.open;

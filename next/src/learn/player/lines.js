@@ -34,14 +34,15 @@ export default {
       const v = inp.value.trim(), r = item.judge(k, v), row = rows[k], own = row.querySelector(".pl-own"); mine[k] = v; if (r.ok && !r.close) x.hold(); else inp.blur(); inp.readOnly = true;
       box.hidden = true; help.replaceChildren(); x.minor([]);
       own.hidden = false; own.textContent = v; own.lang = L[k].to; x.rise(own, 0, 40);
+      const story = r.ok && !r.close ? v : L[k].model; // the text that grows on the page is a right one: hers, or the model
       row.classList.add(r.ok ? "good" : "soft");
       x.tick(r.ok, { at: own, id: item.id + "-" + k });
       if (L[k].lang !== x.lang) x.speak(L[k].model);
-      const note = h("div.pl-model", {}, h("small", {}, x.words(r.title || (r.ok ? r.close ? t("Close! One good way:", "¡Casi! Una buena forma:") : t("One good way:", "Una buena forma:") : t("Here is one way:", "Así se puede decir:")))), h("p", { html: r.html, lang: L[k].to }), r.extra || null);
+      const note = h("div.pl-model", {}, h("small", {}, x.words(r.title || (r.ok ? r.close ? t("One good way:", "Una buena forma:") : t("One good way:", "Una buena forma:") : t("Here is one way:", "Así se puede decir:")))), h("p", { html: r.html, lang: L[k].to }), r.extra || null);
       row.append(note); x.rise(note, 120); row.scrollIntoView({ block: "nearest", behavior: x.calm() ? "auto" : "smooth" });
-      ask.replaceChildren(x.words(r.ok ? t("That works!", "¡Muy bien!") : t("Compare them", "Compáralas")));
+      ask.replaceChildren(x.words(r.ok ? r.close ? t("Compare them", "Compáralas") : t("That works!", "¡Muy bien!") : t("Here is a good one", "Así queda bien")));
       const last = k === L.length - 1; let fast = 0;
-      end = () => { if (end === null) return; end = null; clearTimeout(fast); note.remove(); r.onNext?.(); k++; x.keep(mine.slice()); last ? review() : open(); };
+      end = () => { if (end === null) return; end = null; clearTimeout(fast); note.remove(); own.textContent = story; r.onNext?.(); k++; x.keep(mine.slice()); last ? review() : open(); };
       go = x.main(last ? (item.review ? t("See it all", "Ver todo") : t("Finish", "Terminar")) : t("Next sentence", "Siguiente"), () => end?.());
       if (!r.ok || r.close) go.el.focus({ preventScroll: true });
       if (r.ok && !r.close && !last && !r.extra) fast = setTimeout(async () => { if (!x.dead) end?.(); }, 2600); x.off(() => clearTimeout(fast));
@@ -50,7 +51,7 @@ export default {
       const R = item.review; rows.forEach((r) => r.classList.remove("now", "past"));
       if (!R) { x.quietly(item.finish(mine)); return x.next(); }
       const res = R.check(mine.join(" ")), pct = Math.round(res.score * 100);
-      rows.forEach((r, i) => r.append(h("p.pl-was", { html: item.judge(i, mine[i]).html, lang: L[i].to })));
+      rows.forEach((r, i) => { r.querySelector(".pl-own").textContent = mine[i]; r.append(h("p.pl-was", { html: item.judge(i, mine[i]).html, lang: L[i].to })); });
       page.classList.add("both"); ask.replaceChildren(x.words(res.title), h("small.pl-n", { text: `${pct}% of the key words` }));
       x.el.append(h("p.pl-eline", {}, x.words(t("Other words can be right too. You decide: did you get the meaning?", "Otras palabras también valen. Tú decides: ¿entendiste la idea?"))));
       page.scrollIntoView({ block: "start" }); const stage = x.el.parentElement; if (stage) stage.scrollTop = 0;
@@ -59,7 +60,7 @@ export default {
     }
     x.on(inp, "input", () => { x.touched = true; go.enable(!!inp.value.trim()); if (item.live) light(item.live(k, inp.value)); });
     x.el.append(ask, page, box, help);
-    mine.forEach((v, i) => { const o = rows[i].querySelector(".pl-own"); o.hidden = false; o.textContent = v; });
+    mine.forEach((v, i) => { const o = rows[i].querySelector(".pl-own"); o.hidden = false; const r = item.judge(i, v); o.textContent = r.ok && !r.close ? v : L[i].model; });
     k < L.length ? open() : (box.hidden = true, review());
   }
 };

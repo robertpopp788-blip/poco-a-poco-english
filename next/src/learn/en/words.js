@@ -2,7 +2,8 @@
    fields are the ones these lessons had before v70 (S.items, S.skills.vocab, S.sorted, S.para, S.extra), so old progress counts.
      startWords({ mode })    a round of words       startSort()    the deck       startParagraph()    sentence by sentence */
 import "../player/types.js";
-import { startRound, registerRound, player } from "../player.js";
+import "./meanings.js";
+import { startRound, registerRound, player, roundsToday } from "../player.js";
 import { state, save } from "../../core/state.js";
 import { today, addDays } from "../../core/dates.js";
 import { emit } from "../../core/bus.js";
@@ -43,16 +44,21 @@ function wordMode(q, s) {
   const strong = [canListen && "say", canSpeak && "dictate", clozeOf(q.it) && "cloze"].filter(Boolean);
   return strong.length ? pick(strong) : "toEn";
 }
+/* What the answer on the stage doesn't say yet: other right words, and the word at work in a sentence. */
+function detailOf(it, mode) {
+  const other = mode === "toEs" ? esList(it).slice(1) : [], both = mode === "dictate" || mode === "cloze";
+  return (both ? `<b>${esc(it.en)}</b> · <span lang="es">${esc(it.es)}</span><br>` : other.length ? `Also <b lang="es">${esc(other.join(", "))}</b><br>` : "") + (it.ex ? esc(it.ex).replace(new RegExp("\\b" + escRe(esc(it.en)), "i"), "<b>$&</b>") : "");
+}
 function wordItem(q) {
   const it = q.it, s = S().items[it.id], mode = wordMode(q, s), learning = q.isNew || q.retry || (s ? s.box : 0) <= 4;
   const base = { id: it.id, ref: it, dir: mode === "toEs" || mode === "toEn" ? mode : undefined, isNew: q.isNew, practice: q.practice, uncounted: q.check, checkUp: q.check,
-    detail: `<b>${esc(it.en)}</b> · <span lang="es">${esc(it.es)}</span>${it.ex ? `<br><i>${esc(it.ex)}</i>` : ""}`, type: "type", dontKnow: learning };
+    type: "type", dontKnow: learning, detail: detailOf(it, mode), pic: drawn(it.en) };
   const protest = (es) => (x, typed) => protestButton(() => { const r = protestWord(C().vocab, it, typed, es); log({ kind: "word", item: it.id, to_es: es, prompt: es ? it.en : it.es, expected: es ? it.es : it.en, answer: typed, auto_ok: r.ok }); return r; }, () => { rememberAnswer(S(), it, typed, es, today()); x.round.overturn(); });
   if (mode === "say") return { ...base, type: "say", label: t("Say it in English", "Dila en inglés"), text: it.en, ask: { prompt: it.es, start: it.en[0] }, instead: () => wordItem({ ...q, noMic: true }) };
   if (mode === "dictate") return { ...base, listen: it.en, word: onBoard(it.en), answers: [it.en], check: (v) => checkTyped(v, [it.en], allowTo(it)), noAuto: true, slots: true };
   if (mode === "cloze") return { ...base, s: clozeOf(it), sub: it.es, answers: [it.en], check: toEn(it), show: it.en, protest: protest(false) };
   if (mode === "toEs") return { ...base, label: t("Write it in Spanish", "Escríbela en español"), prompt: it.en, hear: it.en, word: onBoard(it.en), answers: esList(it), show: esList(it)[0] || it.es, check: toEs(it), lang: "es", say: it.en, protest: protest(true) };
-  return { ...base, label: q.check ? t("From memory", "De memoria") : t("Write it in English", "Escríbela en inglés"), prompt: it.es, answers: [it.en], check: toEn(it), slots: true, start: it.en[0], say: it.en, pic: drawn(it.en), protest: protest(false) };
+  return { ...base, label: q.check ? t("From memory", "De memoria") : t("Write it in English", "Escríbela en inglés"), prompt: it.es, answers: [it.en], check: toEn(it), slots: true, start: it.en[0], say: it.en, protest: protest(false) };
 }
 /* New words are met first, and asked a couple of cards later. */
 function deal(queue) {
@@ -60,7 +66,13 @@ function deal(queue) {
   const meet = (q) => ({ type: "meet", id: "meet:" + q.it.id, intro: true, word: q.it.en, means: q.it.es, ex: q.it.ex, pic: drawn(q.it.en), own: onBoard(q.it.en) });
   fresh.forEach((q, i) => { out.push(meet(q)); if (old.length) out.push(old.shift()); if (i > 0) out.push(wordItem(fresh[i - 1])); });
   if (fresh.length) out.push(...old.splice(0, 1), wordItem(fresh[fresh.length - 1]));
-  return out.concat(old);
+  out.push(...old);
+  /* Every other round of the day warms up with pairs: known words, and the new ones once they've been met. */
+  if (roundsToday() % 2) {
+    const at = out.findLastIndex((x) => x.type === "meet") + 1, met = [...new Map(queue.filter((q) => (q.isNew ? out.slice(0, at).some((x) => x.id === "meet:" + q.it.id) : true)).map((q) => [q.it.id, q.it])).values()], cards = met.sort((a, b) => !!S().items[a.id] - !!S().items[b.id]).slice(0, 5).map((it) => ({ id: it.id, word: it.en, right: it.es.split("/")[0].trim() }));
+    if (cards.length >= 4) out.splice(at, 0, { type: "dash", id: "pairs", intro: true, opener: true, key: "en:words", style: "pairs", cards });
+  }
+  return out;
 }
 export function startWords({ mode = "normal", restore = null } = {}) {
   useFixes(content.fixes);
@@ -78,7 +90,8 @@ export function startWords({ mode = "normal", restore = null } = {}) {
       // A new word right at once is asked again in a minute. Right twice, it jumps a box.
       if (x.isNew && ok) queueCheck(x.ref);
     },
-    finale: (r) => { const list = [...new Set([...r.missed.map((m) => m.ref), ...refs.slice().reverse()])].slice(0, 6), all = [...new Set(refs)]; return all.length < 4 ? null : { type: "dash", id: "dash", key: "en:words", cards: list.map((it) => ({ id: it.id, word: it.en, options: [it.es, pick(all.filter((o) => o !== it && o.es !== it.es)).es], right: it.es })) }; },
+    finale: (r) => { if (roundsToday() % 2) return null; // these rounds had their pairs at the start
+       const list = [...new Set([...r.missed.map((m) => m.ref), ...refs.slice().reverse()])].slice(0, 6), all = [...new Set(refs)]; return all.length < 4 ? null : { type: "dash", id: "dash", key: "en:words", style: "fuse", cards: list.map((it) => ({ id: it.id, word: it.en, options: [it.es, pick(all.filter((o) => o !== it && o.es !== it.es)).es], right: it.es })) }; },
     onEnd(sum) {
       if (!sum.total) return { pct: 100, score: "", title: t("All caught up!", "¡Vas al día!"), line: t("No words to review right now.", "No hay palabras que repasar.") };
       const v = lessonEnd({ skill: "vocab", mode, sum, miss: (it) => ({ text: it.en, sub: it.es, say: it.en }), again: () => startWords({ mode: "extra" }),
@@ -111,7 +124,7 @@ export function startSort() {
     items: batch.length ? [{ type: "sort", id: "sort", cards, count: cards.length, place, protest, noRetry: true }] : [],
     onEnd(sum) {
       const left = unsorted().length, k = sum.extra.known || 0, l = sum.extra.learn || 0;
-      return { pct: 100, score: String(k), scoreSub: k === 1 ? "word you know" : "words you know", title: left ? t("All sorted!", "¡Ordenadas!") : t("Every word is sorted!", "¡Todas ordenadas!"), line: l ? t(`${l} new ${l === 1 ? "word" : "words"} to learn, a few at a time.`, `${l} por aprender, poco a poco.`) : t("You knew them all.", "Las sabías todas."),
+      return { pct: 100, score: String(k || l), scoreSub: k ? (k === 1 ? "word you know" : "words you know") : l === 1 ? "word to learn" : "words to learn", title: left ? t("All sorted!", "¡Ordenadas!") : t("Every word is sorted!", "¡Todas ordenadas!"), line: l && !k ? t("A few at a time.", "Poco a poco.") : l ? t(`${l} new ${l === 1 ? "word" : "words"} to learn, a few at a time.`, `${l} por aprender, poco a poco.`) : t("You knew them all.", "Las sabías todas."),
         grew: [{ name: "Words sorted", sub: `${total - left} of ${total}`, from: total - left - k - l, to: total - left, of: total }], again: left ? { title: t(`${Math.min(SORT_N, left)} more`, `${Math.min(SORT_N, left)} más`), go: () => startSort() } : null, next: { icon: "learn", title: t("Learn new words", "Aprender nuevas"), go: () => startWords() } };
     } });
 }

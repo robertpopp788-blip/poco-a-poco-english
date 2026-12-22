@@ -110,7 +110,7 @@ for (const side of ["es", "en", "geo"]) {
   check(side + ": plain words, no markup on the end screen", await page.evaluate(() => !/<\w|NaN|undefined|null/.test(document.querySelector(".pl").innerText)));
   await page.evaluate(() => app.reset("home")); await wait(300); await b.go("trouble"); check(side + ": one is ready to leave the board", await b.says("One is ready to leave")); await b.shot(side + "-trouble");
   const n = await page.evaluate(() => document.querySelectorAll(".mm-t").length); await b.tap("Take it off"); check(side + ": it leaves when she takes it off", await b.until((n) => document.querySelectorAll(".mm-t").length === n - 1, n));
-  await b.tap("Practise"); await b.ready(); const q = await b.item(); await type(page, q.answers[0]); await page.evaluate(() => document.querySelector(".pl-main:not([hidden])")?.click());
+  await b.tap("Practice"); await b.ready(); const q = await b.item(); await type(page, q.answers[0]); await page.evaluate(() => document.querySelector(".pl-main:not([hidden])")?.click());
   check(side + ": right answers in a row are counted", await b.until(() => /in a row|Ready to leave/.test(document.querySelector(".mm-keep")?.innerText || "")));
   if (side === "geo") for (const [name, sel] of [["On the map", ".pl svg path"], ["Type", ".pl input"]]) { await page.evaluate(() => app.reset("home")); await wait(300); await b.go("trouble", { cat: "caps:us" }); await b.tap(name); check("the capitals' board also opens: " + name, await b.until((sel) => document.body.dataset.screen === "round" && document.querySelector(".screen " + sel), sel)); await wait(600); await b.shot("geo-trouble-" + name.replace(/ /g, "")); }
   check(side + ": no errors", !noPics().length, noPics()); await b.done();
