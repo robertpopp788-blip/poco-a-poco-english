@@ -31,7 +31,7 @@ export async function quiz(ctx) {
     wait = (won ? 1.9 : 3) * slow; then = () => (++i < qs.length ? ask() : finish());
   }
   function finish() {
-    const r = game.finish("quiz", S.res), s = score(app, "quiz", S.me), won = S.me > S.click; sound.game.finish(won ? 95 : 60); (won ? ctx.world.actor("player") : click.actor)?.play?.("cheer"); marco.actor.play("clap");
+    const r = game.finish("quiz", S.res), s = score(app, "quiz", S.me), won = S.me > S.click; sound.game.leave(); (won ? ctx.world.actor("player") : click.actor)?.play?.("cheer"); marco.actor.play("clap");
     ui.title("Quiz Show"); ui.say(won ? (s.more ? "You win, with your best score ever!" : pick(["You win! Click wants a rematch.", "The star of the show is you."])) : S.me === S.click ? "A tie! That calls for another round." : "Click wins by a flash. Another round?"); ui.score(`You ${S.me} · Click ${S.click} · best ${s.best}`);
     const bad = r.trouble.reduce((n, x) => n + x.ids.length, 0);
     card.replaceChildren(el("div.quiz-end", el("b", `${r.right} of ${r.n} right`), r.misses.length ? el("span", "To look at again: " + r.misses.map((m) => m.choices[m.answer].t).join(", ")) : el("span", "Every single one!"), paid(+r.reward || 0)));

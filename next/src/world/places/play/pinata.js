@@ -24,8 +24,8 @@ export function pinata(ctx) {
   const btn = () => ui.buttons(Button("¡Dale!", hit));
   function hit() {
     if (mode !== "star" || rest > 0) return; me()?.play?.("hit"); rest = .42; S.tries++;
-    if (Math.abs(angle()) > REACH * (calm() ? 1.7 : 1.25)) { sound.game.cue(false, 0); S.run = 0; return ui.say(pick([T("Just missed!", "¡Uy, casi!"), T("Wait for it…", "Espérala…")])); }
-    jolt = 1; S.run++; const n = COUNT[S.hits++]; sound.game.cue(true, S.run); ui.say(`¡${n[0].toUpperCase()}${n.slice(1)}!`); aloud(n); line(); if (S.hits >= HITS) burst();
+    if (Math.abs(angle()) > REACH * (calm() ? 1.7 : 1.25)) { S.run = 0; sound.game.heat(0); return ui.say(pick([T("Just missed!", "¡Uy, casi!"), T("Wait for it…", "Espérala…")])); }
+    jolt = 1; S.run++; const n = COUNT[S.hits++]; sound.game.heat(S.run); ui.say(`¡${n[0].toUpperCase()}${n.slice(1)}!`); aloud(n); line(); if (S.hits >= HITS) burst();
   }
   const line = () => ui.score(mode === "star" ? `${S.hits} de ${HITS}` : `${S.got} ${S.got === 1 ? "dulce" : "dulces"}`);
   function burst() {
@@ -44,7 +44,7 @@ export function pinata(ctx) {
     if (ok) { S.got++; S.run++; sound.game.cue(true, Math.min(10, S.run)); } else { S.run = 0; S.bad++; S.got = Math.max(0, S.got - 1); sound.game.cue(false, 0); } line();
   }
   function finish() {
-    mode = "over"; sweets.forEach((s) => s.node.remove()); sweets = []; hush(); timer.set(0); const s = score(app, "pinata", S.got), n = S.got >= 3 ? carrot(app, "pinata", S.got / (S.got + S.bad)) : 0; sound.game.finish(S.got >= 12 ? 95 : 60);
+    mode = "over"; sweets.forEach((s) => s.node.remove()); sweets = []; hush(); timer.set(0); const s = score(app, "pinata", S.got), n = S.got >= 3 ? carrot(app, "pinata", S.got / (S.got + S.bad)) : 0; sound.game.leave();
     ui.say(s.more ? T("Your fullest bag yet!", "¡Tu bolsa más llena!") : S.got >= 12 ? T("Enough for the whole plaza!", "¡Alcanza para toda la plaza!") : T("Sweet! The faster you break it, the longer it rains.", "¡Qué rico! Si la rompes antes, llueve más tiempo."));
     ui.score(`${S.got} ${S.got === 1 ? "dulce" : "dulces"} · récord ${s.best}`); star.visible = true; jolt = .5; S.hits = 0; ui.buttons(Button(T("Play again", "Otra vez"), start), paid(n));
   }

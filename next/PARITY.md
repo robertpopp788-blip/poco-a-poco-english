@@ -270,7 +270,7 @@ Last updated: with all ten areas merged.
 | O2 | Right answers play two notes on the beat, higher in a run; a miss is a soft low tap; a flourish at the end | sound.js cue | 3 | done (learn_test) |
 | O3 | The beat dips when the app speaks and stops while it listens | sound.js | 1 + 3 | done |
 | O4 | Island radio with stations | sound.js music | 3 + 6 | done: it comes on with the island; stations and volume in Me |
-| O5 | No other sound effects | user's wish | all | done at this merge: the church bells swing without a sound |
+| O5 | No other sound effects | user's wish | all | done at this merge: the church bells swing without a sound, and their game is played by eye; the outdoor games are checked in play_test |
 
 ## P. For whoever runs it
 

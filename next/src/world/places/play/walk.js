@@ -30,7 +30,7 @@ export async function walk(ctx) {
     });
   }
   function finish() {
-    const r = game.finish("who", S.res), s = score(app, "walk", S.p); sound.game.finish((S.p / 12) * 100); picks.node.remove(); picks = null; go(who.reduce((a, w, n) => (w.k > who[a].k ? n : a), 0)); ui.title("Presidents' Walk"); /* the last of the six, close by */
+    const r = game.finish("who", S.res), s = score(app, "walk", S.p); sound.game.leave(); picks.node.remove(); picks = null; go(who.reduce((a, w, n) => (w.k > who[a].k ? n : a), 0)); ui.title("Presidents' Walk"); /* the last of the six, close by */
     ui.say(S.p === 12 ? "Twelve out of twelve! They'd all vote for you." : s.more ? "Your best walk so far!" : S.p > 7 ? "You know these six well by now." : "Walk past them once more: the plates tell you who's who."); ui.score(`${S.p} of 12 points · best ${s.best}`); ui.buttons(Button("Play again", start), paid(+r.reward || 0));
   }
   function start() { order = shuffle([0, 1, 2, 3, 4, 5]); i = 0; Object.assign(S, { p: 0, run: 0, res: [] }); sound.game.start("geo"); ask(); }
