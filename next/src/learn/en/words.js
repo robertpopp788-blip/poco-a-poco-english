@@ -183,8 +183,8 @@ export function startParagraph() {
         else if (avg < 0.55) { st.box = Math.max(0, st.box - 2); st.due = addDays(today(), 1); }
         else st.due = addDays(today(), 1);
       }
-      played("paragraph", "normal", nx.isNew ? 1 : 0); const full = p.s.map((x) => x.en).join(" ");
-      return { pct: Math.round(avg * 100), score: Math.round(avg * 100) + "%", line: avg >= 0.8 ? null : t("This paragraph comes back tomorrow.", "Este párrafo vuelve mañana."), missed: sum.extra.lines?.length ? sum.extra.lines : [{ text: full, say: full }], again: { title: t("Another paragraph", "Otro párrafo"), go: () => startParagraph() } };
+      played("paragraph", "normal", nx.isNew ? 1 : 0);
+      return { pct: Math.round(avg * 100), score: Math.round(avg * 100) + "%", line: avg >= 0.8 ? null : t("This paragraph comes back tomorrow.", "Este párrafo vuelve mañana."), missed: sum.extra.lines || [], notes: avg >= 0.8 && !nx.practice ? [st.box < 2 ? t("This paragraph comes back tomorrow.", "Este párrafo vuelve mañana.") : t(`This paragraph comes back in ${INTERVALS[st.box]} days.`, `Este párrafo vuelve en ${INTERVALS[st.box]} días.`)] : [], again: { title: t("Another paragraph", "Otro párrafo"), go: () => startParagraph() } };
     } });
 }
 export { deaccent };

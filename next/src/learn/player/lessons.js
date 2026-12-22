@@ -133,7 +133,8 @@ export function lessonEnd(o) {
     again: { id: "again", title: t("One more round", "Otra ronda"), go: () => (o.again ? o.again() : startLesson(skill, { mode: "extra" })) } };
   /* The day is full of new things: say so, and let stopping be the easy way. Going on is review. */
   played(skill, mode, sum.newCount); if (enough() && mode !== "practice" && !w.goal) {
-    view.notes.push(t("That's enough new things for today. More rounds are review, and a rest helps it all stick.", "Ya fue bastante nuevo por hoy. Si sigues, es repaso, y descansar también ayuda."));
+    view.grew = []; // this is what counts now, and it has to fit
+    view.notes.push(t("Enough new things for today. A rest helps it stick.", "Ya fue bastante nuevo por hoy. Descansar ayuda."));
     if (!view.next) { view.next = { id: "enough", title: t("Enough for today", "Basta por hoy"), go: () => app.back() }; view.home = { title: t("Review once more", "Un repaso más"), go: view.again.go }; view.again = null; }
   }
   if (w.goal) { view.goal = true; view.title = t("Today's three are done!", "¡Las tres de hoy, listas!"); view.line = t(`${days} ${days === 1 ? "day" : "days"} in a row.`, `${days} ${days === 1 ? "día" : "días"} de racha.`); }

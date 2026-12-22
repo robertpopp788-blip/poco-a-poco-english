@@ -45,7 +45,7 @@ export default {
       await new Promise((r) => x.later(r, 420));
       x.settle({ ok, say: item.full, words: order, why: whyHtml(item.tip, item.s ? item.full.split(/\s+/).filter((w) => !item.s.includes(w)) : []) });
     }
-    x.el.append(...[h("p.pl-ask-l", {}, x.words(item.label || (item.from ? t("Build it in " + (x.lang === "es" ? "Spanish" : "English"), "Ármala en inglés") : null) || t(canSpeak ? "Listen and build it" : "Build the sentence", canSpeak ? "Escucha y ármala" : "Arma la oración"))), item.hint ? clue(item.hint) : null, item.from ? h("p.pl-from", { text: item.from, lang: x.lang === "es" ? "en" : "es" }) : null, item.prompt ? h("p.pl-sub", { text: item.prompt }) : null, line, peek, bank].filter(Boolean));
+    x.el.append(...[h("p.pl-ask-l", {}, x.words(item.label || (item.from ? t("Build it in " + (x.lang === "es" ? "Spanish" : "English"), "Ármala en inglés") : null) || t(canSpeak ? "Listen and build it" : "Build the sentence", canSpeak ? "Escucha y ármala" : "Arma la oración"))), item.hint && !item.from && !canSpeak ? clue(item.hint) : null, item.from ? h("p.pl-from", { text: item.from, lang: x.lang === "es" ? "en" : "es" }) : null, item.prompt ? h("p.pl-sub", { text: item.prompt }) : null, line, peek, bank].filter(Boolean));
     tiles.forEach((b, i) => x.rise(b, 40 + i * 35));
     const show = () => { peek.replaceChildren(sentence(item.s, { lang: x.lang }).el); x.rise(peek.firstChild); };
     x.minor([canSpeak && heard(x, item.full), canSpeak && heardSlow(x, item.full), item.s && canSpeak && { id: "peek", icon: "eye", label: t("Show the gap", "Ver la frase"), run: (b) => { b.remove(); show(); } }]);
