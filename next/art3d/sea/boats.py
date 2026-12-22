@@ -118,6 +118,7 @@ def reina(name="bld_reina"):
     for i in range(8): s.box(-1.05 + i * .3, .42, -2.35, .02, .008, 2.8, dark(TEAK, .25), b=0)
     for k in (-1, 1): s.tube([(k * 1.22, .8, -3.85), (k * 1.34, .82, -2.6), (k * 1.38, .92, -1)], .06, TEAK, 5, kind="gloss")
     s.tube([(-1.22, .8, -3.87), (1.22, .8, -3.87)], .06, TEAK, 5, kind="gloss")
+    s.box(0, .4, -.99, 2.66, .52, .06, WHITE, b=0)      # step up from the cockpit to the side decks
     # Saloon with wraparound glass, flybridge, hard top, upper helm
     lo = [(-1.1, 1.0), (-.7, 2.1), (.7, 2.1), (1.1, 1.0), (1.12, -.95), (-1.12, -.95)]
     def ring(k, y, dz=0): return [(x * k, y, z * k + dz) for x, z in lo]

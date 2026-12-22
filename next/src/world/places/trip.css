@@ -8,15 +8,17 @@ body.on-trip .dock, body.on-trip #screen { visibility: hidden; }
 .trip-veil { position: fixed; inset: 0; z-index: 39; pointer-events: none; opacity: 0; background: var(--night, #2b2350); transition: opacity .26s; }
 .trip-veil.on { opacity: 1; }
 /* A small question on the island: a picture or a line, four answers, then one true thing about it. */
-.ask-pic { display: block; margin: 0 auto 14px; max-width: min(100%, 260px); max-height: 200px; border-radius: 10px; }
-.ask-pic.flag { box-shadow: 0 0 0 1px rgb(0 0 0 / .18); max-height: 150px; }
-.ask-clue { margin: 0 0 16px; font: 650 1.25rem/1.4 var(--font, sans-serif); text-wrap: pretty; }
-.ask-clue small { display: block; margin-top: 6px; font-size: 1rem; font-weight: 500; color: var(--ink-2, inherit); }
-.ask-all { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.ask-all > button { min-height: 58px; text-wrap: balance; }
-.ask-all > button[data-is="right"] { background: var(--good, #1d8a55); color: var(--on-good, #fff); }
-.ask-all > button[data-is="wrong"] { background: var(--bad, #c23a3a); color: var(--on-bad, #fff); }
-.ask-all > button[data-is="other"] { opacity: .5; }
-.ask-end { margin: 18px 0 0; display: grid; gap: 14px; justify-items: center; text-align: center; font: 600 1.125rem/1.4 var(--font, sans-serif); }
-.ask-end b { font: 700 1.5rem/1.2 var(--font-big, var(--font, sans-serif)); }
-.ask-end table { border-collapse: collapse; font-variant-numeric: tabular-nums; } .ask-end td { padding: 3px 12px; text-align: left; } .ask-end td + td { text-align: right; }
+.riddle-pic { display: block; margin: 0 auto 14px; max-width: min(100%, 260px); max-height: 200px; border-radius: 10px; }
+.riddle-pic.flag { box-shadow: 0 0 0 1px rgb(0 0 0 / .18); max-height: 150px; }
+.riddle { inline-size: 100%; }
+.riddle-all > button { inline-size: 100%; }
+.riddle-clue { margin: 0 0 16px; font: 650 1.25rem/1.4 var(--font, sans-serif); text-wrap: pretty; }
+.riddle-clue small { display: block; margin-top: 6px; font-size: 1rem; font-weight: 500; color: var(--ink-2, inherit); }
+.riddle-all { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.riddle-all > button { min-height: 58px; text-wrap: balance; }
+.riddle-all > button[data-is="right"] { background: var(--good, #1d8a55); color: var(--on-good, #fff); }
+.riddle-all > button[data-is="wrong"] { background: var(--bad, #c23a3a); color: var(--on-bad, #fff); }
+.riddle-all > button[data-is="other"] { opacity: .5; }
+.riddle-end { margin: 18px 0 0; display: grid; gap: 14px; justify-items: center; text-align: center; font: 600 1.125rem/1.4 var(--font, sans-serif); }
+.riddle-end b { font: 700 1.5rem/1.2 var(--font-big, var(--font, sans-serif)); }
+.riddle-end table { border-collapse: collapse; font-variant-numeric: tabular-nums; } .riddle-end td { padding: 3px 12px; text-align: left; } .riddle-end td + td { text-align: right; }
