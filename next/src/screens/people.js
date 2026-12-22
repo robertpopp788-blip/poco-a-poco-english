@@ -35,6 +35,16 @@ export async function news(api) {
   return { from, gifts: gifts || [] };
 }
 
+/* Where a friend is right now: { text, go: how to join, or null }   loc = live.online()[i].loc */
+const ISLE = { en: "On English Island", geo: "On Geography Island", es: "On Spanish Island" };
+export function whereabouts(loc, id, list, mine) {
+  if (ISLE[loc?.w]) return { text: ISLE[loc.w], go: () => (app.side === loc.w ? app.go("home", { walk: true }) : app.setSide(loc.w, { params: { walk: true } })) };
+  if (loc?.w !== "home" || !loc.o) return { text: "Here now", go: null };
+  const own = loc.o === mine, host = own ? null : list.find((f) => f.user_id === loc.o), spot = loc.in ? "house" : "island", at = loc.in ? "In" : "On";
+  if (!own && !host && loc.o !== id) return { text: "Visiting a friend", go: null };
+  return { text: `${at} ${own ? "your" : loc.o === id ? "their" : (host.name || "a friend") + "’s"} ${spot}`, go: () => app.go("home", own ? { place: loc.in ? "house" : "home" } : { place: loc.in ? "house" : "home", visit: loc.o }) };
+}
+
 /* ---------- friends ---------- */
 /* Things she has more of than she uses, by v90's rules. */
 export function spare(e) {
@@ -68,9 +78,9 @@ export async function friends(box, { ctx }) {
   };
   const visit = async (id) => { try { const isle = await api.isl.visit(id); if (!isle) return app.toast(t("This island isn't there yet.", "Esa isla todavía no está.")); app.emit("visit", { id }); app.go("home", { place: "home", visit: id }); } catch (e) { oops(e); } };
   const one = (f) => {
-    const on = online().get(f.user_id), n = got.from.get(f.user_id) || 0;
+    const on = online().get(f.user_id), w = on && whereabouts(on.loc, f.user_id, list, me()), n = got.from.get(f.user_id) || 0;
     const heart = Button(f.sent_today ? "Heart sent" : t("Heart", "Corazón"), async () => { try { const ok = await api.isl.send(f.user_id, "heart"); app.toast(ok ? t("Heart sent", "Corazón enviado") : t("One heart a day. Tomorrow again!", "Un corazón al día. ¡Mañana otro!"), { icon: "heart" }); heart.disabled = true; } catch (e) { oops(e); } }, { kind: "soft", small: true, icon: "heart", disabled: !!f.sent_today });
-    return el("article.fr-one", Row({ icon: "boat", hue: 4, title: f.name || "Friend", sub: on ? "Here now" : "", end: Button(t("Visit", "Visitar"), () => visit(f.user_id), { kind: "soft", small: true }) }),
+    return el("article.fr-one", Row({ icon: "boat", hue: 4, title: f.name || "Friend", sub: w ? w.text : "", end: w?.go ? Button(t("Join", "Ir"), w.go, { kind: "pop", small: true }) : Button(t("Visit", "Visitar"), () => visit(f.user_id), { kind: "soft", small: true }) }),
       el("div.acts", Button(n ? `${n} new` : t("Write", "Escribir"), () => app.go("chat", { id: f.user_id, name: f.name || "" }), { kind: n ? "pop" : "soft", small: true, icon: "chat" }), heart, Button(t("Gift", "Regalo"), () => give(api, f), { kind: "soft", small: true, icon: "gift" })));
   };
   const who = el("section.block"), draw = () => who.replaceChildren(el("h3", words(t("My friends", "Mis amistades"))), ...(list.length ? list.slice().sort((a, b) => online().has(b.user_id) - online().has(a.user_id)).map(one) : [el("p", words(t("Give your code to a friend, or type theirs.", "Dale tu código a una amistad o escribe el suyo.")))]));

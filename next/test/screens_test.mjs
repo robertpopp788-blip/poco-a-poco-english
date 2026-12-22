@@ -11,6 +11,8 @@ import { browser, load, check, finish } from "./lib.mjs";
     check("a message is trimmed and kept on one line", people.clean("  hi\n there ").text === "hi there");
     check("an empty and a long message are refused", people.clean(" ‮ ").why === "empty" && people.clean("x".repeat(281)).why === "long");
     check("only a real message is shown", people.incoming({ id: 3, sender: A, receiver: B, body: "hey" }, B).mine === false && !people.incoming({ id: 0, sender: A, receiver: B, body: "x" }, B) && !people.incoming({ id: 1, sender: "x", receiver: B, body: "x" }, B));
+    const at = (loc) => people.whereabouts(loc, B, [{ user_id: B, name: "Leo" }, { user_id: "c", name: "Mar" }], A), said = [{ w: "es" }, { w: "home", o: B }, { w: "home", o: A, in: true }, { w: "home", o: "c" }, { w: "home", o: "x" }, null].map((l) => at(l).text + (at(l).go ? "" : " -")).join("|");
+    check("where a friend is", said === "On Spanish Island|On their island|In your house|On Mar’s island|Visiting a friend -|Here now -", said);
     const cal = settings.ics(["09:00", "12:30"], "es", "https://example.com/", new Date("2026-12-21T10:00"));
     check("the calendar file has every time, each day, with an alarm", (cal.match(/BEGIN:VEVENT/g) || []).length === 2 && /DTSTART:20261221T123000/.test(cal) && /RRULE:FREQ=DAILY/.test(cal) && /BEGIN:VALARM/.test(cal));
     check("the overseer's lines are v90's", overseer.summary({ items: { v1: { box: 3 }, v2: { box: 1 }, ev1: { box: 2 } }, days: { "2026-12-01": { grammar: 1 } }, es: { days: {} }, eco: { carrots: 5, total: 9 } }).map((x) => x.name + ":" + x.text).join("|") === "English:0 in a row, 1 day, 1 word known|Island:5 carrots, 9 earned in all, 0 things placed");
@@ -71,6 +73,11 @@ for (const [width, height] of [[360, 640], [1280, 800]]) {
     if (side !== "en") check(S(`${side} has no Spanish help lines`), !(await page.$(".screen .help")));
   }
   await page.evaluate(() => app.setSide("en")); await at("home");
+  // something new opened: the first line under Today until she goes there
+  await page.evaluate(() => { app.emit("unlock", { system: "boards", name: "Word boards" }); }); await sleep(100);
+  check(S("something new is announced under Today"), await page.$eval(".td-notes .row", (x) => /New: Word boards/.test(x.innerText)) && !(await look(page)).length, await look(page));
+  if (process.env.SHOT) await page.screenshot({ path: `shots/new-${width}.png` });
+  await tap(".td-notes .row"); check(S("a tap leads there"), await at("learn")); await page.evaluate(() => app.go("home")); await at("home"); check(S("and then the line is gone"), !(await page.evaluate(() => /New: Word/.test(document.body.innerText))));
   // the dock
   check(S("the dock shows where you are"), await page.$eval(".dock [aria-current=page]", (x) => x.dataset.tab) === "today");
   await tap("[data-tab=learn]"); check(S("the dock opens Learn"), await at("learn")); await tap("[data-tab=me]"); await at("me"); await page.evaluate(() => app.back()); check(S("Back goes from a tab to Today"), await at("home"));
@@ -85,6 +92,7 @@ for (const [width, height] of [[360, 640], [1280, 800]]) {
   check(S("play opens that board, the hard way"), asked[0] === "board" && asked[1].id === "b2" && asked[1].n === 3 && asked[1].mode === "tap" && asked[1].hard === true, asked);
   await page.evaluate(() => app.setSide("geo")); await at("home"); await page.evaluate(() => app.go("learn", { shelf: "flags" })); await at("learn"); await page.waitForSelector(".ln-card");
   check(S("Geography has its six games and eight sets of flags"), (await page.$$(".ln-game")).length === 6 && (await page.$$(".ln-card")).length === 8);
+  check(S("the atlas has its door once it exists"), !(await page.$("#atlas")) === !(await page.evaluate(() => app.hasScreen("geo"))));
   await page.type("#find", "iceland"); await sleep(150); check(S("a country is found in capitals and flags"), (await page.$$(".ln-card")).length === 3);
   await page.evaluate(() => app.setSide("en")); await at("home");
   // Me

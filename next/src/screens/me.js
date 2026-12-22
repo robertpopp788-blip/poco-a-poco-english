@@ -38,6 +38,7 @@ export default async function (root, params, ctx) {
   const nav = el("div.me-nav"), pane = tab ? el("div.me-pane") : null, page = Page({ wide: true, class: `me ${asked ? "has-pane" : ""}` }, nav, pane);
   root.append(page);
   const drawNav = () => {
+    if (!app.S) return; // signed out a moment ago: this screen is about to close
     const n = app.streak(), b = app.bestStreak(), all = Object.keys(app.days()).length;
     nav.replaceChildren(el("header.me-top", Figure(app.me), el("div", el("h1.display", app.S.settings.name || "Me"), el("p.dim", n ? `${days(n)} in a row, best ${b}` : all ? `${days(all)} played` : "Just started"))),
       el("div.me-isles", { role: "group", "aria-label": "Island" }, Object.keys(SIDES).map((k) => el("button.me-isle", { type: "button", id: "to-" + k, "data-side": k, "aria-pressed": String(k === app.side), "aria-label": SIDES[k], onclick: () => k !== app.side && app.setSide(k) }, Scene(k, { grow: 5, night: false }), el("b", { en: "English", geo: "Geography", es: "Spanish" }[k])))),

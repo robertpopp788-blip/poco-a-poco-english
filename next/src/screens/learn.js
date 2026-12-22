@@ -3,8 +3,8 @@
    while the boards fill the rest.   go("learn", { shelf: "b2" | "flags", open: item id }) */
 import app from "../core/app.js";
 import { SKILLS, LESSON, buildQueue, doneToday, dueItems, boardLevel } from "../core/progress.js";
-import { el, Button, Field, Icon, Page, Pick, Reward, Ring, Row, Sheet, words } from "../ui/index.js";
-import { shelves, search, itemBest } from "./shelves.js";
+import { el, Button, Field, Icon, Page, Pick, Reward, Ring, Row, Sheet, words, carrotSvg } from "../ui/index.js";
+import { shelves, search, itemBest, upForGrabs } from "./shelves.js";
 import "./shell.js";
 import "./learn.css";
 
@@ -15,9 +15,9 @@ export default async function (root, params, ctx) {
   if (!app.content.now()) { inn.append(el("h1.display.big", "Learn"), el("p.dim", "One moment…")); try { await app.content.load(side); } catch (e) { inn.lastChild.textContent = "This needs a connection the first time."; return; } if (ctx.signal.aborted) return; }
 
   let list = shelves(), on = list.find((s) => s.id === params.shelf) || list.find((s) => s.id === (geo ? mine().shelf : boardLevel()?.key)) || list[0];
-  const find = Field(null, { type: "search", placeholder: geo ? "President, place or flag" : t("Find a board or a word", "").main, "aria-label": "Search", enterkeyhint: "search", autocomplete: "off", id: "find" });
+  const find = Field(null, { type: "search", placeholder: geo ? "Name, place or flag" : t("Find a board or a word", "").main, "aria-label": "Search", enterkeyhint: "search", autocomplete: "off", id: "find" });
   const tabs = el("div", { class: geo ? "ln-games" : "ln-levels", role: "group", "aria-label": geo ? "Games" : "Levels" }), hall = el("div.ln-hall");
-  inn.replaceChildren(el("div.ln-side", el("h1.display.big", words(t("Learn", "Aprender"))), find, geo ? tabs : lessons(), extras()), el("div.ln-main", geo ? null : tabs, hall));
+  inn.replaceChildren(el("div.ln-side", el("div.ln-top", el("h1.display.big", words(t("Learn", "Aprender"))), el("p.ln-grabs", el("i", { html: carrotSvg(), "aria-hidden": "true" }), el("span", el("b", upForGrabs(list).toLocaleString("en")), el("small", "to earn")))), find, geo ? tabs : lessons(), extras()), el("div.ln-main", geo ? null : tabs, hall));
 
   function drawTabs() {
     tabs.replaceChildren(...list.map((s) => {
@@ -35,7 +35,7 @@ export default async function (root, params, ctx) {
       return hall.replaceChildren(el("header.ln-head", el("h2.title", hits.length ? `${hits.length === 40 ? "The first 40" : hits.length} found` : t("Nothing found", "No hay nada").main)), hits.length ? grid(hits.map((x) => card(x.item, x.shelf, x.hit))) : el("p.dim", "Try one word, in either language."));
     }
     const items = on.items();
-    hall.replaceChildren(el("header.ln-head", el("h2.title", words(geo ? on.title : t(on.title, on.titleEs))), el("span.dim", geo ? on.about : `${items.filter((x) => x.done).length} of ${items.length} done`)), grid(items.map((x) => card(x, on))));
+    hall.replaceChildren(el("header.ln-head", el("h2.title", words(geo ? on.title : t(on.title, on.titleEs))), el("span.dim", geo ? on.about : `${items.filter((x) => x.done).length} of ${items.length} done`)), geo && on.all && app.hasScreen("geo") ? el("div.ln-all", Button("See them all, or mix", () => app.go("geo", on.all), { kind: "soft", icon: on.icon, id: "atlas" })) : "", grid(items.map((x) => card(x, on))));
     // A level with one board: what the other levels have is right under it, new ones first
     if (!geo && items.length < 3) {
       const rest = list.filter((x) => x !== on).flatMap((x) => x.items().map((item) => ({ item, shelf: x }))).sort((a, b) => a.item.done - b.item.done || Math.abs(list.indexOf(a.shelf) - list.indexOf(on)) - Math.abs(list.indexOf(b.shelf) - list.indexOf(on)));
@@ -54,7 +54,7 @@ const lessons = () => el("div.ln-lessons", SKILLS.map((k, i) => {
   const d = doneToday(k), due = dueItems(k).length, fresh = d ? 0 : buildQueue(k, "normal").filter((x) => x.isNew).length;
   return el("button.press.ln-lesson", { type: "button", "data-hue": [1, 3, 4][i], id: "lesson-" + k, onclick: () => app.go("lesson", { skill: k, mode: d ? "extra" : "normal" }) }, Icon(d ? "check" : k), el("span", el("b", words(t(...LESSON[k]))), el("small", d ? "Done today" : due ? `${due} to review` : k === "translate" ? "A paragraph" : fresh ? `${fresh} new` : "Practice")));
 }));
-const extras = () => { const x = [["reviews", "checks", "Quick checks", "Repasos"], ["trouble", "trouble", "Tricky ones", "Lo que me cuesta"]].filter(([n]) => app.hasScreen(n)); return x.length ? el("div.ln-extra", x.map(([n, ic, en, es]) => Button(t(en, es), () => app.go(n), { kind: "soft", small: true, icon: ic }))) : null; };
+const extras = () => { const x = [["reviews", "checks", "Quick checks", "Repasos"], ["trouble", "trouble", "Tricky ones", "Lo que me cuesta"]].filter(([n]) => app.hasScreen(n) && app.unlocked(n)); return x.length ? el("div.ln-extra", x.map(([n, ic, en, es]) => Button(t(en, es), () => app.go(n), { kind: "soft", small: true, icon: ic }))) : null; };
 const grid = (cards) => el("div.ln-grid", { class: cards.length === 1 ? "one" : "" }, cards);
 
 /* One board: what is in it, and how it went. */
