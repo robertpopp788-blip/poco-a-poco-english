@@ -86,6 +86,10 @@ const place = (p, at) => p.evaluate((a) => { world.actor("player").place(a); wor
   check("never in a wall or the water", worst > 0.22, worst);
   await place(page, [9.3, 0.9]); await page.evaluate(() => world.walkTo("t:shop")); await wait(300); await page.evaluate(() => { window.runs = 0; world.thing("t:shop").run = () => runs++; });
   await page.keyboard.press("e"); await page.keyboard.press("Enter"); await page.keyboard.press("Space"); check("E, Enter and Space press the button", (await page.evaluate("runs")) === 3, await page.evaluate("runs"));
+  const keyed = await page.evaluate(() => { const mk = (t, a) => document.body.appendChild(Object.assign(document.createElement(t), a)), s = mk("section", { tabIndex: -1 }), b = mk("button", { textContent: "x" }); window.K = { s, b }; runs = 0; s.focus(); return getComputedStyle(document.querySelector(".w-act kbd")).display; });
+  await page.keyboard.press("Enter"); await page.keyboard.press("Space"); check("also with the screen itself focused, and the button shows its key", (await page.evaluate("runs")) === 2 && keyed === "block", [await page.evaluate("runs"), keyed]);
+  await page.evaluate(() => { K.clicks = 0; K.b.onclick = () => K.clicks++; K.b.style.cssText = "position:fixed;top:0;left:0;z-index:9"; }); await page.click("body > button"); await page.keyboard.press("Enter"); check("also after a click on some other button", (await page.evaluate("runs+','+K.clicks")) === "3,1", await page.evaluate("runs+','+K.clicks"));
+  await page.evaluate(() => { K.s.focus(); document.querySelector(".w-act").style.visibility = "hidden"; }); await page.keyboard.press("Enter"); check("not while the button is put away", (await page.evaluate("runs")) === 3); await page.evaluate(() => { document.querySelector(".w-act").style.visibility = ""; K.s.remove(); K.b.remove(); });
   await page.evaluate(() => { const i = document.body.appendChild(document.createElement("input")); i.id = "i"; i.style.cssText = "position:fixed;top:0;z-index:9"; i.focus(); }); await page.keyboard.type("we"); check("typing somewhere else is left alone", (await page.evaluate("runs")) === 3 && (await page.$eval("#i", (e) => e.value)) === "we"); await page.evaluate(() => document.getElementById("i").remove());
   await page.evaluate(() => world.freeze(true)); await wait(150); check("frozen: no button", (await page.$eval(".w-act", (e) => e.dataset.on)) === "0"); await page.evaluate(() => world.freeze(false));
   // The camera: she is always on the screen and it never jerks
@@ -118,6 +122,14 @@ const place = (p, at) => p.evaluate((a) => { world.actor("player").place(a); wor
   const f = await page.evaluate(() => { let on = true; const off = ["t:cafe", "t:hall"].map((id) => { const t = world.thing(id); return world.add({ ...t, id: id + "2", today: () => on }); }), e = world.engine; e.news(); const two = [e.signs.mesh.count, world.state().today.join(), e.where("t:cafe"), e.signs.at.get("t:cafe2"), e.nav.path([0, 9], e.where("t:cafe")).length]; on = false; e.news(); const none = e.signs.mesh.count; off.forEach((x) => x()); return { two, none }; });
   check("a flag beside every door that has something today, none after", f.two[0] === 2 && f.two[1] === "t:cafe2,t:hall2" && dist(f.two[2], f.two[3]) < 2.6 && dist(f.two[2], f.two[3]) > 0.8 && f.two[4] > 0 && f.none === 0, f);
   check("no errors", !page.errors.filter((e) => !/404/.test(e)).length, page.errors);
+  await b.done();
+}
+{ // ---------- the very first steps ----------
+  const b = await open({ width: 360, height: 640 }), { page } = b; await place(page, [0, 7]); await page.evaluate(() => { world.guide("t:cafe", "Chat Café"); window.said = world.teach(); }); await wait(700);
+  const look = () => page.evaluate(() => { const r = (s) => { const e = document.querySelector(s), q = e.getBoundingClientRect(); return e.hidden || getComputedStyle(e).visibility === "hidden" ? null : [q.left, q.top, q.right, q.bottom].map(Math.round); }; return { hand: r(".w-hand"), words: r(".w-hand span"), name: r(".w-name"), text: document.querySelector(".w-name").textContent, far: document.querySelector(".w-far").dataset.on }; });
+  let k = await look(); check("a hand shows a tap on the ground, all on the screen", k.hand && k.words && k.words[0] >= 0 && k.words[2] <= 360 && k.words[1] > 0 && k.words[3] < 640, k); check("the goal says its name, or an arrow shows the way", (k.name && k.text === "Chat Café" && k.name[0] >= 0 && k.name[2] <= 360) || k.far === "1", k);
+  await place(page, [-6, 4]); await wait(500); k = await look(); check("the goal's name stands on its pin", k.name && k.text === "Chat Café" && k.name[0] >= 0 && k.name[2] <= 360, k);
+  await page.evaluate(() => world.walkTo([-3, 6])); check("the hand goes once she walks", (await page.evaluate(() => said)) === true && !(await look()).hand); check("no errors", !page.errors.filter((e) => !/404/.test(e)).length, page.errors);
   await b.done();
 }
 { // ---------- a small phone, reduced motion, at night, with the home dock covering the bottom ----------
