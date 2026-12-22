@@ -14,6 +14,7 @@ import { grammarItem, translateItem, lessonEnd, startLesson, speakPairs, inDays 
 import { cleanFull } from "../player/check.js";
 import { checkEs, checkTyped, esWordAnswers, enAnswers, bareEs } from "./check.js";
 import { grammarMode, vocabMode, speakStage, speakPass } from "./schedule.js";
+import { pictureOf } from "../pictures.js";
 import * as I from "./items.js";
 import { meaningOf } from "./meanings.js";
 player.means.es = meaningOf; // for the games that go by meaning, and the list of missed ones
@@ -43,12 +44,7 @@ export function makeSpeaking(q) {
   const it = q.it, b = box(it)?.box || 0, base = { id: it.id, ref: it, isNew: q.isNew, practice: q.practice, text: it.text, english: meaningOf(it.id), lvl: it.lvl };
   return it.kind === "talk" ? { ...base, type: "es-talk", min: it.min, tip: it.tip } : { ...base, type: "es-say", stage: speakStage(q, b, canListen), need: speakPass(b), tip: it.tip ? { text: it.tip } : null };
 }
-/* The board drawing for a word, found by its Spanish. */
-let pics = null;
-function picOf(it) {
-  if (!pics) { pics = new Map(); pr.allBoards().forEach((B) => B.list.forEach((w) => w.pic && pics.set(bareEs(w.en).toLowerCase(), w.pic))); }
-  const p = pics.get(bareEs(it.es).toLowerCase()); return p ? app.asset(p) : "";
-}
+const picOf = (it) => pictureOf(it.en, it.es); // by meaning, in both languages: pictures.js
 const accepted = (it, k) => ((S().extra?.[it.id]?.[k]) || []).concat(content.fixes.words[it.id]?.[k] || []);
 /** One word, as [cards]: a new one is met first, then asked. */
 export function makeWord(q) {

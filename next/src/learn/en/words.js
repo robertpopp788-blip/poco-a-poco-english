@@ -12,7 +12,7 @@ import { t, esc } from "../../core/i18n.js";
 import { checkTyped, wordsOf, wordsEs, alignWords, normT, escRe, deaccent } from "../../core/answers.js";
 import { buildQueue, record, pick, INTERVALS } from "../../core/progress.js";
 import { canListen, canSpeak } from "../../core/speech.js";
-import { asset } from "../../core/asset.js";
+import { pictureOf } from "../pictures.js";
 import { useFixes, extraAnswers, protestWord, protestSentence, rememberAnswer, fixedSentence } from "../player/check.js";
 import { lessonEnd } from "../player/lessons.js";
 import { h, words } from "../player/dom.js";
@@ -24,10 +24,8 @@ const allowTo = (it) => !/^to /.test(it.en);
 const toEn = (it) => (v) => checkTyped(v, [it.en].concat(extraAnswers(S(), it, "en")), allowTo(it));
 const toEs = (it) => (v) => checkTyped(plain(v), esList(it).map(plain).concat(extraAnswers(S(), it, "es")), false);
 const clozeOf = (it) => { const re = new RegExp("\\b" + escRe(it.en) + "\\b", "i"); return re.test(it.ex) ? it.ex.replace(re, "___") : null; };
-/* The drawings and recordings belong to the word boards; a lesson word that is also on a board borrows them. */
-let art = null;
+/* The recordings belong to the word boards; a lesson word that is also on a board borrows them. (The drawings go by meaning: pictures.js.) */
 const onBoard = (en) => (C().boards ? Object.values(C().boards).some((B) => (B.all || [B]).some((b) => (b.list || []).some((w) => w.en.toLowerCase() === en.toLowerCase()))) : false); // these have a recording
-const drawn = (en) => { if (!art) { art = new Map(); Object.values(C().boards || {}).forEach((B) => (B.all || [B]).forEach((b) => (b.list || []).forEach((w) => w.pic && art.set(w.en.toLowerCase(), w.pic)))); } const p = art.get(en.toLowerCase()); return p ? asset(p) : null; };
 
 /* "My answer should count": checked by the rules, and remembered. */
 const log = (row) => emit("protest", row); // core sends it to the daily review
@@ -52,7 +50,7 @@ function detailOf(it, mode) {
 function wordItem(q) {
   const it = q.it, s = S().items[it.id], mode = wordMode(q, s), learning = q.isNew || q.retry || (s ? s.box : 0) <= 4;
   const base = { id: it.id, ref: it, dir: mode === "toEs" || mode === "toEn" ? mode : undefined, isNew: q.isNew, practice: q.practice, uncounted: q.check, checkUp: q.check,
-    type: "type", dontKnow: learning, detail: detailOf(it, mode), pic: drawn(it.en) };
+    type: "type", dontKnow: learning, detail: detailOf(it, mode), pic: pictureOf(it.en, it.es) };
   const protest = (es) => (x, typed) => protestButton(() => { const r = protestWord(C().vocab, it, typed, es); log({ kind: "word", item: it.id, to_es: es, prompt: es ? it.en : it.es, expected: es ? it.es : it.en, answer: typed, auto_ok: r.ok }); return r; }, () => { rememberAnswer(S(), it, typed, es, today()); x.round.overturn(); });
   if (mode === "say") return { ...base, type: "say", label: t("Say it in English", "Dila en inglés"), text: it.en, ask: { prompt: it.es, start: it.en[0] }, instead: () => wordItem({ ...q, noMic: true }) };
   if (mode === "dictate") return { ...base, listen: it.en, word: onBoard(it.en), answers: [it.en], check: (v) => checkTyped(v, [it.en], allowTo(it)), noAuto: true, slots: true };
@@ -63,7 +61,7 @@ function wordItem(q) {
 /* New words are met first, and asked a couple of cards later. */
 function deal(queue) {
   const out = [], old = queue.filter((q) => !q.isNew).map(wordItem), fresh = queue.filter((q) => q.isNew);
-  const meet = (q) => ({ type: "meet", id: "meet:" + q.it.id, intro: true, word: q.it.en, means: q.it.es, ex: q.it.ex, pic: drawn(q.it.en), own: onBoard(q.it.en) });
+  const meet = (q) => ({ type: "meet", id: "meet:" + q.it.id, intro: true, word: q.it.en, means: q.it.es, ex: q.it.ex, pic: pictureOf(q.it.en, q.it.es), own: onBoard(q.it.en) });
   fresh.forEach((q, i) => { out.push(meet(q)); if (old.length) out.push(old.shift()); if (i > 0) out.push(wordItem(fresh[i - 1])); });
   if (fresh.length) out.push(...old.splice(0, 1), wordItem(fresh[fresh.length - 1]));
   out.push(...old);
