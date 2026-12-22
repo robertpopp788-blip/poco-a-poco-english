@@ -30,7 +30,7 @@ function pens(e, o, days) {
       }
     }
     if (!better) continue;
-    const most = Math.max(num(p.stock), Math.min(p.animals.length * (num(p.limit) || 1), there.stock) + Math.max(0, -ahead) * p.animals.length), add = Math.max(0, most - num(p.stock)); /* behind: with what they will eat until that day, even if the trough holds less */ p.stock = num(p.stock) + add; f.feed = Math.max(0, num(f.feed) - add);
+    const most = Math.max(num(p.stock), there.stock + Math.max(0, -ahead) * p.animals.length), add = Math.max(0, most - num(p.stock)); /* behind: with what they will eat until that day, even if the trough holds less */ p.stock = num(p.stock) + add; f.feed = Math.max(0, num(f.feed) - add);
   }
   if (e.coop) { e.coop.chickens = list(f.pens.coop?.animals).map(({ color, born }) => ({ color, born })); e.coop.counts = Object.fromEntries(Object.entries(f.pens).map(([k, p]) => [k, list(p.animals).length])); } // the mirror v90 reads
 }

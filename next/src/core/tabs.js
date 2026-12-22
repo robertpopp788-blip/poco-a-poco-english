@@ -5,7 +5,7 @@
 import * as St from "./state.js";
 import * as router from "./router.js";
 import { key } from "./guard.js";
-import { merge, contains } from "./merge.js";
+import { merge, contains, fed } from "./merge.js";
 import { keep, texts } from "./copies.js";
 import { emit } from "./bus.js";
 
@@ -26,6 +26,6 @@ addEventListener("storage", (e) => {
   if (e.newValue === null) { const b = base(); if (!b || !contains(b, St.state.S)) keep("lost", St.state.S); St.forget(); return void router.reset("welcome"); } // signed out or erased over there
   const theirs = St.parse(e.newValue); if (theirs && old(theirs)) emit("old:page"); // it is about to write over the account too
   if (St.pending()) return St.flush();
-  if (theirs && !old(theirs) && St.texts().includes(e.oldValue) && contains(theirs, St.state.S)) { if (!router.current()?.full) St.adopt(e.newValue); } // in a lesson: at its next save
+  if (theirs && !old(theirs) && St.texts().includes(e.oldValue) && contains(theirs, St.state.S) && fed(theirs, St.state.S)) { if (!router.current()?.full) St.adopt(e.newValue); } // in a lesson: at its next save
   else { St.save({ quiet: true }); St.flush(); }
 });

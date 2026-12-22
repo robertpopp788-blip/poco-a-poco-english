@@ -91,6 +91,8 @@ export function contains(now, old) {
     && [["pres", "best"], ["flags", "bests"], ["caps", "bests"], ["capsEu", "bests"], ["capsAf", "bests"]].every(([a, b]) => every(N[a]?.[b], O[a]?.[b], (x, y) => num(x?.pct) >= num(y?.pct)))
     && knows(N, O) && every(N.mem?.items, O.mem?.items, () => true) && every(N.mem?.decks, O.mem?.decks, (x, y) => num(x?.medal) >= num(y?.medal)) && (isle || num(N.eco?.total) >= num(O.eco?.total));
 }
+/* And nobody who was looked after there goes hungry here: the other one's care would change nothing (days() is below). */
+export const fed = (now, old) => { if (!now?.eco || !old?.eco) return true; const e = copy(now.eco); return same(care(e, old.eco, null, days(now, old)), now.eco); };
 /* The copy both grew from, as far as anybody can tell: the fullest one that both have everything of. */
 export const grew = (now, old) => num(now.next?.did) >= num(old.next?.did) && contains(now, old);
 export function common(list, a, b) {
@@ -198,7 +200,7 @@ export function decide({ base = null, theirs, mine, stranger = false, blank = ()
   }
   if (et !== em) return et > em ? { do: "take", aside: contains(theirs, mine) ? null : "mine" } : { do: "keep", aside: contains(mine, theirs) ? null : "theirs" };
   const last = [].concat(base || [])[0]; // what the account held when this device last saw it
-  if (last && num(mine.savedAt) === num(last.savedAt) && contains(mine, last) && contains(theirs, last)) return { do: "take" }; // nothing happened here since
+  if (last && num(mine.savedAt) === num(last.savedAt) && contains(mine, last) && contains(theirs, last) && fed(theirs, mine)) return { do: "take" }; // nothing happened here since
   const { S, ask } = merge(base, theirs, mine); if (ask) return { do: "ask", whole: false, ask };
   return { do: "both", S };
 }

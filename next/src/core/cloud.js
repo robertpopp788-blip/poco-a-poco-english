@@ -73,7 +73,7 @@ async function pull() {
   lastPull = Date.now();
   const M = await import("./merge.js"), stranger = localStorage.getItem(OWNER) !== me(), b = stranger ? null : base();
   if (over) return false; // being started over
-  const last = b && !b.none ? St.parse(b.json) : null, whole = () => !last || !St.state.S || (St.state.S.next?.epoch || 0) > (last.next?.epoch || 0) || ((St.state.S.next?.epoch || 0) === (last.next?.epoch || 0) && M.grew(St.state.S, last)); // whole: this device has everything the account last confirmed
+  const last = b && !b.none ? St.parse(b.json) : null, whole = () => !last || !St.state.S || (St.state.S.next?.epoch || 0) > (last.next?.epoch || 0) || ((St.state.S.next?.epoch || 0) === (last.next?.epoch || 0) && M.grew(St.state.S, last) && M.fed(St.state.S, last)); // whole: this device has everything the account last confirmed
   if (b && !b.none && St.state.S && !choice && whole()) { const l = await look("at,updated"); if (l && l.updated === b.up && String(l.at) === String(b.at)) return false; }
   const row = await look("json,at,updated"), whose = localStorage.getItem(OWNER);
   if (stranger && whose && St.state.S && !readOnly) { if (!copies.keep("lost", St.state.S, whose)) throw new Error("full"); St.replace(null); } // somebody else's progress on this device: it waits for them

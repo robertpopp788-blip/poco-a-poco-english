@@ -85,6 +85,7 @@ export async function game(seed) {
   }
   const monday = (k) => { const t = Date.parse(k) / DAY; return new Date((t - ((t + 3) % 7)) * DAY).toISOString().slice(0, 10); };
   const rulesDay = (S, today) => { rules.POCO_JOBS?.sync(S.eco, today); rules.POCO_FARM.sync(S.eco, today); rules.POCO_CROPS.sync(S.eco, today); rules.POCO_PETS.sync(S.eco, today, "en"); };
+  const look = () => { if (LOUD) { const f = (j) => { if (!j) return "-"; const S = JSON.parse(j); return `${S.eco.total - base}${S.next?.by === S.savedAt ? "" : "v"} did${S.next?.did || 0} isle${(S.next?.isle || 0) % 1e6} ${S.eco.farm.date.slice(5)}:${S.eco.farm.pens.coop.stock}:${S.eco.farm.pens.coop.animals.map((a) => a.hunger)} n${lived(S)} bag${S.eco.farm.feed} ${S.eco.pets.owned.map((x) => x.through.slice(5))} [${Object.keys(S.c1?.bests || {}).map((k) => k.split(":")[0]).filter((k) => k !== "tap")}]`; }; console.log("      row", f(row?.json), ...D.map((d) => "| " + d.name + " " + f(d.disk.get("pocoapoco.v1")))); } };
   /* ---------- a life ---------- */
   const first = JSON.parse(JSON.stringify(seedSave)); first.savedAt = START - 3 * 36e5; row = { json: JSON.stringify(first), at: first.savedAt, updated: stamp() };
   const base = first.eco.total, D = Array.from({ length: 2 + int(2) }, (_, i) => device("ABC"[i], rnd() < 0.6 ? 0 : pick([-3 * DAY, -DAY, -9 * 36e5, 7 * 36e5, DAY, 40 * DAY, -200 * DAY]))); for (const d of D) if (rnd() < 0.7) d.disk.set("pocoapoco.v1", JSON.stringify(first));
@@ -97,13 +98,13 @@ export async function game(seed) {
     else if (r < 0.27 && d.pages.length) { const p = pick(d.pages); say(d.name, "closes", p.old ? "v90" : "the remake"); p.close(); }
     else if (r < 0.42) { if (!news.length || (rnd() < 0.2 && news.length < 2)) { say(d.name, "opens the remake"); await open(d); } }
     else if (d.pages.length) { const p = pick(d.pages); if (!p.old) await choose(p); for (let k = 1 + int(3); k--;) { act(p); await pass(pick([50, 400, 4000])); } }
-    if (LOUD) { const f = (j) => { if (!j) return "-"; const S = JSON.parse(j); return `${S.eco.total - base}${S.next?.by === S.savedAt ? "" : "v"} did${S.next?.did || 0} isle${(S.next?.isle || 0) % 1e6} ${S.eco.farm.date.slice(5)}:${S.eco.farm.pens.coop.stock}:${S.eco.farm.pens.coop.animals.map((a) => a.hunger)} n${lived(S)} bag${S.eco.farm.feed} [${Object.keys(S.c1?.bests || {}).map((k) => k.split(":")[0]).filter((k) => k !== "tap")}]`; }; console.log("      row", f(row?.json), ...D.map((d) => "| " + d.name + " " + f(d.disk.get("pocoapoco.v1")))); }
+    look();
     await pass(pick([200, 2000, 5000, 60000, 36e5, 8 * 36e5, rnd() < 0.3 ? DAY : 5000])); await settle(4);
   }
   /* Everybody comes home: v90 is closed for good (its last save on this device still waits there), every device opens the remake with a connection */
   for (const d of D) for (const p of d.pages.slice()) { if (p.G) { await pass(400); errors.push(...p.errors); } p.close(); }
   for (const d of D) { d.online = true; d.lose = 0; }
-  for (let round = 0; round < 3; round++) for (const d of D) { const p = await open(d); p.last = true; for (let k = 0; k < 6; k++) { await choose(p); await pass(3000); } errors.push(...p.errors); p.close(); await pass(2000); }
+  for (let round = 0; round < 3; round++) for (const d of D) { const p = await open(d); p.last = true; for (let k = 0; k < 6; k++) { await choose(p); await pass(3000); } errors.push(...p.errors); p.close(); await pass(2000); if (LOUD) console.log(d.name, "comes home", dayOf(d)); look(); }
   /* ---------- and now ---------- */
   const bad = [], S = JSON.parse(row.json), all = D.map((d) => JSON.parse(d.disk.get("pocoapoco.v1"))), list = [...must.keys()];
   for (const a of list) if (traces[a.kind] && !traces[a.kind](S, a)) bad.push(`${a.by} ${a.old ? "v90" : "remake"} ${a.kind} ${a.id || a.lvl + ":" + a.n} is lost`);
@@ -118,7 +119,7 @@ export async function game(seed) {
     const who = `${c.d.name} ${c.old ? "v90" : "remake"}`;
     if (c.kind === "meal") { const q = S.eco.pets.owned.find((x) => x.id === c.id); if ((q ? q.through < c.through : true) && far - num(c.through) < 3) bad.push(`the meal of ${c.id} (${who}) is lost: ${q?.through} < ${c.through}`); }
     if (c.kind === "water") { const q = plot(S, c); if (q && q.planted === c.planted ? (q.wet || "") < c.wet || (q.dead && far - num(c.wet) < 3) : far - num(c.wet) < 3) bad.push(`the water (${who}) is lost: ${JSON.stringify(q)} < ${c.wet}`); }
-    if (c.kind === "hens") {
+    if (c.kind === "hens" && !D.some((d) => d.off > 2 * DAY)) { // on a phone that is weeks ahead they really lived those weeks, and ate
       const pen = JSON.parse(JSON.stringify(c.pen)), days = c.n === null ? Math.max(num(S.eco.farm.date) - num(c.day), lived(S)) : lived(S) - c.n, now = S.eco.farm.pens.coop; if (days < 0) continue;
       for (let i = 0; i < days; i++) { for (const a of pen.animals.slice().sort((x, y) => y.hunger - x.hunger)) { if (pen.stock > 0) { pen.stock--; a.hunger = 0; } else a.hunger++; } pen.animals = pen.animals.filter((a) => a.hunger < 3); }
       if (now.stock < pen.stock) bad.push(`the hens' food (${who}) is lost: ${now.stock} < ${pen.stock}`);
