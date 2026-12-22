@@ -90,9 +90,14 @@ export async function finish(meta, to = NEXT) { // to: where index.html, sw.js a
   const assets = {}, sw = await readFile(path.join(SRC, "core/sw.src.js"), "utf8");
   for (const d of ["models", "draco", "fonts", "art"]) for (const f of (await readdir(path.join(NEXT, d), { recursive: true }).catch(() => [])).map((f) => d + "/" + f.replace(/\\/g, "/")).filter((f) => /\.\w+$/.test(f)).sort())
     assets[f] = createHash("sha256").update(await readFile(path.join(NEXT, f))).digest("hex").slice(0, 8);
+  // So do the old drawings, voices and models at the root (in the release they stand beside the page). Their marks are a file of their own, which only the worker reads
+  const media = {}, home = to === NEXT ? ROOT : to, PHOTO = /\.(png|jpe?g|webp|mp3|wasm|glb)$/;
+  for (const d of ["art", "flags", "pics", "voice", "world"]) for (const f of (await readdir(path.join(home, d), { recursive: true }).catch(() => [])).map((f) => d + "/" + f.replace(/\\/g, "/")).filter((f) => PHOTO.test(f) && !(home === to && assets[f])).sort())
+    media[f] = createHash("sha256").update(await readFile(path.join(home, f))).digest("hex").slice(0, 6);
+  await writeFile(path.join(to, "dist/media.json"), JSON.stringify(media));
   const hollow = []; for (const f of [...all.map((f) => path.join(to, f)), ...Object.keys(assets).map((f) => path.join(NEXT, f))]) if (!(await readFile(f)).length) hollow.push(f);
   if (hollow.length) throw new Error("empty files in the build: " + hollow.join(", "));
-  const version = h.update(JSON.stringify(assets)).update(sw).digest("hex").slice(0, 10);
+  const version = h.update(JSON.stringify(assets)).update(JSON.stringify(media)).update(sw).digest("hex").slice(0, 10);
   await writeFile(path.join(to, "sw.js"), sw.replace("__FILES__", () => JSON.stringify({ version, first: [...first].sort().concat(fonts), later: all.filter((f) => !first.has(f)), assets })));
   return { version, first: size + gzipSync(html).length, files: all.length };
 }

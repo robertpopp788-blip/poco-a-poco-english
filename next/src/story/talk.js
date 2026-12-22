@@ -1,5 +1,5 @@
 /* A conversation, without a page: each step is a beat, and picking something gives the next one (null = goodbye).
-     const beat = open("en-bun")   { who, say: { main, help }, picks: [{ say, run, icon, kind, mark, card }], next?, card?, img?, typed?, move?, mood?, step? }
+     const beat = open("en-bun")   { who, say: { main, help }, picks: [{ say, run, icon, kind, mark, card }], next?, card?, img?, typed?, move?, mood?, me? (what the player does), step? }
      beat.picks[0].run() -> the next beat     beat.next() after a line without picks     beat.typed("answer") for a question she'd rather write
    bar.js draws it, the villagers act it out (world/actors/folk.js). */
 import app from "../core/app.js";
@@ -8,6 +8,7 @@ import * as H from "./hearts.js";
 import * as V from "./voice.js";
 import * as Q from "./quests.js";
 import { news } from "./events.js";
+import { order } from "./carts.js";
 import { far } from "../ui/units.js";
 
 const CLOCK = () => app.now?.hour ?? new Date().getHours();
@@ -44,6 +45,7 @@ function menu(c, say) {
   const real = STAGE[g] && app.world?.place === "geo" && app.world.thing?.(STAGE[g]); // the quiz has a stage, the walk has statues: there, not in this bar
   if (g) picks.push(pick(V.both(games.GAMES[g].ask, ""), () => { if (!real) return play(c, g); setTimeout(() => real.run(), 60); return null; }, { icon: games.GAMES[g].icon, kind: picks.length ? "soft" : "main" }));
   if (who.shop && app.hasScreen("shop") && app.unlocked("shop")) picks.push(pick(V.both("What do you sell?", "¿Qué vendes?"), () => { app.go("shop", { id: who.shop }); return null; }, { icon: "shop" }));
+  const cart = order(id); if (cart && !c.ate) picks.push(pick(V.both(cart.ask.en, cart.ask.es), () => serve(c, cart), { icon: "pot", kind: picks.length ? "soft" : "main" }));
   if (r && r.have >= r.n) picks.push(pick(V.both("I brought you something", "Te traje algo"), () => { H.bring(id); return { ...menu(c, V.line(id, "thanks")), move: "cheer", hearts: true }; }, { icon: "gift", card: { item: r.item, n: r.n } }));
   else if (r && !c.asked) picks.push(pick(V.both("Do you need anything?", "¿Necesitas algo?"), () => { c.asked = true; return { ...menu(c, V.line(id, "ask")), card: { item: r.item, n: r.n, have: r.have } }; }, { icon: "bag" }));
   if (H.canGift(id) && H.gifts(id).length && !who.guide) picks.push(pick(V.both("I have a gift for you", "Te traje un regalo"), () => gifts(c), { icon: "gift" }));
@@ -53,6 +55,12 @@ function menu(c, say) {
   return beat(c, say || V.line(id, "greet"), { picks });
 }
 
+/* At a food cart: one small question after another, then a taste of it. */
+function serve(c, cart, chosen = []) {
+  const step = cart.steps[chosen.length], both = (x) => V.both(x.en, x.es, c.id);
+  if (step) return beat(c, both(step.say), { move: chosen.length ? "nod" : null, picks: step.picks.map((x) => pick(V.both(x.en, x.es), () => serve(c, cart, [...chosen, x]))) });
+  c.ate = true; return { ...menu(c, both(cart.done(chosen))), move: "cheer", mood: "happy", me: "eat", card: { item: cart.item } };
+}
 function gifts(c) {
   const { id } = c, list = H.gifts(id).slice(0, 12);
   return beat(c, V.both("For me? What is it?", "¿Para mí? ¿Qué es?", id), {

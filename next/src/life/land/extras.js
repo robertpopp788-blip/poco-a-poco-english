@@ -9,12 +9,12 @@ import { app, el, Button, Sheet, T, W, words } from "../kit.js";
 import { save } from "../eco.js";
 import { card } from "./postcards.js";
 
-const part = (g, geo, color, at = [0, 0, 0], { turn = [0, 0, 0], scale = [1, 1, 1], kind } = {}) => { const m = new Mesh(geo, material({ color, ...(kind ? { kind } : {}) })); m.position.set(...at); m.rotation.set(...turn); m.scale.set(...scale); g.add(m); return m; };
-async function put(land, g) {
+export const part = (g, geo, color, at = [0, 0, 0], { turn = [0, 0, 0], scale = [1, 1, 1], kind } = {}) => { const m = new Mesh(geo, material({ color, ...(kind ? { kind } : {}) })); m.position.set(...at); m.rotation.set(...turn); m.scale.set(...scale); g.add(m); return m; };
+export async function put(land, g, offs = land.offs) {
   g.updateMatrixWorld(true); const parts = []; g.traverse((m) => m.isMesh && parts.push({ mesh: m }));
   const meshes = await merge(parts); if (land.over) return meshes.forEach((m) => m.geometry.dispose());
   land.ctx.root.add(...meshes); world.engine.fixed.push(...meshes); land.ctx.dirty();
-  land.offs.push(() => { for (const m of meshes) { m.removeFromParent(); m.geometry.dispose(); } if (world.engine) world.engine.fixed = world.engine.fixed.filter((m) => !meshes.includes(m)); });
+  offs.push(() => { for (const m of meshes) { m.removeFromParent(); m.geometry.dispose(); } if (world.engine) world.engine.fixed = world.engine.fixed.filter((m) => !meshes.includes(m)); });
   return meshes;
 }
 

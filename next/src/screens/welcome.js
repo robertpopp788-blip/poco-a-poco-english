@@ -32,7 +32,7 @@ function pick(root) {
     app.go("welcome", { step: app.S ? "level" : "name" });
   };
   root.append(el("div.wl-pick",
-    el("header.wl-title", el("h1.display", "Poco a Poco"), !app.S && app.cloud?.on && Button("I have an account", () => app.go("account", { mode: "in" }), { kind: "quiet", id: "sign-in" })),
+    el("header.wl-title", el("h1.display", "Poco a Poco"), !app.S && app.cloud?.on && Button(t("I have an account", "Ya tengo cuenta"), () => app.go("account", { mode: "in" }), { kind: "quiet", id: "sign-in" })),
     el("div.wl-doors", Object.keys(SIDES).map((k) => el("button.wl-door", { type: "button", id: "side-" + k, "data-side": k, "aria-label": SIDES[k], onclick: () => open(k) },
       Scene(k, { grow: 5, night: false }), Eave(), el("span.wl-name", el("b", DOORS[k][0], DOORS[k][1] && el("span", DOORS[k][1])), el("span.wl-line", { lang: k === "en" ? "es" : "en" }, DOORS[k][2])), el("span.wl-go", Icon("next")))))));
 }

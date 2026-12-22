@@ -6,7 +6,7 @@ export * from "./rules/index.js";
 export const game = () => root.POCO_APP;
 export const ECO = () => game().ECO();
 export const today = () => game().today();
-export const save = () => game().save();
+export const save = (o) => game().save(o);
 export const emit = (type, data) => root.app?.emit?.(type, data);
 export const hour = () => new Date().getHours();
 /* S.next.life: { back (the coming-back card), wish, seed (what grew last on a plot), stars (best cooking), quick } */

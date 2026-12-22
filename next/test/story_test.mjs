@@ -49,6 +49,10 @@ for (const side of ["en", "es", "geo"]) {
     check(`${p.id}: the conversation ends`, n < 60, n);
   }
   check(`${side}: ${beats} beats were good`, beats > 200, beats);
+  if (side === "es") for (const [id, picks, said] of [["es_elote", ["En vaso", "Sin chile"], "En vaso, sin chile. ¡Provechito!"], ["es_tamal", ["De dulce"], "De dulce. ¡Cuidado, está calientito! ¡Provechito!"]]) { // the carts of v90: made as she asks, free
+    const was = JSON.stringify(app.S.eco); let b = Talk.open(id), n = 0; while (b && !b.picks.some((x) => x.icon === "pot") && n++ < 9) b = (b.next || b.picks.find((x) => !x.off && !x.bye).run)();
+    b = b?.picks.find((x) => x.icon === "pot")?.run(); for (const k of picks) b = b?.picks.find((x) => x.say.main === k)?.run(); check(`${id}: made the way she asks`, b?.say.main === said && !b.picks.some((x) => x.icon === "pot"), b?.say); check(`${id}: a taste costs nothing and gives nothing`, JSON.stringify(app.S.eco) === was);
+  }
   check(`${side}: everybody was met`, folk.every((p) => H.met(p.id)));
 
   /* Levels: at level 1 the first small talk is a level 1 one. */

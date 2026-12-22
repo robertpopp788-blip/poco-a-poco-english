@@ -3,7 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { game, D } from "./life-game.mjs";
 import * as A from "../src/life/actions.js";
-import { groups, list, next, line, soonest } from "../src/life/round.js";
+import { care, groups, list, next, line, soonest } from "../src/life/round.js";
 import { report } from "../src/life/catchup.js";
 import { choices, wish, setWish } from "../src/life/wish.js";
 import { goals, claim } from "../src/life/goals.js";
@@ -169,10 +169,25 @@ test("words: days by name, lists with and", () => {
   assert.deepEqual(and([["a", "x"], ["b", "y"], ["c", "z"]]), ["a, b and c", "x, y y z"]);
 });
 
-test("coming home: what can't wait, the harvest, a late bill, then the rest", () => {
+test("coming home: what can be lost or closes the shop, then the harvest, then the rest", () => {
   const J = (kind, o = {}) => ({ id: kind, kind, jobs: [], n: 1, cost: 0, urgent: false, ...o }), order = (...l) => groups(l).map((g) => g.kind).join(" ");
-  assert.equal(order(J("tax", { urgent: true }), J("meal"), J("pick")), "pick tax meal");
-  assert.equal(order(J("tax"), J("water", { urgent: true }), J("meal"), J("pick")), "water pick meal tax");
+  assert.equal(order(J("tax", { urgent: true }), J("meal"), J("pick")), "tax pick meal");
+  assert.equal(order(J("tax", { care: true }), J("water", { urgent: true, care: true }), J("pick"), J("feed"), J("meal", { care: true })), "water meal pick feed tax");
+});
+
+test("what needs care is one line, whoever it is", () => {
+  const J = (kind, name, o = {}) => ({ id: kind + name, kind, name: [name, name], care: true, urgent: false, ...o }), en = (...l) => care(l)?.say[0];
+  assert.equal(care([J("pick", "Tomato", { care: false })]), null);
+  assert.equal(en(J("meal", "Kitten")), "Your kitten is hungry");
+  assert.equal(en(J("meal", "Kitten"), J("meal", "Fox")), "Your kitten and your fox are hungry");
+  assert.equal(en(J("tax", "Taxes")), "Your taxes are waiting"); assert.equal(care([J("tax", "Taxes")]).only, "tax");
+  assert.equal(en(J("tax", "Taxes", { urgent: true })), "The shop is closed until you pay your taxes");
+  assert.equal(en(J("meal", "Kitten"), J("meal", "Fox"), J("meal", "Panda"), J("feed", "Coop"), J("tax", "Taxes", { urgent: true })), "Waiting for you: your 3 companions, the animals and your late taxes");
+  assert.equal(care([J("water", "Tomato"), J("tax", "Taxes")]).say[1], "Te esperan: tus plantas y tus impuestos");
+});
+test("the first companion is asked about, never warned about", () => {
+  pets.adopt(game.start(), "kitten", D(0)); const e = game.to(2), l = list(e, D(2)), of = (id) => l.find((j) => j.id === "pet:" + id);
+  assert.ok(of("kitten")?.care); const first = l.filter((j) => j.kind === "meal" && pets.isStarter(e.pets.owned.find((p) => p.id === j.pet))); assert.ok(first.every((j) => !j.care && !j.urgent));
 });
 
 const herd = () => { const e = game.start({ carrots: 3000, total: 3000 }); A.buy("coop"); A.buy("egg"); e.coop.eggs = []; e.farm.pens.coop.animals = [{ id: "c1", name: "Clara", kind: "white", born: D(0), hunger: 0 }]; A.openField("garden"); A.plant("garden:0", "tomato"); pets.adopt(e, "kitten", D(0)); return e; };

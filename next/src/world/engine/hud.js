@@ -36,8 +36,8 @@ export class Hud {
   /** One voice at a time. New words take the place of the old ones; { wait: true } lets them finish first. Words that stay (ms: Infinity) step back meanwhile and return. */
   say(id, said, { ms, name, help, wait } = {}) {
     said = text(said); this.hush(id, true);
-    const main = said?.main ?? String(said), small = help ?? said?.help, read = Math.min(7000, 900 + 55 * main.length);
-    const b = { id, read, ms: ms ?? Math.min(9000, 1900 + 62 * (main.length + (small?.length || 0) * 0.4)), until: 0, node: el("div.w-say", name && el("b", name), el("span", main), small && el("span.help", small)) }, up = this.up, polite = wait && up && up.ms !== Infinity;
+    const main = said?.main ?? String(said), small = help ?? said?.help, long = main.length || 16, read = Math.min(7000, 900 + 55 * long); // a drawing has no length
+    const b = { id, read, ms: ms ?? Math.min(9000, 1900 + 62 * (long + (small?.length || 0) * 0.4)), until: 0, node: el("div.w-say", name && el("b", name), el("span", main), small && el("span.help", small)) }, up = this.up, polite = wait && up && up.ms !== Infinity;
     if (!wait) for (const o of [...this.bubbles.values()]) if (o.ms !== Infinity) this.hush(o.id, true); // nobody goes on afterwards about what was said before
     this.bubbles.set(id, b);
     if (polite) { const rest = [...this.bubbles.values()].filter(o => o !== up && o.ms !== Infinity); if (rest.length > 3) this.bubbles.delete(rest[0].id); this.#till(up, Math.max(600, up.until - performance.now())); } else this.#show(wait ? [...this.bubbles.values()].find(o => o.ms !== Infinity) || b : b);
@@ -75,7 +75,8 @@ export class Hud {
     const { w, h, inset } = this, put = [];
     const b = this.up, p = b && headOf(b.id); if (b && !p) this.hush(b.id);
     if (p) {
-      const [x, y, front] = project(p[0], p[1], p[2]), seen = front && x > -60 && x < w + 60 && y > -40 && y < h + 120 && !(inset.her && b.ms === Infinity); b.node.style.visibility = seen ? "" : "hidden"; // she is what one looks at: standing words wait
+      const [x, y, front] = project(p[0], p[1], p[2]), seen = front && x > -60 && x < w + 60 && y > -40 && y < h + 120 && !(inset.her && b.ms === Infinity); // she is what one looks at: standing words wait
+      b.node.style.visibility = seen ? "" : "hidden";
       if (seen) {
         const box = q => { const [hx, hy, f] = project(...q), [, fy] = project(q[0], q[1] - 1.45, q[2]), s = Math.max(12, (fy - hy) * .4); return f && fy > hy ? { l: hx - s, r: hx + s, t: hy, b: fy } : null; }, own = headOf("player"), { l: left, t: top } = this.#place(b, x, y, box(p)?.b ?? y + 58, own && box(own));
         put.push({ l: left, r: left + b.w, t: top, b: top + b.h }); b.node.toggleAttribute("data-under", top > y);

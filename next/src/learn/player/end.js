@@ -4,7 +4,8 @@
      title, line, lines: [text or t()], isNew                           (line: one line under the title; null for none)
      reward       what pay() gave: { amount, why: "first" | "new" | "again" | "done", total }. A single carrot is only a small tag
      kept         { n, text }  the reviews that stay longer now         day: [{ icon, name, done, now }]    goal: true
-     next         { title, go, icon? }     again: fn or { title, go }    home: { title, go }
+     next         { title, go, icon?, auto? }   auto: seconds until it goes on by itself; not when there is something to remember
+                                           or she wants less motion, and any tap, key or scroll stops it     again: fn or { title, go }    home: { title, go }
      score, scoreSub   instead of "7/8"    pct    marks                  notes: [html, t() or an element], like lines
      grew         [{ name, sub, from, to, of }]                          tags: [{ icon, text, cls: "pop" for the one that shines }]
      missed       [{ text, sub?, say? }], missedRun: { title, go }       best: { prev: { pct }, better }  (progress.best()) */
@@ -100,4 +101,11 @@ export function endScreen({ stage, root, sum, view, close, side }) {
   rise(foot, 600);
   setTimeout(() => { const s = W.querySelector(".pl-score"); if (!s?.isConnected) return; pop(s, 1.15); if (pct >= 85 || view.goal || view.best?.better) burst(s, { n: pct === 100 ? 30 : 20, far: 200, host: root }); }, calm() ? 0 : 650);
   foot.querySelector(".btn").focus({ preventScroll: true });
+  if (view.next?.auto && !missed.length && !calm()) onward(foot.querySelector(".btn"), view.next);
+}
+/* The button fills up and then goes on. After the first 900 ms, in which a fast Enter is ignored too (round.js). */
+function onward(b, next) {
+  const stop = () => { clearTimeout(a); clearTimeout(z); b.classList.remove("filling"); ["pointerdown", "keydown", "wheel", "touchmove"].forEach((e) => document.removeEventListener(e, stop, true)); document.removeEventListener("visibilitychange", stop); };
+  let z = 0; const a = setTimeout(() => { b.style.setProperty("--fill", next.auto + "s"); b.classList.add("filling"); z = setTimeout(() => { stop(); if (b.isConnected) next.go(); }, next.auto * 1000); }, 900);
+  ["pointerdown", "keydown", "wheel", "touchmove"].forEach((e) => document.addEventListener(e, stop, true)); document.addEventListener("visibilitychange", stop);
 }

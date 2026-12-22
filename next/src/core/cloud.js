@@ -12,6 +12,7 @@
      cloud.choice        null or { whole, mine, theirs }: two copies to pick from      cloud.pick("mine" | "theirs")
      cloud.useCopy(S)    load a backup or an old copy, here and in the account; false = no room to keep the present one
      cloud.eraseDevice({ force })  this device forgets everything and the account keeps it      cloud.eraseAccount()  starts the account over; a copy stays here
+     cloud.blocks()  cloud.block(id, on)   who she has blocked: blocks.js, event "blocked"
    Testing with a local fake server: open the page with ?cloud=http://127.0.0.1:PORT (this machine only). */
 import { PREVIEW } from "./mode.js";
 import { oldStorage } from "./guard.js";
@@ -20,8 +21,9 @@ import { on, emit } from "./bus.js";
 import * as router from "./router.js";
 import * as copies from "./copies.js";
 import { settle } from "./eco.js";
+import { blocker } from "./blocks.js";
 
-const W = globalThis, SESSION = "pocoapoco.session", OWNER = "pocoapoco.owner", QUEUE = "pocoapoco.protestq", BASE = "pocoapoco.base", DEVICE = "pocoapoco.device"; // whose progress is on this device
+const W = globalThis, SESSION = "pocoapoco.session", OWNER = "pocoapoco.owner", QUEUE = "pocoapoco.protestq", BASE = "pocoapoco.base"; // whose progress is on this device
 const read = (j) => { try { return JSON.parse(j); } catch (e) { return null; } };
 const fake = (() => { // only on this machine, only to this machine
   const at = new URLSearchParams(W.location?.search || "").get("cloud"), local = /^(localhost|127\.0\.0\.1)$/;
@@ -62,9 +64,8 @@ const look = async (what) => (await rest(`?select=${what}&${mine()}`))[0] || nul
 /* What the account held when this device last saw it: { id: whose, n, at, up, json, sent } ; none: true = there was nothing. Kept in memory too, for a phone that is full. */
 let held = null;
 function base() { const l = read(localStorage.getItem(BASE)), b = held && !(l && l.n > held.n) ? held : l; if (!b || b.id !== me()) return null; held = b; return b; } // in memory from here on: a full phone gives up the one on disk
-function saw(x) { held = { ...x, id: me(), n: Date.now() + Math.random() }; if (St.isFull() || localStorage.setItem(BASE, JSON.stringify(held)) === false) localStorage.removeItem(BASE); } // on disk only beside a save that is on disk too
-let dev = ""; const device = () => { dev = dev || localStorage.getItem(DEVICE) || ""; if (!dev) localStorage.setItem(DEVICE, (dev = Math.random().toString(36).slice(2, 8))); return dev; };
-const seen = (row, S) => saw({ at: row.at, up: row.updated, json: row.json, rev: S?.next?.rev, count: S?.next?.last?.[device()] });
+function saw(x) { held = { ...x, id: me(), n: Date.now() + Math.random() }; if (St.isFull() || (localStorage.setItem(BASE, JSON.stringify(held)) === false && localStorage.setItem(BASE, JSON.stringify({ ...held, sent: held.sent?.map((y) => y.slice(0, 2)) })) === false)) localStorage.removeItem(BASE); } // on disk only beside a save that is on disk too
+const seen = (row, S) => saw({ at: row.at, up: row.updated, json: row.json, rev: S?.next?.rev, count: S?.next?.last?.[St.device()] });
 const kept = (why, S) => copies.keep(why, S, me());
 
 /* Reads the account's copy if it isn't the one we know. -> true if this device's progress changed because of it */
@@ -72,7 +73,8 @@ async function pull() {
   lastPull = Date.now();
   const M = await import("./merge.js"), stranger = localStorage.getItem(OWNER) !== me(), b = stranger ? null : base();
   if (over) return false; // being started over
-  if (b && !b.none && St.state.S && !choice) { const l = await look("at,updated"); if (l && l.updated === b.up && String(l.at) === String(b.at)) return false; }
+  const last = b && !b.none ? St.parse(b.json) : null, whole = () => !last || !St.state.S || (St.state.S.next?.epoch || 0) > (last.next?.epoch || 0) || ((St.state.S.next?.epoch || 0) === (last.next?.epoch || 0) && M.grew(St.state.S, last) && M.fed(St.state.S, last)); // whole: this device has everything the account last confirmed
+  if (b && !b.none && St.state.S && !choice && whole()) { const l = await look("at,updated"); if (l && l.updated === b.up && String(l.at) === String(b.at)) return false; }
   const row = await look("json,at,updated"), whose = localStorage.getItem(OWNER);
   if (stranger && whose && St.state.S && !readOnly) { if (!copies.keep("lost", St.state.S, whose)) throw new Error("full"); St.replace(null); } // somebody else's progress on this device: it waits for them
   if (!row) { saw({ none: true }); if (stranger) copies.claim(me()); return false; }
@@ -82,12 +84,11 @@ async function pull() {
     const S = St.state.S; if (S && !St.isBlank(S) && (localStorage.getItem("pocoapoco.played") || (stranger ? M.size(theirs) < M.size(S) : (theirs.savedAt || 0) <= (S.savedAt || 0)))) return false;
     await quiet(); St.replace(theirs, { keep: true }); dirty = false; return true;
   }
-  const was = b && !b.none ? St.parse(b.json) : null, ours = (b?.sent || []).some(([t, n]) => t === Date.parse(row.updated) && n === theirs.next?.last?.[device()]); // ours: our own save arrived and the answer didn't. By its time and this device's number: two phones can save in the same millisecond
-  if (ours) { seen(row, theirs); return false; }
-  const think = () => { // a save of ours that is in there without us knowing: then nobody knows what both grew from
-    const my = device(), blind = (theirs.next?.last?.[my] || 0) > (was?.next?.last?.[my] || 0);
-    return M.decide({ base: blind ? null : was, theirs, mine: St.state.S, stranger, blank: St.isBlank });
-  };
+  const my = St.device(), was = last, ours = (b?.sent || []).some(([t, n]) => t === Date.parse(row.updated) && n === theirs.next?.last?.[my]); // ours: our own save arrived and the answer didn't. By its time and this device's number: two phones can save in the same millisecond
+  if (ours && whole()) { seen(row, theirs); return false; }
+  /* What both may have grown from: a save of ours that is in there without us knowing (it has our number), what the account held before, kept copies. */
+  const grown = [(b?.sent || []).find((x) => x[1] === theirs.next?.last?.[my])?.[2], ...copies.texts(stranger ? null : me())].map((x) => x && St.parse(x)).filter(Boolean);
+  const think = () => M.decide({ base: stranger ? null : [was, ...grown], theirs, mine: St.state.S, stranger, blank: St.isBlank });
   St.flush(); let d = think();
   if (d.do !== "keep") { await quiet(); St.flush(); d = think(); } // she may have played on while we waited
   if (!real.user()) return false;
@@ -115,10 +116,15 @@ async function send() {
   clearTimeout(timer); timer = 0;
   if (readOnly || !real?.user() || !St.state.S || !dirty || choice) return;
   const b = base(); if (!b) { if (!busy) timer = setTimeout(sync, 20000); return "changed"; } // never looked yet
+  if (b.sent?.length) { // the last one was never answered: did it arrive?
+    try { const l = await look("at,updated"); if (b.none ? l : !l || l.updated !== b.up || String(l.at) !== String(b.at)) { if (!busy) setTimeout(sync, 0); return "changed"; } }
+    catch (e) { say("waiting"); clearTimeout(timer); timer = setTimeout(push, 20000); return; }
+    if (!St.state.S || choice) return;
+  }
   emit("before:write");
-  const S = St.state.S, my = device(), at = S.savedAt || Date.now(), n = S.next || {}, last = { ...n.last, [my]: Math.max(n.last?.[my] || 0, b.count || 0) + 1 }, rev = Math.max(n.rev || 0, b.rev || 0, St.parse(b.json)?.next?.rev || 0) + 1;
+  const S = St.state.S, my = St.device(), at = S.savedAt || Date.now(), n = S.next || {}, last = { ...n.last, [my]: Math.max(n.last?.[my] || 0, b.count || 0) + 1 }, rev = Math.max(n.rev || 0, b.rev || 0, St.parse(b.json)?.next?.rev || 0) + 1;
   const json = JSON.stringify({ ...S, next: { ...n, rev, last } }), up = new Date().toISOString();
-  saw({ ...b, count: last[my], sent: [...(b.sent || []), [Date.parse(up), last[my]]].slice(-5) }); dirty = false;
+  saw({ ...b, count: last[my], sent: [...(b.sent || []).map((x, i, l) => (i < l.length - 1 ? x.slice(0, 2) : x)), [Date.parse(up), last[my], json]].slice(-5) }); dirty = false; // until the answer comes this may or may not be what the account holds: the last two are kept whole
   try {
     const body = { json, at, updated: up }, back = { Prefer: "return=representation" };
     const done = b.none ? await rest("?on_conflict=user_id&select=at,updated", { method: "POST", headers: { Prefer: "resolution=ignore-duplicates,return=representation" }, body: JSON.stringify({ user_id: me(), ...body }) })
@@ -133,8 +139,9 @@ let attached = false, fresh = false; // fresh: signed in just now
 function attach() {
   if (attached) return; attached = true;
   on("save", (S) => { if (over && S) { S.next.epoch = over; over = null; } if (S && held && S.savedAt === +held.at && !held.none) return; dirty = true; if (readOnly || !real?.user()) return; if (!timer) timer = setTimeout(push, 1500); });
-  on("wake", () => { if (real?.user() && Date.now() - lastPull > 30000) sync(); });
-  addEventListener("online", () => { if (real?.user()) sync(); });
+  on("wake", () => { blocking.fresh(); if (real?.user() && Date.now() - lastPull > 30000) sync(); });
+  let late = 0; on("old:page", () => { clearTimeout(late); late = setTimeout(() => { if (real?.user()) sync(); }, 4000); }); // v90 wrote on this device: a moment later it writes over the account, whatever is there
+  addEventListener("online", () => { blocking.fresh(); if (real?.user()) sync(); });
 }
 /* Compare with the cloud, then keep it up to date. Safe to call any time. */
 function sync() {
@@ -163,6 +170,7 @@ function sync() {
 /* Once a visit, after the first sync: the parts of v90's start that need the account. */
 async function visit() {
   if (!real?.on || !real.user() || !St.state.S) return;
+  blocking.blocks();
   cloud.admin = await real.admin.is().catch(() => false);
   if (!readOnly) { real.protests.flush(); real.push.update(St.state.S.settings.times).catch(() => {}); }
   cloud.reviews = await real.protests.reviewedSince(St.state.S.revSeen || 0).catch(() => []);
@@ -176,6 +184,8 @@ on("protest", async (row) => {
   try { await (await api()).protests.flush(); } catch (e) { /* it waits */ }
 });
 const enter = (how) => async (...a) => { await api(); await real[how](...a); fresh = true; over = null; lastPull = 0; const r = await sync(); visit(); return r; };
+
+const blocking = blocker({ readOnly, me: () => cloud.user()?.id || null, chat: async () => (await api()).chat });
 
 export const cloud = {
   get on() { return !!(real ? real.on : true); }, readOnly, get status() { return status; }, admin: false,
@@ -202,6 +212,7 @@ export const cloud = {
   seen() { St.state.S.revSeen = Math.max(St.state.S.revSeen || 0, ...cloud.reviews.map((r) => r.id)); cloud.reviews = []; St.save(); emit("cloud", { status }); },
   user: () => (real ? real.user() : (() => { const s = read(localStorage.getItem(SESSION)); return s && s.id ? { id: s.id, email: s.email } : null; })()),
   recovering: () => !!real?.recovering(),
+  blocks: blocking.blocks, block: blocking.block,
   api, sync, signIn: enter("signIn"), signUp: enter("signUp"), setPassword: enter("setPassword"),
   recover: async (email) => (await api()).recover(email),
   /* Everything on this device goes; it stays in the account. Sends what's still unsent first, and refuses if it can't (force: true to go anyway). */

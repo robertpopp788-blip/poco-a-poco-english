@@ -14,7 +14,7 @@ import { existsSync } from "node:fs";
 import { NEXT, options } from "../build.mjs";
 import { serve } from "../dev.mjs";
 
-const TMP = path.join(NEXT, "test/.tmp");
+const TMP = path.join(NEXT, "test/.tmp"); await mkdir(path.join(NEXT, "shots"), { recursive: true }); // where tests put their pictures
 export function fakeStorage(init = {}) {
   const m = new Map(Object.entries(init).map(([k, v]) => [k, typeof v === "string" ? v : JSON.stringify(v)]));
   return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => void m.set(k, String(v)), removeItem: (k) => void m.delete(k), clear: () => m.clear(), key: (i) => [...m.keys()][i], get length() { return m.size; }, dump: () => Object.fromEntries(m) };

@@ -60,6 +60,7 @@
 .pl-sub { font: 600 var(--t3)/1.35 var(--font); color: var(--ink-2); }
 .pl-clue { display: inline-flex; align-items: baseline; gap: 8px; font: 500 var(--t2)/1.2 var(--font); color: var(--ink-2); }
 .pl-clue b { font-weight: 800; font-size: var(--t3); color: var(--ink); }
+.pl-t-build > .pl-clue { align-self: center; }
 .pl-pic { width: min(44vw, 190px); aspect-ratio: 1; object-fit: cover; border-radius: var(--r2); }
 .pl.keys .pl-pic { width: 84px; }
 
@@ -277,6 +278,7 @@
 .pl-mrow[hidden] { display: none; }
 .pl-mmore { min-height: 44px; font: 700 var(--t2)/1.2 var(--font); text-decoration: underline; text-underline-offset: .28em; }
 .pl-ebtns { grid-area: 3/1; z-index: 4; width: 100%; padding: var(--s3) var(--gutter) calc(var(--s2) + var(--safe-b)); background: var(--paper); } .pl-ebtns > div { max-width: 560px; margin: 0 auto; } .pl-ebtns .main { width: 100%; }
+.pl-ebtns .filling { background: linear-gradient(var(--main-edge) 0 0) 0 0 / 0 100% no-repeat var(--bg); animation: pl-fill var(--fill) linear forwards; } @keyframes pl-fill { to { background-size: 100% 100%; } }
 .pl-erow { display: flex; justify-content: space-evenly; flex-wrap: wrap; }
 @media (max-width: 899px) { .pl-end:has(.pl-missed) { --sky-h: min(31vh, 300px); } .pl.ended:has(.pl-missed) { --sky-h: min(31vh, 300px); } }
 @media (min-width: 900px) {

@@ -14,9 +14,9 @@ const KEY = () => "pocoapoco.chat.blocked." + me(), all = () => { try { return n
 export const blockedText = () => (me() && localStorage.getItem(KEY())) || ""; // to see that it changed
 export const blocked = (id) => !!me() && all().has(id);
 export async function block(id, { text = "", place = "" } = {}) {
-  if (!ID.test(String(id)) || !me()) return; const s = all(); s.add(id); localStorage.setItem(KEY(), JSON.stringify([...s]));
-  const { chat } = await app.cloud.api(); if (text) chat.reportLive(id, text, place || "island").catch(() => {});
-  await (app.cloud.block ? app.cloud.block(id, true) : chat.block(id, true))?.catch?.(() => {}); // core tries again later when there is no connection
+  if (!ID.test(String(id)) || !me()) return; const sent = app.cloud.block(id, true); // here at once; core tells the account, later if there is no connection
+  if (text) app.cloud.api().then(({ chat }) => chat.reportLive(id, text, place || "island")).catch(() => {});
+  await sent;
 }
 
 /* ---------- notes ---------- */

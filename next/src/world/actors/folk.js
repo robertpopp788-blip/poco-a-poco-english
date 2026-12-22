@@ -47,14 +47,14 @@ async function plan() {
   try { if (app.unlocked("quests") && app.side === side) { await app.content.load(side); const Q = await import("../../story/quests.js"); ask = Q.today().filter((q) => q.state !== "done").map((q) => q.npc); } } catch (e) { console.warn("favors", e); }
   if (here !== me) return;
   const spotOf = (p, any) => { const l = p.day[now] || (any && Object.values(p.day)[0]); return l && l[hash(day + p.id) % l.length]; };
-  const people = ofSide(side).filter((p) => !p.guide), rank = (p) => (ask.includes(p.id) ? 0 : p.stand ? 1 : 2) + (hash(day + now + p.id) % 100) / 100;
-  const keepers = people.filter((p) => p.shop && spotOf(p)), rest = people.filter((p) => !p.shop && spotOf(p, ask.includes(p.id))).sort((a, b) => rank(a) - rank(b)).slice(0, crowd);
+  const people = ofSide(side).filter((p) => !p.guide), rank = (p) => (ask.includes(p.id) ? 0 : 1) + (hash(day + now + p.id) % 100) / 100;
+  const keepers = people.filter((p) => (p.shop || p.stand) && spotOf(p)) /* a cart in its hours is never without its vendor */, rest = people.filter((p) => !p.shop && !p.stand && spotOf(p, ask.includes(p.id))).sort((a, b) => rank(a) - rank(b)).slice(0, crowd);
   let there = null; try { there = (await import("../../story/events.js")).gathering(side); } catch (e) { console.warn("events", e); }
   if (here !== me) return; // she left while this was loading
   const free = there ? people.filter((p) => !p.shop && !p.stand).sort((a, b) => rank(a) - rank(b)).slice(0, crowd) : rest;
   const was = here.folk; here.folk = new Map(); here.on = there?.x.uid || "";
   const g = guideOf(side); if (g) { const s = guideSpot(g); if (s) here.folk.set(g.id, s); }
-  for (const p of [...keepers, ...free]) { const x = there && !p.shop ? { spot: there.spot } : spotOf(p, true), s = settle(p, x); if (s) here.folk.set(p.id, was.get(p.id)?.spot === x.spot ? was.get(p.id) : s); }
+  for (const p of [...keepers, ...free]) { const x = there && !p.shop && !p.stand ? { spot: there.spot } : spotOf(p, true), s = settle(p, x); if (s) here.folk.set(p.id, was.get(p.id)?.spot === x.spot ? was.get(p.id) : s); }
   here.ready = true;
   if (here.asked && !here.folk.has(here.asked)) bring(here.asked);
   look();

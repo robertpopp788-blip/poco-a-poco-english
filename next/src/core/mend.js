@@ -91,7 +91,7 @@ function back(S, kept) {
     home[end] = x.was; return false;
   });
 }
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => { const d = new Date(), two = (n) => String(n).padStart(2, "0"); return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`; }; // the local day, like every day in the save
 const same = (a, b) => a.at === b.at && JSON.stringify(a.was) === JSON.stringify(b.was);
 export function mend(S) {
   if (!plain(S.next)) S.next = {};

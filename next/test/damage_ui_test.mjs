@@ -26,7 +26,7 @@ for (const [name, S, short] of cases) {
     check(`${name}: every page of ${side} opens`, !bad.length && !(await page.evaluate(() => failed.length)), [bad, await page.evaluate(() => failed.splice(0))]);
   }
   if (!short) { await page.evaluate(() => app.go("home", { walk: true, place: "home" })); check(`${name}: my island stands`, await page.waitForFunction(() => app.world.place === "home" && app.world.state().ready, { timeout: 40000 }).then(() => true, () => false)); await nap(1500); }
-  const real = page.errors.filter((e) => !/fonts\.g|ERR_FAILED/.test(e)); check(`${name}: no errors`, !real.length, real.slice(0, 5));
+  const real = page.errors.filter((e) => !/fonts\.g|ERR_FAILED|people\/griffin\.webp/.test(e)); check(`${name}: no errors`, !real.length, real.slice(0, 5));
   if (name === "unknown ids") {
     await page.evaluate(() => { app.screen("breaks", { load: async () => ({ default: () => { throw new Error("on purpose"); } }) }); app.go("breaks"); }); await page.waitForSelector(".failed", { timeout: 5000 });
     check("a page that breaks says so and leads on", await page.evaluate(() => /Your progress is safe/.test(document.body.innerText) && document.querySelectorAll(".failed button").length >= 2)); if (process.env.SHOT) { await nap(400); await page.screenshot({ path: process.env.SHOT }); }

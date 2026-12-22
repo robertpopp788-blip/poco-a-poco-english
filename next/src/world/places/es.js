@@ -65,6 +65,7 @@ function nameplate(ctx, boat, name) {
     let px = 74; do { px -= 4; g.font = `900 ${px}px "Poco Display", system-ui, sans-serif`; } while (px > 20 && g.measureText(name).width > 440); g.fillText(name, 256, 60);
   };
   paint(); const map = new CanvasTexture(cv); map.colorSpace = SRGBColorSpace; map.anisotropy = 4; document.fonts?.ready.then(() => { paint(); map.needsUpdate = true; });
-  const side = (turn, z) => new PlaneGeometry(1.42, 0.31).rotateY(turn).translate(0, 1.12, z), board = new Mesh(mergeGeometries([side(0, 1.84), side(Math.PI, 1.6)]), ctx.material({ kind: "matte", map })); boat.add(ctx.paint(board, { cast: false }));
+  const side = (turn, z) => new PlaneGeometry(1.42, 0.31).rotateY(turn).translate(0, 1.12, z), long = (k) => new PlaneGeometry(1.9, 0.42).rotateX(-0.25).rotateY(k * Math.PI / 2).translate(k * 1.09, 1.88, 0); // at both ends, and on the awning's sides, which is what one sees from the square and on the way
+  const board = new Mesh(mergeGeometries([side(0, 1.84), side(Math.PI, 1.6), long(1), long(-1)]), ctx.material({ kind: "matte", map })); boat.add(ctx.paint(board, { cast: false }));
   ctx.onClose(() => map.dispose());
 }

@@ -1,1 +1,0 @@
-import{q as e,r as p}from"./chunk-LMZQ4RX5.js";import{a as o}from"./chunk-UHB4CHES.js";var g=t=>o.gx(t),c=()=>p()==="en"&&!!(!e.S||e.S.settings.es);function q(t,r){let n=String(t);return{main:n,help:r&&c()?g(r):"",toString:()=>n}}var O=t=>String(t??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");export{g as a,c as b,q as c,O as d};
