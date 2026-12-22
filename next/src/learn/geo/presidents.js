@@ -71,7 +71,7 @@ function practice(params) {
     ask: (q) => (q.ask === "years" ? { label: "When was he in office?", main: esc(q.p.name) } : q.ask === "number" ? { label: "What number president?", main: esc(q.p.name) } : { label: q.isNew ? "New: who was the" : "Who was the", main: `${D.ordinal(q.p.n)} president` }),
     choices: (q) => (q.ask === "years" ? choices(q.p) : null),
     judge: (v, { p, ask }) => { if (ask === "number") { const m = v.match(/\d+/); return { r: !m ? "empty" : +m[0] === p.n ? "ok" : "no" }; } const r = D.presNumbered(v, p); return { r, msg: r === "close" ? `Close enough: <b>${esc(p.name)}</b>` : "" }; },
-    hint: (q, n) => (q.ask === "name" ? ` It starts with “${esc(D.surname(q.p.name).slice(0, n))}”.` : ""),
+    hint: (q, n) => (q.ask === "name" ? [`It starts with “${D.surname(q.p.name).slice(0, n)}”.`] : null),
     answer: ({ p }) => ({ art: img(p), main: esc(p.name), sub: `<b>${p.n}</b> · ${esc(p.yrs)}<br>${esc(p.clue)}`, flip: true }), say: (q) => say(q.p.name),
     seen: (q, ok, e) => { if (e?.seen) return; if (!ok) missed.add(q.p); G.presRecord(q.p, ok, !!q.practice); seen("pres", q.p.id, { ok, easy: q.ask === "years" }); },
     voice: { match: (v, q) => (q.ask === "name" ? D.presHeard(v, q.p, true) : { end: (v.match(/\d+/) || [])[0] == q.p.n ? 1 : 0, wrong: [] }), name: (q) => q.p.name, ask: "Say his name. You can also say “show me”.", on: !!G.PS().voice, set: (on) => { G.PS().voice = on; app.save(); } }

@@ -5,13 +5,13 @@
      kind, items (in order), gap (how many later a missed one comes back), wait: [ms after a right answer, ms after a miss]
      ask(item, { again }) -> { label, main, sub, art }      html; art is the picture on the card
      judge(text, item) -> { r: "ok" | "close" | "accent" | "no" | "empty" | "wait", msg }          choices(item) -> [{ text, ok }] instead
-     hint(item, tries) -> html after a miss ("" for none)   answer(item, ok) -> { main, art }: what the card turns into
+     hint(item, tries) -> [English, Spanish] after a miss, or null   answer(item, ok) -> { main, art }: what the card turns into
      tools(item) -> element, next to the question           seen(item, first), say(item), id(item), ph, caps, lang, start, voice (see board.js) } */
 import { el, esc, t, words, Icon, Button, hush, canListen } from "./deps.js";
 import { drill, TRIES } from "./score.js";
 import { flip, pop, drop } from "./fx.js";
 import { listener } from "./listen.js";
-import { triesLeft, RIGHT, typed } from "./board.js";
+import { notQuite, RIGHT, typed } from "./board.js";
 import "./boards.css";
 
 export const solo = (game) => (table) => {
@@ -55,7 +55,7 @@ export const solo = (game) => (table) => {
   function miss(said) {
     const n = D.miss(), it = cur().item; table.no(inp, id(it)); inp.classList.add("wrong"); inp.dataset.len = inp.value.length;
     if (n >= TRIES) { say(back()); return settle(false); }
-    say(`${said ? esc(said) + "? " : ""}${words("Not quite.", "Casi.")} ${triesLeft(TRIES - n)}${game.hint?.(it, n) || ""}`, "bad");
+    say(`${said ? esc(said) + "? " : ""}${notQuite(TRIES - n, game.hint?.(it, n))}`, "bad");
   }
   function check() {
     if (pause) { if (goNow && !inp.value.trim()) goNow(); else inp.value = ""; return; } // Enter on an empty box: go on now

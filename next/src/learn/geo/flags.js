@@ -32,13 +32,13 @@ export function open(params) {
   const common = { id: "flags:" + key, title, total: pool.length, finish: done };
   if (mode === "one") return play({ ...common, view: solo({
     kind: "flag", items: shuffle(pool), gap: 4, wait: [900, 2200], ph: "Type the country", start: "Type it and press Enter.", id: (f) => f.code,
-    ask: (f) => ({ label: "Which country is this?", art: flagImg(f) }), answer: (f) => ({ art: flagImg(f), main: esc(f.name), flip: false }), judge, hint: () => "", seen: (f, ok) => note(f, ok), voice: voice()
+    ask: (f) => ({ label: "Which country is this?", art: flagImg(f) }), answer: (f) => ({ art: flagImg(f), main: esc(f.name), flip: false }), judge, seen: (f, ok) => note(f, ok), voice: voice()
   }) });
   // Families in a new order each time, and shuffled inside, but always together
   const fams = g.fams && !only ? shuffle(g.fams).map((x) => shuffle(x)) : null, cells = fams ? fams.flat() : shuffle(pool), type = mode === "type";
   return play({ ...common, view: board({
     kind: "flags", mode: type ? "type" : "find", hard, cells, queue: type ? cells : shuffle(pool), packs: fams && fams.map((x) => x.length), title, id: (f) => f.code,
-    tile: { ratio: 1.42, minW: 44, minH: 44, tall: 0.86, roomy: 108 }, alt: (f, won) => (won ? f.name : "A flag"), peek: flagPeek,
+    tile: { ratio: 1.42, minW: 44, minH: 48, tall: 0.86, roomy: 108 }, alt: (f, won) => (won ? f.name : "A flag"), peek: flagPeek,
     front: (f) => `<span class="bd-flag">${flagImg(f)}</span>`,
     open: (f, { tw, th, ok }) => (tw >= 96 && th >= 70 ? `<span class="bd-flag">${flagImg(f)}<span class="nm">${esc(f.name)}</span></span>` : `<span class="bd-flag bare">${flagImg(f)}${iconSvg(ok ? "check" : "eye")}</span>`),
     ask: type ? (f) => ({ label: "Which country?", art: flagImg(f) }) : (f) => ({ label: "Where is", main: esc(f.name) }),

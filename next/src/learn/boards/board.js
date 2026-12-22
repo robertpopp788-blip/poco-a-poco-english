@@ -26,7 +26,10 @@ import "./boards.css";
 const cv = document.createElement("canvas").getContext("2d");
 const measure = (family, weight) => { const memo = new Map(); return (s, px) => { const k = s + "|" + px; if (!memo.has(k)) { cv.font = `${weight} ${px}px ${family}`; memo.set(k, cv.measureText(s).width); } return memo.get(k); }; };
 const mouse = () => matchMedia("(hover: hover) and (pointer: fine)").matches;
-export const triesLeft = (k) => words(`${k} ${k === 1 ? "try" : "tries"} left.`, `Te queda${k === 1 ? "" : "n"} ${k} ${k === 1 ? "intento" : "intentos"}.`);
+const tries = (k) => [`${k} ${k === 1 ? "try" : "tries"} left.`, `Te queda${k === 1 ? "" : "n"} ${k} ${k === 1 ? "intento" : "intentos"}.`];
+export const triesLeft = (k) => words(...tries(k));
+/* "Not quite. 2 tries left. It starts with ..."   the whole line in English, then the whole line of help */
+export const notQuite = (k, hint) => { const parts = [["Not quite.", "Casi."], tries(k), ...(hint ? [hint] : [])]; return words(parts.map((p) => p[0]).join(" "), parts.map((p) => p[1] || "").join(" ").trim()); };
 export const RIGHT = ["Right!", "Yes!", "Nice!", "Got it!", "Exactly!"];
 
 /* An answer box: Enter checks. After a miss the wrong answer stays, to be fixed; the first key typed at its end starts a new one. */
@@ -128,7 +131,7 @@ export const board = (game) => (table) => {
   function miss(said) {
     L.miss(); table.no(inp, game.id?.(cur().item)); inp.classList.add("wrong"); inp.dataset.len = inp.value.length;
     if (cur().tries >= TRIES) return reveal();
-    say(`${said ? esc(said) + "? " : ""}${words("Not quite.", "Casi.")} ${triesLeft(TRIES - cur().tries)}`, "bad");
+    say(`${said ? esc(said) + "? " : ""}${notQuite(TRIES - cur().tries)}`, "bad");
   }
   function check() {
     if (over || L.over) return;

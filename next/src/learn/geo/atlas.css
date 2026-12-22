@@ -42,3 +42,4 @@
   .at-map { height: calc(100dvh - 270px); min-height: 340px; }
   .at-faces, .at-flags { grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); }
 }
+.at-medals { display: flex; flex-wrap: wrap; gap: var(--s2) var(--s4); } .at-medals > span { display: flex; align-items: center; gap: 8px; } .at-medals i { display: grid; } .at-medals b { display: block; font: 800 var(--t1)/1.15 var(--font); } .at-medals small { font: 500 var(--t1)/1.15 var(--font); color: var(--ink-2); }

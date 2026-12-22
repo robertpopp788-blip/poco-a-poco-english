@@ -24,6 +24,12 @@ export default async function (root, params, ctx) {
   G.bind(app);
   const game = { pres: pres, caps, flags, looks }[params.game] || pres, things = G.things();
   let view = null, hard = false;
+  const memory = await import("../memory/index.js").catch(() => null); if (ctx.signal.aborted) return;
+  /* What the quick checks say about the sets on show: the medal, and when it is asked again. */
+  const medals = (game, key) => {
+    let ds = []; try { ds = memory.setsFor(game, key).map((d) => memory.sets(game).find((s) => s.deck === d)).filter((s) => s?.learned); } catch (e) { return null; }
+    return ds.length ? el("div.at-medals", ds.slice(0, 5).map((s) => el("span", { title: s.deck.name }, el("i", { html: memory.medalSvg(s.medal, 34) }), el("span", el("b", memory.LEVEL[s.medal]), el("small", `${ds.length > 1 ? s.deck.short + ", " : ""}${s.due ? "check due" : s.inDays <= 1 ? "check tomorrow" : `check in ${s.inDays} days`}`))))) : null;
+  };
 
   /* One way to play: its first finish pays, then its best score shows. */
   const way = (title, icon, { bests, key, thing, main, go }) => {
@@ -47,7 +53,7 @@ export default async function (root, params, ctx) {
     const list = D.PRES.filter((p) => p.n >= a && p.n <= b), full = at === all, bests = G.PS().best, k = (m) => (full ? m : m + ":" + at) + sfx(), go = (mode) => ({ set: "presidents", id: at, mode, hard }), due = G.presDue().length;
     return { kind: "pres", title: "Presidents", shows: at, side: [
       el("div.at-chips", ids.map((r) => Chip(r === all ? "All" : r.replace("-", "–"), { on: r === at, onTap: () => { box().pres = r; app.save(); draw(); } }))),
-      has(list.filter((p) => learnt(p.id)).length, list.length, "you know"),
+      has(list.filter((p) => learnt(p.id)).length, list.length, "you know"), medals("pres", at),
       level("Faces stay", "They close again"),
       el("div.at-ways", way("Find their number", "boards", { bests, key: at + sfx(), thing: "pres:" + at + sfx(), main: true, go: go("find") }),
         way("Name them in order", "order", { bests, key: k("type"), thing: "pres:" + k("type"), go: go("order") }), way("Name them, any order", "shuffle", { bests, key: k("rand"), thing: "pres:" + k("rand"), go: go("random") }),
@@ -62,7 +68,7 @@ export default async function (root, params, ctx) {
     return { kind: "caps", title: "Capitals", shows: R.k + (box().capList ? "l" : "m") + sel.key, side: [
       Pick(Object.keys(FACES).map((k) => ({ id: k, title: FACES[k] })), R.k, (k) => app.go("geo", { game: "caps", region: k }, { replace: true }), { label: "Which capitals" }),
       el("div.at-chips", el("small", `Groups, A to Z. Tap to mix.`), D.capAll(R).map((g) => Chip(String(g), { on: sel.gs.includes(g), title: `${D.capGroup(R, g)[0].st} to ${D.capGroup(R, g).at(-1).st}`, "aria-label": `Group ${g}, ${D.capGroup(R, g)[0].st} to ${D.capGroup(R, g).at(-1).st}`, onTap: () => { if (!sel.all && sel.gs.length === 1 && sel.gs[0] === g) G.setGroups(R, null); else if (sel.all) G.setGroups(R, [g]); else G.toggleGroup(R, g); draw(); } }))),
-      has(n, sel.list.length, "on your map"), level("Hints after a miss", "No hints"),
+      has(n, sel.list.length, "on your map"), medals("caps" + R.k, sel.key), level("Hints after a miss", "No hints"),
       el("div.at-ways", way("Find them on the map", "map", { bests: cs.bests, key: mk, thing: `caps${R.k}:${mk}`, main: true, go: go("map") }), way("Type or say the capital", "type", { bests: cs.bests, key: tk, thing: `caps${R.k}:${tk}`, go: go("type") })), trouble(key)
     ], see: (to) => (box().capList ? capList(to, R, sel, key) : capMap(to, R, sel, key)) };
   }
@@ -78,6 +84,7 @@ export default async function (root, params, ctx) {
       const c = by[id]; if (!c) return;
       line.innerHTML = `<span><b>${esc(c.cap)}</b>${c.cap === c.st ? "" : `, ${esc(c.st)}`}</span>`; line.append(flagit(key, c.st, c.st));
     } });
+    host.view = view;
   }
   function capList(to, R, sel, key) { // see them all, and pick the ones that give trouble
     view?.destroy(); view = null; const won = G.won(R);
@@ -92,7 +99,7 @@ export default async function (root, params, ctx) {
     const parts = D.flagParts(G.FS().group), g = D.flagGroup(D.flagKey(parts)), on = parts.map((p) => p.key), all = parts.length === D.SETS.length; hard = hardNow(G.FS().hard);
     return { kind: "flags", title: "Flags", shows: g.key, side: [
       el("div.at-chips", el("small", "Regions. Tap to mix."), D.SETS.map((s) => Chip(s.name, { on: on.includes(s.key), "data-set": s.key, onTap: () => { if (all) { G.FS().group = s.key; app.save(); } else G.toggleRegion(s.key); draw(); } })), Chip("The whole world", { on: all, "data-set": "all", onTap: () => { G.FS().group = all ? D.SETS[0].key : D.flagKey(D.SETS); app.save(); draw(); } })),
-      has(g.list.filter((f) => learnt("f:" + f.code)).length, g.list.length, "you know"), level("Found ones stay", "They close again"), ways(g), trouble("flags")
+      has(g.list.filter((f) => learnt("f:" + f.code)).length, g.list.length, "you know"), medals("flags", g.key), level("Found ones stay", "They close again"), ways(g), trouble("flags")
     ], see: (to) => to.replaceChildren(...parts.map((p) => el("section", parts.length > 1 && el("h2.title", p.name), el("div.at-flags", p.list.map(flagTile))))) };
   }
   /* The look-alikes, each family side by side */
@@ -100,7 +107,7 @@ export default async function (root, params, ctx) {
     const g = G.lookNow(); hard = hardNow(G.FS().hard);
     return { kind: "looks", title: "Look-alikes", shows: g.key, side: [
       Pick([{ id: "lk1", title: "Set 1" }, { id: "lk2", title: "Set 2" }, { id: "lk", title: "Both" }], g.key, (k) => { G.FS().look = k; app.save(); draw(); }, { label: "Which set" }),
-      has(g.list.filter((f) => learnt("f:" + f.code)).length, g.list.length, "you can tell apart"), level("Found ones stay", "They close again"), ways(g)
+      has(g.list.filter((f) => learnt("f:" + f.code)).length, g.list.length, "you can tell apart"), medals("looks", g.key), level("Found ones stay", "They close again"), ways(g)
     ], see: (to) => to.replaceChildren(el("div.at-fams", g.fams.map((fam, i) => el("div.at-fam", { "data-hue": (i % 6) + 1, style: { "--n": fam.length } }, fam.map(flagTile))))) };
   }
 

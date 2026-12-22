@@ -67,7 +67,7 @@ export default function (el, params, ctx) {   // may be async
 Open it with `app.go("shop", { tab: "hats" })`; params must be plain data. `ctx.redraw()` draws it again. Opening another screen: `{ replace: true }` when the one you leave shouldn't be in the way back. A name can be registered for one side: `"lesson:en"`; `app.go("lesson")` finds it.
 
 **Names, so we can link to each other** (a screen nobody has registered shows "isn't built yet"):
-area 2 `welcome home learn me settings account password friends chat` · area 3 `lesson {skill, mode}` `round` · area 4 `board {set, id, mode, hard}` `boards {set}` `geo {game}` · area 5 `lesson:es` `levelcheck` `reviews` `trouble {cat}` · area 9 `villagers {id}` `quests` `calendar` `album` · area 10 `shop {id}` `bag` `wardrobe` `pets` `farm` `fields {farm}` `kitchen` `jobs` `taxes` `fishing` `museum` `missions` `trophies` `diary`
+area 2 `welcome home learn me settings account password friends chat` · area 3 `lesson {skill, mode}` `round` · area 4 `board {set, id, mode, hard}` (learn/boards/screen.js lists the sets) `boards {id, n}` (the words of a board to look at; without n its shelf on Learn) `geo {game, region?, groups?, group?, set?}` (the atlas: a game with its map, faces or flags, and mixes) · area 5 `lesson:es` `levelcheck` `reviews` `trouble {cat}` · area 9 `villagers {id}` `quests` `calendar` `album` · area 10 `shop {id}` `bag` `wardrobe` `pets` `farm` `fields {farm}` `kitchen` `jobs` `taxes` `fishing` `museum` `missions` `trophies` `diary`
 
 ## Add an exercise
 ```js
@@ -109,3 +109,8 @@ Boards give English and Spanish apart: `app.t(B.name, B.nameEs)`, `app.t(B.about
 ## Requests between areas
 Write here what you need from someone else: `- [ ] 7 → 6: colliders as circles too`. Tick it when it's done. To reach the others the line must be on `t3/next`: the integrator collects them from your branches, so commit this file on yours.
 
+- [ ] 4 → 3: put the garland on the round (`garland: g` in round.js's `r`). Boards mark what needed help on it (learn/boards/play.js works without it, only without those marks).
+- [ ] 4 → 3: in `tick`, after the last answer of a round with up to 12 pieces, `g.set(spot(), "")` empties the last piece that was just won. `if (r.done < total) g.set(spot(), "now")` keeps it.
+- [ ] 4 → 5: the Trouble boards of the capitals can also be played on the map and typed one by one, as in v90 (E13): `app.go("board", { set: "caps", id: "us", mode: "map" | "type", trouble: true })`. Two buttons next to Practise on "caps:us", "caps:eu", "caps:af"?
+- [ ] 4 → 2: on the Geography shelves of Learn, one more button in the head of each shelf, "See them all, or mix": `app.go("geo", { game: "pres" })`, `{ game: "caps", region: "us" }`, `{ game: "flags" }`, `{ game: "looks" }`. That is where regions and groups are mixed (E6, E9), the map fills in, and the presidents are learned bit by bit (E5).
+- [ ] 4 → 2: a switch in Settings, "Bigger tiles on the boards": `S.next.bigTiles = true` (the board scrolls instead of fitting the screen).

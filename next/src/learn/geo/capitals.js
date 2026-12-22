@@ -39,7 +39,7 @@ export async function open(params) {
     kind: "cap", items: shuffle(list), gap: 3, wait: [1100, 2400], ph: "Type the capital", start: "Type it and press Enter.", id: (c) => R.mem + c.st,
     ask: (c) => ({ label: hard ? "Hard: no hints" : "What's the capital of", art: shape(c), main: esc(c.st) }), tools: (c) => flagit(key, c.st, c.st),
     judge: (v, c) => { const r = D.capTyped(v, c); return { r, msg: r === "close" ? `Close enough! It's spelled <b>${esc(c.cap)}</b>.` : "" }; },
-    hint: (c, n) => (hard ? "" : ` It starts with “${esc(c.cap.slice(0, n))}”.`), seen: note,
+    hint: (c, n) => (hard ? null : [`It starts with “${c.cap.slice(0, n)}”.`]), seen: note,
     answer: (c) => ({ art: shape(c, true), main: esc(c.cap), sub: esc(c.st), flip: false })
   }) });
 }

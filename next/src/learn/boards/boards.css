@@ -2,8 +2,9 @@
 .pl[data-kind="board"] { background: var(--paper); color: var(--ink); }
 .pl[data-kind="board"] > .pl-dock:not(:has(button:not([hidden]))) { display: none; }
 .pl[data-kind="board"]:not(.ended) > .pl-stage { padding: 0 var(--gutter) calc(6px + var(--safe-b)); overflow: hidden; display: flex; flex-direction: column; justify-content: stretch; max-width: none; width: 100%; }
+.pl[data-kind="board"]:not(.ended) { --sky-h: calc(60px + var(--safe-t)); }
 .pl[data-kind="board"]:not(.ended) > .pl-sky { display: none; }
-.bd { flex: 1; min-height: 0; width: 100%; max-width: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0; text-align: left; user-select: none; -webkit-user-select: none; }
+.pl-ex.bd { flex: 1; min-height: 0; width: 100%; max-width: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0; text-align: left; user-select: none; -webkit-user-select: none; }
 .bd-count { font: 900 1.375rem/1 var(--font-big); color: var(--ink); white-space: nowrap; }
 
 /* What is asked */
@@ -16,7 +17,7 @@
 .bd-sub b { color: var(--main); }
 .bd-msg { min-height: 1.35em; font: 700 var(--t1)/1.35 var(--font); color: var(--ink-2); }
 .bd-msg.good { color: var(--good); } .bd-msg.bad { color: var(--bad); } .bd-msg.tip { color: var(--ink); }
-.bd-msg .help, .bd-label .help { display: inline; margin-left: 6px; }
+.bd-msg .help, .bd-label .help { display: inline-block; margin-left: 6px; }
 .bd-msg b { color: var(--ink); }
 .bd-skip, .bd-show { margin-bottom: 0; --e: 4px; flex: none; white-space: nowrap; }
 .bd-type { display: flex; gap: var(--s2); align-items: center; padding: 4px 0; }
@@ -96,12 +97,12 @@
   .finding .bd-row { grid-column: 1 / -1; min-height: 40px; } .finding .bd-q { grid-column: 1; } .finding .bd-msg { grid-column: 2; max-width: 44ch; text-align: right; padding-bottom: 6px; }
   .bd-msg { font-size: var(--t2); }
   .typing .bd-ask { grid-template-columns: auto minmax(0, 1fr) minmax(0, 460px); column-gap: var(--s5); align-items: center; }
-  .typing .bd-row { grid-column: 1 / -1; min-height: 34px; } .typing .bd-art { grid-row: 2 / 4; height: 110px; } .typing .bd-art:empty { display: block; width: 0; height: 0; margin-right: calc(var(--s5) * -1); }
+  .typing .bd-row { grid-column: 1 / -1; min-height: 34px; } .typing .bd-art { grid-row: 2 / 4; height: 110px; } .typing .bd-ask:has(> .bd-art:empty) { grid-template-columns: minmax(0, 1fr) minmax(0, 460px); } .typing .bd-ask:has(> .bd-art:empty) .bd-q { grid-column: 1; } .typing .bd-ask:has(> .bd-art:empty) :is(.bd-type, .bd-msg) { grid-column: 2; }
   .typing .bd-q { grid-column: 2; grid-row: 2 / 4; } .typing .bd-type { grid-column: 3; } .typing .bd-msg { grid-column: 3; }
   .done .bd-ask { display: grid; grid-template-columns: 1fr; } .done .bd-q { grid-column: 1; grid-row: auto; }
 }
 /* The phone's keyboard is up: the question and the lit tile share what's left */
-.pl.keys[data-kind="board"] > .pl-top { display: none; } .keys .bd-row { min-height: 26px; } .keys .bd-art { height: 74px; } .keys .bd-ask { padding-top: calc(6px + var(--safe-t)); }
+.pl.keys[data-kind="board"]:not(.ended) { --sky-h: 0px; } .pl.keys[data-kind="board"]:not(.ended) > .pl-top { display: none; } .keys .bd-row { min-height: 26px; } .keys .bd-art { height: 74px; } .keys :is(.bd-ask, .bd-row):first-child { padding-top: calc(6px + var(--safe-t)); }
 
 /* A closer look */
 .bd-peek > .panel { width: min(400px, calc(100vw - 40px)); padding: 0 0 var(--s4); overflow: hidden; text-align: center; }

@@ -21,7 +21,7 @@ export const mapGame = ({ R, map, list, hard, seen, tools }) => (table) => {
   const say = (html, tone = "") => { msg.className = "bd-msg " + tone; msg.innerHTML = html || "&nbsp;"; };
   const hideTip = () => { clearTimeout(tipOff); tip.classList.add("gone"); };
   const view = new MapView(host, { map, active: L.total === R.list.length ? null : list.map((c) => c.st), state: {}, label: (id) => by[id]?.cap || id, onPick: press, onTooClose: () => say("Those are close together. Look closer and press again.", "tip") });
-  tipOff = setTimeout(hideTip, 4500); host.addEventListener("wheel", hideTip, { once: true, passive: true }); host.addEventListener("pointerdown", hideTip, { once: true });
+  host.view = view; tipOff = setTimeout(hideTip, 4500); host.addEventListener("wheel", hideTip, { once: true, passive: true }); host.addEventListener("pointerdown", hideTip, { once: true });
   function ask(first) {
     const c = L.cur.item; who.textContent = c.cap; sub.textContent = hard ? "" : c.st; sub.hidden = hard; tool.replaceChildren(tools(c)); skip.hidden = L.left < 2;
     if (!first) slide(who); view.showHint(null); glow();
