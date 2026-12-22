@@ -204,7 +204,7 @@ export class Engine {
         if (meshes.length) this.root.add(...meshes); this.fixed.push(...meshes); this.#movable(s.dynamic);
         const list = cols(s.cols); if (list.length) this.nav.block("later " + f, list);
         const m = marks(s.marks); Object.assign(this.spots, m.spots); for (const l of m.lamps) this.lampAt(l.at, l);
-        const solid = s.parts.filter(p => !p.ground && !p.far); await breathe(); const more = triangles(solid.map(p => p.mesh)), all = new Float32Array(this.thingTris.length + more.length);
+        const solid = s.parts.filter(p => !p.ground && !p.far); await breathe(); if (turn !== this.turn) return; const more = triangles(solid.map(p => p.mesh)), all = new Float32Array(this.thingTris.length + more.length);
         all.set(this.thingTris); all.set(more, this.thingTris.length); this.thingTris = all;
         await breathe(); if (turn !== this.turn) return;
         await this.plan.more(solid.some(isRoof) ? triangles(solid.filter(p => !isRoof(p)).map(p => p.mesh)) : more); if (turn !== this.turn) return;
