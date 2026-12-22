@@ -42,6 +42,8 @@ async function plan() {
   const was = here.folk; here.folk = new Map();
   const g = guideOf(side); if (g) { const s = guideSpot(g); if (s) here.folk.set(g.id, s); }
   for (const p of [...keepers, ...rest]) { const x = spotOf(p, true), s = stand(p, x.spot, hash(p.id)); if (s) here.folk.set(p.id, was.get(p.id)?.spot === x.spot ? was.get(p.id) : s); }
+  here.ready = true;
+  if (here.asked && !here.folk.has(here.asked)) bring(here.asked);
   look();
 }
 const enter = (id, s) => {
@@ -66,6 +68,11 @@ function look() {
 }
 /** Somebody at a certain spot, whatever the hour (tests, events). */
 export function put(id, spot) { leave(id); const s = stand(person(id), spot, hash(id)); if (s) { here.folk.set(id, s); enter(id, s); } return s; }
+/** She is looking for somebody: they are out, whatever the crowd. -> where they stand */
+export function bring(id) {
+  if (!here?.ready) return null; const p = person(id), has = here.folk.get(id); if (has) return has.at; if (!p || p.side !== here.place) return null;
+  const l = p.day[here.phase] || Object.values(p.day)[0], s = l && stand(p, l[0].spot, hash(id)); if (!s) return null; here.folk.set(id, s); here.asked = id; look(); return s.at;
+}
 export const whereIs = (id) => here?.folk.get(id)?.spot || null;
 
 export function pet() {

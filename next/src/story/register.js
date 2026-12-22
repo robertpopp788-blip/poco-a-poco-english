@@ -14,9 +14,10 @@ for (const id of [...PEOPLE, ...PETS]) world.models.define(id, (o) => make(id, o
 
 /* ---------- the island's people ---------- */
 const folk = world.folk = () => import("../world/actors/folk.js");
-app.on("world", ({ place }) => folk().then((f) => { f.dress(); return f.arrive(place); }).catch((e) => console.error("folk", e)));
+app.on("world", ({ place }) => folk().then((f) => { f.dress(); import("./social.js").then((m) => m.start(place)); return f.arrive(place); }).catch((e) => console.error("folk", e)));
 app.on("me", () => folk().then((f) => f.dress())); app.on("save", () => { if (world.place) folk().then((f) => f.dress()); });
 
 /* ---------- screens ---------- */
+for (const n of ["villagers", "quests", "calendar", "album"]) app.screen(n, { load: () => import(`./screens/${n}.js`) });
 /* A conversation with anybody, from anywhere: app.talk("owl_curator"), app.talk("marco", { game: "quiz" }) */
 app.talk = (id, o) => import("./bar.js").then((m) => m.talk(id, o));

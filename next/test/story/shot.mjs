@@ -8,7 +8,7 @@ export function save(change) {
 export async function open(q, wh = "390x844", S = save()) {
   const p = new URLSearchParams(q), [width, height] = wh.split("x").map(Number);
   const b = await browser({ width, height, keep: true, storage: { "pocoapoco.next.v1": S, "pocoapoco.next.side": p.get("side") || "en", "pocoapoco.next.me": p.get("me") || "girl", "pocoapoco.next.copied": "1" } });
-  await b.page.goto(`${b.url}?time=${p.get("time") || "11:00"}`, { waitUntil: "load" });
+  await b.page.goto(`${b.url}?time=${p.get("time") || "11:00"}${["friends", "date"].map((k) => (p.get(k) ? `&${k}=${p.get(k)}` : "")).join("")}`, { waitUntil: "load" });
   await b.page.waitForFunction(() => window.app?.S && document.body.dataset.screen === "home", { timeout: 20000 });
   await b.page.evaluate(async (walk) => { if (walk) await app.go("home", { walk: true }); }, p.get("today") === null);
   return b;
