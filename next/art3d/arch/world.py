@@ -99,12 +99,19 @@ class Island:
     def shot(self, x, z, r, **k): self.layout["shots"].append({"at": [x, z], "r": r, **k})
     def lamp(self, x, y, z, r=5, color="#ffb060"): self.s.lamp(x, -z, y, r, color)
 
-    def finish(self, fine=1.25, edge=.62, strength=.8, stones=None, rays=36):
+    def finish(self, fine=1.25, edge=.62, strength=.8, stones=None, rays=36, later=()):
+        """later: name starts that go to <name>-more.glb, which streams in after the first picture."""
         for n, g in self.land.build(self.pal, fine, edge): self.s.add(n, g)
         if stones: self.s.add("ground_stones", stones, z=0)
         self.s.bake(rays=rays, strength=strength)
         self.layout["coast"] = [[round(float(x), 2), round(float(-y), 2)] for x, y in self.land.coast[::2]]
-        self.s.export(ROOT / f"models/{self.name}.glb", bits=(13, 7, 7))
+        s, late = self.s, lambda n: n.startswith(tuple(later)) if later else False
+        things, copies = s.things, s.copies
+        s.things, s.copies = [t for t in things if not late(t[0])], [c for c in copies if not late(c[0])]
+        s.export(ROOT / f"models/{self.name}.glb", bits=(13, 7, 7))
+        if later:
+            s.things, s.copies, s.empties, s.cols = [t for t in things if late(t[0])], [c for c in copies if late(c[0])], [], []
+            s.export(ROOT / f"models/{self.name}-more.glb", bits=(13, 7, 7))
         out = ROOT / f"src/world/places/layout/{self.name}.json"; out.parent.mkdir(parents=True, exist_ok=True)
         out.write_text(json.dumps(self.layout, separators=(",", ":")) + "\n", encoding="utf8")
 
