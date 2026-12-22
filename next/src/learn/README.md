@@ -6,21 +6,22 @@
 |---|---|---|
 | `pick` | taps a word, it flies into the gap (1 to 9) | `{ s: "She ___ tea.", options, right, full?, tip? }` or `{ prompt, options, right }` |
 | `choice` | the same, the short way | `{ prompt, options, answer, label? }` |
+| `spot` | which whole sentence is right (1 to 3) | `{ options: [{ text, w, at }], right: text, tip? }` |
 | `build` | puts tiles on the line, one may be a trap (type the words, Space, Backspace) | `{ full, tiles, trap?, s?, hint?, check(words) -> bool, tip? }` |
 | `type` | writes into the gap or letter boxes; lands by itself when exactly right | `{ s \| prompt \| listen, answers, show?, check(text) -> "ok" \| "close" \| "accent" \| "no" \| "empty", slots?, start?, sub?, pic?, tip?, dontKnow? }` |
-| `say` | says it, the words fill with colour (Space) | `{ text, stage: 0 hear first \| 1 read \| 2 from memory, need, tip?, gap?, ask?, judge? }` |
-| `talk` | talks until the ring closes | `{ text, min, tip? }` |
+| `say` | says it, the words fill with colour (Space) | `{ text, stage: 0 hear first \| 1 read \| 2 from memory, need, tip?, gap?, ask?, judge?, from? }` (`from`: what it means; she says it from that; `build` takes it too) |
+| `talk` | talks until the ring closes; a pause doesn't end it, only "I'm done" does | `{ text, min, tip? }` |
 | `lines` | writes a text sentence by sentence, a light for each key idea | `{ title, lines: [{ text, model, lang, to }], count, live?, judge, help?, review? }` |
 | `sort` | a deck: known to the right, to learn to the left | `{ cards, count, place }` |
 | `rule`, `meet` | a card that teaches; not a question (`intro: true`) | `{ title, text, help?, example? }`, `{ word, means, ex?, pic? }` |
-| `dash` | six quick this-or-that with a fuse; scores nothing | `{ intro: true, key, cards: [{ s \| word, options: [a, b], right }] }` |
+| `dash` | the finish; scores nothing. `fuse`, `truth` (right or changed?) and `pairs` take turns over the day's rounds | `{ intro: true, key, style?, opener? (a warm-up), cards: [{ id, s \| word, options: [a, b], right, means? }] }` |
 
 `tip` is `{ title, text, help }`: a Hint button before, at most two sentences after a miss.
 
 ## Make a game
 `registerExercise("name", { render(stage, item, api), check(item, value) })`. Besides `answer`, `item`, `first`, `say`, `ctx` the api has:
 - **To finish**: `answer(value)` (uses check), or `settle({ ok, at, title, body, why, say, words, hard, wait, bare, noRetry })`: `at` is where the petals fly, `body` and `why` go on the sheet (strings are html: escape them with `api.esc`), `words` are elements that light up while `say` is spoken. Nothing on the sheet is needed.
-- **What it means**: an item with `english` shows that line on the answer's sheet, right or wrong, and the round leaves time to read it. Spanish items get it from `es/meanings.js`.
+- **What it means**: an item with `english` shows that line on the answer's sheet, right or wrong, and the round leaves time to read it. Items without it are looked up by id in `player.means[side]` (a table or a function: `en/meanings.js`, `es/meanings.js`); on the English side only with the Spanish help on. `means: ""` keeps it off the sheet when the question already said it.
 - **Many answers in one item**: give the item `count: n` and call `tick(ok, { at, id, count, mark, quiet })` for each; end with `quietly({ ok: true })` and `next()`.
 - **Buttons**: `main(label, run, { disabled })` -> `{ enable, label, hide }` is the big one, `minor([{ label, icon, aria, run }])` the small ones above it.
 - **Keys**: `api.keys = (event, typing) => true if used`. Enter presses the big button by itself.
@@ -30,7 +31,11 @@
 ## Leaving and coming back
 With `resume: { plain data }` the round is kept in `S.next.round[side]` for today, and `registerRound(kind, (params, saved) => startRound({ same options, items: saved.items.map(...), restore: saved }))` opens it again (items are matched by `id`). `app.nextStep()` offers it first.
 
+## A day of rounds
+Every round that ends is counted in `S.next.rounds = { d, n }` (`roundsToday()`). The sky (morning, noon, gold, sunset, night), the land, the finish and the titles of the end go by it, so ten rounds in a row aren't ten times the same. Looking at them: `node next/test/learn/ten.mjs <folder> en 390 844 10` plays ten and keeps a picture of everything.
+
 ## The end
+First what she missed, with its meaning and a Practice button; then what the round gave. One carrot is a small tag, never the headline; `kept` says what stays longer in her memory.
 `onEnd(sum)` returns what to show; every part is listed at the top of `player/end.js`: `reward`, `next`, `again`, `grew` (bars that grow), `missed` (what to remember, with sound), `day`, `notes`, `best`, `score`.
 
 ## A whole lesson

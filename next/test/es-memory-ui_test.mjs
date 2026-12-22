@@ -84,7 +84,7 @@ const type = (page, v) => page.evaluate((v) => { const i = document.querySelecto
   await hear("!network"); check("no internet", await state("offline")); await hear("!audio-capture"); check("no microphone", await state("missing"));
   await page.evaluate(() => { document.querySelector(".es-mic").disabled = false; }); await hear(q.text.split(" ")[0]); check("half a sentence: another try, the missing words marked", await b.until(() => document.querySelector(".pl-sentence .lost")) && (await box()) === undefined); await b.shot("mic-almost");
   await hear(q.text); check("the whole sentence is right", await b.until(() => document.querySelector(".pl-fb.ok")) && (await box()) > 0);
-  check("and then its English is shown", await page.evaluate(() => { const e = document.querySelector(".pl-fb .pl-en"); return !!e && e.innerText === document.querySelector(".pl").round.item.english && e.innerText.length > 3; })); await b.shot("speaking-english"); await b.next(); await b.ready();
+  check("and then its English is shown", await page.evaluate(() => { const e = document.querySelector(".pl-fb .pl-meant"); return !!e && e.innerText === document.querySelector(".pl").round.item.english && e.innerText.length > 3; })); await b.shot("speaking-english"); await b.next(); await b.ready();
   // Checking herself: nothing is chosen for her, no key answers
   const q2 = await b.item(); await b.tap("I can't talk now"); await b.says("I've said it");
   check("no stray words on the self check", await page.evaluate(() => !/null|undefined/.test(document.querySelector(".pl").innerText)));
@@ -123,14 +123,16 @@ for (const side of ["es", "en", "geo"]) {
 {
   const b = await open({}), { page } = b; await b.side("es", 1); await b.go("lesson", { skill: "grammar" }); let n = 0, shown = 0, early = 0, wrong = 0, guard = 0; const kinds = new Set();
   while (guard++ < 60 && n < 14) {
-    await b.ready(); const q = await b.item(); if (!q || q.ended) break;
+    await b.ready(); const q = await b.item(); if (!q) break; if (q.ended) { await page.evaluate(() => app.reset("home")); await wait(300); await b.go("lesson", { skill: "grammar", mode: "extra" }); continue; } // a first lesson is only three questions
     if (q.type === "rule") { if (guard < 3) { await wait(1100); await b.shot("rule-english"); } await page.evaluate(() => document.querySelector(".pl-main").click()); await wait(350); continue; }
-    if (await page.evaluate(() => !!document.querySelector(".pl-ex .pl-en"))) early++;
+    if (q.type === "dash") { await page.evaluate(() => document.querySelector("[data-id=skip]").click()); await wait(400); continue; }
+    if (await page.evaluate(() => !!document.querySelector(".pl-ex .pl-en, .pl-ex .pl-meant"))) early++;
     kinds.add(q.type); n++; const miss = n % 3 === 1;
     if (q.type === "es-verb") await page.evaluate((m) => document.querySelector(m ? '.es-ending:not([data-i="0"])' : '.es-ending[data-i="0"]').click(), miss);
+    else if (q.type === "spot") await page.evaluate((r, m) => [...document.querySelectorAll(".pl-strip")].find((e) => (e.dataset.w === r) !== m).click(), q.right, miss);
     else if (q.type === "pick") await page.evaluate((r, m) => [...document.querySelectorAll(".pl-chip")].find((e) => (e.dataset.w === r) !== m).click(), q.right, miss);
     else await page.evaluate(() => document.querySelector(".pl").round.api().settle({ ok: true })); // building is area 3's; here only its sheet
-    await b.until(() => !document.querySelector(".pl-fb").hidden); const got = await page.evaluate(() => ({ en: document.querySelector(".pl-fb .pl-en")?.innerText, want: document.querySelector(".pl").round.item.english, ok: document.querySelector(".pl-fb").classList.contains("ok") }));
+    await b.until(() => !document.querySelector(".pl-fb").hidden); const got = await page.evaluate(() => ({ en: document.querySelector(".pl-fb .pl-meant")?.innerText, want: document.querySelector(".pl").round.item.english, ok: document.querySelector(".pl-fb").classList.contains("ok") }));
     if (got.en && got.en === got.want) shown++; if (!got.ok) wrong++;
     if (n < 3) { await wait(300); await b.shot(`grammar-english-${n}`); } await b.next();
   }

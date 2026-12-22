@@ -165,8 +165,13 @@ for (const [n, style] of [[1, "truth"], [2, "pairs"]]) { /* the other two finish
   await wait(1500); const e = await d.round((r) => [r.ended, r.extra?.dash]); check(`${style} is won with the keys`, e[0] && e[1]?.n === e[1]?.of, e); check("no errors", !p.errors.length, p.errors); await d.done();
 }
 
+{ /* the third of the day, with the longest left column */
+  const d = await open({ width: 1280, height: 800, help: true }), p = d.page; await p.evaluate(due(8, 1)); await p.evaluate(() => { for (const k of ["grammar", "translate"]) (app.S.days[app.today()] = app.S.days[app.today()] || {})[k] = { n: 5, c: 5 }; });
+  await d.lesson("speaking"); await d.play(); await wait(1500); const [day, foot] = await rects(p, ".pl-day", ".pl-ebtns"); check("today's three are done, and all of it is in sight", day && day.b <= foot.t + 1, [day, foot]); await d.done();
+}
+
 { /* the day is done: one way to go on, not two that say the same; rounds are counted; one carrot isn't a headline */
-  const d = await open({ width: 1280, height: 800 }), p = d.page; await p.evaluate(due(8, 1)); await p.evaluate(() => { for (const k of ["grammar", "translate", "speaking"]) (app.S.days[app.today()] = app.S.days[app.today()] || {})[k] = { n: 5, c: 5 }; });
+  const d = await open({ width: 1280, height: 800, help: true }), p = d.page; await p.evaluate(due(8, 1)); await p.evaluate(() => { for (const k of ["grammar", "translate", "speaking"]) (app.S.days[app.today()] = app.S.days[app.today()] || {})[k] = { n: 5, c: 5 }; });
   await d.lesson("grammar", "extra"); await d.play(); await wait(1500); const b = await p.evaluate(() => [...document.querySelectorAll(".pl-end button")].map((b) => b.innerText.trim()).filter((s) => /round/i.test(s)));
   check("only one button offers another round", b.length <= 1, b); check("rounds of the day are counted", await p.evaluate(() => app.S.next.rounds.n === 1 && app.S.next.rounds.d === app.today())); await d.done();
 }

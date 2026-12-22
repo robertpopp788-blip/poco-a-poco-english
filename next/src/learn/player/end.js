@@ -95,6 +95,7 @@ export function endScreen({ stage, root, sum, view, close, side }) {
   const foot = h("div.pl-ebtns", {}, h("div", {}, first ? btn(first, "main", again) : h("button.press.btn.main", { onclick: close }, words(t("Done", "Listo"))),
     first ? h("div.pl-erow", {}, view.next && view.again ? btn(view.again, "quiet", again) : null, home) : null));
   stage.replaceChildren(h("div.pl-end", { class: parts.length ? "" : "bare" }, h("div.pl-eleft", {}, W, head), parts.length ? h("div.pl-paper", {}, parts) : null, now && h("div.pl-today", {}, now))); stage.scrollTop = 0; root.append(foot);
+  if (now && !view.goal && now.getBoundingClientRect().bottom > foot.getBoundingClientRect().top) { now.parentNode.remove(); now = null; } // what she missed goes first; half a row of dots under the button helps nobody
   [head, ...parts, ...(now ? [now] : [])].forEach((p, i) => rise(p, 380 + i * 100));
   rise(foot, 600);
   setTimeout(() => { const s = W.querySelector(".pl-score"); if (!s?.isConnected) return; pop(s, 1.15); if (pct >= 85 || view.goal || view.best?.better) burst(s, { n: pct === 100 ? 30 : 20, far: 200, host: root }); }, calm() ? 0 : 650);
