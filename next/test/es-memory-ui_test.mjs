@@ -94,13 +94,13 @@ for (const [side, width, height] of [["es", 360, 780], ["en", 1280, 800]]) { // 
 {
   const b = await open({}), { page } = b, state = (s) => b.until((s) => document.querySelector(".es-micbox")?.dataset.state === s, s), hear = async (w) => { await page.evaluate((w) => { HEAR = [w]; document.querySelector(".es-mic").click(); }, w); };
   await b.side("es", 1); await b.go("lesson", { skill: "speaking" }); await b.ready(); const q = await b.item(), box = () => page.evaluate((id) => app.S.items[id]?.box, q.id);
-  check("speaking starts with listening", q.type === "es-say" && await state("ready"));
+  check("what it means is in sight before she speaks", await page.evaluate(() => (document.querySelector(".pl-ex .es-before")?.innerText || "").length > 3)); check("speaking starts with listening", q.type === "es-say" && await state("ready"));
   await hear("!no-speech"); check("silence is not a mistake", await state("quiet") && (await b.item()).done === 0);
   await hear("!not-allowed"); check("a refused microphone says how to allow it", await state("blocked") && await b.says("The microphone is off.") && await b.says("Check myself instead")); await b.shot("mic-blocked");
   await hear("!network"); check("no internet", await state("offline")); await hear("!audio-capture"); check("no microphone", await state("missing"));
   await page.evaluate(() => { document.querySelector(".es-mic").disabled = false; }); await hear(q.text.split(" ")[0]); check("half a sentence: another try, the missing words marked", await b.until(() => document.querySelector(".pl-sentence .lost")) && (await box()) === undefined); await b.shot("mic-almost");
   await hear(q.text); check("the whole sentence is right", await b.until(() => document.querySelector(".pl-fb.ok")) && (await box()) > 0);
-  check("and then its English is shown", await page.evaluate(() => { const e = document.querySelector(".pl-fb .pl-meant"); return !!e && e.innerText === document.querySelector(".pl").round.item.english && e.innerText.length > 3; })); await b.shot("speaking-english"); await b.next(); await b.ready();
+check("its English was on the card and isn't said twice", await page.evaluate(() => { const e = document.querySelector(".pl-ex .es-before"); return e?.innerText === document.querySelector(".pl").round.item.english && !document.querySelector(".pl-fb .pl-meant"); })); await b.shot("speaking-english"); await b.next(); await b.ready();
   // Checking herself: nothing is chosen for her, no key answers
   const q2 = await b.item(); await b.tap("I can't talk now"); await b.says("I've said it");
   check("no stray words on the self check", await page.evaluate(() => !/null|undefined/.test(document.querySelector(".pl").innerText)));
@@ -122,6 +122,32 @@ for (const [side, width, height] of [["es", 360, 780], ["en", 1280, 800]]) { // 
   check("no errors", !page.errors.length, page.errors); await b.done();
   const c = await open({ speech: "none" }); await c.side("es", 1); await c.go("lesson", { skill: "speaking" }); await c.ready();
   check("a browser that can't listen goes straight to the self check", await c.until(() => document.querySelector(".es-self") && !document.querySelector(".es-mic"))); check("no errors", !c.page.errors.length, c.page.errors); await c.done();
+}
+
+/* ---------- honest speaking, and a paragraph into Spanish ---------- */
+{
+  const b = await open({}), { page } = b, hear = async (w) => { await page.evaluate((w) => { HEAR = [w]; document.querySelector(".es-mic").click(); }, w); }, fb = () => page.evaluate(() => (document.querySelector(".pl-fb").hidden ? "" : document.querySelector(".pl-fb").innerText)), hint = (re) => b.until((r) => new RegExp(r).test(document.querySelector(".es-micbox")?.innerText || ""), re.source), lost = () => page.evaluate(() => [...document.querySelectorAll(".pl-sentence .lost")].map((e) => e.innerText.replace(/[^\p{L}]/gu, "")).join());
+  await b.side("es", 1); const one = async (skill, id, box) => { await page.evaluate(async (skill, id, box) => { await app.reset("home"); if (app.S.next?.round) app.S.next.round = {}; app.S.items = { [id]: { box, due: app.today(), last: app.addDays(app.today(), -3), seen: 3, right: 3, wrong: 0 } }; await app.go("lesson", { skill, mode: "review" }); }, skill, id, box); await b.ready(); await wait(400); };
+  const [hola, tacos] = await page.evaluate(() => { const L = app.content.get("es").speaking; return [L.find((x) => /mucho gusto/i.test(x.text) && x.text.split(" ").length < 5), L.find((x) => /^Quiero tres tacos/.test(x.text)) || L.find((x) => x.text.split(" ").length === 7 && !x.ask)].map((x) => ({ id: x.id, text: x.text })); });
+  await one("speaking", hola.id, 2); await hear(hola.text.replace(/gusto/i, "susto")); check("mucho susto: it says which word came out differently", await b.until(() => /I heard “susto” where it says “gusto”/.test(document.querySelector(".pl").innerText)) && !(await b.page.evaluate(() => /Every word came through/.test(document.querySelector(".pl").innerText)))); check("and that word stays marked", (await lost()) === "gusto", await lost()); await b.shot("say-susto");
+  await one("speaking", tacos.id, 2); const box = await page.evaluate((id) => app.S.items[id].box, tacos.id); await hear("hoy no hay nadie aquí"); check("none of the words: no Almost, listen once more", await hint(/None of it came through yet/) && !/Almost|Nearly/.test(await page.evaluate(() => document.querySelector(".pl").innerText))); await b.shot("say-none");
+  await hear("hoy no hay nadie aquí"); check("twice: it comes again, kindly", await b.until(() => /didn't come through this time/.test(document.querySelector(".pl-fb").innerText)) && (await page.evaluate((id) => app.S.items[id].box, tacos.id)) < box, await fb());
+  await one("speaking", tacos.id, 2); await hear(tacos.text); check("every word right is still praised", await b.until(() => /Every word came through!/.test(document.querySelector(".pl-fb").innerText)), await fb());
+  // A paragraph she knows goes the other way round
+  const T = await page.evaluate(() => { const L = app.content.get("es").translate; return { id: L[1].id, ways: L[1].s.map((x) => x[1].split(" | ")[0].trim()), en: L[1].s[0][0] }; }), field = () => page.evaluate(() => document.querySelector(".pl-write").lang);
+  await one("translate", T.id, 1); check("a paragraph is first read into English", (await field()) !== "es"); await one("translate", T.id, 3); check("once she knows it, it goes into Spanish", (await field()) === "es" && await b.says("You know this one. Now the other way round, into Spanish.") && await b.says(T.en)); check("with the Spanish letters", await page.evaluate(() => document.querySelectorAll(".es-letter").length) === 6); await b.shot("into-spanish");
+  const press = () => page.evaluate(() => document.querySelector(".pl-main:not([hidden])")?.click()), write = async (t) => { await type(page, t); await press(); await wait(300); };
+  for (let k = 0; k < T.ways.length; k++) { await b.until(() => { const i = document.querySelector(".pl-write"); return i && i.checkVisibility() && !i.disabled && !i.value; }); await write(T.ways[k]); if (k === 0) check("its own version is right", await page.evaluate(() => !document.querySelector(".pl .key.miss"))); await wait(200); await press(); }
+  check("at the end she decides, with nothing against her", await b.says("does yours say the same?") && await b.says("That's real Spanish!")); await b.shot("into-spanish-end"); check("it fits", await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)); check("no errors", !page.errors.length, page.errors); await b.done();
+}
+
+/* ---------- the Trouble board offers what was just missed ---------- */
+for (const side of ["en", "es", "geo"]) {
+  const b = await open({ width: 360, height: 740 }), { page } = b; await b.side(side, 1); await b.go("reviews"); await b.until(() => app.memory?.decks().length);
+  const ids = await page.evaluate((s) => { const d = app.memory.decks().find((x) => s !== "geo" || x.fam.startsWith("flags")), ids = [7, 3].map((k) => d.items[k]); ids.forEach((id) => { app.S.mem.items[id] = { s: 1, t: app.today(), l: 0, n: 1 }; }); (app.S.next.mem ||= {}).missed = ids; app.save(); return ids; }, side);
+  await b.go("trouble", side === "geo" ? { cat: "flags" } : {}); check(side + ": what she just missed is offered", await b.until(() => document.querySelectorAll(".mm-plus").length === 2)); check(side + ": it fits at 360", await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth && [...document.querySelectorAll(".mm-plus")].every((e) => e.getBoundingClientRect().height >= 44))); await b.shot(side + "-trouble-lately");
+  await page.evaluate(() => document.querySelector(".mm-plus").click()); check(side + ": one tap puts it on the board", await b.until((id) => document.querySelectorAll(".mm-plus").length === 1 && app.memory.trouble.isTrouble(app.S, id), ids[0])); await page.evaluate(() => document.querySelector(".mm-plus").click()); check(side + ": and the section goes when all are on it", await b.until(() => !document.querySelector(".mm-late")));
+  if (side === "en") check("one Spanish name for it", !/Tablero de problemas/.test(await page.evaluate(() => document.body.innerText))); check("no errors", !page.errors.length, page.errors); await b.done();
 }
 
 /* ---------- memory, on each side ---------- */
