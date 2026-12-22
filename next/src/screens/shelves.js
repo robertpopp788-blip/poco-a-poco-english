@@ -26,9 +26,9 @@ export const itemBest = (it) => top(...it.modes.flatMap((m) => [m.best, m.bestHa
 
 /* ---------- words ---------- */
 const NAME = { a1: ["Beginner", "Principiante"], a2: ["Elementary", "Básico"], b1: ["Intermediate", "Intermedio"], b2: ["Upper intermediate", "Intermedio alto"], c1: ["Advanced", "Avanzado"], c2: ["Mastery", "Maestría"] };
-/* "Work · Trabajo" and "La comida · Food and drink" -> the English half and the Spanish half */
+/* What a board is about, in English and in Spanish. (On the Spanish side the lists were written Spanish first.) */
 export function theme(B, side) {
-  const two = String(B.about || "").split(" · "), n = B.n || 1;
+  const two = [B.about, B.aboutEs].filter(Boolean), n = B.n || 1;
   if (!B.theme && !B.n) return ["First words", "Primeras palabras"];
   if (two.length < 2) return [two[0] || `Board ${n}`, ""];
   const [a, b] = side === "es" ? [two[1], two[0]] : two;
@@ -50,6 +50,8 @@ function word(B, side) {
     modes: [mode("tap", "Find every word", "Encuentra cada palabra", "boards", bests, key("tap"), go("tap"), boardThing(B), done), mode("one", "One at a time", "Una por una", "cards", bests, key("one"), go("one"), boardThing(B), done), { id: "see", title: "See the words first", titleEs: "Ver las palabras", icon: "eye", see: true, go: go("see") }]
   };
 }
+/* Carrots up for grabs on this side, as v90 counted them: every first finish still open, and today's one for what was done before. */
+export const upForGrabs = (list = shelves()) => list.reduce((n, s) => n + s.items().reduce((m, it) => m + it.pay.n, 0), 0);
 export const boardCount = () => { const a = allBoards(); return { done: a.filter(boardDone).length, all: a.length }; };
 
 /* ---------- Geography ---------- */

@@ -35,6 +35,7 @@
 .td-path button:active i { translate: 0 3px; }
 .td-path .now i { background: var(--pop); color: var(--on-pop); }
 .td-path .done i { background: var(--good); color: var(--on-good); }
+.td-tip { margin-top: var(--s5); }
 .td-notes { margin-top: var(--s5); }
 .td-days { display: none; margin-top: var(--s5); }
 

@@ -47,7 +47,8 @@ next/models/  next/fonts/   finished files, committed
 | `app.eco()` `await app.needEco()` | S.eco, repaired. After needEco() the rule modules are loaded (POCO_FARM, POCO_CROPS, POCO_JOBS, POCO_PETS, ISLAND_CATALOG) and missed days are settled |
 | `app.pay(thing, "first" \| "new" \| "again", acc, nNew)` `app.payLesson(...)` `app.payTag(thing, done)` | the only way to earn; v90's rules; emits "carrots". See core/eco.js |
 | `app.nextStep()` `app.addStep(order, fn)` | the next best thing to do: 10 quick checks, 20 today's lesson or game, 30 a new board, 40 another round. Your area offers its own |
-| `app.unlocked(id)` | gradual opening; ids in core/systems.js |
+| `app.unlocked(id)` `app.unlockNext()` | gradual opening; ids and order in core/systems.js: `boards home shop reviews missions wardrobe trouble fishing quests trophies pets farm house fields museum kitchen calendar nameit jobs`. Anything else is never locked |
+| `app.cloud` | accounts, sync, friends, chat, push, live presence: core/cloud.js. `await app.cloud.api()` gives the old POCO_CLOUD (`isl`, `chat`, `push`, `admin`, `protests`), `await app.cloud.live()` the old POCO_RT. In the preview reads work and writes throw an error with `.readOnly`: say it kindly |
 | `app.toast(text)` `app.calm()` | a short note; reduced motion |
 
 More to import: `core/progress.js` (record, dueItems, buildQueue, finishLesson, boards and their records, shuffle, optionSet...), `core/answers.js` (checkTyped, checkEs, alignWords...), `core/speech.js` (say, sayWord, listen, voices), `core/dates.js`, `core/state.js`. These are v90's rules word for word: use them, don't write them again.
@@ -95,7 +96,23 @@ A row in core/systems.js (ask area 1, or add it and say so below): id, name, whe
 `ready` first screen drawn · `idle` the rest may load · `content {side}` · `side {side, was}` · `state S` another save took over · `save S` · `save:failed` · `screen {name, params, full}` · `offline` something couldn't load · `wake` back to the front · `day {day}` midnight passed · `answer {ok, streak, kind, id}` · `round:end {kind, id, pct, isNew}` · `goal {kind}` · `carrots {n, amount, why, thing, total, hatched}` · `unlock {system, name, nameEs, line, lineEs}` · `eco:ready` · `world {place}` · `me` · `toast {text}` · `cloud {...}`
 
 ## Tests
+`next/test/fake-cloud.mjs` is a fake account server for this machine: open the page with `?cloud=` and its address, and everything that needs an account can be tried, writes too. `next/test/old-save.mjs` is a made-up v90 save with something in every corner. Set `LOUD=1` to see every check.
+
 `next/test/lib.mjs`: `load("src/core/progress.js", { storage, now })` runs a module in node; `browser({ width, height, storage, throttle, slow })` opens real Chrome on its own server and blocks everything that isn't this machine. `skeleton_test.mjs` is an example of both ways of driving it. Screenshots go in next/shots/ (ignored).
+
+## Saving, in one paragraph
+Change `app.S`, call `app.save()`. It's written 250 ms later and when the app goes to the back. `savedAt` moves only after she touches something, so a phone that merely opens never looks newer than the one she played on; never set it yourself. After `await app.cloud.sync()` or signing in, `app.S` can be another object: don't keep a reference to it or to anything inside it between screens (listen to `state`).
+
+## Offline
+next/sw.js is made by the build from core/sw.src.js. It keeps the code of each build, and the drawings, voices, `models/`, `fonts/` and `art/` of next/ the first time they're used. On the dev server it's off; add `?sw` to try it.
+
+## The switch (last round, area 1)
+1. `PREVIEW = false` in core/mode.js; the page and its built files move to the root with `sw.js` made for the root (same address and scope as the old worker, so phones take it as an update and keep their push subscription); take out `noindex`.
+2. The first time, the last old save is kept as `pocoapoco.before-next`. Test: save_test.mjs and cloud_test.mjs with PREVIEW off, then a real phone.
+
+## What must not get lost
+[PARITY.md](PARITY.md) lists everything v90 does, with a number, its area and its state. When you finish something on your list, say its numbers in your report (D2, D5...); the integrator updates the states at the merge. Dropping or changing something needs a line there with the reason.
+Boards give English and Spanish apart: `app.t(B.name, B.nameEs)`, `app.t(B.about, B.aboutEs)`. `test/load_test.mjs` measures the first screen (slow link, slow phone) and photographs Today, Learn and Me at 360, 390 and 1280 px.
 
 ## Requests between areas
 Write here what you need from someone else: `- [ ] 7 → 6: colliders as circles too`. Tick it when it's done. To reach the others the line must be on `t3/next`: the integrator collects them from your branches, so commit this file on yours.
