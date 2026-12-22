@@ -121,13 +121,13 @@ export async function sail(app, to) {
   })().finally(() => { sailing = null; }));
 }
 
-/* A camera that stays behind, and takes the bends slowly. */
 export const tall = () => innerHeight > innerWidth;
-export function chase({ dist, pitch, side = 0, lift = 0 }) {
+/* A camera behind the boat and a little out at sea, so the island is always beyond it. It takes the bends slowly. */
+export function chase({ dist, pitch, lift = 0, most = 65 }) {
   let yaw = null, was = 0;
   return (k, o, t) => {
-    const want = o.rotation.y + Math.PI + side * Math.PI / 180, dt = Math.max(0, t - was); was = t;
-    yaw = yaw === null ? want : yaw + wrap(want - yaw) * (1 - Math.exp(-1.3 * dt));
+    const back = o.rotation.y + Math.PI, out = Math.atan2(o.position.x, o.position.z), m = most * Math.PI / 180, want = back + Math.max(-m, Math.min(m, wrap(out - back))), dt = Math.max(0, t - was); was = t;
+    yaw = yaw === null ? want : yaw + wrap(want - yaw) * (1 - Math.exp(-1.1 * dt));
     return { at: [o.position.x, 0.4, o.position.z], dist: dist * (tall() ? 0.92 : 1), pitch, yaw: yaw * 180 / Math.PI, lift };
   };
 }
@@ -149,7 +149,7 @@ export async function bikes(ctx, { spot, at, turn = 0 }) {
     w.walk = was.walk * 1.7; w.run = was.run * 1.55; me.group.add(bike); bike.position.set(0, 0, 0); bike.rotation.set(0, 0, 0);
     if (me.model) { me.model.object.position.y = 0.3; me.model.hold?.("sit"); }
     const stop = ctx.frame((dt) => { lean += (Math.max(-0.2, Math.min(0.2, -w.turn * 0.09 * Math.min(1, w.speed / 3))) - lean) * Math.min(1, dt * 6); me.group.rotation.z = lean; });
-    const gone = ctx.add({ id: ctx.place + ":bike-off", at: "player", radius: 9, priority: -4, icon: "walk", label: app.t("Bike", "Bici"), action: app.t("Get off", "Bajar"), when: () => !!on, run: off });
+    const gone = ctx.add({ id: ctx.place + ":bike-off", at: "player", radius: 9, priority: -4, mark: [0, -60, 0], icon: "walk", label: app.t("Bike", "Bici"), action: app.t("Get off", "Bajar"), when: () => !!on, run: off });
     on = { me, was, stop, gone };
   } });
 }

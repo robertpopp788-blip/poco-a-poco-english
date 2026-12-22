@@ -53,9 +53,10 @@ def smin(a, b, k):
 
 
 class Land:
-    def __init__(self, coast, lawn=.8, sand=1.1, floor=-.75, seed=1, skirt=2.6):
+    def __init__(self, coast, lawn=.8, sand=1.1, floor=-.75, seed=1, skirt=2.6, blend=.9):
         self.coast = closed(coast)
         self.lawn, self.sand, self.floor, self.seed, self.skirt = lawn, sand, floor, seed, skirt
+        self.blend = blend                                       # how softly paths melt together
         self.hills, self.beaches, self.paths, self.plazas, self.flats, self.ponds, self.rings = [], [], [], [], [], [], []
 
     # -- describing
@@ -97,10 +98,10 @@ class Land:
         for pts, w in self.paths:
             for i in range(0, len(p), 40000):
                 d, _ = seg_dist(p[i:i + 40000], pts[:-1], pts[1:])
-                out[i:i + 40000] = smin(out[i:i + 40000], d.min(1) - w, .9)
+                out[i:i + 40000] = smin(out[i:i + 40000], d.min(1) - w, self.blend)
         for x, y, r, ry in self.plazas:
             k = np.hypot((p[:, 0] - x) / r, (p[:, 1] - y) / ry)
-            out = smin(out, (k - 1) * min(r, ry), .9)
+            out = smin(out, (k - 1) * min(r, ry), self.blend)
         return out + .05 * noise(p / 1.6, self.seed + 5)
 
     def height(self, p):
@@ -208,10 +209,14 @@ class Land:
         lines += self._contours(S, X, Y, -self.skirt, 1.6)
         lines += self._contours(S, X, Y, -.9, 1.1)
         lines += self._contours(S, X, Y, .12, .8)
-        lines += self._contours(G, X, Y, 0, edge)
+        rims = [q for q, loop in self._contours(G, X, Y, 0, edge) if loop and len(q) * edge > 6]
+        lines += [(q, True) for q in rims]
         lines += self._contours(G, X, Y, .17, edge)
         lines += self._contours(T, X, Y, 0, edge, (B < 0) & (S > -1.5))        # where a path runs out over the sand
         lines += self.more(grid, shape, X, Y, edge)
+        for x, y, r, ry, _ in self.ponds:                                      # an even waterline
+            for k in (.76, .85, .94):
+                n = max(10, int(tau * max(r, ry) * k / .4)); lines.append((np.array([(x + r * k * cos(tau * i / n), y + ry * k * sin(tau * i / n)) for i in range(n)]), True))
         pts, edges = [], []
         for q, loop in lines:
             k, n = len(pts), len(q)
@@ -242,9 +247,17 @@ class Land:
         cr = (b[:, 0] - a[:, 0]) * (c[:, 1] - a[:, 1]) - (b[:, 1] - a[:, 1]) * (c[:, 0] - a[:, 0])
         F[cr < 0] = F[cr < 0][:, ::-1]; F = F[abs(cr) > 1e-5]
         mid = P2[F].mean(1)
-        s, gr, tr = self.shore(mid), self.turf(mid), self.trail(mid)
+        s, tr = self.shore(mid), self.trail(mid)
         ok = s > -self.skirt - .05
-        kind = np.where(gr > -.04, 0, np.where(tr < 0, 1, 2)); kind[~ok] = 9
+        lawn = np.zeros(len(mid), bool)                                        # by the drawn outline, not the exact one
+        for q in rims:
+            a, b = q, np.roll(q, -1, 0); dy = np.where(abs(b[:, 1] - a[:, 1]) < 1e-9, 1e-9, b[:, 1] - a[:, 1])
+            up = (a[:, 1] > mid[:, 1:2]) != (b[:, 1] > mid[:, 1:2])
+            lawn ^= ((mid[:, 0:1] < (b[:, 0] - a[:, 0]) * (mid[:, 1:2] - a[:, 1]) / dy + a[:, 0]) & up).sum(1) % 2 == 1
+        near = np.ones(len(mid), bool)                                         # only a beach or a pond's edge is sand
+        for x, y, r, ry, _ in self.ponds: near &= np.hypot((mid[:, 0] - x) / r, (mid[:, 1] - y) / ry) > 1.25
+        inland = near & (s - self.sandy(mid) > .5)
+        kind = np.where(lawn, 0, np.where((tr < 0) | inland, 1, 2)); kind[~ok] = 9
         Z = self.height(P2); turf = self.turf(P2)
         out = []
         # grass, with its rolled edge

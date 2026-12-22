@@ -93,7 +93,7 @@ function trajinera(ctx) {
   ctx.add({ id: "es:trajinera", at: "trajinera", hit: "dyn_trajinera2", radius: 2.1, icon: "play", label: "La trajinera", action: "Get on", run() {
     const { x, z } = boat.position, way = course([[x, z], [20, 10.5], [26.5, 13.3], [33, 17.5], [34.5, 23.5], [28, 27.5], [20, 26.5], [16.5, 23.8], [19.5, 20.8], [25.5, 19.8], [30, 17.6], [27.2, 13.9], [20, 10.6], [x + 0.5, z]]);
     return ride(ctx, { on: boat, seats: [[-0.52, 0.5, 0.3], [0.52, 0.5, 0.1]], seconds: way.length / 2.9, back: "trajinera", text: { main: "Un paseo por el canal", help: "A ride on the canal" },
-      move(k, o, t) { const p = way.at(way.length * (k + smooth(k)) / 2); o.position.set(p.x, 0.02 * Math.sin(t * 1.4), p.z); o.rotation.set(0, p.turn, 0.012 * Math.sin(t * 1.1)); }, view: chase({ dist: 14, pitch: 16, side: 32, lift: 1 }) });
+      move(k, o, t) { const p = way.at(way.length * (k + smooth(k)) / 2); o.position.set(p.x, 0.02 * Math.sin(t * 1.4), p.z); o.rotation.set(0, p.turn, 0.012 * Math.sin(t * 1.1)); }, view: chase({ dist: 16, pitch: 14, lift: 1.4 }) });
   } });
 }
 function nameplate(ctx, boat, name) {

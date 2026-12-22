@@ -88,7 +88,7 @@ def gable_roof(w, d, rise, colors, over=.35, ends=.3, rows=5, tile=.62, sag=.12,
     L, D = w / 2 + ends, d / 2 + over; g = Geo(); f = roof_line(d, rise, over, sag)
     def side(s):
         def S(u, v):
-            return ((-L + 2 * L * u), s * D * v, f(D * v))
+            return (-s * L * (2 * u - 1), s * D * v, f(D * v))          # u runs so that the tiles lie on the outside
         return S
     base = colors[0]
     for s in (-1, 1):

@@ -28,13 +28,18 @@ for (const f of q.get("glb").split(",")) {
   scene.traverse(o => {
     if (/^lamp_/.test(o.name)) { const p = o.getWorldPosition(new T.Vector3()); lamps.push([p, o.userData]); }
     if (/^col_/.test(o.name) && !q.has("cols")) { o.visible = false; return; }
-    if (hide.some(h => o.name.startsWith(h)) || only.length && o.isMesh && !only.some(h => o.name.startsWith(h) || (o.parent && o.parent.name.startsWith(h)))) { o.visible = false; return; }
+    if (!q.has("sheet") && (hide.some(h => o.name.startsWith(h)) || only.length && o.isMesh && !only.some(h => o.name.startsWith(h) || (o.parent && o.parent.name.startsWith(h))))) { o.visible = false; return; }
     if (!o.isMesh) return;
     const n = o.material.name; objs++; tris += o.geometry.index.count / 3;
     const glow = n.startsWith("glow"), flat = n.startsWith("flat");
     o.material = flat ? new T.MeshBasicMaterial({ vertexColors: true }) : new T.MeshLambertMaterial({ vertexColors: true, emissive: glow ? (night ? "#ffb45e" : dusk ? "#7a4a20" : "#000") : "#000", emissiveIntensity: glow ? .85 : 0 });
     o.castShadow = !/^ground/.test(o.name) && !glow; o.receiveShadow = true;
   });
+  if (q.has("sheet")) { // a library: every model on its own place, 11 to a row
+    const gap = num("sheet"), n = num("row", 9), kids = scene.children.filter(k => !hide.some(h => k.name.startsWith(h)) && (!only.length || only.some(h => k.name.startsWith(h)))), rows = Math.ceil(kids.length / n);
+    kids.forEach((k, i) => k.position.set((i % n - (n - 1) / 2) * gap, 0, ((i / n | 0) - (rows - 1) / 2) * gap * 1.12));
+    const f = new T.Mesh(new T.PlaneGeometry(200, 200).rotateX(-Math.PI / 2), new T.MeshLambertMaterial({ color: "#a4d987" })); f.receiveShadow = true; s.add(f);
+  }
   s.add(scene);
 }
 if (night || dusk) lamps.sort((a, b) => a[0].distanceTo(sun.target.position) - b[0].distanceTo(sun.target.position)).slice(0, 14).forEach(([p, u]) => { const l = new T.PointLight(u.color || "#ffb060", night ? 11 : 4, (u.r || 5) * 1.5, 1.6); l.position.copy(p); s.add(l); });

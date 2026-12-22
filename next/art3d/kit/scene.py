@@ -36,7 +36,7 @@ def _dirs(n, seed=3):
 class Scene:
     def __init__(self, name, land=None):
         self.name, self.land = name, land
-        self.things, self.assets, self.copies, self.empties, self.cols = [], {}, [], [], []
+        self.things, self.assets, self.copies, self.empties, self.cols = [], {}, [], [], []; self.origins = {}
 
     # -- things
     def ground(self, x, y): return self.land.z(x, y) if self.land else 0
@@ -45,6 +45,7 @@ class Scene:
         """One of a kind. z=None puts it on the ground (at its own x, y)."""
         base = (self.ground(x, y) if z is None and not name.startswith("ground") else (z or 0)) + up
         g = geo.copy().at(x, y, base, turn, scale)
+        if name.startswith("dyn_"): self.origins[name] = (x, y, base, turn)     # a moving part turns around where it was put
         self.things.append([name, g, ao]); return g
 
     def asset(self, name, geo, ao=1.0): self.assets[name] = (geo, ao); return name
@@ -54,14 +55,14 @@ class Scene:
         self.copies.append((name, x, y, z, turn, scale, tilt, label))
 
     # -- helpers the engine reads by name
-    def wall(self, x, y, r): self.cols.append(("cyl", x, y, r, 0, 0))
-    def block(self, x, y, w, d, turn=0): self.cols.append(("box", x, y, w, d, turn))
+    def wall(self, x, y, r, tag=""): self.cols.append(("cyl", x, y, r, 0, 0, tag))
+    def block(self, x, y, w, d, turn=0, tag=""): self.cols.append(("box", x, y, w, d, turn, tag))
     def spot(self, name, x, y, look=None, z=None):
         a = atan2(look[1] - y, look[0] - x) + pi / 2 if look is not None else 0
         self.empties.append(("spot_" + name, x, y, self.ground(x, y) if z is None else z, a, {}))
-    def lamp(self, x, y, z, r=5, color="#ffb060", up=False):
+    def lamp(self, x, y, z, r=5, color="#ffb060", up=False, tag=""):
         z = z + self.ground(x, y) if up else z
-        self.empties.append((f"lamp_{len(self.empties)}", x, y, z, 0, {"r": float(r), "color": color}))
+        self.empties.append((f"lamp_{tag}{len(self.empties)}", x, y, z, 0, {"r": float(r), "color": color}))
     def shot(self, name, x, y, r=6, dist=20, pitch=28, yaw=0, lift=0):
         self.empties.append(("shot_" + name, x, y, 0, 0, dict(r=float(r), dist=float(dist), pitch=float(pitch), yaw=float(yaw), lift=float(lift))))
 
@@ -71,14 +72,14 @@ class Scene:
         solid = [g for _, g, _ in self.things]
         for n, x, y, z, turn, sc, tilt, _ in self.copies:
             solid.append(self.assets[n][0].copy().turn(x=tilt[0], y=tilt[1]).at(x, y, z, turn, sc))
-        world = _tree(solid)
+        world = _tree(solid) if solid else None
         for th in self.things:
             if th[2]: _shade(th[1], world, rays, reach, strength * th[2])
         for n, (g, ao) in self.assets.items():
             if not ao: continue
             lo, hi = g.box(); f = 6
             base = Geo([(-f, -f, 0), (f, -f, 0), (f, f, 0), (-f, f, 0)], [(0, 0, 1)] * 4, [(1, 1, 1)] * 4, [(0, 1, 2), (0, 2, 3)], ["paint"] * 2)
-            _shade(g, _tree([g, base] if floor and lo[2] > -.6 else [g]), rays, reach, strength * ao)
+            _shade(g, _tree([g, base] if floor and lo[2] > -.4 else [g]), rays, reach, strength * ao)
         print(f"SHADE {self.name}: {time.time() - t0:.1f}s")
         return self
 
@@ -101,8 +102,12 @@ class Scene:
             o = bpy.data.objects.new(name, data); out.objects.link(o)
             if m is not None: o.matrix_world = m
             return o
+        for name in [t[0] for t in self.things] + [c[7] or c[0] for c in self.copies]:
+            if name.startswith(("lamp_", "spot_", "shot_", "col_")): raise ValueError(f"{name}: the engine would read this model as a marker, call it something else")
         for name, g, _ in self.things:
-            if want(name): link(name, to_mesh(name, g)); n += g.tris; k += 1
+            if not want(name): continue
+            x, y, z, a = self.origins.get(name, (0, 0, 0, 0)); own = g if (x, y, z, a) == (0, 0, 0, 0) else g.copy().move(-x, -y, -z).turn(z=-a)
+            link(name, to_mesh(name, own), Matrix.Translation((x, y, z)) @ Matrix.Rotation(a, 4, "Z")); n += g.tris; k += 1
         meshes = {}
         for i, (a, x, y, z, turn, sc, tilt, label) in enumerate(self.copies):
             if not want(a): continue
@@ -111,10 +116,10 @@ class Scene:
             m = Matrix.Translation((x, y, z)) @ Matrix.Rotation(turn, 4, "Z") @ Matrix.Rotation(tilt[1], 4, "Y") @ Matrix.Rotation(tilt[0], 4, "X") @ Matrix.Diagonal((*s, 1))
             link(label or f"{a}_{i}", meshes[a], m); n += self.assets[a][0].tris; k += 1
         if helpers:
-            for i, (kind, x, y, w, d, t) in enumerate(self.cols):
+            for i, (kind, x, y, w, d, t, tag) in enumerate(self.cols):
                 z = self.ground(x, y)
-                if kind == "cyl": link(f"col_cyl_{i}", _cyl(), Matrix.Translation((x, y, z + .6)) @ Matrix.Diagonal((w, w, 1, 1)))
-                else: link(f"col_{i}", _cube(), Matrix.Translation((x, y, z + .6)) @ Matrix.Rotation(t, 4, "Z") @ Matrix.Diagonal((w / 2, d / 2, 1, 1)))
+                if kind == "cyl": link(f"col_cyl_{tag}{i}", _cyl(), Matrix.Translation((x, y, z + .6)) @ Matrix.Diagonal((w, w, 1, 1)))
+                else: link(f"col_{tag}{i}", _cube(), Matrix.Translation((x, y, z + .6)) @ Matrix.Rotation(t, 4, "Z") @ Matrix.Diagonal((w / 2, d / 2, 1, 1)))
             for name, x, y, z, a, props in self.empties:
                 o = link(name, None, Matrix.Translation((x, y, z)) @ Matrix.Rotation(a, 4, "Z"))
                 for key, v in props.items(): o[key] = v

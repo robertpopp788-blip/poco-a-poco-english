@@ -76,7 +76,7 @@ async function kayak(ctx) {
   const way = course([[-14, 18.6], [-19, 21], [-26, 18], [-30.5, 9.5], [-29.5, -1], [-33, -4.5], [-37, 1], [-35.5, 12], [-29, 21], [-20, 24], [-13.6, 19.4]]);
   await ride(ctx, { on: boat, seats: [[0, 0.12, -0.45], [0, 0.17, 0.7]], seconds: way.length / 3.1, back: "kayak", text: "Around the west coast",
     move(k, o, t) { const p = way.at(way.length * (k + smooth(k)) / 2); o.position.set(p.x, 0.02 + 0.02 * Math.sin(t * 2), p.z); o.rotation.set(0, p.turn, 0.02 * Math.sin(t * 2.6)); paddle.rotation.set(0, 0.3 * Math.cos(t * 2.9), 0.42 * Math.sin(t * 2.9)); },
-    view: chase({ dist: 10.5, pitch: 17, side: 24, lift: 0.4 }) });
+    view: chase({ dist: 12.5, pitch: 13, lift: 1 }) });
   boat.removeFromParent();
 }
 /* A real flag on the pole: cloth in a light breeze, cut once, not animated. */

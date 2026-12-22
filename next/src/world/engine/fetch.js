@@ -19,7 +19,7 @@ export function fetchModel(file, progress, keep = false) {
       const out = new Uint8Array(n); let k = 0; for (const p of parts) { out.set(p, k); k += p.length; }
       return out.buffer;
     })();
-    job.data.then(() => keep || flying.delete(file), () => flying.delete(file));
+    job.data.then(() => keep || flying.delete(file), e => e.missing || flying.delete(file));
     flying.set(file, job);
   }
   if (progress) { job.on.add(progress); progress(job.p); }
