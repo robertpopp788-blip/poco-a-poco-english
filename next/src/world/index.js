@@ -45,7 +45,7 @@ function start() {
 }
 const glbOf = (name) => `models/${name}.glb`;
 /* Files that will be needed, before anybody asks: nothing runs yet. */
-function load(name) { unpacker().catch(() => {}); if (ISLAND.has(name)) fetchModel(glbOf(name)).catch(() => {}); if (makers.has("player")) fetchModel(`models/actors/${app.me === "boy" ? "boy" : "girl"}.glb`).catch(() => {}); }
+function load(name, later) { unpacker().catch(() => {}); if (ISLAND.has(name) && !later) fetchModel(glbOf(name)).catch(() => {}); if (makers.has("player")) fetchModel(`models/actors/${app.me === "boy" ? "boy" : "girl"}.glb`).catch(() => {}); }
 async function show(name, o) {
   if (!world.flat && !engine) { start().catch(() => {}); load(name); if (!early.me.length) { const me = makers.get("player")?.(); me?.catch?.(() => {}); early.me = me ? [me] : []; } } // everything at once: the engine, the place, its model, and she
   const spec = await PLACES[name]();
@@ -89,7 +89,7 @@ async function arrive(name, o) {
 let own = inset; const covers = new Map(); // what the screen covers, and the panels over it for a while: name -> their inset
 const world = {
   /* The game just started and this island will open in a moment: its files are on their way beside the first screen. code: the engine too. */
-  warm(name, code) { if (engine || loading || world.flat || !PLACES[name]) return; load(name); if (code) { import("./engine/engine.js").catch(() => {}); PLACES[name]().catch(() => {}); } },
+  warm(name, code) { if (engine || loading || world.flat || !PLACES[name]) return; const glb = () => ISLAND.has(name) && fetchModel(glbOf(name)).catch(() => {}); load(name, true); if (!code) return void glb(); PLACES[name]().catch(() => {}); import("./engine/engine.js").then(glb, glb); },
   flat: false, models: shell.models,
   get place() { return place; },
   /* Resolves when the place is on screen (or, without 3D, when its buttons are). */

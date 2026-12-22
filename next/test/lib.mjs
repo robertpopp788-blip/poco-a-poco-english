@@ -3,7 +3,8 @@
         bundles a module like the real build and runs it in node with a tiny fake page. mod = its exports.
      const { page, url, done } = await browser({ width: 390, height: 844, storage })     real Chrome on its own server. The live cloud is
         blocked: any request that leaves this machine fails the test. page.errors = what went wrong on the page.
-     check(name, condition)   finish() */
+     check(name, condition)   finish()      dayNow(): today, by the clock the test runs on (CLOCK=..., clock.mjs) */
+import { windAll } from "./clock.mjs"; export { dayNow, wind } from "./clock.mjs";
 import * as esbuild from "esbuild";
 import { createRequire } from "node:module";
 import { mkdir, rm } from "node:fs/promises";
@@ -46,7 +47,7 @@ export async function browser({ width = 390, height = 844, storage = {}, slow = 
   const chrome = process.env.CHROME || ["C:/Program Files/Google/Chrome/Application/chrome.exe", "C:/Program Files (x86)/Google/Chrome/Application/chrome.exe"].find((f) => existsSync(f));
   const server = await serve(8300 + (process.pid % 500), { slow, plain });
   const b = await puppeteer.launch({ executablePath: chrome, headless: true, args: ["--no-first-run", "--mute-audio", "--enable-unsafe-swiftshader", "--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE 127.0.0.1"] });
-  const stop = (e) => { console.log("STOPPED " + (e?.stack || e)); b.process()?.kill(); process.exit(1); }; // never leave a Chrome behind
+  windAll(b); const stop = (e) => { console.log("STOPPED " + (e?.stack || e)); b.process()?.kill(); process.exit(1); }; // never leave a Chrome behind
   process.on("uncaughtException", stop); process.on("unhandledRejection", stop);
   const page = await b.newPage(); page.errors = []; page.outside = [];
   await page.setViewport({ width, height, isMobile: width < 700, hasTouch: width < 700, deviceScaleFactor: width < 700 ? 2 : 1 });

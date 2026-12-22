@@ -65,7 +65,7 @@ export async function friends(box, { ctx }) {
   let api, code = app.S.eco?.code || "", list, got, live;
   try {
     await app.needEco(); api = await app.cloud.api(); live = await app.cloud.live?.();
-    if (!app.cloud.readOnly) { code = await api.isl.publish(app.eco(), app.S.settings.name, app.look()); if (code !== app.S.eco.code) { app.S.eco.code = code; app.save(); } }
+    if (!app.cloud.readOnly) { code = await api.isl.publish(app.eco(), app.S.settings.name, app.look()); if (code !== app.S.eco.code) { app.S.eco.code = code; app.save({ quiet: true }); } }
     [list, got] = await Promise.all([api.isl.friends(), news(api)]);
   } catch (e) {
     if (ctx.signal.aborted) return;

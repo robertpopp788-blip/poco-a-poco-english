@@ -1,8 +1,8 @@
 /* next/sw.js in real Chrome: it plays offline, survives the old worker's clean-up, and leaves the old game's cache and worker alone. */
-import { browser, check, finish } from "./lib.mjs";
+import { browser, check, finish, dayNow } from "./lib.mjs";
 import { oldSave } from "./old-save.mjs";
 import { readFile, writeFile } from "node:fs/promises"; import path from "node:path"; import { NEXT } from "../build.mjs";
-const T = new Date().toISOString().slice(0, 10), { page, url, browser: b, done } = await browser({ keep: true, intercept: false }); // interception would hide the worker's own requests
+const T = dayNow(), { page, url, browser: b, done } = await browser({ keep: true, intercept: false }); // interception would hide the worker's own requests
 const root = new URL("../", url).href, wait = (f, ...a) => page.waitForFunction(f, { timeout: 15000, polling: 100 }, ...a).then(() => true, () => false);
 await page.goto(root + "manifest.json"); await page.evaluate((s) => { localStorage.setItem("pocoapoco.v1", JSON.stringify(s)); localStorage.setItem("pocoapoco.side", "en"); }, oldSave(T));
 // The old game's worker first, as on a phone that already has it

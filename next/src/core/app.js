@@ -51,7 +51,7 @@ const app = {
   on, emit,
   screen: router.screen, go: router.go, back: router.back, current: router.current, reset: router.reset, hasScreen: router.has,
   content, t, gx, esc, helpOn, asset, own, today, addDays,
-  eco: eco.eco, needEco: eco.needEco, pay: eco.pay, payLesson: eco.payLesson, payTag: eco.payTag,
+  eco: eco.eco, needEco: eco.needEco, soonEco: eco.soonEco, pay: eco.pay, payLesson: eco.payLesson, payTag: eco.payTag,
   nextStep: progress.nextStep, levelNow: progress.levelNow, addStep: progress.addStep, streak: (d) => St.streak(d || app.days()), bestStreak: (d) => St.bestStreak(d || app.days()),
   /* The open side's days played: { "2026-12-21": ... } */
   days: () => (app.side === "geo" ? St.geoDays() : app.P()?.days) || {},

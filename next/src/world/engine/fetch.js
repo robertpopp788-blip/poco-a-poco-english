@@ -33,7 +33,7 @@ async function get(file, job) {
     return await unpack(out.buffer); // a file that was cut off fails here, and is asked for again
   } finally { clearInterval(watch); }
 }
-/** Start a download now and read it later. progress(0..1). A line that breaks or goes silent is tried again; then it fails, it never hangs. */
+/** Start a download now and read it later: for a minute it is there for whoever asks next, so what was fetched ahead never comes twice. progress(0..1). A line that breaks or goes silent is tried again; then it fails, it never hangs. */
 const flying = new Map();
 export function fetchModel(file, progress, keep = false) {
   let job = flying.get(file);
@@ -45,7 +45,7 @@ export function fetchModel(file, progress, keep = false) {
         await later(n * n * 500);
       }
     })();
-    job.data.then(() => keep || flying.delete(file), e => e.missing || flying.delete(file));
+    job.data.then(() => keep || setTimeout(() => flying.get(file) === job && flying.delete(file), 60000), e => e.missing || flying.delete(file));
     flying.set(file, job);
   }
   if (progress) { job.on.add(progress); progress(job.p); }

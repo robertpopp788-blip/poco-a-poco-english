@@ -1,8 +1,8 @@
 /* Looks at every thing Name it knows on a place, one picture each, for judging by eye:  node test/nameit-look.mjs en 700x700 shots/nm */
 import { mkdir } from "node:fs/promises";
-import { browser } from "./lib.mjs";
+import { browser, dayNow } from "./lib.mjs";
 import { homeSave } from "./places/save.mjs";
-const [place = "en", size = "560x620", dir = "shots/nm"] = process.argv.slice(2), [width, height] = size.split("x").map(Number), T = new Date().toISOString().slice(0, 10);
+const [place = "en", size = "560x620", dir = "shots/nm"] = process.argv.slice(2), [width, height] = size.split("x").map(Number), T = dayNow();
 await mkdir(dir, { recursive: true }); const nap = (ms) => new Promise((r) => setTimeout(r, ms));
 const side = ["en", "geo", "es"].includes(place) ? place : "en", S = homeSave(T, { size: 4, farms: 10, things: "all", crew: 1 });
 const { page, done } = await browser({ width, height, storage: { "pocoapoco.v1": S, "pocoapoco.side": side } });
