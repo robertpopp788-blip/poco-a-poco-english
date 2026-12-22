@@ -34,7 +34,7 @@ class Land {
     this.sets.get(name)?.forEach((f) => f());
     this.sets.set(name, list.map((o) => {
       const when = o.when || (() => true);
-      return world.add(Object.defineProperties(o, { place: { value: this.place, enumerable: true }, when: { value: () => T3.outside() && when(), enumerable: true } }));
+      return world.add(Object.defineProperties(o, { place: { value: this.place, enumerable: true }, when: { value: () => !!app.S?.eco && T3.outside() && when(), enumerable: true } }));
     }));
   }
   async start() {

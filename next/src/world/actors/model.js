@@ -54,6 +54,22 @@ function plain(mesh) {
   return g;
 }
 
+/* For the small, soft shadow map a rough body will do: corners that share a 10 cm cell become one. Its triangles follow the real ones in the
+   index, and the shadow pass draws only those (a fifth of them). */
+const CELL = 0.1;
+function rough(g) {
+  if (g.userData.full) return g;
+  const p = g.getAttribute("position"), idx = g.index.array, cells = new Map(), rep = new Uint32Array(p.count), more = [], seen = new Set();
+  for (let i = 0; i < p.count; i++) { const k = Math.round(p.getX(i) / CELL) + "," + Math.round(p.getY(i) / CELL) + "," + Math.round(p.getZ(i) / CELL); if (!cells.has(k)) cells.set(k, i); rep[i] = cells.get(k); }
+  for (let t = 0; t < idx.length; t += 3) {
+    const a = rep[idx[t]], b = rep[idx[t + 1]], c = rep[idx[t + 2]]; if (a === b || b === c || a === c) continue;
+    const k = [a, b, c].sort((x, y) => x - y).join(); if (seen.has(k)) continue; seen.add(k); more.push(a, b, c);
+  }
+  g.userData.full = idx.length; g.userData.rough = more.length; g.setIndex([...idx, ...more]); g.setDrawRange(0, idx.length);
+  return g;
+}
+const inShadow = (r, scene, cam, g) => { if (scene.overrideMaterial) g.setDrawRange(g.userData.full, g.userData.rough); }, after = (r, scene, cam, g) => g.setDrawRange(0, g.userData.full);
+
 /* ---------- dressing ---------- */
 const ZONE = { dress: 1, scarf: 2 }, TINT = [0.5, 0.3, 0.46];
 /* What an item of world/catalog.js does: a model on a socket, or a dye on a zone. */
@@ -85,7 +101,7 @@ function join(base, extra) {
     for (const g of all) { arr.set(g.getAttribute(k).array, at); at += g.getAttribute(k).array.length; }
     out.setAttribute(k, new BufferAttribute(arr, a.itemSize));
   }
-  const idx = []; let n = 0; for (const g of all) { for (const i of g.index.array) idx.push(i + n); n += g.getAttribute("position").count; }
+  const idx = []; let n = 0; for (const g of all) { const last = g.userData.full || g.index.array.length; for (let i = 0; i < last; i++) idx.push(g.index.array[i] + n); n += g.getAttribute("position").count; }
   out.setIndex(idx); return out;
 }
 /* Hair under a hat lies flat: whatever sticks out of the top of the head is pressed down to just above the skin. */
@@ -101,7 +117,7 @@ function flatten(g, s) {
   }
 }
 async function dress(base, look) {
-  if (!look.add.length && !look.dye.dress) return base.geometry;
+  if (!look.add.length && !look.dye.dress) return rough(base.geometry);
   const quad = base.info.stance === "quad", extra = [];
   for (const { id, color } of look.add) {
     const w = await read(id), kind = w.info.wear, s = base.info.sock[kind]; if (!s) continue;
@@ -117,12 +133,12 @@ async function dress(base, look) {
     for (let i = 0; i < si.length; i += 4) { si[i] = b; si[i + 1] = si[i + 2] = si[i + 3] = 0; sw[i] = 1; sw[i + 1] = sw[i + 2] = sw[i + 3] = 0; }
     extra.push({ geometry: g });
   }
-  const g = extra.length ? join(base.geometry, extra) : base.geometry.clone();
+  const g = extra.length ? join(base.geometry, extra) : base.geometry.clone(); g.userData = { full: extra.length ? 0 : base.geometry.userData.full, rough: base.geometry.userData.rough }; // a clone shares its userData
   if (look.add.some((x) => COVERS.has(x.id))) flatten(g, base.info.sock.hat);
   if (look.dye.dress) paintZone(g, ZONE.dress, look.dye.dress);
   extra.forEach((x) => x.geometry.dispose());
   g.userData.own = true;
-  return g;
+  return rough(g);
 }
 
 /* ---------- a character ---------- */
@@ -138,7 +154,7 @@ export async function make(id, { wear, items, seed = 0 } = {}) {
     const p = BONES.indexOf(PARENT[b.name]);
     b.position.copy(base.bones[i]); if (p >= 0) { b.position.sub(base.bones[p]); bones[p].add(b); }
   });
-  const mesh = new SkinnedMesh(g, material); mesh.name = id;
+  const mesh = new SkinnedMesh(g, material); mesh.name = id; mesh.onBeforeRender = inShadow; mesh.onAfterRender = after;
   mesh.add(bones[0]); mesh.bind(new Skeleton(bones, inv), new Matrix4());
   const h = base.info.h; mesh.boundingSphere = new Sphere(new Vector3(0, h / 2, 0), h * 0.95);
   g.userData.keep = true; // disposed by us, not by the scene

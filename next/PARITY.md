@@ -11,7 +11,7 @@ Read from the code of version 90 (not from memory or the old specs). Nothing lea
 
 "Rules" means the numbers and the logic. The remake runs v90's own rule files (`src/core/packs/rules.js`), so prices, wages, taxes, hunger, growth and carrots are the same by construction. A line whose rules are done can still be open: a player can't use rules without a screen.
 
-Last updated: with areas 1 to 8 merged. Areas 9 (characters, village life) and 10 (shop, farm, kitchen, jobs, museum) are still building, so their lines are open.
+Last updated: with all ten areas merged.
 
 ## A. Saving, accounts, the app itself
 
@@ -50,7 +50,7 @@ Last updated: with areas 1 to 8 merged. Areas 9 (characters, village life) and 1
 | B7 | **Continue**, the one big button: checks due, then the next lesson, then a new word board (or an unfinished Geography game), then more practice or beating a best score | nextStep, checksStep, geoHome | 1 + 2 | done: Today's one button |
 | B8 | Today's three lessons (or four Geography games) as steps that get a tick | home, geoHome | 2 | done: the path of three stones. Geography offers the game with the least finished instead of four steps |
 | B9 | Carrots and "N up for grabs" (first finishes still open plus today's practice) | wallet, upForGrabs | 2 + 10 | done: the purse on Today, "to earn" on Learn |
-| B10 | Alerts on Today: hungry companion, animals, thirsty or ripe fields, taxes due or late, egg about to be found | wallet, petWarning, farmWarning, cropsWarning, taxWarning | 2 + 10 | part: the place for them is there (addNote); hungry animals, thirsty fields and taxes come with area 10 |
+| B10 | Alerts on Today: hungry companion, animals, thirsty or ripe fields, taxes due or late, egg about to be found | wallet, petWarning, farmWarning, cropsWarning, taxWarning | 2 + 10 | done: a line under Today for the farm, meals, taxes, days away, letters and favors; the companion says it is hungry |
 | B11 | The week's missions as a card on Today | missions.js card | 10 + 2 | done: goals page and one line on Today |
 | B12 | Learn: every game in sections that fold, each with a ring, status and count due; it remembers what is open and where you were | home learn, ui.js section | 2 | changed: no folding sections; lessons first, then the boards of a level or game on shelves, with a search |
 | B13 | "Do all three now"; another round of any lesson when done | startBlock chain, extra | 3 | done: the end of a lesson leads to the next one; any lesson again |
@@ -135,8 +135,8 @@ Last updated: with areas 1 to 8 merged. Areas 9 (characters, village life) and 1
 | F6 | Medal chips on each game with the next check | chips | 5 + 4 | part: in the atlas and on What you know; not on the cards of Learn |
 | F7 | "Hold off on new sets" when behind; "Learn something new" when light | todayCard | 5 | done |
 | F8 | Days kept in a row, with free days for rest | keepStreak | 5 | done |
-| F9 | Trophies: milestones, habit, beating yourself; each pays carrots once; progress on the rest | achDefs, award | 10 + 5 | part: earned and paid as in v90; the room to see them is area 10's |
-| F10 | Trophy room: medals by level, shelf of every set, daily time | trophy | 10 | part: learning trophies on the trophies page once area 5 sets `app.learnTrophies` |
+| F9 | Trophies: milestones, habit, beating yourself; each pays carrots once; progress on the rest | achDefs, award | 10 + 5 | done: earned and paid as in v90, shown on the trophies page with progress |
+| F10 | Trophy room: medals by level, shelf of every set, daily time | trophy | 10 | part: every trophy with its progress, and medals on What you know; no shelf of all sets nor daily time in one room |
 | F11 | Progress page: streak, best streak, days, last 14 days, learned and strong by skill, best scores, presidents to practice, island life | stats, geoStats | 5 + 2 | part: Me has the streak and days, What you know has the rest; no page with best scores and island life |
 
 ## G. Carrots and missions
@@ -148,7 +148,7 @@ Last updated: with areas 1 to 8 merged. Areas 9 (characters, village life) and 1
 | G3 | Three or four daily missions and three weekly ones, chosen by what you need and own | missions.js pickDaily, pickWeekly | 10 | done (life_logic_test) |
 | G4 | 22 kinds: checks, lessons, 90%, new best, learn a set, fish, place, use, visit, friend, harvest, taxes, outing, cook, keep or play 5 days, a better medal… | DEFS | 10 | done; the learning kinds count once areas 3 to 5 call `app.life.note` |
 | G5 | Collect the reward yourself; a mark when one is ready; "go" takes you there | doClaim, go | 10 | done |
-| G6 | An extra learning mission on event days | events.js missionFor | 10 + 9 | part: `app.life.addExtra` takes it; area 9 gives the event |
+| G6 | An extra learning mission on event days | events.js missionFor | 10 + 9 | done: the day's event gives its goal (story/day.js to life/goals.js) |
 
 ## H. The islands
 
@@ -158,14 +158,14 @@ Last updated: with areas 1 to 8 merged. Areas 9 (characters, village life) and 1
 | H2 | Walk by tapping, dragging or keys; the camera follows; pinch, wheel and buttons to zoom; you show through walls | world.js input | 6 | done (world_test) |
 | H3 | One action button for the nearest thing; tapping something walks there; Enter or E on a laptop; no popups | actions.js | 6 | done (world_test) |
 | H4 | Buildings are lessons and games, with their name and what's due over them | places, islandInfo | 6 + 7 + 8 | part: names and one tap to each lesson and game; not what's due over them |
-| H5 | Your companion follows, talks (its own lines), tells you when it's hungry | companions.js | 9 | open: a companion waits on Today, none walks with her yet |
+| H5 | Your companion follows, talks (its own lines), tells you when it's hungry | companions.js | 9 | done: walks along, has its own lines and says when it is hungry (people_test) |
 | H6 | Sail by Ecocat to any island, with the trip and the arrival at the dock | world.js, routes | 8 | done (islands_test) |
 | H7 | Where you stood is kept when you leave a building | LAST | 6 | part: she stays where she was while a screen or a round is open; another island starts at its dock |
 | H8 | Day, golden hour, dusk, night and dawn by the local clock; lamps and windows light up; stars | timeOfDay.js, nightSky.js | 6 | done |
 | H9 | Rain now and then with puddles and a rainbow; can be turned off | nature.js, settings weather | 6 | open: no rain yet, and the switch "Weather on the islands" has nothing to switch (area 6) |
 | H10 | Shake a tree for an apple or coconut, crab and shell on the beach, flowers, puddles | nature.js | 6 + 9 | **changed**, agreed: the crab goes, it is clutter. Flowers are there; the tree that gives fruit and the shells come with area 10, puddles with H9 |
 | H11 | Detail adjusts itself to the phone | quality.js | 6 | done |
-| H12 | A friend's island, drawn from what they published, with their character and companion | visit | 6 + 9 | part: a friend's island is drawn; their character and companion come with area 9 |
+| H12 | A friend's island, drawn from what they published, with their character and companion | visit | 6 + 9 | done against a fake server: their island with their things, their character and companion when they are there |
 
 ## I. Your island, house and things
 
@@ -177,8 +177,8 @@ Last updated: with areas 1 to 8 merged. Areas 9 (characters, village life) and 1
 | I4 | Decorate the house: 26 pieces, on the floor or a wall, wall and floor finishes, starter furniture | catalog home | 10 + 7 | done; pictures keep clear of the window and the door |
 | I5 | Bigger island in 4 sizes | land2 to land4 | 10 + 7 | done |
 | I6 | My things: what you own and have placed; place it, wear it, share a snack | bag | 10 | done |
-| I7 | Wardrobe: head, face, back, dress colours; the companion's hat, glasses, bag, scarf; seen in 3D by you and friends | wardrobe.js | 10 + 9 | part: buying and wearing done, seen in 3D once the people are merged |
-| I8 | Girl or boy, changed any time | me | 2 + 9 | part: chosen in Me; the character on the island is a stand-in until area 9 |
+| I7 | Wardrobe: head, face, back, dress colours; the companion's hat, glasses, bag, scarf; seen in 3D by you and friends | wardrobe.js | 10 + 9 | done: worn in 3D by her, the companion and visiting friends |
+| I8 | Girl or boy, changed any time | me | 2 + 9 | done: Me, and the character on the island changes with it |
 | I9 | Everything placed can be used: swing, slide, trampoline, hammock, hot tub, campfire, piano, kite, telescope (7 stars and a moon), fountain wish, mailbox letters, easel, windmill and more | home-decor.js | 7 + 10 | changed: each has its little action and v90's line; letters, wishes, stories, and the telescope open. The piano makes no music: no sounds except answer cues |
 | I10 | At home: lamps, curtains, TV, radio and jukebox, piano and guitar, books to read, drawing desk, nap, washstand and bath, tea, fridge and stove, photo wall, clock | house-life.js | 7 + 10 | changed: bed, seats, shelf with stories, kitchen, window. No TV, radio, bath or drawing desk: the new cottage doesn't have them |
 | I11 | Companion's diary of small adventures | diary | 10 | done |
@@ -215,22 +215,22 @@ Last updated: with areas 1 to 8 merged. Areas 9 (characters, village life) and 1
 
 | # | Feature | From | Area | State |
 |---|---|---|---|---|
-| L1 | About 45 villagers with a name, a job, a place for each part of the day and their own lines | en-folk, es-folk, geo-folk, npc.js | 9 | open. SPEC: "few people", so fewer on stage at once, none lost from the list |
-| L2 | They greet you by name, hour, weather, streak and words you know; in both languages on the English side | npc.js lines | 9 | open |
-| L3 | Friendship to 10 hearts: talk, give presents (what they love, like, dislike), help; birthdays count double; only goes up | npc.js | 9 | open |
-| L4 | Hearts open lines, a photo, a letter, a recipe, a discount | unlocks | 9 | open |
-| L5 | 3 to 5 favours a day a side, 1 to 3 questions from what you're learning; choose or type; carrots, hearts, sometimes a present | quests.js | 9 | open |
+| L1 | About 45 villagers with a name, a job, a place for each part of the day and their own lines | en-folk, es-folk, geo-folk, npc.js | 9 | done: 46 people with a job, a day and lines of their own (story_test reads all of them); few on stage at once, the ones with a favor first |
+| L2 | They greet you by name, hour, weather, streak and words you know; in both languages on the English side | npc.js lines | 9 | done: story/lines, both languages on the English side |
+| L3 | Friendship to 10 hearts: talk, give presents (what they love, like, dislike), help; birthdays count double; only goes up | npc.js | 9 | done: v90's rules and saved shape |
+| L4 | Hearts open lines, a photo, a letter, a recipe, a discount | unlocks | 9 | done: lines, a photo, letters and 10% off at a friend's shop. The recipe existed in v90's rules but no villager had one |
+| L5 | 3 to 5 favours a day a side, 1 to 3 questions from what you're learning; choose or type; carrots, hearts, sometimes a present | quests.js | 9 | done: Favors, in the talk bar |
 | L6 | 10 village shops with keepers, opening hours, a day off, offers and limited stock; go inside and talk | shops.js, en-room.js, es-room.js | 10 + 7 + 8 | changed: all ten open from their door or stall with keeper, hours, days off, offers and stock. No walk-in rooms: everything v90 sold is there. Compass Rose Maps is the stall "fold", Postcards & Pins the stall "twill" |
-| L7 | Calendar: market on Saturday, fiesta on Friday, fishing tournament on Sunday (a cup), full moon, meteor showers, Día de Muertos, Posadas, Christmas, New Year, Friendship Day, national days, El Grito, companions' birthdays | events.js | 9 | open |
-| L8 | Events show on the islands: stalls, band and dancers, piñata, ofrenda, tree, lights, bunting, fireworks, balloons and cake | world events.js | 9 + 7 + 8 | part: harbour flags and flag pole; the rest is area 9's |
+| L7 | Calendar: market on Saturday, fiesta on Friday, fishing tournament on Sunday (a cup), full moon, meteor showers, Día de Muertos, Posadas, Christmas, New Year, Friendship Day, national days, El Grito, companions' birthdays | events.js | 9 | done: Calendar, with what is on today and the tournament's cup |
+| L8 | Events show on the islands: stalls, band and dancers, piñata, ofrenda, tree, lights, bunting, fireworks, balloons and cake | world events.js | 9 + 7 + 8 | done: tree, ofrenda, stalls, lights, bunting, petals, lanterns, fireworks; people gather. No balloons or cake |
 | L9 | Learning spots in the Geography village: Presidents' Walk with statues and "Who am I?", flag of the day on the pole, capitals tour, globe, quiz booth, signposts with real distances | geo-learn.js | 8 + 4 | done (islands_test): Presidents' Walk, flag of the day, signpost, quiz show, and doors to every game |
-| L10 | Spanish village: trajinera with your name, lotería, penalty kicks, mariachi, food carts with options, bell | es-folk.js | 8 + 9 | part: trajinera, lotería, penalty, piñata, bells; no mariachi or food carts yet (area 9) |
-| L11 | Geography village: photographer, map folder, corn cook, harbour flags, lighthouse, air mail | geo-folk.js | 8 + 9 | part: harbour flags and lighthouse stand; nobody works there yet (area 9) |
+| L10 | Spanish village: trajinera with your name, lotería, penalty kicks, mariachi, food carts with options, bell | es-folk.js | 8 + 9 | part: trajinera, lotería, penalty, piñata, bells, mariachi and vendors with their talks; no choosing how your corn is made, no name on the boat |
+| L11 | Geography village: photographer, map folder, corn cook, harbour flags, lighthouse, air mail | geo-folk.js | 8 + 9 | part: photographer, map seller, corn cook and harbor master talk and lead the games; no air mail |
 | L12 | Rides: bike, cart, carousel, zip line, balloon tour, trajinera, kayak; a friend can ride along | rides.js | 8 + 9 | part: carousel, swing, zip line, balloon, kayak, trajinera, bikes. The cart became the bikes. No friend along yet |
 | L13 | Name it: touch anything to learn its word; "find it", "what's this?", my words; type the name; counts for memory | name-it.js | 5 + 6 | open |
-| L14 | Moves: wave, dance, bow, laugh, cry, clap, cheer, point, shrug, spin, sit, sleep | socialMoves.js | 9 | open |
-| L15 | Photo mode: poses, filters by island, frame, download; album of 24 | socialPhoto.js, social.js | 9 | open |
-| L16 | Village life pages: villagers, shops, collection, events, favours, album | ui-pages.js | 9 + 10 | part: shops, collection and album (area 10) done |
+| L14 | Moves: wave, dance, bow, laugh, cry, clap, cheer, point, shrug, spin, sit, sleep | socialMoves.js | 9 | done: the hand button on the island |
+| L15 | Photo mode: poses, filters by island, frame, download; album of 24 | socialPhoto.js, social.js | 9 | done: poses, looks, frame, the album of 24 |
+| L16 | Village life pages: villagers, shops, collection, events, favours, album | ui-pages.js | 9 + 10 | done: neighbors, favors, calendar, album, shops, collection |
 
 ## M. Friends
 
@@ -238,13 +238,13 @@ Last updated: with areas 1 to 8 merged. Areas 9 (characters, village life) and 1
 |---|---|---|---|---|
 | M1 | Your 6-character code; add by code; list of friends | friends.js | 2 | done (accounts_test) |
 | M2 | Who is online and where; join them there | realtime.js, friends.js | 1 + 2 | part: who is online and where, and going there; tested on a fake server only |
-| M3 | Visit a friend's island; leave a heart, once a day | friends.js | 2 + 9 | part: visiting and the heart from the list of friends work; their character on the island comes with area 9 |
+| M3 | Visit a friend's island; leave a heart, once a day | friends.js | 2 + 9 | done against a fake server: visiting, the heart, their mailbox from the list of friends |
 | M4 | Send a present from your things, with a note; open what came | friends.js gifts | 2 | done (accounts_test) |
 | M5 | Private messages: 280 letters, unread counts, delivered live; hide and report, block | chat.js | 2 | done (accounts_test) |
-| M6 | Island chat: a bubble over your head, a log, quick phrases, faces | world chat.js, multiplayer.js | 9 | open |
-| M7 | See friends walk, ride, dress and decorate live; follow them; name tags | multiplayer.js | 9 | open |
-| M8 | Together: high five, hug, hold hands, sit, ball, flying disc, fireworks at night, group photo; the other one says yes first | social.js | 9 | open |
-| M9 | Guestbook and letters on your island | social.js, setup_life_social.sql | 9 + 2 | open |
+| M6 | Island chat: a bubble over your head, a log, quick phrases, faces | world chat.js, multiplayer.js | 9 | done with two pretend friends (?friends=1): bubbles, phrases, faces, a log; not tried between two real accounts |
+| M7 | See friends walk, ride, dress and decorate live; follow them; name tags | multiplayer.js | 9 | part: friends walk, dress and wear name tags live, following works; seeing them decorate live is not there. Tried with pretend friends only |
+| M8 | Together: high five, hug, hold hands, sit, ball, flying disc, fireworks at night, group photo; the other one says yes first | social.js | 9 | done with pretend friends: high five, hug, hands, sit, ball, disc, fireworks, group photo; the other one says yes first |
+| M9 | Guestbook and letters on your island | social.js, setup_life_social.sql | 9 + 2 | done against a fake server: mailbox and guestbook |
 
 ## N. Me and settings
 
@@ -259,7 +259,7 @@ Last updated: with areas 1 to 8 merged. Areas 9 (characters, village life) and 1
 | N7 | Notifications on this phone: on, off, test; what to do on iPhone | pushBox, push.ts | 1 + 2 | done on the phone's side; off in the preview on purpose, so not yet tried for real |
 | N8 | How to put it on the home screen | settings | 2 | done |
 | N9 | Weather on the islands | settings | 2 + 6 | part: the switch is there, the weather isn't (H9) |
-| N10 | Doors to island, fields, farm, kitchen, companions, shop, friends | settings grid | 2 | part: every door exists as soon as its screen does |
+| N10 | Doors to island, fields, farm, kitchen, companions, shop, friends | settings grid | 2 | done: the Island tab leads to all of it |
 | N11 | The island phone: map, missions, chat, friends, shop, bag, decorate, farm, kitchen, companions, trophies, diary, wardrobe, village, camera, taxes, settings, list, with marks for what's waiting | phone.js | 2 + 6 | **changed** SPEC: one place, no second menu inside the game. Every door must still exist |
 
 ## O. Sound
@@ -278,4 +278,4 @@ Last updated: with areas 1 to 8 merged. Areas 9 (characters, village life) and 1
 |---|---|---|---|---|
 | P1 | Daily review of answers she said should count | review/fetch.js, mark.js, fixes.js | 1 | done: untouched, the remake reads the same fixes |
 | P2 | Reminder sender | server/push.ts | 1 | done: untouched |
-| P3 | Preview a date or hour with `?date=` and `?time=` | events.js, timeOfDay.js | 9 + 6 | part: `?time=` works, `?date=` not yet |
+| P3 | Preview a date or hour with `?date=` and `?time=` | events.js, timeOfDay.js | 9 + 6 | done: both |
