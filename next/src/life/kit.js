@@ -62,6 +62,8 @@ export function Screen(root, ctx, { title, sub, wide, tabs, foot, purse = true, 
   ctx.on("carrots", () => coins?.sync());
   return page;
 }
+/* A sentence with its small Spanish help. */
+export const W = (en, es) => words(T([en, es]));
 /* A heading inside a screen, with something at its right edge. */
 export const Head = (title, end, sub) => el("header.li-head", el("div", el("h2.title", words(T(title))), sub && el("p.small.dim", words(T(sub)))), end);
 export const Empty = (pic, title, sub, button) => el("div.li-empty", pic, el("h2.title", words(T(title))), sub && el("p.dim", words(T(sub))), button);
@@ -91,7 +93,7 @@ export function tell(r, from, live) {
 export function WishBar({ onTap = () => app.go("shop", { item: wish()?.id }), quiet } = {}) {
   const w = wish(); if (!w) return null;
   return el("button.li-wish", { type: "button", onclick: onTap, class: w.ready ? "ready" : "" }, Pic(w.art),
-    el("span.t", el("small", L(w.ready ? ["You can get it now", "Ya te alcanza"] : ["Saving for", "Ahorrando para"])), el("b", L(w.name)), Meter(w.have, w.price, L(w.name), { tone: w.ready ? "good" : "carrot" })),
+    el("span.t", el("small", words(T(w.ready ? ["You can get it now", "Ya te alcanza"] : ["Saving for", "Ahorrando para"]))), el("b", L(w.name)), Meter(w.have, w.price, L(w.name), { tone: w.ready ? "good" : "carrot" })),
     el("span.n.num", quiet ? null : w.ready ? Carrots(w.price) : [String(w.have), el("small", `of ${w.price}`)]));
 }
 export { app, el, Button, Chip, Icon, Meter, Sheet, words, farmName, nameOf, collect };

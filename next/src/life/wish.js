@@ -8,6 +8,9 @@ const PATH = ["farm_flowers", "hutch", "rabbit", "farm_berries", "bowl", "rod", 
   "feeder", "farm_mushrooms", "farm_orchard", "duckhouse", "duck", "bunkhouse", "farm_agave", "sheeppen", "sheep", "bigbowl", "silo", "land3", "farm_pond", "puppy", "shovel",
   "goatpen", "goat", "tavern", "pigsty", "pig", "barn", "cow", "farm_cacao", "fountain", "hottub", "land4", "fox", "panda", "dragon"];
 
+/* Worth wanting for somebody with a full purse, from dear to dearest: the big things of the island and the rare companions. */
+const DREAMS = ["fountain", "windmill", "farm_greenhouse", "penguin", "farm_cacao", "piano", "golden_rod", "koala", "hottub", "redpanda", "land3", "land4", "mushroom", "cloudsheep", "starjelly", "unicorn", "dragon"], RICH = 6;
+
 const TOOLS = { shovel: 150 }, CREW = { bunkhouse: [120, 150, 220], tavern: 200 };
 /* What a thing costs now, or null when it can't be bought (any more). */
 export function priceOf(e, id) {
@@ -24,12 +27,16 @@ export function priceOf(e, id) {
   return (e.inv[id] || 0) >= (it.max || 1) ? null : it.price || TOOLS[id];
 }
 /* Things that need something else first aren't offered on their own (a second companion before a bunkhouse...). */
-const makesSense = (e, id) => id === "bunkhouse" || id === "tavern" ? (e.jobs?.workers || []).length > 0 : id === "land3" ? e.land.size === 2 : id === "land4" ? e.land.size === 3 : true;
+const makesSense = (e, id) => id === "bunkhouse" || id === "tavern" ? (e.jobs?.workers || []).length > 0 : id === "land3" ? e.land.size === 2 : id === "land4" ? e.land.size === 3 : id === "golden_rod" ? !!e.inv.rod : true;
 
 export function wishId(e = ECO()) {
   const m = mine();
   if (m.wish && priceOf(e, m.wish) !== null) return m.wish;
-  return PATH.find((id) => priceOf(e, id) !== null && makesSense(e, id)) || null;
+  const can = (id) => priceOf(e, id) !== null && makesSense(e, id), first = PATH.find(can) || null;
+  if (first && priceOf(e, first) * RICH > e.carrots) return first;
+  // Small change for her: the first dream she still has to save for, or else the greatest one.
+  const dreams = DREAMS.filter(can).sort((a, b) => priceOf(e, a) - priceOf(e, b));
+  return dreams.find((id) => priceOf(e, id) > e.carrots) || dreams.at(-1) || first;
 }
 /* -> { id, name: [en, es], art, price, have, left, pct, ready, pinned } or null when everything is bought */
 export function wish(e = ECO()) {

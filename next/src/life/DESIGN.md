@@ -26,6 +26,20 @@ Off the round, never nagging: cast a line, cook, dig, decorate.
 ## Coming back
 After two or more missed days one calm card replaces every warning: **what grew**, **what the crew did**, **who we lost** (named, no blame), then **one button** for the thing to do now. If a feeder, bowl or sprinkler would have prevented a loss, it says so once. Rules are unchanged: bought animals and plants still need care; the starter never starves; trees only rest.
 
+The order everywhere (`round.js` groups): who can't wait, the harvest, a late bill, the rest. Nobody comes home to a bill first, and the button on the card does exactly what it says.
+
+## A new player's first week (played on a phone, two lessons a day)
+| Day | What she finds |
+|---|---|
+| 1 | two lessons, 95 carrots, the shop: "Saving for a flower field, 95 of 100" |
+| 2 | the bunny's breakfast on the island, goals, the first field: four presses plant it |
+| 3 | water, favours |
+| 4 | "Sunflower: ready to pick", plant again, fishing |
+| 5, 6 | village shops, a rod, the first fish; the calendar |
+| 7, 8 | the rabbit hutch, put down and looked at; the otter's first bill, with what it is for |
+
+Before the farm opens there is no farm page to land on: feeding happens on the island. Before the crew opens the bill is a page of its own.
+
 ## Opening order for a new player
 Each system opens because of something the player just did. It gets one line and one button, never a tutorial. Old saves have everything open.
 

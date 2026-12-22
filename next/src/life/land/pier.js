@@ -38,14 +38,15 @@ function silhouette() {
 
 export async function open(signal) {
   if (world.flat) return null;
-  const E0 = world.engine, near = world.place && E0?.live && world.place !== "house" && world.place !== "sea" && SPOTS.some((n) => E0.spots[n]);
-  if (!near) try { await world.open("home", { at: "pier" }); } catch (e) { return null; }
-  if (signal.aborted || world.flat || !world.engine?.live) return null;
+  // Another screen may still be opening its own island behind us: wait for that one, and fish there if it has a pier.
+  const here = () => world.engine?.live && world.place && world.place !== "house" && world.place !== "sea" && SPOTS.some((n) => world.engine.spots[n]);
+  for (let i = 0; i < 4 && !here(); i++) { try { await (world.place && !world.engine?.live ? world.open(world.place) : world.open("home", { at: "pier" })); } catch (e) { if (i > 1) return null; } if (signal.aborted || world.flat) return null; }
+  if (!here()) return null;
   const E = world.engine, c = E.ctx, me = world.actor("player"), name = SPOTS.find((n) => E.spots[n]), s = E.spots[name]; if (!me || !s) return null;
   await me.ready; if (signal.aborted) return null;
   const [px, pz] = s.at, l = world.place === "home" ? [px - 0.5, pz + 2] : s.look || [px, pz + 2], d0 = Math.hypot(l[0] - px, l[1] - pz) || 1, dx = (l[0] - px) / d0, dz = (l[1] - pz) / d0, qx = dz, qz = -dx; // out to sea, and across
   let edge = 0; while (edge < 4 && c.height(px + dx * edge, pz + dz * edge) > 0.12) edge += 0.25;
-  const calm = app.calm(), wide = innerWidth > innerHeight, NEAR = edge + 1, FAR = NEAR + (wide ? 4.4 : 3.5), deck = c.height(px, pz) || 0;
+  const calm = app.calm(), wide = innerWidth > innerHeight, NEAR = edge + 1, FAR = NEAR + (wide ? 3.2 : 3.5), deck = c.height(px, pz) || 0;
 
   /* ---------- she and her companion ---------- */
   world.resume("screen"); world.inset({}); world.freeze(true); world.hush();
@@ -54,8 +55,8 @@ export async function open(signal) {
   const pal = ECO().pets?.active && world.actor("pet"), lead = pal?.leader;
   if (pal) { pal.follow(null); const beside = [[0.85, -0.25], [-0.85, -0.25], [0.7, -0.75], [-0.7, -0.75], [0.5, -1.1]].map(([k, f]) => [px + qx * k + dx * f, pz + qz * k + dz * f]), at = beside.find(([x, z]) => c.height(x, z) > 0.1 && c.free(x, z, 0.12)) || beside[3]; put(pal, at[0], at[1], turn); pal.model?.hold?.("sit", {}); }
   // seen from the water, a little from the side: her face, the rod, and the island behind her
-  const side = Math.abs(turn) < 0.5 ? (wide ? 26 : 15) : -Math.sign(turn) * (wide ? 34 : 20), yaw = (turn * 180) / Math.PI + side, mid0 = edge + (wide ? 1 : 1.25);
-  world.look({ at: [px + dx * mid0, 0.55, pz + dz * mid0], dist: wide ? 9 : 7.5, pitch: wide ? 22 : 31, yaw, ms: 10 });
+  const side = Math.abs(turn) < 0.5 ? (wide ? 26 : 15) : -Math.sign(turn) * (wide ? 34 : 20), yaw = (turn * 180) / Math.PI + side, mid0 = edge + (wide ? 2.5 : 1.25);
+  world.look({ at: [px + dx * mid0, 0.55, pz + dz * mid0], dist: wide ? 9.8 : 7.5, pitch: wide ? 32 : 31, yaw, ms: 10 });
 
   /* ---------- rod, line, float, fish ---------- */
   const g = new Group(); g.name = "fishing"; c.root.add(g);

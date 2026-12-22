@@ -1,6 +1,6 @@
 /* The farm: every pen, companion and field on one board. The big button always holds the next job (round.js); tapping a plot does
    that plot's job, and sliding a finger along a bed does the same job all the way. go("farm"), go("fields", { farm: "garden" }) */
-import { app, el, Screen, Head, Pic, cropPic, Carrots, Buy, Button, Icon, Sheet, T, L, tell, words, money } from "../kit.js";
+import { app, el, W, Screen, Head, Pic, cropPic, Carrots, Buy, Button, Icon, Sheet, T, L, tell, words, money } from "../kit.js";
 import { ECO, today, farm, crops, jobs, item } from "../eco.js";
 import * as A from "../actions.js";
 import * as R from "../round.js";
@@ -92,7 +92,7 @@ export default async function (root, params, ctx) {
     bed.addEventListener("click", (e) => { const b = e.target.closest(".li-plot"); if (b && !sweep?.moved) doPlot(b); sweep = null; });
     bed.addEventListener("pointerdown", (e) => { const b = e.target.closest(".li-plot"); sweep = b?.dataset.do ? { kind: b.dataset.do, id: b.dataset.plot, moved: false } : null; });
     return el("section.li-field", { "data-farm": f.key },
-      el("header.li-head", Pic("farm_" + f.key), el("div", el("h2.title", L(farmName(f.key))), el("p.small.dim", words(T(sub)))), Button(T(["Improve", "Mejorar"]).main, () => improve(f.key), { kind: "soft", small: true, "aria-label": `Improve the ${low(farmName(f.key))[0]}` })),
+      el("header.li-head", Pic("farm_" + f.key), el("div", el("h2.title", L(farmName(f.key))), el("p.small.dim", words(T(sub)))), Button(T(["Improve", "Mejorar"]), () => improve(f.key), { kind: "soft", small: true, "aria-label": `Improve the ${low(farmName(f.key))[0]}` })),
       empty && f.crops.length > 1 && el("div.li-seeds", { role: "group", "aria-label": "What to plant" }, f.crops.map((c) => el("button.li-seed", { type: "button", "data-id": "seed:" + c.id, "aria-pressed": String(seedOf(f) === c.id), "aria-label": `${c.en}, ${money(c.seed)}, ${days(c.days)[0]}`, onclick: () => { seeds[f.key] = c.id; draw(); root.querySelector(`[data-id="seed:${c.id}"]`)?.focus({ preventScroll: true }); } }, Pic(c.id), Carrots(c.seed), el("small", days(c.days)[0])))),
       bed);
   }
@@ -112,11 +112,11 @@ export default async function (root, params, ctx) {
     const d = Sheet(box, { title: farmName(key)[0] });
     const again = (r) => { if (r.ok) { d.close(); done(r, root.querySelector(`[data-farm="${key}"] .li-pic`)); } else app.toast(T(r.why)); };
     const e = ECO(), stop = (price) => (jobs.locked() ? { why: ["Closed until your taxes are paid", "Cerrado hasta que pagues tus impuestos"] } : e.carrots < price ? { why: [`Need ${price - e.carrots} more`, `Te faltan ${price - e.carrots}`] } : null);
-    const line = (pic, name, sub, end) => el("div.li-offer", Pic(pic), el("div.t", el("b", L(name)), el("small", L(sub))), end);
+    const line = (pic, name, sub, end) => el("div.li-offer", Pic(pic), el("div.t", el("b", L(name)), el("small", words(T(sub)))), end);
     box.append(...[
       f.plots.length < f.maxPlots ? line("farm_" + key, ["One more plot", "Una parcela más"], [`You have ${f.plots.length} of ${f.maxPlots}`, `Tienes ${f.plots.length} de ${f.maxPlots}`], Buy(null, f.plotPrice, stop(f.plotPrice), () => again(A.addPlot(key)))) : null,
-      ...[3, 7].filter((n) => f.sprinkler < n).map((n) => line("sprinkler" + n, fish ? [`${n}-day feeder`, `Comedero de ${n} días`] : [`${n}-day sprinkler`, `Aspersor de ${n} días`], fish ? [`Feed once, good for ${n} days`, ""] : [`Water once, good for ${n} days`, ""], Buy(null, f.sprinklers[n], stop(f.sprinklers[n]), () => again(A.sprinkler(key, n))))),
-      ...f.crops.map((c) => line(c.id, [c.en, c.es], [`Seed ${c.seed}, ready in ${days(c.days)[0]}, gives ${c.yield}${c.regrow ? `, again every ${days(c.regrow)[0]}` : ""}`, ""], null))
+      ...[3, 7].filter((n) => f.sprinkler < n).map((n) => line("sprinkler" + n, fish ? [`${n}-day feeder`, `Comedero de ${n} días`] : [`${n}-day sprinkler`, `Aspersor de ${n} días`], fish ? [`Feed once, good for ${n} days`, `Un alimento dura ${n} días`] : [`Water once, good for ${n} days`, `Un riego dura ${n} días`], Buy(null, f.sprinklers[n], stop(f.sprinklers[n]), () => again(A.sprinkler(key, n))))),
+      ...f.crops.map((c) => line(c.id, [c.en, c.es], [`Seed ${c.seed}, ready in ${days(c.days)[0]}, gives ${c.yield}${c.regrow ? `, again every ${days(c.regrow)[0]}` : ""}`, `Semilla ${c.seed}, lista en ${days(c.days)[1]}, da ${c.yield}${c.regrow ? `, y otra vez cada ${days(c.regrow)[1]}` : ""}`], null))
     ].filter(Boolean));
     if (f.sprinkler > 1) box.prepend(el("p.dim", fish ? `One feeding lasts ${f.sprinkler} days here.` : `One watering lasts ${f.sprinkler} days here.`));
   }
@@ -128,7 +128,7 @@ export default async function (root, params, ctx) {
   function pen(id, p, js) {
     const j = js.find((x) => x.pen === id), a = farm.species[id].animal, kind = a === "egg" ? "chicken" : a, left = farm.days(p), eggs = id === "coop" ? ECO().coop.eggs.length : 0, name = nameOf(id)[0], n = p.animals.length;
     const say = !n ? (eggs ? `${eggs} ${eggs === 1 ? "egg" : "eggs"}` : "Empty") : j?.kind === "collect" ? `+${j.n}` : j ? "Hungry" : left > 1 ? days(left)[0] : "Fed";
-    const tap = (ev) => { const b = ev.currentTarget; if (j) run(j, b); else if (n) penSheet(id); else if (eggs) live.textContent = "Finish a lesson and the egg hatches."; else penSheet(id); };
+    const tap = (ev) => { const b = ev.currentTarget; if (j) run(j, b); else if (n) penSheet(id); else if (eggs) live.replaceChildren(...[].concat(W("Finish a lesson and the egg hatches.", "Termina una lección y el huevo se abre."))); else penSheet(id); };
     return tile("pen:" + id, Pic(n ? kind : id), j?.kind === "collect" ? "ready" : j?.urgent ? "late" : "", `${name}, ${n} ${n === 1 ? "animal" : "animals"}. ${j?.kind === "collect" ? `Collect ${j.n}` : j ? "Hungry, feed them" : say}`, tap,
       el("span.w", say), j && j.kind !== "collect" ? dish() : n > 1 && el("span.x", String(n)));
   }
@@ -145,7 +145,7 @@ export default async function (root, params, ctx) {
   function animals(js) {
     const e = ECO(), pens = Object.entries(e.farm.pens); if (!pens.length) return null;
     const it = item("feed"), stop = A.blocked("feed");
-    return el("section", Head(["Animals", "Animales"], el("div.li-bag", el("span", `Feed bag: ${e.farm.feed}`), Buy(null, it.price, stop, (ev) => done(A.buyFeed(), ev.currentTarget), { icon: "plus", "aria-label": `Buy a feed bag, ${it.portions} portions, ${money(it.price)}` }))), el("div.li-bed.grass", pens.map(([id, p]) => pen(id, p, js))));
+    return el("section", Head(["Animals", "Animales"], el("div.li-bag", el("span", W(`Feed bag: ${e.farm.feed}`, `Alimento: ${e.farm.feed}`)), Buy(null, it.price, stop, (ev) => done(A.buyFeed(), ev.currentTarget), { icon: "plus", "aria-label": `Buy a feed bag, ${it.portions} portions, ${money(it.price)}` }))), el("div.li-bed.grass", pens.map(([id, p]) => pen(id, p, js))));
   }
   function friends(js) {
     const ms = js.filter((j) => j.kind === "meal"); if (!ms.length) return null;
@@ -154,10 +154,11 @@ export default async function (root, params, ctx) {
 
   /* ---------- fields you don't have yet ---------- */
   function offers(have) {
+    if (!app.unlocked("farm")) return null; // it opens by itself, the day she can pay for a field
     const locked = crops.farms().filter((f) => !f.unlocked).sort((a, b) => a.price - b.price); if (!locked.length) return null;
     const w = wishId(), first = locked.filter((f) => "farm_" + f.key === w).concat(locked.filter((f) => "farm_" + f.key !== w)), list = showAll ? first : first.slice(0, have ? 1 : 2), e = ECO();
-    return el("section.li-all", Head(have ? ["Another field", "Otro campo"] : ["Your first field", "Tu primer campo"], locked.length > list.length ? Button(`See all ${locked.length}`, () => { showAll = true; draw(); }, { kind: "quiet", small: true }) : null, have ? null : ["Plant today, pick in two days, keep what grows.", "Siembra hoy, cosecha en dos días."]),
-      el("div.li-more", list.map((f) => el("div.li-offer", { "data-id": "field:" + f.key }, Pic("farm_" + f.key), el("div.t", el("b", L(farmName(f.key))), el("small", `${f.crops.map((c) => c.en).join(", ")}. ${farmDefPlots(f.key)} plots`)),
+    return el("section.li-all", Head(have ? ["Another field", "Otro campo"] : ["Your first field", "Tu primer campo"], locked.length > list.length ? Button(T([`See all ${locked.length}`, `Ver los ${locked.length}`]), () => { showAll = true; draw(); }, { kind: "quiet", small: true }) : null, have ? null : ["Plant today, pick in two days, keep what grows.", "Siembra hoy, cosecha en dos días."]),
+      el("div.li-more", list.map((f) => el("div.li-offer", { "data-id": "field:" + f.key }, Pic("farm_" + f.key), el("div.t", el("b", L(farmName(f.key))), el("small", W(`${f.crops.map((c) => c.en).join(", ")}. ${farmDefPlots(f.key)} plots`, `${farmDefPlots(f.key)} parcelas`))),
         Buy(null, f.price, jobs.locked() ? { why: ["Closed until your taxes are paid", ""] } : e.carrots < f.price ? { why: [`Need ${f.price - e.carrots} more`, ""] } : null, (ev) => { const r = A.openField(f.key); done(r, ev.currentTarget); root.querySelector(`[data-farm="${f.key}"]`)?.scrollIntoView({ block: "center", behavior: app.calm() ? "auto" : "smooth" }); })))));
   }
   const farmDefPlots = (key) => crops.core.farmDef(key).plots;
@@ -169,6 +170,6 @@ export default async function (root, params, ctx) {
   }
   draw();
   if (params.farm) root.querySelector(`[data-farm="${params.farm}"]`)?.scrollIntoView({ block: "center" });
-  if (app.life.promised) { app.life.promised = false; setTimeout(() => { if (!ctx.signal.aborted) page.querySelector("#next-job")?.click(); }, app.calm() ? 60 : 450); } // pressed on the coming-back card: one press does it
+  if (app.life.promised) { const kind = app.life.promised; app.life.promised = null; setTimeout(() => { const g = !ctx.signal.aborted && handfuls().find((x) => x.kind === kind); if (g) doGroup(g, page.querySelector("#next-job")); }, app.calm() ? 60 : 450); } // pressed on the coming-back card: one press does it
   ctx.on("day", draw); ctx.on("state", draw); ctx.on("eco:ready", draw);
 }

@@ -1,6 +1,6 @@
 /* The stove: three small steps with your hands, then the dish. games/stove.js decides, this draws it and listens.
    One finger, the mouse, or Space (arrows to stir). The ingredients are only used when the dish is done. go("stove", { dish }) */
-import { app, el, Pic, Button, Icon, T, L, src } from "../kit.js";
+import { app, el, W, Pic, Button, Icon, T, L, src } from "../kit.js";
 import { Stage, StageTop, Steps } from "../../ui/index.js";
 import { ECO, kitchen, mine, save } from "../eco.js";
 import * as A from "../actions.js";
@@ -10,7 +10,7 @@ import { Stars } from "./kitchen.js";
 
 const SAY = { chop: ["Chop when the knife is over the board", "Corta cuando el cuchillo esté al centro"], stir: ["Stir in circles", "Mueve en círculos"], heat: ["Hold, and let go in the gold", "Mantén y suelta en lo dorado"],
   blend: ["Hold to blend, let go in the gold", "Mantén para licuar y suelta en lo dorado"], pour: ["Hold to pour, let go at the mark", "Mantén para servir y suelta en la marca"], press: ["Press down, slowly", "Presiona, despacio"] };
-const KEY = { stir: "or press → again and again" };
+const KEY = { stir: "→ → →" }; // on a laptop
 const NS = "http://www.w3.org/2000/svg";
 
 export default async function (root, { dish }, ctx) {
@@ -47,8 +47,8 @@ export default async function (root, { dish }, ctx) {
   let shown = -1;
   function scene() {
     shown = g.i;
-    svg.dataset.kind = g.kind; svg.innerHTML = real ? (["heat", "blend", "pour", "stir"].includes(g.kind) ? gauge() : "") : scenes[g.kind](); real?.step(g, foods); say.replaceChildren(L(SAY[g.kind])); sub.textContent = app.side === "geo" ? "" : L(T(SAY[g.kind]).help || "") || "";
-    if (matchMedia("(pointer: fine)").matches) sub.textContent = `Click, or press Space ${KEY[g.kind] || ""}`; dots.replaceChildren(Steps(g.i, 3)); pad.dataset.kind = g.kind;
+    svg.dataset.kind = g.kind; svg.innerHTML = real ? (["heat", "blend", "pour", "stir"].includes(g.kind) ? gauge() : "") : scenes[g.kind](); real?.step(g, foods); say.replaceChildren(L(SAY[g.kind])); sub.textContent = [app.side === "en" ? SAY[g.kind][1] : "", matchMedia("(pointer: fine)").matches ? KEY[g.kind] || "Space" : ""].filter(Boolean).join(" · ");
+    dots.replaceChildren(Steps(g.i, 3)); pad.dataset.kind = g.kind;
   }
   function paint() {
     const lv = q("g-lv"); if (real) { real.draw(g, frame); if (lv && g.kind === "stir") { const h = Math.max(8, Math.min(1, g.turned / TURNS) * 236); lv.setAttribute("height", h); lv.setAttribute("y", 238 - h); return; } } if (lv) { lv.setAttribute("height", Math.max(8, g.level * 236)); lv.setAttribute("y", 238 - Math.max(8, g.level * 236)); }
@@ -88,9 +88,9 @@ export default async function (root, { dish }, ctx) {
     if (!r.ok) return app.go("kitchen", {}, { replace: true });
     const now = kitchen.recipes().find((x) => x.id === dish), pal = ECO().pets?.active, who = pal && low(nameOf(pal))[0];
     const leave = () => app.go("kitchen", {}, { replace: true });
-    stage.body.replaceChildren(el("div.li-served", !real && el("div.big", Pic(dish)), Stars(n), el("h1.display", L([d.en, d.es])), el("p.lead", first ? "Your first one!" : `${now.owned} on the shelf`)));
-    const share = now.plate ? Button(`Share with ${who}`, () => { const s = A.share(dish); if (s.ok) app.toast(T(s.text), { icon: "check" }); leave(); }, { wide: true, kind: "main", icon: Pic(pal), end: el("span.small", days(now.plate)[0]) }) : null;
-    stage.foot.replaceChildren(el("div.acts", ...[share, now.ready ? Button("Cook another", () => app.go("stove", { dish }, { replace: true }), { wide: true, kind: share ? "soft" : "main" }) : null, Button("Keep it", leave, { wide: true, kind: share || now.ready ? "quiet" : "main" })].filter(Boolean)));
+    stage.body.replaceChildren(el("div.li-served", !real && el("div.big", Pic(dish)), Stars(n), el("h1.display", L([d.en, d.es])), el("p.lead", first ? W("Your first one!", "¡El primero!") : W(`${now.owned} on the shelf`, `${now.owned} en el estante`))));
+    const share = now.plate ? Button(T([`Share with your ${who}`, "Compartir con tu compañero"]), () => { const s = A.share(dish); if (s.ok) app.toast(T(s.text), { icon: "check" }); leave(); }, { wide: true, kind: "main", icon: Pic(pal), end: el("span.small.nowrap", days(now.plate)[0]) }) : null;
+    stage.foot.replaceChildren(el("div.acts", ...[share, now.ready ? Button(T(["Cook another", "Hacer otro"]), () => app.go("stove", { dish }, { replace: true }), { wide: true, kind: share ? "soft" : "main" }) : null, Button(T(["Keep it", "Guardarlo"]), leave, { wide: true, kind: share || now.ready ? "quiet" : "main" })].filter(Boolean)));
     if (real) { real.served(src(dish), stage.foot.offsetHeight); const serve = (t) => { if (ctx.signal.aborted) return; real.draw(g, Math.min(0.1, (t - prev) / 1000)); prev = t; requestAnimationFrame(serve); }; requestAnimationFrame(serve); }
     dots.replaceChildren(Steps(3, 3)); stage.foot.querySelector(".btn").focus({ preventScroll: true, focusVisible: false });
   }

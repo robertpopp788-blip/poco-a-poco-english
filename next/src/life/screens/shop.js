@@ -69,7 +69,7 @@ const tile = (x, tap) => el("button.li-tile", { type: "button", "data-id": x.id,
 function counter(x, { buy, again, done, holder }) {
   const box = el("div.li-item"), sheet = Sheet(box, { title: L(x.name), width: 460 });
   const draw = (r) => {
-    const have = ECO().carrots, w = wish(), saving = w?.id === x.id && w.pinned, gone = x.stop?.owned;
+    const have = ECO().carrots, then = r && next(x.id, sheet), w = wish(), saving = w?.id === x.id && w.pinned, gone = x.stop?.owned;
     put(box, el("div.big", Pic(x.id)), el("p", words(T(about(x.id)))),
       r ? el("p.li-yes", { role: "status" }, Icon("check"), L(r.text)) : null,
       gone ? (r ? null : el("p.li-why.wide", Icon("check"), L(x.stop.why))) : Buy(r ? ["Another one", "Otro más"] : ["Buy", "Comprar"], x.price, x.stop, () => {
@@ -79,7 +79,7 @@ function counter(x, { buy, again, done, holder }) {
       !gone && !x.stop && !r ? el("p.small.dim.c", words(T([`You'll have ${money(have - x.price)} left`, `Te quedarán ${have - x.price} zanahorias`]))) : null,
       x.stop?.tax ? Button(T(["See the bill", "Ver la cuenta"]), () => { sheet.close(); app.go("taxes"); }, { wide: true, kind: "soft" }) : null,
       x.stop?.short && priceOf(ECO(), x.id) ? Button(T(saving ? ["Saving for this", "Ahorrando para esto"] : ["Save for this", "Ahorrar para esto"]), () => { if (!saving) setWish(x.id); sheet.close(); done(); }, { wide: true, kind: saving ? "pop" : "soft", icon: saving ? "check" : "star" }) : null,
-      r && next(x.id, sheet), r ? Button(T(["Done", "Listo"]), () => sheet.close(), { wide: true, kind: gone ? "main" : "soft" }) : null);
+      then, r ? Button(T(["Done", "Listo"]), () => sheet.close(), { wide: true, kind: then ? "quiet" : gone ? "main" : "soft" }) : null);
     if (r) box.querySelector(".btn:last-child")?.focus({ preventScroll: true, focusVisible: false });
   };
   draw();

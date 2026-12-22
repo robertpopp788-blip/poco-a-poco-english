@@ -42,7 +42,7 @@ export default async function (root, params, ctx) {
   }
   /* What would help the next time, said once and not sold here. */
   function next(t) {
-    const [en, es] = days(t.days), name = t.id.startsWith("sprinkler") ? ["A sprinkler", "Un aspersor"] : [`A ${low(nameOf(t.id))[0]}`, nameOf(t.id)[1]];
+    const [en, es] = days(t.days), name = t.id.startsWith("sprinkler") ? ["A sprinkler", "Un aspersor"] : ["A food bowl", "Un plato"];
     return t.farm ? [`${name[0]} keeps the plants watered for ${en}.`, `${name[1]} riega solo ${es}.`] : [`${name[0]} from the shop keeps food for ${en}.`, `${name[1]}: guarda comida para ${es}.`];
   }
 
@@ -50,7 +50,7 @@ export default async function (root, params, ctx) {
   const leave = (...to) => () => { read(); app.go(...to); };
   // One thing to do now: the first job on the farm, or today's lesson when nothing needs hands.
   const g = R.groups(round(), { can: !!ECO().inv.watering_can_big, carrots: ECO().carrots }).find((j) => j.kind !== "tax"), step = app.nextStep();
-  foot.append(g ? Button(T(R.groupLine(g)), () => { app.life.promised = true; leave("farm", {}, { replace: true })(); }, { wide: true, kind: "main", icon: Pic(g.art), end: g.cost ? Carrots(g.cost) : null })
+  foot.append(g ? Button(T(R.groupLine(g)), () => { app.life.promised = g.kind; leave("farm", {}, { replace: true })(); }, { wide: true, kind: "main", icon: Pic(g.art), end: g.cost ? Carrots(g.cost) : null })
     : step ? Button(T(["Start with a lesson", "Empieza con una lección"]), leave(...step.go, { replace: true }), { wide: true, kind: "main", icon: "learn" }) : Button(T(["To my island", "A mi isla"]), leave("home", { walk: true, place: "home" }, { replace: true }), { wide: true, kind: "main", icon: "island" }));
   ctx.onBack?.(() => { read(); });
 }

@@ -26,7 +26,8 @@ export function warm() {
 }
 
 export async function open(signal) {
-  await warm(); if (signal.aborted || world.flat || world.place !== "house" || !world.engine?.live) return null;
+  for (let i = 0; i < 3 && !(world.place === "house" && world.engine?.live); i++) { await (world.place === "house" ? warming || world.open("house").catch(() => {}) : warm()); if (signal.aborted || world.flat) return null; }
+  if (signal.aborted || world.flat || world.place !== "house" || !world.engine?.live) return null;
   const E = world.engine, c = E.ctx, me = world.actor("player"); if (!me) return null;
   await me.ready; if (signal.aborted) return null;
   const calm = app.calm(), wide = innerWidth > innerHeight, [tx, tz] = AT;
@@ -37,7 +38,7 @@ export async function open(signal) {
   const put = (a, x, z, h) => { const w = a.walker; w.halt(); w.x = x; w.z = z; w.vx = w.vz = w.speed = 0; w.aim = null; w.heading = h; if (a.m) a.m.speed = 0; a.sync(); }, stand = [me.walker.x, me.walker.z, me.walker.heading];
   put(me, tx, tz - 0.88, 0); me.model?.hold?.(null);
   const pal = ECO().pets?.active && world.actor("pet"), lead = pal?.leader; if (pal) { pal.follow(null); put(pal, tx + 1.02, tz - 0.86, -0.35); pal.model?.hold?.("sit", { h: 0.5 }); }
-  world.look({ at: [tx, 0.86, tz + 0.05], dist: wide ? 4.9 : 4.05, pitch: wide ? 25 : 28, yaw: 0, ms: 10 });
+  world.look({ at: [tx, wide ? 0.72 : 0.86, tz + 0.05], dist: wide ? 5.4 : 4.05, pitch: wide ? 25 : 28, yaw: 0, ms: 10 });
 
   const root = new Group(), top = new Group(), made = []; root.position.set(tx, 0, tz); top.position.y = TOP; root.add(top); c.root.add(root);
   const G = (g) => { made.push(g); return g; }, add = (to, g, m, x = 0, y = 0, z = 0) => { const o = new Mesh(G(g), m); o.position.set(x, y, z); to.add(o); return o; };
@@ -122,7 +123,7 @@ export async function open(signal) {
     centre() { v.set(tx, TOP + 0.2, tz + 0.1); return E.project(v.x, v.y, v.z); },
     /* The dish on its plate. */
     served(url, bottom = 0) {
-      world.inset({ bottom });
+      world.inset({ bottom }); if (wide) world.look({ at: [tx, 0.95, tz], dist: 6.6, pitch: 22, yaw: 0, ms: calm ? 10 : 500 });
       clear(); enter(); add(stage, new LatheGeometry([[0, 0], [0.3, 0], [0.46, 0.05], [0.47, 0.065], [0.3, 0.03], [0, 0.025]].map(([x, y]) => new Vector2(x, y)), 48), M(C.cream, "gloss", { side: DoubleSide }), 0, 0, 0.12); const m = add(stage, new PlaneGeometry(0.72, 0.72), printed(url), 0, 0.36, 0.14); m.rotation.x = -0.5;
       act = () => { const u = clamp((clock - t0) / 0.5); m.position.y = 0.36 + (calm ? 0 : Math.sin(u * Math.PI) * 0.12); }; if (!calm) { me.play("cheer"); pal?.play?.("nod"); } E.wake();
     },

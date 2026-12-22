@@ -3,11 +3,13 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { game, D } from "./life-game.mjs";
 import * as A from "../src/life/actions.js";
-import { list, next, line, soonest } from "../src/life/round.js";
+import { groups, list, next, line, soonest } from "../src/life/round.js";
 import { report } from "../src/life/catchup.js";
 import { wish, setWish } from "../src/life/wish.js";
 import { goals, claim } from "../src/life/goals.js";
 import { farm, crops, pets, jobs, kitchen } from "../src/life/eco.js";
+import { tidy } from "../src/life/guest.js";
+import { card, CARDS } from "../src/life/land/postcards.js";
 import { dayName, and } from "../src/life/words.js";
 
 const kinds = (e, n) => list(e, D(n)).map((j) => j.kind + ":" + j.id);
@@ -90,6 +92,8 @@ test("the wish: one goal at a time, pinned or picked, never something already ow
   e.carrots = 500; assert.ok(wish().ready);
   A.buy("rod");
   assert.equal(wish().id, "farm_flowers", "bought: back to the path");
+  e.carrots = 7468; assert.equal(wish().id, "dragon", "a full purse gets a dream, not a flower field");
+  e.carrots = 900; assert.ok(wish().price > 900, "and one to save for, if there is one");
 });
 
 test("blocked reasons are words, and nothing is charged", () => {
@@ -155,5 +159,34 @@ test("words: days by name, lists with and", () => {
   assert.deepEqual(dayName(D(3), D(0)), ["Thursday", "el jueves"]);
   assert.deepEqual(dayName(D(20), D(0)), ["Jan 3", "3 de ene"]);
   assert.deepEqual(and([["a", "x"], ["b", "y"], ["c", "z"]]), ["a, b and c", "x, y y z"]);
+});
+
+test("coming home: what can't wait, the harvest, a late bill, then the rest", () => {
+  const J = (kind, o = {}) => ({ id: kind, kind, jobs: [], n: 1, cost: 0, urgent: false, ...o }), order = (...l) => groups(l).map((g) => g.kind).join(" ");
+  assert.equal(order(J("tax", { urgent: true }), J("meal"), J("pick")), "pick tax meal");
+  assert.equal(order(J("tax"), J("water", { urgent: true }), J("meal"), J("pick")), "water pick meal tax");
+});
+
+const herd = () => { const e = game.start({ carrots: 3000, total: 3000 }); A.buy("coop"); A.buy("egg"); e.coop.eggs = []; e.farm.pens.coop.animals = [{ id: "c1", name: "Clara", kind: "white", born: D(0), hunger: 0 }]; A.openField("garden"); A.plant("garden:0", "tomato"); pets.adopt(e, "kitten", D(0)); return e; };
+test("a day the farm couldn't be reached because of us doesn't count as unfed", () => {
+  let e = herd(); e = game.to(3); // three days without food, all hers
+  assert.equal(e.farm.pens.coop.animals.length, 0); e = game.to(4); assert.ok(e.crops.farms.garden.plots[0].dead, "planted and watered the first day, dry the fourth");
+  e = herd(); game.S.next.life = { faults: { [D(2)]: { load: 1 } } }; e = game.to(3); // the last of them was ours
+  assert.equal(e.farm.pens.coop.animals.length, 1); assert.equal(e.farm.pens.coop.animals[0].hunger, 2, "as hungry as the day before");
+  assert.equal(e.farm.losses.length, 0); assert.ok(!e.diary.some((x) => /Clara/.test(x.en || ""))); assert.equal(e.coop.counts.coop, 1);
+  e = game.to(4); assert.equal(e.farm.pens.coop.animals.length, 0, "the next one is hers again"); assert.ok(!e.crops.farms.garden.plots[0].dead);
+});
+test("a companion's days without a meal stop for a day of ours, once", () => {
+  const gone = (faults, n) => { const e = herd(); game.S.next.life = { faults }; for (let d = 1; d <= n; d++) game.to(d); return !e.pets.owned.some((p) => p.id === "kitten"); };
+  let last = 1; while (!gone({}, last)) last++;
+  assert.ok(!gone({ [D(2)]: { show: 1 } }, last)); assert.ok(gone({ [D(2)]: { show: 1 } }, last + 1));
+});
+test("a friend's island with empty and broken entries is shown without them", () => {
+  const known = (id) => id !== "from_the_future", t = tidy({ placed: [null, { id: "bench", x: 1, z: "2" }, { x: 1, z: 1 }, { id: "bench", x: NaN, z: 1 }, { id: "from_the_future", x: 0, z: 0 }, 7], land: null, fields: { garden: [null, { crop: "tomato", stage: "ripe" }], milpa: "x" }, coop: { counts: { coop: 3, barn: null } }, housing: 4 }, known);
+  assert.deepEqual(t.placed, [{ id: "bench", x: 1, z: 2, rot: 0 }]); assert.equal(t.land.size, 1); assert.deepEqual(Object.keys(t.fields), ["garden"]); assert.equal(t.fields.garden[0].stage, "empty"); assert.deepEqual(t.coop.counts, { coop: 3 }); assert.ok(!("housing" in t));
+  assert.equal(tidy(null), null); assert.equal(tidy([1]), null);
+});
+test("the postcards: a new country every day, each once before any comes back", () => {
+  const seen = new Set(); for (let i = 0; i < CARDS.length; i++) seen.add(card(D(i)).code); assert.equal(seen.size, CARDS.length);
 });
 void farm; void crops; void kitchen;
