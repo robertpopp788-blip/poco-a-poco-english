@@ -3,7 +3,7 @@
      all: what go("geo", all) opens: that game's page with everything on it, where groups are mixed (Geography)   door: [title, line, pictures] of the way in
    An item: { id, title, titleEs?, sub?, pics?: [url], text?: "13–24", icon?, done, best, pay, find: "words to search", hard: true if it has
               an easy and a hard way, modes: [{ id, title, titleEs, icon, best, bestHard, pay, go: (hard) => [screen, params] }] }
-     level: [what Easy means, what Hard means] for this game      short: a mode in two words      same: true if a mode is the same in both
+     level: the name of the game in learn/boards/level.js, which keeps the one switch for easy and hard and says what it means      same: true if a mode is the same in both
      best = { pct, secs, at } or null;   an item's pay = what app.payTag gives, a mode's pay = (hard) => the same
    Replace or add one from any area (in what your register.js loads):  addShelf({ side: "geo", id: "rivers", ... })   the same id replaces it.
    The names used below for the boards:
@@ -22,40 +22,14 @@ export function shelves(side = app.side) {
 }
 const top = (...xs) => xs.filter(Boolean).sort((a, b) => b.pct - a.pct || (a.secs || 0) - (b.secs || 0))[0] || null;
 /* thing: the name this way of playing is paid under. The easy and the hard way are paid apart, except on the word boards. */
-const SHORT = { tap: "Find them", find: "Find them", one: "One by one", map: "On the map", type: "Typed", order: "In order", random: "Any order" };
-const mode = (id, title, titleEs, icon, bests, key, go, thing, done) => ({ id, title, titleEs, icon, short: SHORT[id], best: bests[key] || null, bestHard: bests[key + ":hard"] || null, go, pay: (hard) => (thing.startsWith("wb:") ? app.payTag(thing, !!done) : app.payTag(thing + (hard ? ":hard" : ""), !!bests[key + (hard ? ":hard" : "")])) });
+const mode = (id, title, titleEs, icon, bests, key, go, thing, done) => ({ id, title, titleEs, icon, best: bests[key] || null, bestHard: bests[key + ":hard"] || null, go, pay: (hard) => (thing.startsWith("wb:") ? app.payTag(thing, !!done) : app.payTag(thing + (hard ? ":hard" : ""), !!bests[key + (hard ? ":hard" : "")])) });
 /* The best anywhere in an item. */
 export const itemBest = (it) => top(...it.modes.flatMap((m) => [m.best, m.bestHard]));
 /* How an item stands the easy or the hard way: { best, open: carrots for a first finish still to be had, or 0 } */
 export const standing = (it, hard) => ({ best: top(...it.modes.map((m) => (hard && !m.same ? m.bestHard : m.best))), open: Math.max(0, ...it.modes.map((m) => { const p = m.pay?.(hard); return p?.isNew ? p.n : 0; })) });
 
-/* Easy or hard is one switch: Learn, the sheet of a board and the page with everything on it (S.next.learn.hard) all read and write it here.
-   The first time it starts from what the old game remembered. */
-export function hardNow() {
-  const S = app.S, m = S.next.learn = S.next.learn || {};
-  if (m.hard === undefined) m.hard = !!(S.pres?.hard || S.flags?.hard || S.caps?.hard);
-  return m.hard;
-}
-export const setHard = (v) => { hardNow(); app.S.next.learn.hard = !!v; app.save(); };
-/* What the two ways mean, in the words of area 4 (learn/boards/level.js): [[easy, in Spanish], [hard, in Spanish]] */
-const STAY = { words: [["Found ones stay, with hints", "Se quedan, con pistas"], ["They close again, no hints", "Se cierran, sin pistas"]], pres: [["Faces you find stay"], ["They close again"]], caps: [["Hints help you out"], ["No hints"]], flags: [["Flags you find stay"], ["They close again"]] };
-export const bestText = (pct, hard = null) => (hard === null ? `Best: ${pct}%` : `Best, ${hard ? "hard" : "easy"}: ${pct}%`);
-
 /* A board's name where its shelf isn't in sight: "Presidents 1–12", "A1 Food and drink" */
 export const fullTitle = (s, it) => (s.short ? `${s.short} ${it.title}` : /^(Set|Both|All|Random|\d)/.test(it.title) ? `${s.title} ${it.title.replace(/^[A-Z]/, (c) => c.toLowerCase())}` : it.title);
-
-/* The boards played last, newest first, each ready for one press: [{ id, set, mode, title, titleEs, way, wayEs, icon, hard, best: { pct } | null,
-   at (ms), go: [screen, params] }], the shape of area 4's lastBoards() (learn/boards/last.js), which keeps every round and is asked first.
-   Without it the best scores say when they were made. */
-export function lastPlayed(n = 3) {
-  if (app.lastBoards) return app.lastBoards(n);
-  const out = [];
-  for (const s of shelves()) for (const it of s.items()) for (const m of it.modes) for (const hard of m.same ? [false] : [false, true]) {
-    const b = hard ? m.bestHard : m.best; if (!b?.at) continue;
-    const go = m.go(hard); out.push({ id: it.id, set: go[1].set, mode: m.id, title: fullTitle(s, it), titleEs: "", way: m.short, wayEs: "", icon: s.icon, hard, best: b, at: Date.parse(b.at + "T12:00"), go });
-  }
-  return out.sort((a, b) => b.at - a.at).slice(0, n);
-}
 
 /* ---------- words ---------- */
 const NAME = { a1: ["Beginner", "Principiante"], a2: ["Elementary", "Básico"], b1: ["Intermediate", "Intermedio"], b2: ["Upper intermediate", "Intermedio alto"], c1: ["Advanced", "Avanzado"], c2: ["Mastery", "Maestría"] };
@@ -77,7 +51,7 @@ function word(B, side) {
   const go = (m) => (hard) => ["board", { set: "words", id, n, mode: m, hard: !!hard }], key = (m) => boardKey(B, false, m);
   const pics = B.plain || !B.list[0]?.pic ? [] : (B.fan || []).slice(0, 3).map((x) => app.asset(`art/${B.key}/${x}.jpg`));
   return {
-    id: boardThing(B), title, titleEs, sub: `${B.list.length} words`, text: String(n), pics, done, pay: app.payTag(boardThing(B), done), hard: true, level: STAY.words,
+    id: boardThing(B), title, titleEs, sub: `${B.list.length} words`, text: String(n), pics, done, pay: app.payTag(boardThing(B), done), hard: true, level: "words",
     find: [B.key, title, titleEs, ...B.list.flatMap((w) => [w.en, w.es])].join(" "), peek: B.list.map((w) => w.en),
     modes: [mode("tap", "Find every word", "Encuentra cada palabra", "boards", bests, key("tap"), go("tap"), boardThing(B), done), mode("one", "One at a time", "Una por una", "cards", bests, key("one"), go("one"), boardThing(B), done), { id: "see", title: "See the words first", titleEs: "Ver las palabras", icon: "eye", see: true, go: go("see") }]
   };
@@ -90,7 +64,7 @@ export const boardCount = () => { const a = allBoards(); return { done: a.filter
 function geo() {
   const G = app.content.get("geo"), S = app.S || {}; if (!G) return [];
   const pb = S.pres?.best || {}, fb = S.flags?.bests || {}, range = ([a, b]) => `${a}\u2060–\u2060${b}`; // it never breaks in two
-  const item = (thing, o) => { const done = !!itemBest(o); return { hard: true, level: /^flags/.test(thing) ? STAY.flags : STAY.pres, ...o, id: thing, done, pay: app.payTag(thing, done) }; };
+  const item = (thing, o) => { const done = !!itemBest(o); return { hard: true, level: /^flags/.test(thing) ? "flags" : "presidents", ...o, id: thing, done, pay: app.payTag(thing, done) }; };
   const pres = (id, m) => (hard) => ["board", { set: "presidents", id, mode: m, hard: !!hard }], full = `1-${G.PRES.length}`;
   const pic = (p) => app.asset(G.presPic(p));
   const presidents = { side: "geo", id: "presidents", order: 10, all: { game: "pres" }, door: [`See all ${G.PRES.length}`, "Every face and number. Learn them bit by bit, or mix.", [1, 16, 44].map((n) => pic(G.PRES.find((p) => p.n === n)))], title: "Presidents", icon: "president", hue: 2, about: `All ${G.PRES.length} of them, in order`, items: () => [
@@ -102,7 +76,7 @@ function geo() {
   const caps = ["us", "eu", "af"].map((r, i) => {
     const R = G.CAPREG[r], bests = S[R.store || { us: "caps", eu: "capsEu", af: "capsAf" }[r]]?.bests || {}, N = R.list.length, z = G.capSize(R);
     const one = (id, list, title, sub, icon) => { const all = id === `1-${N}`, go = (m) => (hard) => ["board", { set: r, id, mode: m, hard: !!hard }];
-      return item(`caps${r}:${id}`, { title, sub, icon, level: STAY.caps, find: list.map((c) => c.st + " " + c.cap).join(" "), peek: all ? null : list.map((c) => c.st), modes: [mode("map", "On the map", "", "map", bests, all ? "map" : "map:" + id, go("map"), `caps${r}:${all ? "map" : "map:" + id}`), mode("type", "Type or say the capital", "", "type", bests, id, go("type"), `caps${r}:${id}`)] }); };
+      return item(`caps${r}:${id}`, { title, sub, icon, level: "caps", find: list.map((c) => c.st + " " + c.cap).join(" "), peek: all ? null : list.map((c) => c.st), modes: [mode("map", "On the map", "", "map", bests, all ? "map" : "map:" + id, go("map"), `caps${r}:${all ? "map" : "map:" + id}`), mode("type", "Type or say the capital", "", "type", bests, id, go("type"), `caps${r}:${id}`)] }); };
     return { side: "geo", id: r, order: 20 + i, all: { game: "caps", region: r }, door: ["See the whole map", `All ${N} capitals. Mix any groups you like.`, []], title: { us: "US states", eu: "Europe", af: "Africa" }[r], icon: "pin", hue: [3, 4, 5][i], about: `${N} capitals`, items: () => [
       ...Array.from({ length: R.groups }, (_, g) => { const a = g * z + 1, b = Math.min((g + 1) * z, N), list = R.list.slice(a - 1, b); return one(`${a}-${b}`, list, range([a, b]), `${list[0].st} to ${list.at(-1).st}`); }),
       one(`1-${N}`, R.list, "All of them", `${N} capitals`, "map")] };

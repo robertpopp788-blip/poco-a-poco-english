@@ -35,7 +35,7 @@ export function open(params) {
   const mode = params.mode || "find", hard = !!params.hard, all = ALL(), range = params.id || all, [from, to] = range.split("-").map(Number), type = mode !== "find";
   const only = params.only && new Set(params.only), list = D.PRES.filter((p) => p.n >= from && p.n <= to), pool = only ? list.filter((p) => only.has(p.id)) : list, full = range === all;
   const key = keyOf(range, mode, hard);
-  const title = only ? "Presidents to practise" : type ? (mode === "random" ? "Presidents, any order" : "Presidents, in order") : full ? "All the presidents" : `Presidents ${from} to ${to}`, missed = new Set();
+  const title = only ? "Presidents to practice" : type ? (mode === "random" ? "Presidents, any order" : "Presidents, in order") : full ? "All the presidents" : `Presidents ${from} to ${to}`, missed = new Set();
   preload(pool);
   const last = only ? null : { set: "presidents", mode, title: full ? "All the presidents" : `Presidents ${from}–${to}`, pics: list.slice(0, 3).map(D.presPic), params: { id: range }, bests: G.PS().best, key: key.replace(":hard", "") };
   const g = Object.assign(base(only && !type ? list : pool, hard), {

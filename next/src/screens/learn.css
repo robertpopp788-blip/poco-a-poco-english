@@ -94,3 +94,5 @@
   .ln-grid { grid-template-columns: repeat(auto-fill, minmax(188px, 1fr)); gap: var(--s4); }
   .ln-cover { height: 108px; } .ln-cover.pics img { width: 72px; height: 72px; }
 }
+.ln-open #play > .tx { text-align: left; } .ln-open #play .end { font-size: .9em; }
+@media (max-width: 420px) { .ln-open #play { font-size: 1.375rem; } }

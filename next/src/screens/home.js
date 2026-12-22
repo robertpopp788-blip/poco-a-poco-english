@@ -12,7 +12,7 @@ import { el, Button, IconButton, Icon, Panel, Pill, Reward, Row, Sheet, words } 
 import { Figure, COMPANION } from "../ui/figures.js";
 import { cover, openPlace } from "./shell.js";
 import { notesNow, SYSTEMS } from "./more.js";
-import { lastPlayed } from "./shelves.js";
+import { lastBoards } from "../learn/boards/last.js";
 import "./home.css";
 
 const t = app.t, plural = (n, one, many = one + "s") => `${n} ${n === 1 ? one : many}`;
@@ -140,13 +140,13 @@ const path = () => el("ol.td-path", SKILLS.map((k, i) => {
 const GAMES = [["pres", "president", "Presidents"], ["caps", "pin", "Capitals"], ["flags", "flag", "Flags"], ["looks", "twins", "Look-alikes"]];
 const doors = () => {
   if (!app.hasScreen("geo") || !app.content.now()) return null;
-  const now = new Set(lastPlayed(30).filter((x) => new Date(x.at).toDateString() === new Date().toDateString()).map((x) => ({ presidents: "pres", flags: "flags", looks: "looks" })[x.set] || "caps"));
+  const now = new Set(lastBoards(8).filter((x) => new Date(x.at).toDateString() === new Date().toDateString()).map((x) => ({ presidents: "pres", flags: "flags", looks: "looks" })[x.go[1].set] || "caps"));
   return el("section", el("h2.td-h", "See them all"), el("ul.td-path.four", GAMES.map(([game, icon, name]) => el("li", { class: now.has(game) ? "done" : "" }, el("button", { type: "button", id: "all-" + game, "aria-label": `See all: ${name}${now.has(game) ? ", played today" : ""}`, onclick: () => app.go("geo", { game }) }, el("i", Icon(now.has(game) ? "check" : icon)), el("span", name))))));
 };
 /* The boards played last, one tap to play again the same way. */
 const again = () => {
-  const l = app.S && app.content.now() ? lastPlayed(2) : []; if (!l.length) return null;
-  return el("section.td-again", el("h2.td-h", words(t("Play again", "Otra vez"))), el("div", l.map((x) => el("button.press.td-one", { type: "button", "data-again": x.id, onclick: () => app.go(...x.go) }, el("b", x.title), el("small", x.way + (x.hard ? ", hard" : "")), x.best && el("b.num", `${x.best.pct}%`)))));
+  const l = app.S && app.content.now() ? lastBoards(2) : []; if (!l.length) return null;
+  return el("section.td-again", el("h2.td-h", words(t("Play again", "Otra vez"))), el("div", l.map((x) => el("button.press.td-one", { type: "button", "data-again": x.id, onclick: () => app.go(...x.go) }, el("b", x.title.replace(/–/g, "\u2060–\u2060")), el("small", x.way + (x.hard ? ", hard" : "")), x.best && el("b.num", `${x.best.pct}%`)))));
 };
 /* A laptop shows the whole panel at once: what matters least leaves first when the screen is low. A phone scrolls. */
 const LAST = [".td-days", ".td-notes > :nth-child(3)", ".td-notes > :nth-child(2)", ".td-tip", ".td-notes", ".td-again"];

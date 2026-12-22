@@ -30,7 +30,7 @@ export const finish = (o) => async (sum) => {
     score: sum.pct + "%", scoreSub: `${sum.right} of ${sum.total} first try`, isNew: first, reward, best: { better }, line: o.line ?? null, goal: better && !!prev,
     tags: [...(prev ? [better ? { icon: "star", text: o.hard ? "New best on hard!" : "New best!", cls: "pop" } : { text: bestLabel(prev.pct, o.hard ?? null).main }] : []), { icon: "clock", text: mmss(sum.secs) }, ...(o.tags || [])], notes: [...medals(mem), ...(o.notes?.(sum) || [])].filter(Boolean).map((x) => (typeof x === "string" ? el("span", { html: x }) : x)),
     missed: missed.slice(0, 12).map(({ text, sub, say }) => ({ text, sub, say })),
-    missedRun: n && o.practise ? { title: app.t(n === 1 ? "Practise this one" : `Practise these ${n}`, n === 1 ? "Practica esta" : `Practica estas ${n}`), icon: "refresh", go: () => o.practise(missed.map((x) => x.id)) } : null,
+    missedRun: n && o.practise ? { title: app.t(n === 1 ? "Practice this one" : `Practice these ${n}`, n === 1 ? "Practica esta" : `Practica estas ${n}`), icon: "refresh", go: () => o.practise(missed.map((x) => x.id)) } : null,
     again: { title: app.t("Play again", "Otra vez"), go: o.again }, next: o.next || null
   };
 };

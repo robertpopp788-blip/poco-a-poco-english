@@ -4,11 +4,13 @@
 import app from "../core/app.js";
 import { SKILLS, LESSON, buildQueue, doneToday, dueItems, boardLevel } from "../core/progress.js";
 import { el, Button, Field, Icon, Page, Pick, Reward, Ring, Row, Sheet, words, carrotSvg } from "../ui/index.js";
-import { shelves, search, standing, upForGrabs, hardNow, setHard, bestText, fullTitle } from "./shelves.js";
+import { shelves, search, standing, upForGrabs, fullTitle } from "./shelves.js";
+import { isHard, setHard, levelPick, bestLabel } from "../learn/boards/level.js";
 import "./shell.js";
 import "./learn.css";
 
 let medals = null; // area 5: the medal on a card
+const plainText = (x) => x.main ?? x;
 const t = app.t, mine = () => (app.S.next.learn = app.S.next.learn || {});
 export default async function (root, params, ctx) {
   const page = Page({ wide: true, class: "learn" }); root.append(page);
@@ -45,7 +47,7 @@ export default async function (root, params, ctx) {
     }
   }
   /* One switch for easy and hard: the cards below show how each board stands that way. */
-  const level = () => Pick([{ id: "easy", title: "Easy" }, { id: "hard", title: "Hard" }], hardNow() ? "hard" : "easy", (v) => { setHard(v === "hard"); draw(); hall.querySelector(".pick [aria-pressed=true]")?.focus({ focusVisible: false }); }, { label: "Easy or hard" });
+  const level = () => Pick([{ id: "easy", title: "Easy" }, { id: "hard", title: "Hard" }], isHard() ? "hard" : "easy", (v) => { setHard(v === "hard"); draw(); hall.querySelector(".pick [aria-pressed=true]")?.focus({ focusVisible: false }); }, { label: "Easy or hard" });
   draw();
   ctx.on("learn:hard", draw); // changed in the sheet of a board
   find.input.addEventListener("input", draw);
@@ -74,7 +76,7 @@ const grid = (cards) => el("div.ln-grid", { class: cards.length === 1 ? "one" : 
 const door = (s) => { const [title, line, pics = [], wide] = s.door || ["See them all", "Mix any groups you like."]; return el("button.press.ln-door", { type: "button", id: "atlas", "data-hue": s.hue, onclick: () => app.go("geo", s.all) }, el("span.ln-dt", el("b", title), el("small", line)), el("span.ln-cover", { class: pics.length ? (wide ? "wide" : "pics") : "icon", "aria-hidden": "true" }, pics.length ? pics.map((p) => el("img", { src: p, alt: "" })) : Icon("map")), Icon("next")); };
 /* One board: what is in it, and how it stands the way that is switched on. The other way is named when it differs. */
 function card(x, shelf, hit) {
-  const hard = hardNow(), { best, open } = standing(x, hard), other = standing(x, !hard), name = hard ? "Easy" : "Hard";
+  const hard = isHard(), { best, open } = standing(x, hard), other = standing(x, !hard), name = hard ? "Easy" : "Hard";
   return el("button.press.ln-card", { type: "button", "data-hue": shelf.hue, "data-item": x.id, onclick: () => openItem(x, shelf) }, cover(x),
     el("span.ln-t", el("b", hit !== undefined && shelf.short ? `${shelf.short} ` : hit !== undefined ? `${shelf.title}, ` : "", hit !== undefined && !shelf.short ? x.title.replace(/^(All|Both|Random|Set)/, (w) => w.toLowerCase()) : x.title), el("small", hit || x.sub)),
     el("span.ln-r", best ? el("span.ln-best", { class: best.pct === 100 ? "full" : "" }, best.pct === 100 && Icon("star"), `${best.pct}%`) : open ? Reward(open) : null, medals?.chip(x.id), !best && other.best ? el("small", `${name}: ${other.best.pct}%`) : best && !other.best && other.open ? el("small", `${name}: +${other.open}`) : null));
@@ -84,14 +86,14 @@ const cover = (x) => el("span.ln-cover", { class: x.pics?.length ? (x.wide ? "wi
 
 /* How to play it: easy or hard, the usual way first, one tap. */
 function openItem(x, shelf) {
-  let hard = hardNow();
+  let hard = isHard();
   const body = el("div.ln-open"), play = (m) => { d.close(); app.go(...m.go(hard)); };
-  const pct = (m) => { const b = hard && !m.same ? m.bestHard : m.best; return b ? Ring(b.pct / 100, String(b.pct), { size: 48, label: bestText(b.pct, m.same ? null : hard) }) : null; };
+  const pct = (m) => { const b = hard && !m.same ? m.bestHard : m.best; return b ? Ring(b.pct / 100, String(b.pct), { size: 48, label: plainText(bestLabel(b.pct, m.same ? null : hard)) }) : null; };
   const draw = () => {
     const [first, ...rest] = x.modes, p = first.pay?.(hard) || x.pay;
     body.replaceChildren(cover(x),
-      x.hard ? Pick([{ id: "easy", title: t("Easy", "Fácil"), sub: x.level && t(...x.level[0]) }, { id: "hard", title: t("Hard", "Difícil"), sub: x.level && t(...x.level[1]) }], hard ? "hard" : "easy", (v) => { hard = v === "hard"; setHard(hard); app.emit("learn:hard"); draw(); body.querySelector(".pick [aria-pressed=true]").focus({ focusVisible: false }); }, { label: "Easy or hard" }) : "",
-      Button(t(first.title, first.titleEs), () => play(first), { wide: true, id: "play", icon: "play", end: p?.n ? Reward(p.n) : null }), pct(first) ? el("p.small.dim.ln-was", bestText((hard && !first.same ? first.bestHard : first.best).pct, x.hard && !first.same ? hard : null)) : "", x.hard && standing(x, !hard).open && !first.pay?.(hard)?.isNew ? el("p.small.dim.ln-was", `${hard ? "Easy" : "Hard"} still pays ${standing(x, !hard).open} the first time`) : "", medals?.line(x.id) || "",
+      x.hard ? levelPick(x.level, (v) => { hard = v; app.emit("learn:hard"); draw(); body.querySelector(".pick [aria-pressed=true]").focus({ focusVisible: false }); }) : "",
+      Button(t(first.title, first.titleEs), () => play(first), { wide: true, id: "play", icon: "play", end: p?.n ? Reward(p.n) : null }), pct(first) ? el("p.small.dim.ln-was", words(bestLabel((hard && !first.same ? first.bestHard : first.best).pct, x.hard && !first.same ? hard : null))) : "", x.hard && standing(x, !hard).open && !first.pay?.(hard)?.isNew ? el("p.small.dim.ln-was", `${hard ? "Easy" : "Hard"} still pays ${standing(x, !hard).open} the first time`) : "", medals?.line(x.id) || "",
       el("div.rows", rest.map((m) => Row({ icon: m.icon, hue: shelf.hue, title: t(m.title, m.titleEs), end: m.see ? Icon("next") : pct(m) || (m.pay?.(hard)?.isNew ? Reward(m.pay(hard).n) : Icon("next")), onTap: () => play(m) }))));
   };
   const d = Sheet(body, { title: x.titleEs && app.helpOn() ? t(x.title, x.titleEs) : shelf.short ? x.title : fullTitle(shelf, x), sub: [shelf.short, x.sub].filter(Boolean).join(", "), width: 540 });
