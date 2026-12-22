@@ -20,7 +20,7 @@ export const CS = (R) => {
 // The picked groups of a capitals region: { gs, all, key: "1-50" or "1-10+21-30", name, list }
 export function capSel(R, groups) {
   const cs = CS(R), on = (groups || cs.groups || []).filter((g) => g >= 1 && g <= R.groups), gs = (on.length ? on : D.capAll(R)).slice().sort((a, b) => a - b), all = gs.length === R.groups;
-  return { gs, all, key: all ? `1-${R.list.length}` : gs.map((g) => D.capRange(R, g)).join("+"), name: all ? `All ${R.list.length}` : `Group${gs.length > 1 ? "s" : ""} ${gs.join(" + ")}`, list: [].concat(...gs.map((g) => D.capGroup(R, g))) };
+  return { gs, all, key: all ? `1-${R.list.length}` : gs.map((g) => D.capRange(R, g)).join("+"), name: all ? `All ${R.list.length}` : gs.length === 1 ? D.span(D.capGroup(R, gs[0])) : `${gs.length} groups`, list: [].concat(...gs.map((g) => D.capGroup(R, g))) };
 }
 export function toggleGroup(R, g) {
   const cs = CS(R), gs = capSel(R).gs, next = gs.includes(g) ? gs.filter((x) => x !== g) : gs.concat(g);
