@@ -88,8 +88,9 @@ export default async function (root, params, ctx) {
     return r.mode === "find" ? find(q) : name(q);
   }
   const see = (x) => { if (x) { shine(x); eye.visit(x); } };
+  const point = () => { see(r.x); tags?.show(r.x ? [pin(r.x, tag("", { ask: true, tone: "ask" }))] : []); };
   function name(q) {
-    stones(q.kind !== "statue"); fly(q.flag || null); see(r.x); tags?.show(r.x ? [pin(r.x, tag("", { ask: true, tone: "ask" }))] : []);
+    stones(q.kind !== "statue"); fly(q.flag || null); point();
     const top = [steps(), el("div.nm-q", { class: q.kind }, picture(q), el("div", el("h2.title", q.ask), q.clue && el(q.kind === "statue" ? "p.lead" : "p.display.nm-clue", q.clue)))];
     ({ tap: byTap, type: byType, say: bySay })[K.mine().how](q, top);
   }
@@ -167,7 +168,7 @@ export default async function (root, params, ctx) {
     if (!world.flat) { if (!e?.live) return; W = await import("./things.js"); if (ctx.signal.aborted) return; tags ||= Tags(root, E); world.touch(touch); }
     if (r) stop(); if (params.mode && !ready.once) { ready.once = true; begin(params.mode); } else look();
   }
-  offs = [world.on("ready", () => setTimeout(ready, 700)), world.on("later", () => !r && !touched && W && look()), world.on("fail", ready)];
+  offs = [world.on("ready", () => setTimeout(ready, 700)), world.on("later", () => { if (!W) return; if (!r) return touched || look(); if (r.x || !r.q) return survey(); survey(); r.x = thing(r.q.spot); if (r.x && r.mode === "name" && !r.over) point(); }), world.on("fail", ready)];
   await ready();
   if (/^(127\.0\.0\.1|localhost)$/.test(location.hostname)) globalThis.__nm = (key) => { // for the tests
     if (key === "?now") return r && { key: r.q.name, id: r.q.id, kind: r.q.kind, spot: r.q.spot, lit: !!lit || world.flat };

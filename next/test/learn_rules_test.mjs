@@ -15,7 +15,7 @@ for (const side of ["en", "es"]) {
   const { mods: [St, An, Pr, Eco, ContentM, K], close } = await load(["src/core/state.js", "src/core/answers.js", "src/core/progress.js", "src/core/eco.js", "src/core/content.js", "src/learn/player/check.js"], { storage: { "pocoapoco.next.v1": seed(), "pocoapoco.next.side": side } });
   const content = ContentM.default; St.load(); await content.load(side); St.state.S = St.repair(JSON.parse(JSON.stringify(A.S)));
   const N = content.now(), S = St.state.S;
-  for (const k of ["grammar", "speaking", "translate", "vocab"]) same(`${side} ${k} content`, N[k].map((t) => [t.id, t.i, t.text || t.s || t.en]), C[k].map((t) => [t.id, t.i, t.text || t.s || t.en]));
+  for (const k of ["grammar", "speaking", "translate", "vocab"]) { const mended = new Set(side === "es" ? ["eg1-3-3", "eg3-0-2"] : []), of = (l) => l.map((t) => [t.id, t.i, mended.has(t.id) || t.text || t.s || t.en]); same(`${side} ${k} content`, of(N[k]), of(C[k])); } // two sentences are the remake's own (core/packs/es-patch.js)
 
   // verdicts: right answers, typos, missing accents, other words, junk
   const mangle = (s) => { const i = Math.floor(R() * s.length), k = R(); return k < 0.3 ? s : k < 0.5 ? s.slice(0, i) + s.slice(i + 1) : k < 0.65 ? s.slice(0, i) + "x" + s.slice(i) : k < 0.75 ? s.toUpperCase() + "!" : k < 0.85 ? An.deaccent(s) : k < 0.92 ? "to " + s : s.split(" ")[0]; };
