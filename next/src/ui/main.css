@@ -214,7 +214,7 @@
   @keyframes pop { from { scale: .9; opacity: 0; } }
   @media (min-width: 900px) {
     .sheet { place-items: center; }
-    .sheet > .panel { width: min(var(--w, 620px), calc(100vw - 96px)); max-height: min(780px, calc(100dvh - 64px)); border-radius: 14px; box-shadow: var(--float); animation-name: lift; }
+    .sheet > .panel { --pw: min(var(--w, 620px), calc(100vw - 96px)); width: var(--pw); max-height: min(780px, calc(100dvh - 64px)); border-radius: 14px; box-shadow: var(--float); animation-name: lift; }
     .sheet > .panel > .eave { margin-inline: -12px; }
     .sheet > .panel > .panel-foot { border-radius: 0 0 14px 14px; }
   }
@@ -266,12 +266,15 @@
   body.full .dock, body:not(.ready) .dock { translate: 0 120%; visibility: hidden; } /* out of sight, out of the Tab order */
 
   @media (min-width: 900px) {
-    .page { inset: 28px auto 28px calc(var(--dock) + 52px); width: 480px; border-radius: 14px; box-shadow: var(--float); }
-    .page.wide { width: min(1160px, calc(100vw - var(--dock) - 92px)); }
+    .page { inset: 28px auto 28px calc(var(--dock) + 52px); --pw: 480px; width: var(--pw); border-radius: 14px; box-shadow: var(--float); }
+    .page.wide { --pw: min(1160px, calc(100vw - var(--dock) - 92px)); }
     .page > .eave { margin-inline: -12px; }
     .page > .panel-in, .page:has(> .panel-foot) > .panel-in { padding-bottom: var(--s6); }
     .page > .panel-foot { padding-bottom: var(--s5); border-radius: 0 0 14px 14px; }
-    body.full .page { inset: 28px auto; left: 50%; translate: -50% 0; width: min(960px, calc(100vw - 56px)); }
+    body.full .page { inset: 28px auto; left: 50%; translate: -50% 0; --pw: min(960px, calc(100vw - 56px)); }
+    .today, .wl-ask { width: var(--pw); }
+    /* A panel is as wide as whole pieces of its awning, which hangs 12 px over on both sides: no scallop is ever cut */
+    @supports (width: round(down, 9px, 2px)) { .page, .sheet > .panel { width: calc(round(down, var(--pw) + 24px, var(--eave-u)) - 24px); } .today, .wl-ask { width: calc(round(nearest, var(--pw) + 24px, var(--eave-u)) - 24px); } }
     .dock { inset: 50% auto auto 20px; translate: 0 -50%; flex-direction: column; width: var(--dock); padding: 10px 0; border-radius: 28px; box-shadow: var(--float); }
     .dock > button { flex: none; height: 84px; }
     .dock > button > .i { width: 64px; height: 42px; font-size: 27px; }

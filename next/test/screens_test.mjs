@@ -70,6 +70,10 @@ for (const [width, height] of [[360, 640], [1280, 800]]) {
       await page.evaluate((n, p) => app.go(n, p), name, params); await at(name); await sleep(280);
       const bad = await look(page); check(S(`${side} ${name} ${params.tab || (params.walk ? "walking" : "")}`), !bad.length, bad);
     }
+    if (!phone) for (const n of ["home", "learn"]) {
+      await page.evaluate((n) => app.go(n), n); await at(n); await page.waitForSelector(n === "home" ? ".today" : ".page"); await sleep(280);
+      const w = await page.evaluate(() => { const e = document.querySelector("#screen > :last-child .panel > .eave"); return [e.offsetWidth, parseFloat(getComputedStyle(e).getPropertyValue("--eave-u"))]; }); check(S(`${side} ${n}: the awning ends on a whole piece`), w[0] % w[1] === 0, w);
+    }
     if (side !== "en") check(S(`${side} has no Spanish help lines`), !(await page.$(".screen .help")));
   }
   await page.evaluate(() => app.setSide("en")); await at("home");
@@ -121,6 +125,7 @@ for (const [width, height] of [[360, 640], [1280, 800]]) {
   await page.$eval(".toggle input", (x) => x.click()); await sleep(300); check(S("Spanish help goes away everywhere"), !(await page.$(".screen .help")) && await page.evaluate(() => app.S.settings.es === false)); await page.evaluate(() => { app.S.settings.es = true; });
   // after the switch the preview's part is gone: never the word "false" in its place
   const words = await page.evaluate(async () => { app.PREVIEW = false; const out = []; for (const tab of ["more", "learning", "sound", "reminders", "you", "friends", "account"]) { await app.go("me", { tab }); await new Promise((r) => setTimeout(r, 250)); out.push(document.querySelector(".screen:last-child .me-pane").innerText); } app.PREVIEW = true; return out.join("\n"); });
+  await page.evaluate(() => app.go("copies")); await at("copies"); await sleep(200); check(S("her other progress belongs to Me, and is clean"), await page.$eval(".dock [aria-current=page]", (x) => x.dataset.tab) === "me" && !(await look(page)).length, await look(page));
   check(S("no stray words from the code on Me"), /Backup/.test(words) && !/\b(false|null|undefined|NaN|object Object)\b/.test(words), words.match(/.{0,30}\b(false|null|undefined|NaN)\b.{0,30}/)?.[0]);
   await page.evaluate(() => app.go("me", { tab: "you" })); await at("me"); await sleep(150); await page.waitForSelector(".me-pane .input"); await page.$eval(".me-pane .input", (x) => { x.value = " Eva "; x.dispatchEvent(new Event("change")); }); check(S("a new name is saved and shown"), await page.evaluate(() => app.S.settings.name === "Eva" && /Eva/.test(document.querySelector(".screen:last-child .me-nav h1").textContent)));
   // with an account (a pretend one)
