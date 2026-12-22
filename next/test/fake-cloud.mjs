@@ -3,8 +3,36 @@
      c.row(email) -> { json, at }   c.set(email, S, at)   c.down = true (every call fails)   c.log = ["POST /rest/v1/progress", ...]
      c.lose = true: the next save arrives, its answer doesn't      c.slow = ms: every answer waits      c.saves(email) -> how often the row was written
      The progress row works as in the real one: v90's POST replaces it, a PATCH only touches the row its address describes.
-     c.more = { "/rest/v1/rpc/add_friend": (body, email, method, url) => answer }   answers of your own (friends, chat) */
-import { createServer } from "node:http";
+     c.more = { "/rest/v1/rpc/add_friend": (body, email, method, url) => answer }   answers of your own (friends, chat)
+     The live socket works too (realtime.js): a friend's channel opens for whoever rpc/list_friends says is a friend. c.id(email) -> their id
+     c.cast = [{ from, ev, data }]   everything that was broadcast   c.wall(email) hangs up on them */
+import { createServer } from "node:http"; import { createRequire } from "node:module"; import { existsSync } from "node:fs";
+const MAIN = "C:/Users/rober/.t3/projects/poco-a-poco/dev/";
+/* The part of the Phoenix protocol that realtime.js speaks: join, track, broadcast, heartbeat, leave. */
+function socket(c, server, id) {
+  const { WebSocketServer } = createRequire(existsSync(MAIN) ? MAIN : import.meta.url)("ws"), hub = new WebSocketServer({ noServer: true }), on = new Map(); let n = 0; // on: ws -> { email, topics: Map topic -> { ref, meta } }
+  const out = (ws, topic, event, payload, ref = null) => { const join = on.get(ws)?.topics.get(topic)?.ref; if (ws.readyState === 1) ws.send(JSON.stringify({ topic, event, payload, ref, join_ref: join })); };
+  const who = (topic) => [...on].filter(([, u]) => u.topics.has(topic)), of = (topic) => topic.split(":")[2];
+  const diff = (topic, was, now) => who(topic).forEach(([w]) => out(w, topic, "presence_diff", { joins: now ? { [of(topic)]: { metas: [now] } } : {}, leaves: was ? { [of(topic)]: { metas: [was] } } : {} }));
+  const drop = (ws, topic) => { const u = on.get(ws), t = u?.topics.get(topic); if (!t) return; u.topics.delete(topic); if (t.meta) diff(topic, t.meta, null); };
+  server.on("upgrade", (req, sock, head) => (c.down || !/^\/realtime\/v1\/websocket/.test(req.url) ? sock.destroy() : hub.handleUpgrade(req, sock, head, (ws) => {
+    on.set(ws, { email: "", topics: new Map() }); ws.on("close", () => { for (const t of [...on.get(ws).topics.keys()]) drop(ws, t); on.delete(ws); });
+    ws.on("message", (raw) => {
+      const m = JSON.parse(raw), u = on.get(ws), ok = (status = "ok") => ws.send(JSON.stringify({ topic: m.topic, event: "phx_reply", payload: { status, response: {} }, ref: m.ref, join_ref: m.join_ref }));
+      if (m.event === "heartbeat") return ok();
+      if (m.event === "phx_join") {
+        const email = String(m.payload.access_token).slice(2), [, kind, whose] = m.topic.split(":"), mine = c.users[email] && id(email) === whose, friend = kind === "user" && (c.more["/rest/v1/rpc/list_friends"]?.({}, email) || []).some((f) => f.user_id === whose);
+        if (!mine && !friend) return ok("error"); u.email = email; u.topics.set(m.topic, { ref: m.join_ref }); ok();
+        const meta = who(m.topic).map(([, x]) => x.topics.get(m.topic).meta).filter(Boolean); return kind === "user" && out(ws, m.topic, "presence_state", meta.length ? { [whose]: { metas: meta } } : {});
+      }
+      const t = u.topics.get(m.topic); if (!t) return; if (m.event === "phx_leave") return drop(ws, m.topic), ok();
+      if (id(u.email) !== of(m.topic)) return; // only the owner speaks on a channel
+      if (m.event === "presence") { const was = t.meta; t.meta = { ...m.payload.payload, phx_ref: "p" + ++n }; diff(m.topic, was, t.meta); return ok(); }
+      if (m.event === "broadcast") { c.cast.push({ from: u.email, ev: m.payload.event, data: m.payload.payload }); who(m.topic).forEach(([w]) => w !== ws && out(w, m.topic, "broadcast", m.payload)); ok(); }
+    });
+  })));
+  c.cast = []; c.wall = (email) => [...on].forEach(([ws, u]) => u.email === email && ws.terminate());
+}
 export async function fakeCloud({ users = {} } = {}) {
   const c = { log: [], down: false, lose: false, slow: 0, count: {}, users, rows: {}, more: {} }, ids = {}; let n = 0;
   const id = (email) => (ids[email] ||= `00000000-0000-4000-8000-${String(++n).padStart(12, "0")}`);
@@ -40,6 +68,7 @@ export async function fakeCloud({ users = {} } = {}) {
     if (p === "/rest/v1/protests") return say(200, req.method === "GET" ? [{ id: 9, answer: "sofa", expected: "couch", verdict: "approved: same thing" }] : null);
     say(200, []);
   });
+  c.id = id; socket(c, server, id);
   await new Promise((r) => server.listen(0, "127.0.0.1", r));
   c.url = `http://127.0.0.1:${server.address().port}`; c.close = () => new Promise((r) => { server.closeAllConnections(); server.close(r); });
   return c;

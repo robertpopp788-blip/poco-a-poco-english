@@ -75,7 +75,8 @@ export class Hud {
     const { w, h, inset } = this, put = [];
     const b = this.up, p = b && headOf(b.id); if (b && !p) this.hush(b.id);
     if (p) {
-      const [x, y, front] = project(p[0], p[1], p[2]), seen = front && x > -60 && x < w + 60 && y > -40 && y < h + 120 && !(inset.her && b.ms === Infinity); b.node.style.visibility = seen ? "" : "hidden"; // she is what one looks at: standing words wait
+      const [x, y, front] = project(p[0], p[1], p[2]), seen = front && x > -60 && x < w + 60 && y > -40 && y < h + 120 && !(inset.her && b.ms === Infinity); // she is what one looks at: standing words wait
+      b.node.style.visibility = seen ? "" : "hidden";
       if (seen) {
         const box = q => { const [hx, hy, f] = project(...q), [, fy] = project(q[0], q[1] - 1.45, q[2]), s = Math.max(12, (fy - hy) * .4); return f && fy > hy ? { l: hx - s, r: hx + s, t: hy, b: fy } : null; }, own = headOf("player"), { l: left, t: top } = this.#place(b, x, y, box(p)?.b ?? y + 58, own && box(own));
         put.push({ l: left, r: left + b.w, t: top, b: top + b.h }); b.node.toggleAttribute("data-under", top > y);

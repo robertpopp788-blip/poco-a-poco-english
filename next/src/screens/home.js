@@ -8,7 +8,7 @@ import { SIDES } from "../core/state.js";
 import { SKILLS, LESSON, doneToday } from "../core/progress.js";
 import { daysPlayed } from "../core/unlock.js";
 import { el, Button, IconButton, Icon, Panel, Pill, Reward, Row, Sheet, words } from "../ui/index.js";
-import { Figure, COMPANION } from "../ui/figures.js";
+import { Companion } from "../ui/companion.js";
 import { cover, openPlace } from "./shell.js";
 import { notesNow, SYSTEMS } from "./more.js";
 import { inside, AllNow } from "./inside.js";
@@ -129,7 +129,7 @@ function today() {
       Button(label, () => app.go(...s.go), { wide: true, id: "next-step", icon: "play", end: pay ? Reward(pay) : null }));
   }
   const all = notesNow(), lead = all.find((x) => x.first), p = Panel({ class: "today" }, ...bits, notes(all.filter((x) => x === lead), "td-first"), lang ? path() : "", lang ? AllNow() : "", again(), lang ? "" : doors(), lang && !daysPlayed() && el("p.td-tip", words(t("Three short lessons a day. What you learn keeps coming back, so it sticks.", "Tres lecciones cortas al día. Lo que aprendes regresa, para que no se olvide."))), notes(all.filter((x) => x !== lead)), aims(), el("div.td-days", dayGrid(7)));
-  p.append(el("div.td-pal", { "aria-hidden": "true" }, el("p", words(greet(done))), Figure(COMPANION[app.side] || "bunny", { mood: done ? "happy" : "" })));
+  p.append(el("div.td-pal", { "aria-hidden": "true" }, el("p", words(greet(done))), Companion({ mood: done ? "happy" : "" })));
   return p;
 }
 /* Today's three lessons as stones on a path. Any of them can be started, also a second time. */

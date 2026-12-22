@@ -1,6 +1,6 @@
 /* What friends leave on an island: lines in its guestbook (120 characters, all the owner's friends read them) and letters in the mailbox
    (280, only the owner and the writer). The table life_notes and its rules are v90's (setup_life_social.sql). Also who she has blocked:
-   the same list as the messages screen, on this device and in the account.
+   the same list as the messages screen, on this device and in the account (core brings home what another phone blocked).
    In the preview reading works and writing throws an error with .readOnly. */
 import app from "../core/app.js";
 
@@ -11,10 +11,12 @@ export const tidy = (s, max) => { const t = String(s ?? "").replace(STRIP, "").r
 
 /* ---------- blocked ---------- */
 const KEY = () => "pocoapoco.chat.blocked." + me(), all = () => { try { return new Set(JSON.parse(localStorage.getItem(KEY()) || "[]")); } catch (e) { return new Set(); } };
+export const blockedText = () => (me() && localStorage.getItem(KEY())) || ""; // to see that it changed
 export const blocked = (id) => !!me() && all().has(id);
 export async function block(id, { text = "", place = "" } = {}) {
-  if (!ID.test(String(id)) || !me()) return; const s = all(); s.add(id); localStorage.setItem(KEY(), JSON.stringify([...s]));
-  const { chat } = await app.cloud.api(); if (text) chat.reportLive(id, text, place || "island").catch(() => {}); await chat.block(id, true).catch(() => {});
+  if (!ID.test(String(id)) || !me()) return; const sent = app.cloud.block(id, true); // here at once; core tells the account, later if there is no connection
+  if (text) app.cloud.api().then(({ chat }) => chat.reportLive(id, text, place || "island")).catch(() => {});
+  await sent;
 }
 
 /* ---------- notes ---------- */

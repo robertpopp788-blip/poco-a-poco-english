@@ -2,14 +2,14 @@
    messages up to 280 characters, block and report.   app.cloud.api() gives isl and chat, app.cloud.live() who is online. */
 import app from "../core/app.js";
 import { add, el, ask, Button, Field, Icon, IconButton, List, Row, Sheet, words } from "../ui/index.js";
-import { Figure, COMPANION } from "../ui/figures.js";
+import { Companion, START } from "../ui/companion.js";
 import { setDot } from "./more.js";
 import { src } from "../life/pic.js";
 
 const t = app.t, me = () => app.cloud?.user?.()?.id;
 const oops = (e) => app.toast(e?.readOnly ? t("Not in the preview: nothing is sent from here.", "En la vista previa no se manda nada.") : e?.status === 429 ? t("Slow down: wait a minute.", "Más despacio: espera un minuto.") : t("Couldn't connect. Try again.", "No se pudo conectar. Inténtalo de nuevo."));
 /* Without an account: what friends are for, and the way in. */
-const nobody = (box) => add(box, el("div.fr-hello", { "aria-hidden": "true" }, Object.values(COMPANION).map((k) => Figure(k, { mood: "happy" }))),
+const nobody = (box) => add(box, el("div.fr-hello", { "aria-hidden": "true" }, Object.values(START).map((id) => Companion({ id, mood: "happy" }))),
   List([Row({ icon: "boat", hue: 4, title: t("Visit their islands", "Visita sus islas"), sub: "Walk around and see what they made" }), Row({ icon: "gift", hue: 2, title: t("Send a gift or a heart", "Manda un regalo o un corazón") }), Row({ icon: "chat", hue: 3, title: t("Write to each other", "Escríbanse") })]),
   el("p", words(t("You need an account for this. It also keeps your progress safe.", "Para esto necesitas una cuenta. También guarda tu progreso."))), app.cloud?.on ? el("div.acts", Button(t("Sign in", "Entrar"), () => app.go("me", { tab: "account" }), { icon: "cloud" })) : null);
 
@@ -31,16 +31,14 @@ const clock = (at) => { const d = new Date(at), h = d.toLocaleTimeString("en", {
 /* Blocked people, on this device and in the account. */
 const BK = () => "pocoapoco.chat.blocked." + me();
 const blocked = () => { try { return new Set(JSON.parse(localStorage.getItem(BK()) || "[]")); } catch (e) { return new Set(); } };
-const keep = (s) => localStorage.setItem(BK(), JSON.stringify([...s]));
-/* On this device at once; the account hears of it now, or with the next connection (core/cloud.js keeps what couldn't be sent). */
-function shutOut(api, id, on) {
-  const s = blocked(); if (on) s.add(id); else s.delete(id); keep(s);
-  api.chat.block(id, on).catch(() => app.toast(t("Saved here. Your account gets it when you're online.", "Guardado aquí. Tu cuenta lo recibe cuando tengas conexión.")));
+/* On this device at once; the account hears of it now, or with the next connection (core/blocks.js keeps what couldn't be sent). */
+function shutOut(id, on) {
+  app.cloud.block(id, on).then((sent) => sent || app.toast(t("Saved here. Your account gets it when you're online.", "Guardado aquí. Tu cuenta lo recibe cuando tengas conexión.")));
 }
 /* The way back: one quiet line under everything, with the names only once it is opened. */
-function shut(list, api, ctx) {
+function shut(list, ctx) {
   const l = [...blocked()]; if (!l.length) return null;
-  return el("details.fr-shut", el("summary", Icon("next"), el("span", words(t(`${l.length} blocked`, `Personas bloqueadas: ${l.length}`)))), l.map((id) => Row({ icon: "shield", hue: 6, title: list.find((f) => f.user_id === id)?.name || "Someone", end: Button(t("Unblock", "Desbloquear"), () => { shutOut(api, id, false); ctx.redraw(); }, { kind: "soft", small: true }) })));
+  return el("details.fr-shut", el("summary", Icon("next"), el("span", words(t(`${l.length} blocked`, `Personas bloqueadas: ${l.length}`)))), l.map((id) => Row({ icon: "shield", hue: 6, title: list.find((f) => f.user_id === id)?.name || "Someone", end: Button(t("Unblock", "Desbloquear"), () => { shutOut(id, false); ctx.redraw(); }, { kind: "soft", small: true }) })));
 }
 /* Unread messages and unopened gifts, for the number on "Me". -> { from: Map(sender -> n), gifts } */
 export async function news(api) {
@@ -106,7 +104,7 @@ export async function friends(box, { ctx }) {
     got.gifts.length && el("section.block", el("h3", words(t("For you", "Para ti"))), List(got.gifts.map((g) => Row({ icon: g.kind === "heart" ? "heart" : "gift", hue: g.kind === "heart" ? 2 : 1, title: `${nameOf(g.from_id)} sent you ${g.kind === "heart" ? "a heart" : "a gift"}`, sub: g.note ? `“${g.note}”` : "", end: Button(t("Open", "Abrir"), (e) => open(api, g, e.currentTarget.closest(".row")), { kind: "pop", small: true }) })))),
     list.length && who,
     el("section.card.fr-code", el("div", el("span", words(t("Your code", "Tu código"))), el("b", code || "······")), code && Button(t("Copy", "Copiar"), async () => { try { await navigator.clipboard.writeText(code); app.toast(t("Code copied", "Código copiado")); } catch (e) { app.toast("Press and hold the code to copy it"); } }, { kind: "soft", small: true, icon: "copy" })),
-    el("form.fr-add", { onsubmit: (e) => { e.preventDefault(); add(); } }, field, Button(t("Add", "Agregar"), null, { kind: "soft", type: "submit" })), !list.length && who, shut(everyone, api, ctx)].filter(Boolean));
+    el("form.fr-add", { onsubmit: (e) => { e.preventDefault(); add(); } }, field, Button(t("Add", "Agregar"), null, { kind: "soft", type: "submit" })), !list.length && who, shut(everyone, ctx)].filter(Boolean));
   if (live?.on) { live.start(); ctx.signal.addEventListener("abort", live.listen((e) => { if (e.type === "presence" && !ctx.signal.aborted) draw(); })); }
 }
 export function give(api, f) {
@@ -147,7 +145,7 @@ export async function chat(box, { params, ctx, title }) {
   const send = Button(null, null, { type: "submit", icon: "send", "aria-label": "Send", kind: "pop" }), form = el("form.ch-form", input, send), block = Button("Block", async () => {
     const s = blocked(), on = !s.has(id);
     if (on && !await ask(t(`Block ${name}?`, `¿Bloquear a ${name}?`), { yes: t("Block", "Bloquear"), text: t("They can't write to you, and you won't see each other. You can undo it on the page of your friends.", "No podrá escribirte y no se verán. Puedes deshacerlo en la página de tus amistades.") })) return;
-    shutOut(api, id, on); drawBlock();
+    shutOut(id, on); drawBlock();
     if (on) { app.toast(t(`${name} is blocked`, `Bloqueaste a ${name}`), { icon: "shield" }); app.go("friends", {}, { replace: true }); }
   }, { kind: "quiet", icon: "shield" });
   const drawBlock = () => { const on = blocked().has(id); block.querySelector(".tx").textContent = (on ? t("Unblock", "Desbloquear") : t("Block", "Bloquear")).main; input.disabled = send.disabled = on; input.placeholder = on ? "You blocked this person" : t("Write a message", "").main; };
