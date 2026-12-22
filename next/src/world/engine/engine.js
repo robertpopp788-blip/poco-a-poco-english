@@ -287,6 +287,7 @@ export class Engine {
   }
   #tap(x, y) {
     if (!this.live || this.frozen) return;
+    if (this.shell.touch?.(x, y)) return; // somebody else plays with taps right now (Name it)
     const list = [...this.shell.things.values()].filter(t => this.#here(t)); let best = null, score = 1;
     // People and small things: near enough on the screen is a hit.
     const near = (at, h, hit) => {
@@ -308,7 +309,7 @@ export class Engine {
   // Best thing to do here. The one she walked to wins, then priority, then the closest one she faces; the current one is a little sticky.
   #choose() {
     let best = null, top = -Infinity; const [x, z] = this.player.at, h = this.player.heading, w = this.player.walker;
-    if (!this.frozen) for (const t of this.shell.things.values()) {
+    if (!this.frozen && !this.shell.touch) for (const t of this.shell.things.values()) {
       const at = this.#here(t); if (!at) continue;
       const stand = this.where(t.stand) || at, d = Math.min(Math.hypot(at[0] - x, at[1] - z), Math.hypot(stand[0] - x, stand[1] - z));
       if (d > t.radius + (this.near === t ? 0.3 : 0)) continue;
@@ -386,9 +387,9 @@ export class Engine {
     if (busy) this.wake();
     rig.update(dt, w, [w.vx, w.vz], w.moving);
     this.#choose();
-    const goal = this.goal ? this.#goal() : null;
+    const goal = this.goal && !this.shell.touch ? this.#goal() : null;
     const pin = this.near ? { key: this.near.id, at: this.mark(this.near) } : goal ? { key: "goal " + goal.key, at: goal.at } : null;
-    this.guide.update(dt, { nav: this.nav, player: p, pin, cam: rig.cam, reduce: this.reduce, hide: this.frozen });
+    this.guide.update(dt, { nav: this.nav, player: p, pin, cam: rig.cam, reduce: this.reduce, hide: this.frozen || !!this.shell.touch });
     this.goalView = goal && this.near?.id !== this.goal && !this.frozen ? goal : null;
     if (!this.reduce) U.uTime.value = this.t % 4000;
   }

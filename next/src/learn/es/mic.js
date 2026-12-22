@@ -68,7 +68,7 @@ export function Mic(o) {
     permission().then((p) => { if (p === "prompt" && state === "listening" && !begun) set("asking"); if (p === "denied" && state !== "listening") return; });
     let latest = "";
     stop = listen({
-      talk: !!o.talk,
+      talk: !!o.talk, lang: o.lang,
       onText: (t) => { if (gone) return; begun = true; latest = t; if (state === "asking") set("listening"); live.textContent = t; o.onText?.(t); if (!o.talk) wait(7000); },
       onEnd: (t, err) => finish(t || latest, err)
     });
@@ -101,15 +101,16 @@ function recorder() {
   };
 }
 
-/** selfCheck({ model, talk, quiet, onRate(ok, hard) }): say it, hear both, then you decide. model: the sentence to compare with, or "" for
+/** selfCheck({ model, talk, quiet, speak, onRate(ok, hard) }): say it, hear both, then you decide. model: the sentence to compare with, or "" for
     free talk. quiet: this isn't a good moment to talk, so it is whispered or thought, and never recorded.
     onRate(true, false) clear, (true, true) almost, (false) not yet. */
-export function selfCheck({ model = "", talk = false, quiet = false, onRate }) {
+export function selfCheck({ model = "", talk = false, quiet = false, speak = () => say(model), onRate }) {
   const box = el("div.es-self"), rec = canRecord() && !quiet ? recorder() : null;
   let player = null, over = false;
-  const model1 = (small) => model && canSpeak && Button("Hear it", () => { player?.pause(); say(model); }, { icon: "sound", kind: "soft", small });
+  const put = (...kids) => box.replaceChildren(...kids.filter(Boolean)); // without a recorder there is no button for it, and no word "null" either
+  const model1 = (small) => model && canSpeak && Button("Hear it", () => { player?.pause(); speak(); }, { icon: "sound", kind: "soft", small });
   function first() {
-    box.replaceChildren(el("p.lead", quiet ? "Whisper it, or say it in your head." : talk ? "Say your answer out loud." : "Say it out loud, like you mean it."),
+    put(el("p.lead", quiet ? "Whisper it, or say it in your head." : talk ? "Say your answer out loud." : "Say it out loud, like you mean it."),
       rec && Button("Record myself", record, { icon: "mic", wide: true }),
       Button(talk ? "I've answered" : "I've said it", () => rate(""), { kind: rec ? "soft" : "main", wide: true }));
   }
@@ -123,7 +124,7 @@ export function selfCheck({ model = "", talk = false, quiet = false, onRate }) {
   function rate(url) {
     const pick = (ok, hard) => () => { if (over) return; over = true; player?.pause(); hush(); rec?.drop(); onRate(ok, hard); };
     if (url) { player = new Audio(url); player.play().catch(() => {}); }
-    box.replaceChildren(el("p.lead", { tabIndex: -1 }, url ? "Hear both. How did it go?" : "How did it go?"),
+    put(el("p.lead", { tabIndex: -1 }, url ? "Hear both. How did it go?" : "How did it go?"),
       el("div.es-both", url && Button("Hear me", () => { hush(); player.currentTime = 0; player.play().catch(() => {}); }, { icon: "play", kind: "soft", small: true }), model1(true)),
       el("div.es-rate", ...[[talk ? "I said enough" : "Clear", true, false], [talk ? "A little" : "Almost", true, true], ["Not yet", false, false]].map(([x, ok, hard]) => Button(x, pick(ok, hard), { kind: "soft" }))),
       el("p.es-aside", "Your call. Almost and Not yet bring it back tomorrow."));
