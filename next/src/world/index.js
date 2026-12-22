@@ -38,9 +38,9 @@ function start() {
 }
 async function show(name, o) {
   if (!world.flat && !engine) { start().catch(() => {}); unpacker().catch(() => {}); } // everything at once: the engine, the place, its model
-  const spec = await PLACES[name](); if (spec.before) await Promise.race([spec.before(o), new Promise((r) => setTimeout(r, 4000))]).catch(() => {}); // whose island it is
-  if (place !== name) return;
+  const spec = await PLACES[name]();
   const without = async () => { try { await spec.build?.(flatCtx(name)); } catch (e) { /* it wanted 3D */ } await flatten(); app.emit("world", { place: name }); };
+  if (spec.before) { await Promise.race([spec.before(o), new Promise((r) => setTimeout(r, 4000))]).catch(() => {}); if (place !== name) return; } // whose island it is
   if (world.flat) return without();
   const file = typeof spec.glb === "function" ? spec.glb(app) : spec.glb;
   if (file && !engine) fetchModel(file).catch(() => {});
