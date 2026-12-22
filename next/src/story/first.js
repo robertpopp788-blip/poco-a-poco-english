@@ -40,12 +40,11 @@ export function stop() { me?.end(); }
 export async function start(place) {
   stop(); const g = guideOf(place); if (!g || world.flat || known()) return;
   const run = me = { off: [], end() { if (me === run) me = null; run.over = true; run.off.forEach((f) => f()); run.hide?.(); if (run.trail) world.guide(null); back(); } };
-  const rank = (n) => { const x = world.thing("talk:" + g.id); if (x) x.priority = n; }; // beside her, but never in the way of the boat or a door
-  const back = () => { const a = run.a; if (!a || a.gone || a.home !== "player") return; a.led = false; a.home = run.home; rank(2); if (Math.hypot(a.at[0] - run.from[0], a.at[1] - run.from[1]) > 1) a.walkTo(run.from, { face: run.home }); }; // to the square
+  const back = () => { const a = run.a; if (!a || a.gone || a.home !== "player") return; a.led = false; a.home = run.home; if (Math.hypot(a.at[0] - run.from[0], a.at[1] - run.from[1]) > 1) a.walkTo(run.from, { face: run.home }); }; // to the square
   run.off.push(world.on("close", run.end));
   while (!run.over && !(strolling() && world.actor(g.id)?.model)) await wait(250);
   if (run.over) return; await V.load(place).catch(() => {}); if (run.over) return;
-  const e = world.engine, x = door(place), take = () => { const a = world.actor(g.id); if (a && a !== run.a) { run.a = a; run.home = a.home; run.from = [...a.at]; a.home = "player"; rank(.2); } return a; }; take();
+  const e = world.engine, x = door(place), take = () => { const a = world.actor(g.id); if (a && a !== run.a) { run.a = a; run.home = a.home; run.from = [...a.at]; a.home = "player"; } return a; }; take();
   if (x) { run.trail = true; world.guide(x[0], app.t(x[1], x[2] || "")); }
   /* Whose steps count: hers, two metres of them. Then she knows, whatever happens next. */
   let way = 0, at = e.player.at; const step = () => {

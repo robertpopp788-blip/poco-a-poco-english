@@ -112,7 +112,7 @@ export async function arrive(place) {
   if (place !== "sea") pet();
   if (!["en", "es", "geo"].includes(place)) return;
   here.off.push(world.on("close", leaveAll), app.on("party", () => { for (const [id, s] of here?.folk || []) if (!s.seat && !E().nav.free(...s.at, .3)) { here.folk.delete(id); leave(id); } here && (here.fresh = true, plan()); }));
-  for (const p of ofSide(place)) here.off.push(world.add({ id: "talk:" + p.id, place, at: p.id, radius: 1.9, icon: "chat", priority: 2, label: p.name, action: app.t("Talk", "Platicar"), when: () => !!world.actor(p.id)?.model, run: () => talk(p.id) }));
+  for (const p of ofSide(place)) here.off.push(world.add({ id: "talk:" + p.id, place, at: p.id, radius: 1.9, icon: "chat", get priority() { return world.actor(p.id)?.home === "player" ? .2 : 2; }, label: p.name, action: app.t("Talk", "Platicar"), when: () => !!world.actor(p.id)?.model, run: () => talk(p.id) }));
   here.timer = setInterval(look, 450);
   await plan();
 }
