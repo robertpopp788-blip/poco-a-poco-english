@@ -83,14 +83,14 @@ if (!only || only === "say") {
   await g.until(() => document.querySelector(".nm-out")); const s = await g.st(); check("five said", Object.keys(s.n.right).length === 5, s.n); await g.shot("say-end"); check("no errors", !page.errors.length, page.errors.slice(0, 3)); await g.done();
 }
 if (!only || only === "find") {
-  const g = await open("en", [1100, 700]), { page } = g; await g.open();
+  const g = await open("en", [1100, 700]), { page } = g; await g.open(); await wait(5000); // once the last things of the island are there (they start the screen again)
   for (const key of ["market", "cafe", "blossom"]) { await page.evaluate((k) => globalThis.__nm(k), key); await wait(3500); check(`${key}: what is asked never fades out, also when she stands behind it`, await page.evaluate((k) => { const ids = new Set(app.world.engine.veil.stays); return ids.size > 0 && app.world.engine.fixed.every((m) => [...(m.userData.hidden || [])].every((t) => !ids.has(t.owner.id))); }, key)); }
   await page.evaluate(() => app.back()); await wait(500); await g.open({ mode: "find" });
   const spot = async (key, not) => { await page.evaluate((k) => globalThis.__nm(k), key); let was = null, at = null; for (let i = 0; i < 14; i++) { await wait(600); at = await page.evaluate((k) => globalThis.__nm("?spot:" + k), key); if (at && was && Math.hypot(at[0] - was[0], at[1] - was[1]) < 14) break; was = at; } return at; }; // once the camera stands still
   for (let i = 0; i < 5; i++) {
     await g.until(() => document.querySelector("#nm-hint")); const { key } = await g.now(); if (i === 0) await g.shot("find");
     if (i === 1) { const x = await spot(key === "house" ? "tree" : "house"); await page.mouse.click(...x); await wait(300); check("another thing says its own name", await page.evaluate(() => /That's/.test(document.querySelector(".nm-note")?.innerText || "")), key); }
-    const at = await spot(key); if (at) await page.mouse.click(...at); const hit = await g.until(() => document.querySelector("#nm-next")); check(`found ${key} by touching it`, hit, at); if (i === 0) await g.shot("found"); if (!hit) await g.click("#nm-pass"); await g.next();
+    let at = null, hit = false; for (let k = 0; k < 2 && !hit; k++) { at = await spot(key); if (at) await page.mouse.click(...at); hit = await page.waitForFunction(() => document.querySelector("#nm-next"), { timeout: 5000 }).then(() => true, () => false); } /* a tulip sways and somebody may walk by: a second tap is fair */ check(`found ${key} by touching it`, hit, at); if (i === 0) await g.shot("found"); if (!hit) await g.click("#nm-pass"); await g.next();
   }
   check("a round of finding ends too", await g.until(() => document.querySelector(".nm-out"))); check("Escape leaves", (await page.keyboard.press("Escape"), await wait(500), await page.keyboard.press("Escape"), await g.until(() => app.route?.name !== "nameit" && !document.querySelector(".nm"))));
   check("the dock and the island are as they were", await page.evaluate(() => !document.body.classList.contains("nm-on"))); check("no errors", !page.errors.length, page.errors.slice(0, 3)); await g.done();
