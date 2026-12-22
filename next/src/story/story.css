@@ -94,3 +94,13 @@ body:has(.tog) .hud-next { visibility: hidden; }
 @media (max-width: 899px) { .soc-g { grid-template-columns: repeat(4, 1fr); gap: 6px; } .soc-g .soc-m { padding: 5px 2px; font-size: 16px; } .soc-x > * { flex: 1 1 130px; } .soc-x { margin-top: var(--s3); flex-wrap: nowrap; } .soc-x .btn { padding-inline: 10px; min-width: 0; } }
 .notes { list-style: none; margin: var(--s3) 0; padding: 0; display: grid; gap: var(--s3); } .note { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: var(--s2); padding: var(--s3) var(--s4); border-radius: var(--r2); corner-shape: var(--corner); background: var(--card); } .note p { margin: 0; overflow-wrap: anywhere; } .note small { color: var(--ink-2); font-size: var(--t1); }
 .pen { display: grid; gap: var(--s3); margin: var(--s3) 0 var(--s4); } .pen textarea.input { min-height: 72px; width: 100%; } .pen .btn { justify-self: end; }
+/* on a visit: the heart, over the round button */
+.visit-b { position: fixed; z-index: 21; left: calc(var(--clear-l) + var(--gutter)); bottom: calc(var(--clear-b) + 92px); display: flex; align-items: center; gap: 8px; min-height: 52px; padding: 6px 18px 6px 13px; border: 0; border-radius: var(--round); background: var(--paper); color: var(--ink); box-shadow: var(--float); font: 800 var(--t2)/1.1 var(--font); text-align: left; cursor: pointer; }
+.visit-b[hidden] { display: none; } .visit-b .ic { color: #e0386f; font-size: 28px; } .visit-b:disabled { cursor: default; } .visit-b:disabled .ic { color: var(--good); }
+@media (min-width: 900px) and (min-aspect-ratio: 1/1) { .visit-b { bottom: 98px; } }
+/* choosing a present by its picture (screens/people.js) */
+.gv { border: 0; margin: 0 0 var(--s2); padding: 0; min-width: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: var(--s2); max-height: min(46vh, 380px); overflow-y: auto; }
+.gv legend { padding: 0 0 var(--s2); font: 700 var(--t2)/1.2 var(--font); }
+.gv-i { position: relative; display: grid; justify-items: center; align-content: start; gap: 4px; padding: 10px 6px; border-radius: var(--r2); background: var(--paper-2, #0000000d); text-align: center; font: 700 var(--t1)/1.2 var(--font); cursor: pointer; box-shadow: inset 0 0 0 2px transparent; }
+.gv-i img { width: 64px; height: 64px; object-fit: contain; } .gv-i input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; } .gv-i .num { position: absolute; top: 6px; right: 9px; } .gv-i small { display: block; font-weight: 500; }
+.gv-i:has(:checked) { box-shadow: inset 0 0 0 3px var(--main); background: color-mix(in oklab, var(--main) 12%, var(--paper)); } .gv-i:has(:focus-visible) { outline: 3px solid var(--main); outline-offset: 2px; }

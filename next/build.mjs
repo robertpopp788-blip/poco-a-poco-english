@@ -67,9 +67,12 @@ export async function finish(meta) {
   const outs = meta.outputs, first = new Set();
   const add = (f) => { if (first.has(f) || !outs[f]) return; first.add(f); outs[f].imports.forEach((i) => i.kind === "import-statement" && add(i.path)); };
   add("dist/main.js"); add("dist/main-css.css");
+  add(Object.keys(outs).find((f) => outs[f].entryPoint === "src/screens/home.js")); // nearly every start is Today: asked for with the rest it saves two trips
   const all = Object.keys(outs).filter((f) => !f.endsWith(".map"));
   // Drop chunks an older build left behind
   for (const d of ["c", "a"]) for (const f of await readdir(path.join(NEXT, "dist", d)).catch(() => [])) if (!outs[`dist/${d}/${f}`]) await rm(path.join(NEXT, "dist", d, f));
+  // A chunk with nothing in it (a module that only imports others) comes out empty, and some hosts and workers take an empty file for a fault
+  for (const f of all) if (/\.js$/.test(f) && !(await readFile(path.join(NEXT, f))).length) await writeFile(path.join(NEXT, f), "export{};\n");
   const { createHash } = await import("node:crypto"), h = createHash("sha256");
   let size = 0;
   const page = path.join(NEXT, "index.html"), was = await readFile(page, "utf8");
@@ -84,6 +87,8 @@ export async function finish(meta) {
   const assets = {}, sw = await readFile(path.join(SRC, "core/sw.src.js"), "utf8");
   for (const d of ["models", "draco", "fonts", "art"]) for (const f of (await readdir(path.join(NEXT, d), { recursive: true }).catch(() => [])).map((f) => d + "/" + f.replace(/\\/g, "/")).filter((f) => /\.\w+$/.test(f)).sort())
     assets[f] = createHash("sha256").update(await readFile(path.join(NEXT, f))).digest("hex").slice(0, 8);
+  const hollow = []; for (const f of [...all, ...Object.keys(assets)]) if (!(await readFile(path.join(NEXT, f))).length) hollow.push(f);
+  if (hollow.length) throw new Error("empty files in the build: " + hollow.join(", "));
   const version = h.update(JSON.stringify(assets)).update(sw).digest("hex").slice(0, 10);
   await writeFile(path.join(NEXT, "sw.js"), sw.replace("__FILES__", () => JSON.stringify({ version, first: [...first].sort().concat(fonts), later: all.filter((f) => !first.has(f)), assets })));
   return { version, first: size + gzipSync(html).length, files: all.length };

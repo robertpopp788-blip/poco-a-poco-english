@@ -4,7 +4,7 @@ import { island } from "./life-save.mjs";
 import { check, finish } from "./lib.mjs";
 const shots = process.argv.includes("--shots"), wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const WANT = {
-  home: { "life:fish": "fishing", "life:sea": "sea", "life:tavern": "jobs", "life:bunkhouse": "jobs", tax: "taxes" },
+  home: { "life:fish": "fishing", "life:sea": "sea", "life:tavern": "home", "life:bunkhouse": "home", tax: "taxes" },
   house: { "life:kitchen": "kitchen" },
   en: { "life:fish": "fishing", "shop:hardware": "shop", "shop:furniture": "shop", "shop:petshop": "shop", "shop:cafe": "shop" },
   es: { "life:fish": "fishing", "shop:panaderia": "shop", "shop:floreria": "shop", "shop:boutique": "shop", "shop:mercado": "shop" },

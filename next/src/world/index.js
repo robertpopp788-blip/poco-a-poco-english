@@ -7,18 +7,23 @@ import { fetchModel, unpacker } from "./engine/fetch.js";
 
 const PLACES = {
   en: () => import("./places/en.js"), geo: () => import("./places/geo.js"), es: () => import("./places/es.js"),
-  home: () => import("./places/home.js"), house: () => import("./places/house.js"), sea: () => import("./places/sea.js"), test: () => import("./places/test.js")
+  home: () => import("./places/home.js"), house: () => import("./places/house.js"), sea: () => import("./places/sea.js"),
+  tavern: () => import("./places/tavern.js"), bunks: () => import("./places/bunks.js"), test: () => import("./places/test.js")
 };
-const MOOD = { en: "cozy", home: "cozy", house: "indoor", geo: "fiesta", es: "talavera", sea: "sea" };
+const ISLAND = new Set(["en", "geo", "es"]); // their model is models/<name>.glb: no need to wait for the code to say so
+const MOOD = { en: "cozy", home: "cozy", house: "indoor", tavern: "indoor", bunks: "indoor", geo: "fiesta", es: "talavera", sea: "sea" };
 const things = new Map(), events = new Map(), makers = new Map(), reasons = new Set();
-let engine = null, loading = null, place = null, opening = null, sheet = null, flat = null, inset = { top: 0, right: 0, bottom: 0, left: 0 };
+const stood = new Map(); // where she was in each place, to put her back there
+let engine = null, guest = null, loading = null, place = null, opening = null, sheet = null, flat = null, inset = { top: 0, right: 0, bottom: 0, left: 0 };
 
+/* Leaving: the sea and a friend's island don't count. */
+const remember = () => { const w = engine?.live && place && place !== "sea" && !guest && engine.player?.walker; if (w) stood.set(place, { at: [w.x, w.z], turn: w.heading }); };
 const host = () => document.getElementById("world") || document.body.appendChild(Object.assign(document.createElement("div"), { id: "world" }));
 const emit = (e, data) => { for (const f of [...(events.get(e) || [])]) { try { f(data); } catch (x) { console.error("world " + e, x); } } };
 export const accent = () => getComputedStyle(document.body).getPropertyValue("--main").trim() || "#c21d58";
 
 const shell = {
-  app, things, emit, frozen: false, goal: null, touch: null,
+  app, things, emit, accent: () => accent(), frozen: false, goal: null, touch: null,
   models: { make: (kind, o) => makers.get(kind)?.(o) ?? null, define: (kind, make) => { makers.set(kind, make); } },
   cover(on) { if (on) sheet = sheet || cover(host(), MOOD[place]); else if (sheet) { sheet.lift(); sheet = null; } },
   /* 3D can't run here (any more). Everything keeps working on the drawn picture. */
@@ -37,9 +42,10 @@ function start() {
   }).catch((e) => { loading = null; throw e; });
 }
 async function show(name, o) {
-  if (!world.flat && !engine) { start().catch(() => {}); unpacker().catch(() => {}); } // everything at once: the engine, the place, its model
+  if (!world.flat && !engine) { start().catch(() => {}); unpacker().catch(() => {}); if (ISLAND.has(name)) fetchModel(`models/${name}.glb`).catch(() => {}); } // everything at once: the engine, the place, its model
   const spec = await PLACES[name]();
   const without = async () => { try { await spec.build?.(flatCtx(name)); } catch (e) { /* it wanted 3D */ } await flatten(); app.emit("world", { place: name }); };
+  if (spec.before) { await Promise.race([spec.before(o), new Promise((r) => setTimeout(r, 4000))]).catch(() => {}); if (place !== name) return; } // whose island it is
   if (world.flat) return without();
   const file = typeof spec.glb === "function" ? spec.glb(app) : spec.glb;
   if (file && !engine) fetchModel(file).catch(() => {});
@@ -51,10 +57,11 @@ async function show(name, o) {
   if (place !== name) return;
   try { ok = await e.open(name, spec, { ...o, progress: (p) => sheet?.progress(p) }); } catch (x) { if (place === name) { place = null; app.emit("offline", { screen: "world" }); } throw x; }
   if (!ok || place !== name) return;
-  if (shell.goal) e.setGoal(shell.goal);
+  if (shell.goal) e.setGoal(shell.goal, shell.goalName);
   shell.cover(false); emit("ready", { place: name }); app.emit("world", { place: name });
 }
 
+let own = inset; const covers = new Map(); // what the screen covers, and the panels over it for a while: name -> their inset
 const world = {
   flat: false, models: shell.models,
   get place() { return place; },
@@ -67,7 +74,8 @@ const world = {
       if (o.at && place === name && engine?.live) { engine.player.place(o.at); engine.rig.snap(engine.player.walker); }
       return;
     }
-    place = name; sheet?.lift(true); sheet = cover(host(), MOOD[name]);
+    if (place !== name) { remember(); if (o.at == null && !o.visit && stood.has(name)) o = { ...stood.get(name), ...o, at: stood.get(name).at }; }
+    place = name; guest = o.visit || null; sheet?.lift(true); sheet = cover(host(), MOOD[name]);
     await (opening = show(name, o));
   },
   /* Build the open place again after something in it changed (more land, a new field). She stays where she is. */
@@ -75,7 +83,9 @@ const world = {
     if (!place || world.flat) return;
     const w = engine?.player?.walker; await world.open(place, { fresh: true, at: w && [w.x, w.z], turn: w?.heading });
   },
-  close() { if (!place) return; const was = place; place = null; engine?.close(); emit("close", { place: was }); },
+  /* Coming by boat: she steps off at the dock, not where she stood last time. */
+  landing(name) { stood.delete(name); },
+  close() { if (!place) return; remember(); const was = place; place = null; engine?.close(); emit("close", { place: was }); },
   /* Stop drawing while something covers the world. Any number of reasons; it runs again when all are gone. */
   pause(why = "app") { reasons.add(why); engine?.hold(why, true); },
   resume(why = "app") { reasons.delete(why); engine?.hold(why, false); },
@@ -90,7 +100,9 @@ const world = {
     return engine?.live ? engine.walkTo(ref, o) : false;
   },
   /* The goal: a quiet trail, a pin, an arrow when it's out of sight. null clears it. Remembered between places. */
-  guide(ref) { shell.goal = ref || null; if (engine?.live) engine.setGoal(ref); },
+  guide(ref, name) { shell.goal = ref || null; shell.goalName = name; if (engine?.live) engine.setGoal(ref, name); },
+  /* The very first steps: a hand shows a tap on the ground, once in a lifetime of the save (S.next.walked). -> true when she has walked */
+  async teach(o) { await opening?.catch(() => {}); return engine?.live ? engine.teach(o) : false; },
   follow(id) { if (engine?.live) engine.follow(id); },
   actor: (id) => engine?.actors.get(id) || null,
   say(id, text, o = {}) {
@@ -101,15 +113,20 @@ const world = {
   /* Borrow the camera: { at, dist, pitch, yaw, lift, ms }, or null to give it back. */
   look(o) { if (!engine?.live) return; engine.rig.hold(o && { ...o, at: o.at && (Array.isArray(o.at) ? o.at : engine.where(o.at)) }, engine.player.walker); engine.wake(); },
   /* Pixels covered by your sheet or dock: the picture and the button move out from under it. */
-  inset(i) { inset = { top: 0, right: 0, bottom: 0, left: 0, ...i }; if (engine) { engine.rig.inset = inset; engine.hud.setInset(inset); engine.wake(); } if (world.flat) flatten(); },
+  inset(i) { own = { top: 0, right: 0, bottom: 0, left: 0, ...i }; world.cover(); },
+  /* The same for a panel that comes and goes (a talk, the camera): cover("talk", { bottom }) while it is open, cover("talk", null) when it closes.
+     What it doesn't name stays, and afterwards everything is as the screen underneath wants it now. */
+  cover(who, i) { if (who) { covers.delete(who); if (i) covers.set(who, i); } inset = Object.assign({}, own, ...covers.values()); if (engine) { engine.rig.inset = inset; engine.hud.setInset(inset); engine.wake(); } if (world.flat) flatten(); },
   freeze(on) { shell.frozen = !!on; if (engine) { engine.frozen = !!on; if (on) { engine.keys.release(); engine.player?.walker.halt(); } engine.wake(); } },
   /* Taps are yours for a while: fn(x, y) in pixels of the picture, true = taken, false = she walks there as always. The action button, the pin and the
      trail rest meanwhile. null gives everything back. */
   touch(fn) { shell.touch = fn || null; engine?.wake(); },
+  /* { rain, wet, rainbow }, each 0 to 1. For tests and pictures: weather({ rain: 1, wet: 1 }) holds it, weather(null) lets it go. */
+  weather(set) { const w = engine?.weather; if (set !== undefined && w) { w.held = set; engine.setTime?.(true); engine.wake(); } return w ? { ...w.now } : { rain: 0, wet: 0, rainbow: 0 }; },
   photo: () => (engine?.live ? engine.photo() : null),
   /* Hold an hour ("21:30"), or null for the real clock. */
   time(h) { if (engine) { engine.clock.set(h); if (engine.live) engine.setTime(true); engine.wake(); } },
-  state: () => ({ place, ready: !!engine?.live, flat: world.flat, player: engine?.player?.at, moving: !!engine?.player?.moving, action: engine?.near?.id || null, time: engine?.time, stats: engine?.stats, ratio: engine?.quality.ratio }),
+  state: () => ({ place, ready: !!engine?.live, flat: world.flat, player: engine?.player?.at, moving: !!engine?.player?.moving, action: engine?.near?.id || null, weather: engine?.weather?.now, today: engine?.signs?.ids || [], time: engine?.time, stats: engine?.stats, ratio: engine?.quality.ratio }),
   on(e, fn) { if (!events.has(e)) events.set(e, new Set()); events.get(e).add(fn); return () => events.get(e).delete(fn); },
   get engine() { return engine; } // for the tests
 };
@@ -120,5 +137,6 @@ function flatCtx(name) {
   return new Proxy(own, { get: (t, k) => (k in t ? t[k] : nothing) });
 }
 app.on("screen", ({ full }) => (full ? world.pause("screen") : world.resume("screen")));
+for (const e of ["state", "day", "content", "memory", "round:end"]) app.on(e, () => engine?.news());
 app.on("side", () => requestAnimationFrame(() => engine?.guide.tint(accent())));
 export default world;

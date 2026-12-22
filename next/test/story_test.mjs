@@ -30,6 +30,10 @@ for (const side of ["en", "es", "geo"]) {
 
   /* Everybody can hold a conversation to its end, whatever is picked. */
   await Talk.ready(side); const folk = P.ofSide(side); let beats = 0;
+  for (const p of folk) { // several days in a row: always another conversation, until all of them have been
+    const six = Array.from({ length: 6 }, () => V.chat(p.id)?.key), again = V.chat(p.id)?.key; check(`${p.id}: six conversations before one comes back`, new Set(six).size === 6 && six[0] && six.includes(again), six);
+    const own = files[side].split(/^@/m).find((x) => x.startsWith(p.id)) || ""; check(`${p.id} has secrets nobody else has`, /^h4:/m.test(own) && /^h8:/m.test(own));
+  }
   for (const p of folk) for (const hour of [9, 15, 20]) for (let run = 0; run < 3; run++) {
     let b = Talk.open(p.id, { hour }), n = 0, r = run + hour;
     while (b && n++ < 60) {

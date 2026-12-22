@@ -76,7 +76,7 @@ function step1(id, p) {
     if (friends().length >= CROWD) return;
     f.actor = e.addActor("friend:" + id, { make: () => world.models.make("player", { look: f.look }), at: [p.x, p.z], turn: p.r, solid: false, name: f.name });
     f.tag = room.tags.appendChild(el("button.ftag", { type: "button", onclick: () => tell({ type: "tap", id }) }, f.name));
-    f.act = world.add({ id: "friend:" + id, place: room.place, at: "friend:" + id, radius: 1.7, priority: 2, icon: "friends", label: f.name, action: app.t("Together", "Juntos"), when: () => !document.querySelector(".tog"), run: () => tell({ type: "tap", id }) });
+    f.act = world.add({ id: "friend:" + id, place: room.place, at: "friend:" + id, radius: 1.7, priority: .2, icon: "friends", label: f.name, action: app.t("Together", "Juntos"), when: () => !document.querySelector(".tog"), run: () => tell({ type: "tap", id }) });
     body(f); app.toast(app.t(`${f.name} is here!`, `¡${f.name} está aquí!`), { icon: "friends" }); tell({ type: "friends" });
   }
   const w = f.actor.walker, d = Math.hypot(p.x - w.x, p.z - w.z); f.turn = p.r;
@@ -120,8 +120,20 @@ function step() {
   const r = room, e = world.engine, p = e?.player; if (!r || !p) return;
   const t = performance.now(), s = r.sent, [x, z] = p.at, moved = s.x === undefined || Math.hypot(x - s.x, z - s.z) > .02 || Math.abs(p.heading - s.r) > .05;
   if (r.friends.size && ((moved && t - s.at > SEND) || (!moved && s.m) || t - s.at > KEEP)) { RT.send("mv", { k: r.key, x: +x.toFixed(2), z: +z.toFixed(2), r: +p.heading.toFixed(2), m: moved ? 1 : 0 }); Object.assign(s, { at: t, x, z, r: p.heading, m: moved }); }
+  if (r.friends.size) tags(r, e);
+}
+/* The names over friends' heads give way: to words, to the button, to the goal's name, to each other. Under the feet if there is room, else away. */
+const BUSY = '.w-say:not(.off), .w-act[data-on="1"], .w-name:not([hidden]), .w-hand:not([hidden]) span, .w-far[data-on="1"], .hud-next, .hud-top > *, .tog, .toast, .soc-b:not([hidden]), .visit-b, .soc';
+function tags(r, e) {
+  const t = performance.now();
+  if (!(t - r.looked < 120)) { r.looked = t; r.busy = [...document.querySelectorAll(BUSY)].filter((x) => x.checkVisibility?.({ visibilityProperty: true }) !== false).map((x) => x.getBoundingClientRect()).filter((b) => b.width); }
+  const pin = e.near ? e.mark(e.near) : e.goalView?.at, [mx, my] = pin ? e.project(...pin) : [-99, -99], marks = [{ left: mx - 24, right: mx + 24, top: my - 52, bottom: my + 8 }];
+  const off = document.body.matches(".talking, .camera, .on-trip"), put = [];
   for (const f of r.friends.values()) if (f.tag) {
-    const a = f.actor.position, [px, py, front] = e.project(a.x, a.y + (f.actor.height || 1.3) + .16, a.z), hide = !front || !f.actor.model || e.hud.bubbles.has(f.actor.id) || document.body.matches(".talking, .camera") || px < -40 || px > innerWidth + 40;
-    f.tag.style.visibility = hide ? "hidden" : ""; if (!hide) f.tag.style.transform = `translate(-50%, -100%) translate(${px.toFixed(1)}px, ${py.toFixed(1)}px)`;
+    const a = f.actor.position, at = e.project(a.x, a.y + (f.actor.height || 1.3) + .16, a.z), feet = e.project(a.x, a.y, a.z), w = (f.wide ||= f.tag.offsetWidth) / 2 + 3, h = 34;
+    const free = (x, y) => ![...r.busy, ...marks, ...put].some((b) => x - w < b.right && x + w > b.left && y - h < b.bottom && y > b.top), seen = at[2] && f.actor.model && !off && !e.hud.bubbles.has(f.actor.id) && at[0] > -40 && at[0] < innerWidth + 40;
+    const spot = seen && [[at[0], at[1]], [feet[0], feet[1] + h + 8]].find((p) => free(...p));
+    f.tag.style.visibility = spot ? "" : "hidden"; if (!spot) continue;
+    f.tag.style.transform = `translate(-50%, -100%) translate(${spot[0].toFixed(1)}px, ${spot[1].toFixed(1)}px)`; put.push({ left: spot[0] - w, right: spot[0] + w, top: spot[1] - h, bottom: spot[1] });
   }
 }

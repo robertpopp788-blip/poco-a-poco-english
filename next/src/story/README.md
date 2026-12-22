@@ -3,7 +3,7 @@
 | Where | What |
 |---|---|
 | `art3d/actors/` | the cast in Blender: `bash next/art3d/actors/build.sh [names]` → `models/actors/*.glb` + `src/world/actors/cast.json`. `node next/art3d/actors/look.mjs` and `test/gallery.html` show everybody |
-| `art3d/party/` | what stands around on special days → `models/events.glb` (`bash next/art3d/build.sh party`) |
+| `art3d/party/` | what stands around on special days → `models/party-*.glb` (`bash next/art3d/build.sh party`) |
 | `src/world/actors/` | `model.js` (a person or animal, wearables), `anim.js` (all moves), `folk.js` (who is out now), `party.js` (the day on the island), `fx.js` (ball, disc, fireworks) |
 | `src/story/` | `people.js` who they are, their day and taste · `lines/*.js` what they say (format: `script.js`) · `talk.js` a conversation as steps · `bar.js` draws it · `hearts.js` `quests.js` `events.js` the rules, in v90's saved shape · `geo-games.js` · `social.js` `live.js` `together.js` friends · `photo.js` `album.js` · `notes.js` mailbox and guestbook · `screens/` the pages |
 
@@ -19,4 +19,8 @@ app.on("heart" | "letter" | "perk" | "quest:done" | "talk" | "photo", ...)
 POCO_LIFE_NPC.discount(shop)  .shopped(keeperId)          // 0.1 from five hearts on; the first sale of the day makes friends
 ```
 Try it: `?time=20:00`, `?date=2026-11-01`, `?friends=1` (two pretend friends, this machine only).
+`first.js`: her very first walk: the guide comes over, says how to walk and names the next lesson, once in a save (`S.next.story.first`).
+`visit.js`: a friend's island: a sign with the name, a greeting, a heart, a present, the cottage, a note in the guestbook.
+`folk.js` `SHORE`: places to stand on the sand, so nobody is in the way of the boat. Somebody with `home === "player"` stays with her until they are given their home back.
+
 Tests: `story_test.mjs` (every line and rule), `people_test.mjs` (real browser; `SHOTS=1` keeps pictures, `ONLY=2` runs one part).

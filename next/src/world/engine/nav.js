@@ -234,6 +234,14 @@ export class Nav {
     }
     return best;
   }
+  /** Room for a companion next to somebody at (x, z): behind first, then around, never on the other side of a wall. */
+  beside(x, z, heading = 0, far = 0.95) {
+    for (const d of [far, far * 0.7, far * 1.6]) for (let i = 0; i < 12; i++) {
+      const t = heading + Math.PI + (i % 2 ? -1 : 1) * Math.ceil(i / 2) * (Math.PI / 6) + 0.5, q = [x + Math.sin(t) * d, z + Math.cos(t) * d];
+      if (this.free(q[0], q[1], 0.25) && this.clear(x, z, q[0], q[1], 0.2)) return q;
+    }
+    return this.nearest(x, z, [x, z]);
+  }
   /** Can a body go straight from a to b? */
   clear(ax, az, bx, bz, r = BODY) {
     const len = Math.hypot(bx - ax, bz - az);

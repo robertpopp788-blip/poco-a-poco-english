@@ -9,6 +9,7 @@
      the shore  dock (where Ecocat lands) · boat · pier (fishing) · beach_a · beach_b · find_1..6 (beach finds) · dig_1, dig_2 (fossils)
    Buildings you can tap: bld_cafe bld_grammar bld_translate bld_boards bld_shops bld_home1 bld_home2, landmark_tree.
    Moving parts, kept apart: dyn_carousel (turn it around y), dyn_swing (its origin is the seat's foot: tilt it around y = SWING_TOP). */
+import { today as flagged } from "../today.js";
 import { Group, Mesh, CylinderGeometry, TorusGeometry } from "three";
 import { bikes, calm, moor, ride, smooth, tall } from "./trip.js";
 export const glb = "models/en.glb", later = ["models/en-more.glb"];
@@ -28,7 +29,7 @@ const LEARN = [
 export function build(ctx) {
   const { app } = ctx, say = ([main, help]) => (app.t ? app.t(main, help) : { main, help });
   for (const [at, id, icon, name, verb, to] of LEARN)
-    ctx.add({ id: "en:" + id, at, icon, radius: 2.2, hit: "bld_" + at, priority: 2, label: () => say(name), action: () => say(verb), run: () => app.go(...to()) });
+    ctx.add({ id: "en:" + id, at, icon, radius: 2.2, hit: "bld_" + at, priority: 2, today: () => (id === "boards" ? flagged.board() : flagged.lesson(id)), label: () => say(name), action: () => say(verb), run: () => app.go(...to()) });
   moor(ctx, { at: [4.6, 18.4] }); bikes(ctx, { spot: "bikes", at: [7.35, 13.1], turn: 1.2 });
   const fun = (at, name, verb, run, more) => ctx.add({ id: "en:" + at, at, icon: "play", radius: 1.8, label: () => say(name), action: () => say(verb), run: () => run(ctx, say), ...more });
   fun("carousel", ["Carousel", "Carrusel"], ["Ride", "Subir"], carousel, { hit: "dyn_carousel" });

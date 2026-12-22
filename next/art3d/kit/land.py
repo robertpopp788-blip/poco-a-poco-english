@@ -124,7 +124,7 @@ class Land:
             if h is None:
                 c = np.array([[x, y]]); dc, wc = self.shore(c), self.sandy(c)
                 h = self.lawn * min(1, dc[0] / (wc[0] + .7)) + rise(c, smoothstep(.3, 3.2, dc - wc))[0]
-            k = 1 - smoothstep(r, r + soft, np.hypot(p[:, 0] - x, p[:, 1] - y))
+            k = (1 - smoothstep(r, r + soft, np.hypot(p[:, 0] - x, p[:, 1] - y))) * smoothstep(0, .8, d)      # never the seabed
             z = z * (1 - k) + h * k
         for x, y, r, ry, depth in self.ponds:
             k = np.hypot((p[:, 0] - x) / r, (p[:, 1] - y) / ry)
@@ -335,7 +335,7 @@ class Land:
         for x, y in self.points(n, lambda p: -self.trail(p) - .3, gap, seed + 3, tries=60):
             r = R.uniform(*size); k = R.integers(6, 9); a0 = R.random() * tau
             o = [(r * R.uniform(.82, 1.1) * cos(a0 + tau * i / k), r * R.uniform(.7, .95) * sin(a0 + tau * i / k)) for i in range(k)]
-            s = slab(o, .035, mix(pal["stone"], pal["stone2"], R.random()), r=.03, soft=80)
+            s = slab(o, .035, mix(pal["stone"], pal["stone2"], R.random()), r=.032, soft=80, sunk=True)
             z = float(self.height(np.array([[x, y]]))[0])
             out += s.move(x, y, z - .012)
         return out

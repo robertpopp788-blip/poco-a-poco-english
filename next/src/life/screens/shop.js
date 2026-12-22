@@ -107,6 +107,7 @@ function village(root, id, params, ctx) {
   const page = Screen(root, ctx, { title: app.side === "es" ? v0.es : [v0.en, ""], wide: true });
   page.classList.add("li-village");
   const line = (l) => ({ id: l.id, name: [l.en, l.es], price: l.price, off: l.off, left: l.left, special: l.special, stop: !l.why ? null : { why: l.why === "carrots" ? [`Need ${l.price - ECO().carrots} more`, `Te faltan ${l.price - ECO().carrots}`] : l.why === "closed" || l.why === "sunday" || l.why === "dayoff" ? opensAt(shops.view(id), now()) : A.SHOPWHY[l.why], owned: l.why === "owned", short: l.why === "carrots" ? l.price - ECO().carrots : 0, tax: l.why === "taxes" } });
+  const room = el("img.li-room", { src: app.own(`art/shops/${id}.webp`), alt: "", width: 1200, height: 500, decoding: "async", onerror: () => { room.dataset.gone = 1; room.remove(); } }); // the shop from the inside: art3d/shops
   const open = (l) => counter(line(l), { buy: () => A.buyAt(id, l.id), again: () => { const n = shops.view(id).stock.find((x) => x.id === l.id); return n && line(n); }, done: draw, holder });
   function draw() {
     const v = shops.view(id), hi = v.greeting, left = v.friend < 15 ? (v.visits < 5 ? [5 - v.visits, 10] : v.visits < 12 ? [12 - v.visits, 15] : null) : null;
@@ -115,7 +116,7 @@ function village(root, id, params, ctx) {
       v.friend > 0 && p([`Friends pay ${v.friend}% less`, `Los amigos pagan ${v.friend}% menos`]), left && p([`Come by ${left[0]} more ${left[0] === 1 ? "day" : "days"} for ${left[1]}% off`, `Ven ${left[0]} ${left[0] === 1 ? "día" : "días"} más y pagas ${left[1]}% menos`]));
     const spec = v.stock.filter((l) => l.special), rest = v.stock.filter((l) => !l.special), row = (list) => el("div.li-grid", list.map((l) => tile(line(l), () => open(l))));
     holder.className = ""; holder.replaceChildren(row(rest));
-    page.fill(say, spec.length && el("section", Head(["Only today", "Solo hoy"]), row(spec)), el("section", Head(["Every day", "Todos los días"]), holder));
+    page.fill(room.dataset.gone ? null : room, say, spec.length && el("section", Head(["Only today", "Solo hoy"]), row(spec)), el("section", Head(["Every day", "Todos los días"]), holder));
   }
   draw();
   const l = params.item && shops.view(id).stock.find((x) => x.id === params.item); if (l) open(l);

@@ -92,6 +92,8 @@
 .li-door { width: 100%; text-align: left; } .li-door > .li-pic { width: 52px; height: 52px; }
 .li-tile small { display: grid; }
 .li-shut { display: flex; align-items: center; gap: var(--s3); padding: var(--s3) var(--s4); border-radius: var(--r2); background: var(--pop); color: var(--on-pop); font-weight: 650; } .li-shut .help { color: inherit; }
+.li-room { display: block; width: 100%; height: auto; aspect-ratio: 12 / 5; object-fit: cover; border-radius: var(--r3); corner-shape: var(--corner); background: var(--soft); }
+@media (max-width: 560px) { .li-room { aspect-ratio: 2 / 1; } } @media (min-width: 900px) { .li-room { aspect-ratio: 4 / 1; object-position: 50% 80%; } }
 .li-keeper { display: grid; gap: 6px; max-width: 62ch; }
 
 /* ---------- kitchen ---------- */

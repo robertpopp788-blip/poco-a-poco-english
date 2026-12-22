@@ -1,4 +1,5 @@
 /* The pieces the island life screens share, on top of ui/. Styles in life.css. Nothing here changes the game. */
+import { PICTURES } from "./pictures.js";
 import app from "../core/app.js";
 import { el, Button, Chip, Icon, Meter, Page, Sheet, addIcons, carrotSvg, words } from "../ui/index.js";
 import { item, collect } from "./eco.js";
@@ -18,13 +19,13 @@ export const T = (p) => (Array.isArray(p) ? app.t(p[0], p[1]) : p);
 export const L = (p) => (Array.isArray(p) ? p[0] : p?.main ?? p);
 
 /* ---------- pictures ---------- */
-export const src = (id) => { const it = item(id); return id === "sea_meal" || it?.life === "shops" ? app.own(`art/life/${id}.webp`) : app.asset(`art/items/${id}.png`); };
+export const src = (id) => { const it = item(id); return PICTURES.has(id) ? app.own(`art/items/${id}.webp`) : id === "sea_meal" || it?.life === "shops" ? app.own(`art/life/${id}.webp`) : app.asset(`art/items/${id}.png`); };
 export const findSrc = (kind, id) => app.own(`art/life/${kind === "fish" && id === "koi" ? "cherry_koi" : id}.webp`);
 export const bigFish = (id) => app.own(`art/life/fish-${id === "koi" ? "cherry_koi" : id}.webp`);
 const img = (s, alt = "", cls = "") => el("img.li-pic", { src: s, alt, class: cls, loading: "lazy", decoding: "async", draggable: "false" });
 export const Pic = (id, cls) => img(src(id), "", cls);
 export const Find = (kind, id, cls) => img(findSrc(kind, id), "", cls);
-export const cropPic = (id, stage) => img(app.asset(`art/items/crop_${id}_${{ dead: "wilted" }[stage] || stage}.png`), "");
+export const cropPic = (id, stage) => { const s = { dead: "wilted" }[stage] || stage, own = s === "growing" || s === "ready" ? `crop_${id}_${s}` : `crop_${s}`; return img(PICTURES.has(own) ? app.own(`art/items/${own}.webp`) : app.asset(`art/items/crop_${id}_${s}.png`), ""); };
 
 /* ---------- money ---------- */
 export const Carrots = (n) => el("span.li-price", { role: "img", "aria-label": `${n} carrots` }, el("span", { html: carrotSvg() }), n.toLocaleString("en"));

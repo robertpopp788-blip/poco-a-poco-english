@@ -49,18 +49,20 @@ export function input(el, on) {
   const busy = e => e.defaultPrevented || e.altKey || e.metaKey || e.ctrlKey || on.off?.() ||
     e.target.closest?.("input, textarea, select, dialog, [contenteditable=true], [role=dialog]");
   const MOVE = { arrowup: "n", w: "n", arrowdown: "s", s: "s", arrowleft: "w", a: "w", arrowright: "e", d: "e" };
+  let tabbed = false; const tab = e => { if (e.type === "pointerdown") tabbed = false; else if (e.key === "Tab") tabbed = true; };
   const kd = e => {
     if (busy(e)) return;
     const k = e.key.toLowerCase();
     if (MOVE[k]) { on.wake?.(); keys.add(k); e.preventDefault(); }
     else if (k === "shift") keys.add(k);
     else if (k === "e" || k === "enter" || k === " ") {
-      if (k !== "e" && e.target.closest?.("button, a, summary, [tabindex]")) return; // that button's own key
-      if (!e.repeat && on.act()) e.preventDefault();
+      // A button she went to with the Tab key keeps its own Enter and Space. One that was only clicked before doesn't.
+      if (k !== "e" && tabbed && e.target.closest?.("button, a, summary, [role=button], [role=tab], [tabindex='0']")) return;
+      if (!e.repeat && on.act(true)) e.preventDefault();
     } else if (k === "+" || k === "=") on.zoom(0.85); else if (k === "-") on.zoom(1.18);
   };
   const ku = e => keys.delete(e.key.toLowerCase()), lost = () => { keys.clear(); pts.clear(); end(); down = two = null; };
-  addEventListener("keydown", kd); addEventListener("keyup", ku); addEventListener("blur", lost);
+  addEventListener("keydown", tab, true); addEventListener("pointerdown", tab, true); addEventListener("keydown", kd); addEventListener("keyup", ku); addEventListener("blur", lost);
   return {
     get finger() { return steer; },
     /** [x, z] on the screen, z down, or null. */
@@ -73,6 +75,6 @@ export function input(el, on) {
     },
     get fast() { return keys.has("shift"); },
     release: lost,
-    dispose() { lost(); for (const [k, f] of Object.entries(L)) el.removeEventListener(k, f); removeEventListener("keydown", kd); removeEventListener("keyup", ku); removeEventListener("blur", lost); },
+    dispose() { lost(); for (const [k, f] of Object.entries(L)) el.removeEventListener(k, f); removeEventListener("keydown", tab, true); removeEventListener("pointerdown", tab, true); removeEventListener("keydown", kd); removeEventListener("keyup", ku); removeEventListener("blur", lost); },
   };
 }

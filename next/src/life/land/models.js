@@ -24,7 +24,7 @@ export class Models {
       m4.compose(v.set(...t.at), q.setFromAxisAngle(UP, t.turn || 0), s3.setScalar(t.scale ?? 1));
       o.traverse((c) => { if (!c.isMesh) return; const m = new Mesh(c.geometry, t.color ? material({ color: t.color }) : c.material); m.matrixWorld.multiplyMatrices(m4, c.matrixWorld); parts.push({ mesh: m }); });
     }
-    const meshes = parts.length ? await merge(parts) : [];
+    const meshes = parts.length ? await merge(parts, { cell: 30 }) : []; // small and few: larger pieces, fewer draws
     if (this.gone || turn !== this.turn) return meshes.forEach((m) => m.geometry.dispose());
     const old = this.shown || []; this.shown = meshes;
     this.engine.fixed = this.engine.fixed.filter((m) => !old.includes(m)).concat(meshes);
@@ -33,7 +33,8 @@ export class Models {
   }
   /* Loose earth: something is down there. */
   mound(at, turn) {
-    this.ball ||= new SphereGeometry(1, 20, 12); const out = [];
+    this.ball ||= new SphereGeometry(1, 12, 4, 0, Math.PI * 2, 0, Math.PI / 2); // only what is above the ground
+    const out = [];
     for (const [x, z, r, h, c] of [[0, 0, 0.46, 0.17, "#a8764f"], [0.3, 0.16, 0.2, 0.12, "#8f6040"], [-0.3, 0.2, 0.16, 0.1, "#b98a5e"], [-0.12, -0.34, 0.15, 0.09, "#8f6040"], [0.05, 0.02, 0.2, 0.22, "#b98a5e"]]) {
       const m = new Mesh(this.ball, material({ color: c })); m.position.set(x, 0.01, z); m.scale.set(r, h, r); m.updateMatrixWorld(); out.push({ object: m, at, turn });
     }

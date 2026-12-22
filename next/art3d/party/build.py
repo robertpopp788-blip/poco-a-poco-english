@@ -1,4 +1,4 @@
-"""events.glb: what stands on the islands because of the day (src/world/actors/party.js puts it there).
+"""party-*.glb: what stands on the islands because of the day (src/world/actors/party.js puts it there).
 holiday tree, ofrenda, market stalls, a string of lights, bunting in any colours, balloons, hearts, paper lanterns, petals."""
 import sys
 sys.dont_write_bytecode = True
@@ -149,7 +149,10 @@ def petals():
 
 P = dict(holiday=holiday(), ofrenda=ofrenda(), stall_a=stall(("#ff8ea6", "#fff6e8"), ("#e9574f", "#ffb03a", "#8cc963")), stall_b=stall(("#69bfae", "#fff6e8"), ("#f7d25a", "#a97fd6", "#ff8f5a"), 5),
          stall_c=stall(("#3b74d6", "#fff8ec"), ("#e9574f", "#ffcf3f", "#7fbf56"), 9), lights=lights(), flags_a=flags(0), flags_b=flags(1), flags_c=flags(2), poles=poles(), balloons=bunch("round"), hearts=bunch("heart"), lantern=lantern(), petals=petals())
-scene.reset(); s = scene.Scene("events")
-for k, g in P.items(): s.asset(k, g, ao=0 if k in ("petals", "flags_a", "flags_b", "flags_c", "lantern") else .8); s.put(k, 0, 0, z=0, label=k)
-keep, s.copies = s.copies, []; s.bake(); s.copies = keep
-s.export(HERE.parent.parent / "models/events.glb")
+# One file per kind, so a day brings only its own things (party.js: FILE)
+FILES = dict(tree=["holiday"], ofrenda=["ofrenda"], stalls=["stall_a", "stall_b", "stall_c"], strings=["lights", "flags_a", "flags_b", "flags_c", "poles"], small=["balloons", "hearts", "lantern", "petals"])
+for name, pieces in FILES.items():
+    scene.reset(); s = scene.Scene("party_" + name)
+    for k in pieces: s.asset(k, P[k], ao=0 if k in ("petals", "flags_a", "flags_b", "flags_c", "lantern") else .8); s.put(k, 0, 0, z=0, label=k)
+    keep, s.copies = s.copies, []; s.bake(); s.copies = keep
+    s.export(HERE.parent.parent / f"models/party-{name}.glb")

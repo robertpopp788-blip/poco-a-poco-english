@@ -11,7 +11,8 @@ const ROOT = path.dirname(NEXT), args = process.argv.slice(2), slow = args.inclu
 const TYPE = { html: "text/html; charset=utf-8", js: "text/javascript; charset=utf-8", mjs: "text/javascript; charset=utf-8", css: "text/css; charset=utf-8", json: "application/json", png: "image/png", jpg: "image/jpeg", webp: "image/webp", svg: "image/svg+xml", woff2: "font/woff2", glb: "model/gltf-binary", wasm: "application/wasm", mp3: "audio/mpeg" };
 const ZIP = /^(html|js|mjs|css|json|svg|wasm)$/;
 
-export function serve(port = 8100, { slow = false } = {}) {
+/* plain: like a simple host, nothing is zipped, so an empty file says content-length: 0 (GitHub Pages does too). */
+export function serve(port = 8100, { slow = false, plain = false } = {}) {
   const server = createServer(async (req, res) => {
     try {
       let f = path.join(ROOT, decodeURIComponent(new URL(req.url, "http://x").pathname));
@@ -19,7 +20,7 @@ export function serve(port = 8100, { slow = false } = {}) {
       const st = await stat(f).catch(() => null);
       if (st && st.isDirectory()) { if (!req.url.split("?")[0].endsWith("/")) { res.writeHead(301, { location: req.url + "/" }).end(); return; } f = path.join(f, "index.html"); }
       let body = await readFile(f); const ext = path.extname(f).slice(1), h = { "content-type": TYPE[ext] || "application/octet-stream", "cache-control": "no-store" };
-      if (ZIP.test(ext) && /gzip/.test(req.headers["accept-encoding"] || "")) { body = gzipSync(body); h["content-encoding"] = "gzip"; }
+      if (!plain && ZIP.test(ext) && /gzip/.test(req.headers["accept-encoding"] || "")) { body = gzipSync(body); h["content-encoding"] = "gzip"; }
       if (slow) await new Promise((r) => setTimeout(r, 150));
       res.writeHead(200, { ...h, "content-length": body.length });
       if (!slow || req.method === "HEAD") return void res.end(body);
