@@ -51,8 +51,8 @@ export default function (el, params, ctx) {
   /* ---------- the screen ---------- */
   const badge = h("div.pl-streak", { role: "status" }), top = h("header.pl-top", {}, h("button.press.icon-btn.bare.pl-x", { "aria-label": "Leave", html: iconSvg("close"), onclick: () => app.back() }), g.el, h("div.pl-badge", {}, badge));
   const stage = h("main.pl-stage"), minor = h("div.pl-minor"), main = h("button.press.btn.main.pl-main", { hidden: true }), dock = h("footer.pl-dock", {}, minor, main), sheet = h("section.pl-fb", { hidden: true, "aria-live": "polite" });
-  const cheer = h("div.pl-cheer", { "aria-hidden": "true" }), calm = Companion(), glad = Companion({ mood: "happy" }), pal = h("div.pl-pal", {}, calm, glad), sky = h("div.pl-sky", { "aria-hidden": "true", html: STARS + SUN });
-  const mood = (m) => { calm.hidden = m === "happy"; glad.hidden = !calm.hidden; }; mood(); // both are there from the start, so nothing blinks
+  const cheer = h("div.pl-cheer", { "aria-hidden": "true" }), plain = Companion(), glad = Companion({ mood: "happy" }), pal = h("div.pl-pal", {}, plain, glad), sky = h("div.pl-sky", { "aria-hidden": "true", html: STARS + SUN });
+  const mood = (m) => { plain.hidden = m === "happy"; glad.hidden = !plain.hidden; }; mood(); // both are there from the start, so nothing blinks
   sky.append(pal); sky.insertAdjacentHTML("beforeend", hills(roundsToday() % 3));
   /* A phone closes its keyboard when the field it writes in goes away. This one holds it open between two typed answers. */
   const keeper = h("input.pl-keeper", { tabindex: "-1", "aria-hidden": "true", autocomplete: "off", autocapitalize: "off" });

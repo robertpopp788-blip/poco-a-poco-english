@@ -45,7 +45,7 @@ for (const size of ["390x844", "1280x800"]) {
   await p.keyboard.press("Escape"); await js(`if (document.querySelector(".soc")) document.querySelector(".soc-b").click(); await wait(1800);`); check(at + "closed again: the camera is back where it was", await js(`return !E.rig.inset.her && !document.querySelector(".soc") && E.rig.dist.x > 12;`), await js("return [E.rig.inset, E.rig.dist.x]"));
 
   // ---------- the photo: she fits above the buttons ----------
-  await js(`document.querySelector(".soc-b").click(); await wait(700); [...document.querySelectorAll(".soc button")].find((b) => /Take a photo/.test(b.innerText)).click(); await wait(2600);`); await pic("photo");
+  await js(`document.querySelector(".soc-b").click(); await wait(700); [...document.querySelectorAll(".soc button")].find((b) => /^Photo/.test(b.innerText)).click(); await wait(2600);`); await pic("photo");
   const ph = await js(`return see.body("player", [".cam-panel"]);`); check(at + "in photo mode the buttons don't cover her", ph.hid < ph.n * 0.04 && ph.box[3] - ph.box[1] > 120, ph); await p.keyboard.press("Escape"); await wait(500);
 
   // ---------- the rooms, from everywhere one can stand, far and near ----------
