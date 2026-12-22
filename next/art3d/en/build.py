@@ -159,6 +159,7 @@ for n, x, y, look in (("start", .4, -3.6, TREE), ("green", 0, -1.2, (0, 5)), ("s
                       ("carousel", FAIR[0] + 3.0, FAIR[1] + 1.9, FAIR), ("bikes", 7.5, -14.0, BIKES), ("zipline", ZA[0] + .6, ZA[1] - 1.9, ZA), ("zip_end", ZB[0] + .6, ZB[1] - 1.1, (ZB[0], ZB[1] - 5)),
                       ("noticeboard", -1.2, 4.2, (-1.35, 5.7)), ("mailbox", 3.4, 3.9, (3.6, 4.7)), ("pond", 6.6, -4.4, POND), ("bench_a", -3.9, -1.7, (0, 0)), ("bench_b", 3.9, -1.9, (0, 0)),
                       ("bench_pond", POND[0] - .4, POND[1] + 2.4, POND), ("bench_hill", HB[0] - .1, HB[1] - .6, (0, 0)), ("beach_a", 16.4, -12.4, (18, -18)), ("beach_b", -17.6, -10.9, (-24, -16))): s.spot(n, x, y, look=look)
+q = local(CAFE, -2.5, -3.9); s.spot("shop_cafe", *q, look=local(CAFE, -3.7, -3.0))       # Clover Café sells at the table with the parasol; "cafe" is the lesson
 for n, x, y, look in (("dock", 2, -18.2, (2, -8)), ("boat", 2, -18, (6, -18.6)), ("pier", 1.4, -19.2, (0, -23))): s.spot(n, x, y, look=look, z=PZ)
 sandy = lambda q: np.minimum(land.shore(q) - .5, land.sandy(q) - land.shore(q) - .35)        # finds and fossils lie on the sand, clear of everything
 for i, (x, y) in enumerate(land.points(8, sandy, 2.6, 21, [(c[1], c[2], max(c[3], c[4]) + .5) for c in s.cols])): s.spot(f"find_{i + 1}" if i < 6 else f"dig_{i - 5}", x, y, look=(0, 0))

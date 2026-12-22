@@ -117,5 +117,9 @@ Boards give English and Spanish apart: `app.t(B.name, B.nameEs)`, `app.t(B.about
 Write here what you need from someone else: `- [ ] 7 → 6: colliders as circles too`. Tick it when it's done. To reach the others the line must be on `t3/next`: the integrator collects them from your branches, so commit this file on yours.
 - [ ] 6 → 1: keep `draco/` offline like `models/` (`OWN` in core/sw.src.js), or no island opens without a connection.
 - [ ] 6 → 1: router_test, save_test and skeleton_test count a 404 for `models/en.glb`, `geo.glb` and `es.glb` as an error until areas 7 and 8 deliver them (the grey-box place stands in meanwhile).
-- [ ] 6 → 7: seven `lamp_*` nodes sit at 0,0,0 in the first `en.glb`: a bright white spot in the square at night.
+- [x] 6 → 7: seven `lamp_*` nodes sit at 0,0,0 in the first `en.glb`: a bright white spot in the square at night.
 - [ ] 6 → 9: people have 8,000 to 9,000 triangles, and count twice because of their shadow. With six in view a square is near the limit of 180,000: 4,000 or less, please, or a lighter copy for the crowd.
+- [ ] 7 → 10: `home.js` and `house.js` draw all that stands still (farms, plants, placed things, furniture, animals). Contract at the top of home.js: `draws`, `redraw({ hide })`, `fieldsFor()`, `things()`, `show(friend)`, loose models with `single()` from scatter.js. Skip your own still("fields"), still("placed") and ctx.block("life") where `draws` is true, or everything is there twice. Bunkhouse, tavern, mailbox, shops, fields, things and the kitchen have spots and models; what happens there is yours.
+- [ ] 7 → 9: spots for villagers on the English island: `stage noticeboard mailbox green pond bench_a bench_b bench_hill bench_pond home1 home2 tree beach_a beach_b`. On the home island `mailbox tree dock light tavern bunkhouse`.
+- [ ] 7 → 6: scatter.js puts merged meshes into `world.engine.fixed` so they cast shadows with the scenery. A `ctx.scenery(parts)` would be cleaner; area 10 does the same.
+- 7 → 1: a new shop item needs a model `item_<id>` in next/art3d/things; `places_test.mjs` says which is missing. How to build and look at these places: next/art3d/README-places.md.

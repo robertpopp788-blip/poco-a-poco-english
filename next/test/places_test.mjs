@@ -6,7 +6,7 @@ const file = (n) => path.join(NEXT, "models", n + ".glb"), nodes = (n) => { cons
 const names = (n) => new Set(nodes(n).map((x) => x.name.replace(/\.\d+$/, "")));
 
 { // ---------- the rules ----------
-  const { mods: [P, , home] } = await load(["src/world/places/plan.js", "../world/catalog.js", "src/world/places/home.js", "../life/collect-decor.js"]);
+  const { mod: P } = await load(["src/world/places/plan.js", "../world/catalog.js", "../life/collect-decor.js"]);
   const C = globalThis.ISLAND_CATALOG, defs = new Map(C.items.map((d) => [d.id, d]));
   check("land sizes: old saves without one, too small, too big", [undefined, {}, { land: {} }, { land: { size: 0 } }, { land: { size: 3 } }, { land: { size: 9 } }].map(P.landSize).join() === "1,1,1,1,3,4");
   check("rafts in the order they were bought", P.farmsOf({ crops: { farms: { milpa: 1, garden: 1 } } }, [{ key: "garden", unlocked: true, plots: [] }, { key: "orchard", unlocked: false, plots: [] }, { key: "milpa", unlocked: true, plots: [] }]).map((f) => f.key).join() === "milpa,garden");
@@ -34,7 +34,6 @@ const names = (n) => new Set(nodes(n).map((x) => x.name.replace(/\.\d+$/, "")));
   for (const n of ["en", "en-more", "home-1", "home-2", "home-3", "home-4", "house"]) check(`${n}: no lamp or spot left at the origin`, !existsSync(file(n)) || nodes(n).filter((x) => /^(lamp|shot)_/.test(x.name) && !x.translation).length === 0);
   const kb = (n) => statSync(file(n)).size / 1024;
   check("the first island's models stay under 600 KB", kb("en") + (existsSync(file("en-more")) ? kb("en-more") : 0) < 600); check("home with everything on it under 750 KB", kb("home-4") + kb("things") + kb("crops") < 750);
-  check("home's rules load without a page", typeof home.keep === "function");
 }
 
 { // ---------- the places ----------
@@ -57,6 +56,12 @@ const names = (n) => new Set(nodes(n).map((x) => x.name.replace(/\.\d+$/, "")));
   await page.evaluate(() => { app.S.eco.land.size = 2; app.S.eco.crops.farms.flowers = { sprinkler: 1, plots: [null, null, null] }; app.emit("island", { type: "land" }); });
   await page.waitForFunction("window.home.fields().length === 1 && world.state().ready", { timeout: 15000 }).catch(() => 0); await wait(500);
   const big = await page.evaluate("world.engine.region.map(Math.round)"); check("buying land and a farm shows at once", big[2] - big[0] > small[2] - small[0] && (await page.evaluate("home.fieldSpot('flowers')")) === "field_1", { small, big, fields: await page.evaluate("home.fields().map((f) => f.key + f.spot)") });
+  // island life leaves out what it moves itself (home.redraw), and gets the beds by name
+  const hid = await page.evaluate(async () => { app.S.eco.placed = [{ uid: "x1", id: "bench", x: 3.4, z: 1.4, rot: 0 }, { uid: "x2", id: "coop", x: -4.2, z: 3.2, rot: 0 }]; await home.redraw(); const all = home.things().length; await home.redraw({ hide: ["x1"] }); const less = home.things().length; await home.redraw({ hide: [] }); return [all, less, home.things().length, home.fieldsFor().flowers?.plots.length]; });
+  check("a thing in her hand is left out, then it's back", hid.join() === "2,1,2,3", hid);
+  // a ride ends where it began, and she can walk again
+  const rode = await page.evaluate(async () => { const w = (ms) => new Promise((r) => setTimeout(r, ms)); world.actor("player").place(world.engine.spots.kayak.at); await w(400); const over = world.thing("home:kayak").run(); await w(1500); const at = [...world.actor("player").position], home0 = world.engine.spots.kayak.at; document.querySelector(".trip button").click(); await over; return [Math.hypot(at[0] - home0[0], at[2] - home0[1]) > 0.8, Math.hypot(world.state().player[0] - home0[0], world.state().player[1] - home0[1]) < 0.3, !document.querySelector(".trip")]; });
+  check("the kayak sets off, and getting off puts her back", rode.join() === "true,true,true", rode);
   // in and out of the cottage
   await page.evaluate(() => world.actor("player").place((world.engine.spots || world.engine.place.spots).cottage.at)); await wait(500);
   check("the door offers to go in", (await page.evaluate("world.state().action")) === "home:cottage"); await page.tap(".w-act");
@@ -64,7 +69,10 @@ const names = (n) => new Set(nodes(n).map((x) => x.name.replace(/\.\d+$/, "")));
   check("inside the cottage", s.place === "house", s); fits("house", s); r = await reach(); check("house: every spot can be reached", !r.length, r);
   check("and the door leads out again", (await page.evaluate(async () => { world.actor("player").place((world.engine.spots || world.engine.place.spots).door.at); await new Promise((r) => setTimeout(r, 400)); return world.state().action; })) === "house:door");
   await page.tap(".w-act"); await page.waitForFunction("world.state().place === 'home' && world.state().ready", { timeout: 20000 }).catch(() => 0); check("home again", (await page.evaluate("world.state().place")) === "home");
-  s = await go("place=house&things=all&time=21:00"); fits("house, furnished", s);
+  // a friend's island
+  await go("place=home&size=1&time=12:00"); const visit = await page.evaluate(async () => { const mine = home.things().length; await home.show({ land: { size: 3, crops: { garden: [{ crop: "tomato", stage: "ready" }] } }, placed: [{ uid: "f1", id: "bench", x: 3, z: 2, rot: 0 }], coop: { counts: {} } }); await new Promise((r) => setTimeout(r, 500)); const out = [home.glb(), home.things().length, home.fields().length, !!world.thing("home:cottage")]; await home.show(null); await new Promise((r) => setTimeout(r, 500)); return [...out, home.glb(), home.things().length === mine]; });
+  check("a friend's island, and your own again", visit.join() === "models/home-3.glb,1,1,false,models/home-1.glb,true", visit);
+  s = await go("place=house&things=all&time=21:00"); fits("house, furnished", s); check("a spot at the kitchen counter", await page.evaluate("!!world.engine.spots.kitchen"));
   const errors = page.errors.filter((e) => !/favicon/.test(e)); check("no errors", !errors.length, errors.slice(0, 4)); check("nothing left this machine", !page.outside.length, page.outside); await b.done();
 }
 finish();
