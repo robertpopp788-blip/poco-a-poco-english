@@ -8,7 +8,7 @@ import "../story.css";
 const t = app.t, NAMES = { en: ["English Island", "Isla de Inglés"], es: ["Spanish Island", "Isla de Español"], geo: ["Geography Island", "Isla de Geografía"], home: ["your island", "tu isla"], house: ["your house", "tu casa"] };
 const HUE = { market: 3, fiesta: 1, tournament: 2, fullmoon: 6, meteors: 6, birthday: 1, muertos: 3, christmas: 4, posadas: 3, newyear: 6, nation: 2, friendship: 1 };
 addIcons(Object.fromEntries(Object.entries(E.core.ICONS).map(([k, d]) => ["ev-" + k, `<path d="${d}"/>`])));
-const long = (k, o, es) => { const [y, m, d] = k.split("-").map(Number); return new Date(y, m - 1, d).toLocaleDateString(es ? "es-MX" : "en-US", o); };
+const long = (k, o, es) => { if (!/^\d{4}-\d/.test(k)) return ""; const [y, m, d] = k.split("-").map(Number); return new Date(y, m - 1, d).toLocaleDateString(es ? "es-MX" : "en-US", o); };
 const when = (x) => (x.from === 0 && x.to === 24 ? t("All day", "Todo el día") : t(`${E.clock(x.from)} to ${E.clock(x.to)}`, `De ${E.clock(x.from, true)} a ${E.clock(x.to, true)}`));
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 

@@ -1,4 +1,9 @@
 // Loads next/models/<glb>.glb and paints it close to the engine: matte, leaf, glow, gloss by material name.
+/* our models are packed as a whole, see art3d/kit/slim.py */
+async function open(url) {
+  const r = await fetch(url), b = await r.arrayBuffer();
+  return new Uint8Array(b)[0] === 0x78 ? new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream("deflate"))).arrayBuffer() : b;
+}
 export async function real({ T, GLTFLoader, DRACOLoader, time, mood, q, at, scene }) {
   const draco = new DRACOLoader().setDecoderPath("/world/draco/"), loader = new GLTFLoader().setDRACOLoader(draco);
   const night = time === "night", world = new T.Group(), cache = {};
@@ -7,7 +12,7 @@ export async function real({ T, GLTFLoader, DRACOLoader, time, mood, q, at, scen
     : n.startsWith("gloss") ? new T.MeshPhongMaterial({ vertexColors: true, shininess: 50, specular: "#666" })
     : new T.MeshLambertMaterial({ vertexColors: true }));
   for (const part of (q.get("glb") || q.get("place")).split(",")) {
-    const [name, x = 0, z = 0, yaw = 0, y = 0] = part.split(":"), g = (await loader.loadAsync(`../../models/${name}.glb?${Math.random()}`)).scene;
+    const [name, x = 0, z = 0, yaw = 0, y = 0] = part.split(":"), g = (await loader.parseAsync(await open(`../../models/${name}.glb?${Math.random()}`), "")).scene;
     g.position.set(+x, +y, +z); g.rotation.y = +yaw; world.add(g);
     g.traverse((o) => {
       if (o.name.startsWith("lamp_") && night) { const l = new T.PointLight(o.userData.color || "#ffb060", 14, (o.userData.r || 5) * 1.4, 1.6); o.add(l); }

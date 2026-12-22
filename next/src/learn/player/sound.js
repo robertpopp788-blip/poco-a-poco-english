@@ -6,6 +6,7 @@
                            (at the next bar), a miss sends them home again
      game.scene(name)      "last" thins the band out before the last question, "dash" is quicker, null goes back
      game.finish(pct)      a flourish, then the beat fades.    game.stop()
+     strike(small)         a tower bell (the clock game on the Spanish island)
      onBeat(fn)            fn(beat 0-3, heat 0-4) as each beat is heard -> off()
      volume(v?), refresh() (after a setting changed), ready()
    The beat dips while the app speaks and stops while the mic listens. Nothing plays before the first tap or key, while the page is
@@ -239,6 +240,11 @@ export const game = {
   },
   state: () => ({ on: G.on, side: G.side, music: !!(cur && cur.game), cues: G.cues, misses: G.misses, finished: G.fin, ducked, heat: G.heat, want: G.want, scene: G.scene })
 };
+/** A bell: the big one, or a small one an octave higher. */
+export function strike(small) {
+  if (!live() || !on() || !setting("answerSounds")) return false; const t = ac.currentTime + 0.01, f = small ? 587 : 262, d = small ? 1 : 2.2;
+  [[1, 0.16, 1], [2, 0.1, 0.7], [2.41, 0.07, 0.5], [3.01, 0.05, 0.35], [4.17, 0.03, 0.2]].forEach(([k, v, l]) => tone(t, f * k, d * l, { vol: v, bus: fx, wet: 1 })); return true;
+}
 export function onBeat(fn) { beats.add(fn); return () => beats.delete(fn); }
 export function volume(v) { if (v != null) { keep("music", Math.max(0, Math.min(1, +v || 0))); if (ac) level(); } return vol(); }
 export function refresh() { if (ac) level(); if (G.on && !G.fin) { if (setting("gameMusic")) play(loop()); else if (cur && cur.game) halt(); } }

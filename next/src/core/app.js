@@ -12,20 +12,25 @@ import * as unlock from "./unlock.js";
 import { cloud } from "./cloud.js";
 import { PREVIEW, VERSION } from "./mode.js";
 
+let switching = 0;
 const app = {
   PREVIEW, VERSION,
   get S() { return St.state.S; }, save: St.save, flush: St.flush, P: St.P,
   get side() { return St.side(); }, get me() { return St.me(); }, setMe: St.setMe, look: St.look,
-  /* Opens another side: its content and its home. A person who is new to that side goes to its welcome first. */
+  /* Opens another side: its content and its home. False when it couldn't. A person who is new to that side goes to its welcome first. */
   async setSide(side, { to = "home", params = {} } = {}) {
-    if (!St.SIDES[side]) return;
+    if (!St.SIDES[side]) return false;
+    // Its content first, then everything at once: the side, the look and the place never tell different stories, also when there is no connection
+    const mine = ++switching; document.body.classList?.add("busy");
+    try { await content.load(side); } catch (e) { if (mine === switching) emit("offline", { side }); return false; } finally { document.body.classList?.remove("busy"); }
+    if (mine !== switching) return false;
     const was = St.side();
     St.storeSide(side); dress();
     if (was !== side) emit("side", { side, was });
     if (app.S) { app.S.next.lastSide = side; }
-    await content.load(side);
     if (St.state.S?.eco) eco.eco();
     if (to) await router.reset(app.isNew ? "welcome" : to, params);
+    return true;
   },
   /* True when this person still has to choose a level (or a side) before this side has anything for them. */
   get isNew() { const S = app.S; return !app.side || !S || (app.side === "en" && !!S.noLevel) || (app.side === "es" && !S.es); },
@@ -47,9 +52,9 @@ const app = {
   screen: router.screen, go: router.go, back: router.back, current: router.current, reset: router.reset, hasScreen: router.has,
   content, t, gx, esc, helpOn, asset, own, today, addDays,
   eco: eco.eco, needEco: eco.needEco, pay: eco.pay, payLesson: eco.payLesson, payTag: eco.payTag,
-  nextStep: progress.nextStep, addStep: progress.addStep, streak: (d) => St.streak(d || app.days()), bestStreak: (d) => St.bestStreak(d || app.days()),
+  nextStep: progress.nextStep, levelNow: progress.levelNow, addStep: progress.addStep, streak: (d) => St.streak(d || app.days()), bestStreak: (d) => St.bestStreak(d || app.days()),
   /* The open side's days played: { "2026-12-21": ... } */
-  days: () => (app.side === "geo" ? app.S?.geo?.days : app.P()?.days) || {},
+  days: () => (app.side === "geo" ? St.geoDays() : app.P()?.days) || {},
   unlocked: unlock.unlocked, unlockNext: unlock.next,
   cloud,
   toast: (text, o) => emit("toast", { text, ...o }),

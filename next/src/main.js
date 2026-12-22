@@ -14,22 +14,23 @@ import "./world/register.js";
 import "./story/register.js";
 import "./life/register.js";
 
-St.load();
-dress();
+const part = (name, f) => { try { return f(); } catch (e) { console.error("start: " + name, e); } }; // one part that fails doesn't stop the others
+part("load", St.load);
+part("dress", dress);
 let day = app.today();
 const newDay = () => { if (day !== app.today()) { day = app.today(); app.emit("day", { day }); } };
 document.addEventListener("visibilitychange", () => { if (document.hidden) return; app.emit("wake"); newDay(); });
 setInterval(newDay, 60000); // left open past midnight
-app.on("round:end", () => setTimeout(check, 0));
-app.on("state", () => adopt());
+for (const e of ["round:end", "island"]) app.on(e, () => setTimeout(check, 0)); // a round, or a harvest that makes the first dish possible
+app.on("state", () => part("adopt", adopt));
 
 (async () => {
   const recovering = /type=recovery/.test(location.hash); // the "forgot password" email's link
-  await initCloud(recovering);
-  adopt();
+  try { await initCloud(recovering); } catch (e) { console.error("start: account", e); }
+  part("adopt", adopt);
   await start(recovering ? "password" : app.isNew ? "welcome" : "home");
   document.body.classList.add("ready"); app.emit("ready");
   if (app.side) app.content.load(app.side).catch((e) => { console.error(e); app.emit("offline", {}); });
-  const later = () => { if (app.S) app.needEco().catch(() => {}); startCloud(); startOffline(); app.idle = true; app.emit("idle"); };
+  const later = () => { if (app.S) app.needEco().catch((e) => console.error("start: island", e)); part("cloud", startCloud); part("offline", startOffline); app.idle = true; app.emit("idle"); };
   if (window.requestIdleCallback) requestIdleCallback(later, { timeout: 2500 }); else setTimeout(later, 1200);
 })();

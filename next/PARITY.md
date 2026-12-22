@@ -137,7 +137,7 @@ Last updated: with all ten areas merged.
 | F8 | Days kept in a row, with free days for rest | keepStreak | 5 | done |
 | F9 | Trophies: milestones, habit, beating yourself; each pays carrots once; progress on the rest | achDefs, award | 10 + 5 | done: earned and paid as in v90, shown on the trophies page with progress |
 | F10 | Trophy room: medals by level, shelf of every set, daily time | trophy | 10 | part: every trophy with its progress, and medals on What you know; no shelf of all sets nor daily time in one room |
-| F11 | Progress page: streak, best streak, days, last 14 days, learned and strong by skill, best scores, presidents to practice, island life | stats, geoStats | 5 + 2 | part: Me has the streak and days, What you know has the rest; no page with best scores and island life |
+| F11 | Progress page: streak, best streak, days, last 14 days, learned and strong by skill, best scores, presidents to practice, island life | stats, geoStats | 5 + 2 | part: Me and Your days have the streak, best streak and days (Geography's older days too), Me > Learning has the level, learned and strong by skill, What you know has the rest; no page with all best scores and island life. The numbers are compared with v90 in test/numbers_test.mjs |
 
 ## G. Carrots and missions
 
@@ -195,8 +195,8 @@ Last updated: with all ten areas merged.
 | J5 | Do all of J3 and J4 standing there: feed, water, harvest, fish food | farm.js, fields.js | 10 + 6 | done: one button, 27 jobs played through on the real island |
 | J6 | Kitchen: 20 dishes, recipes found from what you've grown, cook, eat with your companion, feed the animals, give as a present; cookbook with what's missing | kitchen.js | 10 | done; a present goes through friends (area 2) |
 | J7 | Jobs: farmhand, gardener, harvester, fisher, cook, accountant; daily wage; the main companion manages; morale, day off, give a dish; daily report | jobs.js | 10 | done |
-| J8 | Crew housing with 2, 4 and 6 beds; who sleeps where | lodging.js, bedtime.js | 10 + 7 | part: beds and their price and effect done; you don't see who sleeps where |
-| J9 | Tavern: a night out from 5 pm with toasts and stories; jukebox, darts, pool | afterHours.js, house-life.js | 10 + 7 | part: the evening out with toasts and stories done; no darts, pool or jukebox |
+| J8 | Crew housing with 2, 4 and 6 beds; who sleeps where | lodging.js, bedtime.js | 10 + 7 | done: walk into the bunkhouse; each bed and mat has its sleeper with a name, asleep at night |
+| J9 | Tavern: a night out from 5 pm with toasts and stories; jukebox, darts, pool | afterHours.js, house-life.js | 10 + 7 | done: walk into the tavern; the evening out at the bar, darts, pool, and the jukebox plays the island radio |
 | J10 | See the crew work and rest on the lawn, talk to them, their card | workers.js, jobCard.js, jobTalk.js | 9 + 10 | done: they wait, work and rest at home, talk, and open their card |
 | J11 | Taxes each Monday: 5% and 2 a property (2% and 1 with an accountant), three days to pay, then a fee and the shop closes; history; the collector visits | jobs.js taxes | 10 | changed: the bill comes with the mail (mailbox), the otter shows it on the page; no visit in person |
 | J12 | What happened while you were away is settled day by day, once | sync | 1 | done (rules_test) |
@@ -220,7 +220,7 @@ Last updated: with all ten areas merged.
 | L3 | Friendship to 10 hearts: talk, give presents (what they love, like, dislike), help; birthdays count double; only goes up | npc.js | 9 | done: v90's rules and saved shape |
 | L4 | Hearts open lines, a photo, a letter, a recipe, a discount | unlocks | 9 | done: lines, a photo, letters and 10% off at a friend's shop. The recipe existed in v90's rules but no villager had one |
 | L5 | 3 to 5 favours a day a side, 1 to 3 questions from what you're learning; choose or type; carrots, hearts, sometimes a present | quests.js | 9 | done: Favors, in the talk bar |
-| L6 | 10 village shops with keepers, opening hours, a day off, offers and limited stock; go inside and talk | shops.js, en-room.js, es-room.js | 10 + 7 + 8 | changed: all ten open from their door or stall with keeper, hours, days off, offers and stock. No walk-in rooms: everything v90 sold is there. Compass Rose Maps is the stall "fold", Postcards & Pins the stall "twill" |
+| L6 | 10 village shops with keepers, opening hours, a day off, offers and limited stock; go inside and talk | shops.js, en-room.js, es-room.js | 10 + 7 + 8 | changed: all ten open from their door or stall with keeper, hours, days off, offers and stock. The shop with its keeper from the inside is a picture on its screen, not a room to walk through: that would take longer than today's one tap. Everything v90 sold is there. Compass Rose Maps is the stall "fold", Postcards & Pins the stall "twill" |
 | L7 | Calendar: market on Saturday, fiesta on Friday, fishing tournament on Sunday (a cup), full moon, meteor showers, Día de Muertos, Posadas, Christmas, New Year, Friendship Day, national days, El Grito, companions' birthdays | events.js | 9 | done: Calendar, with what is on today and the tournament's cup |
 | L8 | Events show on the islands: stalls, band and dancers, piñata, ofrenda, tree, lights, bunting, fireworks, balloons and cake | world events.js | 9 + 7 + 8 | done: tree, ofrenda, stalls, lights, bunting, petals, lanterns, fireworks; people gather. No balloons or cake |
 | L9 | Learning spots in the Geography village: Presidents' Walk with statues and "Who am I?", flag of the day on the pole, capitals tour, globe, quiz booth, signposts with real distances | geo-learn.js | 8 + 4 | done (islands_test): Presidents' Walk, flag of the day, signpost, quiz show, and doors to every game |

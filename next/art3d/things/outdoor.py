@@ -4,6 +4,7 @@ from math import cos, pi, sin, tau
 import numpy as np
 
 from geo import *
+from fields import L1, L2, bloom_, orb
 from palette import COZY as p
 from parts import *
 from plants import *
@@ -105,11 +106,13 @@ def t_fountain():
 
 # ---- fun
 def t_kite():
-    g = cyl(.04, .9, W, 7) + lathe([(.16, 0), (.12, .1), (.05, .14)], p["stone2"], 10); o = [(0, -.42), (.3, .08), (0, .42), (-.3, .08)]
-    k = panel(o, .03, p["cloth"], r=.01, both=True) + panel([(0, -.42), (.3, .08), (0, .08)], .035, p["gold"], r=0, both=True) + panel([(0, .08), (0, .42), (-.3, .08)], .035, p["roof3"], r=0, both=True)
-    g += k.turn(y=.25).move(.05, 0, 1.75) + tube([(0, 0, .85), (.06, 0, 1.2), (.0, 0, 1.4)], .01, p["cloth2"], 4)
-    tail = [(-.05, 0, 1.34), (-.25, .02, 1.2), (-.15, .04, 1.02), (-.36, .05, .86)]; g += tube(tail, .012, p["ink"], 4)
-    for i, q in enumerate(tail[1:]): g += box(.14, .02, .07, p["petals"][i], .01).turn(y=.4).move(*q)
+    g = cyl(.035, .95, W, 8) + lathe([(.16, 0), (.12, .1), (.05, .14)], p["stone2"], 10) + orb(.05, p["gold"], 0, 0, .96, n=8); a, b, c, d, m = (0, -.52), (.36, .1), (0, .44), (-.36, .1), (0, .1); k = Geo()
+    for q, col in (((a, b, m), p["gold"]), ((m, b, c), p["cloth"]), ((d, m, c), p["roof3"]), ((a, m, d), p["roof2"])): k += panel(list(q), .03, col, r=0, both=True)
+    k += tube([(0, -.03, -.5), (0, -.03, .42)], .012, W, 4) + tube([(-.34, -.03, .1), (.34, -.03, .1)], .012, W, 4)
+    tail = [(0, 0, 1.38), (.1, 0, 1.24), (.0, 0, 1.12), (.12, 0, .99), (.05, 0, .86)]
+    g += k.turn(y=.0, x=-.12).move(0, 0, 1.88) + tube([(0, 0, .95), (-.14, -.02, 1.4), (0, -.02, 1.95)], .008, p["cloth2"], 4) + tube(tail, .01, p["ink"], 4)
+    for i, q in enumerate(tail[1:]):
+        for e in (-1, 1): g += lathe([(.012, 0), (.045, .075), (0, .085)], p["petals"][i], 6).turn(y=e * pi / 2).move(*q)
     return g
 def t_swing():
     g = Geo()
@@ -161,11 +164,14 @@ def t_hottub():
 
 # ---- garden
 def t_sunflower():
-    g = tube([(0, 0, 0), (.02, .01, .6), (0, -.04, 1.12)], .032, p["stem"], 6) + leaf(.34, .16, p["leaf"]).turn(z=.3).move(.02, 0, .42) + leaf(.3, .15, p["leaf"]).turn(z=2.8).move(0, 0, .62)
-    return g + (flower("#ffc93c", .25, "#8a5a3c", n=11, h=0) + ball(.1, "#8a5a3c", 10, squash=.45)).turn(x=1.05).move(0, -.08, 1.16)
+    g = tube([(0, 0, 0), (.03, 0, .5), (0, 0, 1.0)], .035, L1, 7) + join(*(leaf(.34, .2, L2, droop=.5).turn(y=-.5).turn(z=a).move(0, 0, z) for a, z in ((0, .3), (pi, .48)))) + leaves_(5, .2, .14)
+    h = join(*(orb(.11, "#ffc93c" if i % 2 else "#ffb52e", cos(tau * i / 12) * .22, sin(tau * i / 12) * .22, 0, 1.3, .62, .35, 8, 5).turn(z=0) if False else orb(.12, "#ffc93c" if i % 2 else "#ffb02e", .21, 0, 0, 1.15, .55, .32, 8, 5).turn(z=tau * i / 12) for i in range(12))) + orb(.17, "#8a5a44", 0, 0, .03, 1, 1, .45, 14)
+    h += join(*(orb(.016, "#ffe2ac", cos(i * 2.4) * .035 * i ** .5, sin(i * 2.4) * .035 * i ** .5, .1 - .0035 * i, n=5, m=4) for i in range(1, 10)))
+    return g + h.turn(x=1.15).move(0, -.03, 1.08)
+def leaves_(n, l, w): return join(*(leaf(l, w, L1 if i % 2 else L2, droop=.5).turn(y=-.35).turn(z=tau * i / n) for i in range(n)))
 def t_flowerbed():
-    g = box(1.16, .62, .24, W, .05) + box(1.02, .48, .05, "#a9765f", .02).move(0, 0, .22); R = np.random.default_rng(2)
-    for i in range(12): x, y = -.42 + .28 * (i % 4), -.15 + .15 * (i // 4); c = p["petals"][[0, 2, 1, 3][(i + i // 4) % 4]]; g += (tulip(c, .3) if (i // 4) == 1 else flower(c, .1, h=.24)).move(x + R.normal(0, .02), y, .25)
+    g = box(1.2, .6, .26, "#69bfae", .05).grad("#4f9f92", "#7fd0be", 0, .26) + box(1.28, .68, .07, W, .025).move(0, 0, .22) + box(1.08, .48, .04, "#a9765f", .01).move(0, 0, .265); cs = ["#ff8fae", "#ffc93c", "#b79be8", "#ffffff", "#ff9d6a"]
+    for i in range(9): x, y = -.46 + .115 * i, (.12 if i % 2 else -.12); h = .34 if i % 2 else .22; g += tube([(x, y, .28), (x, y, .28 + h)], .014, L1, 5) + bloom_(cs[(i * 3) % 5], .125).turn(x=.95).move(x, y - .02, .3 + h) + orb(.09, L2 if i % 2 else L1, x, y, .33, 1, 1, .8, 7)
     return g
 def t_carrots():
     g = slab(rounded(1.5, 1.3, .2, 4), .1, "#a9765f", r=.05)
@@ -228,59 +234,70 @@ def t_barn():
 def slab_o(w, h): return rounded(w, h, .05, 2, 0, h / 2)
 
 
-# ---- the small animals (feet at 0, facing -y)
-def beast(c, body, head, legs, eye=.02, ears=None, detail=.05):
-    g = blob(body + head, c, detail=detail, tris=260, smooth=3).grad(dark(c, .08), light(c, .25), 0, body[0][2] + body[0][3])
-    x, y, z, r = head[0]
-    for s in (-1, 1): g += ball(eye, p["ink"], 6).move(x + s * r * .55, y - r * .82, z + r * .15)
-    for lx, ly, h, lr, lc in legs: g += cyl(lr, h, lc, 7, bevel=.01).move(lx, ly)
+# ---- the small animals (feet at 0, facing -y): big heads, short legs, a friendly look
+def face(y, z, w, e=.026, cheek="#ff9fae", cw=1.75, cz=-.045, cy=.03):
+    """Two shining eyes and a blush."""
+    g = Geo()
+    for s in (-1, 1): g += orb(e, p["ink"], s * w, y, z, .85, .6, 1.2, 9, 6) + orb(e * .36, "#ffffff", s * w - e * .25, y - e * .56, z + e * .5, n=5, m=4) + orb(e * 1.25, cheek, s * w * cw, y + cy, z + cz, 1.1, .5, .7, 8, 5)
     return g
-
-
+def feet(c, pts, r=.04): return join(*(orb(r, c, x, y - r * .3, r * .62, 1, 1.35, .62, 8, 5) for x, y in pts))
+def legs4(c, hoof, x, y0, y1, h, r): return join(*(cyl(r, h, c, 9, bevel=.01).move(s * x, y) + cyl(r * 1.1, h * .34, hoof, 9, bevel=.012).move(s * x, y) for s in (-1, 1) for y in (y0, y1)))
 def a_chicken():
-    g = beast("#fff6e8", [(0, .02, .2, .15), (0, .12, .22, .11), (0, .2, .3, .06)], [(0, -.12, .36, .085)], [(s * .05, 0, .1, .012, p["gold"]) for s in (-1, 1)])
-    return g + lathe([(.03, 0), (0, .08)], p["gold"], 6).turn(x=pi / 2).move(0, -.19, .35) + ball(.035, p["accent"], 6).move(0, -.11, .45) + ball(.03, p["accent"], 6).move(0, -.07, .44) + ball(.022, p["accent"], 6).move(0, -.19, .3)
-def a_duck(): return beast("#ffe08a", [(0, .03, .14, .13), (0, .14, .17, .07)], [(0, -.1, .3, .085)], [(s * .05, 0, .06, .015, p["roof4"]) for s in (-1, 1)]) + box(.08, .09, .025, p["roof4"], .01).move(0, -.2, .27)
+    C, R = "#fff6e8", "#f0607a"; g = orb(.17, C, 0, .05, .2, 1, 1.12, .95, 14).grad(dark(C, .12), C, .05, .25) + orb(.125, C, 0, -.08, .36, n=14) + orb(.12, C, 0, -.02, .28, n=10)
+    for i, (y, z) in enumerate(((-.12, .485), (-.075, .5), (-.03, .48))): g += orb(.034, R, 0, y, z, .7, 1, 1.15, 8, 6)
+    for s in (-1, 1): g += orb(.11, "#ffe9cf", s * .15, .07, .21, .35, 1.05, .72, 10).turn(x=0) + orb(.07, C, s * .045, .22, .31, .55, .8, 1.3, 8)
+    g += orb(.075, C, 0, .235, .34, .5, .8, 1.35, 8) + lathe([(.038, 0), (0, .075)], p["gold"], 8).turn(x=pi / 2).move(0, -.19, .35) + orb(.024, R, 0, -.195, .305, .8, .7, 1.2, 7)
+    return g + face(-.187, .385, .055, .021, cz=-.035) + feet("#f7a63c", ((-.06, -.02), (.06, -.02)), .042) + join(*(cyl(.013, .08, "#f7a63c", 6).move(s * .06, -.0) for s in (-1, 1)))
+def a_duck():
+    C, O = "#ffd95c", "#f58c3a"; g = orb(.17, C, 0, .05, .17, 1, 1.15, .88, 14).grad(dark(C, .12), light(C, .15), .02, .28) + orb(.13, light(C, .1), 0, -.07, .34, n=14)
+    for s in (-1, 1): g += orb(.1, dark(C, .07), s * .155, .06, .19, .34, 1.15, .7, 10)
+    g += orb(.06, C, 0, .235, .235, .9, 1, .6, 8).turn(x=0) + orb(.055, O, 0, -.205, .325, 1.25, .95, .42, 10) + orb(.03, C, .02, -.07, .475, .5, .6, 1.3, 6)
+    return g + face(-.18, .375, .058, .022, cz=-.045) + feet(O, ((-.06, -.03), (.06, -.03)), .046)
 def a_rabbit():
-    g = beast("#e9d3c4", [(0, .04, .13, .13), (0, .16, .15, .05)], [(0, -.1, .24, .09)], [(s * .06, -.06, .05, .025, "#fff6ee") for s in (-1, 1)])
-    for s in (-1, 1): g += tube([(s * .035, -.08, .3), (s * .05, -.06, .4), (s * .06, -.05, .47)], [.03, .034, .015], "#e9d3c4", 6) + ball(.012, p["accent"], 5).move(0, -.19, .23)
-    return g + ball(.045, "#ffffff", 7).move(0, .19, .16)
+    C = "#eadccf"; g = orb(.14, C, 0, .08, .15, 1, 1.12, .95, 14).grad(dark(C, .1), C, .02, .2) + orb(.14, C, 0, -.06, .3, 1, .95, .92, 14)
+    for s in (-1, 1): g += orb(.05, C, s * .06, -.03, .5, .72, .5, 2.4, 9) + orb(.036, "#ff9fae", s * .062, -.053, .5, .62, .3, 2.5, 8) + orb(.05, "#fff8f0", s * .035, -.175, .265, 1, .6, .75, 8)
+    return g + orb(.06, "#ffffff", 0, .24, .17, n=9) + orb(.018, "#f0708c", 0, -.21, .29, 1.2, .7, .8, 6) + face(-.178, .325, .062, .023) + feet("#fff6ee", ((-.065, -.0), (.065, -.0), (-.1, .13), (.1, .13)), .05)
 def a_sheep():
-    wool = [(0, .05, .34, .2), (.1, -.08, .36, .14), (-.1, -.08, .36, .14), (.1, .17, .36, .14), (-.1, .17, .36, .14), (0, .05, .46, .14)]
-    g = blob(wool, "#fffaf0", detail=.06, tris=320, smooth=2).grad("#eadfe6", "#ffffff", .2, .5)
-    g += blob([(0, -.27, .44, .09), (0, -.34, .4, .07)], "#8a6f7c", detail=.035, tris=120) + ball(.09, "#fffaf0", 8).move(0, -.24, .54)
-    for s in (-1, 1): g += ball(.016, "#ffffff", 5).move(s * .05, -.35, .46) + ball(.035, "#8a6f7c", 6, squash=.6).move(s * .11, -.26, .47)
-    for x in (-.09, .09):
-        for y in (-.07, .17): g += cyl(.028, .2, "#8a6f7c", 6).move(x, y)
-    return g
+    F = "#e9c9a6"; k = [(0, .08, .33, .2)] + [(cos(a) * .15, .08 + sin(a) * .19, .32 + .06 * (i % 2), .115) for i, a in enumerate(np.linspace(0, tau, 9)[:-1])] + [(0, .02, .47, .12), (.08, .16, .46, .11), (-.08, .16, .46, .11)]
+    g = blob(k, "#fffaf2", detail=.045, tris=460, smooth=2).grad("#e6dbe2", "#ffffff", .18, .5) + orb(.15, F, 0, -.17, .43, 1, .9, .95, 14)
+    for x, z, r in ((0, .585, .075), (-.085, .56, .065), (.085, .56, .065), (-.045, .525, .055), (.05, .525, .055)): g += orb(r, "#fffaf2", x, -.2 + (.03 if abs(x) > .06 else 0), z, n=9)
+    for s in (-1, 1): g += orb(.055, dark(F, .08), s * .17, -.15, .45, 1.2, .5, .65, 8)
+    return g + orb(.024, "#7b5b63", 0, -.31, .405, 1.2, .6, .75, 7) + face(-.297, .45, .065, .024) + legs4(dark(F, .1), "#7b5b63", .1, -.02, .2, .2, .042)
 def a_goat():
-    g = beast("#f3e2d0", [(0, .04, .34, .15), (0, .18, .35, .13), (0, -.08, .38, .12)], [(0, -.26, .52, .09), (0, -.34, .48, .06)], [(x, y, .22, .028, "#c9a58c") for x in (-.08, .08) for y in (-.06, .2)])
-    for s in (-1, 1): g += tube([(s * .04, -.23, .59), (s * .06, -.17, .68), (s * .05, -.1, .7)], [.022, .016, .006], "#b99a86", 5) + ball(.035, "#c9a58c", 6, squash=.5).move(s * .11, -.24, .53)
-    return g + lathe([(.02, 0), (0, -.09)], "#fffaf0", 5).move(0, -.36, .43)
+    C = "#c69a72"; g = orb(.18, C, 0, .09, .32, .95, 1.25, .92, 14).grad(dark(C, .14), C, .16, .4) + orb(.15, C, 0, -.17, .5, .95, .9, 1, 14) + orb(.085, "#fff4e6", 0, -.265, .455, 1, .7, .8, 10)
+    for s in (-1, 1): g += tube([(s * .06, -.13, .62), (s * .085, -.09, .73), (s * .1, -.01, .79)], [.032, .024, .008], "#fff0d6", 8, steps=5) + orb(.06, C, s * .185, -.14, .53, 1.25, .45, .6, 8) + orb(.04, "#ffb7b0", s * .185, -.158, .525, 1.2, .4, .55, 7)
+    for x, z in ((0, .655), (-.05, .635), (.05, .635)): g += orb(.05, "#fff4e6", x, -.17, z, n=8)
+    return g + orb(.022, "#7b5b63", 0, -.33, .485, 1.2, .6, .75, 7) + lathe([(.03, 0), (0, -.1)], "#fff4e6", 7).move(0, -.27, .4) + orb(.05, "#fff4e6", 0, .33, .4, .8, 1, 1.2, 8) + face(-.29, .545, .068, .024) + legs4(C, "#6b4a3c", .1, -.03, .2, .22, .042)
 def a_pig():
-    c = "#ffb6bd"; g = beast(c, [(0, .05, .26, .18), (0, .17, .26, .16), (0, -.08, .27, .16)], [(0, -.24, .33, .12)], [(x, y, .13, .035, dark(c, .12)) for x in (-.09, .09) for y in (-.08, .18)])
-    g += cyl(.05, .05, dark(c, .1), 10).turn(x=pi / 2).move(0, -.33, .31)
-    for s in (-1, 1): g += leaf(.1, .08, dark(c, .1)).turn(z=pi / 2 + s * .8 + pi).move(s * .07, -.24, .43)
-    return g + ring(.03, .012, dark(c, .1), 8, 5).move(0, .35, .32)
+    C, D = "#ffafbb", "#f47f95"; g = orb(.2, C, 0, .1, .25, 1, 1.2, .9, 14).grad(dark(C, .12), light(C, .15), .1, .4) + orb(.165, C, 0, -.17, .35, 1.02, .9, .95, 14) + orb(.065, D, 0, -.32, .325, 1.1, .5, .8, 10)
+    for s in (-1, 1): g += orb(.012, "#b3485f", s * .025, -.354, .328, .8, .5, 1.3, 5) + orb(.06, D, s * .105, -.15, .505, .85, .5, 1.15, 8).turn(x=0)
+    return g + ring(.032, .013, D, 10, 5).turn(x=.5).move(0, .355, .3) + face(-.297, .39, .078, .024) + legs4(C, D, .105, -.03, .22, .12, .05)
 def a_cow():
-    g = beast("#fff8f0", [(0, .1, .46, .22), (0, .3, .47, .2), (0, -.1, .48, .19)], [(0, -.36, .66, .14), (0, -.46, .59, .1)], [(x, y, .28, .045, "#e6d3cf") for x in (-.12, .12) for y in (-.08, .32)], eye=.024)
-    g += blob([(0, -.5, .56, .085)], "#ffc2c4", detail=.04, tris=90)
-    for q in ((.17, .2, .52, .1), (-.18, -.02, .5, .09), (-.12, .36, .55, .09)): g += ball(q[3], "#9a7a86", 9, squash=.8).move(*q[:3])
-    for s in (-1, 1): g += lathe([(.03, 0), (0, .1)], "#ffe2ac", 6).move(s * .08, -.34, .78) + ball(.05, "#9a7a86", 6, squash=.5).move(s * .17, -.34, .69)
-    return g
+    C, B = "#fffaf4", "#5f4b58"; g = orb(.25, C, 0, .16, .42, .98, 1.3, .92, 16).grad(dark(C, .1), C, .2, .55) + orb(.2, C, 0, -.24, .62, 1, .88, .95, 16)
+    for x, y, z, r in ((.17, .22, .5, .115), (-.19, .06, .46, .1), (-.1, .36, .53, .12), (.06, .02, .6, .08)): g += orb(r, B, x, y, z, 1, 1.1, 1, 9)
+    g += orb(.112, B, -.1, -.31, .69, .95, .85, 1.05, 10) + orb(.125, "#ffb5bd", 0, -.385, .535, 1.12, .6, .75, 12)
+    for s in (-1, 1): g += orb(.016, "#c9687c", s * .045, -.458, .555, .8, .5, 1.2, 6) + tube([(s * .09, -.22, .78), (s * .14, -.22, .86), (s * .125, -.22, .93)], [.034, .026, .008], "#ffe2ac", 8, steps=5) + orb(.07, B, s * .235, -.2, .7, 1.25, .5, .7, 8)
+    g += tube([(0, .47, .5), (0, .54, .38), (.01, .55, .26)], .014, C, 5) + orb(.035, B, .01, .55, .24, .8, .8, 1.4, 7)
+    bell = lathe([(.05, 0), (.035, .06), (0, .075)], p["gold"], 9, soft=40).move(0, -.355, .36)
+    return g + bell + face(-.415, .665, .085, .028, cw=1.8, cz=-.06, cy=.06) + legs4(C, B, .13, -.02, .32, .26, .056)
 
 
 # ---- keepsakes
-def t_memorial(): return lathe([(.3, 0), (.32, .06), (.26, .1)], p["stone2"], 12) + panel(arch(.4, .52, 9), .13, p["stone"], r=.03, both=True).move(0, .02, .05) + panel(heart(.18), .02, p["cloth"], r=0).move(0, -.075, .34) + patch(p, 3, .2, 6).move(.0, -.17, .04)
+def pedestal(h=.3): return lathe([(.27, 0), (.28, .07), (.2, .1)], "#2f5f63", 16, soft=30) + lathe([(.19, .1), (.17, h - .07), (.22, h - .04), (.22, h), (0, h)], "#f0dcb4", 16, soft=30) + box(.18, .02, .07, p["gold"], .008).move(0, -.185, .13)
+def t_memorial():
+    g = slab(circle(.5, 18, ry=.34), .06, p["leaf"], r=.03) + panel(arch(.5, .56, 9), .16, "#b9b2d6", r=.045, both=True).move(0, .06, .04) + panel(heart(.2), .05, "#fff6ee", r=.01, both=True).move(0, -.08, .3)
+    for s in (-1, 1):
+        for i in range(4): a = i * 1.7 + s; g += bloom_(["#ff8fae", "#ffffff", "#ffd45c"][i % 3], .07).turn(x=.7).move(s * .32 + cos(a) * .08, -.12 + sin(a) * .07, .13)
+        g += orb(.13, L1, s * .32, -.1, .06, 1, .8, .7, 8)
+    return g
 def t_life_shell_lamp():
-    g = lathe([(.24, 0), (.26, .06), (.12, .14), (.06, .2), (.05, .42)], p["stone"], 14, soft=40)
-    for i in range(7): a = (i - 3) * .36; g += (lathe([(.02, 0), (.075, .3), (.06, .42), (0, .46)], "#ffc9b8", 6).mat("glow")).turn(y=a).move(0, 0, .42)
-    return g + ball(.07, p["gold"], 8).move(0, -.04, .44)
+    g = pedestal(.28) + cyl(.07, .1, p["gold"], 10).move(0, 0, .28)
+    for i in range(9): a = (i - 4) * .29; g += orb(.24, "#ffb59f" if i % 2 else "#ffe0cf", 0, 0, .25, .3, .34, 1, 9).mat("glow").turn(y=a).move(0, .04, .36)
+    return g + orb(.075, "#fffaf4", 0, -.09, .46, n=10).mat("gloss") + orb(.09, "#ffb59f", 0, .02, .38, 1.7, 1, .55, 10)
 def t_life_fossil_bust():
-    c = "#f3e3c6"; g = box(.62, .5, .34, W, .05) + box(.5, .02, .14, p["gold"], .01).move(0, -.255, .1)
-    g += blob([(0, .1, .62, .2), (0, -.05, .6, .16), (0, -.2, .54, .12), (0, -.32, .5, .08)], c, detail=.05, tris=300)
-    for s in (-1, 1): g += ball(.05, p["ink"], 7).move(s * .13, -.1, .68) + lathe([(.035, 0), (0, .16)], c, 7).turn(x=-.4).move(s * .1, .1, .78)
-    for i in range(5): g += lathe([(.018, 0), (0, -.06)], T, 5).move(-.08 + .04 * i, -.33 + .02 * abs(i - 2), .46)
+    C = "#f7ead0"; g = pedestal(.3) + orb(.21, C, 0, .05, .56, 1, 1, .92, 16) + orb(.14, C, 0, -.17, .48, .95, 1.15, .75, 12) + orb(.1, dark(C, .1), 0, -.13, .395, 1, 1.2, .4, 10)
+    for s in (-1, 1): g += orb(.062, p["ink"], s * .115, -.115, .59, .9, .6, 1.1, 10) + orb(.016, p["ink"], s * .04, -.325, .5, .8, .5, 1.2, 6) + tube([(s * .11, .06, .73), (s * .15, .05, .85), (s * .13, .0, .94)], [.045, .03, .008], C, 8, steps=5) + orb(.05, "#ffc7b8", s * .16, -.13, .5, .8, .5, .7, 7)
+    for i in range(5): x = -.08 + .04 * i; g += lathe([(.018, 0), (0, -.045)], "#ffffff", 5).move(x, -.3 + 3 * x * x, .425)
     return g
 def t_life_fish_tank():
     g = box(1.0, .5, .42, W, .05) + box(1.0, .5, .05, W2, .02).move(0, 0, .42) + box(.9, .42, .5, "#a7e3ea", .04).move(0, 0, .47).mat("gloss") + box(.96, .48, .06, W2, .02).move(0, 0, .95)
@@ -296,13 +313,16 @@ def t_life_ship_wheel():
     for i in range(8): a = tau * i / 8; q += tube([(0, 0, 0), (cos(a) * .5, 0, sin(a) * .5)], [.025, .03], W2, 5)
     return g + q.move(0, -.06, .82)
 def t_life_museum_bench():
-    g = box(1.5, .5, .12, p["roof2"], .05).move(0, 0, .4)
-    for x in (-.6, .6): g += box(.12, .44, .4, p["gold"], .03).move(x, 0)
-    return g + box(1.3, .06, .02, light(p["roof2"], .3), .01).move(0, 0, .52)
+    T2 = "#2f7f86"; g = box(1.5, .52, .09, W, .03).move(0, 0, .36) + box(1.38, .46, .09, "#e8825f", .035).move(0, -.01, .44)
+    for s in (-1, 1): g += box(.1, .1, .84, T2, .03).move(s * .7, .22) + box(.1, .1, .6, T2, .03).move(s * .7, -.22) + box(.12, .56, .07, W, .025).move(s * .7, 0, .6) + orb(.06, p["gold"], s * .7, .22, .88, n=9)
+    for z in (.56, .72): g += box(1.34, .05, .12, T2, .02).move(0, .23, z)
+    return g + panel([(0, -.1), (.1, 0), (0, .1), (-.1, 0)], .03, p["gold"], r=.006, both=True).move(0, .2, .7)
 def t_life_owl_statue():
-    c = p["stone"]; g = box(.5, .5, .2, p["stone2"], .04) + blob([(0, 0, .48, .23), (0, 0, .34, .2), (0, 0, .76, .2)], c, detail=.055, tris=360).grad(p["stone2"], c, .2, .7)
-    for s in (-1, 1): g += cyl(.085, .03, T, 10).turn(x=pi / 2).move(s * .085, -.17, .8) + ball(.04, p["ink"], 7).move(s * .085, -.2, .8) + lathe([(.05, 0), (0, .12)], c, 6).turn(y=s * .3).move(s * .12, 0, .9) + ball(.12, p["stone2"], 8, squash=1.5).scale(.5, 1, 1).move(s * .22, .02, .5)
-    return g + lathe([(.03, 0), (0, .07)], p["gold"], 6).turn(x=pi / 2 + .5).move(0, -.19, .75)
+    C, D = "#a5714f", "#7d5240"; g = pedestal(.3) + orb(.22, C, 0, 0, .52, .95, .85, 1.12, 14).grad(D, C, .3, .6) + orb(.21, C, 0, -.01, .8, 1.05, .9, .9, 16) + orb(.15, "#f2d3a4", 0, -.085, .5, .9, .75, 1.05, 12)
+    for s in (-1, 1):
+        g += orb(.1, "#fff0cf", s * .09, -.145, .82, 1, .5, 1, 12) + orb(.056, p["gold"], s * .088, -.185, .82, 1, .4, 1, 10) + orb(.038, p["ink"], s * .086, -.2, .82, 1, .5, 1, 8) + orb(.012, "#ffffff", s * .086 - .014, -.217, .835, n=5, m=4)
+        g += lathe([(.055, 0), (0, .13)], D, 7).turn(y=s * .35).move(s * .12, 0, .93) + orb(.15, D, s * .2, .02, .54, .38, .8, 1.15, 10) + orb(.04, p["gold"], s * .07, -.15, .325, 1, 1.2, .6, 7)
+    return g + lathe([(.035, 0), (0, .08)], p["gold"], 7).turn(x=pi / 2 + .6).move(0, -.19, .775) + join(*(orb(.045, "#69bfae", s * .05, -.185, .67, 1, .5, .7, 7) for s in (-1, 1)))
 
 
 THINGS = {k[2:]: v for k, v in dict(globals()).items() if k.startswith("t_")}

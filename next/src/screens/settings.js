@@ -2,6 +2,7 @@
    from, to, times, remindersSet, weather, gameMusic. The music volume and the station are in S.life.sound. */
 import app from "../core/app.js";
 import { ALL_SKILLS, SIDES, firstIdx, hoursEvery, isSave, replace, copyReal, storeSide } from "../core/state.js";
+import { SKILLS, LESSON } from "../core/progress.js";
 import { rankedVoices, voice, voiceKey, voiceScore, say, canSpeak } from "../core/speech.js";
 import { pad } from "../core/dates.js";
 import { el, ask, Button, Field, Icon, List, Pick, Row, Slider, Toggle, words } from "../ui/index.js";
@@ -31,7 +32,8 @@ export async function learning(box, { ctx }) {
       ALL_SKILLS.forEach((k) => { app.P().skills[k].ptr = firstIdx(c, k, l); });
       app.P().level = l; app.save(); app.toast(`New lessons start at ${CODE[l - 1]} now`); ctx.redraw();
     };
-    box.append(block(t("Your level", "Tu nivel"), List(CODE.slice(0, app.side === "es" ? 4 : 3).map((x, i) => Row({ text: x, hue: [3, 2, 5, 6][i], title: LEVELS[i], end: i + 1 === now ? Icon("check") : null, onTap: () => to(i + 1), "aria-current": i + 1 === now ? "true" : null }))),
+    box.append(block(t("How far you are", "Hasta dónde vas"), el("div.rows", SKILLS.map((k) => { const x = app.levelNow(k); return x && Row({ icon: k, hue: SKILLS.indexOf(k) + 1, title: t(...LESSON[k]), sub: `${x.learned} of ${x.of} learned${x.strong ? `, ${x.strong} strong` : ""}`, end: el("b", x.level) }); }))),
+      block(t("New lessons start from", "Las lecciones nuevas empiezan en"), List(CODE.slice(0, app.side === "es" ? 4 : 3).map((x, i) => Row({ text: x, hue: [3, 2, 5, 6][i], title: LEVELS[i], end: i + 1 === now ? Icon("check") : null, onTap: () => to(i + 1), "aria-current": i + 1 === now ? "true" : null }))),
       app.hasScreen("levelcheck") && el("div.acts", Button(t("Check my level", "Ver mi nivel"), () => app.go("levelcheck", {}), { kind: "soft", icon: "level" }))));
   }
   box.append(Toggle(t("Bigger tiles on the boards", "Fichas más grandes en los tableros"), !!app.S.next.bigTiles, (v) => { app.S.next.bigTiles = v; app.save(); }, { icon: "boards", hue: 2, sub: "The board scrolls instead of fitting the screen" }), ...settingsFor("learning"));
@@ -110,6 +112,7 @@ export function more(box) {
   box.append(el("div.rows", Toggle(t("Weather on the islands", "Clima en las islas"), st().weather !== false, put("weather"), { icon: "weather", hue: 4 })), ...settingsFor("more"),
     app.PREVIEW && block("Preview", el("p", "You are playing on a copy. Take a fresh one from the old game if you like; what you did here is thrown away."), el("div.acts", Button("Copy my progress again", async () => { if (await ask("Copy it again?", { yes: "Copy", text: "What you did in this preview will be gone." })) { copyReal(true); location.reload(); } }, { kind: "soft", icon: "refresh" }))),
     block(t("Backup", "Copia de seguridad"), el("p", "A copy of everything you've learned and earned, as text."), el("div.acts", Button(t("Copy my backup", "Copiar"), copy, { kind: "soft", icon: "copy" })), paste, el("div.acts", Button(t("Load it", "Cargarla"), load, { kind: "soft" }))),
+    app.S.next.aside?.length && block("Kept aside", el("p", `${app.S.next.aside.length === 1 ? "One part" : app.S.next.aside.length + " parts"} of your progress couldn't be read. Nothing was thrown away: it is kept in your backup, and it comes back by itself if a newer version knows it.`)),
     block(t("Start over", "Empezar de cero"), el("p", `Erases ${Object.values(SIDES).join(", ")} and the island on this device.`), el("div.acts", Button(t("Erase everything", "Borrar todo"), async () => {
       if (!await ask(t("Erase everything?", "¿Borrar todo?"), { yes: t("Erase it all", "Borrar todo"), no: t("Keep it", "No, dejarlo"), danger: true, text: "This can't be undone. Make a backup first if you're not sure." })) return;
       replace(null); storeSide(null); app.emit("me"); app.reset("welcome");

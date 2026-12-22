@@ -457,3 +457,8 @@ def export(path):
         export_draco_mesh_compression_enable=True, export_draco_mesh_compression_level=10,
         export_draco_position_quantization=12, export_draco_normal_quantization=8, export_draco_texcoord_quantization=8,
         export_draco_color_quantization=8, export_draco_generic_quantization=10)
+    import sys
+    from pathlib import Path
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "kit"))
+    import slim
+    slim.slim(path)

@@ -7,7 +7,6 @@ import { list, next, line, soonest } from "../src/life/round.js";
 import { report } from "../src/life/catchup.js";
 import { wish, setWish } from "../src/life/wish.js";
 import { goals, claim } from "../src/life/goals.js";
-import { OPENING } from "../src/life/opening.js";
 import { farm, crops, pets, jobs, kitchen } from "../src/life/eco.js";
 import { dayName, and } from "../src/life/words.js";
 
@@ -135,16 +134,6 @@ test("goals are v90's, pay once, and count what is done here", () => {
   assert.equal(claim("d", x.id), x.pay);
   assert.equal(claim("d", x.id), 0);
   assert.equal(game.ECO().carrots, before + x.pay);
-});
-
-test("opening order: a new player starts small, an old save has what it used", () => {
-  const open = (S) => OPENING.filter((s) => s.used(S) || s.earned(S)).map((s) => s.id);
-  assert.deepEqual(open({ eco: { carrots: 0, total: 0 }, days: {} }), []);
-  assert.deepEqual(open({ eco: { carrots: 40, total: 40 }, days: { a: 1 } }), ["shop"]);
-  assert.deepEqual(open({ eco: { carrots: 10, total: 100 }, days: { a: 1, b: 1 } }), ["shop", "farm", "missions"]);
-  const old = { days: { a: 1 }, eco: { total: 900, crops: { farms: { garden: {} }, harvested: { tomato: 30 } }, farm: { pens: { coop: {} } }, inv: { rod: 1 }, pets: { owned: [{}, {}] }, jobs: { workers: [{ job: "fisher" }] }, kitchen: { cooked: { dish_salsa: 1 } } } };
-  assert.deepEqual(open(old).filter((x) => ["missions", "museum", "taxes"].includes(x)), []);
-  assert.equal(open(old).length, OPENING.length - 3);
 });
 
 test("crew and taxes go through the same rules, with the reason when they can't", () => {

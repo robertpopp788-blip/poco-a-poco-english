@@ -55,7 +55,7 @@ export function bill(e, date) {
 export function list(e, date, o = {}) {
   const open = o.open || (() => true);
   const all = [
-    ...(open("animals") ? pens(e) : []),
+    ...(open("farm") ? pens(e) : []),
     ...meals(e, date),
     ...(open("farm") ? crops.core.view(e, date).filter((f) => f.unlocked).flatMap((f) => field(e, f, o.seed)) : []),
     ...bill(e, date)
@@ -82,12 +82,13 @@ export function line(j) {
   if (j.kind === "tax") return ["Pay the tax collector", "Paga al cobrador"];
   return [`${v[0]} the ${en}`, `${v[1]}: ${es}`];
 }
-/* The same list in handfuls, for a screen's one button: all that is ripe in a field, everyone's dinner, all the eggs and wool.
-   Watering a whole field at once stays the big can's job (can: true). -> jobs, each with `jobs` (the single ones inside) */
+/* The same list in handfuls, for a screen's one button: everything that is ripe or laid, wherever it is, in one press; everyone's dinner;
+   all that wants planting. Watering a whole field at once stays the big can's job (can: true): then one press waters them all.
+   -> jobs, each with `jobs` (the single ones inside) */
 export function groups(list, { can, carrots = Infinity } = {}) {
   const by = new Map();
   for (const j of list) {
-    const alone = j.kind === "tax" || j.kind === "buyfeed" || j.poor || (j.kind === "water" && !can), k = alone ? j.kind + j.id : j.kind + (j.farm || "");
+    const alone = j.kind === "tax" || j.kind === "buyfeed" || j.poor || (j.kind === "water" && !can), k = alone ? j.kind + j.id : j.kind === "pick" ? "collect" : j.kind + (j.fish ? "fish" : "");
     if (by.has(k)) by.get(k).push(j); else by.set(k, [j]);
   }
   return [...by.values()].map((jobs) => {
@@ -97,14 +98,15 @@ export function groups(list, { can, carrots = Infinity } = {}) {
   });
 }
 export function groupLine(g) {
-  if (g.jobs.length < 2 && !(g.kind === "water" && !g.poor)) return line(g);
-  const f = g.farm && low(farmName(g.farm)), k = g.jobs.length, v = verb(g);
-  if (g.kind === "collect") return ["Collect it all", "Recoge todo"];
+  if (g.jobs.length < 2) return line(g);
+  const farms = new Set(g.jobs.map((j) => j.farm)), f = farms.size === 1 && g.farm && low(farmName(g.farm));
+  if (g.kind === "collect" || g.kind === "pick") return ["Collect it all", "Recoge todo"];
   if (g.kind === "feed") return ["Feed the animals", "Alimenta a los animales"];
   if (g.kind === "meal") return ["Feed your companions", "Dales de comer a todos"];
-  if (g.kind === "water" && k < 2) return line(g);
-  if (g.kind === "water") return [`${v[0]} the ${f[0]}`, `${v[1]}: ${f[1]}`];
-  return [`${v[0]} ${k} in the ${f[0]}`, `${v[1]} ${k}: ${f[1]}`];
+  if (g.kind === "water" && g.fish) return ["Feed the fish", "Alimenta a los peces"];
+  if (g.kind === "clear") return ["Clear the dry plants", "Quita las plantas secas"];
+  const v = verb(g);
+  return f ? [`${v[0]} the ${f[0]}`, `${v[1]}: ${f[1]}`] : g.kind === "water" ? ["Water it all", "Riega todo"] : ["Plant it all again", "Siembra todo otra vez"];
 }
 /* When will the next thing be ready, if everything is looked after? -> { crop, days } or null */
 export function soonest(e, date) {

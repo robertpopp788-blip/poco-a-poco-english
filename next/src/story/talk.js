@@ -87,6 +87,7 @@ function thanks(c, r) {
 }
 
 /* ---------- Geography's games ---------- */
+const miles = (km) => Math.round(km * 0.621371 / 10) * 10; // as on the signpost itself
 export const gameInfo = (k) => games?.GAMES[k] || null;
 function play(c, k) {
   const G = games.GAMES[k], g = games.game, en = (s) => ({ main: s, help: "" }); c.id = G.who;
@@ -94,7 +95,7 @@ function play(c, k) {
   const bye = pick(en("Later"), () => null, { kind: "quiet", bye: true });
   if (k === "flag") {
     const f = g.todayFlag(); if (!f) return null;
-    const up = games.flagUp(); if (up) return beat(c, en(`Today's flag is up: ${up.name}. Come back tomorrow for another one.`), { img: up.pic, picks: [bye] });
+    const up = games.flagUp(); if (up) return beat(c, en(`Today's flag is up: ${up.name}. There are more by the pole, if you like.`), { img: up.pic, picks: [bye] });
     const t = Date.now();
     return beat(c, en(f.q.prompt), { why: en(G.say), quiz: true, flags: true, picks: f.q.choices.map((x, i) => pick({ main: x.t, help: "" }, () => {
       const ok = g.answer(f.q, i, Date.now() - t), r = g.raiseFlag(f.q, i);
@@ -111,7 +112,7 @@ function play(c, k) {
   }
   if (k === "signs") {
     const all = g.signs();
-    const sign = (s) => beat(c, en(`${s.title}. Which one is the farthest?`), { rows: s.rows.map((r) => ({ title: r.city, sub: r.place, end: `${r.km.toLocaleString("en-US")} km` })), picks: [pick(en("Ask me one"), () => question(c, [g.signQ(s.k)], 0, [], k), { icon: "bulb", kind: "main" }), ...all.filter((o) => o !== s).map((o) => pick(en(o.title), () => sign(o))), bye] });
+    const sign = (s) => beat(c, en(`${s.title}. Which one is the farthest?`), { rows: s.rows.map((r) => ({ title: r.city, sub: `${r.place} · ${r.km.toLocaleString("en-US")} km`, end: `${miles(r.km).toLocaleString("en-US")} miles` })), picks: [pick(en("Ask me one"), () => question(c, [g.signQ(s.k)], 0, [], k), { icon: "bulb", kind: "main" }), ...all.filter((o) => o !== s).map((o) => pick(en(o.title), () => sign(o))), bye] });
     return beat(c, en(G.say), { picks: [...all.map((s) => pick(en(s.title), () => sign(s))), bye] });
   }
   return beat(c, en(G.say), { picks: [pick(en("Start"), () => question(c, games.round(k), 0, [], k), { kind: "main" }), bye] });

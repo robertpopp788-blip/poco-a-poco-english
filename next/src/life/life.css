@@ -90,6 +90,8 @@
 .li-item { display: grid; gap: var(--s3); } .li-item > .big { height: 190px; display: grid; place-items: center; } .li-item > .big > .li-pic { width: 190px; height: 190px; } .li-item .c { text-align: center; }
 .li-yes { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; border-radius: var(--r2); corner-shape: var(--corner); background: var(--good-soft); color: var(--on-good-soft); font: 700 var(--t3)/1.2 var(--font); padding: 8px 16px; }
 .li-door { width: 100%; text-align: left; } .li-door > .li-pic { width: 52px; height: 52px; }
+.li-room { display: block; width: 100%; height: auto; aspect-ratio: 12 / 5; object-fit: cover; border-radius: var(--r3); corner-shape: var(--corner); background: var(--soft); }
+@media (max-width: 560px) { .li-room { aspect-ratio: 2 / 1; } } @media (min-width: 900px) { .li-room { aspect-ratio: 4 / 1; object-position: 50% 80%; } }
 .li-keeper { display: grid; gap: 6px; max-width: 62ch; }
 
 /* ---------- kitchen ---------- */
@@ -173,6 +175,7 @@
 .li-arrtop { position: absolute; inset: calc(10px + var(--safe-t)) var(--gutter) auto; display: flex; align-items: center; gap: var(--s3); pointer-events: none; } .li-arrtop .icon-btn { flex: none; pointer-events: auto; border-radius: 99px; corner-shape: round; }
 .li-arrtop .li-say { min-height: 0; display: grid; align-content: center; align-self: center; height: fit-content; gap: 2px; margin: 0; padding: 9px 20px 11px; border-radius: 24px; background: var(--night); color: var(--on-night); font: 600 var(--t3)/1.2 var(--font); } .li-arrtop .li-say:empty { display: none; } .li-arrtop .li-say .help { font: 500 var(--t1)/1.2 var(--font); color: var(--on-night-2); }
 .li-arrbar { position: absolute; left: 0; right: 0; bottom: calc(var(--clear-b, 0px) + var(--s3)); margin: 0 auto; width: min(560px, calc(100% - 2 * var(--gutter))); display: flex; gap: var(--s2); } .li-arrbar:empty { display: none; }
+body.li-holding .w-act { visibility: hidden; pointer-events: none; }
 .li-arrbar .btn { flex: 1; min-width: 0; padding-inline: var(--s3); } .li-arrbar .btn.main { flex: 1.5; }
 
 /* ---------- a letter, a story, the telescope ---------- */
@@ -181,3 +184,9 @@
 .li-scope .n { fill: color-mix(in oklab, var(--night), #0b1a4a 50%); } .li-scope .d { fill: var(--sky-1); } .li-scope .m { fill: #ffe7a3; } .li-scope .s { fill: #fff; } .li-scope .l { fill: none; stroke: #fff; stroke-width: 1.5; stroke-dasharray: 2 5; opacity: .6; } .li-scope .h1 { fill: var(--hill-1); } .li-scope .h2 { fill: var(--hill-2); }
 @media (prefers-reduced-motion: reduce) { .li-scope svg { transition: none; } }
 .li-alba { width: 84px; height: 84px; border-radius: 50%; object-fit: cover; flex: none; }
+
+/* Coming back */
+.li-hello { display: grid; justify-items: center; gap: var(--s2); text-align: center; } .li-hello .li-pic { width: 132px; height: 132px; }
+.li-lost { display: grid; grid-template-columns: 32px 1fr; gap: var(--s3); align-items: start; padding: var(--s4); border-radius: var(--r3, 24px); background: color-mix(in oklab, var(--paper), var(--ground) 55%); } .li-lost > .ic { font-size: 26px; color: var(--main); } .li-lost p + p { margin-top: var(--s2); }
+/* What one press brought in */
+.li-basket { display: grid; gap: 4px; justify-items: center; padding: 0 0 var(--s2); } .li-basket .li-bits.big > * { width: 52px; height: 52px; }

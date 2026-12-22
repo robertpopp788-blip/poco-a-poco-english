@@ -27,21 +27,9 @@ Off the round, never nagging: cast a line, cook, dig, decorate.
 After two or more missed days one calm card replaces every warning: **what grew**, **what the crew did**, **who we lost** (named, no blame), then **one button** for the thing to do now. If a feeder, bowl or sprinkler would have prevented a loss, it says so once. Rules are unchanged: bought animals and plants still need care; the starter never starves; trees only rest.
 
 ## Opening order for a new player
-Each system opens because of something the player just did. It gets one line and one button, never a tutorial. Old saves open everything they already used.
+Each system opens because of something the player just did. It gets one line and one button, never a tutorial. Old saves have everything open.
 
-| # | Opens | When |
-|---|---|---|
-| 1 | Your companion, the beach, the wish | from the start |
-| 2 | Shop | first carrots |
-| 3 | Fields | 60 carrots earned (the first wish is the 100-carrot flower field) |
-| 4 | Goals | the second day |
-| 5 | Farm animals | first harvest |
-| 6 | Kitchen | first recipe learned, or six things in the basket |
-| 7 | Fishing, village shops | 250 carrots earned |
-| 8 | Museum | first find in the bag |
-| 9 | Taxes | the first bill arrives (the otter explains it in one line) |
-| 10 | Crew, bunkhouse, tavern | a second companion lives with you |
-| 11 | La Reina (deep sea) | a fisher is working |
+The table, its order and the rules are in `core/systems.js` (one table for the whole game), at most one new thing a day.
 
 ## Screens: twenty lists become seven
 Everything daily happens in the world with the action button, and the same jobs work on the Land board when there is no 3D.

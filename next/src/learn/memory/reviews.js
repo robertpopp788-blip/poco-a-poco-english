@@ -12,7 +12,7 @@ export default async function (root, params, ctx) {
   const one = o.learnedItems === 1, thing = app.side === "geo" ? (one ? "thing you know" : "things you know") : t(one ? "word stays with you" : "words stay with you", one ? "palabra se queda contigo" : "palabras se quedan contigo");
   const left = el("div.mm-col", o.learnedItems ? [el("p.mm-big", el("b.display.huge.num", String(o.learnedItems)), el("span.lead", thing)), wall(o.known), shelf(o.known)]
     : el("div.mm-none", wall([0, 0, 0, 0, 0]), el("p.lead", t(app.side === "geo" ? "Everything you learn becomes a tile here." : "Every word you learn becomes a tile here.", "Cada palabra que aprendes se vuelve un azulejo aquí.")), el("p.dim", t("Get 90% on a set and it joins your warm-ups.", "Saca 90% en un set y entra a tus calentamientos."))),
-    warmUp(p), p.streak > 1 ? el("p.mm-rest", Icon("fire"), el("b", t(`Kept up ${p.streak} days in a row`, `${p.streak} días seguidos al día`))) : null,
+    warmUp(p), p.streak > 1 || o.bestStreak > 1 ? el("p.mm-rest", Icon("fire"), el("b", p.streak > 1 ? t(`Kept up ${p.streak} days in a row`, `${p.streak} días seguidos al día`) : t(`Your best: ${o.bestStreak} days kept up`, `Tu récord: ${o.bestStreak} días al día`)), p.streak > 1 && o.bestStreak > p.streak && el("span", `Best: ${o.bestStreak}`)) : null,
     p.hold ? el("p.dim", t("There is plenty to keep warm. New sets can wait a few days.", "Hay bastante que repasar. Los sets nuevos pueden esperar unos días.")) : null,
     o.learnedItems ? minutesPick(() => ctx.redraw()) : null);
   const n = T.BOARDS[app.side].reduce((a, k) => a + T.ids(app.S, k).length, 0), won = Object.keys(M.sideRec().ach || {}).length;
