@@ -54,6 +54,7 @@ Everything except `build` can also come **from the GLB**, which is easier to kee
 | `shot_*` | Empty: a camera shot, custom props `r`, `dist`, `pitch`, `yaw`, `lift` |
 | `dyn_*` | Kept as its own object, so code can move or hide it: `ctx.node("dyn_boat")` |
 | `ground_dock*`, `*bridge*`, `*pier*`, `*deck*` | Ground that stands over water: walkable like the rest, but the sea draws no beach around it |
+| `roof_*` | Scenery one walks under (an arcade's arches and roof). It steps aside as a whole, and the camera doesn't rise over it. What stands behind it is another object |
 | `far*` | Distant scenery (other islands): no shadow, drawn in the haze |
 | anything else | Scenery. The engine merges all of it into a few big draws. Keep good names on buildings (`bld_cafe`): tapping works through `ctx.box("bld_cafe")` |
 

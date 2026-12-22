@@ -16,6 +16,7 @@ import props
 from geo import light, mix
 from palette import FIESTA as P
 from solid import Solid
+from letters import sign
 import buildings as B
 
 plan = json.loads((HERE / "plan.json").read_text())
@@ -91,14 +92,14 @@ row("east", 18.8, -11.6, -.95, [
 
 # ---------- market, stage, harbour ----------
 gl = B.globe_small(.24)
-w.put("bld_fold", B.stall(("#2f63d6", "#fff6e0"), [B.scrolls(), gl]), 17.4, 11.4, -.62); w.box(17.4, 11.4, 2.5, 1.5, -.62); w.door("fold", 17.4, 11.4, -.62, 1.9)
-w.put("bld_zest", B.stall(("#f27a2c", "#ffe08a"), [B.spices(), B.spices()]), 18.4, 7.4, -1.15); w.box(18.4, 7.4, 2.5, 1.5, -1.15); w.door("zest", 18.4, 7.4, -1.15, 1.9)
-w.put("bld_twill", B.stall(("#e4007c", "#ffd3e2"), [B.bolts(), B.bolts(1)]), 13.6, 13.7, -.12); w.box(13.6, 13.7, 2.5, 1.5, -.12); w.spot("twill", 14.2, 11.9, (13.6, 13.7))
+w.put("bld_fold", B.stall(("#2f63d6", "#fff6e0"), [B.scrolls(), gl], name="MAPS"), 17.4, 11.4, -.62); w.box(17.4, 11.4, 2.5, 1.5, -.62); w.door("fold", 17.4, 11.4, -.62, 1.9)
+w.put("bld_zest", B.stall(("#f27a2c", "#ffe08a"), [B.spices(), B.spices()], name="SPICES"), 18.4, 7.4, -1.15); w.box(18.4, 7.4, 2.5, 1.5, -1.15); w.door("zest", 18.4, 7.4, -1.15, 1.9)
+w.put("bld_twill", B.stall(("#e4007c", "#ffd3e2"), [B.postcards(), B.postcards(1)], name="SOUVENIRS"), 13.6, 13.7, -.12); w.box(13.6, 13.7, 2.5, 1.5, -.12); w.spot("twill", 14.2, 11.9, (13.6, 13.7))
 w.put("bld_quiz", B.stage(), -8.2, -.6, .42, clear=2.1); w.circle(-8.2, -.6, 2.0); w.spot("quiz", -6.6, 2.4, (-8.2, -.6))
 w.put("bld_pop", B.popcorn(), 7.6, 4.9, -.5); w.circle(7.6, 4.9, .62); w.spot("pop", 6.5, 5.9, (7.6, 4.9))
-w.put("bld_signs", props.signpost(P, ((1, "#2f63d6"), (-1, "#e4007c"), (1, "#00a091")), 2.3), 3.6, -1.6); w.circle(3.6, -1.6, .2); w.spot("signs", 3.2, -.4, (3.6, -1.6))
+w.put("bld_signs", B.signpost(((1, "#22408f", "PARIS", "3,830 miles"), (-1, "#b8005f", "HONOLULU", "4,830 miles"), (1, "#00705f", "CAIRO", "5,810 miles"), (-1, "#a8460f", "JUNEAU", "2,830 miles"))), 3.6, -1.6); w.circle(3.6, -1.6, .2); w.spot("signs", 3.2, -.4, (3.6, -1.6))
 pole = Solid("bld_flagpole"); pole.cyl(0, 0, 0, .5, .22, "#fff6e0", 16, b=.05); pole.cyl(0, .22, 0, .34, .16, "#ffc53d", 16, b=.04); pole.tube([(0, .3, 0), (0, 5.6, 0)], .07, "#fffaf0", 10, .045, kind="gloss"); pole.ball(0, 5.68, 0, .13, "#ffc53d", 12, 7, kind="gloss")
-w.put("bld_flagpole", pole, -10.2, 5.4); w.circle(-10.2, 5.4, .5)
+w.put("bld_flagpole", pole.geo() + sign("FLAG OF THE DAY", .17, B.GLOW, B.NAVY, "#fffaf0", kind="glow").move(0, -.07, 1.15), -10.2, 5.4); w.circle(-10.2, 5.4, .5)
 w.put("dyn_balloon", B.balloon(), 20.3, 2.6, .3); w.circle(20.3, 2.6, .95); w.spot("balloon", 18.4, 2.6, (20.3, 2.6))
 
 quay = Solid("quay"); qx = 9.6
@@ -108,6 +109,7 @@ for i in range(16):                                                   # big flag
     for j in range(4):
         c = (light(B.STONE, .4), light(B.STONE, .05), mix(B.STONE, "#f0b48c", .22))[(i * 5 + j * 7 + i * j) % 3]
         x0, z0 = -qx + .12 + i * 1.185, 12.84 + j * 1.05; quay.prism([(x0, z0), (x0 + 1.12, z0), (x0 + 1.12, z0 + .99), (x0, z0 + .99)], Q - .01, Q + .022, c, c)
+quay.write("GEOGRAPHY ISLAND", -5.6, .12, 17.83, .42, B.NAVY)
 w.raw("ground_dock_quay", quay)
 dock = props.dock(P, 2.6, 7.6, 1.5, seed=3); w.s.add("ground_dock", dock, 0, -17.6, Q + .03)
 w.level([(-qx, 12.7), (qx, 12.7), (qx, 17.8), (-qx, 17.8)], Q)

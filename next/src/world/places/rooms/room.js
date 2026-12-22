@@ -30,17 +30,17 @@ export function tags(ctx) {
 export const calm = () => !!app.calm?.() || matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /* A game: she steps aside, the camera leans in, one card on top, the buttons below. Leaving is always one tap (or Escape).
-   play(ctx, { title, view(tall) -> camera, draw(ui), frame(dt), stop }) -> ui { pad (what one touches), say, score, buttons, key(e) -> used, end } */
+   play(ctx, { title, view(tall) -> camera, draw(ui), frame(dt), stop, stay: true = she stays in the picture }) -> ui { pad (what one touches), say, score, buttons, key(e) -> used, end } */
 let playing = null;
-export function play(ctx, { title, view, draw, frame, stop }) {
+export function play(ctx, { title, view, draw, frame, stop, stay }) {
   if (playing) return null;
-  const { world } = ctx, who = [...(world.engine?.actors.values() || [])].filter((a) => a.id === "player" || a.id === "pet");
+  const { world } = ctx, who = [...(world.engine?.actors.values() || [])].filter((a) => (a.id === "player" && !stay) || a.id === "pet");
   const head = el("p.room-say", { role: "status" }), score = el("p.room-score"), foot = el("div.room-acts"), pad = el("div.room-pad");
   const box = el("div.room-game", { role: "group", "aria-label": title.main ?? title }, pad, el("header", el("h2.display", words(title)), head, score), foot);
   const look = () => world.look({ ms: 700, ...view(innerHeight > innerWidth) }), offs = []; let over = false;
   const done = Button(app.t("Done", "Listo"), () => ui.end(), { kind: "soft" });
   const ui = {
-    pad, key: null, get over() { return over; },
+    pad, box, foot, key: null, get over() { return over; },
     say(x) { head.replaceChildren(...[words(x)].flat()); }, score(x) { score.textContent = x; }, buttons(...l) { foot.replaceChildren(...l.filter(Boolean), done); },
     end() {
       if (over) return; over = true; playing = null; offs.forEach((f) => f?.()); stop?.(); box.remove(); document.body.classList.remove("on-trip");

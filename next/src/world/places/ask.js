@@ -18,9 +18,9 @@ export function ask(app, q, { title, next = app.t("Done", "Listo"), praise = "Th
     sheet.done.then(() => done(ok));
   });
 }
-/* What was done today, kept in the save: { walk: {...} }. Tomorrow it starts empty. */
+/* What was done today, kept in the save: { walk: {...} }. Tomorrow it starts empty; only `best` and `bests` (the games') stay. */
 export function today(app) {
   const S = app.S, day = app.today(); if (!S) return { day };
-  const n = (S.next = S.next || {}); if (n.places?.day !== day) n.places = { best: n.places?.best || 0, day };
+  const n = (S.next = S.next || {}); if (n.places?.day !== day) n.places = { best: n.places?.best || 0, bests: n.places?.bests || {}, day };
   return n.places;
 }

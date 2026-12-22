@@ -130,10 +130,14 @@ Art: `bash next/art3d/build.sh geo|es|sea` (Blender; layout in `art3d/<place>/bu
 - **The museum** on Geography is `bld_museum`, its door the spot `museum`. The flag tower stands at the corner of the harbour now, the flagpole nearer the compass.
 - **Stones in the paths** (`land.stones`) have no walls any more: they were under the ground. Building `en` and `home` again saves about 40% of theirs.
 - **Today's finds** are baked in 30 m pieces and a dig mound is half a ball: 13,000 triangles and about 6 draws fewer.
+- **Names on things.** `kit/letters.py`: `text("Bakery", .3)`, `sign("CHAT CAFÉ", .3, ink, board, rim)`; on an arch `Solid`: `s.write(...)`. The letters are part of the model, about 25 triangles each: sharp, no texture, no draw, they fade with their building, and `kind="glow"` lights them after dark. .3 m capitals read from the dock, .2 m from the path. Look at each one from the game's camera: eaves hide what hangs under them, so names stand on the roof's edge or on a frieze.
+- **`roof_*`** (engine): what one walks under. It steps aside as a whole and the camera doesn't rise over it. `roof_walk` on the Spanish island.
 - **Few draws.** `places/still.js`: `one(object)` turns something that moves into one mesh, `still(ctx, object)` something that stays. `laterCell` in a place's module: larger pieces for the small things that stream in. What is drawn, one by one, with people and events: `LIST=1 node next/art3d/view/draws.mjs "side=es&time=20:00&friends=1&date=2026-12-18" 1280x800 dock`.
 - **The day's answers** (statues, flag, show) are in `S.next.places`, for one day. App event `bell` when she rings the church bells.
 
 ## Requests between areas
+- [ ] 8 → 7: names on the buildings of the English island, with `kit/letters.py` (above).
+- 8 → 6: `roof_*` in engine.js and maps.js is mine, a small thing: change it as you like.
 Write here what you need from someone else: `- [ ] 7 → 6: colliders as circles too`. Tick it when it's done. To reach the others the line must be on `t3/next`: the integrator collects them from your branches, so commit this file on yours.
 - [x] 2 → 1: in index.html, before the stylesheet: `<link rel="preload" href="fonts/display.woff2" as="font" type="font/woff2" crossorigin>` and the same for `fonts/text.woff2` (55 KB together); both belong in the service worker's first list. `#toast` in index.html is no longer needed (ui makes its own).
 - 2 → 3, 4, 5, 10: the kit is ready on `t3/next-ui` (`git merge t3/next-ui`), README in src/ui/. The names of the first version still work; `Stage` is now the whole full-screen frame, `Pick` is easy/hard, `Page` is the frame of an ordinary screen.

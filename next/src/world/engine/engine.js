@@ -108,14 +108,14 @@ export class Engine {
     if (spec.keep) for (const o of [...root.children]) if (spec.keep(o.name, this.app) === false) { root.remove(o); dispose(o); }
     await breathe();
     const s = survey(root), found = marks(s.marks), indoor = (spec.mood?.base || spec.mood || MOOD[name]) === "indoor";
-    const ground = triangles(s.parts.filter(p => p.ground).map(p => p.mesh)), things = triangles(s.parts.filter(p => !p.ground && !p.far).map(p => p.mesh));
+    const ground = triangles(s.parts.filter(p => p.ground).map(p => p.mesh)), solid = s.parts.filter(p => !p.ground && !p.far), roof = p => /^roof_/.test(p.owner?.name || ""), things = triangles(solid.filter(p => !roof(p)).map(p => p.mesh)), over = triangles(solid.filter(roof).map(p => p.mesh));
     const region = extent(ground, spec.bounds);
     this.spec = spec; this.mood = mood(spec.mood || MOOD[name] || "cozy");
     this.spots = { ...found.spots, ...spec.spots }; this.boxes = s.boxes; this.dynamic = s.dynamic; this.region = region;
     await breathe(); if (stale()) return false;
     this.nav = new Nav({ region, bounds: spec.bounds, colliders: [...(spec.colliders || []), ...cols(s.cols)], ground: ground.length ? ground : null });
     await breathe(); if (stale()) return false;
-    const shore = triangles(s.parts.filter(p => p.ground && !p.deck).map(p => p.mesh)), plan = new Plan(region, ground, things, { indoor, shore });
+    const shore = triangles(s.parts.filter(p => p.ground && !p.deck).map(p => p.mesh)), plan = new Plan(region, ground, things, { indoor, shore, over });
     await breathe();
     const meshes = await merge(s.parts);
     if (stale()) { plan.dispose(); meshes.forEach(m => m.geometry.dispose()); return false; }
