@@ -13,6 +13,7 @@ import { checkTyped, checkEs, esMatch, bareEs, esWordRe, escRe } from "../../cor
 import { SKILLS, LESSON, buildQueue, shuffle, record, overload, finishLesson, emptyLesson, doneToday, dueItems, DUE_CAP } from "../../core/progress.js";
 import { payLesson } from "../../core/eco.js";
 import { canListen } from "../../core/speech.js";
+import { judgeLine } from "./line.js";
 import { grammarMode, tilesOf, checkTiles, cleanFull, hintOf, wordsIn } from "./check.js";
 
 const helpOn = () => !!state.S?.settings?.es;
@@ -62,12 +63,10 @@ export function speakingItem(q) {
   const it = q.it, s = state.S.items[it.id], box = s ? s.box : 0, base = { id: it.id, ref: it, isNew: q.isNew, practice: q.practice, text: it.text };
   if (it.kind === "talk") return { ...base, type: "talk", min: it.min, tip: isEs() || helpOn() ? it.tip : "", noRetry: true };
   const stage = q.retry || !canListen ? 0 : box <= 1 ? 0 : box <= 3 ? 1 : 2, from = stage && knownMeaning(it);
-  return { ...base, type: "say", stage, need: box >= 3 ? 0.85 : 0.7, tip: sayTip(it), ...(from && turn++ % 2 ? { from, means: "" } : {}) };
+  return { ...base, type: "say", stage, need: box >= 3 ? 0.85 : 0.7, tip: sayTip(it), means: "", ...(from && turn++ % 2 ? { from } : { before: knownMeaning(it) }) };
 }
 
 /* ---------- translate ---------- */
-/* The model with its key words marked: found or missed. */
-const marked = (text, parts) => { let j = 0; return String(text).split(/([\p{L}\p{N}’']+)/u).map((x, i) => { if (!(i % 2)) return esc(x); const p = parts[j++] || {}; return p.key ? `<span class="${p.hit ? "key" : "key miss"}">${esc(x)}</span>` : esc(x); }).join(""); };
 const lit = (r) => { const by = {}; r.parts.forEach((p) => { if (p.key) { const w = p.w.toLowerCase(); by[w] = by[w] || p.hit; } }); return Object.values(by); };
 /** The lesson words inside a text, longest first. */
 export function helpWords(text) {
@@ -80,7 +79,7 @@ export function translateItem(q, done) {
   const it = q.it, es = isEs(), to = es ? "en" : "es", lines = it.s.map((x) => ({ text: String(x[1]).split(" | ")[0].trim(), model: x[0], lang: es ? "es" : "en", to }));
   return { id: it.id, ref: it, isNew: q.isNew, practice: q.practice, type: "lines", title: it.title, lines, count: lines.length, noRetry: true,
     live: (k, v) => lit(TR.check(v, lines[k].model, to)), help: (k) => helpWords(lines[k].text).slice(0, 5),
-    judge(k, v) { const r = TR.check(v, lines[k].model, to); return { ok: r.verdict !== "no" && r.verdict !== "empty", close: r.verdict === "close", score: r.score, missed: r.missed, html: marked(lines[k].model, r.parts) }; },
+    judge: (k, v) => judgeLine({ id: it.id, k, line: lines[k], typed: v }),
     review: { check: (all) => { const r = TR.check(all, it.model, to); return { score: r.score, title: r.verdict === "ok" ? t("A great translation!", "¡Muy buena traducción!") : r.verdict === "close" ? t("Close! Compare them.", "¡Casi! Compáralas.") : t("Compare them", "Compáralas") }; },
       // Her mark decides. The key words only set how many carrots: at least 80% for "got it", at most 50% for "not quite".
       done: (got, score) => { done(got ? Math.max(score, 0.8) : Math.min(score, 0.5)); return { ok: got }; } } };
@@ -120,7 +119,7 @@ export function lessonEnd(o) {
   const S = byId(skill), days = streak(), step = app.nextStep();
   const last = step?.again; // nothing new is left today: one button offers more, not two
   const items = (sum.items || []).filter((x) => x.ref), view = { pct: Math.round(acc * 100), reward: carrots, kept: skill === "translate" ? null : kept(items.map((x) => x.ref), new Set(sum.missedIds), new Set(items.filter((x) => x.isNew).map((x) => x.ref.id))), notes, grew: o.grew?.() || [], isNew: sum.newCount > 0, score: o.score,
-    missed: [...new Set(sum.missedIds)].map((id) => S.get(id)).filter(Boolean).map(o.miss || missLine[skill]),
+    missed: skill === "translate" && sum.extra.lines?.length ? sum.extra.lines : [...new Set(sum.missedIds)].map((id) => S.get(id)).filter(Boolean).map(o.miss || missLine[skill]),
     day: daily ? SKILLS.map((k) => ({ icon: k, name: LESSON[k][0], done: doneToday(k), now: k === skill && mode === "normal" && SKILLS.filter(doneToday).length > was })) : null,
     next: step && !last ? { id: "next", icon: step.icon, title: t(`Next: ${step.title}`, `Sigue: ${step.titleEs || step.title}`), go: () => app.go(step.go[0], step.go[1], { replace: true }) } : null,
     again: { id: "again", title: t("One more round", "Otra ronda"), go: () => (o.again ? o.again() : startLesson(skill, { mode: "extra" })) } };

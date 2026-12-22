@@ -147,13 +147,15 @@ export default function (el, params, ctx) {
     cheer.textContent = c;
     anim(cheer, [{ opacity: 0, transform: "scale(.3)" }, { opacity: 1, transform: "scale(1.08)", offset: 0.2 }, { opacity: 1, transform: "none", offset: 0.75 }, { opacity: 0, transform: "scale(.6)" }], { duration: 1400 });
   }
-  /** One answer inside a longer game (a line of a paragraph, a card of a deck). at: the element it landed on. */
+  /** One answer inside a longer game (a line of a paragraph, a card of a deck). at: the element it landed on. A miss gives back what takes it back. */
   function tick(ok, { at, id, count = true, mark, quiet: silent = false, bonus = false } = {}) {
-    if (!x || r.gone) return;
-    if (count) { const k = spot(); r.done++; if (ok) r.right++; if (g.one) { g.set(k, ok ? mark || "full" : ""); if (r.done < total) g.set(spot(), "now"); } if (!ok) g.nudge(k); progress(); }
+    if (!x || r.gone) return; const me = x, was = r.streak, k = count ? spot() : -1;
+    if (count) { r.done++; if (ok) r.right++; if (g.one) { g.set(k, ok ? mark || "full" : ""); if (r.done < total) g.set(spot(), "now"); } if (!ok) g.nudge(k); progress(); }
     if (!silent) { hit(ok, ok ? at : null); if (!ok && at) wobble(at); }
     emit("answer", { ok, streak: r.streak, kind: o.kind, id: id ?? x.item.id, bonus });
     if (!bonus) stash();
+    /* "My answer should count" was accepted: the miss is taken back. */
+    if (!ok && count) return () => { if (x !== me || r.gone) return; r.right++; if (g.one) g.set(k, "full"); r.streak = was; hit(true, at?.isConnected ? at : null); stash(); };
   }
   /** The answer to this question. res = { ok, at?, title?, body?, note? or why?, answer?, say?, words?, hard?, wait?, bare?, noRetry?, value? } */
   function settle(res) {
@@ -213,7 +215,7 @@ export default function (el, params, ctx) {
     }
   }
   function hideSheet() { if (!sheet.hidden) { sheet.hidden = true; sheet.replaceChildren(); } }
-  root.addEventListener("click", (e) => { if (goOn && x && Date.now() - fbAt > 250 && !e.target.closest("button, a, input, textarea, .pl-top, .pl-fb")) goOn(); });
+  root.addEventListener("click", (e) => { if (goOn && x && Date.now() - fbAt > 250 && !e.composedPath().some((n) => n.matches?.("button, a, input, textarea, [role=button], .pl-top, .pl-fb"))) goOn(); });
 
   /* ---------- keys ---------- */
   document.addEventListener("keydown", (e) => {

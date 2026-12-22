@@ -13,8 +13,9 @@ import { checkTyped, wordsOf, wordsEs, alignWords, normT, escRe, deaccent } from
 import { buildQueue, record, pick, INTERVALS } from "../../core/progress.js";
 import { canListen, canSpeak } from "../../core/speech.js";
 import { pictureOf } from "../pictures.js";
-import { useFixes, extraAnswers, protestWord, protestSentence, rememberAnswer, fixedSentence } from "../player/check.js";
+import { useFixes, extraAnswers, protestWord, rememberAnswer, fixedSentence } from "../player/check.js";
 import { lessonEnd } from "../player/lessons.js";
+import { judgeLine } from "../player/line.js";
 import { h, words } from "../player/dom.js";
 
 const S = () => state.S, C = () => content.now();
@@ -152,20 +153,19 @@ export function startParagraph() {
   const nx = nextPara(); if (!nx) return null;
   const p = nx.p, flip = Math.random() < 0.5, lines = p.s.map((x, i) => { const es = (i % 2 === 1) !== flip; return { text: es ? x.en : x.es, model: es ? x.es : x.en, lang: es ? "en" : "es", to: es ? "es" : "en", es, keys: x.keys }; });
   const split = (l) => (l.es ? wordsEs : wordsOf), scores = [];
+  /* The share of the words decides when it comes back, as always. What she is told goes by the meaning (line.js); into English the small words are looked at too. */
   const judge = (k, v) => {
-    const l = lines[k], cut = split(l), target = cut(l.model), mine = cut(v), fixed = fixedSentence(p.id + "-" + k, v, cut), hit = fixed ? target.map(() => true) : alignWords(target, mine);
-    const score = hit.filter(Boolean).length / target.length; let off = 0;
-    const html = l.model.split(/\s+/).map((w) => { const n = cut(w).length, ok = Array.from({ length: n }, (_, i) => hit[off + i]).every(Boolean); off += n; return `<span class="${ok ? "key" : "key miss"}">${esc(w)}</span>`; }).join(" ");
-    return { ok: score >= 0.6, close: score < 0.85, score, html, missed: target.filter((_, i) => !hit[i]) };
+    const l = lines[k], cut = split(l), target = cut(l.model), fixed = fixedSentence(p.id + "-" + k, v, cut), hit = fixed ? target.map(() => true) : alignWords(target, cut(v)), score = hit.filter(Boolean).length / target.length;
+    const r = fixed ? { ok: true, right: true, html: null } : judgeLine({ id: p.id, k, line: l, typed: v, accept: () => { scores[k] = 1; } }); let off = 0;
+    if (r.right && (r.claimed || (l.es && r.kind === "right"))) return { ...r, score: 1 }; // the same said with other words, in her own language
+    if (!r.right || l.es || score >= 0.85) return { ...r, score };
+    const html = l.model.split(/\s+/).map((w) => { const n = cut(w).length, ok = Array.from({ length: n }, (_, i) => hit[off + i]).every(Boolean); off += n; return ok ? esc(w) : `<span class="key miss">${esc(w)}</span>`; }).join(" ");
+    return { ...r, score, stay: true, html, mine: null, title: t("One good way", "Una buena forma"), head: t("The idea is right. Look at the small words.", "La idea es correcta. Mira las palabras chicas.") };
   };
   return startRound({ id: "lesson:paragraph", kind: "paragraph", title: p.title,
     items: [{ type: "lines", id: p.id, title: p.title, lines, count: lines.length, noRetry: true, help: (k) => lines[k].keys.map((v) => (lines[k].es ? { w: v.es.split("/")[0].trim(), m: "" } : { w: v.en, m: "" })),
       live: (k, v) => { const cut = split(lines[k]); return alignWords(cut(lines[k].model), cut(v)); },
-      judge(k, v) {
-        const r = judge(k, v); scores[k] = r.score;
-        if (r.score < 0.85) r.extra = protestButton(() => { const q = protestSentence(C().vocab, lines[k].model, v, lines[k].es); log({ kind: "sentence", item: p.id + "-" + k, to_es: lines[k].es, prompt: lines[k].text, expected: lines[k].model, answer: v, auto_ok: q.ok }); return q; }, () => { scores[k] = 1; (S().protests = S().protests || []).push({ id: p.id + "-" + k, a: v, d: today(), ok: 1 }); save(); });
-        return r;
-      },
+      judge(k, v) { const r = judge(k, v); scores[k] = r.score; return r; },
       finish: () => ({ ok: true }) }],
     onEnd(sum) {
       const avg = scores.reduce((a, b) => a + b, 0) / Math.max(1, scores.length), all = (S().para = S().para || {}), st = all[p.id] || (all[p.id] = { box: 0, due: today(), seen: 0 });
@@ -176,7 +176,7 @@ export function startParagraph() {
         else st.due = addDays(today(), 1);
       }
       save(); const full = p.s.map((x) => x.en).join(" ");
-      return { pct: Math.round(avg * 100), score: Math.round(avg * 100) + "%", line: avg >= 0.8 ? null : t("This paragraph comes back tomorrow.", "Este párrafo vuelve mañana."), missed: [{ text: full, say: full }], again: { title: t("Another paragraph", "Otro párrafo"), go: () => startParagraph() } };
+      return { pct: Math.round(avg * 100), score: Math.round(avg * 100) + "%", line: avg >= 0.8 ? null : t("This paragraph comes back tomorrow.", "Este párrafo vuelve mañana."), missed: sum.extra.lines?.length ? sum.extra.lines : [{ text: full, say: full }], again: { title: t("Another paragraph", "Otro párrafo"), go: () => startParagraph() } };
     } });
 }
 export { deaccent };
