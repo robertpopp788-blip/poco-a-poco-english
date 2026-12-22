@@ -20,7 +20,7 @@ export default {
     const open = () => {
       locked = false; end = null; const l = L[k];
       rows.forEach((r, i) => { r.classList.toggle("now", i === k); r.classList.toggle("past", i < k); });
-      ask.replaceChildren(x.words(l.to === "es" ? t("Say it in Spanish", "Escríbelo en español") : t("Say it in English", "Escríbelo en inglés")), h("small.pl-n", { text: `${k + 1} / ${L.length}` }));
+      ask.replaceChildren(x.words(l.to === "es" ? t("Write it in Spanish", "Escríbelo en español") : t("Write it in English", "Escríbelo en inglés")), h("small.pl-n", { text: `${k + 1} / ${L.length}` }));
       inp.value = ""; inp.readOnly = false; inp.lang = l.to; inp.placeholder = l.to === "es" ? "Escribe aquí…" : "Write here…"; box.hidden = false; help.replaceChildren(); light(item.live ? item.live(k, "") : []);
       go = x.main(t("Check", "Revisar"), check, { disabled: true });
       const hs = item.help?.(k) || [];
@@ -42,13 +42,13 @@ export default {
       ask.replaceChildren(x.words(r.ok ? t("That works!", "¡Muy bien!") : t("Compare them", "Compáralas")));
       const last = k === L.length - 1; let fast = 0;
       end = () => { if (end === null) return; end = null; clearTimeout(fast); note.remove(); r.onNext?.(); k++; x.keep(mine.slice()); last ? review() : open(); };
-      go = x.main(last ? t("See it all", "Ver todo") : t("Next sentence", "Siguiente"), () => end?.());
+      go = x.main(last ? (item.review ? t("See it all", "Ver todo") : t("Finish", "Terminar")) : t("Next sentence", "Siguiente"), () => end?.());
       go.el.focus({ preventScroll: true });
       if (r.ok && !r.close && !last && !r.extra) fast = setTimeout(async () => { if (!x.dead) end?.(); }, 2600); x.off(() => clearTimeout(fast));
     }
     function review() {
       const R = item.review; rows.forEach((r) => r.classList.remove("now", "past"));
-      if (!R) return x.quietly(item.finish(mine));
+      if (!R) { x.quietly(item.finish(mine)); return x.next(); }
       const res = R.check(mine.join(" ")), pct = Math.round(res.score * 100);
       rows.forEach((r, i) => r.append(h("p.pl-was", { html: item.judge(i, mine[i]).html, lang: L[i].to })));
       page.classList.add("both"); ask.replaceChildren(x.words(res.title), h("small.pl-n", { text: `${pct}% of the key words` }));

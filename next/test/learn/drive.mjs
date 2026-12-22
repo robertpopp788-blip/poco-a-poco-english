@@ -18,7 +18,7 @@ export async function open({ side = "en", level = 1, width = 390, height = 844, 
   }, mic, voice);
   await page.goto(url, { waitUntil: "load" });
   await page.waitForFunction(() => window.app && document.body.classList.contains("ready"));
-  await page.evaluate(async (side, level, help) => { await app.setSide(side, { to: null }); await app.content.load(side); await app.begin({ name: "", level }); app.S.settings.es = help; app.S.settings.sound = false; app.save(); }, side, level, help);
+  await page.evaluate(async (side, level, help) => { await app.setSide(side, { to: null }); await app.content.load(side); await app.begin({ name: "", level }); app.S.settings.es = help; app.S.settings.sound = false; app.save(); await app.reset("home"); }, side, level, help);
   if (set) await page.evaluate(set);
   const d = {
     ...b, page,

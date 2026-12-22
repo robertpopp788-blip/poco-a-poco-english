@@ -32,8 +32,8 @@ const SUN = `<svg class="pl-sun" viewBox="-100 -100 200 200" aria-hidden="true">
 
 export default function (el, params, ctx) {
   const o = player.round;
-  // Opened again after the page was reloaded: go on with the round that was kept, or go home.
-  if (!o) { app.content.load(app.side || "en").then(async () => { await import("./player/lessons.js"); if (app.side === "en") await import("./en/words.js"); if (!resumeRound()) app.go("home", {}, { replace: true }); }).catch(() => app.go("home", {}, { replace: true })); return; }
+  // Opened again after the page was reloaded, or by the browser's back: go on with the round that was kept, or go home.
+  if (!o || o.closed) { app.content.load(app.side || "en").then(async () => { await import("./player/lessons.js"); if (app.side === "en") await import("./en/words.js"); if (!resumeRound()) app.go("home", {}, { replace: true }); }).catch(() => app.go("home", {}, { replace: true })); return; }
   const S = state.S, side = openSide() || "en", lang = o.lang || (side === "es" ? "es" : "en"), title = String(o.title?.main ?? o.title ?? "Round");
   const scored = (x) => !x.intro && !x.uncounted, size = (x) => (scored(x) && !x.retry ? x.count || 1 : 0);
   const keep = o.restore || null, queue = o.items.map((i, k) => { const s = keep?.items?.[k]; return s && s.id === i.id ? { ...i, ...s, type: i.type } : { ...i }; });
@@ -49,7 +49,7 @@ export default function (el, params, ctx) {
   const cheer = h("div.pl-cheer", { "aria-hidden": "true" }), pal = h("div.pl-pal", {}, Figure(COMPANION[side])), sky = h("div.pl-sky", { "aria-hidden": "true", html: SUN });
   sky.append(pal); sky.insertAdjacentHTML("beforeend", HILLS);
   const root = h("div.pl", { "data-kind": o.kind, "aria-label": title }, sky, top, stage, dock, sheet, cheer);
-  root.round = r; root.tabIndex = -1; el.append(root); player.live = r;
+  root.round = r; r.root = root; root.tabIndex = -1; el.append(root); player.live = r;
   root.style.setProperty("--p", total ? r.done / total : 0);
   root.focus({ preventScroll: true });
   /* The keyboard of a phone covers the page: the round lives in what is left. */
@@ -131,7 +131,7 @@ export default function (el, params, ctx) {
   /** One answer inside a longer game (a line of a paragraph, a card of a deck). at: the element it landed on. */
   function tick(ok, { at, id, count = true, mark, quiet: silent = false, bonus = false } = {}) {
     if (!x || r.gone) return;
-    if (count) { const k = spot(); r.done++; if (ok) r.right++; if (g.one) { if (ok) g.set(k, mark || "full"); g.set(spot(), r.done < total ? "now" : ""); } if (!ok) g.nudge(k); progress(); }
+    if (count) { const k = spot(); r.done++; if (ok) r.right++; if (g.one) { g.set(k, ok ? mark || "full" : ""); g.set(spot(), r.done < total ? "now" : ""); } if (!ok) g.nudge(k); progress(); }
     if (!silent) { hit(ok, ok ? at : null); if (!ok && at) wobble(at); }
     emit("answer", { ok, streak: r.streak, kind: o.kind, id: id ?? x.item.id, bonus });
     if (!bonus) stash();
@@ -244,7 +244,7 @@ export default function (el, params, ctx) {
 
   return () => {
     if (!r.ended && (r.done || x?.touched)) emit("round:leave", { kind: o.kind, id: o.id, done: r.done, total });
-    r.gone = true; clearTimeout(moodT); clearX(); stopListening(true); hush(); offBeat();
+    r.gone = o.closed = true; clearTimeout(moodT); clearX(); stopListening(true); hush(); offBeat();
     if (player.live === r) player.live = null;
     game.leave();
   };

@@ -66,8 +66,8 @@ export function garland(side, total) {
 
 /* The wreath: leaves (paper fringe, a rim of glaze) all the way round, with the round's pieces set into it. */
 export function wreath(side, marks) {
-  const s = kind(side), R = 118, n = marks.length, size = n <= 4 ? 1.7 : n <= 7 ? 1.45 : n <= 9 ? 1.25 : 1.05;
-  const base = s === "en" ? ring(30, (a, i) => `<path transform="rotate(${a}) translate(0 ${-R + (i % 2 ? 9 : -9)}) rotate(${i % 2 ? 62 : 118})" d="M0-15C8-7 8 7 0 15-8 7-8-7 0-15z" fill="var(--hill-${i % 3 ? 3 : 2})"/>`)
+  const s = kind(side), R = 118, n = marks.length, size = n <= 4 ? 2 : n <= 7 ? 1.75 : n <= 9 ? 1.5 : 1.25;
+  const base = s === "en" ? ring(44, (a, i) => `<path transform="rotate(${a}) translate(0 ${-R + (i % 2 ? 9 : -9)}) rotate(${i % 2 ? 62 : 118})" d="M0-15C8-7 8 7 0 15-8 7-8-7 0-15z" fill="var(--hill-${i % 3 ? 3 : 2})"/>`)
     : s === "geo" ? `<circle r="${R}" fill="none" stroke="var(--line)" stroke-width="30"/>` + ring(24, (a, i) => `<path transform="rotate(${a}) translate(0 ${-R - 13})" d="M-15 0L0-15 15 0z" fill="var(--eave-${(i % 3) + 1})"/>`)
       : `<circle r="${R}" fill="none" stroke="var(--eave-1)" stroke-width="42"/><circle r="${R}" fill="none" stroke="var(--soft)" stroke-width="35"/>` + ring(32, (a) => `<circle transform="rotate(${a}) translate(0 ${-R})" r="3.600" fill="var(--eave-1)" opacity=".5"/>`);
   const el = svg("-160 -160 320 320", "pl-wreath", `<g class="pl-wbase">${base}</g>` + marks.map((m, k) => {

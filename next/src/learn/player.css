@@ -14,7 +14,7 @@
 .pl-sun { position: absolute; width: 132px; height: 132px; margin: -66px; left: calc(34% + 42% * var(--p, 0)); top: calc(100% - 74% * var(--p, 0)); fill: var(--sun); transition: left .9s var(--out), top .9s var(--out); }
 .pl-sun .rays { scale: .3; transition: scale var(--slow) var(--spring); }
 .pl[data-heat="1"] .rays { scale: .74; } .pl[data-heat="2"] .rays { scale: .88; } .pl[data-heat="3"] .rays { scale: 1; } .pl[data-heat="4"] .rays { scale: 1.12; }
-.pl-pal { position: absolute; left: max(var(--gutter), calc(50% - 340px)); bottom: 13%; width: 84px; transform-origin: 50% 100%; }
+.pl-pal { position: absolute; left: max(var(--gutter), calc(50% - 340px)); bottom: 21%; width: 92px; transform-origin: 50% 100%; }
 .pl-pal svg { display: block; width: 100%; }
 .pl.keys .pl-pal, .pl.keys .pl-sun { display: none; }
 .pl.keys .pl-hills { height: 30%; }
@@ -77,7 +77,7 @@
 /* ---------- build ---------- */
 .pl-t-build { gap: var(--s5); }
 .pl-line { display: flex; flex-wrap: wrap; align-content: flex-start; justify-content: center; gap: 10px 8px; min-height: 142px; margin-top: auto; padding: var(--s4) var(--s3) var(--s3); border-radius: var(--r2); corner-shape: var(--corner); background: repeating-linear-gradient(#0000 0 58px, var(--line) 58px 60px) 0 var(--s4), var(--paper-2); }
-.pl-tile { min-height: 48px; padding: 8px 14px; }
+.pl-tile { min-width: 46px; min-height: 48px; padding: 8px 14px; justify-content: center; }
 .pl-tile .pl-key { min-width: 20px; height: 20px; line-height: 20px; margin-right: -6px; background: none; color: var(--ink-2); }
 .pl-tile.ok .pl-key, .pl-tile.fixed .pl-key, .pl-tile.off .pl-key { display: none; }
 .pl-tile.off { --bg: var(--bad-soft); --ec: var(--bad); --fg: var(--on-bad-soft); }
@@ -198,7 +198,7 @@
 .pl-minor { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--s2) var(--s3); }
 .pl-main { width: 100%; }
 .pl-fb { position: relative; z-index: 5; grid-area: 2/1/4/2; align-self: end; max-height: 82%; overflow: auto; display: grid; gap: var(--s4); padding: var(--s4) max(var(--gutter), calc(50% - 340px)) calc(var(--s4) + var(--safe-b)); background: var(--good-soft); color: var(--on-good-soft); }
-.pl-fb.no { background: var(--bad-soft); color: var(--on-bad-soft); }
+.pl-fb.no { background: color-mix(in oklab, var(--pop) 38%, var(--paper)); color: var(--ink); } /* a miss is a lamp going on, not an alarm */
 .pl-fbin { display: grid; gap: var(--s2); font: 600 var(--t3)/1.4 var(--font); }
 .pl-fbt { display: flex; align-items: center; gap: 10px; font: 900 var(--t4)/1.05 var(--font-big); } .pl-fbt b { font-weight: inherit; }
 .pl-fbb s { opacity: .75; margin-right: 6px; } .pl-why { font: 500 var(--t2)/1.42 var(--font); }
@@ -210,18 +210,19 @@
 .pl-burst { position: fixed; z-index: 50; pointer-events: none; } .pl-burst i { position: absolute; width: 15px; height: 10px; margin: -5px -7px; border-radius: 60% 0 60% 0; background: var(--hue); }
 
 /* ---------- the end ---------- */
-.pl.ended { --sky-h: min(50vh, 420px); }
+.pl.ended { --sky-h: min(43vh, 400px); }
 .pl.ended .pl-stage { grid-area: 1/1/3/2; padding: 0; z-index: 3; }
-.pl.ended .pl-hills { height: 40%; } .pl.ended .pl-pal { width: 104px; bottom: 15%; left: max(8px, calc(50% - 340px)); }
+.pl.ended .pl-hills { height: 40%; } .pl.ended .pl-pal { width: 108px; bottom: 20%; left: max(8px, calc(50% - 340px)); }
 .pl-wreathbox { position: relative; display: grid; place-items: center; height: var(--sky-h); padding-top: calc(10px + var(--safe-t)); }
 .pl-wreath { width: min(calc(var(--sky-h) - 34px), 86vw, 380px); overflow: visible; }
 .pl-wreath g { transform-box: view-box; } .pl-bloom { transform-box: fill-box; transform-origin: 50% 50%; }
 .pl-score { position: absolute; display: grid; place-content: center; justify-items: center; width: min(calc(var(--sky-h) * .5), 200px); aspect-ratio: 1; border-radius: 50%; background: var(--paper); color: var(--ink); text-align: center; }
 .pl-score b { font: 900 clamp(3rem, 16vw, 5rem)/.9 var(--font-big); } .pl-score b[data-len="l"] { font-size: clamp(2.4rem, 12vw, 3.8rem); } .pl-score small { max-width: 8em; font: 600 var(--t1)/1.15 var(--font); }
-.pl-paper { display: grid; justify-items: center; gap: var(--s4); max-width: calc(560px + var(--gutter) * 2); margin: 0 auto; padding: var(--s3) var(--gutter) var(--s5); text-align: center; background: var(--paper); }
+.pl-paper { display: grid; justify-items: center; gap: var(--s3); max-width: calc(560px + var(--gutter) * 2); margin: 0 auto; padding: var(--s3) var(--gutter) var(--s5); text-align: center; background: var(--paper); }
 .pl-etitle { font: 900 var(--t6)/.96 var(--font-big); text-wrap: balance; }
 .pl-eline { font: 600 var(--t3)/1.35 var(--font); color: var(--ink-2); text-wrap: balance; margin-top: calc(var(--s2) * -1); } .pl-eline.small { font-size: var(--t2); margin: 0; }
 .pl-carrots { display: flex; align-items: center; gap: var(--s2); font: 600 var(--t2)/1.25 var(--font); text-align: left; } .pl-cn { font: 900 var(--t5)/1 var(--font-big); }
+.pl-stage { mask-image: linear-gradient(#000 calc(100% - 18px), #0000); }
 .pl-tags { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--s2); }
 .pl-day { display: flex; justify-content: center; gap: var(--s5); }
 .pl-dayi { display: grid; justify-items: center; gap: 5px; min-width: 70px; } .pl-dayi small { font: 600 var(--t1)/1.2 var(--font); }
@@ -241,3 +242,6 @@
 }
 @media (max-height: 720px) { .pl-pic { width: 120px; } .pl { --sky-h: 96px; } .pl-pal { width: 62px; } .pl-mic { width: 88px; height: 88px; } }
 @media (prefers-reduced-motion: reduce) { .pl-sun, .pl-sun .rays { transition: none; } .pl-mic.on .pl-ring { animation: none; opacity: .7; scale: 1.2; } }
+.pl.keys .pl-minor { flex-wrap: nowrap; justify-content: flex-start; }
+.pl-deck { width: 100%; max-width: 380px; justify-self: center; }
+@media (min-width: 900px) { .pl-sort { grid-template-columns: 110px minmax(0, 1fr) 110px; } .pl-ln.now .pl-src { font-size: var(--t5); } .pl-write { font-size: var(--t4); min-height: 116px; } .pl-ln .pl-src, .pl-own, .pl-was { font-size: var(--t3); } .pl-chip { font-size: var(--t4); } .pl-page h2 { font-size: var(--t5); } }

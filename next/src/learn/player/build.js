@@ -1,5 +1,5 @@
 /* BUILD: hear a sentence and put its words on the line. One tile may be a trap. Tap to place, tap to take back, drag to move.
-   Keys: type a word (or its number) to place it, Backspace takes the last one back, Enter checks.
+   Keys: type a word (or its number) to place it, Space takes the nearest one, Backspace takes the last one back, Enter checks.
    item = { full, tiles: ["I", "went", …, "goed"], trap?, s? (the sentence with its gap, shown on request), hint?, check(words) -> bool, tip } */
 import { t } from "../../core/i18n.js";
 import { shuffle } from "../../core/progress.js";
@@ -44,7 +44,7 @@ export default {
       await new Promise((r) => x.later(r, 420));
       x.settle({ ok, say: item.full, words: order, why: tipHtml(item.tip) });
     }
-    x.el.append(h("p.pl-ask-l", {}, x.words(item.label || t(canSpeak ? "Listen and build it" : "Build the sentence", canSpeak ? "Escucha y ármala" : "Arma la oración"))), item.hint ? clue(item.hint) : null, item.prompt ? h("p.pl-sub", { text: item.prompt }) : null, line, peek, bank);
+    x.el.append(...[h("p.pl-ask-l", {}, x.words(item.label || t(canSpeak ? "Listen and build it" : "Build the sentence", canSpeak ? "Escucha y ármala" : "Arma la oración"))), item.hint ? clue(item.hint) : null, item.prompt ? h("p.pl-sub", { text: item.prompt }) : null, line, peek, bank].filter(Boolean));
     tiles.forEach((b, i) => x.rise(b, 40 + i * 35));
     const show = () => { peek.replaceChildren(sentence(item.s, { lang: x.lang }).el); x.rise(peek.firstChild); };
     x.minor([canSpeak && heard(x, item.full), canSpeak && heardSlow(x, item.full), item.s && canSpeak && { id: "peek", icon: "eye", label: t("Show the gap", "Ver la frase"), run: (b) => { b.remove(); show(); } }]);
@@ -54,14 +54,13 @@ export default {
       if (typing) return false;
       if (e.key === "Backspace") { const b = built().pop(); if (buf) buf = ""; else if (b) back(b); return true; }
       if (/^[1-9]$/.test(e.key) && !buf) { const b = tiles[+e.key - 1]; if (b) toggle(b); return !!b; }
-      if (!/^[\p{L}\d]$/u.test(e.key) && !(e.key === " " && buf)) return e.key === " " && e.target.tagName !== "BUTTON";
-      const free = tiles.filter((b) => b.parentNode !== line);
-      if (e.key !== " ") buf += bare(e.key);
-      clearTimeout(bufT); bufT = setTimeout(() => { buf = ""; mark([]); }, 1600);
-      let m = free.filter((b) => bare(b.dataset.w).startsWith(buf));
-      if (!m.length && e.key !== " ") { buf = bare(e.key); m = free.filter((b) => bare(b.dataset.w).startsWith(buf)); }
-      const same = m.length && m.every((b) => bare(b.dataset.w) === bare(m[0].dataset.w)), exact = m.find((b) => bare(b.dataset.w) === buf);
-      if (same || (e.key === " " && m.length)) { buf = ""; mark([]); place(exact || m[0]); } else mark(m);
+      if (!/^[\p{L}\d]$/u.test(e.key) && !((e.key === " " || e.key === "Enter") && buf)) return e.key === " " && e.target.tagName !== "BUTTON";
+      // A word goes on the line when it is complete and couldn't become a longer one; Space or Enter takes the nearest.
+      const free = tiles.filter((b) => b.parentNode !== line), like = (s) => free.filter((b) => bare(b.dataset.w).startsWith(s));
+      if (e.key !== " " && e.key !== "Enter") { const c = bare(e.key); buf = like(buf + c).length ? buf + c : c; }
+      clearTimeout(bufT); bufT = setTimeout(() => { buf = ""; mark([]); }, 2500);
+      const m = like(buf), exact = m.find((b) => bare(b.dataset.w) === buf);
+      if (exact && m.every((b) => bare(b.dataset.w) === buf) || ((e.key === " " || e.key === "Enter") && m.length)) { buf = ""; mark([]); place(exact || m[0]); } else mark(m);
       return true;
     };
     const mark = (m) => tiles.forEach((b) => b.classList.toggle("maybe", m.includes(b)));

@@ -24,7 +24,7 @@ export default {
       } });
     }
     const rate = () => { arc.remove(); count.remove(); mine.remove(); on?.(true); state.replaceChildren(x.words(t("Say your answer out loud. Did you?", "Di tu respuesta en voz alta. ¿Lo hiciste?"))); x.main(t("I did it", "Lo hice"), () => finish(true)); x.minor([{ label: t("Not yet", "Todavía no"), run: () => finish(false, t("Next time!", "¡La próxima!")) }]); };
-    x.el.append(h("p.pl-ask-l", {}, x.words(t("Free talk. Mistakes are fine!", "Habla libre. ¡No importan los errores!"))), h("div.pl-card", {}, h("p.pl-sentence", { text: item.text, "data-len": "m" }), item.tip ? h("p.pl-help", { text: item.tip }) : null), arc, count, mine, state);
+    x.el.append(h("p.pl-ask-l", {}, x.words(t("Free talk. Mistakes are fine!", "Habla libre. ¡No importan los errores!"))), h("div.pl-card", {}, h("p.pl-sentence", { text: item.text, "data-len": "m" }), item.tip ? h("p.pl-help", { text: item.tip }) : null), mine, arc, count, state);
     if (!canListen) rate(); else x.minor([{ id: "self", label: t("No mic?", "¿Sin micrófono?"), run: rate }]);
     x.keys = (e) => { if (e.key !== " " || !mic.isConnected) return false; mic.click(); return true; };
     x.off(() => stopListening(true));
