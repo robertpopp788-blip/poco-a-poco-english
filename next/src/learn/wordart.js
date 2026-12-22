@@ -41,6 +41,7 @@ export const DRAWN = [
   ["park","park","parque"],
   ["city","city","ciudad"],
   ["mountain","mountain","montaña"],
+  ["bank","bank","banco"],
   ["hotel","hotel","hotel"],
   ["restaurant","restaurant","restaurante"],
   ["hand","hand","mano"],
