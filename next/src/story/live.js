@@ -93,7 +93,7 @@ function receive({ from, ev, data: d }) {
   }
   const f = room.friends.get(from), t = performance.now(), fl = room.flood.get(from) || { n: 0, at: t }; if (t - fl.at > 1000) { fl.n = 0; fl.at = t; } if (++fl.n > 10) return; room.flood.set(from, fl);
   if (!f?.actor || d.key !== room.key) return;
-  if (ev === "emo" && FACES[d.k] !== undefined) { say(f.actor.id, d.k, null); if (d.k === "wave") M.act(f.actor, "wave"); }
+  if (ev === "emo" && FACES[d.k] !== undefined) { say(f.actor.id, d.k, null); M.act(f.actor, FACES[d.k].pose); }
   else if (ev === "say" && PHRASES[d.k]) say(f.actor.id, null, line(d.k));
   else if (ev === "chat") { const c = globalThis.POCO_CHAT_RULES?.clean?.(d.t) || clean(d.t); if (!c.ok) return; say(f.actor.id, null, c.text); note(from, f.name, c.text); }
   else if (ev === "soc") tell({ type: "soc", from, data: d });
@@ -107,7 +107,7 @@ export function note(from, name, text) { log.push({ from, name, text, at: Date.n
 /* What she says: a face, a ready phrase, or her own words (at most 20 a minute). */
 let words = [];
 export function speak({ face, phrase, text }) {
-  if (face) { send("emo", { k: face }); say("player", face); if (face === "wave") M.play("wave"); return true; }
+  if (face) { send("emo", { k: face }); say("player", face); M.act(world.actor("player"), FACES[face].pose); world.engine?.wake(); return true; }
   if (phrase !== undefined) { send("say", { k: phrase }); say("player", null, line(phrase)); return true; }
   const c = globalThis.POCO_CHAT_RULES?.clean?.(text) || clean(text), t = Date.now(); words = words.filter((x) => t - x < 60000);
   if (!c.ok) { if (c.why === "long") app.toast(app.t("That's a bit long. Two messages?", "Está un poco largo. ¿Y si son dos mensajes?")); return false; }

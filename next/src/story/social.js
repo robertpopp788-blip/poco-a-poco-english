@@ -9,15 +9,17 @@ import { block } from "./notes.js";
 import "./story.css";
 
 addIcons({ hand: '<path class="d" d="M8 13V6.500a1.500 1.500 0 0 1 3 0V5a1.500 1.500 0 0 1 3 0v1.500a1.500 1.500 0 0 1 3 0V9a1.500 1.500 0 0 1 3 0v5.500a7 7 0 0 1-7 7c-3 0-4.700-1.300-6.200-3.600L4 13.700a1.600 1.600 0 0 1 2.600-1.800z"/><path d="M8 13V6.500a1.500 1.500 0 0 1 3 0V11M11 10.500V5a1.500 1.500 0 0 1 3 0v5.500M14 10.500v-4a1.500 1.500 0 0 1 3 0V11M17 11V9a1.500 1.500 0 0 1 3 0v5.500a7 7 0 0 1-7 7c-3 0-4.700-1.300-6.200-3.600L4 13.700a1.600 1.600 0 0 1 2.600-1.800L8 13.500"/>' });
-const t = app.t, round = '<circle cx="24" cy="24" r="20" fill="#ffd65e" stroke="#c98a12" stroke-width="2.500"/>', ink = 'fill="none" stroke="#5b3612" stroke-width="3" stroke-linecap="round"';
+const t = app.t;
+/* What she says without words: she does it herself, and the bubble shows the same pose as a line drawing (never a yellow face). */
+const FIG = '<circle cx="24" cy="13" r="6.500"/><path d="M17.700 11.500c3 1 8.500.6 11.300-2.300M20 21.500h8l4 14.500H16zM21 36v6.500M27 36v6.500"/>', POSE = { wave: "wave", heart: "hug", laugh: "laugh", wow: "cheer" };
 const ART = {
-  wave: '<g transform="scale(2)" fill="#ffd9b8" stroke="#a5603a" stroke-width="1.500" stroke-linejoin="round" stroke-linecap="round"><path d="M8 13V6.500a1.500 1.500 0 0 1 3 0V5a1.500 1.500 0 0 1 3 0v1.500a1.500 1.500 0 0 1 3 0V9a1.500 1.500 0 0 1 3 0v5.500a7 7 0 0 1-7 7c-3 0-4.700-1.300-6.200-3.600L4 13.700a1.600 1.600 0 0 1 2.600-1.800z"/><path d="M11 7v4M14 7v4M17 9v2.500"/></g>',
-  heart: '<path d="M24 42C15 36 4 28 4 16.500A10.500 10.500 0 0 1 24 11a10.500 10.500 0 0 1 20 5.500C44 28 33 36 24 42Z" fill="#ff5c93" stroke="#c4245c" stroke-width="2.800" stroke-linejoin="round"/>',
-  laugh: `${round}<path ${ink} d="M14.500 20.500q3.300-4.300 6.600 0M27 20.500q3.300-4.300 6.600 0"/><path d="M13.500 26.500h21a10.500 10.500 0 0 1-21 0Z" fill="#7a2e1d"/>`,
-  wow: `${round}<circle cx="17.500" cy="19.500" r="3" fill="#5b3612"/><circle cx="30.500" cy="19.500" r="3" fill="#5b3612"/><ellipse cx="24" cy="32" rx="4.500" ry="5.500" fill="#7a2e1d"/>` };
-const NAMES = { wave: ["Hello", "Hola"], heart: ["Heart", "Corazón"], laugh: ["Laugh", "Risa"], wow: ["Wow", "Guau"] };
-const art = (k, s) => el("span.fart", { html: `<svg viewBox="0 0 48 48" width="${s}" height="${s}" aria-hidden="true">${ART[k]}</svg>`, role: "img", "aria-label": NAMES[k][0] });
-for (const k in ART) L.FACES[k] = { say: () => ({ main: art(k, 44) }) };
+  wave: `${FIG}<path d="M20 22.500l-6.500 8M28 22.500l7.500-8.500V8.500M40 6.500l2.500-2M41.500 11.500h3"/>`,
+  heart: `${FIG}<path d="M20 22.500l-7 3.500 6 3M28 22.500l7 3.500-6 3"/><path class="full" d="M24 33.500c-3.300-2.200-5-4.100-5-6.300a2.600 2.600 0 0 1 5-1 2.600 2.600 0 0 1 5 1c0 2.200-1.700 4.100-5 6.300z"/>`,
+  laugh: `${FIG}<path d="M20 22.500l-5.500 5 6 3M28 22.500l5.500 5-6 3M21.300 13.800q2.700 3.600 5.400 0M11 7.500L8 5.500M10 13H6.500M37 7.500l3-2M38 13h3.500"/>`,
+  wow: `${FIG}<path d="M20 22.500l-7.500-8V8.500M28 22.500l7.500-8V8.500M24 3.500V1.500M15.500 4.500L14 2.500M32.500 4.500L34 2.500"/><circle class="full" cx="24" cy="15.300" r="1.500"/>` };
+const NAMES = { wave: ["Hello", "Hola"], heart: ["Love", "Cariño"], laugh: ["Haha", "Jaja"], wow: ["Wow", "Guau"] };
+const art = (k, s) => el("span.fart", { html: `<svg viewBox="0 0 48 48" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ART[k]}</svg>`, role: "img", "aria-label": NAMES[k][0] });
+for (const k in ART) L.FACES[k] = { say: () => ({ main: art(k, 52) }), pose: POSE[k] };
 
 export const face = (id, k) => world.say(id, L.FACES[k].say, { ms: 2600, name: "", wait: id !== "player" });
 
@@ -42,21 +44,23 @@ function show(id) {
   who = id || null; if (!panel) { panel = document.body.appendChild(el("section.soc", { role: "dialog", "aria-label": "Moves and friends" })); panel.addEventListener("keydown", (e) => { if (e.key === "Escape") { e.preventDefault(); shut(); btn?.focus(); } if (e.target.tagName === "INPUT" || /^Arrow|^ $|^Enter$/.test(e.key)) e.stopPropagation(); }); }
   btn?.setAttribute("aria-expanded", "true"); draw();
 }
+/* A low drawer along the bottom: she and her friends stay in the picture above it. What doesn't fit in a row slides sideways on a phone. */
 function draw() {
   const n = L.friends().length; log = null; if (!n) tab = null;
   const body = !n ? el("div", moves()) : Tabs([{ id: "moves", title: t("Moves", "Gestos"), draw: (p) => p.append(moves()) }, { id: "say", title: t("Say", "Decir"), draw: (p) => p.append(say()) }, { id: "friends", title: t("Together", "Juntos"), draw: (p) => p.append(friends()) }], { on: tab || "moves", onOpen: (x) => { tab = x; fit(); } });
+  panel.classList.toggle("with", n > 0);
   panel.replaceChildren(el("header.soc-h", el("h2.title", words(n ? t(`${n === 1 ? L.friends()[0].name + " is" : n + " friends are"} here`, n === 1 ? `${L.friends()[0].name} está aquí` : `Hay ${n} amistades aquí`) : t("Moves", "Gestos"))), IconButton("close", "Close", () => { shut(); btn?.focus(); }, { kind: "bare" })), body); fit();
 }
-const fit = () => requestAnimationFrame(() => { if (panel) world.cover("moves", innerWidth < 900 ? { bottom: innerHeight - panel.getBoundingClientRect().top } : null); });
+const fit = () => requestAnimationFrame(() => { if (panel) world.cover("moves", { bottom: innerHeight - panel.getBoundingClientRect().top }); });
+const chip = (label, run, { icon, main, ...o } = {}) => el("button.press.soc-m", { type: "button", class: main ? "main" : "", onclick: run, ...o }, icon && Icon(icon), el("span", words(label)));
 function moves() {
-  return el("div", el("div.soc-g", M.MOVES.map(([id, en, es]) => el("button.press.soc-m", { type: "button", onclick: () => M.play(id) }, words(t(en, es))))),
-    el("div.soc-x", Button(t("Take a photo", "Tomar una foto"), () => { shut(); import("./photo.js").then((m) => m.photo()); }, { icon: "camera", id: "photo" }), T.night() ? Button(t("Fireworks", "Fuegos artificiales"), () => T.launch(), { kind: "soft", icon: "star" }) : ""));
+  return el("div.soc-g.two", chip(t("Photo", "Foto"), () => { shut(); import("./photo.js").then((m) => m.photo()); }, { icon: "camera", main: true, id: "photo" }), T.night() && chip(t("Fireworks", "Fuegos artificiales"), () => T.launch(), { icon: "star" }),
+    M.MOVES.map(([id, en, es]) => chip(t(en, es), () => M.play(id))));
 }
 function say() {
   const inp = el("input", { type: "text", maxlength: "280", autocomplete: "off", enterkeyhint: "send", "aria-label": "Say something", placeholder: "Say something" });
   log = el("ol.soc-log", { "aria-live": "polite" }); setTimeout(chat);
-  return el("div.soc-say", el("div.soc-f", Object.keys(ART).map((k) => el("button.press.soc-face", { type: "button", "aria-label": NAMES[k][0], onclick: () => L.speak({ face: k }) }, art(k, 36)))),
-    el("div.soc-p", L.PHRASES.map((p, i) => el("button.press.soc-m", { type: "button", onclick: () => L.speak({ phrase: i }) }, words(t(...p))))), log,
+  return el("div.soc-say", el("div.soc-g", Object.keys(ART).map((k) => el("button.press.soc-m.soc-face", { type: "button", "aria-label": NAMES[k][0], onclick: () => L.speak({ face: k }) }, art(k, 42))), L.PHRASES.map((p, i) => chip(t(...p), () => L.speak({ phrase: i })))), log,
     el("form.ttype", { onsubmit: (e) => { e.preventDefault(); if (L.speak({ text: inp.value })) inp.value = ""; } }, inp, el("button.press.tpick.main", { type: "submit", "aria-label": "Send" }, Icon("send"))));
 }
 /* Her words and theirs are text, never markup. Somebody rude is one tap away from gone. */
@@ -67,8 +71,8 @@ function chat() {
 }
 function friends() {
   const all = L.friends(); who = all.some((f) => f.id === who) ? who : all[0]?.id; const f = L.friend(who); if (!f) return el("p");
-  const b = (w, icon) => el("button.press.soc-m", { type: "button", disabled: T.doing() && w !== T.doing(), onclick: () => { shut(); T.ask(who, w); } }, words(t(T.ASKS[w][2], T.ASKS[w][3])));
+  const b = (w) => chip(t(T.ASKS[w][2], T.ASKS[w][3]), () => { shut(); T.ask(who, w); }, { disabled: !!T.doing() && w !== T.doing() });
   return el("div", all.length > 1 && Pick(all.map((x) => ({ id: x.id, title: x.name })), who, (id) => { who = id; draw(); }, { label: "Friend" }),
-    el("div.soc-g", b("hi5"), b("hug"), b("hands"), b("sit"), b("ball"), b("disc"), T.night() ? b("fw") : ""),
-    el("div.soc-x", Button(t(`Go with ${f.name}`, `Ir con ${f.name}`), () => { shut(); world.follow(f.actor.id); }, { kind: "soft", icon: "walk" }), Button(t("Photo of everybody", "Foto de todos"), () => { shut(); T.askAll(); import("./photo.js").then((m) => m.photo()); }, { icon: "camera" })));
+    el("div.soc-g", b("hi5"), b("hug"), b("hands"), b("sit"), b("ball"), b("disc"), T.night() && b("fw"),
+      chip(t(`Go with ${f.name}`, `Ir con ${f.name}`), () => { shut(); world.follow(f.actor.id); }, { icon: "walk" }), chip(t("Photo of everybody", "Foto de todos"), () => { shut(); T.askAll(); import("./photo.js").then((m) => m.photo()); }, { icon: "camera", main: true })));
 }

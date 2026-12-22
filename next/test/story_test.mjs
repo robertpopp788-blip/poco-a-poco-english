@@ -21,6 +21,7 @@ for (const side of ["en", "es", "geo"]) {
     check("a guide on each side, and never the model of a companion", ["en", "es", "geo"].every((s) => P.guideOf(s) && !cast[P.guideOf(s).model].pet));
     check("everybody has a portrait", P.PEOPLE.every((p) => existsSync(new URL("../" + P.PORTRAIT(p.id), import.meta.url))));
     const real = JSON.parse(text("src/world/places/layout/es.json")).spots; check("Spanish spots exist", P.ofSide("es").every((p) => Object.values(p.day).flat().every((x) => x.spot === "guide" || real[x.spot])), P.ofSide("es").flatMap((p) => Object.values(p.day).flat()).filter((x) => x.spot !== "guide" && !real[x.spot]));
+    check("Geography is no language lesson: not one marked word, no \"how do you say\"", !/\*[^*]+\*|how do you say hello|where are you from|are you hungry|do you like/i.test(files.geo.split("`")[1])); const talks = [...files.geo.split("`")[1].matchAll(/^1: (.+)$/gm)].map((m) => m[1]); check("Geography: 130 conversations, each of them once", talks.length >= 130 && new Set(talks).size === talks.length, talks.length);
     for (const [s, f] of Object.entries(files)) {
       const body = f.replace(/^\/\*[\s\S]*?\*\//, ""); check(s + ": no emoji", !/\p{Extended_Pictographic}/u.test(body)); check(s + ": every brace is closed", (body.match(/{/g) || []).length === (body.match(/}/g) || []).length);
       check(s + ": the girl's and boy's Spanish has two sides", [...body.matchAll(/\{([^{}]*\|[^{}]*)\}/g)].every((m) => m[1].split("|").length === 2));
@@ -31,13 +32,14 @@ for (const side of ["en", "es", "geo"]) {
   /* Everybody can hold a conversation to its end, whatever is picked. */
   await Talk.ready(side); const folk = P.ofSide(side); let beats = 0;
   for (const p of folk) { // several days in a row: always another conversation, until all of them have been
-    const six = Array.from({ length: 6 }, () => V.chat(p.id)?.key), again = V.chat(p.id)?.key; check(`${p.id}: six conversations before one comes back`, new Set(six).size === 6 && six[0] && six.includes(again), six);
+    const many = side === "geo" ? L.parse(files.geo.split("`")[1])[p.id].chats.length : 6, six = Array.from({ length: many }, () => V.chat(p.id)?.key), again = V.chat(p.id)?.key; check(`${p.id}: ${side === "geo" ? "eleven" : "six"} conversations before one comes back`, many >= (side === "geo" ? 11 : 6) && new Set(six).size === many && six[0] && six.includes(again), six);
     const own = files[side].split(/^@/m).find((x) => x.startsWith(p.id)) || ""; check(`${p.id} has secrets nobody else has`, /^h4:/m.test(own) && /^h8:/m.test(own));
   }
   for (const p of folk) for (const hour of [9, 15, 20]) for (let run = 0; run < 3; run++) {
     let b = Talk.open(p.id, { hour }), n = 0, r = run + hour;
     while (b && n++ < 60) {
       beats++; const say = b.say; if (!say?.main || /undefined|\{|\}|null/.test(say.main + say.help)) { check(`${p.id} says a whole line`, false, say); break; }
+      if (side === "geo" && /\*/.test(say.main + b.picks.map((x) => x.say.main))) check("Geography: no word is marked as vocabulary", false, say);
       if (side === "geo" && say.help) check("Geography is in English only", false, say);
       if (b.picks.filter((x) => !x.off).some((x) => !(x.say.main || x.card) || /undefined|\{|\}/.test(x.say.main))) { check(`${p.id}: every answer has words`, false, b.picks.map((x) => x.say)); break; }
       const live = b.picks.filter((x) => !x.off), bye = live.find((x) => x.bye); r = (r * 7 + 3) % 1009;

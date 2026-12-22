@@ -36,8 +36,8 @@ export class Hud {
   /** One voice at a time. New words take the place of the old ones; { wait: true } lets them finish first. Words that stay (ms: Infinity) step back meanwhile and return. */
   say(id, said, { ms, name, help, wait } = {}) {
     said = text(said); this.hush(id, true);
-    const main = said?.main ?? String(said), small = help ?? said?.help, read = Math.min(7000, 900 + 55 * main.length);
-    const b = { id, read, ms: ms ?? Math.min(9000, 1900 + 62 * (main.length + (small?.length || 0) * 0.4)), until: 0, node: el("div.w-say", name && el("b", name), el("span", main), small && el("span.help", small)) }, up = this.up, polite = wait && up && up.ms !== Infinity;
+    const main = said?.main ?? String(said), small = help ?? said?.help, long = main.length || 16, read = Math.min(7000, 900 + 55 * long); // a drawing has no length
+    const b = { id, read, ms: ms ?? Math.min(9000, 1900 + 62 * (long + (small?.length || 0) * 0.4)), until: 0, node: el("div.w-say", name && el("b", name), el("span", main), small && el("span.help", small)) }, up = this.up, polite = wait && up && up.ms !== Infinity;
     if (!wait) for (const o of [...this.bubbles.values()]) if (o.ms !== Infinity) this.hush(o.id, true); // nobody goes on afterwards about what was said before
     this.bubbles.set(id, b);
     if (polite) { const rest = [...this.bubbles.values()].filter(o => o !== up && o.ms !== Infinity); if (rest.length > 3) this.bubbles.delete(rest[0].id); this.#till(up, Math.max(600, up.until - performance.now())); } else this.#show(wait ? [...this.bubbles.values()].find(o => o.ms !== Infinity) || b : b);
