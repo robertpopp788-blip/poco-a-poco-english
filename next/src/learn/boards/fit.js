@@ -1,5 +1,5 @@
 /* How big the tiles of a board can be, so that the whole board is on screen whenever that leaves tiles you can read and press.
-   Pure numbers: next/test/boards.test.mjs runs it without a browser. */
+   Pure numbers: next/test/board_rules_test.mjs runs it without a browser. */
 
 /* Rows needed when some tiles must stay together (look-alike flags sit side by side). packs = [3, 2, 4, ...]
    -> [[start of the row's packs, ...]] or null when a pack is wider than a row. */

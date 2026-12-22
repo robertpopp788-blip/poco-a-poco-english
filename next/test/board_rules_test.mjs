@@ -1,4 +1,4 @@
-/* The board engine's rules: node next/test/boards.test.mjs */
+/* The board engine's rules: node next/test/board_rules_test.mjs */
 import assert from "node:assert/strict";
 import { fit, packRows, wrapLines, fitText } from "../src/learn/boards/fit.js";
 import { line, drill, result, runner, mmss } from "../src/learn/boards/score.js";

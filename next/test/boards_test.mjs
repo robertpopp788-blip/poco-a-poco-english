@@ -96,6 +96,17 @@ for (const [k, n] of [["us", 50], ["eu", 45], ["af", 54]]) {
   check(`${k}: the map ends at 100%`, (await ended()) && (await best({ us: "caps", eu: "capsEu", af: "capsAf" }[k] + "|bests|map"))?.pct === 100, await best({ us: "caps", eu: "capsEu", af: "capsAf" }[k] + "|bests"));
 }
 await view(LAPTOP); await open("board", { set: "us", id: "1-10", mode: "map", hard: true }, ".mg-map canvas"); check("hard: the map doesn't name the state", await page.evaluate(() => document.querySelector(".bd-sub").hidden || !document.querySelector(".bd-sub").textContent)); await audit("the map on a laptop");
+/* Wheel, drag and buttons on a laptop; two fingers on a phone. The place under the pointer stays under it. */
+const under = (x, y) => page.evaluate((x, y) => { const m = document.querySelector(".mg-map"), r = m.getBoundingClientRect(), v = m.view.v; return { x: v.x + (x - r.left) / v.k, y: v.y + (y - r.top) / v.k, zoom: m.view.zoom }; }, x, y);
+{ const a = await under(700, 450); await page.mouse.move(700, 450); for (let i = 0; i < 4; i++) { await page.mouse.wheel({ deltaY: -120 }); await sleep(60); } await sleep(500); const b = await under(700, 450);
+  check("the wheel zooms in on the pointer", b.zoom > a.zoom * 1.3 && Math.hypot(a.x - b.x, a.y - b.y) < 6, [a, b]);
+  await page.mouse.down(); await page.mouse.move(620, 410, { steps: 6 }); const c = await under(620, 410); check("dragging holds the map", Math.hypot(b.x - c.x, b.y - c.y) < 6, [b, c]); await page.mouse.up(); await sleep(500);
+  check("a drag is not a press", await page.evaluate(() => document.querySelector(".bd-count").textContent.startsWith("0/") && !/tries/.test(document.querySelector(".bd-msg").textContent)));
+  await page.click('[aria-label="The whole map"]'); await sleep(600); check("one button shows the whole map again", (await under(0, 0)).zoom < 1.01); }
+await view(PHONE); await open("board", { set: "eu", id: "1-45", mode: "map" }, ".mg-map canvas"); await sleep(400);
+{ const cdp = await page.createCDPSession(), touch = (type, pts) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: pts.map(([x, y], id) => ({ x, y, id })) }), a = await under(200, 450);
+  await touch("touchStart", [[180, 450], [220, 450]]); for (let i = 1; i <= 8; i++) { await touch("touchMove", [[180 - i * 8, 450], [220 + i * 8, 450]]); await sleep(16); } const b = await under(200, 450); await touch("touchEnd", []); await sleep(300);
+  check("two fingers zoom in between them", b.zoom > a.zoom * 2 && Math.hypot(a.x - b.x, a.y - b.y) < 8, [a, b]); check("and press nothing", await page.evaluate(() => !/tries/.test(document.querySelector(".bd-msg").textContent))); }
 /* Smooth on a slow phone: four times slower than this machine */
 await page.emulateCPUThrottling(4); await view(PHONE); await open("board", { set: "af", id: "1-54", mode: "map" }, ".mg-map canvas"); await sleep(700);
 const fps = await page.evaluate(async () => { const v = document.querySelector(".mg-map").view, t = []; let last = performance.now(); v.zoomBy(3); for (let i = 0; i < 60; i++) { await new Promise(requestAnimationFrame); const now = performance.now(); t.push(now - last); last = now; if (i > 12) { v.v.x += Math.sin(i / 9) * 1.5; v.hold(); v.ask(); } } t.sort((a, b) => a - b); return { middle: Math.round(t[30]), slow: Math.round(t[56]) }; });

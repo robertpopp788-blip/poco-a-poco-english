@@ -1,5 +1,5 @@
 /* Geography content: presidents, flags and look-alikes are read from the v90 files at the root (presidents.js, flags.js);
-   the capitals lists lived inside geo.js, so they were carried over here (next/test/geo.test.mjs checks they still match).
+   the capitals lists lived inside geo.js, so they were carried over here (next/test/geo_rules_test.mjs checks they still match).
    No DOM and no state: everything here can run in node. */
 import { deaccent, normT, flat, lev, checkTyped } from "../boards/text.js";
 export { flat };

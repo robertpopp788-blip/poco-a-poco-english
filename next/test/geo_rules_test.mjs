@@ -1,4 +1,4 @@
-/* Geography rules against the v90 sources: node next/test/geo.test.mjs */
+/* Geography rules against the v90 sources: node next/test/geo_rules_test.mjs */
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import vm from "node:vm";

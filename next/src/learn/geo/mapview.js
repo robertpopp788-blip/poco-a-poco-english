@@ -145,23 +145,21 @@ export class MapView {
   }
 
   listen() {
-    const c = this.cv, pts = new Map(); let moved = false, start = null, last = null, pinch = 0;
+    const c = this.cv, pts = new Map(); let moved = false, start = null, last = null, grip = null; // grip: what the two fingers took hold of
     const at = (e) => { const b = c.getBoundingClientRect(); return { x: e.clientX - b.left, y: e.clientY - b.top, t: performance.now() }; };
     c.style.touchAction = "none"; c.tabIndex = 0; c.setAttribute("role", "application");
     c.addEventListener("pointerdown", (e) => {
       if (e.button) return;
       pts.set(e.pointerId, at(e)); try { c.setPointerCapture(e.pointerId); } catch (x) { /* synthetic */ }
       this.to = null; this.vel = null;
-      if (pts.size === 1) { moved = false; start = last = at(e); } else { moved = true; const [a, b] = [...pts.values()]; pinch = Math.hypot(a.x - b.x, a.y - b.y); }
+      if (pts.size === 1) { moved = false; start = last = at(e); } else { moved = true; const [a, b] = [...pts.values()], mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2; grip = { d: Math.max(20, Math.hypot(a.x - b.x, a.y - b.y)), k: this.v.k, x: this.v.x + mx / this.v.k, y: this.v.y + my / this.v.k }; }
     });
     c.addEventListener("pointermove", (e) => {
       const p = pts.get(e.pointerId), q = at(e);
       if (!p) { if (e.pointerType === "mouse") this.setHover(q); return; }
       if (pts.size === 2) {
         const o = [...pts.entries()].find(([id]) => id !== e.pointerId)[1], d = Math.hypot(q.x - o.x, q.y - o.y), mx = (q.x + o.x) / 2, my = (q.y + o.y) / 2;
-        this.v.x -= (q.x - p.x) / 2 / this.v.k; this.v.y -= (q.y - p.y) / 2 / this.v.k;
-        if (pinch) this.zoomBy(d / pinch, mx, my, 0);
-        pinch = d;
+        if (grip) { const k = clamp((grip.k * d) / grip.d, this.fitK, this.fitK * this.maxZoom); this.v = this.held({ k, x: grip.x - mx / k, y: grip.y - my / k }); this.ask(); }
       } else if (moved || Math.hypot(q.x - start.x, q.y - start.y) > (e.pointerType === "mouse" ? 4 : 9)) {
         if (!moved) { moved = true; c.style.cursor = "grabbing"; this.hover = null; }
         this.v.x -= (q.x - p.x) / this.v.k; this.v.y -= (q.y - p.y) / this.v.k; this.hold();
@@ -172,8 +170,8 @@ export class MapView {
     });
     const up = (e) => {
       if (!pts.delete(e.pointerId)) return;
-      pinch = 0; c.style.cursor = "";
-      if (pts.size) return;
+      grip = null; c.style.cursor = "";
+      if (pts.size) { last = [...pts.values()][0]; return; }
       const q = at(e);
       if (moved) { if (this.push && q.t - this.push.t < 60 && !calm() && Math.hypot(this.push.x, this.push.y) > 0.15) this.vel = { ...this.push, last: q.t }; this.push = null; this.dirty = true; this.ask(); return; }
       if (e.type === "pointerup") { this.cursor = null; this.tap(q.x, q.y, e.pointerType !== "mouse"); }
