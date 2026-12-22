@@ -117,5 +117,5 @@ export function compareWritten(models, typed) {
     if (!best || score > best.score + 1e-9) { let off = 0; best = { model, score, extra, how, words: rawWords(model).map((w) => { const n = tokens(w).length, h = how.slice(off, off + n); off += n; return [w, ["miss", "slip", "accent"].find((k) => h.includes(k)) || "ok"]; }) }; }
   }
   const { how, ...out } = best, bad = how.filter((h) => h === "miss").length;
-  return { ...out, verdict: out.extra.length || bad || how.includes("slip") ? (out.score >= 0.5 ? "close" : "no") : how.includes("accent") ? "accent" : "ok" };
+  return { ...out, verdict: out.extra.length || bad || how.includes("slip") ? (out.score >= 0.7 ? "close" : "no") : how.includes("accent") ? "accent" : "ok" };
 }

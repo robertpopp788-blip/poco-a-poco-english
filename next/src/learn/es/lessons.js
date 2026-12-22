@@ -10,9 +10,11 @@ import * as pr from "../../core/progress.js";
 import { canListen, canSpeak } from "../../core/speech.js";
 import { esc } from "../../core/i18n.js";
 import { registerExercise, registerRound, startRound, player } from "../player.js";
-import { grammarItem, translateItem, lessonEnd, startLesson, speakPairs, inDays } from "../player/lessons.js";
+import { grammarItem, translateItem, helpWords, lessonEnd, startLesson, speakPairs, inDays } from "../player/lessons.js";
 import { cleanFull } from "../player/check.js";
-import { checkEs, checkTyped, esWordAnswers, enAnswers, bareEs } from "./check.js";
+import { checkEs, checkTyped, esWordAnswers, enAnswers, bareEs, deaccent, plainEs } from "./check.js";
+import { compareWritten } from "../player/spoken.js";
+import { letters } from "./typing.js";
 import { grammarMode, vocabMode, speakStage, speakPass } from "./schedule.js";
 import * as I from "./items.js";
 import { meaningOf } from "./meanings.js";
@@ -41,7 +43,29 @@ export function makeGrammar(q) {
 }
 export function makeSpeaking(q) {
   const it = q.it, b = box(it)?.box || 0, base = { id: it.id, ref: it, isNew: q.isNew, practice: q.practice, text: it.text, english: meaningOf(it.id), lvl: it.lvl };
-  return it.kind === "talk" ? { ...base, type: "es-talk", min: it.min, tip: it.tip } : { ...base, type: "es-say", stage: speakStage(q, b, canListen), need: speakPass(b), tip: it.tip ? { text: it.tip } : null };
+  return it.kind === "talk" ? { ...base, type: "es-talk", min: it.min, tip: it.tip } : { ...base, type: "es-say", means: "", stage: speakStage(q, b, canListen), need: speakPass(b), tip: it.tip ? { text: it.tip } : null };
+}
+/* The Translate lesson. A paragraph is first read in Spanish and put into English. Once it stuck twice (box 2) it comes the other way, which is harder:
+   the English is there and she writes the Spanish. Every version in es/paras.js counts, word order and all; the one she came nearest to is shown.
+   It is the same item in the same schedule: "Not quite" sends it down two boxes, and so back to the easier way. */
+export const KNOWN = 2;
+export const backward = (q) => (box(q.it)?.box || 0) >= KNOWN;
+export function makeTranslate(q, done) { return backward(q) ? intoSpanish(q, done) : translateItem(q, done); }
+const SMALL = new Set("a al con de del e el en la las le les lo los me mi mis nos o para pero por que se su sus te tu tus un una unas unos y".split(" "));
+function intoSpanish(q, done) {
+  const it = q.it, ways = it.s.map((x) => String(x[1]).split(" | ").map((v) => v.trim())), read = (k, v) => compareWritten(ways[k], v);
+  const marked = (r) => r.words.map(([w, how]) => (how === "ok" ? esc(w) : how === "accent" ? `<span class="key">${esc(w)}</span>` : `<span class="key miss">${esc(w)}</span>`)).join(" ");
+  const about = (r) => { const slip = r.words.find((w) => w[1] === "slip"), n = r.words.filter((w) => w[1] === "accent").length, plain = (w) => w.replace(/[^\p{L}\p{N}]/gu, "");
+    return r.verdict === "accent" ? (n > 1 ? "Right. Mind the accents:" : "Right. Mind the accent:") : slip && r.words.filter((w) => w[1] === "miss").length === 0 && !r.extra.length ? `So close. Look at the spelling of “${plain(slip[0])}”:` : r.extra.length && r.words.every((w) => w[1] === "ok") ? `Without “${r.extra[0].raw.toLowerCase()}”:` : "One good way, with what was different:"; };
+  return { id: it.id, ref: it, isNew: q.isNew, practice: q.practice, type: "lines", title: it.title, count: it.s.length, noRetry: true, back: true,
+    lead: "You know this one. Now the other way round, into Spanish.", tools: (box) => letters(box),
+    lines: it.s.map((x, k) => ({ text: x[0], model: ways[k][0], lang: "en", to: "es" })),
+    live: (k, v) => read(k, v).words.filter(([w]) => !SMALL.has(deaccent(w).replace(/[^a-z]/g, ""))).map((w) => w[1] !== "miss"),
+    help: (k) => helpWords(ways[k][0]).slice(0, 5).map(({ w, m }) => ({ w: m, m: w })),
+    judge(k, v) { const r = read(k, v); return { ok: r.verdict !== "no" && r.verdict !== "empty", close: r.verdict === "close", score: r.score, model: r.model, html: r.verdict === "ok" && plainEs(v) === plainEs(r.model) ? null : r.score < 0.25 ? esc(r.model) : marked(r), title: r.verdict === "ok" || r.verdict === "no" ? undefined : about(r), stay: r.verdict === "accent" }; },
+    review: { ask: "Other words can be right too. You decide: does yours say the same?",
+      check: (all, mine) => { const n = it.s.map((_, k) => read(k, mine[k])), size = (r) => r.words.length, score = n.reduce((a, r) => a + r.score * size(r), 0) / n.reduce((a, r) => a + size(r), 0); return { score, title: score >= 0.85 ? "That's real Spanish!" : score >= 0.5 ? "Close! Compare them." : "Compare them", share: `${Math.round(score * 100)}% of the words` }; },
+      done: (got, score) => { done(got ? Math.max(score, 0.8) : Math.min(score, 0.5)); return { ok: got }; } } };
 }
 /* The board drawing for a word, found by its Spanish. */
 let pics = null;
@@ -83,7 +107,7 @@ export function start(skill, { mode = "normal", restore } = {}) {
   const all = C()[skill], find = (id) => all.find((x) => x.id === id);
   let acc = null;
   const queue = restore ? restore.items.map((s) => ({ it: find(s.id), isNew: s.isNew, practice: s.practice, retry: s.retry })).filter((q) => q.it) : pr.buildQueue(skill, mode);
-  const make = { grammar: makeGrammar, speaking: makeSpeaking, translate: (q) => translateItem(q, (a) => { acc = a; }), vocab: makeWord, reading: (q) => ({ id: q.it.id, ref: q.it, isNew: q.isNew, practice: q.practice, type: "es-story", it: q.it, count: q.it.qs.length, noRetry: true }) }[skill];
+  const make = { grammar: makeGrammar, speaking: makeSpeaking, translate: (q) => makeTranslate(q, (a) => { acc = a; }), vocab: makeWord, reading: (q) => ({ id: q.it.id, ref: q.it, isNew: q.isNew, practice: q.practice, type: "es-story", it: q.it, count: q.it.qs.length, noRetry: true }) }[skill];
   let items = queue.flatMap(make); const refs = [...new Set(queue.map((q) => q.it))];
   if (skill === "grammar" && !restore) items = withRules(items);
   if (!items.length && mode === "normal" && pr.SKILLS.includes(skill)) pr.emptyLesson(skill);

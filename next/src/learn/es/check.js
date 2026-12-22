@@ -35,21 +35,3 @@ export function checkBoardEs(input, w) {
   const answers = esAnswers(w.en, w.pos === "adj"), typed = ART.test(w.en) ? input : bareEs(input);
   return [checkEs(typed, answers), answers, typed];
 }
-
-/* Speech: words without accents, and which words of the sentence were heard. */
-/** True if every word of the answer is in what was heard. */
-export function heardAll(answer, txt) {
-  const t = wordsEs(answer);
-  return t.length > 0 && alignWords(t, wordsEs(txt)).every(Boolean);
-}
-/** A spoken sentence against its text: { score 0..1, words: [[word as written, heard?], ...] } */
-export function scoreSpoken(text, txt) {
-  const target = wordsEs(text), hit = alignWords(target, wordsEs(txt));
-  let off = 0;
-  const words = String(text).split(/\s+/).filter(Boolean).map((w) => {
-    const n = wordsEs(w).length, ok = Array.from({ length: n }, (_, k) => hit[off + k]).every(Boolean);
-    off += n;
-    return [w, ok];
-  });
-  return { score: target.length ? hit.filter(Boolean).length / target.length : 0, words };
-}

@@ -24,6 +24,9 @@
 .es-word { font: 900 var(--t6)/1 var(--font-big); overflow-wrap: anywhere; text-wrap: balance; }
 .es-word em { font-style: normal; color: var(--good); }
 .es-mean { font: 600 var(--t3)/1.25 var(--font); color: var(--ink-2); }
+.es-before { margin-top: var(--s3); font-size: var(--t2); text-wrap: balance; }
+.es-heard { font: 600 var(--t2)/1.4 var(--font); color: inherit; } .pl-fbb .es-heard { margin-top: 4px; }
+.es-look .pl-ear:first-child { animation: es-look .7s var(--spring) 2; } @keyframes es-look { 40% { scale: 1.12; } }
 .es-in { animation: es-in var(--slow) var(--spring); } @keyframes es-in { from { scale: .5; opacity: 0; } }
 .es-doors { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(14px, 5vw, 40px); width: min(100%, 460px); margin: auto auto 0; padding-inline: var(--s2); }
 .es-door { position: relative; display: grid; align-content: end; justify-items: center; height: clamp(150px, 27vh, 230px); padding: 0 8px 14px; border-radius: 999px 999px 12px 12px; background: var(--hue-1); color: var(--on-hue); box-shadow: 0 0 0 5px var(--soft), 0 0 0 9px var(--eave-1); overflow: hidden; transition: translate var(--fast), background var(--beat); }
