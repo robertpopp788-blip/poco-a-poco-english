@@ -1,6 +1,6 @@
 /* node next/test/seen_test.mjs [shots]    What is really in the picture, not only in the state: the rooms and their games aren't empty, the board and the
    table are there in their colors, nobody stands in front of a talk, she can be seen while a panel is open, and every action near a pier can be reached. */
-import { check, finish } from "./lib.mjs"; import { open, save } from "./story/shot.mjs";
+import { check, finish } from "./lib.mjs"; import { open, save } from "./story/shot.mjs"; import { CLEAR } from "./story/clear.js";
 const wait = (ms) => new Promise((r) => setTimeout(r, ms)), pics = process.argv.includes("shots");
 
 /* In the page. picture(): the world's own pixels, now. empty(): how much of it stays the same when the whole place is taken away, 0 to 1. */
@@ -82,5 +82,22 @@ for (const size of ["390x844", "1280x800"]) {
   await js(`see.stand("flagpole"); await wait(1200);`); check(at + "the flagpole stays while the button is about it", await js(`return world.state().action === "geo:flagpole" && ![...E.veil.gone].some(([o, g]) => o.name === "bld_flagpole" && g.want);`), await js("return world.state().action"));
   check(at + "nothing went wrong there", !b.page.errors.filter((x) => !/favicon|404/.test(x)).length, b.page.errors.slice(0, 3)); await b.done();
   if (W < 900) { b = await start("side=es"); p = b.page; await pier("fishing"); await b.done(); }
+
+  // ---------- the day's tree: a talk right beside it, all the way round; and what one reads on arriving in Geography ----------
+  for (const s of W < 900 ? ["geo", "en"] : ["geo"]) {
+    b = await start(`side=${s}&date=2026-12-22`); p = b.page; await wait(4000); await p.evaluate(CLEAR);
+    if (s === "geo") { // rays to the letters: nothing in front of them, and inside the picture
+      const signs = await js(`E.jump(); await wait(300); const c = E.rig.cam.position, out = {}; for (const [n, id, up, z] of [["quiz", "bld_quiz", 2.95, .3], ["flag", "bld_flagpole", .35, .95], ["atlas", "bld_world", .5, .7]]) {
+        const box = E.boxes.get(id), x = (box.min.x + box.max.x) / 2, y = n === "quiz" ? box.max.y - 1.0 : box.min.y + up, d = n === "quiz" ? (box.min.z + box.max.z) / 2 : box.max.z + .02; const q = E.project(x, y, d);
+        out[n] = { in: q[0] > 12 && q[0] < innerWidth - 12 && q[1] > 60 && q[1] < innerHeight - 90, by: [-.45, 0, .45].flatMap((k) => window.between([c.x, c.y, c.z], [x + k, y, d], id)) }; } return out;`);
+      check(at + "Geography from the dock: the quiz, the flag of the day and the atlas can be read", Object.values(signs).every((x) => x.in && !x.by.length), signs);
+    }
+    const id = await js(`return [...E.actors.keys()].find((k) => !["player", "pet"].includes(k) && world.thing("talk:" + k) && E.actors.get(k).model);`), all = await p.evaluate(() => window.pairs("holiday")), bad = [];
+    for (const [q, r] of (all || []).filter((_, i) => i % 2)) {
+      const hid = await js(`world.actor("${id}").place(${JSON.stringify(q)}); E.player.place(${JSON.stringify(r)}); E.jump(); await wait(200); app.talk("${id}"); await wait(1700); return window.covered(["${id}", "player"]);`); if (hid.length) bad.push([q, hid]);
+      await p.keyboard.press("Escape"); await wait(400);
+    }
+    check(`${at}${s}: beside the holiday tree nothing stands between the camera and the two who talk, from no side`, all?.length > 5 && !bad.length, bad.length ? bad : all?.length); await b.done();
+  }
 }
 finish();

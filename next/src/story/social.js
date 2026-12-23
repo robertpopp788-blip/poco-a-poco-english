@@ -2,6 +2,7 @@
 import app from "../core/app.js";
 import world from "../world/index.js";
 import { el, Icon, IconButton, Tabs, Button, addIcons, words, Pick } from "../ui/index.js";
+import { layer } from "../core/layers.js";
 import * as L from "./live.js";
 import * as M from "./moves.js";
 import * as T from "./together.js";
@@ -37,11 +38,12 @@ function dress(e) {
   if (!btn) return; const n = L.friends().length, u = L.unread(); btn.classList.toggle("has", n > 0); btn.dataset.n = panel ? "" : u || n || "";
   if (panel && e) { if (e.type === "chat") chat(); else draw(); }
 }
-function shut() { if (!panel) return; panel.remove(); panel = null; btn?.setAttribute("aria-expanded", "false"); world.cover("moves", null); app.emit("view", {}); dress(); }
+let gone = null; // Back closes the drawer first
+function shut() { if (!panel) return; gone?.(); gone = null; panel.remove(); panel = null; btn?.setAttribute("aria-expanded", "false"); world.cover("moves", null); app.emit("view", {}); dress(); }
 let who = null, log = null;
 app.on("escape", () => { if (panel) { shut(); btn?.focus(); } });
 function show(id) {
-  who = id || null; if (!panel) { panel = document.body.appendChild(el("section.soc", { role: "dialog", "aria-label": "Moves and friends" })); panel.addEventListener("keydown", (e) => { if (e.key === "Escape") { e.preventDefault(); shut(); btn?.focus(); } if (e.target.tagName === "INPUT" || /^Arrow|^ $|^Enter$/.test(e.key)) e.stopPropagation(); }); }
+  who = id || null; if (!panel) { panel = document.body.appendChild(el("section.soc", { role: "dialog", "aria-label": "Moves and friends" })); gone = layer(() => { shut(); btn?.focus(); }); panel.addEventListener("keydown", (e) => { if (e.key === "Escape") { e.preventDefault(); shut(); btn?.focus(); } if (e.target.tagName === "INPUT" || /^Arrow|^ $|^Enter$/.test(e.key)) e.stopPropagation(); }); }
   btn?.setAttribute("aria-expanded", "true"); draw();
 }
 /* A low drawer along the bottom: she and her friends stay in the picture above it. What doesn't fit in a row slides sideways on a phone. */

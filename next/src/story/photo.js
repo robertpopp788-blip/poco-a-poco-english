@@ -4,6 +4,7 @@ import app from "../core/app.js";
 import world from "../world/index.js";
 import { el, Icon, IconButton, Button, Sheet, words } from "../ui/index.js";
 import data from "../../../world/src/life/data/socialPhoto.json";
+import { layer } from "../core/layers.js";
 import * as A from "./album.js";
 import * as M from "./moves.js";
 
@@ -72,7 +73,7 @@ export function photo() {
   }
   open = { close };
   addEventListener("keydown", keys, true); addEventListener("resize", fit);
-  const off = [() => removeEventListener("keydown", keys, true), () => removeEventListener("resize", fit), world.on("close", close), app.on("screen", close)];
+  const off = [() => removeEventListener("keydown", keys, true), () => removeEventListener("resize", fit), world.on("close", close), app.on("screen", close), layer(close)]; // Back closes the camera first
   document.body.classList.add("camera"); document.body.append(box); world.freeze(true); world.hush(); app.emit("photo", { open: true });
   turn(); fit(); aim(600); box.focus({ preventScroll: true });
 }

@@ -14,12 +14,17 @@ export const CLEAR = `(() => {
     }
     return false;
   };
+  /* The names of what a line from o to q goes through; but: one that doesn't count */
+  window.between = (o, q, but) => {
+    const e = E(), d = q.map((v, i) => v - o[i]), by = new Set();
+    for (const m of e.fixed) { const u = m.userData; if (!m.visible || u.ground || u.far || m.isInstancedMesh || !u.things) continue; for (const t of u.things) if (!t.low && t.owner.name !== but && !u.hidden?.has(t) && hit(o, d, m.geometry, u.fine, t.start, t.count)) by.add(t.owner.name || "?"); }
+    for (const r of e.root.children) if (!e.fixed.includes(r) && r.visible && r.name !== but) r.traverse((m) => { if (m.isMesh && m.visible && !m.isInstancedMesh && !m.isSkinnedMesh && (m.layers.mask & 1)) { const g = m.geometry; if (hit(o, d, g, g.index, 0, (g.index || g.attributes.position).count, m.matrixWorld)) by.add(r.name || m.name || "loose"); } });
+    return [...by];
+  };
   window.covered = (ids) => {
     const e = E(), cam = e.rig.cam.position, out = [];
     for (const id of ids) { const a = e.actors.get(id), h = a.height ?? 1.25; for (const [name, k] of [["head", .8], ["chest", .55]]) {
-      const o = [cam.x, cam.y, cam.z], d = [a.position.x - cam.x, a.position.y + h * k - cam.y, a.position.z - cam.z], by = new Set();
-      for (const m of e.fixed) { const u = m.userData; if (!m.visible || u.ground || u.far || m.isInstancedMesh) continue; if (u.things) { for (const t of u.things) if (!t.low && !u.hidden?.has(t) && hit(o, d, m.geometry, u.fine, t.start, t.count)) by.add(t.owner.name || "?"); } }
-      for (const r of e.root.children) if (!e.fixed.includes(r) && r.visible) r.traverse((m) => { if (m.isMesh && m.visible && !m.isInstancedMesh && !m.isSkinnedMesh && (m.layers.mask & 1)) { const g = m.geometry; if (hit(o, d, g, g.index, 0, (g.index || g.attributes.position).count, m.matrixWorld)) by.add(r.name || m.name || "loose"); } });
+      const by = window.between([cam.x, cam.y, cam.z], [a.position.x, a.position.y + h * k, a.position.z]);
       for (const n of by) out.push(id + " " + name + ": " + n);
     } }
     return out;

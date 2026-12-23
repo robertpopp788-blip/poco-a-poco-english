@@ -99,6 +99,16 @@ if (!only || only === "say") {
   }
   await g.until(() => document.querySelector(".nm-out")); const s = await g.st(); check("five said", Object.keys(s.n.right).length === 5, s.n); await g.shot("say-end"); check("no errors", !page.errors.length, page.errors.slice(0, 3)); await g.done();
 }
+if (!only || only === "help") { // Spanish help on the English side: the buttons and what it says after a wrong one
+  const g = await open("en", [360, 740], { calm: true }), { page } = g; await g.open(); await page.evaluate(() => { app.S.next.nameit.how = "type"; }); await g.click("#nm-go"); await g.until(() => document.querySelector("#nm-in"));
+  const said = () => page.evaluate(() => [...document.querySelectorAll(".nm .btn")].map((x) => x.innerText.replace(/\s+/g, " ").trim())), has = async (...w) => { const l = await said(); return w.every((x) => l.includes(x)) || l; };
+  let r = await has("Check Revisar", "Hint Pista", "Show me Muéstrame"); check("Check, Hint and Show me have Spanish help", r === true, r); check("and fit at 360", !(await fits(page)).length, await fits(page));
+  await page.type("#nm-in", "zzzz"); await page.keyboard.press("Enter"); await wait(200); check("so does Not that one", await page.evaluate(() => /Not that one.*Ese no es/s.test(document.querySelector(".nm-note").innerText) && !!document.querySelector('.nm-note [lang="es"]')), await page.evaluate(() => document.querySelector(".nm-note").innerText)); await g.shot("help-360"); check("which fits too", !(await fits(page)).length, await fits(page));
+  await page.evaluate(() => { app.S.next.nameit.how = "tap"; app.back(); }); await wait(500); await g.open({ mode: "find" }); await g.until(() => document.querySelector("#nm-hint")); r = await has("Hint Pista", "Show me Muéstrame"); check("and so it is when finding", r === true, r); await g.click("#nm-hint"); check("the hint too", await page.evaluate(() => /It means.*Significa/s.test(document.querySelector(".nm-note").innerText)));
+  check("no errors", !page.errors.length, page.errors.slice(0, 3)); await g.done();
+  const s = await open("es", [390, 844], { calm: true }); await s.open(); await s.page.evaluate(() => { app.S.next.nameit.how = "type"; }); await s.click("#nm-go"); await s.until(() => document.querySelector("#nm-in"));
+  check("the Spanish side stays without: Check, Hint, Show me", await s.page.evaluate(() => { const l = [...document.querySelectorAll(".nm .btn")].map((x) => x.innerText.trim()); return ["Check", "Hint", "Show me"].every((x) => l.includes(x)); })); await s.done();
+}
 if (!only || only === "find") {
   const g = await open("en", [1100, 700]), { page } = g; await g.open(); await wait(5000); // once the last things of the island are there (they start the screen again)
   for (const key of ["market", "cafe", "blossom"]) { await page.evaluate((k) => globalThis.__nm(k), key); await wait(3500); check(`${key}: what is asked never fades out, also when she stands behind it`, await page.evaluate((k) => { const ids = new Set(app.world.engine.veil.stays); return ids.size > 0 && app.world.engine.fixed.every((m) => [...(m.userData.hidden || [])].every((t) => !ids.has(t.owner.id))); }, key)); }

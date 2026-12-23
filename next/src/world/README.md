@@ -142,7 +142,7 @@ world.teach({ at })                         // a hand shows a tap on the ground 
 world.follow("friend-1" | null)             // the player keeps up with someone until the next tap or key
 world.actor("player"); world.say("bun", "Hello!", { ms, help })   // -> hide(). One bubble at a time, never over the player: new words take the place of the old ones,
                                             // { wait: true } lets them finish first, ms: Infinity steps back meanwhile and returns
-world.look({ at, dist, pitch, yaw, ms, with } | null)        // borrow the camera (a talk, a reveal); null gives it back. Whoever stands in front of her or of the people in
+world.look({ at, dist, pitch, yaw, ms, with, clear } | null) // clear: scenery over their faces goes too. borrow the camera (a talk, a reveal); null gives it back. Whoever stands in front of her or of the people in
                                                              // `with: [ids]`, or between the two of them, fades out until then. with: ["*"] keeps everybody; her: false = not even she
                                                              // may stand before the spot (the jukebox). engine.crowd([x, z], spots, ids): how many would be in the way of a camera there
 world.inset({ bottom: 240 })                // pixels covered by your screen: the picture and the button move out from under it

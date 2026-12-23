@@ -1,7 +1,7 @@
 /* The talk bar: a conversation along the bottom of the island, with a small portrait. talk.js decides what is said; this draws it.
      await talk("en-bun")            somebody on the island: they turn to each other and the camera comes closer
      await talk("marco", { game: "quiz" })     straight into one of Geography's games
-   1 to 4 pick an answer, Enter goes on, Escape says goodbye. */
+   1 to 4 pick an answer, Enter goes on, Escape and Back say goodbye. */
 import app from "../core/app.js";
 import world from "../world/index.js";
 import { say as speak, hush } from "../core/speech.js";
@@ -10,6 +10,7 @@ import { person, PORTRAIT } from "./people.js";
 import { plain, rich } from "./script.js";
 import * as T from "./talk.js";
 import { src } from "../life/pic.js";
+import { layer } from "../core/layers.js";
 import * as H from "./hearts.js";
 import * as M from "../learn/memory/index.js";
 import "./story.css";
@@ -122,7 +123,7 @@ export async function talk(id, { game } = {}) {
   };
   addEventListener("keydown", keys, true); off.push(() => removeEventListener("keydown", keys, true));
   addEventListener("resize", fit); off.push(() => removeEventListener("resize", fit));
-  off.push(world.on("close", end), app.on("screen", end));
+  off.push(world.on("close", end), app.on("screen", end), layer(end)); // Back closes the talk, and she stays on the island
   document.body.append(box); document.body.classList.add("talking"); app.emit("talk", { id });
   const first = T.open(id, { game, hour: world.engine?.clock?.time?.hour });
   if (first) { show(first); if (!app.calm()) box.animate?.([{ opacity: 0, transform: "translateY(28px)" }, { opacity: 1, transform: "none" }], { duration: 220, easing: "cubic-bezier(.2,.8,.3,1)" }); } else end();
