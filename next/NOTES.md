@@ -350,7 +350,7 @@ Boards for English come from `boards.js`, `boards2.js`, `c1.js` (v90's) and then
 
 ## Spanish, memory and Name it (area 5, round 3)
 - Spanish content is mended in `src/core/packs/es-patch.js`, laid over the old files when they load. Ids and Spanish board words stay, because the save goes by them. Never edit `es/*.js`.
-- `learn/player/spoken.js` is the one judge of what was heard and of Spanish that is written, for both languages; it has no screen in it. `lines.js` with `back: true` is a paragraph into the language she learns.
+- `learn/player/spoken.js` is the one judge of what was heard, for both languages; it has no screen in it. Spanish she writes for a paragraph is judged by `learn/es/into.js` (forms count: person, tense, ser and estar, articles), with other good versions of single lines in `learn/es/ways.js`. `node test/into_test.mjs`; a real answer judged wrongly goes into `test/learn/into-good-wrong.mjs` first. There is no "My answer should count" in this direction. Numbers it reads itself; what a sentence can't end on comes from `player/samewords.js`. `lines.js` with `back: true` is a paragraph into the language she learns.
 - Name it on Geography is `learn/nameit/geo.js`; its questions and their rules are `places.js`, the drawn landmarks `sights.js`. Presidents, flags and capitals count for the same items as in the lessons. New field `S.next.nameit.geo` { right: { id: times }, rounds }. It pays nothing, as in v90.
 - `world/places/geo.js` (area 8's) gives `ctx.world.pole` { fly(flag), back() }: Name it raises the flag it asks about and puts the flag of the day back.
 - A word on the island is linked to a board word only when both mean the same (`sameThing` in words.js). A new link needs its English to agree.

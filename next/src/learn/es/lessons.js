@@ -14,7 +14,8 @@ import { grammarItem, grammarOther, translateItem, helpWords, lessonEnd, startLe
 import { cleanFull } from "../player/check.js";
 import { take, played } from "../player/enough.js";
 import { checkEs, checkTyped, esWordAnswers, enAnswers, bareEs, deaccent, plainEs } from "./check.js";
-import { compareWritten } from "../player/spoken.js";
+import { judge } from "./into.js";
+import MORE from "./ways.js";
 import { letters } from "./typing.js";
 import { grammarMode, vocabMode, speakStage, speakPass } from "./schedule.js";
 import { pictureOf } from "../pictures.js";
@@ -54,22 +55,29 @@ export const KNOWN = 2;
 export const backward = (q) => (box(q.it)?.box || 0) >= KNOWN;
 export function makeTranslate(q, done) { return backward(q) ? intoSpanish(q, done) : translateItem(q, done); }
 const SMALL = new Set("a al con de del e el en la las le les lo los me mi mis nos o para pero por que se su sus te tu tus un una unas unos y".split(" "));
+/* A word of its own is never taken for a slip of the pen. */
+let lexicon = null; const isWord = (w) => (lexicon ||= new Set(deaccent([...C().vocab.map((v) => v.es + " " + (v.ex || "")), ...C().grammar.map((g) => g.full || ""), ...C().speaking.map((x) => x.text), ...C().translate.flatMap((p) => p.s.map((x) => x[1]))].join(" ")).split(/[^a-z]+/))).has(w);
 function intoSpanish(q, done) {
-  const it = q.it, ways = it.s.map((x) => String(x[1]).split(" | ").map((v) => v.trim())), read = (k, v) => compareWritten(ways[k], v);
+  const it = q.it, ways = it.s.map((x) => String(x[1]).split(" | ").map((v) => v.trim())), p = it.id.replace(/\D/g, ""), read = (k, v, live) => judge({ en: it.s[k][0], ways: ways[k], typed: v, more: live ? [] : MORE[p + "-" + k], isWord });
   const marked = (r) => r.words.map(([w, how]) => (how === "ok" ? esc(w) : how === "accent" ? `<span class="key">${esc(w)}</span>` : `<span class="key miss">${esc(w)}</span>`)).join(" ");
   const yours = (r) => r.mine.map(([w, ok]) => (ok ? esc(w) : `<span class="key miss">${esc(w)}</span>`)).join(" "), bare = (w) => w.replace(/[^\p{L}\p{N}]/gu, "").toLowerCase();
-  // What is different, in words: an accent and a slip of the pen are still right; another word isn't yet
-  const about = (r) => { const of = (k) => r.words.filter((w) => w[1] === k).map((w) => bare(w[0])), accent = of("accent"), slip = of("slip"), gone = r.diffs.filter((d) => !d.got), other = r.diffs.filter((d) => d.got), more = r.extra.map((x) => x.raw.toLowerCase());
+  /* What is different, in words. Still right: an accent, a slip of the pen, a small word left out, tú for usted. */
+  const about = (r) => { const of = (k) => r.words.filter((w) => w[1] === k).map((w) => bare(w[0])), accent = r.accents, slip = of("slip"), gone = r.diffs.filter((d) => !d.got), other = r.diffs.filter((d) => d.got), more = r.extra.map((x) => x.raw), missing = gone.length && `Missing: ${gone.slice(0, 3).map((d) => `“${d.want}”`).join(", ")}.`;
+    if (r.verdict === "ok") return {};
     if (r.verdict === "accent") return { head: accent.length > 1 ? "Right! Mind the accents." : `Right! Mind the accent on “${accent[0]}”.` };
-    if (r.verdict === "close" && slip.length && !r.diffs.length && !more.length) return { right: true, stay: true, head: `Right! It's spelled “${slip[0]}”.` };
-    if (r.verdict === "ok" || r.score < 0.45) return {};
-    return { say: [...other.map((d) => `You wrote “${d.got}”. Here it's “${d.want}”.`), gone.length && `Missing: ${gone.slice(0, 3).map((d) => `“${d.want}”`).join(", ")}.`, more.length && `It doesn't need “${more[0]}”.`].filter(Boolean).slice(0, 2) }; };
+    if (r.verdict === "slip") return { head: `Right! It's spelled “${slip[0]}”.` };
+    if (r.verdict === "short") return { head: "Right, only shorter.", say: [missing] };
+    if (r.verdict === "you") return r.you === "tú" ? { head: "Right, with tú.", say: ["That's how you talk to a friend. This one uses usted."] } : { head: "Right, with usted.", say: ["That's the polite way. This one uses tú, for a friend."] };
+    if (r.end) return { head: r.score < 0.45 ? "Your sentence stops half way." : gone.length === 1 ? "Almost. One word is missing." : "Almost. The end is missing.", say: [missing].filter(Boolean) };
+    if (r.score < 0.45) return {};
+    return { head: gone.length === 1 && !other.length && !more.length ? "Almost. One word is missing." : other.length === 1 && !gone.length && !more.length ? "Almost. One word is different." : undefined,
+      say: [...other.map((d) => `You wrote “${d.got}”. Here it's “${d.want}”.`), missing, more.length && `It doesn't need “${more[0]}”.`, r.mixed && "Use tú or usted, not both."].filter(Boolean).slice(0, 2) }; };
   return { id: it.id, ref: it, isNew: q.isNew, practice: q.practice, type: "lines", title: it.title, count: it.s.length, noRetry: true, back: true,
     lead: "You know this one. Now the other way round, into Spanish.", tools: (box) => letters(box),
     lines: it.s.map((x, k) => ({ text: x[0], model: ways[k][0], lang: "en", to: "es" })),
-    live: (k, v) => read(k, v).words.filter(([w]) => !SMALL.has(deaccent(w).replace(/[^a-z]/g, ""))).map((w) => w[1] !== "miss"),
+    live: (k, v) => read(k, v, true).words.filter(([w]) => !SMALL.has(deaccent(w).replace(/[^a-z]/g, ""))).map((w) => w[1] !== "miss"),
     help: (k) => helpWords(ways[k][0]).slice(0, 5).map(({ w, m }) => ({ w: m, m: w })),
-    judge(k, v) { const r = read(k, v); return { ok: r.verdict !== "no" && r.verdict !== "empty", close: r.verdict === "close", score: r.score, model: r.model, html: r.verdict === "ok" && plainEs(v) === plainEs(r.model) ? null : r.score < 0.25 ? esc(r.model) : marked(r), mine: r.score < 0.25 ? undefined : yours(r), stay: r.verdict === "accent", ...about(r) }; },
+    judge(k, v) { const r = read(k, v); return { ok: r.right || r.verdict === "close", right: r.right, close: r.verdict === "close", score: r.score, model: r.model, html: plainEs(v) === plainEs(r.model) && r.verdict === "ok" ? null : !r.right && r.score < 0.25 ? esc(r.model) : marked(r), mine: !r.right && r.score < 0.25 ? undefined : yours(r), stay: r.right && r.verdict !== "ok", ...about(r) }; },
     review: { ask: "Other words can be right too. You decide: do yours say the same?",
       check: (all, mine) => { const n = it.s.map((_, k) => read(k, mine[k])), size = (r) => r.words.length, score = n.reduce((a, r) => a + r.score * size(r), 0) / n.reduce((a, r) => a + size(r), 0); return { score, title: score >= 0.85 ? "That's real Spanish!" : score >= 0.5 ? "Close! Compare them." : "Compare them" }; },
       done: (got, score) => { done(got ? Math.max(score, 0.8) : Math.min(score, 0.5)); return { ok: got }; } } };

@@ -1,7 +1,6 @@
-/* What she said or wrote against the sentence, word by word: what came through, and what came out as something else. Both languages use it.
+/* What she said against the sentence, word by word: what came through, and what came out as something else. Both languages use it. (Spanish that is written: es/into.js.)
    Nothing is waved through because it looks alike: "susto" is not "gusto", "walk" is not "work". Only what a phone or a hand can't help is forgiven:
      said      words that sound the same (vaca = baca, their = there), numbers written as digits, "por que" and "porque", "it's" and "it is"
-     written   (Spanish) a missing accent counts but is shown, one slip in a long word is named
    What it says about them comes as [English, Spanish help], ready for app.t(). Pure functions, no page.
      const c = compareSpoken("Hola, mucho gusto.", "hola mucho susto", "es")   -> { score, words: [[word, came through?]], right, total, diffs: [{ want, got }] }
      const n = spokenNote(c)   -> { tier: "all" | "most" | "some" | "none", count: [en, es], diffs: up to two worth naming }      inWords(diff) -> [en, es] */
@@ -50,12 +49,11 @@ const alike = (a, b) => ALIKE.some((g) => g.includes(a) && g.includes(b));
 const ONE = new Set(["un", "uno", "una"]);
 const one = (a, b) => (a.digit || b.digit) && ONE.has(a.w) && ONE.has(b.w);
 const said = { es: (a, b) => a.w === b.w || sound(a.w) === sound(b.w) || one(a, b), en: (a, b) => a.w === b.w || thin(a.w) === thin(b.w) || alike(a.w, b.w) };
-const written = (a, b) => a.w === b.w || one(a, b);
 
 /* ---------- side by side ---------- */
 const glued = (list, i) => (list[i + 1] ? { w: list[i].w + list[i + 1].w } : null);
 /** line(want, got, same) -> { pairs: [{ want, got, ok }], extra: [token] }: every wanted word with the one she used in its place (got: null, it's missing). */
-function line(want, got, same) {
+export function line(want, got, same) {
   const m = want.length, n = got.length, cost = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(Infinity)), from = Array.from({ length: m + 1 }, () => new Array(n + 1));
   const far = (a, b) => 0.6 + 0.4 * (lev(a.w, b.w) / Math.max(a.w.length, b.w.length));
   cost[0][0] = 0;
@@ -74,7 +72,7 @@ function line(want, got, same) {
   }
   return { pairs, extra };
 }
-const rawWords = (text) => String(text).split(/\s+/).filter(Boolean);
+export const rawWords = (text) => String(text).split(/\s+/).filter(Boolean);
 /** The pairs, gathered by the words as they stand in the sentence: [[word, ok], ...] */
 function onWords(text, pairs, lang) { let off = 0; return rawWords(text).map((w) => { const n = tokens(w, lang).length, mine = pairs.slice(off, off + n); off += n; return [w, mine.every((p) => p.ok)]; }); }
 
@@ -99,26 +97,3 @@ export function spokenNote(c) {
 }
 /** One difference in plain words. */
 export const inWords = (d) => (d.got ? [`I heard “${d.got}” where it says “${d.want}”.`, `Oí “${d.got}” donde dice “${d.want}”.`] : [`I didn't hear “${d.want}”.`, `No oí “${d.want}”.`]);
-
-/* ---------- writing Spanish ---------- */
-const PRONOUN = new Set("yo tu el ella usted nosotros nosotras ustedes ellos ellas".split(" ")); // "Yo trabajo" is as right as "Trabajo"
-const TWINS = [["carro", "coche", "auto"], ["camion", "autobus"], ["celular", "telefono"], ["luego", "despues"], ["pequeno", "chico"], ["pequena", "chica"], ["recamara", "habitacion", "cuarto"], ["papas", "padres"], ["regresar", "volver"], ["cocinar", "preparar"], ["lindo", "bonito"], ["linda", "bonita"], ["rico", "delicioso"], ["rica", "deliciosa"]];
-const twin = (a, b) => TWINS.some((g) => g.includes(a) && g.includes(b));
-const accents = (s) => String(s).toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
-/** compareWritten(["Trabajo en una oficina.", …every accepted way], typed) -> against the one she came nearest to:
-      { model, score, verdict: "ok" | "accent" | "close" | "no" | "empty", words: [[word, "ok" | "accent" | "slip" | "miss"]], extra,
-        mine: [[her word, right?]], diffs: [{ want, got }] the words that are another one or missing } */
-export function compareWritten(models, typed) {
-  const mine = tokens(typed); if (!mine.length) return { model: models[0], score: 0, verdict: "empty", words: rawWords(models[0]).map((w) => [w, "miss"]), extra: [], mine: [], diffs: [] };
-  let best = null;
-  for (const model of models) {
-    const want = tokens(model), r = line(want, mine, (a, b) => written(a, b) || twin(a.w, b.w)), extra = r.extra.filter((x) => !PRONOUN.has(x.w));
-    const how = r.pairs.map((p) => (p.ok ? (p.got && p.want.w === p.got.w && !p.got.digit && !p.want.digit && accents(p.want.raw) !== accents(p.got.raw) ? "accent" : "ok") : p.got && p.want.w.length >= 5 && lev(p.want.w, p.got.w) <= 1 && p.want.w.slice(-2) === p.got.w.slice(-2) ? "slip" : "miss"));
-    const good = how.filter((h) => h === "ok" || h === "accent").length + how.filter((h) => h === "slip").length * 0.75, score = Math.max(0, good - extra.length * 0.5) / want.length;
-    if (!best || score > best.score + 1e-9) { let off = 0; best = { model, score, extra, how, pairs: r.pairs, words: rawWords(model).map((w) => { const n = tokens(w).length, h = how.slice(off, off + n); off += n; return [w, ["miss", "slip", "accent"].find((k) => h.includes(k)) || "ok"]; }) }; }
-  }
-  const { how, pairs, ...out } = best, bad = how.filter((h) => h === "miss").length, off = new Set(out.extra); pairs.forEach((p, i) => p.got && (how[i] === "miss" || how[i] === "slip") && off.add(p.got));
-  let at = 0; out.mine = rawWords(typed).map((w) => { const n = tokens(w).length, own = mine.slice(at, at + n); at += n; return [w, !own.some((t) => off.has(t))]; });
-  out.diffs = pairs.filter((_, i) => how[i] === "miss").map((p) => ({ want: low(p.want.raw), got: p.got && low(p.got.raw) }));
-  return { ...out, verdict: out.extra.length || bad || how.includes("slip") ? (out.score >= 0.7 ? "close" : "no") : how.includes("accent") ? "accent" : "ok" };
-}
