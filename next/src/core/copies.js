@@ -21,10 +21,11 @@ function all() {
   return l;
 }
 const put = (l) => (l.length ? localStorage.setItem(KEY, JSON.stringify(l)) !== false : (localStorage.removeItem(KEY), true));
-export function keep(why, S, who = owner()) {
+export function keep(why, S, whose) {
+  const who = whose === undefined ? owner() : whose; // not said: only as good as a guess, and it never takes a copy from the person it was filed under
   const json = typeof S === "string" ? S : S ? JSON.stringify(S) : ""; if (!json) return true;
   const l = all(), was = l.find((x) => x.json === json);
-  if (was) { if (was.owner !== who) { was.owner = who; put(l); } return true; }
+  if (was) { if (was.owner !== who && who && (whose || !was.owner)) { was.owner = who; put(l); } return true; }
   const tabs = l.filter((x) => x.why === "tab").slice(why === "tab" ? 1 : 2), now = [{ id: id(), at: Date.now(), why, owner: who, json }, ...l.filter((x) => !tabs.includes(x))]; // an old page writes after every answer: its last two copies are enough
   while (now.length > MOST) now.splice(now.findLastIndex((x) => x.why !== "before-next"), 1); // the old game's last save stays
   return put(now);

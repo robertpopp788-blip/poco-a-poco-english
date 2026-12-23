@@ -125,7 +125,7 @@ export function load() {
    full: the phone has no room. The game goes on from memory, says so ("save:failed", then "save:ok"), and the account still gets everything. */
 let raw = null, before = [], full = false, meet = null, foreign = false; // before: the last few texts, newest first. Two tabs can write in the same moment, and what both grew from is one of these
 /* visited: somebody else wrote here while this game was closed. The next flush() brings it in. */
-export const visited = () => foreign, texts = () => [raw, ...before];
+export const visited = () => foreign, texts = () => [raw, ...before], heard = (j) => { before = [j, ...before].slice(0, 4); };
 let left = null; // left(): another tab signed out, or somebody else in: this page is on its way out and writes nothing more (cloud.js)
 export const leaving = (fn) => { left = fn; }, away = () => !!left?.();
 export const isFull = () => full, pending = () => !!timer, meeting = (fn) => { meet = fn; };

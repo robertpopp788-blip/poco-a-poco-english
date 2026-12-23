@@ -137,6 +137,7 @@ First screen: main.js, the page Today and two fonts (131 KB). Then the island's 
 [SWITCH.md](SWITCH.md) has the plan, the order on the day, rolling back and what to do when somebody's progress looks wrong. `node next/switch.mjs <empty folder>` builds the whole site as it will be; `test/switch_test.mjs` plays v90 → remake → v90 → remake with it. `next/switch/` is what will stand at `/next/`. Not done, and `setup_history.sql` isn't applied.
 
 ### After the switch: known and small (Judge J)
+- [ ] The server ended the login, two tabs are open, somebody else signs in in one within a quarter of a second of an answer in the other: that tab's copy is filed under whoever signed in (cloud.js `leave`, `me || now`).
 - [ ] Another tab can show "saved" a few seconds early, while this one is still sending.
 - [ ] setup_history.sql keeps the latest refused copy of each ten minutes: when two old pages on two phones are both refused within ten minutes, only the later one is in the history (each phone still has its own).
 - [ ] The six older copies on a device are shared by everybody who plays on it: a second person's copies push out the first one's.

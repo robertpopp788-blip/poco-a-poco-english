@@ -26,6 +26,6 @@ addEventListener("storage", (e) => {
   if (e.newValue === null) { const b = base(); if (!erased(St.state.S, null) && (!b || !contains(b, St.state.S))) keep("lost", St.state.S); St.forget(); if (localStorage.getItem(St.KEY) === null) return void router.reset("welcome"); shut(); return location.reload(); } // reload: somebody has started there since // signed out or erased over there
   const theirs = St.parse(e.newValue); if (theirs && old(theirs)) emit("old:page"); // it is about to write over the account too
   if (St.pending()) return St.flush();
-  if (theirs && !old(theirs) && St.texts().includes(e.oldValue) && contains(theirs, St.state.S) && follows(theirs, St.state.S) && fed(theirs, St.state.S)) { if (!router.current()?.full) St.adopt(e.newValue); } // in a lesson: at its next save
+  if (theirs && !old(theirs) && St.texts().includes(e.oldValue) && contains(theirs, St.state.S) && follows(theirs, St.state.S) && fed(theirs, St.state.S)) { if (!router.current()?.full) St.adopt(e.newValue); else St.heard(e.newValue); } // in a lesson: at its next save. Until then it knows that text, or three tabs in lessons would answer each other without end
   else { St.save({ quiet: true }); St.flush(); }
 });

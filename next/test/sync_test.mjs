@@ -91,6 +91,16 @@ await stage("R. my answer should count, after the server ended the login", async
   ok("it knows whose it is", (await p.get("protestq"))?.[0]?.user_id === c.id(ME), await p.get("protestq")); await enter(p, YOU); await sleep(2000); ok("not sent by somebody else", !c.protests.length, c.protests);
 });
 
+await stage("S. a slow tab's text lies there when somebody else signs in", async (box, ok) => {
+  const p = await tab(box); await enter(p, ME); await sleep(2000); c.down = true; await p.learn("v1-55"); await sleep(1500); await out(p); c.down = false; const l = await p.others(); ok("what wasn't sent waits for the first person", l.some((x) => x.owner === c.id(ME) && x.ids.includes("v1-55")), brief(l));
+  await p.evaluate((K) => localStorage.setItem(K + "v1", JSON.parse(localStorage.getItem(K + "others")).find((x) => x.json.includes('"v1-55"')).json), K); await enter(p, YOU); await sleep(1500); await apart(ok, "", p); ok("and still waits for them", (await p.others()).some((x) => x.owner === c.id(ME) && x.ids.includes("v1-55")), brief(await p.others()));
+});
+await stage("T. three tabs in a lesson", async (box, ok) => {
+  const tabs = []; for (let i = 0; i < 3; i++) { const p = await tab(box, { go: false }); await p.evaluateOnNewDocument(() => { const set = Storage.prototype.setItem; window.wrote = 0; Storage.prototype.setItem = function (k, v) { if (/v1$/.test(k)) window.wrote++; return set.call(this, k, v); }; }); await p.open(); tabs.push(p); }
+  await enter(tabs[0], ME); await sleep(2500); for (const p of tabs) { await p.bringToFront(); await p.evaluate(() => void app.go("board", { set: "words", id: "a1", mode: "tap", hard: false })); ok("it is in a board", await p.wait(() => app.current()?.full)); } await sleep(1500); const n = () => Promise.all(tabs.map((p) => p.evaluate(() => window.wrote))), sum = (l) => l.reduce((a, b) => a + b, 0), was = sum(await n());
+  await Promise.all(tabs.map((p, i) => p.learn("v1-5" + i))); await sleep(4000); const now = sum(await n()) - was; ok("they come to rest", now < 30, now); ok("everything arrives", await until(() => has("v1-50", "v1-51", "v1-52"))); const d = await tabs[0].disk(); ok("and is on the device", ["v1-50", "v1-51", "v1-52"].every((k) => d.items[k]));
+});
+
 for (const [how, room] of [["base and own make room", true], ["not even so", false]]) await stage(`I. a full phone, signing out without a connection: ${how}`, async (box, ok) => {
   const N = how + ": ", p = await tab(box); await enter(p, ME); if (!room) await p.evaluate(() => { app.S.settings.pad = "z".repeat(2200000); }); else await p.evaluate(() => { app.S.settings.pad = "z".repeat(300000); }); await p.learn("v1-70"); await until(() => has("v1-70")); await p.saved(); c.down = true; await p.learn("v1-77"); await sleep(2000); await p.fill();
   if (!room) await p.evaluate((K) => { localStorage.removeItem(K + "own"); localStorage.removeItem(K + "base"); let s = "x".repeat(1 << 20); while (s.length > 8) { try { localStorage.setItem("fill" + s.length + Math.random(), s); } catch (e) { s = s.slice(0, s.length >> 1); } } }, K);
