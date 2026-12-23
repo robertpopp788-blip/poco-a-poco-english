@@ -90,6 +90,7 @@ const look = async (what) => (await rest(`?select=${what}&${mine()}`))[0] || nul
 let held = null;
 function base() { const l = read(localStorage.getItem(BASE)), b = held && !(l && l.n > held.n) ? held : l; if (!b || b.id !== me()) return null; held = b; return b; } // in memory from here on: a full phone gives up the one on disk
 function saw(x) { if (elsewhere()) return; held = { ...x, id: me(), n: Date.now() + Math.random() }; if (St.isFull() || (localStorage.setItem(BASE, JSON.stringify(held)) === false && localStorage.setItem(BASE, JSON.stringify({ ...held, sent: held.sent?.map((y) => y.slice(0, 2)) })) === false)) localStorage.removeItem(BASE); } // on disk only beside a save that is on disk too
+const num = (v) => (Number.isSafeInteger(v) && v >= 0 ? v : 0); // a number of saves; anything else that stands there is damage, and the database doesn't count it either (setup_history.sql)
 const seen = (row, S) => saw({ at: row.at, up: row.updated, json: row.json, rev: S?.next?.rev, count: S?.next?.last?.[St.device()] });
 const kept = (why, S) => copies.keep(why, S, me());
 
@@ -149,7 +150,7 @@ async function send() {
     if (!St.state.S || choice) return;
   }
   emit("before:write");
-  const S = St.state.S, my = St.device(), at = S.savedAt || Date.now(), n = S.next || {}, last = { ...n.last, [my]: Math.max(n.last?.[my] || 0, b.count || 0) + 1 }, rev = Math.max(n.rev || 0, b.rev || 0, St.parse(b.json)?.next?.rev || 0) + 1;
+  const S = St.state.S, my = St.device(), at = S.savedAt || Date.now(), n = S.next || {}, last = { ...n.last, [my]: Math.max(num(n.last?.[my]), num(b.count)) + 1 }, rev = Math.max(num(n.rev), num(b.rev), num(St.parse(b.json)?.next?.rev)) + 1;
   const json = St.whole(JSON.stringify({ ...S, next: { ...n, rev, last } })), up = new Date().toISOString();
   saw({ ...b, count: last[my], sent: [...(b.sent || []).map((x, i, l) => (i < l.length - 1 ? x.slice(0, 2) : x)), [Date.parse(up), last[my], json]].slice(-5) }); dirty = false; // until the answer comes this may or may not be what the account holds: the last two are kept whole
   try {
@@ -239,7 +240,7 @@ export const cloud = {
   useCopy(S, why = "backup") {
     if (elsewhere()) return false;
     if (St.state.S && !St.isBlank(St.state.S) && !copies.keep(why, St.state.S)) return false;
-    const rev = St.state.S?.next?.rev; S.next = S.next && typeof S.next === "object" ? S.next : {}; S.next.epoch = Date.now(); if (rev) S.next.rev = Math.max(S.next.rev || 0, rev);
+    const rev = St.state.S?.next?.rev; S.next = S.next && typeof S.next === "object" ? S.next : {}; S.next.epoch = Date.now(); if (rev) S.next.rev = Math.max(num(S.next.rev), num(rev));
     choice = null; St.replace(S); dirty = true; if (real?.user() && !readOnly) sync(); return true;
   },
   /* This device forgets everything. With an account that means signing out: what was learned stays there. */

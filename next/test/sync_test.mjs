@@ -19,7 +19,7 @@ for (const [how, front, unsent] of [["in the back", false, false], ["by going to
 });
 await stage("N. a goodbye is on in the tab that sleeps", async (box, ok) => {
   const seen = (who) => row(who).next?.life?.farewell?.seen, A = await tab(box); await enter(A, ME); const B = await tab(box); await B.saved(); await B.wait(() => app.life, 30000); await sleep(1500); await B.bringToFront();
-  await B.evaluate(() => { document.dispatchEvent(new Event("click")); ((app.S.next ||= {}).life ||= {}).farewell = { wait: [{ id: 77, born: "2026-12-01", name: "Nube", kind: "sheep" }] }; app.save(); app.emit("screen", {}); }); ok("it is on", await B.wait(() => !!document.querySelector(".li-bye.words"), 30000), await B.st()); const had = seen(ME);
+  await B.evaluate(() => { document.dispatchEvent(new Event("click")); ((app.S.next ||= {}).life ||= {}).farewell = { wait: [{ id: 77, born: "2026-12-01", name: "Nube", kind: "sheep" }] }; app.save(); return app.go("home"); }); ok("it is on", await B.wait(() => !!document.querySelector(".li-bye.words"), 30000), await B.st()); const had = seen(ME);
   await B.evaluate(() => { window.mark = 1; }); await B.freeze(true); await A.bringToFront(); await out(A); await enter(A, YOU); await sleep(11000); // longer than the scene
   await B.freeze(false); await B.bringToFront(); ok("it starts again as the second person", await again(B), await B.st().catch(String)); await A.bringToFront(); await A.learn("v1-62"); await until(() => row(YOU).items["v1-62"]); await sleep(12000); await apart(ok, "", A, ["v1-62"]);
   ok("nobody of the second person's is said goodbye to", !seen(YOU) && !row(YOU).next?.life?.farewell && !(await A.disk()).next?.life?.farewell, [had, seen(YOU)]);

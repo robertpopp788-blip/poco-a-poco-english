@@ -18,11 +18,21 @@ async function approve(word) { g(REVIEW, "pull", "--quiet", "--ff-only"); const 
 
 await writeFile(path.join(WORK, "next/x.txt"), "x"); check("refuses what isn't committed", !(await refuses(() => publish({ push: true, tests: good, say }), /Commit this first/)));
 save("the scripts"); check("refuses what isn't on GitHub", !(await refuses(() => publish({ push: true, tests: good, say }), /isn't what `source` holds/))); sync();
+// As it will be on the day: `source` holds things main has never heard of, and main hasn't moved since they left it
+await writeFile(path.join(WORK, "only-in-source.txt"), "x\n"); await writeFile(path.join(WORK, "setup_history.sql"), "-- newer here\n"); await writeFile(path.join(WORK, "review/README.md"), "Newer here\n"); save("only here"); sync();
 let r = await refuses(() => publish({ push: true, tests: () => false, say }), /A test fails/); check("refuses when a test fails", !r, r);
 const base = main(), n90 = +show(V90, "sw.js").match(/pocoapoco-v(\d+)/)[1]; await approve("davenport"); // v90's own time: the review also raises its number
 { const f = path.join(REVIEW, "sw.js"); await writeFile(f, (await readFile(f, "utf8")).replace(/pocoapoco-v\d+/, `pocoapoco-v${n90 + 3}`)); g(REVIEW, "commit", "--quiet", "-am", "number"); g(REVIEW, "push", "--quiet"); }
-const last90 = main(); let a = await publish({ tests: good, say }); check("without --push nothing goes out", !a.sent && main() === last90 && /not published/.test(said.at(-1)), said.at(-1));
-a = await publish({ push: true, tests: good, say }); check("the tests that passed for this commit aren't run again", ran === 1, ran); check("the first release goes on top of v90, without force", main() === a.commit && g(HUB, "rev-parse", a.commit + "^") === last90);
+const last90 = main();
+{ // Whatever can refuse does so before an hour and a half of tests
+  let asked = 0; const slow = () => { asked++; return true; }; await writeFile(path.join(WORK, "next/y.txt"), "y"); const one = await refuses(() => publish({ push: true, tests: slow, say }), /Commit this first/); await unlink(path.join(WORK, "next/y.txt"));
+  g(REVIEW, "pull", "--quiet", "--ff-only"); await writeFile(path.join(REVIEW, "app.js"), "// by hand\n"); g(REVIEW, "commit", "--quiet", "-am", "by hand"); g(REVIEW, "push", "--quiet"); const two = await refuses(() => publish({ push: true, tests: slow, say }), /different on main[\s\S]*app\.js/); g(HUB, "update-ref", "refs/heads/main", last90); g(REVIEW, "fetch", "--quiet"); g(REVIEW, "reset", "--quiet", "--hard", "origin/main");
+  await writeFile(path.join(HUB, "hooks/pre-receive"), "#!/bin/sh\nexit 0\n"); check("what can refuse does it before the tests", !one && !two && asked === 0, [one, two, asked]);
+  // And again after them: something came while they ran
+  const three = await refuses(() => publish({ push: true, tests: async () => { asked++; await writeFile(path.join(WORK, "next/y.txt"), "y"); return true; }, say }), /Commit this first/); await unlink(path.join(WORK, "next/y.txt")); check("and looks once more after them", !three && asked === 1, [three, asked]);
+}
+let a = await publish({ tests: good, say }); check("without --push nothing goes out", !a.sent && main() === last90 && /not published/.test(said.at(-1)), said.at(-1));
+a = await publish({ push: true, tests: good, say }); check("the tests that passed for this commit aren't run again, not on another day either", ran === 0, ran); check("the first release goes on top of v90, without force", main() === a.commit && g(HUB, "rev-parse", a.commit + "^") === last90);
 check("its number is above everything a phone has seen", a.number === n90 + 4, [a.number, n90]); const L = files("main");
 check("main holds the built game and v90's files, not the source", ["index.html", "dist/main.js", "sw.js", "app.js", "voice", "next/index.html", "next/sw.js", ".gitignore", ".nojekyll", "review/README.md"].every((f) => L.some((x) => x === f || x.startsWith(f + "/"))) && !L.some((f) => /^next\/(src|test|build|dist)/.test(f)), L.filter((f) => f.startsWith("next/")));
 check("the review's newest answer is in it", show("main", "fixes.js").includes("davenport") && show("main", "fixes.js") === show(last90, "fixes.js")); check("the page is the finished game's", /poco-game-/.test(show("main", "sw.js")) && !/noindex/.test(show("main", "index.html")));
@@ -31,10 +41,11 @@ check("the folder it ran in is as it was", !g(WORK, "status", "--porcelain") && 
 // An answer approved between two releases, and a new state of the source
 await approve("settee"); const withAnswer = show("main", "fixes.js"); await writeFile(path.join(WORK, "next/src/core/mode.js"), (await readFile(path.join(WORK, "next/src/core/mode.js"), "utf8")) + "/* later */\n"); await writeFile(path.join(WORK, "README.md"), "Later\n"); save("a later fix"); sync();
 const b = await publish({ push: true, tests: good, say }); check("a later release keeps the answer approved in between", show("main", "fixes.js") === withAnswer && /settee/.test(withAnswer) && /davenport/.test(withAnswer)); check("and brings the new state", show("main", "README.md") === "Later\n" && b.number === a.number + 1 && g(HUB, "rev-parse", "main^^") === a.commit, [b.number, g(HUB, "log", "--oneline", "-4", "main")]);
-check("its tests ran again: another commit", ran === 2, ran);
+check("its tests ran again: another commit", ran === 1, ran);
 // The review pushes in the very moment between looking and publishing
 r = await refuses(async () => { try { await publish({ push: true, tests: good, say, between: () => approve("divan") }); } finally { r = main(); } }, /main moved in the meantime/); check("refuses when main moves meanwhile", r === "main moved" && show("main", "fixes.js").includes("divan"), r); // it moved: by the review, not by us
-check("the review's push is what stands there", g(HUB, "show", "-s", "--format=%s", "main") === "An answer: divan"); const d = await publish({ push: true, tests: good, say }); check("the second try goes through, with it", d.sent && show("main", "fixes.js").includes("divan") && show("main", "fixes.js").includes("settee"));
+check("the review's push is what stands there", g(HUB, "show", "-s", "--format=%s", "main") === "An answer: divan"); r = await refuses(async () => { try { await publish({ push: true, tests: good, say, last: () => approve("chaise") }); } finally { r = main(); } }, /main moved in the meantime/); check("also in the very last moment: GitHub itself says no", r === "main moved" && show("main", "fixes.js").includes("chaise"), r);
+const d = await publish({ push: true, tests: good, say }); check("the second try goes through, with it", d.sent && show("main", "fixes.js").includes("divan") && show("main", "fixes.js").includes("settee"));
 // Somebody edits the built game by hand; a broken fixes.js
 g(REVIEW, "pull", "--quiet", "--ff-only"); await writeFile(path.join(REVIEW, "README.md"), "By hand\n"); g(REVIEW, "commit", "--quiet", "-am", "by hand"); g(REVIEW, "push", "--quiet"); r = await refuses(() => publish({ push: true, tests: good, say }), /different on main[\s\S]*README\.md/); check("refuses to undo what somebody changed on main", !r, r);
 await writeFile(path.join(WORK, "README.md"), "By hand\n"); save("taken over"); sync(); check("goes on when it is in the source too", (await publish({ push: true, tests: good, say })).sent);
