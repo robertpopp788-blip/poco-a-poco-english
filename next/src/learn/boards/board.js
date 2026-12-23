@@ -45,8 +45,9 @@ export function typed(inp, check) {
 }
 
 export const board = (game) => (table) => {
-  const { cells, hard, packs } = game, typing = game.mode === "type", L = line(game.queue), won = new Map(), T = game.tile, root = table.el, ctl = new AbortController(), signal = ctl.signal;
+  const { hard } = game, was = table.kept?.cells, cells = was ? was.map((id) => table.by.get(id)) : game.cells, packs = was ? table.kept.packs : game.packs, typing = game.mode === "type", L = line(game.queue, table.kept, table.by), won = new Map((table.kept?.won || []).map(([id, ok]) => [table.by.get(id), !!ok])), T = game.tile, root = table.el, ctl = new AbortController(), signal = ctl.signal;
   root.classList.add("bd", `bd-${game.kind}`, typing ? "typing" : "finding");
+  const save = () => table.save({ q: L.q, won: [...won], cells: cells.map(game.id), packs });
   let over = false, extra = null, timers = new Set(), size = { cols: 1, tw: 60, th: 60 }, buffer = "", bufferT = 0;
   const later = (f, ms) => { const id = setTimeout(() => { timers.delete(id); f(); }, ms); timers.add(id); return id; };
 
@@ -128,14 +129,14 @@ export const board = (game) => (table) => {
     if (typing || cur().tries < TRIES) return;
     const b = tiles.get(rightTile()); b.classList.add("hint"); say(words("It's the glowing one. Press it.", "Es la que brilla. Tócala."), "tip"); toView(b);
   }
-  function doSkip() { if (over || game.meet?.on() || !L.skip()) return; say(""); next(); if (inp) inp.focus(); }
+  function doSkip() { if (over || game.meet?.on() || !L.skip()) return; save(); say(""); next(); if (inp) inp.focus(); }
 
   /* ---------- opening tiles ---------- */
   const face = (b, item, ok) => { b.innerHTML = game.open(item, { ...size, ok }); b.classList.add("open", ok ? "ok" : "help"); };
   const close = (b, item) => { b.classList.remove("open", "ok", "help"); b.innerHTML = game.front(item); };
   function place(cell, ok) {
     const b = tiles.get(cell); won.set(cell, ok); L.place(ok, cell); buffer = "";
-    table.ok(b, ok, game.id?.(cell)); game.seen(cell, ok); lit();
+    table.ok(b, ok, game.id?.(cell)); save(); game.seen(cell, ok); lit();
     b.style.zIndex = 2; flip(b, () => face(b, cell, ok)); later(() => { b.style.zIndex = ""; }, 460);
     b.setAttribute("aria-label", `${game.alt(cell, true)}, done`);
     if (hard) later(() => { if (!over) flip(b, () => close(b, cell), { back: true }); }, ok ? 950 : 1700);
@@ -149,10 +150,10 @@ export const board = (game) => (table) => {
     if (game.meet?.on()) return;
     if (typing) { if (won.has(c) && !hard) peek(game.peek(c)); else inp.focus(); return; }
     const q = cur(), same = game.same(c, q.item, won.has(c));
-    if (won.has(c) && !hard) { if (!typed) return peek(game.peek(c)); say(typeof same === "string" ? same : `${game.named(c, true)} You have it already.`, "tip"); pop(b, 1.04); return; }
+    if (won.has(c) && !hard) { if (!typed) return peek(game.peek(c)); say(typeof same === "string" ? same : `${game.named(c, true)} ${words("You have it already.", "Ya la tienes.")}`, "tip"); pop(b, 1.04); return; }
     if (typeof same === "string") { say(same); pop(b, 1.04); return; }
     if (same && !won.has(c)) { const ok = !q.tries, x = !ok && game.learned?.(c); say(words(RIGHT[L.n % RIGHT.length], "¡Bien!") + (x ? " " + x : ""), "good"); return place(c, ok); }
-    L.miss(); table.no(b, game.id?.(q.item)); b.classList.add("no"); later(() => b.classList.remove("no"), 620);
+    L.miss(); table.no(b, game.id?.(q.item)); save(); b.classList.add("no"); later(() => b.classList.remove("no"), 620);
     if (q.tries >= TRIES) glow(); else say(`${game.named(c, false, q.item, q.tries)} ${triesLeft(TRIES - q.tries)}`, "bad");
   }
   grid.addEventListener("click", (e) => { const b = e.target.closest(".bd-t"); if (b) press(b); });
@@ -162,7 +163,7 @@ export const board = (game) => (table) => {
   function miss(said, real = said && game.real?.(said, cur().item)) {
     if (real?.free) { say(real.html, "tip"); return; }
     const lead = real?.html || (said ? esc(said) + "?" : "");
-    L.miss(); table.no(inp, game.id?.(cur().item)); inp.classList.add("wrong"); inp.dataset.len = inp.value.length;
+    L.miss(); table.no(inp, game.id?.(cur().item)); save(); inp.classList.add("wrong"); inp.dataset.len = inp.value.length;
     if (cur().tries >= TRIES) { const was = game.was(cur().item); reveal(); if (real) say(`${lead} ${was}`, "tip"); return; }
     say(notQuite(TRIES - cur().tries, null, lead), "bad");
   }
@@ -241,10 +242,13 @@ export const board = (game) => (table) => {
     }, hard ? 700 : 560);
   }
 
+  if (table.kept && !hard) won.forEach((ok, c) => { const b = tiles.get(c); face(b, c, ok); b.setAttribute("aria-label", `${game.alt(c, true)}, done`); });
+  if (table.kept) game.meet?.had([...won.keys()]);
   next(true); layout();
+  if (L.over) finish(); // left on the finished board: it is still there to be read
   anim(grid, [{ opacity: 0 }, { opacity: 1 }], { duration: 260 });
-  say(typing ? game.start || "" : mouse() && game.keys ? (game.keys.type === "number" ? "Click his number, or type it and press Enter." : words("Click the word, or type its first letters and press Enter.", "Haz clic en la palabra, o escribe sus primeras letras y presiona Enter.")) : game.start || "");
+  if (!L.over && (typing || cur().tries < TRIES)) say(typing ? game.start || "" : mouse() && game.keys ? (game.keys.type === "number" ? "Click his number, or type it and press Enter." : words("Click the word, or type its first letters and press Enter.", "Haz clic en la palabra, o escribe sus primeras letras y presiona Enter.")) : game.start || "");
   document.fonts?.ready.then(() => { if (root.isConnected) layout(); });
-  if (typing) { if (voice && game.voice.on) voice.start(); else later(() => inp.focus({ preventScroll: true }), 120); }
+  if (typing && !L.over) { if (voice && game.voice.on) voice.start(); else later(() => inp.focus({ preventScroll: true }), 120); }
   return () => { over = true; game.meet?.off(); timers.forEach(clearTimeout); ro.disconnect(); voice && voice.off(); hush(); ctl.abort(); };
 };

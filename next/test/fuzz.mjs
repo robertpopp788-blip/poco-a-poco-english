@@ -3,13 +3,14 @@
    core (state, cloud, tabs, copies, merge, the island's rules) runs in a small page of its own per opening, on a clock that is only thought.
    Afterwards everybody opens the game online, and then: everything learned is there, every payment came once, everybody who was fed, watered or given
    a meal still is, and all devices hold the same. A game that fails prints its seed: run it again with  fuzz.mjs 1 <seed>  (and LOUD=1). */
-import * as esbuild from "esbuild"; import vm from "node:vm"; import path from "node:path"; import { pathToFileURL } from "node:url";
+import { readFileSync } from "node:fs"; import * as esbuild from "esbuild"; import vm from "node:vm"; import path from "node:path"; import { pathToFileURL } from "node:url";
 import { NEXT, options } from "../build.mjs"; import { oldSave } from "./old-save.mjs";
 import { lived } from "../src/core/care.js";
 const DAY = 864e5, LOUD = process.env.LOUD, START = Date.parse("2026-12-21T17:00:00Z"), ME = "00000000-0000-4000-8000-000000000001";
-const o = options({ stdin: { contents: `export * as St from "./src/core/state.js"; export { cloud, startCloud } from "./src/core/cloud.js"; export * as eco from "./src/core/eco.js"; export * as bus from "./src/core/bus.js"; export * as copies from "./src/core/copies.js"; export * as M from "./src/core/merge.js"; export const tabs = () => import("./src/core/tabs.js");`, resolveDir: NEXT, loader: "js" }, format: "iife", globalName: "G", write: false, platform: "neutral", logLevel: "error" });
+const o = options({ stdin: { contents: `export * as St from "./src/core/state.js"; export { cloud, startCloud } from "./src/core/cloud.js"; export * as eco from "./src/core/eco.js"; export * as bus from "./src/core/bus.js"; export * as copies from "./src/core/copies.js"; export * as M from "./src/core/merge.js"; export * as half from "./src/learn/boards/half.js"; export const tabs = () => import("./src/core/tabs.js");`, resolveDir: NEXT, loader: "js" }, format: "iife", globalName: "G", write: false, platform: "neutral", logLevel: "error" });
 const swap = (re, contents) => ({ name: "swap" + re, setup(b) { b.onLoad({ filter: re }, () => ({ contents, loader: "js", resolveDir: path.join(NEXT, "src/core") })); } });
-o.plugins = [swap(/[\\/]core[\\/]mode\.js$/, 'export const PREVIEW = false; export const VERSION = "test";'), swap(/[\\/]core[\\/]router\.js$/, "export const current = () => null; export const reset = async () => {};"), swap(/[\\/]packs[\\/]rules\.js$/, 'import "../life/rules/index.js";'), swap(/[\\/]next[\\/]\.\.[\\/]realtime\.js$|[\\/]packs[\\/]live\.js$/, ""), ...o.plugins];
+const HALF = readFileSync(path.join(NEXT, "src/learn/boards/half.js"), "utf8").replace(/^import app from.*$/m, 'import * as St from "./state.js"; const app = { get S() { return St.state.S; }, side: "en", save: St.save };'); // the real one, on this stand-in
+o.plugins = [swap(/[\\/]boards[\\/]half\.js$/, HALF), swap(/[\\/]core[\\/]mode\.js$/, 'export const PREVIEW = false; export const VERSION = "test";'), swap(/[\\/]core[\\/]router\.js$/, "export const current = () => null; export const reset = async () => {};"), swap(/[\\/]packs[\\/]rules\.js$/, 'import "../life/rules/index.js";'), swap(/[\\/]next[\\/]\.\.[\\/]realtime\.js$|[\\/]packs[\\/]live\.js$/, ""), ...o.plugins];
 const code = new vm.Script((await esbuild.build(o)).outputFiles[0].text, { filename: "game.js" }), tick = () => new Promise((r) => setImmediate(r));
 
 export async function game(seed) {
@@ -66,15 +67,21 @@ export async function game(seed) {
   }
   /* ---------- what she does ---------- */
   const dayOf = (d) => { const t = new Date(now + d.off); return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`; };
-  let n = 0;
+  let n = 0; const halves = new Map(), ended = new Set(); // boards left half way: id -> { name, n: tiles won }, and those that are over
   function act(p) {
     const { d } = p, S = p.old ? p.S : p.G.St.state.S, today = dayOf(d), W = p.old ? rules : p.g, e = S?.eco; if (!S || p.gone) return; if (!p.old) p.touch(); else rulesDay(S, today);
-    const save = () => (p.old ? p.save() : p.G.St.save()), did = () => island.add(p), what = pick(["learn", "learn", "first", "first", "same", "again", "buy", "hens", "meal", "water", "feedbag", "goal"]), note = (a) => { a.old = !!p.old; a.by = d.name; acts.push(a); if (!p.old) must.set(a, true); say(d.name, p.old ? "v90" : "remake", what, a.id || a.thing || "", a.lvl || "", a.n || ""); };
+    const save = () => (p.old ? p.save() : p.G.St.save()), did = () => island.add(p), what = pick(["learn", "learn", "first", "first", "same", "again", "buy", "hens", "meal", "water", "feedbag", "goal", "half", "half", "half"]), note = (a) => { a.old = !!p.old; a.by = d.name; acts.push(a); if (!p.old) must.set(a, true); say(d.name, p.old ? "v90" : "remake", what, a.id || a.thing || "", a.lvl || "", a.n || ""); };
     if (what === "learn") { const id = "v2-" + ++n; S.items[id] = { box: 1, due: today, seen: 1, right: 1, wrong: 0, last: today }; note({ kind: "learn", id }); return save(); }
     if (what === "first" || what === "same") { // "same": a board another device may have finished too
       const lvl = "c1", k = what === "same" ? 2 + int(4) : 10 + ++n, B = (S[lvl] ||= { bests: {} }).bests ||= {}; if (B[k + ":tap"]) return; const acc = pick([0.5, 0.9, 1]), pay = 30 + Math.round(10 * acc);
       B[k + ":tap"] = { pct: Math.round(acc * 100), secs: 50, at: today }; if (p.old) { const D = e.day?.date === today ? e.day : (e.day = { date: today, earned: 0, runs: {}, paid: {} }), key = `en:wb:${lvl}:${k}`; D.runs[key] = (D.runs[key] || 0) + 1; D.earned += pay; e.carrots += pay; e.total += pay; } else p.G.eco.pay(`wb:${lvl}:${k}`, "first", acc);
       note({ kind: "first", lvl, n: k, pay }); return save(); }
+    if (what === "half") { // a board of four tiles, one more each time; the fourth ends it, as learn/boards/play.js and report.js do. Other devices may have the same one
+      if (p.old) return; const H = p.G.half, k = 90 + int(4), name = "h" + k, was = H.half(name), id = was?.id || H.newId(), won = [...(was?.won || []), ["t" + (was?.won.length || 0), 1]];
+      if (was && rnd() < 0.1) { H.drop(name, id); ended.add(id); return say(d.name, "starts over", name, id); }
+      halves.set(id, { name, n: Math.max(halves.get(id)?.n || 0, won.length), d }); say(d.name, "half", name, id, won.length);
+      if (won.length < 4) return H.keep(name, { id, x: { set: "words", mode: "tap", title: name, pics: [] }, params: {}, total: 4, q: Array.from({ length: 4 - won.length }, (_, i) => ["q" + i, 0]), won }, "en");
+      H.drop(name, id); ended.add(id); const B = (S.c1 ||= { bests: {} }).bests ||= {}, first = !B[k + ":tap"]; B[k + ":tap"] ||= { pct: 100, secs: 50, at: today }; p.G.eco.pay(`wb:c1:${k}`, first ? "first" : "again", 1); if (first) note({ kind: "first", lvl: "c1", n: k, pay: 40 }); return save(); }
     if (what === "again") { if (p.old) return; const r = p.G.eco.pay("lesson:grammar", "again"); if (r.amount) say(d.name, "again"); return; }
     if (what === "goal") { if (p.old || rnd() < 0.5) return; const w = p.G.M && today, st = S.mission ||= {}, m = (st.en ||= {}), start = monday(w); if (m.w?.start !== start) m.w = { start, from: today, days: [], list: [{ id: "learn3", goal: 1, pay: 25, n: 1, ev: "lesson", done: today }] }; const it = m.w.list[0]; if (it.got) return; it.got = true; if (p.G.eco.isPaid(p.G.eco.goalName("w", it.id))) return save(); e.carrots += 25; e.total += 25; note({ kind: "goal", id: "w" + start, pay: 25 }); p.G.bus.emit("goal", { type: "claim", id: it.id, which: "w", n: 25 }); return save(); }
     if (what === "buy") { const id = pick(["bench", "lantern", "table"]); if (e.carrots < 30) return; e.carrots -= 30; e.inv[id] = (e.inv[id] || 0) + 1; spent += 30; did(); say(d.name, p.old ? "v90" : "remake", "buys", id); return save(); }
@@ -116,6 +123,9 @@ export async function game(seed) {
   const lo = [...pays.values()].reduce((a, x) => a + x[0], 0), hi = [...pays.values()].reduce((a, x) => a + x[1], 0), again = (S.next?.pays || []).filter((x) => /^again/.test(x[0])).length, got = S.eco.total - base;
   if (got < lo) bad.push(`carrots lost: ${got} of ${lo}`); if (got > hi + again) bad.push(`paid twice: ${got}, not ${hi + again}`); if (S.eco.carrots < first.eco.carrots + lo - spent || S.eco.carrots < 0) bad.push(`the purse: ${S.eco.carrots}`);
   all.forEach((x, i) => { if (x.eco.total !== S.eco.total || Object.keys(x.items).length !== Object.keys(S.items).length) bad.push(`device ${D[i].name} holds something else: ${x.eco.total} / ${S.eco.total}`); });
+  /* A board left half way: over is over on every device; one that nobody ended is still there, as far as anybody got with it */
+  for (const [i, X] of [S, ...all].entries()) for (const h of Object.values(X.next?.half?.en || {})) if (ended.has(h.id)) bad.push(`a finished board is back (${i ? D[i - 1].name : "account"}): ${h.id}`);
+  if (D.every((d) => Math.abs(d.off) <= DAY)) for (const [id, h] of halves) if (!ended.has(id) && [...halves.values()].filter((x) => x.name === h.name).length === 1 && !((S.next?.half?.en?.[h.name]?.won.length || 0) >= h.n)) bad.push(`a board left half way is lost: ${h.name} ${id}, ${S.next?.half?.en?.[h.name]?.won.length || 0} of ${h.n}`);
   /* Fed is fed: nobody is worse off than the day after that meal, thought forward by the rules */
   const far = Math.max(...D.map((d) => Date.parse(dayOf(d)) / DAY), Date.parse(S.eco.farm.date) / DAY), num = (k) => Date.parse(k) / DAY;
   for (const c of cared.filter((c) => c.sure)) {

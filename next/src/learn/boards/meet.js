@@ -7,6 +7,7 @@
         items   the ones to introduce, whoever plays (Learn them bit by bit)
      meet.hold(item, then)  -> true when a card is up first (nothing can be pressed meanwhile); then() runs once it has gone
      meet.on()              a card is up, or on its way             meet.done() the board is finished: the next one asks right away
+     meet.had(items)        a board that goes on: these were found already
    "Just ask me" stops it for good: on this board, and on the next ones of its kind. */
 import { app, el, showOver, t, words, say, sayWord, hush, asset, Button, Icon } from "./deps.js";
 import { drop } from "./fx.js";
@@ -30,7 +31,7 @@ export function introduce(queue, card, { kind, items, size = 3, order = queue })
   if (!items && !isNew(kind)) return null;
   let left = (items || queue).slice(), up = false, dlg = null, timer = 0; const first = left[0], end = () => { left = []; if (kind) { met()[key(kind)] = 1; app.save(); } };
   return {
-    on: () => up, done: end, off() { clearTimeout(timer); up = false; dlg?.close(); },
+    on: () => up, done: end, had(them) { left = left.filter((x) => !them.includes(x)); }, off() { clearTimeout(timer); up = false; dlg?.close(); },
     hold(item, then, wait = 0) {
       if (!left.includes(item)) return false;
       const now = [item, ...left.filter((x) => x !== item)].slice(0, size); left = left.filter((x) => !now.includes(x)); up = true;

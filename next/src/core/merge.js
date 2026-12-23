@@ -69,7 +69,17 @@ const goals = (b, t, m, late) => { // a goal taken on either copy is taken
 };
 const PAYS = 300; // names kept: far more than two copies can earn apart
 const pays = grows((b, t, m) => { const seen = new Set(); return (t || []).concat(m || []).filter((x) => Array.isArray(x) && !seen.has(x[0]) && seen.add(x[0])).slice(-PAYS); });
-const next = fields({ open: table(first), won: table(table(most)), pays, trail: (b, t, m, late) => { const [x, y] = late === "m" ? [t, m] : [m, t]; return [...new Set([].concat(x || []).filter((k) => ![].concat(y || []).includes(k)).concat(y || []))].slice(-80); }, rev: most, did: most, food: most, epoch: most, isle: most, last: table(most), aside: (b, t, m) => t.concat(m.filter((x) => !t.some((y) => same(x, y)))).slice(-200) });
+/* Boards left half way (learn/boards/half.js). Finished or started over on either copy: over, however far the other one went on with it. The same one on both: the farther. */
+const SIX = 6, half = grows((b, t, m) => {
+  if (!plain(t) || !plain(m)) return plain(t) ? t : m; const ids = (x) => (Array.isArray(x.done) ? x.done : []), done = [...new Set([...ids(t), ...ids(m)])].slice(-60), over = new Set(done), far = (x) => num(x?.won?.length), out = {};
+  const pick = (x, y) => (!plain(x) ? y : !plain(y) ? x : x.id && x.id === y.id && far(x) !== far(y) ? (far(x) > far(y) ? x : y) : num(x.at) >= num(y.at) ? x : y);
+  for (const sd of keys(t, m)) if (sd !== "done") out[sd] = Object.fromEntries(keys(t[sd], m[sd]).map((k) => { const l = [t[sd]?.[k], m[sd]?.[k]].filter((x) => plain(x) && !over.has(x.id)); return [k, pick(l[0], l[1])]; }).filter((x) => x[1]).sort((x, y) => num(y[1].at) - num(x[1].at)).slice(0, SIX));
+  return { ...out, ...(done.length ? { done } : {}) };
+});
+const nextOf = fields({ half, open: table(first), won: table(table(most)), pays, trail: (b, t, m, late) => { const [x, y] = late === "m" ? [t, m] : [m, t]; return [...new Set([].concat(x || []).filter((k) => ![].concat(y || []).includes(k)).concat(y || []))].slice(-80); }, rev: most, did: most, food: most, epoch: most, isle: most, last: table(most), aside: (b, t, m) => t.concat(m.filter((x) => !t.some((y) => same(x, y)))).slice(-200) });
+/* The remake's own part. A copy that lacks it, or a piece of it, never had it (a page of v90 from before the switch): nobody throws a whole piece away. Besides what is
+   taken out for good when it is mended, or told; the island's own (life, days) come with the island. */
+const GONE = ["aside", "fresh", "news"], next = grows((b, t, m, late) => { if (!plain(t) || !plain(m)) return plain(t) ? t : m; const S = nextOf(b, t, m, late); for (const k of keys(t, m)) if (!has(S, k) && !GONE.includes(k)) S[k] = has(t, k) ? t[k] : m[k]; return S; });
 const LIFE = ["geoLearn", "nameIt", "sound"]; // the parts of S.life that are learning or a preference; the rest is the island
 const ISLAND = { eco: 1, life: 1 };
 const all = (b, t, m, late) => fields({
@@ -93,6 +103,18 @@ export function contains(now, old) {
 }
 /* And nobody who was looked after there goes hungry here: the other one's care would change nothing (days() is below). */
 export const fed = (now, old) => { if (!now?.eco || !old?.eco) return true; const e = copy(now.eco); return same(care(e, old.eco, null, days(now, old)), now.eco); };
+/* now went on from old: nothing done on the island there is undone here, and the boards left half way are as far or over. contains() doesn't look at these: a copy that
+   only lacks them is still one both can have grown from. Whoever takes a copy over without bringing the two together has to ask this too. */
+export function follows(now, old) {
+  const n = now?.next || {}, o = old?.next || {}, ids = (x) => (Array.isArray(x.half?.done) ? x.half.done : []), over = new Set(ids(n));
+  if (old?.eco && num(n.isle) <= num(o.isle) && (num(n.did) < num(o.did) || (projection(now) !== projection(old) && !(n.trail || []).includes(mark(old)) && num(n.did) <= num(o.did)))) return false;
+  for (const sd of keys(o.half, n.half)) if (sd !== "done") {
+    const N = n.half?.[sd], O = o.half?.[sd];
+    if (plain(N) && Object.values(N).some((x) => x?.id && ids(o).includes(x.id))) return false; // it was over
+    if (plain(O) && Object.entries(O).some(([k, x]) => plain(x) && !over.has(x.id) && !(plain(N?.[k]) && (N[k].id === x.id ? num(N[k].won?.length) >= num(x.won?.length) : num(N[k].at) >= num(x.at))))) return false;
+  }
+  return true;
+}
 /* The copy both grew from, as far as anybody can tell: the fullest one that both have everything of. */
 export const grew = (now, old) => num(now.next?.did) >= num(old.next?.did) && contains(now, old);
 export function common(list, a, b) {
@@ -202,7 +224,7 @@ export function decide({ base = null, theirs, mine, stranger = false, blank = ()
   }
   if (et !== em) return et > em ? { do: "take", aside: contains(theirs, mine) ? null : "mine" } : { do: "keep", aside: contains(mine, theirs) ? null : "theirs" };
   const last = [].concat(base || [])[0]; // what the account held when this device last saw it
-  if (last && num(mine.savedAt) === num(last.savedAt) && contains(mine, last) && contains(theirs, last) && fed(theirs, mine)) return { do: "take" }; // nothing happened here since
+  if (last && num(mine.savedAt) === num(last.savedAt) && contains(mine, last) && contains(theirs, last) && follows(theirs, last) && fed(theirs, mine)) return { do: "take" }; // nothing happened here since
   const { S, ask } = merge(base, theirs, mine); if (ask) return { do: "ask", whole: false, ask };
   return { do: "both", S };
 }

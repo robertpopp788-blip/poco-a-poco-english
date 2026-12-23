@@ -148,7 +148,7 @@ const doors = () => {
 /* The boards played last, one tap to play again the same way. */
 const again = () => {
   const l = app.S && app.content.now() ? lastBoards(2) : []; if (!l.length) return null;
-  return el("section.td-again", el("h2.td-h", words(t("Play again", "Otra vez"))), el("div", l.map((x) => el("button.press.td-one", { type: "button", "data-again": x.id, onclick: () => app.go(...x.go) }, el("b", x.title.replace(/–/g, "\u2060–\u2060")), el("small", x.way + (x.hard ? ", hard" : "")), x.best && el("b.num", `${x.best.pct}%`)))));
+  return el("section.td-again", el("h2.td-h", words(l.some((x) => x.half) ? t("Your last games", "Tus últimos juegos") : t("Play again", "Otra vez"))), el("div", l.map((x) => el("button.press.td-one", { type: "button", "data-again": x.id, onclick: () => app.go(...x.go) }, el("b", x.title.replace(/–/g, "\u2060–\u2060")), el("small", x.way + (x.hard ? ", hard" : "")), x.half ? el("b.num.on", words(t(`Go on: ${x.half.done} of ${x.half.total}`, `Seguir: ${x.half.done} de ${x.half.total}`))) : x.best && el("b.num", `${x.best.pct}%`)))));
 };
 /* Today's goals, small and last: the next one by its name, a dot for each. Nothing when all are done, or when a line above says there is something to collect. */
 function aims() {

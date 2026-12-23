@@ -34,7 +34,7 @@ export async function open(params) {
     next: params.trouble ? { title: "See the Trouble board", go: () => go({ cat: key }, "trouble") } : only ? { title: sel.name, go: () => go({ set: "caps", id: R.k, groups, mode: params.mode, hard }) }
       : map ? { title: "Next: type them", go: () => go({ set: "caps", id: R.k, groups, mode: "type", hard }) } : { title: "Next: on the map", go: () => go({ set: "caps", id: R.k, groups, mode: "map", hard }) }
   });
-  const common = { id: `caps${R.k}:${best}`, title, total: list.length, hard, last, finish: done };
+  const common = { id: `caps${R.k}:${best}`, title, total: list.length, hard, last, items: list, idOf: (c) => c.st, missed, resume: params.resume, finish: done };
   const shape = (c, on) => (R.map() ? outline(R.map(), c.st, on ? "on" : "") : ""), queue = shuffle(list);
   const meet = only ? null : introduce(queue, (c) => ({ art: shape(c), kicker: c.name, title: c.cap, say: `${c.cap}, ${c.name}` }), { kind: "caps" });
   if (map) { await loading; return play({ ...common, view: mapGame({ R, map: R.map(), list: queue.filter((c) => R.map().c[c.st]), hard, seen: note, meet, tools: (c) => flagit(key, c.st, c.name) }) }); }

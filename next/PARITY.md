@@ -111,7 +111,7 @@ Last updated: second round, all ten areas merged, after Judge C's check of saves
 
 | # | Feature | From | Area | State |
 |---|---|---|---|---|
-| E1 | Presidents board: all of them or four ranges; "Where is…", 3 tries, a hint, then it shows; portraits; Easy keeps them, Hard blanks them | presBoard | 4 | done (boards_test) |
+| E1 | Presidents board: all of them or four ranges; "Where is…", 3 tries, a hint, then it shows; portraits; Easy keeps them, Hard blanks them | presBoard | 4 | done (boards_test); a range or all of them shows every way to play it on one sheet, with best scores and pay; left halfway, it goes on later |
 | E2 | Type or say them all in order; bare "Adams", "Johnson", "Roosevelt", "Harrison", "Bush" count when the number says which; else "which one?" | presTypeAll, presTyped | 4 | done |
 | E3 | Same in random order | ptrand | 4 | done |
 | E4 | Hands-free: say one name after another; close-sounding words understood; another president named aloud counts as a miss, never by accident; "show me" and "I don't know" by voice | presListen, presHeard, PRES_EAR | 4 | done in code; not yet tried with a real microphone |

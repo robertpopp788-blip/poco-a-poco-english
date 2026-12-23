@@ -123,6 +123,15 @@ For the projection: feeding is `farm.pens[*].stock` or `hunger` or `farm.feed` c
 | `filter`, `stars` how the bag and the cookbook are sorted | P | any |
 | `faults[day] { load, show, rules, eaten }` | A | both: `eaten` if either has it |
 
+## S.next.half (area 4, learn/boards/half.js)
+| Field | Who | Together |
+|---|---|---|
+| `half[side][board] { id, x, params, hard, total, q, won, cells, packs, best, marks, slip, secs, at }` a board or map left half way | P | by `id`: the same one on both, the farther; two different ones, the later; six on a side at most, the newest. Two weeks |
+| `half.done [id]` finished or started over, the last 60 | P | both: whatever is in here is over on every device, however far one went on with it |
+
+It never makes anybody choose and holds no carrots: only the end of a board pays, by its name, once. `core/mend.js` throws out what is damaged or bigger than 20 KB, without putting it aside.
+A copy that lacks a whole piece of `S.next` never had it (v90 from before the switch): it stays (`merge.js`).
+
 ## Goals: S.mission
 merge.js does it right: per side, the newer day or week; `n` the larger, `done` and `got` from either.
 

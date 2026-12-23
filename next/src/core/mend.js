@@ -71,11 +71,20 @@ const life = {
   collect: box({ bag: map(num), found: map(any), donated: map(any), pieces: map(list(any)), rewards: map(any) }), social: box({ album: list(rec({})), stats: map(num) }), events: box({ seen: map(any), cups: list(rec({ "date!": date })) }),
   geoLearn: box({}), nameIt: box({}), shops: box({}), sound: box({})
 };
+/* Boards left half way are a kindness, not progress: what is damaged or far too big just goes, and isn't kept aside. The largest real one (every flag) is about 6 KB. */
+const HALF = 20000, halves = (v) => {
+  if (!plain(v)) return {}; const out = {};
+  for (const k of Object.keys(v)) {
+    if (k === "done") { if (Array.isArray(v.done)) out.done = v.done.filter((x) => typeof x === "string" && x.length < 40).slice(-60); }
+    else if (plain(v[k])) out[k] = Object.fromEntries(Object.entries(v[k]).filter(([n, h]) => n.length < 200 && plain(h) && Array.isArray(h.q) && Array.isArray(h.won) && JSON.stringify(h).length < HALF).sort((a, b) => (+b[1].at || 0) - (+a[1].at || 0)).slice(0, 6));
+  }
+  return out;
+};
 const SAVE = rec({
   ...prog, savedAt: num, settings: box({ times: list(str), name: str }), items: map(item), es: box(prog), pres: box({ items: map(item), best: map(score) }), flags: box({ bests: map(score), group: str, look: str }),
   caps: bests, capsEu: bests, capsAf: bests, geo: box({ days: map(any) }), trouble: map(box({ ids: list(str), run: map(num) })), mission: box({ en: side, es: side, geo: side }),
   mem: box({ items: map(rec({ s: num, t: date, l: num, n: num })), decks: map(rec({ medal: num, checks: num, learned: date, last: date, next: date })), sides: map(rec({ budget: num, days: map(rec({})), ach: map(any), spi: num })) }),
-  eco: box(eco), life: box(life), next: box({ open: map(any), life: box({}), won: map(map(num)), pays: list(list(any)), did: num, rev: num, by: num, epoch: num, isle: num, last: map(num), fresh: rec({ "d!": date, n: num, s: map(any) }) })
+  eco: box(eco), life: box(life), next: box({ half: halves, open: map(any), life: box({}), won: map(map(num)), pays: list(list(any)), did: num, rev: num, by: num, epoch: num, isle: num, last: map(num), fresh: rec({ "d!": date, n: num, s: map(any) }) })
 });
 
 /* ---------- putting aside, and back ---------- */

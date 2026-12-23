@@ -19,6 +19,7 @@
 .bd-sub { font: 600 var(--t2)/1.3 var(--font); }
 .bd-sub b { color: var(--main); }
 .bd-msg { min-height: 1.35em; font: 700 var(--t1)/1.35 var(--font); color: var(--ink-2); }
+.typing > .bd-ask > .bd-msg { min-height: 48px; } /* two lines and a little flag fit: a miss moves nothing */
 .bd-msg.good { color: var(--good); } .bd-msg.bad { color: var(--bad); } .bd-msg.tip { color: var(--ink); }
 .bd-msg .help, .bd-label .help { display: inline-block; margin-left: 6px; }
 .bd-msg b { color: var(--ink); }
@@ -141,6 +142,7 @@
 .gap { display: inline-block; width: 4.2em; height: .95em; margin: 0 .12em; border-bottom: 3px solid var(--main); vertical-align: -.1em; }
 .so-foot { width: min(100%, 620px); margin: 0 auto; padding-bottom: var(--s2); }
 .so-under { display: flex; align-items: center; gap: var(--s3); min-height: 48px; } .so-under .bd-msg { flex: 1; } .so-show { flex: none; }
+@media (max-width: 899px) { .so-under:has(.so-show .help) { min-height: 82px; } } /* the same line in both languages */
 .so-enter { flex: none; margin: 0; }
 .so-opts { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s3); padding: 4px 0 var(--s2); }
 .so-opt { min-height: 64px; font: 800 var(--t3)/1.1 var(--font); border-radius: var(--r1); position: relative; } .so-opt kbd { position: absolute; left: 10px; top: 8px; font: 700 var(--t1)/1 var(--font); opacity: .7; }

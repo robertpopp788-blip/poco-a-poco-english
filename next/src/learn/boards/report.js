@@ -30,8 +30,8 @@ export const finish = (o) => async (sum) => {
   const reward = app.pay(o.thing, first ? "first" : "again", sum.acc), missed = o.missed?.() || [], n = missed.length;
   const less = first && reward?.why === "first" && reward.amount < FIRST_MAX ? words(`${sum.pct}% pays ${reward.amount}, 100% pays ${FIRST_MAX}.`, `${sum.pct}% da ${reward.amount}, 100% da ${FIRST_MAX}.`) : "";
   return {
-    score: sum.pct + "%", scoreSub: `${sum.right} of ${sum.total} first try`, isNew: first, reward, best: { better }, line: o.line ?? null, goal: better && !!prev,
-    tags: [...(prev ? [better ? { icon: "star", text: o.hard ? "New best on hard!" : "New best!", cls: "pop" } : { text: bestLabel(prev.pct, o.hard ?? null).main }] : []), { icon: "clock", text: mmss(sum.secs) }, ...(o.tags || [])], notes: [...medals(mem), ...(o.notes?.(sum) || []), less].filter(Boolean).map((x) => (typeof x === "string" ? el("span", { html: x }) : x)),
+    score: sum.pct + "%", scoreSub: app.t(`${sum.right} of ${sum.total} first try`, `${sum.right} de ${sum.total} a la primera`), isNew: first, reward, best: { better }, line: o.line ?? null, goal: better && !!prev,
+    tags: [...(prev ? [better ? { icon: "star", text: o.hard ? app.t("New best on hard!", "¡Tu mejor en difícil!") : app.t("New best!", "¡Tu mejor!"), cls: "pop" } : { text: bestLabel(prev.pct, o.hard ?? null) }] : []), { icon: "clock", text: mmss(sum.secs) }, ...(o.tags || [])], notes: [...medals(mem), ...(o.notes?.(sum) || []), less].filter(Boolean).map((x) => (typeof x === "string" ? el("span", { html: x }) : x)),
     missed: missed.slice(0, 12).map(({ text, sub, say }) => ({ text, sub, say })),
     missedRun: n && o.practise ? { title: app.t(n === 1 ? "Practice this one" : `Practice these ${n}`, n === 1 ? "Practica esta" : `Practica estas ${n}`), icon: "refresh", go: () => o.practise(missed.map((x) => x.id)) } : null,
     again: { title: app.t("Play again", "Otra vez"), go: o.again }, next: o.next || null

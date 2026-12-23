@@ -23,13 +23,16 @@ export function runner() {
   return { hit() { n++; best = Math.max(best, n); return n; }, miss() { n = 0; }, get n() { return n; }, get best() { return best; } };
 }
 
+/* The questions still to come, from what was kept (half.js), or all of them.   kept = { q: [[id, tries, bad, seen]], won: [[id, ok]] }, by = id -> item */
+const resumed = (items, kept, by) => (kept ? kept.q.map(([id, tries, bad, seen]) => ({ item: by.get(id), tries: tries || 0, bad: !!bad, ...(seen ? { seen: true } : {}) })) : items.map((item) => ({ item, tries: 0, bad: false })));
+
 /* The line of questions of a round. Each entry is { item, tries }.
    clean = right on the first try. skip() sends the current one to the back and keeps its misses. */
-export function line(items) {
-  const q = items.map((item) => ({ item, tries: 0 })), missed = [];
-  let n = 0, clean = 0;
+export function line(items, kept, by) {
+  const q = resumed(items, kept, by), missed = kept ? kept.won.filter((x) => !x[1]).map((x) => by.get(x[0])) : [];
+  let n = kept ? kept.won.length : 0, clean = n - missed.length;
   return {
-    total: q.length, missed,
+    total: q.length + n, missed, q,
     get cur() { return q[0] || null; }, get n() { return n; }, get clean() { return clean; }, get left() { return q.length; }, get over() { return !q.length; },
     miss() { return ++q[0].tries; },
     // item: what was really placed (a president with two terms can fill either one)
@@ -39,17 +42,17 @@ export function line(items) {
 }
 
 /* One at a time: a miss (or Show me) counts against the first try, and the item comes back `gap` items later until it's right. */
-export function drill(items, gap = 3) {
-  const q = items.map((item) => ({ item, tries: 0, bad: false })), missed = [];
-  let n = 0, clean = 0;
+export function drill(items, gap = 3, kept, by) {
+  const q = resumed(items, kept, by), won = kept ? kept.won.map(([id, ok]) => [by.get(id), ok]) : [], missed = [...won.filter((x) => !x[1]).map((x) => x[0]), ...q.filter((e) => e.bad).map((e) => e.item)];
+  let n = won.length, clean = won.filter((x) => x[1]).length;
   const mark = (e) => { if (!e.bad) { e.bad = true; missed.push(e.item); } };
   return {
-    total: q.length, missed,
+    total: q.length + n, missed, q, won,
     get cur() { return q[0] || null; }, get n() { return n; }, get clean() { return clean; }, get left() { return q.length; }, get over() { return !q.length; },
     miss() { mark(q[0]); return ++q[0].tries; },
     done(ok) { // -> { first }: right on the first try
       const e = q.shift(), first = ok && !e.bad;
-      if (ok) { n++; if (first) clean++; } else { mark(e); q.splice(Math.min(gap, q.length), 0, { item: e.item, tries: 0, bad: true, seen: true }); }
+      if (ok) { n++; won.push([e.item, first]); if (first) clean++; } else { mark(e); q.splice(Math.min(gap, q.length), 0, { item: e.item, tries: 0, bad: true, seen: true }); }
       return { first, entry: e };
     },
     skip() { if (q.length < 2) return false; q.push(q.shift()); return true; }
