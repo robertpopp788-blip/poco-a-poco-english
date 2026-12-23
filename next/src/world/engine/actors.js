@@ -59,6 +59,8 @@ export class Actor {
   }
   follow(id, { gap = 1.35, side = 0.5 } = {}) { this.leader = id || null; this.gap = gap; this.side = side; this.wait = 0; if (!id) this.walker.halt(); return this; }
   face(to, now) { const p = this.world.where(to); if (!p) return this; this.world.wake?.(); this.walker.face(p); if (now) { this.walker.heading = this.walker.aim ?? this.walker.heading; this.walker.aim = null; } return this; }
+  /** Where the head is turned, from where the body faces (radians): to `watch` (an id), as far as a neck goes. Only for those who sit. */
+  gaze() { const p = this.watch && this.held && this.world.where(this.watch); return p ? Math.max(-1.25, Math.min(1.25, wrap(Math.atan2(p[0] - this.walker.x, p[1] - this.walker.z) - this.walker.heading))) : 0; }
   stop() { this.leader = null; this.walker.halt(); return this; }
   say(text, o) { return this.world.say(this.id, text, o); }
   play(name, o) {
@@ -102,7 +104,7 @@ export class Actor {
     if (!this.model || this.hidden || this.away) return;
     const w = this.walker, m = this.m;
     m.speed += (w.speed - m.speed) * Math.min(1, dt * 14); if (m.speed < 0.02) m.speed = 0;
-    m.run = Math.max(0, Math.min(1, (m.speed - w.walk) / (w.run - w.walk))); m.turn = w.turn; m.t = t; m.reduce = reduce; m.talking = this.talking > 0;
+    m.run = Math.max(0, Math.min(1, (m.speed - w.walk) / (w.run - w.walk))); m.turn = w.turn; m.t = t; m.reduce = reduce; m.talking = this.talking > 0; m.gaze = this.gaze();
     this.model.update?.(dt, m);
   }
 }

@@ -29,6 +29,13 @@ export const CLEAR = `(() => {
     } }
     return out;
   };
+  /* Two who talk: how far (degrees) each looks past the other, how far the face of the first is turned from the camera, and whether the second's head is before it */
+  window.facing = (id, her = "player") => {
+    const e = E(), a = e.actors.get(id), p = e.actors.get(her), c = e.rig.cam.position, off = (q, [x, z]) => { const d = Math.atan2(x - q.at[0], z - q.at[1]) - q.heading; return Math.round(Math.abs(Math.atan2(Math.sin(d), Math.cos(d))) * 57.3); };
+    const h = (q) => [q.position.x - c.x, q.position.y + (q.height ?? 1.25) * .8 - c.y, q.position.z - c.z], u = h(a), v = h(p), l = Math.hypot(...u), k = (u[0] * v[0] + u[1] * v[1] + u[2] * v[2]) / l / l, side = Math.hypot(v[0] - u[0] * k, v[1] - u[1] * k, v[2] - u[2] * k);
+    const rel = (x, z) => { const d = Math.atan2(x - a.at[0], z - a.at[1]) - a.heading - a.gaze(); return Math.round(Math.abs(Math.atan2(Math.sin(d), Math.cos(d))) * 57.3); };
+    return { them: rel(...p.at), her: off(p, a.at), face: rel(c.x, c.z), turn: Math.round(a.gaze() * 57.3), behind: k < 1 && side < .3, sits: !!a.held };
+  };
   window.pairs = (thing) => {
     const e = E(), b = thing.map ? { min: { x: thing[0] - .3, z: thing[1] - .3 }, max: { x: thing[0] + .3, z: thing[1] + .3 } } : e.fixed.flatMap((m) => m.userData.things || []).find((t) => (t.owner.name || "").includes(thing))?.box; if (!b) return null;
     const x = (b.min.x + b.max.x) / 2, z = (b.min.z + b.max.z) / 2, r = Math.max(b.max.x - b.min.x, b.max.z - b.min.z) / 2 + .7, out = [];
