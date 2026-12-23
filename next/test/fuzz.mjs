@@ -107,6 +107,9 @@ export async function game(seed) {
   for (let round = 0; round < 3; round++) for (const d of D) { const p = await open(d); p.last = true; for (let k = 0; k < 6; k++) { await choose(p); await pass(3000); } errors.push(...p.errors); p.close(); await pass(2000); if (LOUD) console.log(d.name, "comes home", dayOf(d)); look(); }
   /* ---------- and now ---------- */
   const bad = [], S = JSON.parse(row.json), all = D.map((d) => JSON.parse(d.disk.get("pocoapoco.v1"))), list = [...must.keys()];
+  /* An old page wrote over the account while she hadn't answered yet: what was there waits under "Your other progress" on the phone that asked */
+  const aside = D.flatMap((d) => JSON.parse(d.disk.get("pocoapoco.others") || "[]").map((x) => { try { return JSON.parse(x.json); } catch (e) { return null; } })).filter(Boolean); let saved = 0;
+  for (const a of list.slice()) if (a.old && traces[a.kind] && !traces[a.kind](S, a) && aside.some((x) => traces[a.kind](x, a))) { list.splice(list.indexOf(a), 1); saved++; }
   for (const a of list) if (traces[a.kind] && !traces[a.kind](S, a)) bad.push(`${a.by} ${a.old ? "v90" : "remake"} ${a.kind} ${a.id || a.lvl + ":" + a.n} is lost`);
   /* A goal of a week long gone (a clock months behind) that v90, which names nothing, may have taken in its time: nobody can tell, and then it is not paid again */
   const pays = new Map(); for (const a of list) if (a.pay) { const k = a.kind + (a.lvl || "") + (a.n || a.id), was = pays.get(k) || [Infinity, 0]; pays.set(k, [Math.min(was[0], a.kind === "goal" && a.id < "w2026-11" ? 0 : a.pay), Math.max(was[1], a.pay)]); }
@@ -126,7 +129,7 @@ export async function game(seed) {
       for (const a of pen.animals) { const q = now.animals.find((x) => x.name === a.name && x.born === a.born); if (!q || q.hunger > a.hunger) bad.push(`${a.name} went hungry although fed (${who}): ${q?.hunger} > ${a.hunger}`); }
     }
   }
-  return { seed, bad, log, asked, needless, fed: cared.filter((c) => c.sure).length, errors, S, cared, must: list.length, D, base: first };
+  return { seed, bad, saved, log, asked, needless, fed: cared.filter((c) => c.sure).length, errors, S, cared, must: list.length, D, base: first };
 }
 /* The rules alone, for v90's pages, and a save everybody starts from: hens, a companion, a field. */
 const rg = { console, setTimeout, Date, localStorage: { getItem: () => null, setItem() {}, removeItem() {} }, document: { addEventListener() {}, body: { classList: { contains: () => false } } }, addEventListener() {}, location: { search: "", href: "http://x/" }, navigator: {}, URL, URLSearchParams, fetch: async () => { throw new Error(); } }; rg.window = rg.self = rg; vm.createContext(rg);
@@ -134,7 +137,7 @@ const rg = { console, setTimeout, Date, localStorage: { getItem: () => null, set
 const rules = rg, seedSave = oldSave("2026-12-21"); { const e = seedSave.eco; e.crops = { date: "2026-12-21", farms: { milpa: { plots: [{ crop: "corn", grown: 0, dry: 0, wet: null, planted: "2026-12-21" }, null, null], sprinkler: 3, since: "2026-12-01" } }, harvested: {} }; rules.POCO_FARM.sync(e, "2026-12-21"); rules.POCO_CROPS.sync(e, "2026-12-21"); e.farm.feed = 60; e.day = { date: "2026-12-20", earned: 0, runs: {}, paid: {} }; }
 
 if (import.meta.url === pathToFileURL(process.argv[1] || "").href) {
-  const N = +process.argv[2] || 200, from = +process.argv[3] || 1; let bad = 0, asked = 0, needless = 0, acts = 0, fed = 0; const kinds = {}, t0 = Date.now();
-  for (let i = 0; i < N; i++) { const r = await game(from + i); asked += r.asked ? 1 : 0; acts += r.must; fed += r.fed; needless += r.needless ? 1 : 0; if (r.needless && LOUD) console.log("a needless question", r.seed); if (r.bad.length || r.errors.length) { bad++; const k = (r.bad[0] || "error").replace(/\d+/g, "#"); kinds[k] = (kinds[k] || 0) + 1; if (bad <= 5) console.log("FAIL seed", r.seed, r.bad.slice(0, 4), r.errors.slice(0, 1).map((e) => e.slice(0, 300))); } if ((i + 1) % 500 === 0) console.log(i + 1, "games", bad, "bad", Math.round((Date.now() - t0) / 1000) + " s"); }
-  console.log(`${bad ? "FAILED" : "ok"}: ${N} games, ${bad} bad, ${asked} with a question (${needless} needless), ${acts} things and ${fed} feedings that had to survive, ${Math.round((Date.now() - t0) / 1000)} s`, kinds); process.exit(bad ? 1 : 0);
+  const N = +process.argv[2] || 200, from = +process.argv[3] || 1; let bad = 0, asked = 0, needless = 0, aside = 0, acts = 0, fed = 0; const kinds = {}, t0 = Date.now();
+  for (let i = 0; i < N; i++) { const r = await game(from + i); asked += r.asked ? 1 : 0; acts += r.must; fed += r.fed; needless += r.needless ? 1 : 0; aside += r.saved ? 1 : 0; if (r.needless && LOUD) console.log("a needless question", r.seed); if (r.bad.length || r.errors.length) { bad++; const k = (r.bad[0] || "error").replace(/\d+/g, "#"); kinds[k] = (kinds[k] || 0) + 1; if (bad <= 5) console.log("FAIL seed", r.seed, r.bad.slice(0, 4), r.errors.slice(0, 1).map((e) => e.slice(0, 300))); } if ((i + 1) % 500 === 0) console.log(i + 1, "games", bad, "bad", Math.round((Date.now() - t0) / 1000) + " s"); }
+  console.log(`${bad ? "FAILED" : "ok"}: ${N} games, ${bad} bad, ${asked} with a question (${needless} needless), ${acts} things and ${fed} feedings that had to survive, ${aside} with something waiting in a kept copy, ${Math.round((Date.now() - t0) / 1000)} s`, kinds); process.exit(bad ? 1 : 0);
 }

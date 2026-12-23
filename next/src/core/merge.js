@@ -157,6 +157,8 @@ function island(S, b, win, lose) {
   for (const k in ISLAND) { delete S[k]; if (win[k] !== undefined) S[k] = copy(win[k]); }
   for (const k of LIFE) { const x = deep(b?.life?.[k], win.life?.[k], lose.life?.[k], "t"); if (x !== undefined) (S.life ||= {})[k] = copy(x); }
   if (win.next?.life !== undefined) S.next.life = copy(win.next.life); else delete S.next.life;
+  // A board both finished, there with a name and here by v90 without one: what counts from now on is what this island got for it
+  const wn = new Set(names(win).map((x) => x[0])), sw = scores(win); for (const x of names(S)) if (/^first/.test(x[0]) && !wn.has(x[0]) && sw.has(x[0].slice(6))) x[1] = worth(sw.get(x[0].slice(6)));
   const w = win.next?.days, o = lose.next?.days, f = win.eco?.farm?.date, g = lose.eco?.farm?.date; delete S.next.days;
   if (w || (o && f && g)) S.next.days = { ...(w ? copy(w) : { n: Math.max(0, lived(lose) + Math.round((Date.parse(f) - Date.parse(g)) / 864e5) || 0), f }), by: clocks(w?.by, o?.by) }; // v90 counts nothing: by the dates then
   const e = S.eco, d = lose.eco?.day; if (!e) return S;

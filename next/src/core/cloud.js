@@ -93,7 +93,7 @@ async function pull() {
   if (d.do !== "keep") { await quiet(); St.flush(); d = think(); } // she may have played on while we waited
   if (!real.user()) return false;
   if (d.aside && !kept("lost", d.aside === "mine" ? St.state.S : row.json)) throw new Error("full");
-  if (d.do === "ask") { const first = !choice; choice = { whole: d.whole, ...d.ask, row, think, M }; say("choose"); if (first) emit("cloud:choose", choice); return false; }
+  if (d.do === "ask") { kept("cloud", row.json); /* until she answers, an open page of v90 may write over it there */ const first = !choice; choice = { whole: d.whole, ...d.ask, row, think, M }; say("choose"); if (first) emit("cloud:choose", choice); return false; }
   choice = null; if (stranger) copies.claim(me());
   if (d.do === "take") { St.replace(theirs, { keep: true }); seen(row, theirs); dirty = false; return true; }
   if (d.do === "both") { d.S.savedAt = Math.max(theirs.savedAt || 0, St.state.S.savedAt || 0) + 1; d.S.next.by = d.S.savedAt; St.replace(d.S, { keep: true }); }
