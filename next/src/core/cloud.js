@@ -47,7 +47,9 @@ const onDisk = () => read(localStorage.getItem(SESSION))?.id || null;
 let first = onDisk(), agreed, gone = false;
 function elsewhere() {
   if (gone) return true;
-  const me = real ? real.user()?.id || null : first, now = onDisk(); if (me === now) { agreed = me; return false; }
+  const me = real ? real.user()?.id || null : first, now = onDisk();
+  if (me === now && choice?.whole && choice.fresh && !localStorage.getItem(FRESH)) return leave(me, now); // a guest signed in, and which progress goes on was picked in another tab: this one still holds the guest's
+  if (me === now) { agreed = me; return false; }
   if (agreed !== me) return false; // no room or no storage for a session here: that isn't somebody else's doing
   return leave(me, now);
 }
@@ -128,7 +130,7 @@ async function pull() {
   if (d.do !== "keep") { await quiet(); still(who); St.flush(); d = think(); } // she may have played on while we waited
   if (!real.user()) return false;
   if (d.aside && !kept("lost", d.aside === "mine" ? St.state.S : row.json)) throw new Error("full");
-  if (d.do === "ask") { kept("cloud", row.json); /* until she answers, an open page of v90 may write over it there */ const first = !choice; choice = { whole: d.whole, ...d.ask, row, think, M }; say("choose"); if (first) emit("cloud:choose", choice); return false; }
+  if (d.do === "ask") { kept("cloud", row.json); /* until she answers, an open page of v90 may write over it there */ const first = !choice; choice = { whole: d.whole, fresh: !!localStorage.getItem(FRESH), ...d.ask, row, think, M }; say("choose"); if (first) emit("cloud:choose", choice); return false; }
   choice = null; if (stranger) copies.claim(me());
   if (d.do === "take") { St.replace(theirs, { keep: true }); seen(row, theirs); dirty = false; return true; }
   if (d.do === "both") { d.S.savedAt = Math.max(theirs.savedAt || 0, St.state.S.savedAt || 0) + 1; d.S.next.by = d.S.savedAt; St.replace(d.S, { keep: true }); }
@@ -280,9 +282,10 @@ export const cloud = {
   /* Everything on this device goes; it stays in the account. Sends what's still unsent first, and refuses if it can't (force: true to go anyway). */
   async signOut({ force = false, erase = false } = {}) {
     await api(); if (elsewhere()) return; const id = real.user()?.id || null;
-    if (!readOnly) { St.flush(); if (id && unsent(id)) dirty = true; if (dirty) await push(); if (dirty) await sync(); if ((dirty || choice) && !force) throw Object.assign(new Error("Your last progress hasn't been saved to your account yet. Try again with a connection."), { unsaved: true }); }
+    if (!readOnly) { St.flush(); if (id && unsent(id)) dirty = true; if (dirty) await push(); if (dirty) await sync(); if (sending) await sending; if (id && unsent(id)) dirty = true; /* on its way isn't saved */ if ((dirty || choice) && !force) throw Object.assign(new Error("Your last progress hasn't been saved to your account yet. Try again with a connection."), { unsaved: true }); }
     if (!readOnly && id && St.state.S) { const { contains } = await import("./merge.js"), S = St.state.S; copies.clean(id, (x) => x && contains(S, x) && !((S.next?.isle || 0) > (x.next?.isle || 0))); if ((dirty || choice) && !erase && !room(() => copies.keep("lost", S, id))) throw Object.assign(new Error("This device is full, so there's no room to keep your last progress. Free some space or find a connection, then sign out."), { full: true }); } // copies this one has everything of go; the others wait, unseen, for this account, and so does this one if it was never sent (after the cleaning, or it would go with them)
     if (!readOnly) { await Promise.race([real.push.disable().catch(() => {}), new Promise((r) => setTimeout(r, 2500))]); if (elsewhere()) return; sign(id); } // (it waits for a worker that may not exist)
+    if (!readOnly && !erase && id && St.state.S && unsent(id)) { St.flush(); room(() => copies.keep("lost", St.state.S, id)); } // answered while this was on its way out
     if (erase) copies.erasing(id);
     real.signOut(); elsewhere(); choice = null; over = null; held = null; localStorage.removeItem(BASE); cloud.admin = false; cloud.reviews = []; dirty = false; clearTimeout(timer); timer = 0;
     St.replace(null); St.storeSide(null); localStorage.removeItem(OWNER); localStorage.removeItem(FRESH); localStorage.removeItem("pocoapoco.care"); say("out"); emit("signout"); await router.reset("welcome");

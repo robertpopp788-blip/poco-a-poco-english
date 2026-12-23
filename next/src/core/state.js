@@ -154,7 +154,7 @@ export function save({ quiet = false } = {}) {
   emit("save", state.S);
 }
 export function flush() {
-  if (!timer) return;
+  if (!timer) { const t = get(KEY); if (!state.S || t === null || t === raw) return; } // nothing to say, but another tab's text lies there that this one hasn't taken over (it stood in a lesson): nothing is decided on old progress
   clearTimeout(timer); timer = 0;
   if (!state.S || left?.()) return;
   emit("before:write");

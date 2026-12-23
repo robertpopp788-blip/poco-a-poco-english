@@ -51,7 +51,10 @@ const list = (kind, hole) => {
 const box = (fields) => { const f = rec(fields); f.box = true; return f; };
 
 /* ---------- the save ---------- */
-const item = rec({ "box!": count, due: date, seen: count, right: count, wrong: count, last: date }), score = rec({ "pct!": num, secs: num, at: date }), bests = box({ bests: map(score), groups: list(num) });
+/* Nobody sees one word ten thousand times: two tabs of an earlier build could add their counts up without end. What is left then is what the word's box says. */
+const MANY = 1e4, word = rec({ "box!": count, due: date, seen: count, right: count, wrong: count, last: date });
+const item = (v, at, out) => { const x = word(v, at, out); if (x !== BAD && [x.seen, x.right, x.wrong].some((n) => n > MANY)) { x.right = Math.max(1, Math.min(x.box, 9)); x.wrong = x.wrong > 0 && x.wrong <= MANY ? x.wrong : 0; x.seen = x.right + x.wrong; } return x; };
+const score = rec({ "pct!": num, secs: num, at: date }), bests = box({ bests: map(score), groups: list(num) });
 const skill = rec({ ptr: count, load: count, good: count, hist: list(num) }), day = map(any), LEVELS = ["a1", "a2", "b1", "b2", "c1", "c2"];
 const prog = { started: date, level: count, skills: map(skill), days: map(day), sorted: map(any), para: map(any), wbNum: map(num), ...Object.fromEntries(LEVELS.map((k) => [k, bests])) };
 const goals = box({ date, start: date, from: date, days: list(date), list: list(rec({ "id!": str, goal: num, pay: num, n: num })) }), side = box({ d: goals, w: goals });

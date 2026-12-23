@@ -53,4 +53,7 @@ for (const later of [false, true]) for (const p of paths) for (const [how, make]
 Object.assign(console, quiet);
 for (const [r, l] of [...bad].slice(0, +process.env.SHOW || 12)) console.log(`  ${l.length}x ${l.slice(0, 4).join(" | ")}\n      ${r}`);
 check("many of them had to be put aside", put > n / 3, [put, n]); check(`${paths.length} parts broken in ${Object.keys(BREAK).length} ways, today and six days later: all ${n} go on`, bad.size === 0, [...bad.values()].flat().length + " don't");
+{ // counts that two tabs of an earlier build added up without end
+  const S = oldSave(T), [a, b, c] = Object.keys(S.items); S.items[a] = { ...S.items[a], box: 3, seen: 4e32, right: 3e32, wrong: 1e32 }; S.items[b] = { ...S.items[b], box: 0, seen: 5e5, right: 5e5 - 2, wrong: 2 }; const was = copy(S.items[c]); M.mend(S); const n = (x) => [x.box, x.seen, x.right, x.wrong].join();
+  check("a count without end becomes what the word's box says", n(S.items[a]) === "3,3,3,0" && n(S.items[b]) === "0,3,1,2", [S.items[a], S.items[b]]); check("nothing is put aside for it, and the others stay as they are", !S.next.aside && JSON.stringify(S.items[c]) === JSON.stringify(was), [S.next.aside, S.items[c]]); }
 close(); finish();

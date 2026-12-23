@@ -142,6 +142,12 @@ First screen: main.js, the page Today and two fonts (131 KB). Then the island's 
 - [ ] setup_history.sql keeps the latest refused copy of each ten minutes: when two old pages on two phones are both refused within ten minutes, only the later one is in the history (each phone still has its own).
 - [ ] The six older copies on a device are shared by everybody who plays on it: a second person's copies push out the first one's.
 
+### After the switch: several tabs (Judge K)
+- [ ] The idea that would end this whole class of faults: only one page of the game is active at a time. The others say "The game is open in another window. Play here", and playing here makes that one the active one (`navigator.locks` or a BroadcastChannel). Then two pages never write, never meet and never ask twice.
+- [ ] A tab that takes over a closed tab's text says "saved" and doesn't send that text itself. It goes out at the next change, look or opening.
+- [ ] Both tabs buy something in the same instant: one purchase can drop out. Its carrots come back.
+- Two tabs that review the same word in the same moment count it once (the higher count, tabs.js). Two phones still add up.
+
 ## What must not get lost
 [PARITY.md](PARITY.md) lists everything v90 does, with a number, its area and its state. When you finish something on your list, say its numbers in your report (D2, D5...); the integrator updates the states at the merge. Dropping or changing something needs a line there with the reason.
 Boards give English and Spanish apart: `app.t(B.name, B.nameEs)`, `app.t(B.about, B.aboutEs)`. `test/load_test.mjs` measures the first screen (slow link, slow phone) and photographs Today, Learn and Me at 360, 390 and 1280 px.
