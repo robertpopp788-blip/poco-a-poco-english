@@ -29,7 +29,7 @@ export default async function ({ place }) {
 let guest = null, theirs = null;
 const shown = {}; // place -> whose it is drawn as (their island, their cottage)
 export const friendly = () => (guest ? { id: guest, eco: theirs } : null);
-const visiting = () => { const c = app.current(); return c?.name === "home" ? c.params?.visit || null : c?.name === "decorate" ? null : guest; }; // a page opened on a visit doesn't end it
+const visiting = () => { const c = app.current(); return c?.name === "home" ? c.params?.visit || null : ["decorate", "farewell"].includes(c?.name) ? null : guest; }; // a page opened on a visit doesn't end it
 const fetchIsle = async (id) => { try { const eco = (await (await app.cloud.api()).isl.visit(id))?.eco; return eco ? tidy(eco, (x) => !!item(x)) : null; } catch (e) { return null; } }; // null: their island stays empty
 /* Before a place opens for a visit (world/index.js, spec.before): theirs from the first picture on, not hers for a moment. */
 export async function prepare(place, id) {
@@ -65,10 +65,10 @@ class Land {
     const { ctx, place } = this, on = (e, f) => this.offs.push(app.on(e, f));
     on("island", (e) => this.changed(e || {}));
     for (const e of ["day", "state", "eco:ready"]) on(e, () => this.soon());
-    on("screen", () => { this.guest(); this.newField(); });
+    on("screen", () => { this.guest(); this.newField(); this.newPet(); });
     if (ctx) { const [{ Models }, m] = await Promise.all([import("./land/models.js"), DRAWN[place]?.()]); if (this.over) return; this.host = m; this.models = new Models(ctx, world.engine); if (place === "home") this.crew = new Crew(this); }
     await this.guest(); if (this.over) return;
-    this.berth().catch((e) => console.info("no boat", e)); this.doors(); this.all(); this.newField(); if (ctx) { setTimeout(() => !this.over && this.finds().catch((e) => console.error("finds", e)), 400); this.extras().catch((e) => console.error("extras", e)); } // after the first look around
+    this.berth().catch((e) => console.info("no boat", e)); this.doors(); this.all(); this.newField(); this.newPet(); if (ctx) { setTimeout(() => !this.over && this.finds().catch((e) => console.error("finds", e)), 400); this.extras().catch((e) => console.error("extras", e)); } // after the first look around
   }
   /* The air mail at the Geography quay, and a cake in the cottage on a companion's birthday. */
   async extras() {
@@ -99,6 +99,20 @@ class Land {
     await world.walkTo([f.stand[0], f.stand[1]], { face: [mid[0], mid[2]] }); if (this.over) return;
     if (!app.calm()) { this.models?.drops(mid, "#ffe08a", 12); me?.play?.("cheer"); } T3.say([`Your ${n[0].toLowerCase()}! Let's plant something.`, `¡Tu campo nuevo! Vamos a sembrar algo.`], 4200);
     this.jobs.look(); setTimeout(() => { if (!this.over && app.current()?.name === "home") world.look(null); }, 2600);
+  }
+  /* A companion was just bought: they wait on the open lawn, she stands beside them, and the camera shows the two (go("home", { place: "home", pet: "fox" })). */
+  async newPet() {
+    const c = app.current(), id = this.place === "home" && c?.name === "home" && c.params?.pet; if (!id || world.flat || !this.crew || this.visiting) return;
+    if (ECO().pets?.active === id || !(ECO().pets?.owned || []).some((p) => p.id === id)) return void (c.params.pet = null);
+    c.params.pet = null; this.crew.fresh = id; this.crew.met = false; const them = () => world.actor("crew:" + id);
+    for (let i = 0; i < 80 && !them(); i++) { this.crew.look(); await new Promise((r) => setTimeout(r, 100)); if (this.over) return; } // their model is still on its way
+    const a = them(), me = T3.me(), w = me?.walker; if (!a || !w) return; this.offer("crew", this.crew.things()); const [x, z] = [a.position.x, a.position.z];
+    const near = [[-1.5, 0.5], [1.5, 0.5], [-1.2, 1.2], [1.2, 1.2]].map(([i, j]) => [x + i, z + j]).find((p) => this.ctx.free(p[0], p[1], 0.35)) || this.ctx.nav.nearest(x - 1.5, z + 0.5);
+    w.halt(); w.x = near[0]; w.z = near[1]; me.sync?.(); me.face?.("crew:" + id); a.face("player", true);
+    const pal = world.actor("pet"), q = pal?.walker, far = near[0] < x ? -1 : 1, by = this.ctx.nav.nearest(near[0] + far * 1.1, near[1] + 0.3); if (q && by) { q.halt?.(); q.x = by[0]; q.z = by[1]; pal.sync?.(); pal.face?.("crew:" + id); } // the one who walks with her on her other side, not in between
+    world.look({ at: [(x + near[0]) / 2, 0.7, (z + near[1]) / 2], dist: 6.2, pitch: 16, yaw: 0, ms: app.calm() ? 1 : 900 });
+    if (!app.calm()) { a.play?.("hop"); me.play?.("wave"); } const n = nameOf(id); a.say?.(T3.pair([`Hi! I'm your ${n[0].toLowerCase()}.`, "¡Hola! Ya llegué a casa."]), { ms: 4200 });
+    setTimeout(() => { if (!this.over && app.current()?.name === "home") world.look(null); }, 4600);
   }
   /* Look again at what there is to do, once the place has drawn the change. */
   soon() { this.jobs.look(); clearTimeout(this.timer); this.timer = setTimeout(() => !this.over && this.all(), 250); }

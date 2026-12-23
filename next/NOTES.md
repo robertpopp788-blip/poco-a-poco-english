@@ -372,3 +372,10 @@ Boards for English come from `boards.js`, `boards2.js`, `c1.js` (v90's) and then
 - Back, a swipe back and Escape close what is open over a page first, topmost first; then the page changes. Every `Sheet`, `Dialog` and `ask` does this by itself, a `<dialog>` of your own through `showOver(d)` (ui/index.js), anything else through `layer(close)` (core/layers.js). Nothing that is open outlives its page. `test/sheets_test.mjs` presses the buttons and checks it.
 - `await Scene(node, { ms })`: a full-screen moment that can't be left and ends by itself, 15 s at the most.
 - `first: true` notes on Today: their room is kept while the island's rules are on their way, so the lessons don't move.
+
+## Goodbyes, and Today's line in time (area 10, round 4b)
+- 10 → 2: "Waiting for you" now comes with the first picture (`life/early.js`, in the first screen): the island works out ahead what Today has to say for three days and keeps it on the device. Nothing needed from you: the same `addNote`, order -1, until the rules are there; then the real line takes over, the same words.
+- 10 → 2: the goodbye is a page of its own, `go("farewell")` (full), not `Scene`: the world stays in the picture and it goes on to Welcome back. It holds with `ctx.onBack(() => true)` and by taking the keys first; both work with your `layers.js` as it is. It opens only over Today, never with a dialog open.
+- 10 → 1: `S.next.life.farewell` (SAVED.md). `core/care.js` `keepsakes` takes `seen` from both copies, `core/state.js` counts the event "farewell" as something she did, so the account hears of it without a tap. farewell_test.mjs has two phones on one account.
+- 10 → 5: `music.island("farewell")` in learn/player/sound.js plays the music box, whatever station is picked; "off" and the volume stay hers.
+- 10 → all: a test that opens a save with animals or companions starved since the last visit gets the goodbye over Today first (about ten seconds). `S.next.life.farewell` can't be set beforehand to avoid it: feed them (`through`, `stock`), or wait for "back".

@@ -5,7 +5,7 @@ import app from "../core/app.js";
 import { el, Button, Chip, Icon, Meter, Page, Sheet, addIcons, carrotSvg, words } from "../ui/index.js";
 import { collect } from "./eco.js";
 import { wish } from "./wish.js";
-import { farmName, nameOf } from "./words.js";
+import { farmName, nameOf, num } from "./words.js";
 import "./life.css";
 
 addIcons({
@@ -29,8 +29,8 @@ export const Find = (kind, id, cls) => img(findSrc(kind, id), "", cls);
 export const cropPic = (id, stage) => { const s = { dead: "wilted" }[stage] || stage, own = s === "growing" || s === "ready" ? `crop_${id}_${s}` : `crop_${s}`; return img(PICTURES.has(own) ? app.own(`art/items/${own}.webp`) : app.asset(`art/items/crop_${id}_${s}.png`), ""); };
 
 /* ---------- money ---------- */
-export const Carrots = (n) => el("span.li-price", { role: "img", "aria-label": `${n} carrots` }, el("span", { html: carrotSvg() }), n.toLocaleString("en"));
-export const money = (n) => `${n} ${n === 1 ? "carrot" : "carrots"}`;
+export const Carrots = (n) => el("span.li-price", { role: "img", "aria-label": `${num(n)} carrots` }, el("span", { html: carrotSvg() }), n.toLocaleString("en"));
+export const money = (n) => `${num(n)} ${n === 1 ? "carrot" : "carrots"}`;
 /* What you have, in the corner of every screen where carrots move. Counts to the new number after buying. */
 export function Purse() {
   const p = el("span.li-purse.num", { "aria-live": "off" }), draw = (n) => p.replaceChildren(Carrots(n));
@@ -95,7 +95,7 @@ export function WishBar({ onTap = () => app.go("shop", { item: wish()?.id }), qu
   const w = wish(); if (!w) return null;
   return el("button.li-wish", { type: "button", onclick: onTap, class: w.ready ? "ready" : "" }, Pic(w.art),
     el("span.t", el("small", words(T(w.ready ? ["You can get it now", "Ya te alcanza"] : ["Saving for", "Ahorrando para"]))), el("b", L(w.name)), Meter(w.have, w.price, L(w.name), { tone: w.ready ? "good" : "carrot" })),
-    el("span.n.num", quiet ? null : w.ready ? Carrots(w.price) : [String(w.have), el("small", `of ${w.price}`)]));
+    el("span.n.num", quiet ? null : w.ready ? Carrots(w.price) : [num(w.have), el("small", `of ${num(w.price)}`)]));
 }
 export { app, el, Button, Chip, Icon, Meter, Sheet, words, farmName, nameOf, collect };
 export const carrotPic = () => el("span", { style: { display: "grid", width: "34px" }, html: carrotSvg() });

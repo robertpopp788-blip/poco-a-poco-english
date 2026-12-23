@@ -119,6 +119,9 @@ For the projection: feeding is `farm.pens[*].stock` or `hunger` or `farm.feed` c
 | `goal` what was picked for her | A (with the next save, never by itself) | any |
 | `seed[plot]` what grew there last | P | the later copy |
 | `back` the card after days away | D | one. **Drop it when the islands were merged and the names on it are alive again** |
+| `farewell.seen["pet:fox" or "id\|born"]` who was said goodbye to (a companion: the last day it was fed, an animal: the day) | P: watched to its end | **both**, the later one (`care.js`, `keepsakes`). Never emptied: it is what keeps the other device from showing it again |
+| `farewell.wait[]` who still waits for it: `{ pet, through }` or `{ id, born, name, kind }` | D | one. Whoever is in `seen`, or alive after the merge, is left out when it is read (`farewell.js`) |
+| `back.mourned` how many of the days away were said goodbye to: the card doesn't name them | D | with `back` |
 | `seen` the last day the island was looked at | A | later |
 | `filter`, `stars` how the bag and the cookbook are sorted | P | any |
 | `faults[day] { load, show, rules, eaten }` | A | both: `eaten` if either has it |
@@ -131,6 +134,8 @@ For the projection: feeding is `farm.pens[*].stock` or `hunger` or `farm.feed` c
 
 It never makes anybody choose and holds no carrots: only the end of a board pays, by its name, once. `core/mend.js` throws out what is damaged or bigger than 20 KB, without putting it aside.
 A copy that lacks a whole piece of `S.next` never had it (v90 from before the switch): it stays (`merge.js`).
+
+Only on the device, never in the progress: `pocoapoco.care` `{ mark, days }`, what Today will say about the island the next days before the rules have loaded (`early.js`). It counts only for exactly the island it was worked out for.
 
 ## Goals: S.mission
 merge.js does it right: per side, the newer day or week; `n` the larger, `done` and `got` from either.

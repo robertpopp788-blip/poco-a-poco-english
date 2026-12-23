@@ -246,7 +246,7 @@ export const cloud = {
   async eraseDevice({ force = false } = {}) {
     if (elsewhere()) return;
     const id = cloud.user()?.id; if (id) { await cloud.signOut({ force, erase: true }); if (!gone) { copies.wipe(id); waiting(asked().filter((x) => x.user_id !== id)); } return; } // the older copies too, and the answers not sent
-    copies.erasing(null); St.replace(null); St.storeSide(null); copies.wipe(null); waiting(asked().filter((x) => x.user_id)); localStorage.removeItem(OWNER); emit("signout"); await router.reset("welcome");
+    copies.erasing(null); localStorage.removeItem("pocoapoco.care"); St.replace(null); St.storeSide(null); copies.wipe(null); waiting(asked().filter((x) => x.user_id)); localStorage.removeItem(OWNER); emit("signout"); await router.reset("welcome");
   },
   /* The account starts from zero. Needs a connection; a copy of everything stays on this device. Until the first lesson level is picked nothing is written, so closing the game now changes nothing. */
   async eraseAccount() {
@@ -270,7 +270,7 @@ export const cloud = {
     if (!readOnly) { await Promise.race([real.push.disable().catch(() => {}), new Promise((r) => setTimeout(r, 2500))]); if (elsewhere()) return; sign(id); } // (it waits for a worker that may not exist)
     if (erase) copies.erasing(id);
     real.signOut(); elsewhere(); choice = null; over = null; held = null; localStorage.removeItem(BASE); cloud.admin = false; cloud.reviews = []; dirty = false; clearTimeout(timer); timer = 0;
-    St.replace(null); St.storeSide(null); localStorage.removeItem(OWNER); say("out"); emit("signout"); await router.reset("welcome");
+    St.replace(null); St.storeSide(null); localStorage.removeItem(OWNER); localStorage.removeItem("pocoapoco.care"); say("out"); emit("signout"); await router.reset("welcome");
   },
   async live() { await api(); if (!W.POCO_RT) { if (readOnly) W.POCO_RT = SILENT; else await import("./packs/live.js"); } return W.POCO_RT; }
 };

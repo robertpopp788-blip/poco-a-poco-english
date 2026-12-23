@@ -11,8 +11,8 @@ import { root } from "./rules/links.js";
 const copy = (x) => JSON.parse(JSON.stringify(x));
 function photo(e) {
   return {
-    pens: Object.fromEntries(Object.entries(e.farm?.pens || {}).map(([id, p]) => [id, { ready: p.ready, limit: p.limit, animals: p.animals.map((a) => ({ id: a.id, name: a.name })) }])),
-    farms: copy(e.crops?.farms || {}), pets: (e.pets?.owned || []).map((p) => p.id), carrots: e.carrots, reports: (e.jobs?.reports || []).map((r) => r.date), bowl: pets.capacity(e)
+    pens: Object.fromEntries(Object.entries(e.farm?.pens || {}).map(([id, p]) => [id, { ready: p.ready, limit: p.limit, animals: p.animals.map((a) => ({ id: a.id, born: a.born, name: a.name })) }])),
+    farms: copy(e.crops?.farms || {}), pets: (e.pets?.owned || []).map((p) => p.id), through: Object.fromEntries((e.pets?.owned || []).map((p) => [p.id, p.through])), carrots: e.carrots, reports: (e.jobs?.reports || []).map((r) => r.date), bowl: pets.capacity(e)
   };
 }
 const count = (o, k, n = 1) => { if (k) o[k] = (o[k] || 0) + n; };
@@ -52,16 +52,24 @@ export function report(e) {
     const now = e.farm.pens[id];
     if (!now) continue;
     if (now.ready > old.ready) count(goods, farm.species[id].product, now.ready - old.ready);
-    for (const a of old.animals) if (!now.animals.some((x) => x.id === a.id)) { animals.push({ name: a.name, kind: farm.species[id].animal }); thin[id] = old.limit; }
+    for (const a of old.animals) if (!now.animals.some((x) => x.id === a.id)) { animals.push({ name: a.name, kind: farm.species[id].animal, id: a.id, born: a.born }); thin[id] = old.limit; }
   }
   const companions = was.pets.filter((id) => !pets.find(e, id));
   const crew = (e.jobs?.reports || []).filter((r) => !was.reports.includes(r.date) && r.date > from).flatMap((r) => r.lines.filter((l) => l.status === "worked").map((l) => ({ pet: l.pet, en: l.en, es: l.es, date: r.date })));
   const out = {
     from, to: date, days: gone, ready: list(ready), goods: list(goods), crew, animals, plants: list(plants), companions,
-    bill: jobs.core.taxView(e, date).total, spent: Math.max(0, was.carrots - e.carrots), tip: tip(e, { companions, animals, thin, plants, dry, was })
+    bill: jobs.core.taxView(e, date).total, spent: Math.max(0, was.carrots - e.carrots), tip: tip(e, { companions, animals, thin, plants, dry, was }), through: Object.fromEntries(companions.map((id) => [id, was.through[id]]))
   };
   const news = animals.length + companions.length + out.plants.length + out.ready.length + out.goods.length + crew.length;
   return absent(out) || animals.length || companions.length || out.plants.length ? { ...out, quiet: !news } : null;
+}
+/* Everybody who was lost is said goodbye to (farewell.js), and the card of the days away doesn't say it again: it keeps how many (mourned), so it
+   never claims that all was well. Nothing else to tell after a day or two: then there is no card at all.   -> [{ pet, through } | { id, born, name, kind }] */
+export function mourn(r) {
+  const { through } = r; delete r.through;
+  const list = r.companions.map((pet) => ({ pet, through: through[pet] })).concat(r.animals); if (!list.length) return list;
+  r.mourned = list.length; r.companions = []; r.animals = [];
+  r.bare = !absent(r) && !r.tip && !["ready", "goods", "crew", "plants"].some((k) => r[k].length); return list;
 }
 /* One thing in the shop that would have helped, and only if it isn't already there. */
 function tip(e, { companions, animals, thin, plants, dry, was }) {
@@ -77,5 +85,5 @@ export function merge(a, b) {
   if (!a || !b) return b || a || null;
   const sum = (x, y) => { const o = {}; [...x, ...y].forEach((i) => count(o, i.id, i.n)); return list(o); };
   return { ...b, from: a.from, days: diff(a.from, b.to), ready: sum(a.ready, b.ready), goods: sum(a.goods, b.goods), plants: sum(a.plants, b.plants), crew: a.crew.concat(b.crew).slice(-40),
-    animals: a.animals.concat(b.animals), companions: a.companions.concat(b.companions), spent: a.spent + b.spent, tip: b.tip || a.tip, quiet: a.quiet && b.quiet };
+    animals: a.animals.concat(b.animals), companions: a.companions.concat(b.companions), spent: a.spent + b.spent, tip: b.tip || a.tip, quiet: a.quiet && b.quiet, ...(a.mourned || b.mourned ? { mourned: (a.mourned || 0) + (b.mourned || 0) } : {}) };
 }

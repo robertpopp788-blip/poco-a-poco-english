@@ -2,14 +2,14 @@
    the game with an "island" event { type, ... }. -> { ok, text: [en, es], got: [{ id, n }], cost, why: [en, es] } */
 import { ECO, today, save, emit, mine, hour, game, farm, crops, pets, kitchen, jobs, shops, item, farms } from "./eco.js";
 import { root } from "./rules/links.js";
-import { days, farmName, low, nameOf, dayName } from "./words.js";
+import { days, farmName, low, nameOf, dayName, num } from "./words.js";
 import { addD } from "./rules/dates.js";
 import { cut } from "../core/state.js";
 
 const yes = (type, text, more = {}) => { save(); emit("island", { type, ...more }); return { ok: true, text, got: [], cost: 0, ...more }; };
 const no = (en, es, more) => ({ ok: false, why: [en, es], text: [en, es], got: [], cost: 0, ...more });
 const note = (kind) => root.MISSIONS?.note?.(kind);
-const short = (price) => { const n = price - ECO().carrots; return no(`Need ${n} more`, `Te faltan ${n}`, { short: n }); };
+const short = (price) => { const n = price - ECO().carrots; return no(`Need ${num(n)} more`, `Te faltan ${num(n)}`, { short: n }); };
 const closed = () => no("Closed until your taxes are paid", "Cerrado hasta que pagues tus impuestos", { tax: true });
 
 /* ---------- animals ---------- */

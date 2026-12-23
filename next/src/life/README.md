@@ -10,6 +10,8 @@ What learning earns: carrots, shops, bag, decorating, farm, fields, kitchen, cre
 | `round.js` | the ordered list of what needs hands today. The world's button, Farm and Today all read it. A job with `care` is one that ends in a loss or a closed shop; `care(list)` says them all in one line for Today |
 | `SAVED.md` | every saved field of the island, who writes it, and how two copies combine |
 | `catchup.js`, `screens/back.js` | the card after days away |
+| `farewell.js`, `screens/farewell.js`, `land/farewell.js` | the goodbye for who was lost: who waits for it, the ten seconds and the drawn one, the 3D one. It opens over Today before the card, once on all devices; nothing skips it and it always ends by itself |
+| `early.js`, `forecast.js` | what Today says about the island before the rules are there: worked out ahead, kept on this device |
 | `goals.js`, `wish.js` | goals, the thing you save for (`wish.js`: it stays until she buys it or picks another; `choices()` is what she can pick). What opens when is in core/systems.js |
 | `world.js`, `land/` | the islands: `things.js` what the button offers, `crew.js` companions at home, `sites.js` and `models.js` finds, `rooms.js` the cottage's TV, radio and washstand (on a free wall, out of the way of her own things), `../enjoy.js` using what you put out, the TV's shows and the drawing desk |
 | `games/`, `screens/fishing.js`, `screens/stove.js` | the line and the stove: rules without a screen, then the picture |

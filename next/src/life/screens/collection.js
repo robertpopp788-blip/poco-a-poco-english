@@ -3,7 +3,7 @@
 import { app, el, W, Screen, Head, Pic, Find, Button, Icon, Sheet, T, L, put, words, Meter, Empty, collect, bigFish } from "../kit.js";
 import { Tabs } from "../../ui/index.js";
 import { ECO, today, farm, items, offshore } from "../eco.js";
-import { dayName, nameOf } from "../words.js";
+import { dayName, nameOf, num } from "../words.js";
 import { heavy } from "../../ui/units.js";
 
 const HUE = { beach: 2, fossil: 1, fish: 6, deep: 5 };
@@ -21,7 +21,7 @@ export default async function (root, params, ctx) {
   let said = collect.curatorSays("", "", "hello");
   function museum(from) {
     const halls = collect.museum(), gifts = halls.flatMap((h) => h.items.filter((x) => x.have && !x.donated).map((x) => ({ ...x, kind: h.kind }))), n = halls.reduce((a, h) => a + h.donated, 0), all = halls.reduce((a, h) => a + h.total, 0);
-    put(live, el("div.li-say2", app.talk ? el("img.li-alba", { src: app.own("art/people/alba.webp"), alt: "Alba" }) : Pic("life_owl_statue"), el("div", el("p.lead", { "aria-live": "polite" }, tr(said)), el("p.small.dim", W(`Alba, the curator. ${n} of ${all} in the museum.`, `Alba, la curadora. ${n} de ${all} en el museo.`)), app.talk && Button(T(["Talk", "Platicar"]), () => app.talk("owl_curator"), { kind: "soft", small: true, icon: "chat" }))),
+    put(live, el("div.li-say2", app.talk ? el("img.li-alba", { src: app.own("art/people/alba.webp"), alt: "Alba" }) : Pic("life_owl_statue"), el("div", el("p.lead", { "aria-live": "polite" }, tr(said)), el("p.small.dim", W(`Alba, the curator. ${num(n)} of ${all} in the museum.`, `Alba, la curadora. ${num(n)} de ${all} en el museo.`)), app.talk && Button(T(["Talk", "Platicar"]), () => app.talk("owl_curator"), { kind: "soft", small: true, icon: "chat" }))),
       gifts.length > 0 && el("section", Head([gifts.length === 1 ? "Alba would love this" : `Alba would love these ${gifts.length}`, "A Alba le encantaría"]), el("div.li-case", { style: { "--hue": "var(--pop)" } }, gifts.map((x) => el("button.li-find", { type: "button", class: x.kind === "deep" ? "wide" : "", "data-id": x.kind + ":" + x.id, onclick: () => give(x) }, pic(x.kind, x.id), el("span", tr(x))))), gifts.length > 1 && Button(T([`Give all ${gifts.length}`, `Dar los ${gifts.length}`]), () => giveAll(gifts), { kind: "main", class: "li-all-in" })),
       halls.map((h) => el("section", Head([h.name.en, h.name.es], el("span.small.dim.num", `${h.donated} of ${h.total}`)), el("div.li-case", { style: { "--hue": `var(--hue-${HUE[h.kind]})` } }, h.items.map((x) => el("button.li-find", { type: "button", class: (x.donated ? "" : "no") + (h.kind === "deep" ? " wide" : ""), "aria-label": x.donated ? tr(x) : x.found ? `${tr(x)}, not in the museum yet` : "Not found yet", onclick: () => look(h.kind, x) }, pic(h.kind, x.id), el("span", x.found || x.donated ? tr(x) : "?"), !x.donated && x.found && el("small", L(["Not here yet", "Aún no está"]))))))));
     if (from) page.body.scrollTo?.({ top: 0, behavior: app.calm() ? "auto" : "smooth" });
@@ -42,8 +42,8 @@ export default async function (root, params, ctx) {
   const STEPS = [1, 10, 50, 100];
   function trophies() {
     const e = ECO(), t = collect.trophies(), titles = collect.titles(), now = collect.title(), made = e.farm.collected || {}, dishes = Object.keys(e.kitchen?.cooked || {}).length, got = Object.values(e.crops?.harvested || {}).reduce((a, b) => a + b, 0), fish = Object.values(e.fish || {}).reduce((a, b) => a + b, 0), chicks = e.coop?.chickens || [];
-    const cup = (icon, name, sub, [n, of], done) => el("div.li-cup", { class: done ? "got" : "" }, el("span.i", Icon(icon)), el("div", el("b", name), el("small", sub), !done && of > 1 && Meter(n, of, name)), el("span.num", done ? Icon("check") : `${n} of ${of}`));
-    const steps = (icon, name, n, unit) => { const of = STEPS.find((s) => n < s); return cup(icon, name, W(of ? `Next: ${of} ${unit[0]}` : `${n} ${unit[0]}`, of ? `Siguiente: ${of} ${unit[1]}` : `${n} ${unit[1]}`), [n, of || 100], !of); };
+    const cup = (icon, name, sub, [n, of], done) => el("div.li-cup", { class: done ? "got" : "" }, el("span.i", Icon(icon)), el("div", el("b", name), el("small", sub), !done && of > 1 && Meter(n, of, name)), el("span.num", done ? Icon("check") : `${num(n)} of ${num(of)}`));
+    const steps = (icon, name, n, unit) => { const of = STEPS.find((s) => n < s); return cup(icon, name, W(of ? `Next: ${num(of)} ${unit[0]}` : `${num(n)} ${unit[0]}`, of ? `Siguiente: ${num(of)} ${unit[1]}` : `${num(n)} ${unit[1]}`), [n, of || 100], !of); };
     const recs = offshore.filter((f) => e.offshore?.records?.[f.id]);
     put(live,
       titles.length > 0 && el("section", Head(["Your title", "Tu título"], null, ["Friends see it under your name", "Se ve debajo de tu nombre"]), el("div.li-got", titles.map((x) => el("button.chip", { type: "button", class: now?.id === x.id ? "pop" : "", "aria-pressed": String(now?.id === x.id), onclick: () => { collect.title(now?.id === x.id ? null : x.id); trophies(); } }, tr(x))))),

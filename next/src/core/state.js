@@ -184,7 +184,7 @@ if (typeof document !== "undefined") {
   document.addEventListener("visibilitychange", () => { if (document.hidden) { flush(); acted = false; } });
   const hers = () => { acted = true; };
   for (const e of ["pointerdown", "keydown", "click", "input", "change"]) document.addEventListener(e, hers, { capture: true, passive: true });
-  for (const e of ["answer", "round:end"]) on(e, () => { hers(); save(); }); // spoken: a lesson can go on without a finger
+  for (const e of ["answer", "round:end", "farewell"]) on(e, () => { hers(); save(); }); // spoken: a lesson can go on without a finger; a goodbye is watched to its end (life/farewell.js)
   addEventListener("pagehide", flush);
 }
 

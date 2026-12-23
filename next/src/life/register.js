@@ -1,6 +1,8 @@
 /* Area 10: carrots, shops, wardrobe, farm, fields, kitchen, jobs, fishing, museum, missions, trophies. Keep this file tiny. */
 import app from "../core/app.js";
-import { SYSTEMS, addSystem } from "../screens/more.js";
+import { SYSTEMS, addNote, addSystem } from "../screens/more.js";
+import { early } from "./early.js";
+addNote(-1, () => (globalThis.POCO_FARM && app.life ? null : early())); // until the rules are there and say it themselves (index.js)
 /* A day on which the farm couldn't be loaded or shown is written down here (S.next.life.faults) and doesn't count as unfed: excuse.js. Seen
    after all on the same day: then nothing was wrong. */
 const fault = (kind, bad) => { const S = app.S; if (!S) return; const n = (S.next ||= {}), l = (n.life ||= {}), day = app.today(), had = l.faults?.[day]?.[kind]; if (!!had === bad) return; if (bad) ((l.faults ||= {})[day] ||= {})[kind] = 1; else { delete l.faults[day][kind]; if (!Object.keys(l.faults[day]).length) delete l.faults[day]; } app.save({ quiet: true }); };
@@ -21,6 +23,7 @@ screen(() => import("./screens/crew.js"), ["jobs", "taxes"]);
 screen(() => import("./screens/collection.js"), ["museum", "trophies", "diary"]);
 screen(() => import("./screens/goals.js"), ["missions"]);
 screen(() => import("./screens/back.js"), ["back"]);
+screen(() => import("./screens/farewell.js"), ["farewell"], { full: true });
 screen(() => import("./screens/fishing.js"), ["fishing", "sea"], { full: true });
 screen(() => import("./screens/stove.js"), ["stove"], { full: true });
 /* Twenty lists became seven, so the menu has fewer tiles. */
