@@ -60,7 +60,7 @@ export function open(params) {
     same: (c, p, isOpen) => (c.name !== p.name ? false : isOpen ? `He's already at ${c.n}. Find his other term.` : true),
     named: (c, have) => (have ? `${c.n} is <b>${esc(c.name)}</b>.` : `Not ${c.n}.`), keys: { type: "number", of: (p) => String(p.n) }, start: "Press his number."
   });
-  return play({ id: "pres:" + key, title, total: pool.length, hard, last, view: board(g), finish: finish({
+  return play({ id: "pres:" + key, title, total: pool.length, hard, last, items: pool, idOf: (p) => p.id, missed, resume: params.resume, view: board(g), finish: finish({
     hard, last,
     game: "pres", key, bests: G.PS().best, thing: "pres:" + key, real: !only, again: () => go(params),
     missed: () => [...missed].map((p) => ({ id: p.id, text: `${p.n}. ${p.name}`, sub: `${p.yrs} · ${p.clue}`, say: p.name })), practise: (ids) => go({ ...params, only: ids }), notes: () => [sendMissed("pres", [...missed].map((p) => p.id))],

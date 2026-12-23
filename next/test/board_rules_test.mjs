@@ -26,6 +26,9 @@ const L = line(["a", "b", "c"]); eq(L.cur.item, "a"); L.miss(); L.skip(); eq(L.c
 // One at a time: a missed one comes back until it's right, and never counts as clean
 const D = drill(["a", "b", "c", "d", "e"]); D.miss(); D.miss(); D.miss(); D.done(false); eq(D.cur.item, "b"); D.done(true); D.done(true); D.done(true); eq(D.cur.item, "a"); eq(D.done(true).first, false); D.done(true); eq([D.over, D.n, D.clean, D.missed], [true, 5, 4, ["a"]]);
 const E = drill(["x"]); E.done(false); eq([E.cur.item, E.left], ["x", 1]); E.done(true); eq([E.clean, E.missed.length], [0, 1]);
+// Left half way (half.js): the order, the tries and what was missed go on where they were
+const by = new Map(["a", "b", "c", "d"].map((x) => [x, x])), H = line(["a", "b", "c", "d"], { q: [["c", 2], ["a", 0]], won: [["b", 1], ["d", 0]] }, by); eq([H.total, H.n, H.clean, H.missed.join(), H.cur.item, H.cur.tries], [4, 2, 1, "d", "c", 2]); H.place(false); H.place(true); eq([H.over, H.clean, H.missed.join()], [true, 2, "d,c"]);
+const J = drill(["a", "b", "c", "d"], 3, { q: [["c", 0], ["a", 0, 1, 1]], won: [["b", 1], ["d", 0]] }, by); eq([J.total, J.n, J.clean, J.missed.join()], [4, 2, 1, "d,a"]); J.done(true); eq(J.done(true).first, false); eq([J.over, J.clean, J.won.map((x) => +x[1]).join("")], [true, 2, "1010"]);
 // Bests as in v90
 const B = {}; eq(result(B, "k", 9, 10, 60).better, true); eq(result(B, "k", 9, 10, 70).better, false); eq(result(B, "k", 9, 10, 50).better, true); eq(B.k.secs, 50); eq(result(B, "k", 10, 10, 99, false).better, false); eq([B.k.pct, mmss(125)], [90, "2:05"]);
 const r = runner(); r.hit(); r.hit(); r.miss(); r.hit(); eq([r.n, r.best], [1, 2]);

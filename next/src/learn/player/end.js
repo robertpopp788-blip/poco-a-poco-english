@@ -40,7 +40,7 @@ function count(el, to, ms = 700) {
 export function endScreen({ stage, root, sum, view, close, side }) {
   const pct = view.pct ?? sum.pct, marks = view.marks || sum.marks, act = (b) => (typeof b === "function" ? { go: b } : b), ic = (name) => h("span.pl-ic", { html: iconSvg(name) });
   const btn = (b, cls, title) => b && h("button.press.btn." + cls, { onclick: () => act(b).go(), "data-id": b.id }, b.icon ? ic(b.icon) : null, words(act(b).title || title));
-  const score = view.score ?? `${sum.right}/${sum.total}`, W = h("div.pl-wreathbox", {}, wreath(side, marks), h("div.pl-score", {}, h("b", { text: score, "data-len": String(score).length > 4 ? "l" : "s" }), view.scoreSub ? h("small", { text: view.scoreSub }) : null));
+  const score = view.score ?? `${sum.right}/${sum.total}`, W = h("div.pl-wreathbox", {}, wreath(side, marks), h("div.pl-score", {}, h("b", { text: score, "data-len": String(score).length > 4 ? "l" : "s" }), view.scoreSub ? h("small", {}, words(view.scoreSub)) : null));
   const missed = view.missed || [], bits = [], c = view.reward, big = c?.amount >= 5, parts = [];
   const line = view.line !== undefined ? view.line : pct < 60 && !missed.length ? t("These come back tomorrow.", "Vuelven mañana.") : null;
 
@@ -50,7 +50,7 @@ export function endScreen({ stage, root, sum, view, close, side }) {
   if (c?.amount && !big) bits.push(["carrot", `+${c.amount}`]);
   (view.tags || []).forEach((x) => bits.push([x.icon, x.text, x.cls]));
   const head = h("div.pl-ehead", {}, h("h1.pl-etitle", {}, words(view.title || titleOf(sum, pct))), line ? h("p.pl-eline", {}, tx(line)) : null,
-    bits.length ? h("div.pl-tags", {}, bits.map(([i, text, cls]) => h("span.chip", { class: cls }, i === "carrot" ? h("span.pl-ic", { html: carrotSvg(20) }) : i ? ic(i) : null, String(text)))) : null);
+    bits.length ? h("div.pl-tags", {}, bits.map(([i, text, cls]) => h("span.chip", { class: cls }, i === "carrot" ? h("span.pl-ic", { html: carrotSvg(20) }) : i ? ic(i) : null, words(text)))) : null);
 
   /* what to remember */
   if (missed.length) {

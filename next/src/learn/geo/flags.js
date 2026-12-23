@@ -28,7 +28,7 @@ export function open(params) {
   const title = (only ? "Practice: " : "") + (look ? g.name : `Flags: ${g.name}`);
   preload(pool);
   /* What was mixed up with what: the two are shown side by side when the answer is told */
-  const mixed = new Map(), real = (v, f) => { const x = D.flagWho(v); if (!x || x === f) return null; mixed.set(f, x); return { html: `<b>${esc(x.name)}</b> looks like this: ${flagImg(x).replace('class="', 'class="mini ')}${near(f, x) ? ` ${esc(tell(x))}` : ""}` }; };
+  const mixed = new Map(), real = (v, f) => { const x = D.flagWho(v); if (!x || x === f) return null; mixed.set(f, x); const like = near(f, x); return { html: `<b>${esc(x.name)}</b>${like ? ":" : " looks like this:"} ${flagImg(x).replace('class="', 'class="mini ')}${like ? ` ${esc(tell(x))}` : ""}` }; };
   const pair = (f) => { const x = mixed.get(f); return x && near(f, x) ? versus(f, x) : ""; };
   const queue = shuffle(pool), hello = (q) => (only ? null : introduce(q, flagCard, { kind: "flags" }));
   const note = (f, ok, easy) => { if (!ok) missed.add(f); seen("flags", f.code, easy ? { ok, easy } : { ok }); };
@@ -39,7 +39,7 @@ export function open(params) {
     missed: () => [...missed].map((f) => ({ id: f.code, text: f.name, sub: tell(f), say: f.name, img: D.flagPic(f) })), practise: (ids) => go({ ...params, mode: "one", hard: false, only: ids }),
     next: only ? { title: `All ${g.list.length} flags`, go: () => go({ ...params, only: undefined }) } : onward(g, mode, hard), notes: () => [strip([...missed]), sendMissed("flags", [...missed].map((f) => f.code))]
   });
-  const common = { id: "flags:" + key, title, total: pool.length, hard, last, finish: done };
+  const common = { id: "flags:" + key, title, total: pool.length, hard, last, items: pool, idOf: (f) => f.code, missed, resume: params.resume, finish: done };
   if (mode === "one") return play({ ...common, view: solo({
     kind: "flag", items: queue, meet: hello(queue), real, slow: (f, ok) => (!ok && pair(f) ? 3500 : 0), gap: 4, wait: [700, 2200], ph: "Type the country", start: "Type it and press Enter.", id: (f) => f.code,
     ask: (f) => ({ label: "Which country is this?", art: flagImg(f) }), answer: (f, ok) => ({ art: flagImg(f), main: esc(f.name), sub: ok ? "" : pair(f), flip: false }), judge, seen: (f, ok) => note(f, ok), voice: voice()

@@ -253,7 +253,7 @@ export default function (el, params, ctx) {
     if (r.ended || leaving || (!r.done && !x?.touched)) return false;
     if (asking) return true;
     hush(); asking = true;
-    const n = total - r.done, text = o.resume ? t(n > 0 ? `${n} to go. Your place is kept for today.` : "Almost done. Your place is kept for today.", n > 0 ? `Faltan ${n}. Guardamos tu lugar por hoy.` : "Ya casi. Guardamos tu lugar por hoy.") : o.leaveNote || t("This round won't be saved.", "Esta ronda no se guarda.");
+    const n = total - r.done, text = o.resume ? t(n > 0 ? `${n} to go. Your place is kept for today.` : "Almost done. Your place is kept for today.", n > 0 ? `Faltan ${n}. Guardamos tu lugar por hoy.` : "Ya casi. Guardamos tu lugar por hoy.") : (typeof o.leaveNote === "function" ? o.leaveNote(r) : o.leaveNote) || t("This round won't be saved.", "Esta ronda no se guarda.");
     const go = h("button.press.btn.main.wide", { onclick: () => d.close("stay") }, words(t("Keep going", "Seguir"))), d = Dialog([words(text, "p"), h("div.acts", {}, go, h("button.press.btn.quiet.wide", { onclick: () => d.close("leave") }, words(t("Leave", "Salir"))))], { title: t("Take a break?", "¿Un descanso?") });
     go.focus({ preventScroll: true });
     d.done.then((v) => { asking = false; if (v === "leave") { leaving = true; app.back(); } else root.focus({ preventScroll: true }); });
