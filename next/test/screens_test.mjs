@@ -229,7 +229,14 @@ for (const [width, height] of [[390, 844], [1280, 800]]) {
   for (const [width, height] of [[844, 390], [667, 375]]) {
     const { page, done } = await browser({ width, height, storage }), { at } = tools(page); await at("home"); await page.waitForSelector("#next-step"); await page.evaluate(() => app.needEco()); await sleep(500);
     const r = await page.evaluate(() => { const b = document.getElementById("next-step").getBoundingClientRect(), d = document.querySelector(".dock").getBoundingClientRect(); return { top: b.top, bottom: b.bottom, dock: d.top, tall: Math.min(...[...document.querySelectorAll(".dock > button")].map((x) => x.offsetHeight)) }; });
-    check(`${width}x${height}: Start is in sight`, r.top > 0 && r.bottom < r.dock && r.tall >= 44, r); const bad = await look(page); check(`${width}x${height}: Today, nothing cut`, !bad.length, bad); await done();
+    check(`${width}x${height}: Start is in sight`, r.top > 0 && r.bottom < r.dock && r.tall >= 44, r); const bad = await look(page); check(`${width}x${height}: Today, nothing cut`, !bad.length, bad);
+    for (const side of ["en", "geo", "es"]) { // a note stands over the island, never over the column
+      if (side !== "en") { await page.evaluate((s) => app.setSide(s), side); await at("home"); await page.waitForSelector(".today #next-step"); await sleep(600); }
+      await page.evaluate(() => app.toast("Las Posadas: a whole evening of songs, candles and piñatas", { icon: "calendar" })); await page.waitForSelector(".toast"); await sleep(350);
+      const n = await page.evaluate(() => { const c = document.querySelector(".today").getBoundingClientRect().right, l = [...document.querySelectorAll(".toast")].map((x) => x.getBoundingClientRect()); return { column: c, left: Math.min(...l.map((r) => r.left)), right: Math.max(...l.map((r) => r.right)), n: l.length }; });
+      check(`${width}x${height} ${side}: a note leaves the column alone`, n.n > 0 && n.left >= n.column && n.right <= width, n); await page.screenshot({ path: `shots/note-${side}-${width}.png` });
+    }
+    await done();
   }
   const { page, url, done } = await browser({ width: 390, height: 844, storage, keep: true });
   await page.evaluateOnNewDocument(() => { window.GAPS = []; const see = () => { const a = document.getElementById("next-step"), b = document.querySelector(".td-path"); if (a && b) { const g = Math.round(b.getBoundingClientRect().top - a.getBoundingClientRect().top); if (window.GAPS.at(-1) !== g) window.GAPS.push(g); } requestAnimationFrame(see); }; requestAnimationFrame(see); });
