@@ -61,7 +61,7 @@ function signedIn(box, ctx) {
     if (!await ask(t("Sign out?", "¿Salir?"), { yes: t("Sign out", "Salir"), no: t("Stay", "Quedarme"), text: t("This clears the progress on this device. It stays safe in your account.", "Se borra el progreso de este dispositivo. En tu cuenta sigue seguro.") })) return;
     try { await c.signOut(); } catch (e) {
       if (!e.unsaved) return app.toast(e.message);
-      if (await ask(t("Sign out anyway?", "¿Salir de todos modos?"), { yes: t("Sign out", "Salir"), no: t("Stay", "Quedarme"), danger: true, text: t("Your last progress hasn't reached your account yet. With a connection it takes a moment. If you sign out now, a copy waits on this device until you sign in here again.", "Lo último que hiciste no ha llegado a tu cuenta. Con conexión tarda un momento. Si sales ahora, una copia te espera en este dispositivo.") })) await c.signOut({ force: true });
+      if (await ask(t("Sign out anyway?", "¿Salir de todos modos?"), { yes: t("Sign out", "Salir"), no: t("Stay", "Quedarme"), danger: true, text: t("Your last progress hasn't reached your account yet. With a connection it takes a moment. If you sign out now, a copy waits on this device until you sign in here again.", "Lo último que hiciste no ha llegado a tu cuenta. Con conexión tarda un momento. Si sales ahora, una copia te espera en este dispositivo.") })) await c.signOut({ force: true }).catch((x) => app.toast(x.full ? t("This device is full, so there's no room to keep your last progress. You're still signed in. Free some space or find a connection, then sign out.", "Este dispositivo está lleno y no cabe la copia. Sigues dentro. Haz espacio o busca conexión.") : x.message, x.full ? { ms: 12000 } : undefined));
     }
   }, { kind: "soft", icon: "leave" })));
 }

@@ -9,11 +9,14 @@ export const key = (k) => (PREVIEW && String(k).startsWith(PREFIX) && !String(k)
 
 /* shut(): somebody else is signed in on this device by now, in another tab (cloud.js). This page starts again, and until it does nothing of it writes any more. */
 let closed = false; export const shut = () => { closed = true; }, isShut = () => closed;
+/* What cloud.js knows about who is signed in here. refuses(key, text or null): this write would put one person's things in another's place. session(): the session on
+   this device, if it is still this page's person. */
+let who = { refuses: null, session: null }; export const asking = (o) => { who = o; };
 /* Same methods as localStorage. Reading never throws; a write that fails (private window, full disk) gives false. */
 export const __pocoStorage = {
   getItem(k) { try { return real().getItem(key(k)); } catch (e) { return null; } },
-  setItem(k, v) { if (closed) return false; try { real().setItem(key(k), v); return true; } catch (e) { return false; } },
-  removeItem(k) { if (closed) return; try { real().removeItem(key(k)); } catch (e) { /* nothing to remove */ } }
+  setItem(k, v) { if (closed || who.refuses?.(k, v)) return false; try { real().setItem(key(k), v); return true; } catch (e) { return false; } },
+  removeItem(k) { if (closed || who.refuses?.(k, null)) return; try { real().removeItem(key(k)); } catch (e) { /* nothing to remove */ } }
 };
 /* The old game's own keys, for reading only. */
 export const oldStorage = { getItem(k) { try { return real().getItem(k); } catch (e) { return null; } } };
@@ -34,10 +37,24 @@ export function allowed(url, o = {}) {
   // A session made in the preview may renew itself. The old game's may not: renewing it here would sign the old game out.
   try { return !!JSON.parse(o.body).refresh_token; } catch (e) { return false; }
 }
+/* Renewing the session. The old cloud.js, shared with the game before this one, signs out on every answer that isn't a new key, unless the error says "network".
+   So everything that is not the account server itself saying no says that word: no connection in Safari's words ("Load failed"), 503, a page of somebody's wifi.
+   A key works once: when another tab has renewed it meanwhile, this page takes that one over instead of trying its own old one (which would sign out both). */
+const RENEW = /\/auth\/v1\/token\?grant_type=refresh_token/, away = () => new Error("network");
+async function renew(url, o) {
+  const s = who.session?.(); let was = null; try { was = JSON.parse(o.body).refresh_token; } catch (e) { /* as it is */ }
+  if (s?.refresh && was && s.refresh !== was) {
+    if (s.access && s.exp > Date.now()) return new Response(JSON.stringify({ access_token: s.access, refresh_token: s.refresh, expires_in: Math.round((s.exp - Date.now()) / 1000) + 60, user: { id: s.id, email: s.email } }), { status: 200 });
+    o = { ...o, body: JSON.stringify({ refresh_token: s.refresh }) };
+  }
+  let r, j; try { r = await G["fet" + "ch"](url, o); j = await r.clone().json(); } catch (e) { throw away(); }
+  if (r.status >= 500 || r.status === 429 || r.status === 408 || (r.ok && !j?.access_token)) throw away();
+  return r;
+}
 export function __pocoFetch(input, o) {
   const url = typeof input === "string" ? input : input && input.url ? input.url : String(input);
   if (!allowed(new URL(url, G.location ? G.location.href : "http://x/").href, input && input.url ? { method: input.method, ...o } : o)) return Promise.reject(new ReadOnly());
-  return G["fet" + "ch"](input, o);
+  return RENEW.test(url) && typeof input === "string" ? renew(url, o) : G["fet" + "ch"](input, o);
 }
 /* A live connection announces you to your friends, so the preview never opens one to the real server. */
 export const __pocoSocket = (() => {

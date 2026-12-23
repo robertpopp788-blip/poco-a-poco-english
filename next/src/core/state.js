@@ -127,7 +127,7 @@ let raw = null, before = [], full = false, meet = null, foreign = false; // befo
 /* visited: somebody else wrote here while this game was closed. The next flush() brings it in. */
 export const visited = () => foreign, texts = () => [raw, ...before];
 let left = null; // left(): another tab signed out, or somebody else in: this page is on its way out and writes nothing more (cloud.js)
-export const leaving = (fn) => { left = fn; };
+export const leaving = (fn) => { left = fn; }, away = () => !!left?.();
 export const isFull = () => full, pending = () => !!timer, meeting = (fn) => { meet = fn; };
 function write() {
   const j = whole(JSON.stringify(state.S));
@@ -159,7 +159,7 @@ export function flush() {
   if (!state.S || left?.()) return;
   emit("before:write");
   const there = get(KEY);
-  if (raw !== null && there !== null && there !== raw) {
+  if (there !== null && there !== raw) { // raw is null for a page at the welcome screen: another one has started since
     const S = meet ? meet(texts(), there, state.S) : null;
     if (S) { swap(S); before = [there, ...before]; } else aside("tab", there);
   }
@@ -169,12 +169,12 @@ export function flush() {
 /* Other contents in the same object: whoever holds S (a lesson that is on) goes on with it. */
 function swap(S) { const o = state.S; if (S === o) return; for (const k of Object.keys(o)) delete o[k]; Object.assign(o, repair(S)); emit("state", o); }
 /* Another tab's newer text, when this one has nothing to say. */
-export function adopt(j) { const S = parse(j); if (!S || !state.S) return; clearTimeout(timer); timer = 0; swap(S); before = [raw, ...before].slice(0, 4); raw = j; if (set(OWN, j) === false) del(OWN); }
-export function forget() { del(OWN); clearTimeout(timer); timer = 0; state.S = null; raw = null; before = []; }
+export function adopt(j) { if (left?.()) return; const S = parse(j); if (!S || !state.S) return; clearTimeout(timer); timer = 0; swap(S); before = [raw, ...before].slice(0, 4); raw = j; if (get(KEY) === j && set(OWN, j) === false) del(OWN); } // a page that slept hears old news first: what is there by now may be newer
+export function forget() { if (get(KEY) === null) del(OWN); clearTimeout(timer); timer = 0; state.S = null; raw = null; before = []; }
 /* Take over another copy of the progress (the cloud's, a pasted backup). keep: don't count it as a new change. */
 export function replace(S, { keep = false } = {}) {
   if (left?.()) return;
-  const there = get(KEY); if (raw !== null && there !== null && there !== raw) aside("tab", there); // another tab wrote a moment ago
+  const there = get(KEY); if (there !== null && there !== raw) aside("tab", there); // another tab wrote a moment ago
   state.S = S ? repair(S) : null;
   clearTimeout(timer); timer = 0;
   if (!S) { del(KEY); del(OWN); raw = null; before = []; } else { if (!keep) S.next.by = S.savedAt = Math.max(Date.now(), (S.savedAt || 0) + 1); write(); }
