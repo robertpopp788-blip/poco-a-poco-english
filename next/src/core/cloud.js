@@ -170,6 +170,7 @@ async function send() {
     catch (e) { if (gone || !real.user()) return; say("waiting"); soon(push, 20000); return; }
     if (!St.state.S || choice) return;
   }
+  St.flush(); if (!St.state.S || elsewhere()) return; // b may be what another tab sent, with more in it than this page has taken over yet (it stood in a lesson): what is on this device goes, never an older text
   emit("before:write");
   const S = St.state.S, my = St.device(), at = S.savedAt || Date.now(), n = S.next || {}, last = { ...n.last, [my]: Math.max(num(n.last?.[my]), num(b.count)) + 1 }, rev = Math.max(num(n.rev), num(b.rev), num(St.parse(b.json)?.next?.rev)) + 1;
   const json = St.whole(JSON.stringify({ ...S, next: { ...n, rev, last } })), up = new Date().toISOString();
