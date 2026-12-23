@@ -1,6 +1,0 @@
-{
-  "private": true,
-  "type": "module",
-  "scripts": { "dev": "node dev.mjs", "build": "bash build.sh", "test": "node test/run.mjs" },
-  "devDependencies": { "@electric-sql/pglite": "0.6.4", "esbuild": "0.25.12", "three": "0.187.0" }
-}

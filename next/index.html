@@ -1,59 +1,36 @@
 <!doctype html>
+<!-- Stands at /next/ after the switch: the preview is over, the game is at the root of the site. See next/SWITCH.md. -->
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
-  <title>Poco a Poco</title>
-  <meta name="description" content="A small island life that grows because you learn.">
-  <meta name="theme-color" content="#bfe6f7">
-  <meta name="robots" content="noindex"><!-- the preview; take this out at the switch -->
-  <link rel="manifest" href="manifest.json">
-  <link rel="icon" href="art/icon-48.png" type="image/png" sizes="48x48">
-  <link rel="apple-touch-icon" href="../icon-192.png">
-  <meta name="mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-title" content="Poco a Poco">
-  <!-- The theme before the first paint: which side this phone opens to (see src/core/guard.js for the key) -->
-  <script>try { window.__side = localStorage.getItem("pocoapoco.next.side") || localStorage.getItem("pocoapoco.side"); } catch (e) { /* no storage */ }</script>
-  <link rel="preload" href="fonts/display.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="fonts/text.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="dist/main-css.css">
-  <!-- code that main.js asks for, named here so it needn't be waited for: written by build.mjs -->
-  <link rel="modulepreload" href="dist/c/chunk-4A5ZBTE6.js">
-  <link rel="modulepreload" href="dist/c/chunk-5K2HUNGL.js">
-  <link rel="modulepreload" href="dist/c/chunk-5M2IO6ND.js">
-  <link rel="modulepreload" href="dist/c/chunk-5X74Q3YR.js">
-  <link rel="modulepreload" href="dist/c/chunk-7UFEI6S6.js">
-  <link rel="modulepreload" href="dist/c/chunk-ADCENE4N.js">
-  <link rel="modulepreload" href="dist/c/chunk-AQO7WNTB.js">
-  <link rel="modulepreload" href="dist/c/chunk-BHNBAMF3.js">
-  <link rel="modulepreload" href="dist/c/chunk-CHG36X7A.js">
-  <link rel="modulepreload" href="dist/c/chunk-E2CMFXPW.js">
-  <link rel="modulepreload" href="dist/c/chunk-G7IA4T6I.js">
-  <link rel="modulepreload" href="dist/c/chunk-HKCBOJVH.js">
-  <link rel="modulepreload" href="dist/c/chunk-JIKOZ6BN.js">
-  <link rel="modulepreload" href="dist/c/chunk-JXDOGVVA.js">
-  <link rel="modulepreload" href="dist/c/chunk-JYW5KHK2.js">
-  <link rel="modulepreload" href="dist/c/chunk-OQUPU3PP.js">
-  <link rel="modulepreload" href="dist/c/chunk-PMXF7EQW.js">
-  <link rel="modulepreload" href="dist/c/chunk-POA5B7QP.js">
-  <link rel="modulepreload" href="dist/c/chunk-SQNLNBPA.js">
-  <link rel="modulepreload" href="dist/c/chunk-SVRWENHG.js">
-  <link rel="modulepreload" href="dist/c/chunk-SWK3KAX7.js">
-  <link rel="modulepreload" href="dist/c/chunk-TY2NNEDQ.js">
-  <link rel="modulepreload" href="dist/c/chunk-U72PU2L4.js">
-  <link rel="modulepreload" href="dist/c/chunk-VE2YFNYV.js">
-  <link rel="modulepreload" href="dist/c/chunk-WNBJQXX5.js">
-  <link rel="modulepreload" href="dist/c/chunk-YSP7SGHR.js">
-  <link rel="modulepreload" href="dist/c/chunk-YVZJ36QD.js">
-  <link rel="modulepreload" href="dist/c/chunk-ZQEBPDJW.js">
-  <link rel="modulepreload" href="dist/c/chunk-ZXTP6MKP.js">
-  <link rel="modulepreload" href="dist/c/home-JG2BFYRH.js"><!-- /code -->
-  <script type="module" src="dist/main.js"></script>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Poco a Poco</title>
+  <style>
+    body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #bfe6f7; color: #3b1a2a; font: 18px/1.5 system-ui, sans-serif; }
+    main { max-width: 440px; margin: 20px; padding: 28px; border-radius: 28px; background: #fff6f3; } h1 { margin: 0 0 12px; font-size: 32px; line-height: 1.1; } p { margin: 0 0 14px; }
+    a, button { display: flex; align-items: center; justify-content: center; box-sizing: border-box; width: 100%; min-height: 52px; margin-top: 10px; border: 0; border-radius: 16px; font: 700 18px/1.2 system-ui, sans-serif; text-decoration: none; cursor: pointer; }
+    a { background: #b3174f; color: #fff; } button { background: none; color: #3b1a2a; text-decoration: underline; } :focus-visible { outline: 3px solid #1d4fa3; outline-offset: 3px; }
+  </style>
 </head>
 <body>
-  <script>document.body.dataset.side = window.__side || "none";</script>
-  <div id="world"></div><!-- the 3D island, or the drawn backdrop -->
-  <main id="screen"></main><!-- one .screen at a time (src/core/router.js) -->
-  <noscript>This game needs JavaScript. / Este juego necesita JavaScript.</noscript>
+  <main id="over" hidden>
+    <h1>The new game is here</h1>
+    <p>The preview is over. The game has moved to its real place, with your real progress.</p>
+    <p>What you did in the preview was on a copy, so it isn’t part of it. If this icon is on your home screen, take it off and use the one for the game.</p>
+    <a id="go" href="../">Go to the game</a>
+    <button id="save" type="button">Save what I did in the preview as a file</button>
+  </main>
+  <script>
+    (function () {
+      var MINE = "pocoapoco.next.", home = new URL("../", location.href).href, list = [], played = null;
+      try { for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k.indexOf(MINE) === 0) list.push(k); } played = localStorage.getItem(MINE + "played") && localStorage.getItem(MINE + "v1"); } catch (e) { /* no storage */ }
+      // The preview's worker and its files, also when the new sw.js hasn't come round to it yet
+      if (navigator.serviceWorker) navigator.serviceWorker.getRegistrations().then(function (l) { l.forEach(function (r) { if (/\/next\/$/.test(r.scope)) r.unregister(); }); }).catch(function () {});
+      if (window.caches) caches.keys().then(function (l) { l.forEach(function (k) { if (k.indexOf("poco-next-") === 0) caches.delete(k); }); }).catch(function () {});
+      function leave() { try { list.forEach(function (k) { localStorage.removeItem(k); }); } catch (e) { /* they stay */ } location.replace(home); }
+      if (!played) return leave();
+      document.getElementById("over").hidden = false;
+      document.getElementById("go").addEventListener("click", function (e) { e.preventDefault(); leave(); });
+      document.getElementById("save").addEventListener("click", function () { var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([played], { type: "application/json" })); a.download = "poco-a-poco-preview.json"; document.body.append(a); a.click(); a.remove(); });
+    })();
+  </script>
 </body>
 </html>

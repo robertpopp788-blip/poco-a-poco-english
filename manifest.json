@@ -1,14 +1,24 @@
 {
-  "name": "Poco a Poco English",
+  "name": "Poco a Poco",
   "short_name": "Poco a Poco",
-  "description": "Short daily English practice, a little more each day.",
+  "description": "A small island life that grows because you learn.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#e4007c",
-  "theme_color": "#e4007c",
+  "background_color": "#bfe6f7",
+  "theme_color": "#bfe6f7",
   "icons": [
-    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
   ]
 }
