@@ -200,6 +200,7 @@
   /* ---------- sheet, dialog, toast ---------- */
   dialog.over { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: none; color: var(--ink); display: none; overflow: hidden; }
   dialog.over[open] { display: grid; }
+  .scene-over { position: fixed; inset: 0; z-index: 999; display: grid; overflow: hidden; outline: 0; color: var(--ink); background: var(--paper); }
   dialog.over > .panel { outline: 0; }
   dialog.over::backdrop { background: var(--scrim); animation: fade var(--beat); }
   @keyframes fade { from { opacity: 0; } }
