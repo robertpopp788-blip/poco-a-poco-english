@@ -51,7 +51,8 @@ exception when others then return null; end $$;
 create or replace function public.keep_progress() returns trigger
 language plpgsql security definer set search_path = '' as $$
 declare
-  o jsonb; n jsonb; old_rev numeric; new_rev numeric; reason text; last_refused bigint; refused boolean := false; unsure boolean := false; failed boolean := false;
+  o jsonb; n jsonb; old_rev numeric; new_rev numeric; reason text; last_refused bigint; refused boolean := false; unsure boolean := true; -- until it is worked out below
+  failed boolean := false;
 begin
   if new.json is not distinct from old.json then return new; end if;
   begin -- from here to "exception" an error undoes only what this function did

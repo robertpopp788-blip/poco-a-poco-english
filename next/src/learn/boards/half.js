@@ -15,7 +15,7 @@ export const halfName = (last, hard) => nameOf(last) + (hard ? "|hard" : "");
 const list = (x) => Array.isArray(x), over = (id) => { const d = app.S?.next?.half?.done; return !!id && list(d) && d.includes(id); };
 export const newId = () => Math.random().toString(36).slice(2, 10);
 /* Whole, and still to be trusted */
-const sound = (h) => !!h && typeof h === "object" && list(h.q) && list(h.won) && h.won.length > 0 && h.q.length + h.won.length === h.total && h.q.every(list) && h.won.every(list) && !!h.x?.title && list(h.x.pics) && !!h.params && !over(h.id) && Date.now() - h.at < DAYS * 864e5;
+const sound = (h) => !!h && typeof h === "object" && list(h.q) && list(h.won) && h.won.length > 0 && h.q.length + h.won.length === h.total && h.q.every(list) && h.won.every(list) && [h.cells, h.packs, h.marks].every((x) => x == null || list(x)) && !!h.x?.title && list(h.x.pics) && !!h.params && !over(h.id) && Date.now() - h.at < DAYS * 864e5;
 const shelf = (make, k = app.side) => { const S = app.S; if (!S) return {}; const n = (S.next = S.next || {}); if (!n.half || typeof n.half !== "object") { if (!make) return {}; n.half = {}; } if (!n.half[k] || typeof n.half[k] !== "object") { if (!make) return {}; n.half[k] = {}; } return n.half[k]; };
 /* What the lists show of it, and how it opens again */
 export const brief = (o) => { const { only, resume, hard, ...params } = o.params; return { x: { set: o.set, mode: o.mode, title: o.title, titleEs: o.titleEs || "", pics: (o.pics || []).filter(Boolean).slice(0, 3) }, params }; };

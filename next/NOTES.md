@@ -116,6 +116,7 @@ Named payments: `app.pay` and the trophies and goals write `[name, carrots, day,
 **Two devices, two tabs, no room** (core/cloud.js, merge.js, tabs.js, copies.js; test/devices_test.mjs plays all of it on a fake server):
 - The account's row is only replaced if it is still the one this device last saw (`pocoapoco.base`), checked in the same request. If it isn't, `decide()` in merge.js takes it, brings both together or asks (`cloud.choice`, event `cloud:choose`, screen `which`).
 - What is learned always merges, field by field. The island (`S.eco`, `S.life`) is one thing and never mixed: if only one side did something there, it wins and gets the other's earned carrots; if both did, the person picks. `projection()` in prints.js says what counts as "did something": **a new thing she can do on the island gets a field there**. A new field in the save that is learning gets a line in `all` of merge.js if "the later one wins" is wrong for it.
+- Whose progress is on this device stands in `pocoapoco.owner`. Somebody who signs in beside progress that is nobody's yet leaves the mark `pocoapoco.fresh` before the request goes out, and it stays until that is settled: closing the game at "Two copies" must ask again, never bring a guest's things into the account. A login without owner and without mark is from before the remake and isn't asked.
 - Whatever is replaced is kept first (`keep(why, S)`, "Your other progress", screen `copies`), and only its own account sees it.
 - When the phone is full: `save:failed`, then `save:ok`; the game goes on from memory and the account still gets everything.
 - Fields under `S.next`: `pays`, `did` (counts what was done on the island), `rev` (rises with each account save; setup_history.sql refuses a lower one), `last` (each device's count), `by` (the remake saved last), `epoch` (started over or loaded a copy on purpose), `isle` (picked an island), `trail` (short marks of the states the island went through, 80 at most: a copy whose mark is in the other's trail is only an earlier moment of it, nobody is asked), `days` (how many days the island has lived, per device: a phone with a wrong clock can't make everybody hungry), `food` (how often feed was bought).
@@ -134,6 +135,11 @@ First screen: main.js, the page Today and two fonts (131 KB). Then the island's 
 
 ## The switch
 [SWITCH.md](SWITCH.md) has the plan, the order on the day, rolling back and what to do when somebody's progress looks wrong. `node next/switch.mjs <empty folder>` builds the whole site as it will be; `test/switch_test.mjs` plays v90 → remake → v90 → remake with it. `next/switch/` is what will stand at `/next/`. Not done, and `setup_history.sql` isn't applied.
+
+### After the switch: known and small (Judge J)
+- [ ] Another tab can show "saved" a few seconds early, while this one is still sending.
+- [ ] setup_history.sql keeps the latest refused copy of each ten minutes: when two old pages on two phones are both refused within ten minutes, only the later one is in the history (each phone still has its own).
+- [ ] The six older copies on a device are shared by everybody who plays on it: a second person's copies push out the first one's.
 
 ## What must not get lost
 [PARITY.md](PARITY.md) lists everything v90 does, with a number, its area and its state. When you finish something on your list, say its numbers in your report (D2, D5...); the integrator updates the states at the merge. Dropping or changing something needs a line there with the reason.

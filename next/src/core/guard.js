@@ -47,7 +47,8 @@ async function renew(url, o) {
     if (s.access && s.exp > Date.now()) return new Response(JSON.stringify({ access_token: s.access, refresh_token: s.refresh, expires_in: Math.round((s.exp - Date.now()) / 1000) + 60, user: { id: s.id, email: s.email } }), { status: 200 });
     o = { ...o, body: JSON.stringify({ refresh_token: s.refresh }) };
   }
-  let r, j; try { r = await G["fet" + "ch"](url, o); j = await r.clone().json(); } catch (e) { throw away(); }
+  let r, j; const c = new AbortController(), t = setTimeout(() => c.abort(), 30000); // one that never answers would hold up every save
+  try { r = await G["fet" + "ch"](url, { ...o, signal: c.signal }); j = await r.clone().json(); } catch (e) { throw away(); } finally { clearTimeout(t); }
   if (r.status >= 500 || r.status === 429 || r.status === 408 || (r.ok && !j?.access_token)) throw away();
   return r;
 }

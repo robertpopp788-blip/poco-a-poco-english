@@ -23,7 +23,7 @@ import * as copies from "./copies.js";
 import { settle } from "./eco.js";
 import { blocker } from "./blocks.js";
 
-const W = globalThis, SESSION = "pocoapoco.session", OWNER = "pocoapoco.owner", QUEUE = "pocoapoco.protestq", BASE = "pocoapoco.base"; // whose progress is on this device
+const W = globalThis, SESSION = "pocoapoco.session", OWNER = "pocoapoco.owner", QUEUE = "pocoapoco.protestq", BASE = "pocoapoco.base", FRESH = "pocoapoco.fresh"; // OWNER: whose progress is on this device. FRESH: somebody signed in beside progress that is nobody's yet; until it is settled whose it is, also after closing the game
 const read = (j) => { try { return JSON.parse(j); } catch (e) { return null; } };
 const fake = (() => { // only on this machine, only to this machine
   const at = new URLSearchParams(W.location?.search || "").get("cloud"), local = /^(localhost|127\.0\.0\.1)$/;
@@ -78,7 +78,15 @@ const api = () => (loading = loading || (async () => {
 const playing = () => { const c = router.current(); return !!c?.full && c.name !== "welcome"; };
 const quiet = async () => { for (let i = 0; i < 400 && St.state.S && playing(); i++) await new Promise((r) => setTimeout(r, 1500)); };
 /* ---------- the account's row ---------- */
-async function rest(query, o = {}, table = "progress") {
+/* A request that never answers would hold up every save after it: given up after 30 s, then the usual new try. A slow line gets twice as long each time, two minutes at most. The save
+   may have arrived all the same: that is a lost answer like any other (sent). */
+let patience = 30000;
+async function limited(f) {
+  const c = new AbortController(), t = setTimeout(() => c.abort(), patience);
+  try { const r = await f(c.signal); patience = 30000; return r; } catch (e) { if (c.signal.aborted) patience = Math.min(120000, patience * 2); throw e; } finally { clearTimeout(t); }
+}
+const rest = (query, o = {}, table = "progress") => limited((signal) => asks(query, { ...o, signal }, table));
+async function asks(query, o, table) {
   const C = W.POCO_CONFIG, who = me(), token = await real.token(); still(who);
   const r = await fetch(C.url.replace(/\/+$/, "") + "/rest/v1/" + table + query, { cache: "no-store", ...o, headers: { apikey: C.key, Authorization: "Bearer " + token, "Content-Type": "application/json", ...o.headers } });
   if (!r.ok) throw Object.assign(new Error("Couldn't reach the server"), { status: r.status });
@@ -131,7 +139,7 @@ async function pick(side) {
   const c = choice; if (!c || elsewhere()) return false;
   St.flush(); const now = c.think(), { theirs } = now.ask || c, S = St.state.S; // with what was played since
   if (!kept("lost", side === "mine" ? c.row.json : S)) return false;
-  choice = null; localStorage.setItem(OWNER, me()); copies.claim(me());
+  choice = null; mineNow(); copies.claim(me());
   if ((c.whole && side === "theirs") || now.do === "take") { St.replace(St.parse(c.row.json), { keep: true }); dirty = false; }
   else { const X = c.whole || !now.ask ? (now.S || S) : side === "mine" ? now.ask.mine : theirs; X.next = X.next || {}; X.next[c.whole ? "epoch" : "isle"] = Date.now(); St.replace(X); dirty = true; }
   seen(c.row, St.parse(c.row.json)); settle(); say("busy"); await router.reset(!St.side() ? "welcome" : "home"); await sync(); return true;
@@ -171,6 +179,7 @@ function attach() {
   let late = 0; on("old:page", () => { clearTimeout(late); late = setTimeout(() => { if (real?.user()) sync(); }, 4000); }); // v90 wrote on this device: a moment later it writes over the account, whatever is there
   addEventListener("online", () => { blocking.fresh(); if (real?.user()) sync(); });
 }
+const mineNow = () => { if (localStorage.setItem(OWNER, me()) !== false) localStorage.removeItem(FRESH); };
 /* Compare with the cloud, then keep it up to date. Safe to call any time. */
 function sync() {
   return (busy = busy || (async () => {
@@ -179,9 +188,9 @@ function sync() {
       if (!real.on || !real.user()) { say("out"); settle(); return false; }
       if (status !== "saved" && status !== "waiting") say("busy");
       const who = me();
-      if (!fresh && !localStorage.getItem(OWNER)) localStorage.setItem(OWNER, real.user().id); // signed in since before the remake
+      if (!fresh && !localStorage.getItem(FRESH) && !localStorage.getItem(OWNER)) localStorage.setItem(OWNER, real.user().id); // signed in since before the remake
       let took = await pull(); still(who); fresh = false;
-      if (!choice?.whole && !over) localStorage.setItem(OWNER, me());
+      if (!choice?.whole && !over) mineNow();
       settle(); attach();
       if (took && !playing()) await router.reset(!St.side() || !St.state.S ? "welcome" : "home");
       if (readOnly) { say("preview"); return took; }
@@ -219,11 +228,16 @@ const report = () => (reporting = (reporting || Promise.resolve()).then(async ()
   const sent = q.map((x) => JSON.stringify(x)); waiting(asked().filter((x) => !sent.includes(JSON.stringify(x)))); // what came meanwhile stays
 }).catch(() => { /* it waits */ }));
 on("protest", async (row) => {
-  if (readOnly || !row) return; const id = cloud.user()?.id;
+  if (readOnly || !row) return; const id = cloud.user()?.id || localStorage.getItem(OWNER); // the server may have ended the login: it is still their progress
   waiting(asked().concat(id ? { user_id: id, ...row } : row));
   try { await api(); await report(); } catch (e) { /* it waits */ }
 });
-const enter = (how) => async (...a) => { await api(); if (elsewhere()) return false; await real[how](...a); elsewhere(); if (busy) await busy; /* still about whoever was here before */ fresh = true; over = null; lastPull = 0; const r = await sync(); visit(); return r; };
+const enter = (how) => async (...a) => {
+  await api(); if (elsewhere()) return false; const was = real.user()?.id;
+  if (!localStorage.getItem(OWNER)) was && !localStorage.getItem(FRESH) ? localStorage.setItem(OWNER, was) : room(() => localStorage.setItem(FRESH, "1") !== false); // before anything else: the game may be closed at any moment from here on
+  try { await real[how](...a); } catch (e) { if (!real.user()) localStorage.removeItem(FRESH); throw e; }
+  elsewhere(); if (busy) await busy; /* still about whoever was here before */ fresh = true; over = null; lastPull = 0; const r = await sync(); visit(); return r;
+};
 
 /* A full phone: what the account can be asked for again, and the second text of the progress, make room for a copy that is nowhere else. No room even so: back as it was. */
 function room(keep) {
@@ -247,7 +261,7 @@ export const cloud = {
   async eraseDevice({ force = false } = {}) {
     if (elsewhere()) return;
     const id = cloud.user()?.id; if (id) { await cloud.signOut({ force, erase: true }); if (!gone) { copies.wipe(id); waiting(asked().filter((x) => x.user_id !== id)); } return; } // the older copies too, and the answers not sent
-    copies.erasing(null); localStorage.removeItem("pocoapoco.care"); St.replace(null); St.storeSide(null); copies.wipe(null); waiting(asked().filter((x) => x.user_id)); localStorage.removeItem(OWNER); emit("signout"); await router.reset("welcome");
+    copies.erasing(null); localStorage.removeItem("pocoapoco.care"); St.replace(null); St.storeSide(null); copies.wipe(null); waiting(asked().filter((x) => x.user_id)); localStorage.removeItem(OWNER); localStorage.removeItem(FRESH); emit("signout"); await router.reset("welcome");
   },
   /* The account starts from zero. Needs a connection; a copy of everything stays on this device. Until the first lesson level is picked nothing is written, so closing the game now changes nothing. */
   async eraseAccount() {
@@ -271,7 +285,7 @@ export const cloud = {
     if (!readOnly) { await Promise.race([real.push.disable().catch(() => {}), new Promise((r) => setTimeout(r, 2500))]); if (elsewhere()) return; sign(id); } // (it waits for a worker that may not exist)
     if (erase) copies.erasing(id);
     real.signOut(); elsewhere(); choice = null; over = null; held = null; localStorage.removeItem(BASE); cloud.admin = false; cloud.reviews = []; dirty = false; clearTimeout(timer); timer = 0;
-    St.replace(null); St.storeSide(null); localStorage.removeItem(OWNER); localStorage.removeItem("pocoapoco.care"); say("out"); emit("signout"); await router.reset("welcome");
+    St.replace(null); St.storeSide(null); localStorage.removeItem(OWNER); localStorage.removeItem(FRESH); localStorage.removeItem("pocoapoco.care"); say("out"); emit("signout"); await router.reset("welcome");
   },
   async live() { await api(); if (!W.POCO_RT) { if (readOnly) W.POCO_RT = SILENT; else await import("./packs/live.js"); } return W.POCO_RT; }
 };
