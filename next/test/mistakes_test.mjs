@@ -3,7 +3,7 @@
    kind of question may come, and a day that is full. Build first (bash next/build.sh js). */
 import { existsSync, readFileSync, readdirSync } from "node:fs"; import path from "node:path"; import { fileURLToPath } from "node:url";
 import { load, check, finish } from "./lib.mjs";
-import { open, wait } from "./learn/drive.mjs";
+import { open, wait } from "./learn/drive.mjs"; import ANSWERS from "./learn/lines-good-wrong.mjs";
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "../..");
 
 { /* ---------- the same idea? ---------- */
@@ -19,6 +19,26 @@ const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "../..");
   check("into English too", kind("Luego tomo el camión al trabajo.", "Then I take the bus to work.", "Then I take a taxi to work", "en").kind === "word");
   for (const l of now.translate) for (const [es, en] of l.s) { const m = String(en).split(" | ")[0]; if (kind(es, m, m, "en").kind !== "right" || kind(m, es, es).kind !== "right") check("the model itself is right", false, [es, m]); }
   check("every model line counts as right", true);
+
+  /* ---------- a long list of good and wrong answers, every line of every paragraph ---------- */
+  const lines = new Map(), add = (list, en) => list.forEach((p) => p.s.forEach((s, k) => lines.set(p.id + "-" + k, en ? { es: s[0], en: s[1] } : { en: s[0], es: s[1].split(" | ")[0] })));
+  add(now.translate, true); const es = await load(["src/core/content.js", "src/core/state.js"], { storage: { "pocoapoco.next.side": "es" } }); es.mods[1].load(); await es.mods[0].default.load("es"); const esNow = es.mods[0].default.now(); add(esNow.translate, false); es.close?.();
+  const say = (d, s) => { const L = lines.get(d.id), k = I.sameIdea({ vocab: d.id[0] === "e" ? esNow.vocab : vocab, text: L[d.to === "es" ? "en" : "es"], model: L[d.to], typed: s, to: d.to }).kind; return k === "right" || k === "nearly"; };
+  const every = (key) => ANSWERS.flatMap((d) => d[key].map((s) => [d, s])), good = every("good"), wrongs = every("wrong"), refused = good.filter(([d, s]) => !say(d, s)), let_in = wrongs.filter(([d, s]) => say(d, s));
+  check("at least 200 good and 200 wrong ones", good.length >= 200 && wrongs.length >= 200, [good.length, wrongs.length]);
+  const both = [...lines.keys()].filter((id) => !(id[0] === "e" ? ["en"] : ["en", "es"]).every((to) => ANSWERS.some((d) => d.id === id && d.to === to && d.good.length && d.wrong.length))); check("every line, in every direction Translate asks it", !both.length, both);
+  check(`${good.length} good answers count`, !refused.length, refused.map(([d, s]) => d.id + " " + s)); check(`${wrongs.length} wrong answers don't`, !let_in.length, let_in.map(([d, s]) => d.id + " " + s));
+  /* Half a sentence: every line, cut before its last word that says something. Without a last "please", "too" or "anymore" it is whole. */
+  const cut = []; for (const [id, L] of lines) for (const to of ["en", "es"]) { const w = L[to].split(" "), r = I.sameIdea({ vocab, text: "", model: L[to], typed: "x", to }), last = r.model.map(([x, m]) => (m ? x : "")).filter(Boolean).pop(); const at = w.map((x) => x.includes(last)).lastIndexOf(true); if (at > 0 && !/^(too|please|anymore)$/.test(last) && !w.slice(0, at).some((x) => x.replace(/[^\p{L}]/gu, "").toLowerCase() === last.toLowerCase()) && say({ id, to }, w.slice(0, at).join(" "))) cut.push(id + " " + w.slice(0, at).join(" ")); }
+  check("half a sentence is never right", !cut.length, cut);
+  /* Digits and words are one number, all of them, in both languages. */
+  const EN = "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen".split(" "), TEN = "x x twenty thirty forty fifty sixty seventy eighty ninety".split(" ");
+  const ES = "cero uno dos tres cuatro cinco seis siete ocho nueve diez once doce trece catorce quince dieciséis diecisiete dieciocho diecinueve veinte veintiuno veintidós veintitrés veinticuatro veinticinco veintiséis veintisiete veintiocho veintinueve".split(" "), DIEZ = "x x x treinta cuarenta cincuenta sesenta setenta ochenta noventa".split(" "), CIEN = "x ciento doscientos trescientos cuatrocientos quinientos seiscientos setecientos ochocientos novecientos".split(" ");
+  const inEn = (n) => (n < 20 ? EN[n] : n < 100 ? TEN[(n / 10) | 0] + (n % 10 ? "-" + EN[n % 10] : "") : n < 1000 ? EN[(n / 100) | 0] + " hundred" + (n % 100 ? (n % 2 ? " and " : " ") + inEn(n % 100) : "") : inEn((n / 1000) | 0) + " thousand" + (n % 1000 ? " " + inEn(n % 1000) : ""));
+  const inEs = (n) => (n < 30 ? ES[n] : n < 100 ? DIEZ[(n / 10) | 0] + (n % 10 ? " y " + ES[n % 10] : "") : n === 100 ? "cien" : n < 1000 ? CIEN[(n / 100) | 0] + (n % 100 ? " " + inEs(n % 100) : "") : (n < 2000 ? "mil" : inEs((n / 1000) | 0) + " mil") + (n % 1000 ? " " + inEs(n % 1000) : ""));
+  const off = []; for (let n = 2; n < 10000; n += n < 220 ? 1 : 37) for (const [to, f, a, b] of [["en", inEn, "It's ", " pesos."], ["es", inEs, "Son ", " pesos."]]) for (const [m, s] of [[f(n), String(n)], [String(n), f(n)]]) { const o = n % 10 ? n - 1 : n + 10; if (kind("", a + m + b, a + s + b, to).kind !== "right") off.push([m, s]); if (["right", "nearly"].includes(kind("", a + m + b, a + (s === String(n) ? o : f(o)) + b, to).kind)) off.push([m, "not", o]); }
+  check("digits and words are the same number, up to 9,999, in both languages", !off.length, off.slice(0, 20));
+  check("30, thirty, $30, but not thirteen", ["that's 30 pesos", "It's $30", "thirty pesos"].every((s) => kind("Son treinta pesos.", "It's thirty pesos.", s, "en").kind === "right") && ["It's 13 pesos", "It's thirty"].every((s) => kind("Son treinta pesos.", "It's thirty pesos.", s, "en").kind !== "right"));
 
   /* ---------- pictures ---------- */
   check("a picture needs both languages to agree", !Pi.pictureOf("watch", "mirar") && !Pi.pictureOf("charge", "cobrar") && /art\/words\/bus\.svg$/.test(Pi.pictureOf("bus", "camión / autobús")));
@@ -52,7 +72,8 @@ const flowers = (d) => d.round((r) => ({ right: r.right, streak: r.streak }));
   }
   const end = await p.evaluate(() => { const s = document.querySelector(".pl-stage"); return { main: document.querySelector(".pl-main").innerText, minor: document.querySelector(".pl-minor").innerText, fits: s.scrollHeight <= s.clientHeight + 1 }; });
   check("with a wrong line the big button claims nothing", /Again tomorrow/.test(end.main) && !/got it/i.test(end.main), end); check("she can still say she had the meaning", /had the meaning/i.test(end.minor), end); check("the whole review fits a laptop", end.fits, end);
-  await p.keyboard.press("Enter"); await p.waitForSelector(".pl-end", { timeout: 6000 }); await wait(900); check("the line is there to remember at the end", /bus/.test(await p.$eval(".pl-end", (x) => x.innerText)));
+  const numbers = (s) => p.$eval(s, (x) => x.innerText.match(/\d+\s*%|\d+\s*(?:\/|of)\s*\d+/g) || []), said = await numbers(".pl-verdict"); check("the review says one number", said.length === 1 && said[0] === `${L.length - 1} of ${L.length}`, said);
+  await p.keyboard.press("Enter"); await p.waitForSelector(".pl-end", { timeout: 6000 }); await wait(900); const ring = await p.$eval(".pl-score", (x) => x.innerText.trim()); check("the end says the same one, no percent", ring === `${L.length - 1}/${L.length}` && !/%/.test(await p.$eval(".pl-end", (x) => x.innerText)), ring); check("the line is there to remember at the end", /bus/.test(await p.$eval(".pl-end", (x) => x.innerText)));
   check("no errors", !p.errors.length, p.errors); await d.done();
 }
 { /* the same, all right: then "I got it"; and a claim that can't be true is refused */

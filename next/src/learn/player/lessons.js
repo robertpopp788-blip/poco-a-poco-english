@@ -164,7 +164,8 @@ export function startLesson(skill, { mode = "normal", restore = null } = {}) {
     onEnd(sum) {
       if (!sum.total) return { pct: 100, score: "", title: t("All caught up!", "¡Vas al día!"), line: t("Nothing to review right now.", "Nada que repasar por ahora."), next: inARow() };
       const tr = skill === "translate", a = tr ? acc ?? sum.acc : null;
-      const v = lessonEnd({ skill, mode, sum, grew, acc: a ?? undefined, ...(tr ? { correct: a >= 0.8 ? 1 : 0, total: 1, score: Math.round(a * 100) + "%" } : {}) });
+      const v = lessonEnd({ skill, mode, sum, grew, acc: a ?? undefined, ...(tr ? { correct: a >= 0.8 ? 1 : 0, total: 1 } : {}) });
+      if (tr) v.pct = Math.round((100 * sum.right) / sum.total); // one number for the whole end: the lines that say the same
       if (tr && mode === "normal") { const n = inDays(refs[0]); v.notes.push(n > 1 ? t(`This paragraph comes back in ${n} days.`, `Este párrafo vuelve en ${n} días.`) : t("This paragraph comes back tomorrow.", "Este párrafo vuelve mañana.")); }
       if (sum.extra.dash) v.tags = [{ icon: "checks", text: `Quick finish ${sum.extra.dash.n}/${sum.extra.dash.of}${sum.extra.dash.best ? ", your best" : ""}` }];
       if (sum.right === sum.total || tr) v.line = v.goal ? v.line : null;

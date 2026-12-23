@@ -71,7 +71,7 @@ function intoSpanish(q, done) {
     help: (k) => helpWords(ways[k][0]).slice(0, 5).map(({ w, m }) => ({ w: m, m: w })),
     judge(k, v) { const r = read(k, v); return { ok: r.verdict !== "no" && r.verdict !== "empty", close: r.verdict === "close", score: r.score, model: r.model, html: r.verdict === "ok" && plainEs(v) === plainEs(r.model) ? null : r.score < 0.25 ? esc(r.model) : marked(r), mine: r.score < 0.25 ? undefined : yours(r), stay: r.verdict === "accent", ...about(r) }; },
     review: { ask: "Other words can be right too. You decide: do yours say the same?",
-      check: (all, mine) => { const n = it.s.map((_, k) => read(k, mine[k])), size = (r) => r.words.length, score = n.reduce((a, r) => a + r.score * size(r), 0) / n.reduce((a, r) => a + size(r), 0); return { score, title: score >= 0.85 ? "That's real Spanish!" : score >= 0.5 ? "Close! Compare them." : "Compare them", share: `${Math.round(score * 100)}% of the words` }; },
+      check: (all, mine) => { const n = it.s.map((_, k) => read(k, mine[k])), size = (r) => r.words.length, score = n.reduce((a, r) => a + r.score * size(r), 0) / n.reduce((a, r) => a + size(r), 0); return { score, title: score >= 0.85 ? "That's real Spanish!" : score >= 0.5 ? "Close! Compare them." : "Compare them" }; },
       done: (got, score) => { done(got ? Math.max(score, 0.8) : Math.min(score, 0.5)); return { ok: got }; } } };
 }
 const picOf = (it) => pictureOf(it.en, it.es); // by meaning, in both languages: pictures.js
@@ -132,7 +132,8 @@ export function start(skill, { mode = "normal", restore } = {}) {
       if (!sum.total) return { pct: 100, score: "", title: "All caught up!", line: "Nothing to review right now.", next: inARow() || nextLesson(), again: skill === "translate" ? null : extra };
       if (skill === "reading") return storyEnd(sum, mode, grew, extra);
       const tr = skill === "translate", a = tr ? acc ?? sum.acc : null;
-      const v = lessonEnd({ skill, mode, sum, grew, acc: a ?? undefined, again: extra, ...(tr ? { correct: a >= 0.8 ? 1 : 0, total: 1, score: Math.round(a * 100) + "%" } : {}), ...(skill === "vocab" ? { miss: (it) => ({ text: it.es, sub: I.plainMeaning(it.en), say: it.es }) } : tr ? {} : { miss: (it) => { const text = it.text || cleanFull(it); return { text, sub: meaningOf(it.id), say: text }; } }) });
+      const v = lessonEnd({ skill, mode, sum, grew, acc: a ?? undefined, again: extra, ...(tr ? { correct: a >= 0.8 ? 1 : 0, total: 1 } : {}), ...(skill === "vocab" ? { miss: (it) => ({ text: it.es, sub: I.plainMeaning(it.en), say: it.es }) } : tr ? {} : { miss: (it) => { const text = it.text || cleanFull(it); return { text, sub: meaningOf(it.id), say: text }; } }) });
+      if (tr) v.pct = Math.round((100 * sum.right) / sum.total); // one number for the whole end: the lines that say the same
       if (tr && mode === "normal") { const n = inDays(refs[0]); v.notes.push(n > 1 ? `This paragraph comes back in ${n} days.` : "This paragraph comes back tomorrow."); }
       if (sum.right === sum.total || tr) v.line = v.goal ? v.line : null;
       return v;
