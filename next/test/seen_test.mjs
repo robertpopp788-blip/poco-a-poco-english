@@ -84,7 +84,7 @@ for (const size of ["390x844", "1280x800"]) {
   if (W < 900) { b = await start("side=es"); p = b.page; await pier("fishing"); await b.done(); }
 
   // ---------- the day's tree: a talk right beside it, all the way round; and what one reads on arriving in Geography ----------
-  for (const s of W < 900 ? ["geo", "en"] : ["geo"]) {
+  for (const s of ["geo", "en", "es"]) {
     b = await start(`side=${s}&date=2026-12-22`); p = b.page; await wait(4000); await p.evaluate(CLEAR);
     if (s === "geo") { // rays to the letters: nothing in front of them, and inside the picture
       const signs = await js(`E.jump(); await wait(300); const c = E.rig.cam.position, out = {}; for (const [n, id, up, z] of [["quiz", "bld_quiz", 2.95, .3], ["flag", "bld_flagpole", .35, .95], ["atlas", "bld_world", .5, .7]]) {
@@ -92,12 +92,13 @@ for (const size of ["390x844", "1280x800"]) {
         out[n] = { in: q[0] > 12 && q[0] < innerWidth - 12 && q[1] > 60 && q[1] < innerHeight - 90, by: [-.45, 0, .45].flatMap((k) => window.between([c.x, c.y, c.z], [x + k, y, d], id)) }; } return out;`);
       check(at + "Geography from the dock: the quiz, the flag of the day and the atlas can be read", Object.values(signs).every((x) => x.in && !x.by.length), signs);
     }
-    const id = await js(`return [...E.actors.keys()].find((k) => !["player", "pet"].includes(k) && world.thing("talk:" + k) && E.actors.get(k).model);`), all = await p.evaluate(() => window.pairs("holiday")), bad = [];
-    for (const [q, r] of (all || []).filter((_, i) => i % 2)) {
-      const hid = await js(`world.actor("${id}").place(${JSON.stringify(q)}); E.player.place(${JSON.stringify(r)}); E.jump(); await wait(200); app.talk("${id}"); await wait(1700); return window.covered(["${id}", "player"]);`); if (hid.length) bad.push([q, hid]);
+    const id = await js(`return [...E.actors.keys()].find((k) => !["player", "pet"].includes(k) && world.thing("talk:" + k) && E.actors.get(k).model);`), all = await p.evaluate(() => window.pairs("holiday")), bad = [], away = [];
+    for (const [q, r] of all || []) {
+      const hid = await js(`world.actor("${id}").place(${JSON.stringify(q)}); E.player.place(${JSON.stringify(r)}); E.jump(); await wait(200); app.talk("${id}"); await wait(700); const f = window.facing("${id}"); await wait(1000); const g = window.facing("${id}"); if (f.them > 12 || f.her > 12 || g.them > 5 || g.her > 5 || g.face > 70 || g.behind) window.odd = [f, g]; else window.odd = null; return window.covered(["${id}", "player"]);`); if (hid.length) bad.push([q, hid]); const odd = await js("return window.odd"); if (odd) away.push([q, odd]);
       await p.keyboard.press("Escape"); await wait(400);
     }
-    check(`${at}${s}: beside the holiday tree nothing stands between the camera and the two who talk, from no side`, all?.length > 5 && !bad.length, bad.length ? bad : all?.length); await b.done();
+    check(`${at}${s}: beside the holiday tree nothing stands between the camera and the two who talk, from no side`, all?.length > 5 && !bad.length, bad.length ? bad : all?.length);
+    check(`${at}${s}: they face each other within half a second and stay so, and the villager's face is seen, from every side`, all?.length > 5 && !away.length, away); await b.done();
   }
 }
 finish();

@@ -33,7 +33,9 @@ function seat(name) {
   const [dx, dz, t] = b, at = [s.at[0] + dx + Math.sin(t) * .1, s.at[1] + dz + Math.cos(t) * .1];
   return { at, face: [at[0] + Math.sin(t) * 2, at[1] + Math.cos(t) * 2], spot: name, seat: true, y: e.nav.height(...s.at) };
 }
-const settle = (p, x) => (x.sit && seat(x.spot)) || stand(p, x.spot, hash(p.id));
+/* One to a seat: who comes second stands beside it. */
+const taken = (at, id, by = .9) => [...here.folk].some(([o, s]) => o !== id && Math.hypot(s.at[0] - at[0], s.at[1] - at[1]) < by);
+const settle = (p, x) => { const s = x.sit && seat(x.spot); return s && !taken(s.at, p.id) ? s : settled(p, x); }, settled = (p, x) => stand(p, x.spot, hash(p.id));
 /* The guide's own spot, or just beside where you arrive. */
 function guideSpot(g) {
   const e = E(); if (e.spots.guide) return { at: e.spots.guide.at, face: e.spots.guide.look, spot: "guide" };
@@ -54,7 +56,7 @@ async function plan() {
   const free = there ? people.filter((p) => !p.shop && !p.stand).sort((a, b) => rank(a) - rank(b)).slice(0, crowd) : rest;
   const was = here.folk; here.folk = new Map(); here.on = there?.x.uid || "";
   const g = guideOf(side); if (g) { const s = guideSpot(g); if (s) here.folk.set(g.id, s); }
-  for (const p of [...keepers, ...free]) { const x = there && !p.shop && !p.stand ? { spot: there.spot } : spotOf(p, true), s = settle(p, x); if (s) here.folk.set(p.id, was.get(p.id)?.spot === x.spot ? was.get(p.id) : s); }
+  for (const p of [...keepers, ...free]) { const x = there && !p.shop && !p.stand ? { spot: there.spot } : spotOf(p, true), old = was.get(p.id), s = old?.spot === x.spot && !taken(old.at, p.id) ? old : settle(p, x); if (s) here.folk.set(p.id, s); }
   here.ready = true;
   if (here.asked && !here.folk.has(here.asked)) bring(here.asked);
   look();
@@ -72,15 +74,15 @@ function look() {
   const [px, pz] = e.player.at, far = (at) => Math.hypot(at[0] - px, at[1] - pz);
   const most = Math.max(2, MOST - company()), row = [...here.folk].sort((a, b) => far(a[1].at) - far(b[1].at));
   for (const [i, [id, s]] of row.entries()) {
-    const a = world.actor(id), d = far(s.at); if (a?.led || a?.home === "player") continue; // on the way to her (story/first.js)
+    const a = world.actor(id), d = far(s.at); if (a?.led || a?.busy || a?.home === "player") continue; // on the way to her (story/first.js), or talking with her (story/bar.js)
     if (a && i >= most && id !== here.asked && (d > 7 || !seen(e, a.at))) { leave(id); continue; }
-    if (!a && (i < most || id === here.asked) && d < NEAR && (here.all || d < 5 || id === here.asked || seen(e, s.at)) && (here.fresh || d > 9 || !seen(e, s.at))) enter(id, s);
+    if (!a && (i < most || id === here.asked) && d < NEAR && (here.all || d < 5 || id === here.asked || seen(e, s.at)) && (here.fresh || d > 9 || !seen(e, s.at))) { if (![...e.actors.values()].some((o) => o.held === "sit" && Math.hypot(o.at[0] - s.at[0], o.at[1] - s.at[1]) < .6)) enter(id, s); } // somebody still sits there: a little later
     else if (a && d > NEAR + 4) leave(id);
     else if (a && Math.hypot(a.at[0] - s.at[0], a.at[1] - s.at[1]) > 1 && d > 9 && !a.moving) { if (s.seat || a.held) { leave(id); enter(id, s); } else a.walkTo(s.at, { face: s.face }); }
     if (a?.model && d < 4.2 && !here.waved.has(id) && !e.player.moving && !document.body.classList.contains("talking")) { here.waved.add(id); if (!a.held) a.face("player"); if (!app.calm()) a.play("wave"); setTimeout(() => { if (!document.body.classList.contains("talking") && world.actor(id) === a && !a.held) a.face(a.home); }, 2600); }
   }
   for (const id of here.out) { // no longer out: they walk off, and are gone once nobody sees it
-    const a = !here.folk.has(id) && world.actor(id), d = a && far(a.at); if (!a) continue;
+    const a = !here.folk.has(id) && world.actor(id), d = a && far(a.at); if (!a || a.busy) continue;
     if (d > 9 || !seen(e, a.at)) leave(id);
     else if (!a.moving && !a.held && d > 1.5 && !document.body.classList.contains("talking")) a.walkTo(e.nav.nearest(px + (a.at[0] - px) / d * 12, pz + (a.at[1] - pz) / d * 12, a.at));
   }
@@ -88,7 +90,7 @@ function look() {
   if (phase(e.time.hour) !== here.phase || company() !== here.friends) plan();
 }
 /** Somebody at a certain spot, whatever the hour (tests, events). */
-export function put(id, spot) { leave(id); const p = person(id), s = settle(p, Object.values(p.day).flat().find((x) => x.spot === spot) || { spot }); if (s) { here.folk.set(id, s); enter(id, s); } return s; }
+export function put(id, spot) { leave(id); here.folk.delete(id); const p = person(id), s = settle(p, Object.values(p.day).flat().find((x) => x.spot === spot) || { spot }); if (s) { here.folk.set(id, s); enter(id, s); } return s; }
 /** She is looking for somebody: they are out, whatever the crowd. -> where they stand */
 export function bring(id) {
   if (!here?.ready) return null; const p = person(id), has = here.folk.get(id); if (has) { here.asked = id; return has.at; } if (!p || p.side !== here.place) return null;

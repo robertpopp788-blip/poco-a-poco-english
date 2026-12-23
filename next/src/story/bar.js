@@ -23,17 +23,19 @@ export const hearts = (n, { small } = {}) => el("span.hearts", { class: small ? 
 export const picture = (it) => el("img", { src: src(it.id), alt: "", loading: "lazy", onerror: (e) => { e.target.style.visibility = "hidden"; } });
 const two = (x) => [el("span", { html: rich(x.main) }), x.help && el("small", { lang: app.side === "es" ? "en" : "es", html: rich(x.help) })];
 
-/* From beside her shoulder, both faces in view, on the side the camera already is, unless a tree or a roof is in the way there. */
-function view([ax, az], [px, pz], who) {
+/* From beside her shoulder, on the side the camera already is, unless a tree or a roof is in the way there. The face of who speaks is always in view:
+   they look at her, or, sitting, as far that way as the head turns (sits: in radians). */
+function view([ax, az], [px, pz], who, sits = null) {
   const rig = world.engine.rig, half = Math.tan(rig.cam.fov * Math.PI / 360) * rig.cam.aspect * (rig.back || 1), gap = Math.hypot(ax - px, az - pz), at = [ax * .55 + px * .45, az * .55 + pz * .45], d = Math.atan2(px - ax, pz - az) * 180 / Math.PI, wrap = (v) => ((v + 540) % 360) - 180, ground = world.engine.nav.height?.(...at) || 0, extra = world.engine.above?.([[ax, az], [px, pz]]), top = (x, z) => Math.max(rig.roof?.(x, z) || -9, extra?.(x, z) ?? -9);
   let best = null;
-  for (const pitch of [12, 24, 36]) for (const off of [58, -58, 34, -34, 85, -85, 112, -112]) {
+  for (const pitch of [12, 24, 36]) for (const off of [58, -58, 46, -46, 66, -66, 34, -34, ...(sits === null ? [] : [90, -90, 120, -120, 150, -150, 180])]) {
     const dist = Math.min(9.5, Math.max(6.2, (gap * .55 * Math.abs(Math.sin(off * Math.PI / 180)) + .7) / half)) /* both fit in, on a phone too */, yaw = wrap(d + off), far = dist * (rig.back || 1), y = yaw * Math.PI / 180, q = pitch * Math.PI / 180, cam = [at[0] + Math.sin(y) * Math.cos(q) * far, at[1] + Math.cos(y) * Math.cos(q) * far], up = 1.55 + Math.sin(q) * far;
     let hid = 0;
     for (const [x, z] of [[ax, az], [px, pz]]) for (const w of [-.9, 0, .9]) for (let k = .12; k < 1; k += .06) if (top(x + (cam[0] - x) * k + Math.cos(y) * w * k, z + (cam[1] - z) * k - Math.sin(y) * w * k) - ground > 1 + (up - 1) * k) hid += w ? .4 : 1;
     for (let i = 0; i < 16; i++) if (top(cam[0] + Math.cos(i * .785) * (i < 8 ? .55 : 1.1), cam[1] + Math.sin(i * .785) * (i < 8 ? .55 : 1.1)) - ground > up - 1.2) hid += .5; // a lamp right in front of the lens
     hid += .7 * (world.engine.crowd?.(cam, [[ax, az], [px, pz]], who) || 0); // nor other people, if there is a side without them
-    const cost = hid * 40 + Math.abs(yaw) * .35 + Math.abs(Math.abs(off) - 58) * .5 + (pitch - 12) * 2;
+    const turned = Math.abs(wrap(Math.atan2(cam[0] - ax, cam[1] - az) * 180 / Math.PI - (sits === null ? d : sits * 180 / Math.PI)));
+    const cost = (turned > 68 ? 1000 + turned * 9 : 0) + hid * 40 + Math.abs(yaw) * .35 + Math.abs(Math.abs(off) - 58) * .5 + (pitch - 12) * 2;
     if (!best || cost < best.cost) best = { cost, at, dist, pitch, yaw, lift: innerWidth > innerHeight ? .1 : .8 };
   }
   return best;
@@ -48,15 +50,15 @@ export async function talk(id, { game } = {}) {
   let beat = null, who = null, done;
   const over = new Promise((r) => { done = r; });
 
-  const home = (x) => { const a = x && world.actor(x); if (a?.home && !a.held) a.face(a.home); };
+  const home = (x) => { const a = x && world.actor(x); if (a) { a.busy = false; a.watch = null; } if (a?.home && !a.held) a.face(a.home); };
   /* The two of them, and the camera. A game's host may be somewhere else: then only the bar opens. */
   const stage = (x) => {
     if (x === who) return; const was = who; who = x; me.id = x;
     home(was);
     const a = world.actor(x), p = world.actor("player"); if (!a || !p) return;
     const [ax, az] = a.at, [px, pz] = p.at; if (Math.hypot(ax - px, az - pz) > 6) return;
-    if (!a.held) a.face("player"); p.face([ax, az]);
-    world.look({ ...view(a.at, p.at, [x, "player"]), ms: 650, with: [x], clear: true }); // whoever and whatever is still in the way goes out of the picture
+    a.busy = true; a.walker.halt(); a.watch = "player"; const turn = () => { if (!a.held) a.face("player"); p.face(a.at); }; turn(); setTimeout(() => { if (live === me && who === x) turn(); }, 250); /* once more: she may still have taken a step */ // on the way somewhere: they stop for her (folk.js lets them be until it is over)
+    world.look({ ...view(a.at, p.at, [x, "player"], a.held ? a.heading + a.gaze() : null), ms: 650, with: [x], clear: true }); // whoever and whatever is still in the way goes out of the picture
   };
   const act = (b) => {
     const a = world.actor(b.who); if (!a) return;

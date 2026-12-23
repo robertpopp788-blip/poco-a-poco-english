@@ -1,7 +1,7 @@
 /* The islands' people in a real browser: walking up and talking, a favor, moves and photos, two pretend friends, what's on, the four pages.
    Build first. SHOTS=1 keeps pictures in next/shots/. */
 import { check, finish } from "./lib.mjs";
-import { open, save } from "./story/shot.mjs";
+import { open, save } from "./story/shot.mjs"; import { CLEAR } from "./story/clear.js";
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 /* Somebody who began today. */
 const fresh = (change) => save((S) => { S.started = new Date().toLocaleDateString("sv"); S.days = {}; if (S.es) S.es.days = {}; change?.(S); });
@@ -182,6 +182,16 @@ if (!process.env.ONLY || process.env.ONLY === "10") { /* the one who walks with 
     for (const [n, q] of [["home", {}], ["farm", {}]]) { await p.evaluate(([n, q]) => app.go(n, q), [n, q]); await wait(1200); const l = await src(); check(`${side}, ${pet}: ${n} shows ${pet} and nobody else`, n === "home" ? l.includes(pet) && l.every((x) => [pet, "girl", "boy"].includes(x)) : l.includes(pet), l); }
     await d.clean(`${side} ${pet}`);
   }
+}
+if (!process.env.ONLY || process.env.ONLY === "12") { /* one to a seat, whatever the day; sitting, the head turns to her and the camera sees the face */
+  const d = await start("side=en&time=11:00&me=girl", "390x844"), { p } = d; await p.evaluate(CLEAR); await wait(1500);
+  for (const [a, c, spot] of [["en-pearl", "en-oak", "bench_a"], ["en-oak", "en-pearl", "bench_b"]]) {
+    const r = await p.evaluate(async ([a, c, spot]) => { const F = await app.world.folk(); F.put(a, spot); F.put(c, spot); await new Promise((r) => setTimeout(r, 1500)); const E = app.world.engine, [x, y] = [a, c].map((k) => E.actors.get(k)); return { far: Math.hypot(x.at[0] - y.at[0], x.at[1] - y.at[1]), sits: [x.held, y.held] }; }, [a, c, spot]);
+    check(`${spot}: the second one doesn't sit in the first one's lap`, r.far > .9 && r.sits[0] === "sit" && r.sits[1] !== "sit", r);
+    for (const s of [1, -1]) { const t = await p.evaluate(async ([a, s]) => { const E = app.world.engine, w = (n) => new Promise((r) => setTimeout(r, n)), x = E.actors.get(a), q = x.heading + s; E.player.place(E.nav.nearest(x.at[0] + Math.sin(q) * 1.5, x.at[1] + Math.cos(q) * 1.5, x.at)); E.rig.snap(E.player.walker); await w(200); app.talk(a); await w(1800); return { ...facing(a), hid: covered([a, "player"]) }; }, [a, s]);
+      check(`${a} on ${spot}, she stands ${s > 0 ? "left" : "right"}: they look at each other and the face is seen`, t.sits && t.them < 8 && t.her < 8 && t.face < 72 && !t.behind && !t.hid.length, t); if (s > 0) await d.shot("sits-" + a); await p.keyboard.press("Escape"); await wait(500); }
+  }
+  await d.clean("seats");
 }
 if (!process.env.ONLY || process.env.ONLY === "11") { /* the browser's Back closes a talk, and nothing but the talk */
   for (const [size, how] of [["390x844", "a tap"], ["1280x800", "Favors"]]) {

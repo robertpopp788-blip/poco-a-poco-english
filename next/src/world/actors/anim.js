@@ -113,6 +113,8 @@ export class Animator {
     this.holdW += ((this.held ? 1 : 0) - this.holdW) * ease(this.held ? 9 : 12, dt);
     const h = this.held || (this.holdW > 0.01 ? this.lastHeld : null); let face = null;
     if (h) { const def = HOLD[h.name]; lay.fill(0); def[quad || this.float ? "four" : "two"](lay, k, h.o, this.leg, calm ? 0 : t); if (def.still) mix(to, lay, this.holdW, 1 - this.holdW); else mix(to, lay, this.holdW); if (this.held) face = def.face; }
+    // sitting and talked to: the head and shoulders turn to her, the seat stays as it is
+    this.gaze = (this.gaze || 0) + ((m.gaze || 0) - (this.gaze || 0)) * ease(9, dt); if (abs(this.gaze) > 0.01) { add(to, "chest", 0, this.gaze * 0.35); add(to, "head", 0, this.gaze * 0.65); }
     // a move
     const mv = this.move;
     if (mv) {

@@ -367,6 +367,7 @@ Boards for English come from `boards.js`, `boards2.js`, `c1.js` (v90's) and then
 - 9 → 8 (round 4): Geography: the pavilions stand at ±6.1 instead of ±6.6, the flag and the atlas have two-line signs, the quiz's wall is 1 m higher and its name larger, the first shot is `dist 31, pitch 24`, Ecocat lies at [5.6, 26.4] so that its mast crosses no sign. `seen_test` looks along the lines from the camera to the three signs.
 - 9 → 5 (round 4): Name it: `help(en, es)` for buttons and `note(en, es)` for the line below give Spanish help on the English side only. `ONLY=help node next/test/nameit_test.mjs`.
 - 9 → 2 (round 4): a talk is a `layer(end)` of yours: Back closes it and she stays on the island (`ONLY=11 node next/test/people_test.mjs`).
+- 9 → 6 (round 4): in a talk the villager stops walking (`actor.busy`), both turn to each other, and those who sit turn head and shoulders (`actor.watch = id`, `actor.gaze()`, `m.gaze` in anim.js). One villager to a seat. `seen_test` and `ONLY=12 node next/test/people_test.mjs` check it.
 
 ### Back, sheets and scenes (area 2, for everybody)
 - Back, a swipe back and Escape close what is open over a page first, topmost first; then the page changes. Every `Sheet`, `Dialog` and `ask` does this by itself, a `<dialog>` of your own through `showOver(d)` (ui/index.js), anything else through `layer(close)` (core/layers.js). Nothing that is open outlives its page. `test/sheets_test.mjs` presses the buttons and checks it.
