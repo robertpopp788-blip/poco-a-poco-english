@@ -1,1 +1,0 @@
-import{d as l}from"./chunk-EYBPI5ZD.js";import{z as e}from"./chunk-EISZOECY.js";import{a as r,q as t}from"./chunk-GDSGRAJE.js";var n=!1,f=()=>t.filter(o=>!e(o));function S(){let o=f()[0];o&&(n=!0,l("lesson",{skill:o,mode:"normal"}))}function w(){let o=n?f()[0]:null;return n=!!o,o||null}r("screen",({name:o})=>{o!=="lesson"&&o!=="round"&&(n=!1)});export{f as a,S as b,w as c};

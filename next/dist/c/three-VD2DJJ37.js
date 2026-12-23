@@ -1,1 +1,0 @@
-import{A as e,C as r,I as t,L as a,M as x,O as G,Y as c,ja as l,la as m,ua as p,w as o}from"./chunk-EXTTMDWG.js";import"./chunk-6M7SLACC.js";export{G as Box3,m as BoxGeometry,l as CanvasTexture,x as Color,a as Group,t as Matrix4,c as Mesh,p as PlaneGeometry,o as SRGBColorSpace,e as Vector2,r as Vector3};

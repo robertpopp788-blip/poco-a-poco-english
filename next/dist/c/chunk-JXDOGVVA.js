@@ -1,0 +1,1 @@
+var t=typeof document>"u"?"http://localhost/next/":new URL(".",document.baseURI).href,n=new URL(/\/next\/$/.test(t)?"../":"./",t).href,L=e=>e?new URL(e,n).href:"",u=e=>new URL("next/"+e,n).href;export{L as a,u as b};
