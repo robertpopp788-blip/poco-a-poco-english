@@ -108,18 +108,26 @@ export class MapView {
     return { k: v.k, x: one(v.x, b.x0, b.x1, w), y: one(v.y, b.y0, b.y1, h) };
   }
   hold() { this.v = this.held(this.v); }
+  /* The map opens up by itself for a hint, or for two dots too close to tell apart. What the player was looking at is remembered first, and
+     comes back with back(). A player who zooms meanwhile has chosen: then it stays. */
+  aside() { const v = this.to ? this.to.v : this.v; if (!this.was) this.was = { x: v.x + this.w / 2 / v.k, y: v.y + this.h / 2 / v.k, z: v.k / this.fitK }; }
+  back() { const w = this.was; this.was = null; if (!w) return; const k = this.fitK * w.z; this.glide({ k, x: w.x - this.w / 2 / k, y: w.y - this.h / 2 / k }, 520); }
+  // Is this place on the screen, or about to be?
+  inView(id, m = 14) { const p = this.screen(id); return p.x >= m && p.y >= m && p.x <= this.w - m && p.y <= this.h - m; }
 
   /* ---------- moving ---------- */
   glide(v, ms = 420) { if (calm()) ms = 1; this.to = { from: { ...this.v }, v: this.held(v), t0: performance.now(), ms }; this.vel = null; this.ask(); }
   zoomBy(f, px = this.w / 2, py = this.h / 2, ms = 260) {
+    this.was = null;
     const base = this.to ? this.to.v : this.v, k = clamp(base.k * f, this.fitK, this.fitK * this.maxZoom), mx = base.x + px / base.k, my = base.y + py / base.k;
     const v = { k, x: mx - px / k, y: my - py / k };
     if (ms) this.glide(v, ms); else { this.to = null; this.v = v; this.hold(); this.ask(); }
   }
-  reset() { this.glide(this.home()); }
+  reset() { this.was = null; this.glide(this.home()); }
   focus(id, z = 3) { const s = this.g.shapes[id], k = clamp(Math.max(this.v.k, this.fitK * z), this.fitK, this.fitK * this.maxZoom); this.glide({ k, x: s.x - this.w / 2 / k, y: s.y - this.h / 2 / k }, 600); }
   // Bring several places apart far enough to tap
   spread(ids) {
+    this.aside();
     const s = ids.map((i) => this.g.shapes[i]); let d = 1e9;
     s.forEach((a, i) => s.slice(i + 1).forEach((b) => { d = Math.min(d, Math.hypot(a.x - b.x, a.y - b.y)); }));
     const k = clamp(64 / d, this.v.k * 1.8, this.fitK * this.maxZoom), x = s.reduce((a, p) => a + p.x, 0) / s.length, y = s.reduce((a, p) => a + p.y, 0) / s.length;
@@ -159,7 +167,7 @@ export class MapView {
       if (!p) { if (e.pointerType === "mouse") this.setHover(q); return; }
       if (pts.size === 2) {
         const o = [...pts.entries()].find(([id]) => id !== e.pointerId)[1], d = Math.hypot(q.x - o.x, q.y - o.y), mx = (q.x + o.x) / 2, my = (q.y + o.y) / 2;
-        if (grip) { const k = clamp((grip.k * d) / grip.d, this.fitK, this.fitK * this.maxZoom); this.v = this.held({ k, x: grip.x - mx / k, y: grip.y - my / k }); this.ask(); }
+        if (grip) { this.was = null; const k = clamp((grip.k * d) / grip.d, this.fitK, this.fitK * this.maxZoom); this.v = this.held({ k, x: grip.x - mx / k, y: grip.y - my / k }); this.ask(); }
       } else if (moved || Math.hypot(q.x - start.x, q.y - start.y) > (e.pointerType === "mouse" ? 4 : 9)) {
         if (!moved) { moved = true; c.style.cursor = "grabbing"; this.hover = null; }
         this.v.x -= (q.x - p.x) / this.v.k; this.v.y -= (q.y - p.y) / this.v.k; this.hold();
@@ -213,7 +221,7 @@ export class MapView {
   /* ---------- things that happen ---------- */
   win(id, level) { this.state[id] = level; if (this.hint === id) this.hint = null; this.fx.push({ kind: "win", id, level, t0: performance.now(), ms: calm() ? 1 : 620 }); this.ask(); }
   miss(id) { this.fx.push({ kind: "miss", id, t0: performance.now(), ms: calm() ? 300 : 620 }); this.ask(); }
-  showHint(id) { this.hint = id; if (id) { const p = this.screen(id), m = 46; if (this.zoom < 1.9 || p.x < m || p.y < m || p.x > this.w - m || p.y > this.h - m) this.focus(id, 2.2); } this.ask(); }
+  showHint(id) { this.hint = id; if (!id) this.back(); else if (this.zoom < 1.9 || !this.inView(id, 46)) { this.aside(); this.focus(id, 2.2); } this.ask(); }
   // The finish: every won place lights up once, from west to east
   parade() { if (calm()) return 0; const ids = Object.keys(this.state).filter((id) => this.state[id]).sort((a, b) => this.g.shapes[a].x - this.g.shapes[b].x), gap = Math.min(45, 1100 / Math.max(1, ids.length)); this.reset(); ids.forEach((id, i) => this.fx.push({ kind: "wave", id, t0: performance.now() + 450 + i * gap, ms: 460 })); this.ask(); return 950 + ids.length * gap; }
 
