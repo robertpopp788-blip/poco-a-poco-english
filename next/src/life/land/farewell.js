@@ -7,8 +7,9 @@ import world from "../../world/index.js";
 import { app } from "../kit.js";
 import { ECO, item } from "../eco.js";
 import { part, put } from "./extras.js";
+import { calmed, grief } from "./grief.js";
 
-const soft = (x) => ((x = Math.max(0, Math.min(1, x))), x * x * (3 - 2 * x)), GAP = 0.92, BLOOM = ["#ff9416", "#ffab24", "#ffc246"];
+const soft = (x) => ((x = Math.max(0, Math.min(1, x))), x * x * (3 - 2 * x)), GAP = 0.92, DEEP = 1.3, BLOOM = ["#ff9416", "#ffab24", "#ffc246"];
 
 /* Where there is room: the row, those behind it and the way to the camera. The lawn below the cottage first. */
 function room(c, half) {
@@ -23,9 +24,9 @@ function room(c, half) {
   return best ? [best[1], best[2]] : [1.6, 5.4];
 }
 function plate(name) {
-  const cv = Object.assign(document.createElement("canvas"), { width: 384, height: 144 }), g = cv.getContext("2d"); let px = 72;
-  g.fillStyle = "#fff3dc"; g.fillRect(0, 0, 384, 144); g.fillStyle = "#5b3420"; g.textAlign = "center"; g.textBaseline = "middle";
-  do { px -= 4; g.font = `900 ${px}px "Poco Display", system-ui, sans-serif`; } while (px > 22 && g.measureText(name).width > 340); g.fillText(name, 192, 76);
+  const cv = Object.assign(document.createElement("canvas"), { width: 384, height: 112 }), g = cv.getContext("2d"); let px = 72;
+  g.fillStyle = "#fff3dc"; g.fillRect(0, 0, 384, 112); g.fillStyle = "#5b3420"; g.textAlign = "center"; g.textBaseline = "middle";
+  do { px -= 4; g.font = `900 ${px}px "Poco Display", system-ui, sans-serif`; } while (px > 22 && g.measureText(name).width > 340); g.fillText(name, 192, 60);
   const map = new CanvasTexture(cv); map.colorSpace = SRGBColorSpace; map.anisotropy = 4; return map;
 }
 function marigold(g, x, y, z, k = 1) {
@@ -43,20 +44,20 @@ export async function stage(names, { calm, now, signal, WHEN }) {
   signal.addEventListener("abort", end);
   /* the row of mounds */
   const g = new Group(), land = { ctx: c, over: false, offs: [] }, plates = []; g.position.set(X, y, Z); off(() => land.offs.forEach((f) => f()));
-  names.forEach(([name], i) => { // three beside each other, the next ones in front of them
-    const front = i >= row, k0 = front ? i - row : i, m = front ? n - row : cols, x = (k0 - (m - 1) / 2) * GAP, z = Math.abs(k0 - (m - 1) / 2) * -0.05 + (front ? 1.12 : 0);
-    part(g, new SphereGeometry(0.4, 22, 12), "#9a6a48", [x, -0.06, z], { scale: [1, 0.52, 0.72] }); marigold(g, x - 0.12, 0.12, z + 0.1, 1.05); marigold(g, x + 0.17, 0.07, z + 0.16, 0.7);
-    const h = front ? 0.38 : 0.5; part(g, new BoxGeometry(0.06, h, 0.05), "#8a5630", [x, h / 2, z - 0.34]); part(g, new BoxGeometry(0.68, 0.29, 0.05), "#b9783f", [x, h, z - 0.33], { turn: [-0.12, 0, 0] });
-    const map = plate(name), p = new Mesh(new PlaneGeometry(0.6, 0.225), material({ map })); p.position.set(X + x, y + h, Z + z - 0.296); p.rotation.x = -0.12; plates.push(p); off(() => { map.dispose(); p.geometry.dispose(); });
-    for (let k = 0; k < 9; k++) { const a = (k / 9) * Math.PI * 2, r = 0.44; part(g, new SphereGeometry(0.042, 6, 4), BLOOM[k % 3], [x + Math.cos(a) * r, 0.02, z + Math.sin(a) * r * 0.74], { scale: [1.2, 0.35, 0.8], turn: [0, a, 0] }); }
+  names.forEach(([name], i) => { // three beside each other, the next ones in front of them. The name lies low before its mound, so whoever stands behind is seen
+    const front = i >= row, k0 = front ? i - row : i, m = front ? n - row : cols, x = (k0 - (m - 1) / 2) * GAP, z = Math.abs(k0 - (m - 1) / 2) * -0.05 + (front ? DEEP : 0);
+    part(g, new SphereGeometry(0.4, 22, 12), "#9a6a48", [x, -0.06, z], { scale: [1, 0.66, 0.72] }); marigold(g, x - 0.15, 0.15, z, 1); marigold(g, x + 0.16, 0.13, z + 0.04, 0.75);
+    const h = 0.135, lean = -0.42; part(g, new BoxGeometry(0.7, 0.235, 0.05), "#b9783f", [x, h, z + 0.42], { turn: [lean, 0, 0] });
+    const map = plate(name), p = new Mesh(new PlaneGeometry(0.64, 0.187), material({ map })); p.position.set(X + x, y + h + 0.012, Z + z + 0.42 + 0.029); p.rotation.x = lean; plates.push(p); off(() => { map.dispose(); p.geometry.dispose(); });
+    for (let k = 0; k < 9; k++) { const a = (k / 9) * Math.PI * 2, r = 0.46; if (Math.sin(a) < 0.75) part(g, new SphereGeometry(0.042, 6, 4), BLOOM[k % 3], [x + Math.cos(a) * r, 0.02, z + Math.sin(a) * r * 0.74], { scale: [1.2, 0.35, 0.8], turn: [0, a, 0] }); }
   });
-  /* a lantern beside it, dark at first */
-  const lx = n < 2 ? 0.62 : ((cols - 2) / 2) * GAP, lz = n > row ? 1.66 : n < 2 ? 0.34 : 0.5, wood = "#5a3b2c";
+  /* a lantern beside it, burning */
+  const lx = ((n > row ? n - row : cols) - 1) / 2 * GAP + 0.6, lz = (n > row ? DEEP : 0) + 0.5, wood = "#5a3b2c";
   part(g, new BoxGeometry(0.24, 0.04, 0.24), wood, [lx, 0.03, lz]); part(g, new BoxGeometry(0.26, 0.035, 0.26), wood, [lx, 0.36, lz]); part(g, new ConeGeometry(0.17, 0.12, 4), wood, [lx, 0.43, lz], { turn: [0, Math.PI / 4, 0] });
   for (const i of [-1, 1]) for (const j of [-1, 1]) part(g, new BoxGeometry(0.022, 0.32, 0.022), wood, [lx + i * 0.1, 0.2, lz + j * 0.1]); part(g, new CylinderGeometry(0.045, 0.05, 0.13, 12), "#fff1d6", [lx, 0.11, lz]);
   await put(land, g); if (signal.aborted) return null; for (const p of plates) { c.root.add(p); off(() => p.removeFromParent()); }
   const flame = new Mesh(new SphereGeometry(0.045, 12, 10), material({ color: "#ffe08a", kind: "flat" })); flame.position.set(X + lx, y + 0.24, Z + lz); c.root.add(flame); off(() => { flame.removeFromParent(); flame.geometry.dispose(); });
-  const light = c.lamp([X + lx - 0.15, y + 0.5, Z + lz + 0.1], { r: 2.7, color: "#ffb25c", on: false }); off(() => light.remove());
+  const light = c.lamp([X + lx - 0.15, y + 0.5, Z + lz + 0.1], { r: 2.7, color: "#ffb25c" }); off(() => light.remove());
   /* petals of cempasúchil */
   const N = calm ? 26 : 40, petals = new InstancedMesh(new SphereGeometry(0.05, 7, 5).scale(1.25, 0.22, 0.8), material({ color: "#ffffff", side: DoubleSide }), N), o = new Object3D(); petals.frustumCulled = false;
   const fall = Array.from({ length: N }, (_, i) => { petals.setColorAt(i, new Color(BLOOM[i % 3])); const a = i * 2.399, r = 0.35 + Math.sqrt((i + 0.5) / N) * (half + 0.9); return { x: Math.cos(a) * r, z: Math.sin(a) * r * 0.72 + 0.35, late: ((i * 7) % N) / N * 3.4, long: 2.6 + (i % 5) * 0.28, turn: i * 1.7 }; });
@@ -65,27 +66,28 @@ export async function stage(names, { calm, now, signal, WHEN }) {
   drift(0);
   /* she and the companions who are here, the one who walks with her beside her */
   const own = (ECO().pets?.owned || []).map((p) => p.id), pal = ECO().pets?.active, rest = own.filter((id) => id !== pal), cast = [pal, ...rest].filter(Boolean).slice(0, 5);
-  const places = [[0.5, -1.12], [-1.42, -1], [1.42, -1.05], [-2, -1.15], [2, -1.2]], here = []; const me = E.player, was = { at: me.at.slice(), turn: me.walker.heading };
-  me.stop?.(); me.walker.place(X - 0.38, Z - 1.3, 0.12); me.sync(); off(() => { if (E.live) { me.walker.place(was.at[0], was.at[1], was.turn); me.sync(); me.model?.mood?.(""); } });
-  cast.forEach((id, i) => { const wear = id === pal ? app.look?.().wear?.pet : undefined, p = [X + places[i][0], Z + places[i][1]], a = c.cast("bye:" + id, { model: id, wear, at: p, solid: false, radius: 0.2, exact: true }); a.walker.heading = Math.atan2(X - p[0], Z + 0.5 - p[1]) * 0.8; a.sync(); mine.add(a.id); here.push(a); off(() => a.remove()); });
+  const side = n < 2 ? [1.12, -0.72, 1.42, -0.2] : n < 3 ? [1.12, -0.72, 1.66, -0.45] : [1.4, -0.68, 1.92, -0.42], places = [[0.44, -0.86], [-side[0], side[1]], [side[0], side[1]], [-side[2], side[3]], [side[2], side[3]]] /* beside the flowers, so every face is free */, here = []; const me = E.player, was = { at: me.at.slice(), turn: me.walker.heading };
+  me.stop?.(); me.walker.place(X - 0.36, Z - 0.98, 0.3); me.sync(); off(() => { if (E.live) { me.walker.place(was.at[0], was.at[1], was.turn); me.sync(); me.model?.mood?.(""); calmed(me.model?.anim); } });
+  cast.forEach((id, i) => { const wear = id === pal ? app.look?.().wear?.pet : undefined, p = [X + places[i][0], Z + places[i][1]], a = c.cast("bye:" + id, { model: id, wear, at: p, solid: false, radius: 0.2, exact: true }); a.walker.heading = Math.atan2(X - p[0], Z + 0.15 - p[1]); /* they look at the flowers */ a.sync(); mine.add(a.id); here.push(a); off(() => a.remove()); });
   await Promise.all([me.ready, ...here.map((a) => a.ready)]); if (signal.aborted) return null; here.push(me);
+  const { head, ...bare } = app.look?.().wear?.player || {}; if (head && me.model?.wear) { await me.model.wear(bare); if (signal.aborted) return void me.model?.wear?.(app.look().wear.player); off(() => me.model?.wear?.(app.look().wear.player)); } // hats off, so her face is seen
   /* nobody else, no rain, and the hour just after the sun has gone */
   const away = new Set(), alone = () => { for (const a of E.actors.values()) if (!mine.has(a.id) && !a.hidden) { a.hidden = true; away.add(a); } }; alone(); off(() => away.forEach((a) => { a.hidden = false; }));
   world.hush(); world.freeze(true); world.weather({ rain: 0, wet: 0, rainbow: 0 }); const sun = E.time?.sunset || 18; world.time(sun + 0.6); off(() => { world.time(null); world.weather(null); world.freeze(false); world.look(null); });
   /* the picture: far enough for the whole row, a little closer all the time, then up */
-  world.cover("farewell", { top: 0, left: 0, right: 0, bottom: Math.round(rig.h * (n > row ? 0.25 : 0.16)) }); off(() => world.cover("farewell", null));
-  const across = 2 * Math.tan((rig.cam.fov * Math.PI) / 360) * wide * (rig.back || 1), dist = Math.max((n > row ? 7 : 5.8) / (rig.back || 1), (Math.max(half, cast.length > 3 ? 2.2 : cast.length > 1 ? 1.6 : 0) * 2 + 0.5) / across), close = dist - 0.6, eye = [X, y - 0.1, Z - (n > row ? 0 : 0.4)];
-  world.look({ at: eye, dist: calm ? close : dist, pitch: n > row ? 20 : 15, yaw: 0, lift: 0, ms: 1, her: false }); rig.snap(me.walker); if (!calm) world.look({ at: eye, dist: close, pitch: n > row ? 18 : 13, yaw: 0, lift: 0, ms: 5200, her: false });
+  world.cover("farewell", { top: 0, left: 0, right: 0, bottom: Math.round(rig.h * (n > row ? 0.29 : 0.17)) }); off(() => world.cover("farewell", null));
+  const across = 2 * Math.tan((rig.cam.fov * Math.PI) / 360) * wide * (rig.back || 1), dist = Math.max((n > row ? 7 : 5.8) / (rig.back || 1), (Math.max(half, cast.length > 3 ? side[2] + 0.24 : cast.length > 1 ? 1.4 : 0) * 2 + 0.5) / across), close = dist - 0.6, eye = [X, y - 0.1, Z - (n > row ? 0 : 0.4)];
+  world.look({ at: eye, dist: calm ? close : dist, pitch: n > row ? 24 : 17, yaw: 0, lift: 0, ms: 1, her: false }); rig.snap(me.walker); if (!calm) world.look({ at: eye, dist: close, pitch: n > row ? 22 : 15, yaw: 0, lift: 0, ms: 5200, her: false });
   for (const why of ["screen", "page"]) world.resume(why);
   for (const a of here) a.model?.mood?.("sad");
-  let lit = false, up = false;
-  const frame = () => {
-    const t = now(), l = calm ? 1 : soft((t - WHEN.lit) / 0.9), k = calm ? 1 : soft((t - WHEN.bow) / 1.3) * (1 - soft((t - WHEN.sky - 0.4) / 1.4)), sky = calm ? 0 : soft((t - WHEN.sky - 0.4) / 1.6);
-    alone(); if (!calm || !lit) drift(t); flame.scale.set(Math.max(0.001, l), Math.max(0.001, l * (1.55 + (calm ? 0 : Math.sin(t * 9) * 0.08))), Math.max(0.001, l)); if (l > 0.15 && !lit) { lit = true; light.set(true); }
+  let up = false;
+  const frame = () => { // the candle burns and every head is down from the first picture on
+    const t = now(), k = calm ? 1 : soft((t - WHEN.bow) / 1.3) * (1 - soft((t - WHEN.sky - 0.4) / 1.4)), sky = calm ? 0 : soft((t - WHEN.sky - 0.4) / 1.6);
+    alone(); drift(t); flame.scale.set(1, 1.55 + (calm ? 0 : Math.sin(t * 9) * 0.08), 1);
     if (t >= WHEN.sky && !up && !calm) { up = true; world.look({ at: [X, y + 5, Z - 1], dist: close + 1, pitch: -27, yaw: 0, lift: 1, ms: 2700, her: false }); }
-    here.forEach((a, i) => { // after the bodies have moved: the head goes down, her hands come together
-      const b = a.model?.anim?.b, q = soft(k * 1.2 - (i % 3) * 0.08); if (!b) return; const head = b[2], quad = a.model.info?.stance === "quad";
-      head.rotation.x += (quad ? 0.42 : 0.5) * q - 0.26 * sky; if (a === me) { b[1].rotation.x += 0.1 * q; for (const [arm, fore, s] of [[3, 4, 1], [5, 6, -1]]) { b[arm].rotation.x -= 0.62; b[arm].rotation.z -= 0.16 * s; b[fore].rotation.x -= 0.72; b[fore].rotation.z -= 0.5 * s; } }
+    here.forEach((a, i) => { // after the bodies have moved: the head goes deeper, her hands are together
+      const b = a.model?.anim?.b, q = soft(k * 1.2 - (i % 3) * 0.08); if (!b) return; grief(a.model.anim, { down: 1 + 0.75 * q, up: sky * 2, eyes: Math.max(a === me ? 0 : 0.8 * (1 - q), sky) });
+      if (a === me) { b[1].rotation.x += 0.1 * q; for (const [arm, fore, s] of [[3, 4, 1], [5, 6, -1]]) { b[arm].rotation.x -= 0.62; b[arm].rotation.z -= 0.16 * s; b[fore].rotation.x -= 0.72; b[fore].rotation.z -= 0.5 * s; } }
     });
   };
   off(c.frame(frame)); E.wake(); return { awake: () => { if (gone || !E.live) return; for (const why of ["screen", "page"]) if (E.holds.has(why)) world.resume(why); E.wake(); }, end };

@@ -1,5 +1,6 @@
 /* Everybody in the game, alive: tap one (or none = all), then a move, a thing to wear, or a speed.
    ?ids=girl,boy  ?pose=walk|run|talk|wave...  ?hold=sit  ?wear=sunhat,glasses  ?at=0.4 (freeze at that second)  ?turn=20  ?bar=0  ?cell=200 */
+import { grief } from "../../src/life/land/grief.js";
 import { HemisphereLight, DirectionalLight, PerspectiveCamera, Scene, WebGLRenderer, Mesh, CircleGeometry, MeshBasicMaterial, Group } from "three";
 import { make, CAST } from "../../src/world/actors/model.js";
 import { MOVES, HOLDS } from "../../src/world/actors/anim.js";
@@ -47,9 +48,9 @@ if (q.has("at")) { for (let i = 0; i < +q.get("at") * 60; i++) step(1 / 60); dra
 else { let last = performance.now(); r.setAnimationLoop((t) => { step(Math.min(0.05, (t - last) / 1000)); last = t; draw(); }); }
 window.cells = cells; window.ready = true;
 /* A small portrait (webp data URL) for the talk bar and the lists. A companion is in it whole, ears and all, standing on the bottom edge. */
-window.portrait = async (id, { mood = "", size = CAST[id].pet ? 256 : 176 } = {}) => {
+window.portrait = async (id, { mood = "", grief: sad = false, size = CAST[id].pet ? 256 : 176 } = {}) => {
   const m = await make(id, { items }), s = new Scene(), sun = new DirectionalLight("#fff1d6", 2.1); sun.position.set(-2, 4, 3.4); s.add(new HemisphereLight("#fff6ea", "#c9b7d9", 2.1), sun, m.object);
-  m.object.rotation.y = 0.3; m.mood(mood); for (let i = 0; i < 20; i++) m.update(1 / 30, { speed: 0, run: 0, turn: 0, talking: false, reduce: true });
+  m.object.rotation.y = 0.3; m.mood(mood); for (let i = 0; i < 20; i++) m.update(1 / 30, { speed: 0, run: 0, turn: 0, talking: false, reduce: true }); if (sad) grief(m.anim);
   const y = (m.info.sock?.face?.[1] ?? m.info.h * 0.72) + 0.02, c = new PerspectiveCamera(18, 1, 0.1, 20), half = m.info.pet ? Math.max(0.35, (m.info.h + 0.02) / 2) : 0.52, mid = m.info.pet ? half + 0.03 : y, d = half / Math.tan(Math.PI / 20); c.position.set(0, mid + 0.18, d); c.lookAt(0, mid, 0);
   const p = new WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); p.setPixelRatio(1); p.setSize(size * 2, size * 2, false); p.render(s, c);
   const k = Object.assign(document.createElement("canvas"), { width: size, height: size }), x = k.getContext("2d"); x.imageSmoothingQuality = "high"; x.drawImage(p.domElement, 0, 0, size, size); p.dispose(); p.forceContextLoss();
