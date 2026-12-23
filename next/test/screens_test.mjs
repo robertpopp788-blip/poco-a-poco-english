@@ -223,4 +223,20 @@ for (const [width, height] of [[390, 844], [1280, 800]]) {
   }
   await done();
 }
+/* ---------- a phone turned sideways, and a line under Start that comes later ---------- */
+{
+  const { lifeSave } = await import("./life-save.mjs"), S = JSON.stringify(await lifeSave("rich")), storage = { "pocoapoco.next.v1": S, "pocoapoco.next.side": "en" };
+  for (const [width, height] of [[844, 390], [667, 375]]) {
+    const { page, done } = await browser({ width, height, storage }), { at } = tools(page); await at("home"); await page.waitForSelector("#next-step"); await page.evaluate(() => app.needEco()); await sleep(500);
+    const r = await page.evaluate(() => { const b = document.getElementById("next-step").getBoundingClientRect(), d = document.querySelector(".dock").getBoundingClientRect(); return { top: b.top, bottom: b.bottom, dock: d.top, tall: Math.min(...[...document.querySelectorAll(".dock > button")].map((x) => x.offsetHeight)) }; });
+    check(`${width}x${height}: Start is in sight`, r.top > 0 && r.bottom < r.dock && r.tall >= 44, r); const bad = await look(page); check(`${width}x${height}: Today, nothing cut`, !bad.length, bad); await done();
+  }
+  const { page, url, done } = await browser({ width: 390, height: 844, storage, keep: true });
+  await page.evaluateOnNewDocument(() => { window.GAPS = []; const see = () => { const a = document.getElementById("next-step"), b = document.querySelector(".td-path"); if (a && b) { const g = Math.round(b.getBoundingClientRect().top - a.getBoundingClientRect().top); if (window.GAPS.at(-1) !== g) window.GAPS.push(g); } requestAnimationFrame(see); }; requestAnimationFrame(see); });
+  for (const time of ["the first time", "the next time"]) {
+    await page.goto(url, { waitUntil: "load" }); await page.waitForFunction(() => /Waiting for you/.test(document.querySelector(".td-first")?.innerText || ""), { timeout: 20000 }); await sleep(400);
+    const g = await page.evaluate(() => window.GAPS); check(`the lessons don't move when "Waiting for you" comes, ${time}`, Math.max(...g) - Math.min(...g) <= 4, g);
+  }
+  await done();
+}
 finish();

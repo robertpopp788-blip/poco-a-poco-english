@@ -17,9 +17,10 @@ import { FIRST_MAX } from "../../core/eco.js";
 /* Opens a round, or another screen, in this one's place. */
 export const go = (params, name = "board") => app.go(name, params, { replace: true });
 
-const when = (d) => { const n = Math.round((new Date(d + "T12:00") - new Date(today() + "T12:00")) / 864e5); return n <= 1 ? "tomorrow" : `in ${n} days`; };
+const when = (d) => { const n = Math.round((new Date(d + "T12:00") - new Date(today() + "T12:00")) / 864e5); return n <= 1 ? ["tomorrow", "mañana"] : [`in ${n} days`, `en ${n} días`]; };
 /* What the memory says about the sets of this round: learned for the first time, or a better medal. */
-const medals = ({ news, m }) => news.slice(0, 3).map((x) => `<span class="bd-medal">${m?.medalSvg?.(x.level, 34) || ""}<span><b>${esc(x.deck.name)}</b>: ${x.learned ? "learned" : (m?.LEVEL?.[x.level] || "").toLowerCase()}${x.next ? `. Next check ${when(x.next)}` : ""}</span></span>`);
+const medals = ({ news, m }) => news.slice(0, 3).map((x) => `<span class="bd-medal">${m?.medalSvg?.(x.level, 34) || ""}<span><b>${esc(x.deck.name)}</b>: ${standing(x, m)}</span></span>`);
+const standing = (x, m) => { const l = x.learned ? 1 : x.level, [a, b] = x.next ? when(x.next) : ["", ""], low = (s) => (s?.[l] || "").toLowerCase(); return words(low(m?.LEVEL) + (a && `. Next check ${a}`), (m?.LEVEL_ES?.[l] || "") + (b && `. Próximo repaso ${b}`)); };
 
 export const finish = (o) => async (sum) => {
   const real = o.real !== false, first = real && o.first();

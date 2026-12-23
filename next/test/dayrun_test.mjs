@@ -6,7 +6,7 @@ import { open, wait } from "./learn/drive.mjs";
 const now = (p) => p.evaluate(() => ({ name: app.current().name, skill: document.querySelector(".pl")?.round?.id.split(":")[1], filling: !!document.querySelector(".pl-ebtns .filling"), next: document.querySelector(".pl-ebtns .btn.main")?.innerText.replace(/\s+/g, " ") || "", end: !!document.querySelector(".pl-end") }));
 const begin = async (o) => { const d = await open({ width: 390, height: 844, ...o }), p = d.page; await p.evaluate(() => app.go("home")); await p.waitForSelector("#all-now"); await p.$eval("#all-now", (x) => x.click()); await p.waitForSelector(".pl-ex", { timeout: 10000 }); await wait(400); return { d, p }; };
 /* the round as it is, played to its end */
-const play = async (d, ok = true) => { let wrong = !ok; for (let i = 0; i < 80 && (await d.type()) !== "end"; i++) { if ((await d.type()) === "sheet") await d.page.keyboard.press("Enter"); else { const t = await d.play1(!wrong); if (!["rule", "meet"].includes(t)) wrong = false; } await wait(300); } await d.page.waitForSelector(".pl-end", { timeout: 8000 }); };
+const play = async (d, ok = true) => { let wrong = !ok; for (let i = 0; i < 80 && (await d.type()) !== "end"; i++) { if ((await d.type()) === "sheet") await d.page.keyboard.press("Enter"); else { const t = await d.play1(!wrong).catch((e) => { if (!/play sheet/.test(e)) throw e; return "rule"; }); /* what it was came up just then */ if (!["rule", "meet"].includes(t)) wrong = false; } await wait(300); } await d.page.waitForSelector(".pl-end", { timeout: 8000 }); };
 
 {
   const { d, p } = await begin();

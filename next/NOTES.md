@@ -361,3 +361,8 @@ Boards for English come from `boards.js`, `boards2.js`, `c1.js` (v90's) and then
 - 10 → 2 (round 4): what needs care comes as one note with `first: true` at order 0 (id "care"); "back" (order -1) takes its place on a day of coming home. Goals on Today are yours (`aims()`); nothing of mine beside it.
 - 10 → 8 (round 4): `rooms/jukebox.js` takes `jukebox(ctx, { title, look })` so the cottage's radio can use it (`look: null` leaves the camera). In `es.js` the boat's name also hangs on the awning's long sides: from the square and on the ride one only sees those.
 - 10 → 9 (round 4): `story/carts.js` is what one can order at a food cart; `talk.js` walks through it (`serve`), a beat may have `me: "eat"`, what the player does. In `folk.js` people with `stand` come out like shopkeepers, so a cart in its hours has its vendor; still at most four are drawn.
+
+### Back, sheets and scenes (area 2, for everybody)
+- Back, a swipe back and Escape close what is open over a page first, topmost first; then the page changes. Every `Sheet`, `Dialog` and `ask` does this by itself, a `<dialog>` of your own through `showOver(d)` (ui/index.js), anything else through `layer(close)` (core/layers.js). Nothing that is open outlives its page. `test/sheets_test.mjs` presses the buttons and checks it.
+- `await Scene(node, { ms })`: a full-screen moment that can't be left and ends by itself, 15 s at the most.
+- `first: true` notes on Today: their room is kept while the island's rules are on their way, so the lessons don't move.

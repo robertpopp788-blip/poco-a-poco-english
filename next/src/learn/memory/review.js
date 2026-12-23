@@ -37,6 +37,7 @@ export function startReview() {
 /** What comes after the warm-up: the first step that isn't another warm-up. */
 export function nextUp() { M.mute(true); try { return app.nextStep(); } finally { M.mute(false); } }
 function setNote(s) {
-  const lvl = (M.mem().decks[s.deck.key] || {}).medal || 0, d = C.diff(app.today(), s.next), [en] = H.span(d);
-  return h("span.mm-note", {}, h("span", { html: M.medalSvg(lvl, 34) }), h("span", {}, h("b", { text: s.deck.name }), h("br"), `${s.medalUp ? `Up to ${M.LEVEL[s.medalUp]}. ` : s.wobble ? "One slipped, so it comes back sooner. " : ""}${d <= 1 ? "Back tomorrow" : `Back in ${en}`}`));
+  const lvl = (M.mem().decks[s.deck.key] || {}).medal || 0, d = C.diff(app.today(), s.next), [en, es] = H.span(d);
+  const say = app.t(`${s.medalUp ? `Up to ${M.LEVEL[s.medalUp]}. ` : s.wobble ? "One slipped, so it comes back sooner. " : ""}${d <= 1 ? "Back tomorrow" : `Back in ${en}`}`, app.side === "en" ? `${s.medalUp ? `Sube a ${M.LEVEL_ES[s.medalUp]}. ` : s.wobble ? "Una se te fue, así que vuelve antes. " : ""}${d <= 1 ? "Vuelve mañana" : `Vuelve en ${es}`}` : "");
+  return h("span.mm-note", {}, h("span", { html: M.medalSvg(lvl, 34) }), h("span", {}, h("b", { text: s.deck.name }), h("br"), say.main ?? say, say.help ? h("span.help", { lang: "es", text: say.help }) : null));
 }

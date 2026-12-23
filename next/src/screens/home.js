@@ -129,7 +129,7 @@ function today() {
     bits.push(el("p.td-k", done && Icon("check"), kicker), el("h1.display.big", { class: s.title.length > 15 ? "long" : "" }, words(t(s.title, s.titleEs))), line && el("p.td-l", words(line)),
       Button(label, () => app.go(...s.go), { wide: true, id: "next-step", icon: "play", end: pay ? Reward(pay) : null }));
   }
-  const all = notesNow(), lead = all.find((x) => x.first), p = Panel({ class: "today" }, ...bits, notes(all.filter((x) => x === lead), "td-first"), lang ? path() : "", lang ? AllNow() : "", again(), lang ? "" : doors(), lang && !daysPlayed() && el("p.td-tip", words(t("Three short lessons a day. What you learn keeps coming back, so it sticks.", "Tres lecciones cortas al día. Lo que aprendes regresa, para que no se olvide."))), notes(all.filter((x) => x !== lead)), aims(), el("div.td-days", dayGrid(7)));
+  const all = notesNow(), lead = all.find((x) => x.first) || (held && all[0]), p = Panel({ class: "today" }, ...bits, first(lead), lang ? path() : "", lang ? AllNow() : "", again(), lang ? "" : doors(), lang && !daysPlayed() && el("p.td-tip", words(t("Three short lessons a day. What you learn keeps coming back, so it sticks.", "Tres lecciones cortas al día. Lo que aprendes regresa, para que no se olvide."))), notes(all.filter((x) => x !== lead)), aims(), el("div.td-days", dayGrid(7)));
   p.append(el("div.td-pal", { "aria-hidden": "true" }, el("p", words(greet(done))), Companion({ mood: done ? "happy" : "" })));
   return p;
 }
@@ -165,6 +165,25 @@ function steady(p) {
     if (matchMedia("(min-width: 900px)").matches) return; const [on, h] = (localStorage.getItem(TALL()) || "").split(":");
     if (!app.content.now()) { if (on === size() && h > 0) p.style.minHeight = h + "px"; } else requestAnimationFrame(() => { const n = Math.round(p.getBoundingClientRect().height); if (p.isConnected && n && `${size()}:${n}` !== `${on}:${h}`) localStorage.setItem(TALL(), `${size()}:${n}`); });
   } catch (e) { /* no storage */ }
+}
+/* The line right under Start (somebody hungry, a bill, coming back) needs the island's rules, which come a moment later. Its room is kept until then,
+   so the lessons under it don't move: when it was there the last time (today, or first thing on the day before), or when there are animals to care for.
+   held: how much room was kept; whatever there is to say stands in it. */
+let held = 0; const LEAD = "pocoapoco.today.lead";
+function first(lead) {
+  const day = app.today(); let m = null; try { m = JSON.parse(localStorage.getItem(LEAD)); } catch (e) { /* none */ }
+  if (app.S?.eco && !globalThis.POCO_FARM) {
+    const e = app.S.eco, h = m ? (m.d === day ? m.h : m.am) : 0; held = lead ? 0 : h;
+    if (held) return el("div.td-notes.td-first", { "aria-hidden": "true", style: { height: h + "px" } });
+    if (!lead && !m && (e.farm || e.pets)) { // never seen here yet: as much as a usual one takes
+      const box = notes([{ icon: "paw", title: t("Waiting for you: your 3 companions, the animals and your taxes", "Te esperan: tus 3 compañeros, los animales y tus impuestos"), go: ["farm"] }], "td-first"); box.inert = true; box.style.visibility = "hidden";
+      requestAnimationFrame(() => { if (box.isConnected) held = Math.round(box.getBoundingClientRect().height); }); return box;
+    }
+  }
+  const box = lead ? notes([lead], "td-first") : null, keep = (h) => { try { if (!m || m.d !== day || m.h !== h) localStorage.setItem(LEAD, JSON.stringify({ d: day, h, am: m?.d === day ? m.am : h })); } catch (e) { /* no storage */ } };
+  if (!lead) held = 0; else if (held) Object.assign(box.style, { minHeight: held + "px", alignContent: "start" });
+  if (app.S?.eco) box ? requestAnimationFrame(() => box.isConnected && keep(Math.round(box.firstElementChild.getBoundingClientRect().height))) : keep(0);
+  return box;
 }
 /* A laptop shows the whole panel at once: what matters least leaves first when the screen is low. A phone scrolls. */
 const LAST = [".td-days", ".td-goals", ".td-notes > :nth-child(3)", ".td-notes > :nth-child(2)", ".td-tip", ".td-notes", ".td-again"];

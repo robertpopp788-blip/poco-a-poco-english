@@ -58,7 +58,8 @@ for (const e of ["close", "fail"]) world.on?.(e, () => { scene.hidden = false; }
 export const wide = matchMedia("(min-width: 900px)");
 export function cover(panel) {
   const st = document.body.style, r = panel?.getBoundingClientRect(), d = dock.getBoundingClientRect();
-  const left = wide.matches ? Math.round(r ? r.right : d.width + 20) : 0, bottom = wide.matches ? 0 : Math.round(r ? innerHeight - r.top : d.height);
+  const side = !wide.matches && r && r.width < innerWidth * .8; // a phone turned sideways: Today stands at the left
+  const left = wide.matches ? Math.round(r ? r.right : d.width + 20) : side ? Math.round(r.right) : 0, bottom = wide.matches ? 0 : Math.round(r && !side ? innerHeight - r.top : d.height);
   st.setProperty("--clear-l", left + "px"); st.setProperty("--clear-b", bottom + "px");
   world.inset?.({ left, bottom });
   app.emit("view", { left, bottom });
