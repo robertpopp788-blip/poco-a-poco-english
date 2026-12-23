@@ -42,6 +42,8 @@ export async function load(files, { storage = {}, now, fetch, preview = true, gl
 }
 
 const MAIN = "C:/Users/rober/.t3/projects/poco-a-poco/dev/";
+/* The page believes it is that moment, and its clock goes on from there: before the first goto. */
+export const clock = (page, at) => page.evaluateOnNewDocument((t) => { const R = Date, d = new R(t).getTime() - R.now(); window.Date = class extends R { constructor(...a) { a.length ? super(...a) : super(R.now() + d); } static now() { return R.now() + d; } }; }, at);
 export async function browser({ width = 390, height = 844, storage = {}, slow = false, throttle = 1, path: at = "", keep = false, intercept = true, plain = false } = {}) {
   const require = createRequire(existsSync(MAIN) ? MAIN : import.meta.url), puppeteer = require("puppeteer-core");
   const chrome = process.env.CHROME || ["C:/Program Files/Google/Chrome/Application/chrome.exe", "C:/Program Files (x86)/Google/Chrome/Application/chrome.exe"].find((f) => existsSync(f));

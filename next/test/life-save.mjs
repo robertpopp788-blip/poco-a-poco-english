@@ -1,6 +1,6 @@
 /* A made-up island a few months in: animals, fields, crew, dishes, finds. Played with the real rules on life-game's clock, so it is
    the same every time. Day 7 is Monday 2026-12-21; the browser helpers below stop the page's clock there. */
-import { load, browser } from "./lib.mjs";
+import { load, browser, clock } from "./lib.mjs";
 import { oldSave } from "./old-save.mjs";
 export const TODAY = "2026-12-21", NOW = "2026-12-21T17:30:00";
 let kept;
@@ -41,7 +41,7 @@ export async function lifeSave(kind = "rich") {
 /* Open the game on that save with the clock stopped at NOW (it still ticks). o: browser() options + { kind, side } */
 export async function island({ kind = "rich", side = "en", save, ...o } = {}) {
   const S = save || await lifeSave(kind), b = await browser({ ...o, keep: true, storage: { "pocoapoco.next.v1": JSON.stringify(S), "pocoapoco.next.side": side } });
-  await b.page.evaluateOnNewDocument((t) => { const R = Date, d = new R(t).getTime() - R.now(); window.Date = class extends R { constructor(...a) { a.length ? super(...a) : super(R.now() + d); } static now() { return R.now() + d; } }; }, NOW);
+  await clock(b.page, NOW);
   await b.page.goto(b.url, { waitUntil: "load" });
   await b.page.waitForFunction(() => window.app?.S && app.current, { timeout: 15000 });
   await b.page.evaluate(() => app.needEco());
