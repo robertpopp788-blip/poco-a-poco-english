@@ -1,0 +1,1 @@
+import{j as a}from"./chunk-XY746CRS.js";var r=()=>a.side!=="en",o=n=>Math.round(n).toLocaleString("en-US"),b=(n,e=1)=>{let t=s=>o(Math.round(s/e)*e);return r()?`${t(n*.621371)} mi (${t(n)} km)`:`${t(n)} km`},g=n=>r()?`${o(n*2.20462)} lb`:`${o(n)} kg`,v=n=>r()?`${o(n/2.54)} in`:`${o(n)} cm`;export{b as a,g as b,v as c};
