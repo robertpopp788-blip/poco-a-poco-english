@@ -177,7 +177,7 @@ export class Engine {
   // null: no sky here at all. Otherwise: is the weather switched on?
   #outside() { return this.mood.indoor || this.place === "sea" ? null : this.app?.S?.settings?.weather !== false; }
   // While the camera is borrowed (a talk, a ride) it is about what the camera looks at.
-  #veil(dt, now) { const { rig } = this, lent = !!rig.held; this.veil.update(dt, { cam: rig.cam, player: lent ? v2.set(rig.fx.x, rig.fy.x, rig.fz.x) : this.player.position, height: this.player.height ?? 1.25, fixed: this.fixed, loose: lent ? [] : this.root.children, people: lent ? [...this.actors.values()] : [], who: rig.held?.with, her: rig.held?.her, keep: this.about, ground: (x, z) => this.nav.height(x, z) || 0, now, w: this.w, h: this.h }); }
+  #veil(dt, now) { const { rig } = this, lent = !!rig.held, clear = lent && rig.held.clear; this.veil.update(dt, { cam: rig.cam, player: lent ? v2.set(rig.fx.x, rig.fy.x, rig.fz.x) : this.player.position, height: this.player.height ?? 1.25, fixed: this.fixed, loose: lent && !clear ? [] : this.root.children, faces: clear ? ["player", ...(rig.held.with || [])].map(id => this.actors.get(id)).filter(a => a?.model && !a.hidden) : [], people: lent ? [...this.actors.values()] : [], who: rig.held?.with, her: rig.held?.her, keep: this.about, ground: (x, z) => this.nav.height(x, z) || 0, now, w: this.w, h: this.h }); }
   /** The camera goes there at once, and what is in the way is gone at once. */
   jump() { this.rig.snap(this.player.walker); this.player.sync(); this.#veil(0, true); }
   // Far away the scenery is drawn with fewer triangles, once those are worked out.
@@ -239,7 +239,7 @@ export class Engine {
       load: async f => paint(await model(f)),
       scenery: async list => {
         for (const m of list) m.updateWorldMatrix(true, false);
-        const meshes = list.length ? await merge(list.map(mesh => ({ mesh, ground: false, far: false }))) : [], heap = new Group(); if (meshes.length) heap.add(...meshes);
+        const meshes = list.length ? await merge(list.map(mesh => ({ mesh, ground: false, far: false }))) : [], heap = new Group(); if (meshes.length) heap.add(...meshes); for (const m of meshes) m.userData.added = true; // not in the map from above
         return {
           show() { if (heap.parent) return; e.root.add(heap); e.fixed.push(...meshes); e.dirty(); },
           remove() { heap.removeFromParent(); e.fixed = e.fixed.filter(m => !meshes.includes(m)); dispose(heap); e.dirty(); },
@@ -384,6 +384,14 @@ export class Engine {
     let n = 0;
     for (const a of this.actors.values()) if (!who.includes(a.id) && !a.hidden) { const [x, z] = a.at; if (Math.hypot(x - cam[0], z - cam[1]) < 1.6) { n++; continue; } for (const [sx, sz] of spots) { const dx = cam[0] - sx, dz = cam[1] - sz, l = dx * dx + dz * dz || 1, k = ((x - sx) * dx + (z - sz) * dz) / l; if (k > 0.08 && k < 1 && Math.hypot(sx + dx * k - x, sz + dz * k - z) < 0.6) { n++; break; } } }
     return n;
+  }
+  /** What stands here and is not in the map from above: the day's tree and stalls, what somebody put up, boats. Answers how high it is at a point (-9: nothing there).
+      but: spots whose own seat or ride doesn't count. */
+  above(but = []) {
+    const list = [], add = b => { if (!b.isEmpty() && b.max.y - b.min.y > 0.7 && !but.some(([x, z]) => x > b.min.x && x < b.max.x && z > b.min.z && z < b.max.z)) list.push([(b.min.x + b.max.x) / 2, (b.min.z + b.max.z) / 2, (b.max.x - b.min.x) / 2 + 0.1, (b.max.z - b.min.z) / 2 + 0.1, b.max.y]); };
+    for (const m of this.fixed) if (m.userData.added) for (const t of m.userData.things || []) add(t.box);
+    for (const o of this.root.children) if (!this.fixed.includes(o) && o.visible && !o.isInstancedMesh && !o.userData.stays) add(new Box3().setFromObject(o));
+    return (x, z) => { let y = -9; for (const [cx, cz, rx, rz, top] of list) if (top > y && ((x - cx) / rx) ** 2 + ((z - cz) / rz) ** 2 < 1) y = top; return y; };
   }
   setGoal(ref, name) { this.goal = ref || null; this.goalName = name; this.guide.setGoal(null); this.goalAt = null; this.wake(); }
   #goal() {

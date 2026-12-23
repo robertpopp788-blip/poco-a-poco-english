@@ -24,13 +24,13 @@ const two = (x) => [el("span", { html: rich(x.main) }), x.help && el("small", { 
 
 /* From beside her shoulder, both faces in view, on the side the camera already is, unless a tree or a roof is in the way there. */
 function view([ax, az], [px, pz], who) {
-  const rig = world.engine.rig, half = Math.tan(rig.cam.fov * Math.PI / 360) * rig.cam.aspect * (rig.back || 1), gap = Math.hypot(ax - px, az - pz), at = [ax * .55 + px * .45, az * .55 + pz * .45], d = Math.atan2(px - ax, pz - az) * 180 / Math.PI, wrap = (v) => ((v + 540) % 360) - 180, ground = world.engine.nav.height?.(...at) || 0;
+  const rig = world.engine.rig, half = Math.tan(rig.cam.fov * Math.PI / 360) * rig.cam.aspect * (rig.back || 1), gap = Math.hypot(ax - px, az - pz), at = [ax * .55 + px * .45, az * .55 + pz * .45], d = Math.atan2(px - ax, pz - az) * 180 / Math.PI, wrap = (v) => ((v + 540) % 360) - 180, ground = world.engine.nav.height?.(...at) || 0, extra = world.engine.above?.([[ax, az], [px, pz]]), top = (x, z) => Math.max(rig.roof?.(x, z) || -9, extra?.(x, z) ?? -9);
   let best = null;
   for (const pitch of [12, 24, 36]) for (const off of [58, -58, 34, -34, 85, -85, 112, -112]) {
     const dist = Math.min(9.5, Math.max(6.2, (gap * .55 * Math.abs(Math.sin(off * Math.PI / 180)) + .7) / half)) /* both fit in, on a phone too */, yaw = wrap(d + off), far = dist * (rig.back || 1), y = yaw * Math.PI / 180, q = pitch * Math.PI / 180, cam = [at[0] + Math.sin(y) * Math.cos(q) * far, at[1] + Math.cos(y) * Math.cos(q) * far], up = 1.55 + Math.sin(q) * far;
     let hid = 0;
-    for (const [x, z] of [[ax, az], [px, pz]]) for (const w of [-.9, 0, .9]) for (let k = .12; k < 1; k += .06) if ((rig.roof?.(x + (cam[0] - x) * k + Math.cos(y) * w * k, z + (cam[1] - z) * k - Math.sin(y) * w * k) || -9) - ground > 1 + (up - 1) * k) hid += w ? .4 : 1;
-    for (let i = 0; i < 16; i++) if ((rig.roof?.(cam[0] + Math.cos(i * .785) * (i < 8 ? .55 : 1.1), cam[1] + Math.sin(i * .785) * (i < 8 ? .55 : 1.1)) || -9) - ground > up - 1.2) hid += .5; // a lamp right in front of the lens
+    for (const [x, z] of [[ax, az], [px, pz]]) for (const w of [-.9, 0, .9]) for (let k = .12; k < 1; k += .06) if (top(x + (cam[0] - x) * k + Math.cos(y) * w * k, z + (cam[1] - z) * k - Math.sin(y) * w * k) - ground > 1 + (up - 1) * k) hid += w ? .4 : 1;
+    for (let i = 0; i < 16; i++) if (top(cam[0] + Math.cos(i * .785) * (i < 8 ? .55 : 1.1), cam[1] + Math.sin(i * .785) * (i < 8 ? .55 : 1.1)) - ground > up - 1.2) hid += .5; // a lamp right in front of the lens
     hid += .7 * (world.engine.crowd?.(cam, [[ax, az], [px, pz]], who) || 0); // nor other people, if there is a side without them
     const cost = hid * 40 + Math.abs(yaw) * .35 + Math.abs(Math.abs(off) - 58) * .5 + (pitch - 12) * 2;
     if (!best || cost < best.cost) best = { cost, at, dist, pitch, yaw, lift: innerWidth > innerHeight ? .1 : .8 };
@@ -55,7 +55,7 @@ export async function talk(id, { game } = {}) {
     const a = world.actor(x), p = world.actor("player"); if (!a || !p) return;
     const [ax, az] = a.at, [px, pz] = p.at; if (Math.hypot(ax - px, az - pz) > 6) return;
     if (!a.held) a.face("player"); p.face([ax, az]);
-    world.look({ ...view(a.at, p.at, [x, "player"]), ms: 650, with: [x] }); // whoever is still in the way steps out of the picture
+    world.look({ ...view(a.at, p.at, [x, "player"]), ms: 650, with: [x], clear: true }); // whoever and whatever is still in the way goes out of the picture
   };
   const act = (b) => {
     const a = world.actor(b.who); if (!a) return;

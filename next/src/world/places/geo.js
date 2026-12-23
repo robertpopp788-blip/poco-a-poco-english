@@ -18,7 +18,7 @@ import { bikes, calm, chase, course, moor, ride, smooth, tall } from "./trip.js"
 export const glb = "models/geo.glb", later = ["models/geo-more.glb"], laterCell = 30, mood = "fiesta";
 export const spawn = { at: "dock", face: [0, 0] };
 export const { spots, colliders } = layout;
-export const shots = [{ at: [0, 15.5], r: 5, dist: 30, pitch: 22, lift: 4.5 }, { at: [-17.1, 12.2], r: 3.5, dist: 24, pitch: 22, lift: 5 }, { at: [-15.2, -2.5], r: 4, dist: 18, pitch: 21, yaw: 16, lift: 2.2 }, { at: [12.6, 1.6], r: 4, dist: 21, pitch: 24, lift: 2.6 },
+export const shots = [{ at: [0, 15.5], r: 5, dist: 31, pitch: 24, lift: 4 }, { at: [-17.1, 12.2], r: 3.5, dist: 24, pitch: 22, lift: 5 }, { at: [-15.2, -2.5], r: 4, dist: 18, pitch: 21, yaw: 16, lift: 2.2 }, { at: [12.6, 1.6], r: 4, dist: 21, pitch: 24, lift: 2.6 },
   { at: [0, -5.5], r: 5.5, dist: 22, pitch: 24, lift: 3 }, { at: [0, -10], r: 5, dist: 20, pitch: 24, lift: 3 }, { at: [-6.6, 2.4], r: 3, dist: 15, pitch: 46 }];
 
 /* The buildings: [spot, name, verb, icon, what the "geo" screen opens with] */
@@ -32,7 +32,7 @@ const counts = () => import("../../story/geo-games.js");
 export async function build(ctx) {
   const { app } = ctx, geo = () => app.content.load("geo");
   for (const [at, label, action, icon, go] of DOORS) ctx.add({ id: "geo:" + at, at, hit: at === "pres" ? "bld_hall" : "bld_" + at, radius: 2.2, priority: 2, today: () => flagged.geo(at), label, action, icon, run: () => app.go("geo", go) });
-  moor(ctx, { at: [6.0, 23.8] }); one(ctx.node("dyn_balloon"));
+  moor(ctx, { at: [5.6, 26.4] }); one(ctx.node("dyn_balloon"));
 
   // Presidents' Walk: six statues, other people every day, their names on the stones
   const names = []; geo().then((g) => Q.statues(g, app.today()).forEach((k, i) => { names[i] = g.presidents[k][0]; })).catch(() => {});

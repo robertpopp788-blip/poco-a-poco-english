@@ -92,12 +92,12 @@ export function sea() {
         float f = pow(1. - max(dot(n, V), 0.), 4.2);
         vec3 r = reflect(-V, n); r.y = abs(r.y);
         c = mix(c, skyAt(r), clamp(f * .85, 0., .8));
-        // Glints: a road of light under the sun or moon.
+        // Glints: a road of light under the sun or moon. Slow; at night only a faint shimmer with soft edges.
         vec3 h = normalize(V + uOrb);
         float road = pow(max(dot(normalize(vec3(n.x, 1., n.z)), h), 0.), mix(90., 46., uMoon));
-        float bit = texture2D(uNoise, vW.xz * vec2(.21, .5) + vec2(t * .011, -t * .016)).g * .6 + texture2D(uNoise, vW.xz * vec2(.34, .83) - vec2(t * .013, t * .009)).g * .4;
-        float spark = smoothstep(.7 - .24 * road, .82 - .24 * road, bit) * road;
-        c += (uSun * 1.1 + vec3(.5, .52, .6) * uMoon) * (spark * smoothstep(8., 26., dist) + road * .12) * free;
+        float bit = texture2D(uNoise, vW.xz * vec2(.21, .5) + vec2(t * .005, -t * .007)).g * .6 + texture2D(uNoise, vW.xz * vec2(.34, .83) - vec2(t * .006, t * .004)).g * .4;
+        float edge = .76 - .24 * road, soft = mix(.06, .17, uMoon), spark = smoothstep(edge - soft, edge + soft, bit) * road * mix(1., .3, uMoon);
+        c += (uSun * 1.1 + vec3(.5, .52, .6) * uMoon) * (spark * smoothstep(8., 26., dist) + road * mix(.12, .09, uMoon)) * free;
 
         if (uRain > .01) c += (uHorizon * .5 + .06) * rings(vW.xz * .8, t) * uRain * smoothstep(34., 12., dist);
         // Lamps on the shore light the water too.
