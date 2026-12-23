@@ -2,7 +2,7 @@
 import { load, check, finish, dayNow } from "./lib.mjs"; import { oldSave } from "./old-save.mjs";
 const KEY = "pocoapoco.v1", OTHERS = "pocoapoco.others", ME = "00000000-0000-4000-8000-000000000001", T = dayNow();
 const save = (name, at) => { const S = oldSave(T); S.settings.name = name; S.savedAt = at; return S; }, text = (name, at) => JSON.stringify(save(name, at));
-const { mods: [St, C], storage } = await load(["src/core/state.js", "src/core/copies.js", "src/core/tabs.js"], { preview: false, globals: { addEventListener() {} }, storage: { [KEY]: text("Here", 1000), "pocoapoco.side": "en", "pocoapoco.owner": ME, "pocoapoco.before-next": "1" } });
+const hears = []; const { mods: [St, C], storage } = await load(["src/core/state.js", "src/core/copies.js", "src/core/tabs.js"], { preview: false, globals: { addEventListener: (what, f) => what === "storage" && hears.push(f) }, storage: { [KEY]: text("Here", 1000), "pocoapoco.side": "en", "pocoapoco.owner": ME, "pocoapoco.before-next": "1" } });
 const kept = () => JSON.parse(storage.getItem(OTHERS) || "[]").map((x) => ({ why: x.why, owner: x.owner, name: JSON.parse(x.json).settings.name })), disk = () => JSON.parse(storage.getItem(KEY))?.settings.name;
 const start = (name = "Here") => { storage.removeItem(OTHERS); storage.setItem(KEY, text(name, 1000)); storage.removeItem("pocoapoco.own"); St.load(); };
 
@@ -23,4 +23,14 @@ start(); storage.setItem(KEY, JSON.stringify(own((() => { const S = save("Here",
 /* Two people, the copies of two pages at once: each has room for their own */
 storage.removeItem(OTHERS); const YOU = ME.replace(/1$/, "2"); C.keep("tab", save("Mine 1", 1), ME); C.keep("tab", save("Mine 2", 2), ME); for (let i = 1; i < 5; i++) C.keep("tab", save("Yours " + i, i), YOU);
 const of = (id) => C.list(id).map((x) => JSON.parse(x.json).settings.name).join(); check("one person's copies don't push out the other's", of(ME) === "Mine 2,Mine 1", of(ME)); check("of one's own the last two stay", of(YOU) === "Yours 4,Yours 3", of(YOU));
+
+storage.removeItem(OTHERS); C.keep("lost", save("Mine", 1), ME); for (let i = 1; i < 10; i++) C.keep("lost", save("Yours " + i, i), YOU); check("nor do copies of any other kind", of(ME) === "Mine" && C.list(YOU).length === 6, [of(ME), of(YOU)]);
+storage.removeItem(OTHERS); const big = (n, i) => ({ ...save(n, i), pad: "z".repeat(4e5) }); C.keep("lost", big("Mine", 1), ME); for (let i = 1; i < 10; i++) C.keep("lost", big("Yours " + i, i), YOU); check("big ones: six in all, and still room for both", of(ME) === "Mine" && C.list(YOU).length === 5, [of(ME), of(YOU)]);
+/* Two pages keep a copy in the same moment: the later text has only its own */
+const news = (newValue) => hears.forEach((f) => f({ key: OTHERS, newValue })), text1 = (l) => JSON.stringify(l), theirs = (n) => ({ id: "x" + n, at: Date.now(), why: "lost", owner: ME, json: text(n, 1) });
+storage.removeItem(OTHERS); C.keep("lost", save("Here", 1), ME); news(text1([theirs("There")])); check("mine lies there: the other page's comes in too", of(ME).split(",").sort().join() === "Here,There", of(ME));
+storage.removeItem(OTHERS); C.keep("lost", save("Here 2", 1), ME); const t = text1([theirs("There 2")]); storage.setItem(OTHERS, t); news(t); check("the other page's lies there: mine goes back in", of(ME).split(",").sort().join() === "Here 2,There 2", of(ME));
+const x = C.list(ME).find((x) => x.json.includes("There 2")); C.drop(x.id); news(t); check("what was thrown away stays away", of(ME) === "Here 2", of(ME));
+storage.removeItem(OTHERS); C.keep("lost", save("Here 3", 1), ME); storage.setItem("pocoapoco.gone", text1([C.list(ME)[0].id])); storage.removeItem(OTHERS); news(null); check("and what the other page took away on purpose", !of(ME), of(ME));
+storage.removeItem(OTHERS); news(text1([{ ...theirs("Old"), at: Date.now() - 60000 }])); check("old news brings nothing back", !of(ME), of(ME));
 finish();

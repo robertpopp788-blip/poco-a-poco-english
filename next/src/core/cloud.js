@@ -39,12 +39,12 @@ function borrow() {
   const s = read(oldStorage.getItem(SESSION));
   if (s && s.access && s.exp > Date.now()) localStorage.setItem(SESSION, JSON.stringify({ access: s.access, exp: s.exp, id: s.id, email: s.email }));
   else localStorage.removeItem(SESSION);
-  first = onDisk();
+  agreed = first = onDisk();
 }
 /* Another tab signed out, or somebody else signed in there: this page still holds the first person and their key. It starts again, before it writes or
    sends anything. What their account doesn't have yet is kept for them (copies.js). agreed: whom both this page and the device last knew. */
 const onDisk = () => read(localStorage.getItem(SESSION))?.id || null;
-let first = onDisk(), agreed, gone = false;
+let first = onDisk(), agreed = first, gone = false; // from the first moment on: somebody may sign in while this page is still starting
 function elsewhere() {
   if (gone) return true;
   const me = real ? real.user()?.id || null : first, now = onDisk();
@@ -55,7 +55,17 @@ function elsewhere() {
 }
 function leave(me, now) {
   const S = St.state.S; if (S && !St.isBlank(S) && !copies.erased(S, me) && (me ? unsent(me) : St.pending())) copies.keep("lost", S, me || now); // nobody's: what is on disk went in with whoever signed in
-  gone = true; dirty = false; clearTimeout(timer); shut(); globalThis.location?.reload?.(); return true;
+  gone = true; dirty = false; clearTimeout(timer); shut(); again(); return true;
+}
+/* Starting again can take a while, or not happen at all (Chrome drops it for a page it puts to sleep in that moment). Nothing that is done here now would be kept, so nothing can be: the page is covered, and it tries again. */
+function again(wait = 2000) {
+  globalThis.location?.reload?.(); const D = globalThis.document; if (!D?.body?.append) return;
+  if (wait === 2000) {
+    for (const e of ["pointerdown", "pointerup", "click", "keydown", "keyup", "beforeinput"]) globalThis.addEventListener(e, (x) => { x.stopImmediatePropagation(); x.preventDefault(); }, true);
+    const c = D.createElement("div"); c.className = "again"; c.setAttribute("role", "status"); c.textContent = "One moment…"; D.body.append(c); try { c.popover = "manual"; c.showPopover(); } catch (e) { /* older: it lies over everything but an open window */ }
+    D.addEventListener("visibilitychange", () => { if (!D.hidden) globalThis.location.reload(); });
+  }
+  setTimeout(() => again(Math.min(30000, wait * 2)), wait);
 }
 /* A session renewed (or refused) while this page slept: written now, it would sign the first person in again, or the second one out. */
 asking({
@@ -64,6 +74,7 @@ asking({
 });
 /* After every wait: is this still the same person, on this page and on this device? What came back belongs to who asked. */
 const still = (who) => { if (elsewhere() || real.user()?.id !== who) throw new Error("Somebody else is here by now"); };
+St.leaving(elsewhere);
 /* What is here isn't what the account last confirmed. A page that just opened only knows by comparing. */
 function unsent(id) { const S = St.state.S, l = read(localStorage.getItem(BASE)), b = [held, l].filter((x) => x && x.id === id).sort((x, y) => y.n - x.n)[0]; return !!S && (!b || b.none ? !St.isBlank(S) : St.parse(b.json)?.savedAt !== S.savedAt); }
 let loading = null;
@@ -71,7 +82,7 @@ const api = () => (loading = loading || (async () => {
   borrow();
   await import("./packs/cloud.js");
   if (fake) Object.assign(W.POCO_CONFIG, { url: fake });
-  await import("./packs/account.js");
+  await import("./packs/account.js"); if (elsewhere()) throw new Error("Somebody else is here by now"); // while it loaded: it already has their key
   real = W.POCO_CLOUD; elsewhere();
   return real;
 })().catch((e) => { loading = null; throw e; })); // it didn't load this once: the next one who asks tries again
@@ -274,7 +285,7 @@ export const cloud = {
   },
   reviews: [], // protests answered since the last look; seen() marks them read
   seen() { St.state.S.revSeen = Math.max(St.state.S.revSeen || 0, ...cloud.reviews.map((r) => r.id)); cloud.reviews = []; St.save(); emit("cloud", { status }); },
-  user: () => (real ? real.user() : (() => { const s = read(localStorage.getItem(SESSION)); return s && s.id ? { id: s.id, email: s.email } : null; })()),
+  user: () => (gone ? null : real ? real.user() : (() => { const s = read(localStorage.getItem(SESSION)); return s && s.id ? { id: s.id, email: s.email } : null; })()),
   recovering: () => !!real?.recovering(),
   blocks: blocking.blocks, block: blocking.block,
   api, sync, signIn: enter("signIn"), signUp: enter("signUp"), setPassword: enter("setPassword"),
@@ -297,7 +308,7 @@ const SILENT = { on: false, start: () => false, stop() {}, me: () => null, conne
 
 /* recovering: the page was opened from the "new password" email, whose key is in the address: read it before the router changes that. */
 export async function initCloud(recovering) {
-  elsewhere(); if (!readOnly) sign(first); St.leaving(elsewhere); on("wake", elsewhere);
+  elsewhere(); if (!readOnly) sign(first); on("wake", elsewhere);
   addEventListener("storage", (e) => { if (e.key === key(SESSION) || e.key === null) elsewhere(); else if (e.key === key(BASE) && e.newValue) { const l = read(e.newValue); if (l && l.id === held?.id && l.n > held.n) held = l; } }); // what another tab heard from the account, this one knows too
   if (recovering) await api();
   on("answer", () => { if (PREVIEW && !localStorage.getItem("pocoapoco.played")) localStorage.setItem("pocoapoco.played", "1"); });

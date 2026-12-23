@@ -8,7 +8,7 @@ async function apart(ok, N, A, extra = []) {
   ok(N + "the progress here is the second person's", clean(d), [d?.settings.name, Object.keys(d?.items || {}).length]); ok(N + "their account too", clean(row(YOU)), [row(YOU).settings.name, Object.keys(row(YOU).items).length]);
   ok(N + "the first person's account is theirs", row(ME).settings.name === "First" && !extra.some((k) => row(ME).items[k])); ok(N + "copies and session say whose they are", (await A.st()).owner === c.id(YOU) && s?.id === c.id(YOU) && l.every((x) => (x.name === "Second") === (x.owner === c.id(YOU))), [s?.email, brief(l)]);
 }
-const again = (p) => p.wait(() => !window.mark && document.body.classList.contains("ready") && app.S?.settings.name === "Second");
+const again = (p, ms) => p.wait(() => !window.mark && document.body.classList.contains("ready") && app.S?.settings.name === "Second", ms);
 
 for (const [how, front, unsent] of [["in the back", false, false], ["by going to it", true, false], ["with something unsent", true, true]]) await stage(`A. a frozen tab wakes ${how}, somebody else is in`, async (box, ok) => {
   const N = how + ": ", A = await tab(box); await enter(A, ME); const B = await tab(box); await B.saved(); await sleep(2000); await B.evaluate(() => { window.mark = 1; }); if (unsent) await B.learn("v1-61"); await B.freeze(true);
@@ -128,6 +128,23 @@ for (const what of ["answered on the way out", "a save on its way, that fails"])
   const N = what + ": ", p = await tab(box); await enter(p, ME); await sleep(3500); if (what.startsWith("answered")) { rules.fn = (r) => (writes(r) ? { status: 503 } : null); await p.evaluate(() => void app.cloud.signOut({ force: true })); await sleep(700); ok(N + "still on its way out", await p.evaluate(() => !!app.S && !!app.cloud.user())); await p.learn("v1-45"); }
   else { rules.fn = (r) => (writes(r) ? { before: 1200, status: 503 } : null); await p.learn("v1-45"); await sleep(1700); await p.evaluate(() => void app.cloud.signOut({ force: true })); }
   ok(N + "signed out", await p.wait(() => app.S === null && !app.cloud.user(), 20000)); rules.fn = null; const l = await p.others(); ok(N + "the answer waits", has("v1-45") || l.some((x) => x.owner === c.id(ME) && x.ids.includes("v1-45")), brief(l)); await enter(p, ME); await sleep(2500); await p.evaluate(() => app.go("copies")); ok(N + "and is offered", has("v1-45") || await p.wait(() => !!document.querySelector("[data-why]")));
+});
+
+/* A page that is just starting, and one that can't start again (found by Judge J's three tabs) */
+for (const when of ["the progress is read", "the account's code loads"]) await stage(`Z. somebody else signs in while a page starts: ${when}`, async (box, ok) => {
+  const N = when + ": ", KEYS = ["session", "owner", "v1", "own", "base"], A = await tab(box), all = () => A.evaluate((K, l) => l.map((k) => [K + k, localStorage.getItem(K + k)]), K, KEYS); await enter(A, YOU); await sleep(2500); const theirs = await all(); await out(A); await enter(A, ME); await sleep(2500); c.down = true; await A.learn("v1-55"); await sleep(1500); const mine = await all(); await A.close(); c.down = false;
+  const B = await tab(box, { go: false }); await B.evaluateOnNewDocument((mine, theirs, K, when) => { // what another tab does, in exactly that moment
+    if (sessionStorage.getItem("done")) return; for (const [k, v] of mine) localStorage.setItem(k, v); const get = Storage.prototype.getItem; let read = false;
+    const go = () => { sessionStorage.setItem("done", "1"); for (const [k, v] of theirs) localStorage.setItem(k, v); };
+    Storage.prototype.getItem = function (k) { const v = get.call(this, k); if (get.call(sessionStorage, "done")) return v; if (k === K + "v1") { read = true; if (when.includes("progress")) queueMicrotask(go); } else if (read && k === K + "session" && !when.includes("progress") && document.body?.classList.contains("ready") && /account-/.test(new Error().stack)) { go(); return get.call(this, k); } return v; };
+  }, mine, theirs, K, when); await B.open(); ok(N + "it happened", await B.wait(() => !!sessionStorage.getItem("done"))); ok(N + "it shows the second person", await B.wait(() => app.S?.settings.name === "Second" && app.cloud.status === "saved"), await B.st().catch(String));
+  await B.learn("v1-62"); ok(N + "and they go on", await until(() => row(YOU).items["v1-62"])); await sleep(2500); await apart(ok, N, B, ["v1-62"]); ok(N + "the first one's waits for them", (await B.others()).some((x) => x.owner === c.id(ME) && x.ids.includes("v1-55")), brief(await B.others()));
+});
+await stage("0. a page that has to start again, and can't yet", async (box, ok) => {
+  const A = await tab(box); await enter(A, ME); const B = await tab(box); await B.saved(); await sleep(2500); await B.evaluate(() => { window.mark = 1; }); let hold = true, tried = 0; await B.setRequestInterception(true); B.on("request", (r) => (hold && r.isNavigationRequest() ? (tried++, r.abort("aborted")) : r.continue()));
+  await A.bringToFront(); await out(A); await enter(A, YOU); await B.bringToFront(); await sleep(1500); ok("it is still the old page", await B.evaluate(() => window.mark === 1)); ok("nobody is in on it", await B.evaluate(() => app.cloud.user() === null)); ok("it is covered", await B.evaluate(() => { const e = document.elementFromPoint(195, 700); return !!e?.closest(".again") && +getComputedStyle(e).opacity > .9; }));
+  if (process.env.SHOT) await B.screenshot({ path: process.env.SHOT }); await B.evaluate(() => { window.hit = 0; document.addEventListener("click", () => window.hit++, true); document.addEventListener("keydown", () => window.hit++, true); }); await B.mouse.click(195, 700); await B.keyboard.press("Enter"); ok("nothing can be done on it", await B.evaluate(() => window.hit === 0)); ok("it keeps trying", await until(() => tried >= 3, 12000), tried);
+  hold = false; ok("and starts again as the second person", await again(B, 40000), await B.st().catch(String)); await sleep(1500); await apart(ok, "", A);
 });
 
 for (const [how, room] of [["base and own make room", true], ["not even so", false]]) await stage(`I. a full phone, signing out without a connection: ${how}`, async (box, ok) => {

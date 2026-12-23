@@ -221,6 +221,7 @@
     .sheet > .panel > .panel-foot { border-radius: 0 0 14px 14px; }
   }
   @keyframes lift { from { translate: 0 40px; opacity: 0; } }
+  .again { position: fixed; inset: 0; z-index: 9999; width: auto; height: auto; margin: 0; padding: 24px; border: 0; display: grid; place-items: center; background: color-mix(in oklab, var(--paper) 88%, #0000); color: var(--ink); font: 800 var(--t4)/1.2 var(--font); text-align: center; animation: again .3s .4s both; } @keyframes again { from { opacity: 0; } } /* this page is on its way out (cloud.js) */
   .toasts { position: fixed; z-index: var(--z-toast); inset: calc(12px + var(--safe-t)) 16px auto; display: grid; justify-items: center; gap: 8px; pointer-events: none; }
   @media (max-width: 899px) { [data-screen="home"] .toasts { top: calc(134px + var(--safe-t)); } } /* below the days, the carrots and what comes next, which stay to be read */
   body.full .toasts { top: calc(74px + var(--safe-t)); } /* a full screen has its way out, and a board its Skip, along the top */
