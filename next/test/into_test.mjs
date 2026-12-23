@@ -1,0 +1,30 @@
+/* A paragraph put INTO Spanish (learn/es/into.js): right in other words, never right when a piece is missing or somebody else does it.
+   First what people write (test/learn/into-good-wrong.mjs), then every line changed by rule, some 20,000 ways.   node next/test/into_test.mjs */
+import fs from "node:fs"; import path from "node:path"; import vm from "node:vm"; import { fileURLToPath } from "node:url";
+import { check, finish } from "./lib.mjs"; import { judge, slip } from "../src/learn/es/into.js"; import MORE from "../src/learn/es/ways.js"; import { deaccent } from "../src/core/answers.js"; import { FIRST, LATER } from "./learn/into-good-wrong.mjs";
+const win = {}; vm.runInNewContext(fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), "../../es/paras.js"), "utf8"), { window: win });
+const LINES = win.ES_PARAS.flatMap((p, a) => p.s.map((x, b) => ({ id: `${a}-${b}`, en: x[0], ways: x[1].split(" | ").map((v) => v.trim()) }))), byId = Object.fromEntries(LINES.map((l) => [l.id, l]));
+const J = (l, typed) => judge({ en: l.en, ways: l.ways, typed, more: MORE[l.id] }), some = (bad) => bad.slice(0, 8);
+for (const [name, list] of [["first", FIRST], ["laid aside", LATER]]) for (const good of [true, false]) { const L = list.filter((x) => x.good === good), bad = L.filter((x) => J(byId[x.id], x.typed).right !== good); check(`${name}: ${L.length} ${good ? "good answers are right" : "wrong answers aren't"}`, !bad.length, some(bad)); }
+check("the other versions belong to lines that are there", Object.keys(MORE).every((k) => byId[k]));
+{
+  let bad = LINES.flatMap((l) => l.ways.filter((w) => J(l, w).verdict !== "ok")); check("every version of the lesson is right as it stands", !bad.length, some(bad));
+  bad = LINES.flatMap((l) => [...l.ways, ...(MORE[l.id] || [])].filter((w) => !J(l, deaccent(w).toLowerCase().replace(/[^a-z0-9 :]/g, "")).right)); check("and without accents, capitals and marks", !bad.length, some(bad));
+  // Half a sentence: only "por favor", "claro" and the like may be left off the end, or what another version hasn't got either
+  const end = /^(,? ?(por favor|claro|por él|en la mañana|por la mañana))$/i; bad = LINES.flatMap((l) => l.ways.flatMap((w) => { const W = w.split(" "); return W.map((_, k) => W.slice(0, k).join(" ")).filter((t, k) => k && J(l, t).right && !end.test(w.slice(t.length).replace(/[.!?]/g, "").trim())); })); check("half a sentence is never right, wherever it stops", !bad.length, some(bad));
+  const SWAP = [["amos ", "an "], ["é ", "ó "], ["ó ", "é "], ["está", "es"], ["Está", "Es"], ["era ", "estaba "], ["me ", "le "], ["Me ", "Le "], ["le ", "me "], ["Le ", "Me "], ["te ", "me "], ["no ", ""], ["No ", ""], ["ía ", "ías "], ["ía ", "ían "], ["ría ", "ré "], ["ría ", "ía "], ["va a ", "van a "], ["amos a", "oy a"], ["he ", "ha "], ["He ", "Ha "], ["han ", "hemos "], ["mamá", "papá"], ["papá", "mamá"], ["amigo", "hermano"], ["primo", "tío"], ["suegra", "tía"], ["antes", "después"], ["Tengo", "Tiene"], ["imos", "emos"], ["llev", "lleg"], ["dos", "tres"], ["ocho", "nueve"], ["seis", "siete"], ["once", "doce"], ["treinta", "cuarenta"], ["quinientos", "seiscientos"], ["veintitrés", "24"], ["500", "50"]]; let n = 0;
+  bad = LINES.flatMap((l) => l.ways.flatMap((w) => SWAP.filter((s) => !(s[1] === "ías " && /you/i.test(l.en))).map(([a, b]) => w.replace(a, b)).filter((t) => t !== w && !l.ways.includes(t) && ++n && J(l, t).right))); check(`${n} changes of who, when, how many, ser and estar, yes and no: none is right`, !bad.length, some(bad));
+  bad = LINES.flatMap((l) => LINES.filter((m) => m !== l && J(l, m.ways[0]).right).map((m) => [l.id, m.ways[0]])); check("no line is right for another", !bad.length, some(bad));
+}
+{
+  const at = (id, t) => J(byId[id], t), miss = (r) => r.diffs.map((d) => d.want).join();
+  let r = at("0-5", "En la noche veo la tele y me acuesto a las"); check("half a sentence: it says what is missing", r.end && !r.right && miss(r) === "once", r); r = at("0-0", "Me levanto a las seis todos los"); check("also inside a phrase", r.end && miss(r) === "días" && !r.extra.length, r); r = at("0-0", "Me levanto a las 7 todos los días"); check("another number", !r.right && r.diffs[0].want === "seis", r.diffs);
+  r = at("6-1", "Salimos temprano en la mañana"); check("muy may be left out, and is named", r.right && r.verdict === "short" && miss(r) === "muy", r); check("por favor too", at("5-5", "La cuenta").right && at("5-5", "La cuenta").verdict === "short");
+  check("yo, but not somebody else", at("0-1", "Yo me baño y me visto").right && !at("0-1", "Ella me baño y me visto").right && at("17-1", "Ella me preguntó si yo quería llevarme unos a casa").right && !at("17-1", "Yo me preguntó si ella quería llevarme unos a casa").right);
+  r = at("10-3", "¿Me puedes mandar la receta?"); check("tú for usted counts, and says so", r.right && r.verdict === "you" && r.you === "tú", r); r = at("12-4", "No olvide su pasaporte"); check("and usted for tú", r.right && r.you === "usted", r); check("not both at once", !at("12-4", "No olvide tu pasaporte").right && !at("15-6", "Mañana salgo para Puebla para verte").right);
+  check("an accent too many can be another word", !at("0-4", "Trabajó en una oficina en el centro").right && at("0-3", "Luego tomo el camion al trabajo").verdict === "accent" && at("0-0", "Me levanto a las 6 todos los dias").accents[0] === "días");
+  check("a slip of the pen, but no other word", slip("levanto", "lebanto") && slip("trabajo", "trabbajo") && !slip("vemos", "vimos") && !slip("comimos", "comemos") && !slip("podria", "podia") && !slip("llevaria", "llegaria") && !slip("queria", "querria") && !slip("cocina", "bocina") && !slip("levanto", "lebanto", (w) => w === "lebanto"));
+  check("articles and gender as before: not yet", !at("5-1", "¿Me trae la menú, por favor?").right && !at("9-2", "¿El habitación tiene aire acondicionado?").right && !at("4-3", "Hay un mesa grande en el comedor").right);
+  check("nothing, and English", at("0-0", " ").verdict === "empty" && at("0-0", "I get up at six every day").verdict === "no");
+}
+finish();

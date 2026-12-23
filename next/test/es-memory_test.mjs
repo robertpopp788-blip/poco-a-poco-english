@@ -13,6 +13,7 @@ import * as H from "../src/learn/memory/helpings.js";
 import * as T from "../src/learn/memory/trouble.js";
 import * as L from "../src/learn/player/spoken.js";
 import patch from "../src/core/packs/es-patch.js";
+import { judge } from "../src/learn/es/into.js";
 import { meaningOf } from "../src/learn/es/meanings.js";
 import { levelCheck, questions } from "../src/learn/memory/level.js";
 
@@ -108,10 +109,10 @@ section("Honest listening");
   bad = [...win.CONTENT.speaking].filter((s) => L.compareSpoken(s.text, s.text.toLowerCase().replace(/[.,!?]/g, ""), "en").score !== 1); ok(!bad.length, "every English sentence comes through whole");
 }
 
-section("Translating into Spanish");
+section("Translating into Spanish"); // the rest is into_test.mjs
 {
-  const ways = win.ES_PARAS.flatMap((p) => p.s.map((s) => s[1].split(" | ").map((v) => v.trim()))); let bad = ways.filter((w) => w.some((v) => L.compareWritten(w, v).verdict !== "ok" || L.compareWritten(w, v.toLowerCase().replace(/[.,¿?¡!]/g, "")).verdict !== "ok")); ok(ways.length > 120 && !bad.length, `every accepted version of ${ways.length} sentences is right, without its marks too: ${bad[0]}`);
-  bad = ways.filter((w) => !["ok", "accent"].includes(L.compareWritten(w, K.deaccent(w[0])).verdict)); ok(!bad.length, "a missing accent is right, and named"); const R = ["Me levanto a las seis todos los días.", "Todos los días me levanto a las seis."], v = (t, w = R) => L.compareWritten(w, t);
+  const into = (ways, typed) => judge({ en: "I get up at six every day.", ways, typed });
+  const R = ["Me levanto a las seis todos los días.", "Todos los días me levanto a las seis."], v = (t, w = R) => into(w, t);
   ok(v("todos los dias me levanto a las 6").verdict === "accent" && v("todos los dias me levanto a las 6").model === R[1], "the nearest version is the one that is shown"); ok(v("Yo me levanto a las seis todos los días").verdict === "ok", "yo may be there or not");
   ok(v("Me levanta a las seis todos los días").verdict === "close" && v("Me levanta a las seis todos los días").words.find((x) => x[1] === "miss")[0] === "levanto", "another person of the verb is not right yet"); ok(v("Tengo dos hermanas y un hermano.", ["Tengo dos hermanos y una hermana."]).verdict === "no", "two sisters are not two brothers");
   const h = v("Tengo dos hermanas y un hermano.", ["Tengo dos hermanos y una hermana."]); ok(h.mine.filter((x) => !x[1]).map((x) => x[0]).join(" ") === "hermanas un hermano." && h.diffs[0].got === "hermanas" && h.diffs[0].want === "hermanos", "what is different is marked in hers too"); ok(!v("Yo me levanto a las seis todos los días").mine.some((x) => !x[1]), "and yo isn't");
