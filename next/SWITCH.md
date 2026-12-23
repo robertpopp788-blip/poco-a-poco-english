@@ -44,19 +44,22 @@ Whoever has `/next/` on a phone opens it from the preview's own cache, so a redi
 
 ## Before the day
 
-1. Everything in `node test/run.mjs` passes on the head that goes out, `switch_test` and `devices_test` too.
+1. Everything in `node test/run.mjs` passes on the head that goes out, `switch_test`, `devices_test` and `sync_test` too.
 2. Try the release on a real phone from a private address: install, offline, a lesson with the microphone, a reminder.
 3. Agree on an hour when nobody plays. v90 changes over by itself when the new worker is in: not during a lesson, but it doesn't wait for a word board or a Geography game.
+4. **The day before: make the folder `poco-source` and run `node next/release.mjs` there** ("Publishing" below). It asks everything that could stop a release, then runs every test, about an hour and a half, and publishes nothing. On the day the release accepts that proof, for exactly this commit of `source`, so nobody waits for the tests with their phone locked. After it nothing may be committed to `source` until the switch, or the tests run again.
 
 ## On the day, in this order
 
-1. **Back up the database**: Supabase, Database, Backups, or `select * from public.progress` saved as a file. Look into it: one row per account, long texts.
-2. Both people open v90 with a connection on **every** device they use, see "saved to your account", and close it. This empties what was still waiting on a phone. **From here on nobody plays on a device until it has changed over** (steps 5 and 6).
-3. Run `setup_history.sql` in the SQL Editor. From now on every account keeps older copies, and an old copy can't replace a newer one. It works with v90 too.
-4. Publish the release, as below ("Publishing").
-5. Open one device. For about a second it shows v90, then the remake comes by itself. Look first at **carrots, days in a row and the island**, and compare with v90's numbers from step 2. Play one lesson. "Saved to your account" must stand in Me.
-6. Then the other devices, one after the other. A phone without a connection still opens v90; the remake comes at its next start with one.
-7. Open `/next/` where the preview was installed, and take its icon off the home screen.
+1. **Both people send their last play.** They open v90 with a connection on **every** device they use, look at the account page until it says that the progress is saved, and **wait about 10 seconds more** before closing it: v90 says "saved" a moment before its last save is out.
+2. **Write down for each person**, before that last page is closed, from the device they used last: the carrots, the days in a row, and what the island looks like (a screenshot of it, how many animals and companions). Step 7 compares with this. **From here on nobody plays on a device until it has changed over** (steps 7 and 8).
+3. **Back up the database**, now that everything is in it: Supabase, Database, Backups, or `select * from public.progress` saved as a file. Look into it: one row per account, long texts, and `at` from the last few minutes for who played today.
+4. Run `setup_history.sql` in the SQL Editor. From now on every account keeps older copies, and an old copy can't replace a newer one. It works with v90 too.
+5. **Change the daily review over**, in the main folder (`dev/` is outside git, so only there): keep a copy of `dev/daily-review.md` as `dev/daily-review-before.md`, put what `dev/daily-review-after.md` says in its place, and take off its first line ("NOT IN USE YET"). From then on it edits only `fixes.js` and never raises a number. With the old text it would raise the number in the released `sw.js`, and the next release would refuse.
+6. Publish the release, in `poco-source`: `node next/release.mjs --push` ("Publishing" below). A few minutes; GitHub Pages needs one or two more.
+7. Open one device. For about a second it shows v90, then the remake comes by itself. Look first at **carrots, days in a row and the island**, and compare with what was written down in step 2. Play one lesson. "Saved to your account" must stand in Me.
+8. Then the other devices, one after the other, each person's compared too. A phone without a connection still opens v90; the remake comes at its next start with one.
+9. Open `/next/` where the preview was installed, and take its icon off the home screen.
 
 If two devices did something on the island apart from each other, the second one asks which to go on with. The other one is kept under Me, Backup and more, Your other progress.
 
@@ -64,42 +67,49 @@ If two devices did something on the island apart from each other, the second one
 
 The switch itself and every later fix go the same way: one script, run from `source`, in a folder of its own (a git worktree), never in the main folder.
 
-Once, before the first time (from any checkout of the repository; the folder's name is up to you):
+Once, the day before the switch, from any checkout of the repository. The new folder `poco-source` stands beside it, and that is where everything below is typed:
 
 ```
 git fetch origin
 git push origin <the head that passed everything>:refs/heads/source
 git worktree add ../poco-source source
-cd ../poco-source/next
-npm install
+cd ../poco-source
+npm install --prefix next
+node next/release.mjs            # asks everything that could stop it, builds, runs every test (about an hour and a half), says what would go out
 ```
 
 Before the switch `main` may still move (the review raises v90's number). If the script says that something is different on `main`: `git merge origin/main`, commit, `git push origin source`, again.
 
-Every time:
+The switch, on the day, in `poco-source`:
 
 ```
-cd ../poco-source
-git pull --ff-only
-node next/release.mjs            # builds, runs every test (about an hour and a half), says what would go out
 node next/release.mjs --push     # publishes it; the tests that passed for this commit aren't run again
 ```
 
-What it does, and when it refuses (then nothing has been published):
+Every later release, in `poco-source`:
+
+```
+git checkout -- next/dist next/sw.js next/index.html     # the build writes these, and a pull stops at them
+git pull --ff-only
+node next/release.mjs            # everything but publishing; the tests run once for each commit
+node next/release.mjs --push
+```
+
+What it does, and when it refuses (then nothing has been published). It asks all of this before the tests, and once more right before the push:
 
 - Everything must be committed and pushed to `source`, so what is live can always be built again. It refuses otherwise, and when any test fails.
 - It looks at `main` on GitHub at that moment and puts the release on top of it as one more commit, without a force push. If `main` moves between the look and the push, it refuses: run it again.
-- It takes the newest `fixes.js` from `main`, never the copy in `source`. It refuses if that one can't be read, and if anybody changed something else on `main`.
+- It takes the newest `fixes.js` from `main`, never the copy in `source`. It refuses if that one can't be read, and if anybody changed something else on `main`. What is only in `source` doesn't count as a change there.
 - The number is one more than the highest that is live. The message of the commit holds it, the source it was made from, and the last commit of v90.
 
-GitHub Pages needs a minute or two. Then step 5 of the day.
+GitHub Pages needs a minute or two. Then step 7 of the day.
 
 ## Rolling back to v90
 
 The remake writes v90's save and keeps its own things under `S.next`, which v90 carries along. Nothing has to be turned back.
 
 1. **First** in the SQL Editor: `drop trigger if exists keep_progress on public.progress;` The table with the copies stays. Without this, a phone that starts v90 with an empty save could be refused by the guard.
-2. From `source`, in its own folder:
+2. In `poco-source`:
 
    ```
    node next/release.mjs back           # says what would go out
@@ -108,9 +118,9 @@ The remake writes v90's save and keeps its own things under `S.next`, which v90 
 
    It puts v90's files back as they last were, on top of `main`, without force. It reads the number that is live and gives v90's worker a higher one: with an old number a phone might keep what it has. The newest `fixes.js` and `/next/` stay.
 3. A phone that has the remake open goes on with it until its next start (its files stay beside v90's for that). Then it is v90 again, with everything done in between.
-4. Tell whoever runs the daily review: v90 needs its number raised again with every change of `fixes.js`.
+4. The daily review goes back too: `dev/daily-review-before.md` becomes `dev/daily-review.md` again, in the main folder. v90 needs its number raised with every change of `fixes.js`.
 
-Forward again: run `setup_history.sql` once more, then `node next/release.mjs --push`.
+Forward again: run `setup_history.sql` once more, put the new text of the daily review back (step 5 of the day), then `node next/release.mjs --push`.
 
 What v90 doesn't show: things only the remake has (Name it's own records, what waits in "Your other progress"). They stay in the save or on the device and are there again when the remake comes back.
 
