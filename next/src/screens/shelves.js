@@ -71,10 +71,12 @@ function geo() {
   const pb = S.pres?.best || {}, fb = S.flags?.bests || {}, range = ([a, b]) => `${a}\u2060–\u2060${b}`; // it never breaks in two
   const item = (thing, o) => { const done = !!itemBest(o); return { hard: true, level: /^flags/.test(thing) ? "flags" : "presidents", ...o, id: thing, done, pay: app.payTag(thing, done) }; };
   const pres = (id, m) => (hard) => ["board", { set: "presidents", id, mode: m, hard: !!hard }], full = `1-${G.PRES.length}`;
+  // The other ways of the same board, for its sheet: they count under their own cards (all of them), or only for a best score (a range pays for finding)
+  const more = (id) => [["order", "type"], ["random", "rand"]].map(([m, k]) => { const x = mode("presidents", m, pb, k + (id === full ? "" : ":" + id), pres(id, m), "pres:" + k); return id === full ? x : { ...x, pay: null }; });
   const pic = (p) => app.asset(G.presPic(p));
   const presidents = { side: "geo", id: "presidents", order: 10, all: { game: "pres" }, door: [`See all ${G.PRES.length}`, "Every face and number. Learn them bit by bit, or mix.", [1, 16, 44].map((n) => pic(G.PRES.find((p) => p.n === n)))], title: "Presidents", icon: "president", hue: 2, about: `All ${G.PRES.length} of them, in order`, items: () => [
-    ...G.PB_RANGES.map(([a, b]) => { const k = `${a}-${b}`, list = G.PRES.filter((p) => p.n >= a && p.n <= b); return item("pres:" + k, { title: range([a, b]), sub: `${short(list[0], G.PRES)} to ${short(list.at(-1), G.PRES)}`, pics: list.slice(0, 3).map(pic), find: list.map((p) => p.name).join(" "), modes: [mode("presidents", "find", pb, k, pres(k, "find"), "pres:" + k)] }); }),
-    item("pres:" + full, { title: "All of them", sub: `One board, ${G.PRES.length} presidents`, icon: "boards", find: "full board", modes: [mode("presidents", "find", pb, full, pres(full, "find"), "pres:" + full)] }),
+    ...G.PB_RANGES.map(([a, b]) => { const k = `${a}-${b}`, list = G.PRES.filter((p) => p.n >= a && p.n <= b); return item("pres:" + k, { title: range([a, b]), sub: `${short(list[0], G.PRES)} to ${short(list.at(-1), G.PRES)}`, pics: list.slice(0, 3).map(pic), find: list.map((p) => p.name).join(" "), modes: [mode("presidents", "find", pb, k, pres(k, "find"), "pres:" + k)], more: more(k) }); }),
+    item("pres:" + full, { title: "All of them", sub: `One board, ${G.PRES.length} presidents`, icon: "boards", find: "full board", modes: [mode("presidents", "find", pb, full, pres(full, "find"), "pres:" + full)], more: more(full) }),
     item("pres:type", { title: "All in order", sub: orSay("Type or say every name"), icon: "order", find: "type order say", modes: [mode("presidents", "order", pb, "type", pres(full, "order"), "pres:type")] }),
     item("pres:rand", { title: "Random numbers", sub: "A number comes, you name him", icon: "shuffle", find: "random number type say", modes: [mode("presidents", "random", pb, "rand", pres(full, "random"), "pres:rand")] })
   ] };

@@ -102,7 +102,7 @@ function openItem(x, shelf) {
   const body = el("div.ln-open"), play = (m) => { d.close(); app.go(...m.go(hard)); };
   const pct = (m) => { const b = hard && !m.same ? m.bestHard : m.best; return b ? Ring(b.pct / 100, String(b.pct), { size: 48, label: plainText(bestLabel(b.pct, m.same ? null : hard)) }) : null; };
   const draw = () => {
-    const [first, ...rest] = x.modes, p = first.pay?.(hard) || x.pay;
+    const [first, ...rest] = x.modes.concat(x.more || []), p = first.pay?.(hard) || x.pay;
     body.replaceChildren(cover(x),
       x.hard ? levelPick(x.level, (v) => { hard = v; app.emit("learn:hard"); draw(); body.querySelector(".pick [aria-pressed=true]").focus({ focusVisible: false }); }) : "",
       Button(t(first.title, first.titleEs), () => play(first), { wide: true, id: "play", icon: "play", end: p?.n ? el("span.ln-pay", p.isNew && el("small", "up to"), Reward(p.n)) : null }), pct(first) ? el("p.small.dim.ln-was", words(bestLabel((hard && !first.same ? first.bestHard : first.best).pct, x.hard && !first.same ? hard : null))) : "", x.hard && standing(x, !hard).open && !first.pay?.(hard)?.isNew ? el("p.small.dim.ln-was", `${hard ? "Easy" : "Hard"} still pays ${standing(x, !hard).open} the first time`) : "", medals?.line(x.id) || "",
