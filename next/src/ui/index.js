@@ -2,6 +2,7 @@
    Every component returns a real DOM element. Text is a string, or what app.t(en, es) gives ({ main, help }): help becomes the small
    second line. Nothing here knows about the game's state. */
 import { Icon, iconSvg, carrotSvg, addIcons, iconNames } from "./icons.js";
+import { layer, closeAll, LONGEST } from "../core/layers.js";
 export { Icon, iconSvg, carrotSvg, addIcons, iconNames };
 
 export const esc = (s) => String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -183,17 +184,20 @@ export function Stage(o, ...kids) {
 }
 export const StageTop = (onClose, meter, end) => [IconButton("close", "Leave", () => onClose(), { kind: "bare" }), meter, end];
 
+/* Shows a <dialog> of your own over everything. Every dialog opens here: that is how Back closes it, and how it goes when its page goes. */
+export function showOver(d) {
+  const shut = d.close.bind(d), gone = layer(() => d.close());
+  d.close = (v) => { gone(); if (!d.open) return; d.value = v; shut(); };
+  d.addEventListener("close", gone);
+  document.body.append(d); d.showModal(); return d;
+}
 function over(kind, inner) {
   const d = el("dialog.over", { class: kind }, inner);
   d.done = new Promise((r) => d.addEventListener("close", () => { d.remove(); r(d.value); }));
-  const shut = d.close.bind(d);
-  d.close = (v) => { d.value = v; if (d.open) shut(); };
   d.addEventListener("pointerdown", (e) => { if (e.target === d) d.close(); });
   d.addEventListener("keydown", (e) => { if (e.key !== "Escape") e.stopPropagation(); }); // keys typed here never reach the world
-  document.body.append(d);
   inner.tabIndex = -1; inner.setAttribute("autofocus", ""); // the sheet itself takes the focus, not its close button
-  d.showModal();
-  return d;
+  return showOver(d);
 }
 /* Sheet(content, { title, sub, foot, width })   over the screen: rises from the bottom on a phone, stands in the middle on a laptop.
    Dialog(content, { title })   small, in the middle.   Both: .close(value), and .done is a promise of that value. */
@@ -207,6 +211,21 @@ export function Sheet(content, { title, sub, foot, width, middle } = {}) {
   return d;
 }
 export const Dialog = (content, { title } = {}) => over("ask", el("div.panel", title && el("h2.display", words(title)), content));
+/* await Scene(node, { ms: 10000, label })   a full-screen moment that plays to its end: what was open closes, Back, Escape, keys and taps wait, and
+   everything under it stands still. It ends by itself after ms (never more than 15 s, and also when its page goes), or with scene.end().
+   Only for what must be seen; there is one at a time. It has no words of its own and no way out, so keep it short. */
+let scene = null;
+export function Scene(node, { ms = 10000, label } = {}) {
+  scene?.end(); closeAll();
+  const box = el("section.scene-over", { role: "dialog", "aria-modal": "true", "aria-label": plain(label), tabindex: "-1" }, node), had = document.activeElement, still = [...document.body.children].filter((x) => !x.inert && !/^(SCRIPT|STYLE|LINK)$/.test(x.tagName));
+  const keys = (e) => { if (e.ctrlKey || e.metaKey || e.altKey || /^F\d/.test(e.key)) return; e.preventDefault(); e.stopImmediatePropagation(); }, KEYS = ["keydown", "keyup", "keypress"];
+  let done; const me = new Promise((r) => { done = r; });
+  me.ms = Math.max(0, Math.min(+ms || 0, LONGEST));
+  me.end = () => { if (scene !== me) return; scene = null; gone(); clearTimeout(clock); KEYS.forEach((k) => removeEventListener(k, keys, true)); still.forEach((x) => { x.inert = false; }); document.body.classList.remove("scene-on"); box.remove(); had?.isConnected && had.focus({ preventScroll: true }); done(); };
+  scene = me; still.forEach((x) => { x.inert = true; }); document.body.append(box); document.body.classList.add("scene-on"); KEYS.forEach((k) => addEventListener(k, keys, true));
+  const gone = layer(me.end, { hold: me.ms }), clock = setTimeout(me.end, me.ms); box.focus({ preventScroll: true });
+  return me;
+}
 /* if (await ask("Leave this lesson?", { yes: "Leave", no: "Stay", text, danger })) ...    no: null only tells */
 export function ask(title, { yes = "Yes", no = "No", text, danger } = {}) {
   const y = Button(yes, () => d.close(true), { wide: true, kind: danger ? "danger" : "main" });
@@ -219,7 +238,7 @@ export function ask(title, { yes = "Yes", no = "No", text, danger } = {}) {
      news: true (a trophy, a letter)     waits its turn: until no round, talk or sheet is open and nothing else is being said. It leaves with
                                          the page it came on; when she had no time to read it, it comes back on the next */
 let said = null, clock = 0; const news = [];
-const taken = () => said || document.hidden || document.body.matches(".full, .talking, .busy") || document.querySelector("dialog[open]");
+const taken = () => said || document.hidden || document.body.matches(".full, .talking, .busy, .scene-on") || document.querySelector("dialog[open]");
 export function Toast(text, { icon: ic, ms = 3200, news: isNews = false } = {}) {
   if (isNews) { news.push({ text, ic, ms }); return void hear(); }
   if (said?.x && Date.now() - said.at < 1500) news.unshift(said.x);
