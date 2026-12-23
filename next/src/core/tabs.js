@@ -4,9 +4,9 @@
    everything. So whatever v90 wrote is always brought together with what this game had, and a copy of it is kept. It may do that again and again. */
 import * as St from "./state.js";
 import * as router from "./router.js";
-import { key } from "./guard.js";
+import { key, isShut } from "./guard.js";
 import { merge, contains, fed } from "./merge.js";
-import { keep, texts } from "./copies.js";
+import { keep, texts, erased } from "./copies.js";
 import { emit } from "./bus.js";
 
 const old = (S) => S.next?.by !== S.savedAt; // v90 saved it: it doesn't know this mark
@@ -22,8 +22,8 @@ St.meeting((was, there, mine) => {
   return late(here || old(theirs) ? ask.mine : ask.theirs);
 });
 addEventListener("storage", (e) => {
-  if (e.key !== key(St.KEY) || !St.state.S) return;
-  if (e.newValue === null) { const b = base(); if (!b || !contains(b, St.state.S)) keep("lost", St.state.S); St.forget(); return void router.reset("welcome"); } // signed out or erased over there
+  if (e.key !== key(St.KEY) || !St.state.S || isShut()) return; // shut: somebody else is in by now, and this page starts again (cloud.js)
+  if (e.newValue === null) { const b = base(); if (!erased(St.state.S, null) && (!b || !contains(b, St.state.S))) keep("lost", St.state.S); St.forget(); return void router.reset("welcome"); } // signed out or erased over there
   const theirs = St.parse(e.newValue); if (theirs && old(theirs)) emit("old:page"); // it is about to write over the account too
   if (St.pending()) return St.flush();
   if (theirs && !old(theirs) && St.texts().includes(e.oldValue) && contains(theirs, St.state.S) && fed(theirs, St.state.S)) { if (!router.current()?.full) St.adopt(e.newValue); } // in a lesson: at its next save

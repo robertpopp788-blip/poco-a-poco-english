@@ -81,7 +81,16 @@ export const isBlank = (x) => ![x.items, x.days, x.sorted, x.para, (x.pres || {}
 export const P = () => (SIDE === "es" ? state.S?.es : state.S);
 
 /* ---------- reading and writing ---------- */
-export const parse = (j) => { try { const o = JSON.parse(j); return parts(o) ? o : null; } catch (e) { return null; } };
+/* Half an emoji (v90 cut names at 22 characters, wherever that was) stands in the text as \ud83d alone. The database can't read a save with one, so they go. */
+const HALF = /\\\\|\\ud[89ab][0-9a-f]{2}\\ud[c-f][0-9a-f]{2}|\\ud[89a-f][0-9a-f]{2}/gi;
+export const whole = (j) => (typeof j === "string" && /\\ud[89a-f]/i.test(j) ? j.replace(HALF, (m) => (m.length === 6 ? "" : m)) : j);
+/* A name of n characters at most, never cut in the middle of one. */
+export function cut(s, n) {
+  const l = globalThis.Intl?.Segmenter ? [...new Intl.Segmenter().segment(String(s ?? ""))].map((x) => x.segment) : Array.from(String(s ?? "")); let out = "";
+  for (const c of l) { if (out.length + c.length > n) break; if (!/^[\ud800-\udfff]$/.test(c)) out += c; }
+  return out;
+}
+export const parse = (j) => { try { const o = JSON.parse(whole(j)); return parts(o) ? o : null; } catch (e) { return null; } };
 /* The preview's one copy of the real progress, made the first time it opens. force: throw the preview's progress away and copy again. */
 export function copyReal(force) {
   if (!PREVIEW || (!force && get("pocoapoco.copied"))) return false;
@@ -117,9 +126,11 @@ export function load() {
 let raw = null, before = [], full = false, meet = null, foreign = false; // before: the last few texts, newest first. Two tabs can write in the same moment, and what both grew from is one of these
 /* visited: somebody else wrote here while this game was closed. The next flush() brings it in. */
 export const visited = () => foreign, texts = () => [raw, ...before];
+let left = null; // left(): another tab signed out, or somebody else in: this page is on its way out and writes nothing more (cloud.js)
+export const leaving = (fn) => { left = fn; };
 export const isFull = () => full, pending = () => !!timer, meeting = (fn) => { meet = fn; };
 function write() {
-  const j = JSON.stringify(state.S);
+  const j = whole(JSON.stringify(state.S));
   let ok = set(KEY, j) !== false;
   if (!ok && get(OWN)) { del(OWN); ok = set(KEY, j) !== false; } // no room for both
   if (!ok) { if (get("pocoapoco.base")) { del("pocoapoco.base"); ok = set(KEY, j) !== false; } } // what the account had last (cloud.js) can be asked for again
@@ -145,7 +156,7 @@ export function save({ quiet = false } = {}) {
 export function flush() {
   if (!timer) return;
   clearTimeout(timer); timer = 0;
-  if (!state.S) return;
+  if (!state.S || left?.()) return;
   emit("before:write");
   const there = get(KEY);
   if (raw !== null && there !== null && there !== raw) {
@@ -162,6 +173,8 @@ export function adopt(j) { const S = parse(j); if (!S || !state.S) return; clear
 export function forget() { del(OWN); clearTimeout(timer); timer = 0; state.S = null; raw = null; before = []; }
 /* Take over another copy of the progress (the cloud's, a pasted backup). keep: don't count it as a new change. */
 export function replace(S, { keep = false } = {}) {
+  if (left?.()) return;
+  const there = get(KEY); if (raw !== null && there !== null && there !== raw) aside("tab", there); // another tab wrote a moment ago
   state.S = S ? repair(S) : null;
   clearTimeout(timer); timer = 0;
   if (!S) { del(KEY); del(OWN); raw = null; before = []; } else { if (!keep) S.next.by = S.savedAt = Math.max(Date.now(), (S.savedAt || 0) + 1); write(); }

@@ -61,7 +61,7 @@ function signedIn(box, ctx) {
     if (!await ask(t("Sign out?", "¿Salir?"), { yes: t("Sign out", "Salir"), no: t("Stay", "Quedarme"), text: t("This clears the progress on this device. It stays safe in your account.", "Se borra el progreso de este dispositivo. En tu cuenta sigue seguro.") })) return;
     try { await c.signOut(); } catch (e) {
       if (!e.unsaved) return app.toast(e.message);
-      if (await ask(t("Sign out anyway?", "¿Salir de todos modos?"), { yes: t("Sign out", "Salir"), no: t("Stay", "Quedarme"), danger: true, text: t("Your last progress hasn't reached your account yet, and it would be lost. With a connection it takes a moment.", "Lo último que hiciste no ha llegado a tu cuenta y se perdería. Con conexión tarda un momento.") })) await c.signOut({ force: true });
+      if (await ask(t("Sign out anyway?", "¿Salir de todos modos?"), { yes: t("Sign out", "Salir"), no: t("Stay", "Quedarme"), danger: true, text: t("Your last progress hasn't reached your account yet. With a connection it takes a moment. If you sign out now, a copy waits on this device until you sign in here again.", "Lo último que hiciste no ha llegado a tu cuenta. Con conexión tarda un momento. Si sales ahora, una copia te espera en este dispositivo.") })) await c.signOut({ force: true });
     }
   }, { kind: "soft", icon: "leave" })));
 }

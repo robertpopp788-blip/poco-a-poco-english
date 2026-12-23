@@ -209,6 +209,14 @@ test("a friend's island with empty and broken entries is shown without them", ()
   assert.deepEqual(t.placed, [{ id: "bench", x: 1, z: 2, rot: 0 }]); assert.equal(t.land.size, 1); assert.deepEqual(Object.keys(t.fields), ["garden"]); assert.equal(t.fields.garden[0].stage, "empty"); assert.deepEqual(t.coop.counts, { coop: 3 }); assert.ok(!("housing" in t));
   assert.equal(tidy(null), null); assert.equal(tidy([1]), null);
 });
+test("an animal's name is never cut in the middle of an emoji", () => {
+  const e = game.start({ inv: { coop: 1 } }), hen = { id: "h1", name: "x", born: D(0), hunger: 0 }; e.farm.pens.coop.animals.push(hen);
+  const name = (s) => { assert.ok(A.renameAnimal("coop", "h1", s).ok); assert.ok(hen.name.isWellFormed(), hen.name); assert.ok(hen.name.length <= 22); return hen.name; };
+  assert.equal(name("Princesa de la granja\u{1F98A}"), "Princesa de la granja"); // the 22nd character is half of it
+  assert.equal(name("Princesa de la gran\u{1F98A}"), "Princesa de la gran\u{1F98A}");
+  assert.equal(name("Familia de aqui \u{1F468}\u200D\u{1F469}\u200D\u{1F467}"), "Familia de aqui"); // one picture made of three
+  assert.equal(name("Ana\ud83d"), "Ana");
+});
 test("the postcards: a new country every day, each once before any comes back", () => {
   const seen = new Set(); for (let i = 0; i < CARDS.length; i++) seen.add(card(D(i)).code); assert.equal(seen.size, CARDS.length);
 });

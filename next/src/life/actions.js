@@ -4,6 +4,7 @@ import { ECO, today, save, emit, mine, hour, game, farm, crops, pets, kitchen, j
 import { root } from "./rules/links.js";
 import { days, farmName, low, nameOf, dayName } from "./words.js";
 import { addD } from "./rules/dates.js";
+import { cut } from "../core/state.js";
 
 const yes = (type, text, more = {}) => { save(); emit("island", { type, ...more }); return { ok: true, text, got: [], cost: 0, ...more }; };
 const no = (en, es, more) => ({ ok: false, why: [en, es], text: [en, es], got: [], cost: 0, ...more });
@@ -29,7 +30,7 @@ export function buyFeed() {
   return yes("buy", [`${it.portions} portions in the bag`, `${it.portions} raciones en el saco`], { id: "feed", cost: it.price });
 }
 export function renameAnimal(pen, id, name) {
-  const a = ECO().farm.pens[pen]?.animals.find((x) => x.id === id), v = String(name || "").trim().slice(0, 22);
+  const a = ECO().farm.pens[pen]?.animals.find((x) => x.id === id), v = cut(String(name || "").trim(), 22).trim();
   if (!a || !v) return no("Type a name", "Escribe un nombre");
   a.name = v;
   return yes("rename", [`Hello, ${v}`, `Hola, ${v}`], { pen });

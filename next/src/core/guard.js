@@ -7,11 +7,13 @@ const G = globalThis, real = () => { try { return G["local" + "Storage"]; } catc
 export const PREFIX = "pocoapoco.", MINE = PREVIEW ? "pocoapoco.next." : PREFIX;
 export const key = (k) => (PREVIEW && String(k).startsWith(PREFIX) && !String(k).startsWith(MINE) ? MINE + String(k).slice(PREFIX.length) : String(k));
 
+/* shut(): somebody else is signed in on this device by now, in another tab (cloud.js). This page starts again, and until it does nothing of it writes any more. */
+let closed = false; export const shut = () => { closed = true; }, isShut = () => closed;
 /* Same methods as localStorage. Reading never throws; a write that fails (private window, full disk) gives false. */
 export const __pocoStorage = {
   getItem(k) { try { return real().getItem(key(k)); } catch (e) { return null; } },
-  setItem(k, v) { try { real().setItem(key(k), v); return true; } catch (e) { return false; } },
-  removeItem(k) { try { real().removeItem(key(k)); } catch (e) { /* nothing to remove */ } }
+  setItem(k, v) { if (closed) return false; try { real().setItem(key(k), v); return true; } catch (e) { return false; } },
+  removeItem(k) { if (closed) return; try { real().removeItem(key(k)); } catch (e) { /* nothing to remove */ } }
 };
 /* The old game's own keys, for reading only. */
 export const oldStorage = { getItem(k) { try { return real().getItem(k); } catch (e) { return null; } } };

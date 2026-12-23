@@ -44,7 +44,7 @@ begin
   begin -- from here to "exception" an error undoes only what this function did
     o := public.progress_json(old.json); n := public.progress_json(new.json);
     old_rev := public.progress_number(o, '{next,rev}'); new_rev := coalesce(public.progress_number(n, '{next,rev}'), 0);
-    refused := old_rev is not null and new_rev < old_rev;
+    refused := n is not null and old_rev is not null and new_rev < old_rev; -- a save that can't be read as json says nothing about its age: it goes in, and the one it replaces is kept
     if refused then
       select max(h.id) into last_refused from public.progress_history h where h.user_id = old.user_id and h.why = 'refused' and h.kept > now() - interval '10 minutes';
       if last_refused is null then insert into public.progress_history (user_id, json, at, why) values (old.user_id, new.json, new.at, 'refused');
@@ -54,6 +54,7 @@ begin
       reason := case
         when old_rev is null and new_rev > 0 then 'v90'
         when coalesce(public.progress_number(n, '{next,epoch}'), 0) > coalesce(public.progress_number(o, '{next,epoch}'), 0) then 'over'
+        when n is null and o is not null then 'less'
         when coalesce(public.progress_number(n, '{eco,total}'), 0) < coalesce(public.progress_number(o, '{eco,total}'), 0) then 'less'
         when not exists (select 1 from public.progress_history h where h.user_id = old.user_id and h.why <> 'refused' and h.kept > now() - interval '1 hour') then 'hour'
       end;

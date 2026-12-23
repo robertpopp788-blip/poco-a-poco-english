@@ -21,4 +21,4 @@ Raise `VERSION` in the root `sw.js` by one, commit it together with `fixes.js`, 
 
 ## Publishing, after the switch to the remake (`next/SWITCH.md`)
 
-Commit and push **`fixes.js` alone**. Don't touch `sw.js` (it is made by the build now), don't build, don't raise anything. The game asks for `fixes.js` at every start and keeps the last copy only for playing offline.
+On the branch `main`, pull first, then commit and push **`fixes.js` alone**, never with force. Don't touch `sw.js` (it is made by the build now), don't build, don't raise anything. The game asks for `fixes.js` at every start and keeps the last copy only for playing offline.

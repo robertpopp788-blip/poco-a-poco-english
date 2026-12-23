@@ -1,4 +1,5 @@
-/* Puts the whole site after the switch into a folder of its own:   node next/switch.mjs <empty folder> [version]
+/* Puts the whole site after the switch into a folder of its own:   node next/switch.mjs <empty folder> <version>
+   To look at. What goes out is made by release.mjs, which uses this.
    Nothing in the repo changes and nothing is published. SWITCH.md says what to do with it, and test/switch_test.mjs plays it through.
      /            the remake as the finished game: index.html, manifest.json, sw.js, dist/, models/, draco/, fonts/, and next/art beside the old art/
      /next/       a page and a worker that end the preview (switch/)
@@ -11,12 +12,14 @@ import { pathToFileURL } from "node:url";
 import { NEXT, site, finish } from "./build.mjs";
 
 const ROOT = path.dirname(NEXT);
-export async function release(to, version = "91") {
+/* fixes: the text of the newest fixes.js, when the one in this folder may be older (release.mjs) */
+export async function release(to, version = "test", fixes = null) {
   to = path.resolve(to); await mkdir(to, { recursive: true });
   if ((await readdir(to)).length) throw new Error("not empty: " + to);
   // v90, as git has it: its page, worker and manifest are the three files that are replaced
   const old = execFileSync("git", ["ls-files", "-z"], { cwd: ROOT, encoding: "utf8", maxBuffer: 1 << 26 }).split("\0").filter((f) => f && !f.startsWith("next/") && !["index.html", "manifest.json", "sw.js"].includes(f));
   for (const f of old) await cp(path.join(ROOT, f), path.join(to, f));
+  if (fixes !== null) await writeFile(path.join(to, "fixes.js"), fixes);
   for (const d of ["models", "draco", "fonts", "art"]) for (const f of await readdir(path.join(NEXT, d), { recursive: true })) {
     const from = path.join(NEXT, d, f); if (!(await stat(from)).isFile()) continue;
     if (old.includes(`${d}/${f}`.replace(/\\/g, "/"))) throw new Error(`two files with one name: ${d}/${f}`);
@@ -33,7 +36,7 @@ export async function release(to, version = "91") {
   return { ...(await finish(r.metafile, to)), old: old.length };
 }
 if (import.meta.url === pathToFileURL(process.argv[1] || "").href) {
-  if (!process.argv[2]) { console.log("node next/switch.mjs <empty folder> [version]"); process.exit(1); }
+  if (!process.argv[2]) { console.log("node next/switch.mjs <empty folder> <version>"); process.exit(1); }
   const x = await release(process.argv[2], process.argv[3]);
   console.log(`The site after the switch is in ${path.resolve(process.argv[2])}: version ${x.version}, first screen ${Math.round(x.first / 1024)} KB, ${x.old} files of the old game kept. Nothing was published.`);
 }

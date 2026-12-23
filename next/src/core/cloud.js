@@ -15,7 +15,7 @@
      cloud.blocks()  cloud.block(id, on)   who she has blocked: blocks.js, event "blocked"
    Testing with a local fake server: open the page with ?cloud=http://127.0.0.1:PORT (this machine only). */
 import { PREVIEW } from "./mode.js";
-import { oldStorage } from "./guard.js";
+import { oldStorage, key, shut } from "./guard.js";
 import * as St from "./state.js";
 import { on, emit } from "./bus.js";
 import * as router from "./router.js";
@@ -39,14 +39,28 @@ function borrow() {
   const s = read(oldStorage.getItem(SESSION));
   if (s && s.access && s.exp > Date.now()) localStorage.setItem(SESSION, JSON.stringify({ access: s.access, exp: s.exp, id: s.id, email: s.email }));
   else localStorage.removeItem(SESSION);
+  first = onDisk();
 }
+/* Another tab signed out, or somebody else signed in there: this page still holds the first person and their key. It starts again, before it writes or
+   sends anything. What their account doesn't have yet is kept for them (copies.js). agreed: whom both this page and the device last knew. */
+const onDisk = () => read(localStorage.getItem(SESSION))?.id || null;
+let first = onDisk(), agreed, gone = false;
+function elsewhere() {
+  if (gone) return true;
+  const me = real ? real.user()?.id || null : first, now = onDisk(); if (me === now) { agreed = me; return false; }
+  if (agreed !== me) return false; // no room or no storage for a session here: that isn't somebody else's doing
+  const S = St.state.S; if (S && !St.isBlank(S) && !copies.erased(S, me) && (me ? unsent(me) : St.pending())) copies.keep("lost", S, me || now); // nobody's: what is on disk went in with whoever signed in
+  gone = true; dirty = false; clearTimeout(timer); shut(); globalThis.location?.reload?.(); return true;
+}
+/* What is here isn't what the account last confirmed. A page that just opened only knows by comparing. */
+function unsent(id) { const S = St.state.S, l = read(localStorage.getItem(BASE)), b = [held, l].filter((x) => x && x.id === id).sort((x, y) => y.n - x.n)[0]; return !!S && (!b || b.none ? !St.isBlank(S) : St.parse(b.json)?.savedAt !== S.savedAt); }
 let loading = null;
 const api = () => (loading = loading || (async () => {
   borrow();
   await import("./packs/cloud.js");
   if (fake) Object.assign(W.POCO_CONFIG, { url: fake });
   await import("./packs/account.js");
-  real = W.POCO_CLOUD;
+  real = W.POCO_CLOUD; elsewhere();
   return real;
 })().catch((e) => { loading = null; throw e; })); // it didn't load this once: the next one who asks tries again
 
@@ -115,7 +129,7 @@ let sending = null;
 const push = () => (sending = sending || send().finally(() => { sending = null; if (dirty && !timer && !choice && status !== "waiting") soon(push, 1500); }));
 async function send() {
   clearTimeout(timer); timer = 0;
-  if (readOnly || !real?.user() || !St.state.S || !dirty || choice) return;
+  if (readOnly || !real?.user() || !St.state.S || !dirty || choice || elsewhere()) return;
   const b = base(); if (!b) { if (!busy) soon(sync, 20000); return "changed"; } // never looked yet
   if (b.sent?.length) { // the last one was never answered: did it arrive?
     try { const l = await look("at,updated"); if (b.none ? l : !l || l.updated !== b.up || String(l.at) !== String(b.at)) { if (!busy) setTimeout(sync, 0); return "changed"; } }
@@ -124,7 +138,7 @@ async function send() {
   }
   emit("before:write");
   const S = St.state.S, my = St.device(), at = S.savedAt || Date.now(), n = S.next || {}, last = { ...n.last, [my]: Math.max(n.last?.[my] || 0, b.count || 0) + 1 }, rev = Math.max(n.rev || 0, b.rev || 0, St.parse(b.json)?.next?.rev || 0) + 1;
-  const json = JSON.stringify({ ...S, next: { ...n, rev, last } }), up = new Date().toISOString();
+  const json = St.whole(JSON.stringify({ ...S, next: { ...n, rev, last } })), up = new Date().toISOString();
   saw({ ...b, count: last[my], sent: [...(b.sent || []).map((x, i, l) => (i < l.length - 1 ? x.slice(0, 2) : x)), [Date.parse(up), last[my], json]].slice(-5) }); dirty = false; // until the answer comes this may or may not be what the account holds: the last two are kept whole
   try {
     const body = { json, at, updated: up }, back = { Prefer: "return=representation" };
@@ -148,7 +162,7 @@ function attach() {
 function sync() {
   return (busy = busy || (async () => {
     try {
-      await api();
+      await api(); if (elsewhere()) return false;
       if (!real.on || !real.user()) { say("out"); settle(); return false; }
       if (status !== "saved") say("busy");
       if (!fresh && !localStorage.getItem(OWNER)) localStorage.setItem(OWNER, real.user().id); // signed in since before the remake
@@ -184,7 +198,7 @@ on("protest", async (row) => {
   const q = (read(localStorage.getItem(QUEUE)) || []).concat(row).slice(-200); localStorage.setItem(QUEUE, JSON.stringify(q));
   try { await (await api()).protests.flush(); } catch (e) { /* it waits */ }
 });
-const enter = (how) => async (...a) => { await api(); await real[how](...a); fresh = true; over = null; lastPull = 0; const r = await sync(); visit(); return r; };
+const enter = (how) => async (...a) => { await api(); await real[how](...a); elsewhere(); fresh = true; over = null; lastPull = 0; const r = await sync(); visit(); return r; };
 
 const blocking = blocker({ readOnly, me: () => cloud.user()?.id || null, chat: async () => (await api()).chat });
 
@@ -199,8 +213,8 @@ export const cloud = {
   },
   /* This device forgets everything. With an account that means signing out: what was learned stays there. */
   async eraseDevice({ force = false } = {}) {
-    const id = cloud.user()?.id; if (id) { await cloud.signOut({ force }); copies.wipe(id); return; } // the older copies too
-    St.replace(null); St.storeSide(null); copies.wipe(null); localStorage.removeItem(OWNER); emit("signout"); await router.reset("welcome");
+    const id = cloud.user()?.id; if (id) { await cloud.signOut({ force, erase: true }); copies.wipe(id); return; } // the older copies too
+    copies.erasing(null); St.replace(null); St.storeSide(null); copies.wipe(null); localStorage.removeItem(OWNER); emit("signout"); await router.reset("welcome");
   },
   /* The account starts from zero. Needs a connection; a copy of everything stays on this device. Until the first lesson level is picked nothing is written, so closing the game now changes nothing. */
   async eraseAccount() {
@@ -217,11 +231,12 @@ export const cloud = {
   api, sync, signIn: enter("signIn"), signUp: enter("signUp"), setPassword: enter("setPassword"),
   recover: async (email) => (await api()).recover(email),
   /* Everything on this device goes; it stays in the account. Sends what's still unsent first, and refuses if it can't (force: true to go anyway). */
-  async signOut({ force = false } = {}) {
+  async signOut({ force = false, erase = false } = {}) {
     await api(); const id = real.user()?.id || null;
-    if (!readOnly) { St.flush(); if (dirty) await push(); if (dirty) await sync(); if ((dirty || choice) && !force) throw Object.assign(new Error("Your last progress hasn't been saved to your account yet. Try again with a connection."), { unsaved: true }); await Promise.race([real.push.disable().catch(() => {}), new Promise((r) => setTimeout(r, 2500))]); } // (it waits for a worker that may not exist)
-    if (!readOnly && id && St.state.S) { const { contains } = await import("./merge.js"), S = St.state.S; if (dirty || choice) copies.keep("lost", S, id); copies.clean(id, (x) => x && contains(S, x) && !((S.next?.isle || 0) > (x.next?.isle || 0))); } // copies the account has everything of go too; the others wait, unseen, for this account
-    real.signOut(); choice = null; over = null; held = null; localStorage.removeItem(BASE); cloud.admin = false; cloud.reviews = []; dirty = false; clearTimeout(timer); timer = 0;
+    if (!readOnly) { St.flush(); if (id && unsent(id)) dirty = true; if (dirty) await push(); if (dirty) await sync(); if ((dirty || choice) && !force) throw Object.assign(new Error("Your last progress hasn't been saved to your account yet. Try again with a connection."), { unsaved: true }); await Promise.race([real.push.disable().catch(() => {}), new Promise((r) => setTimeout(r, 2500))]); } // (it waits for a worker that may not exist)
+    if (!readOnly && id && St.state.S) { const { contains } = await import("./merge.js"), S = St.state.S; copies.clean(id, (x) => x && contains(S, x) && !((S.next?.isle || 0) > (x.next?.isle || 0))); if ((dirty || choice) && !erase) copies.keep("lost", S, id); } // copies this one has everything of go; the others wait, unseen, for this account, and so does this one if it was never sent (after the cleaning, or it would go with them)
+    if (erase) copies.erasing(id);
+    real.signOut(); elsewhere(); choice = null; over = null; held = null; localStorage.removeItem(BASE); cloud.admin = false; cloud.reviews = []; dirty = false; clearTimeout(timer); timer = 0;
     St.replace(null); St.storeSide(null); localStorage.removeItem(OWNER); say("out"); emit("signout"); await router.reset("welcome");
   },
   async live() { await api(); if (!W.POCO_RT) { if (readOnly) W.POCO_RT = SILENT; else await import("./packs/live.js"); } return W.POCO_RT; }
@@ -231,6 +246,8 @@ const SILENT = { on: false, start: () => false, stop() {}, me: () => null, conne
 
 /* recovering: the page was opened from the "new password" email, whose key is in the address: read it before the router changes that. */
 export async function initCloud(recovering) {
+  elsewhere(); St.leaving(elsewhere); on("wake", elsewhere);
+  addEventListener("storage", (e) => { if (e.key === key(SESSION) || e.key === null) elsewhere(); else if (e.key === key(BASE) && e.newValue) { const l = read(e.newValue); if (l && l.id === held?.id && l.n > held.n) held = l; } }); // what another tab heard from the account, this one knows too
   if (recovering) await api();
   on("answer", () => { if (PREVIEW && !localStorage.getItem("pocoapoco.played")) localStorage.setItem("pocoapoco.played", "1"); });
 }

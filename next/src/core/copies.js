@@ -36,3 +36,7 @@ export const drop = (x) => put(all().filter((y) => y.id !== x));
 export function claim(who) { const l = all(); let n = 0; for (const x of l) if (!x.owner) { x.owner = who; n++; } if (n) put(l); }
 export const clean = (who, has) => put(all().filter((x) => (x.owner || null) !== (who || null) || !has(read(x.json))));
 export const wipe = (who) => put(all().filter((x) => (x.owner || null) !== (who || null)));
+/* "Erase this device" was meant: another tab that still holds that progress keeps no copy of it. */
+const ERASED = "pocoapoco.erased";
+export const erasing = (who) => localStorage.setItem(ERASED, JSON.stringify({ who: who || null, at: Date.now() }));
+export const erased = (S, who) => { const e = read(localStorage.getItem(ERASED)); return !!e && e.who === (who || null) && e.at >= (S?.savedAt || 0); };
