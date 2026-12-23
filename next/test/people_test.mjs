@@ -183,4 +183,18 @@ if (!process.env.ONLY || process.env.ONLY === "10") { /* the one who walks with 
     await d.clean(`${side} ${pet}`);
   }
 }
+if (!process.env.ONLY || process.env.ONLY === "11") { /* the browser's Back closes a talk, and nothing but the talk */
+  for (const [size, how] of [["390x844", "a tap"], ["1280x800", "Favors"]]) {
+    const d = await start("side=en&time=11:00&me=girl&today=1", size), { p } = d, where = () => p.evaluate(() => ({ screen: document.body.dataset.screen, walk: !!app.current().params.walk, talk: !!document.querySelector(".tbar:not([inert])"), held: !!app.world.engine?.rig.held, frozen: !!app.world.engine?.frozen }));
+    const id = "guide_bunny", begin = async () => { await p.evaluate((i) => place(i), id); await wait(900); const b = await p.evaluateHandle(() => [...document.querySelectorAll("button")].find((b) => /Talk/.test(b.textContent) && b.checkVisibility())); await b.asElement().click(); await p.waitForSelector(".tbar:not([inert])"); await wait(900); };
+    if (how === "Favors") { await p.evaluate(() => app.go("quests")); await wait(700); }
+    await p.evaluate(() => app.go("home", { walk: true })); await p.waitForFunction((i) => !!app.world.actor(i)?.model, { timeout: 20000 }, id); await wait(1500);
+    for (const round of [1, 2]) { await begin(); const a = await where(); await p.evaluate(() => history.back()); await wait(900); const z = await where(); check(`${size}, by ${how}, ${round}: Back closes the talk and she is still on the island, free to walk`, a.talk && z.screen === "home" && z.walk && !z.talk && !z.held && !z.frozen, { a, z }); }
+    await begin(); await p.keyboard.press("Escape"); await wait(500); const e = await where(); check(size + ": Escape does the same", e.walk && !e.talk && !e.held, e);
+    for (const [name, sel, open] of [["the drawer with the moves", ".soc", ["#moves"]], ["photo mode", ".cam", ["#moves", "#photo"]]]) {
+      for (const x of open) { await p.click(x); await wait(400); } await p.waitForSelector(sel, { timeout: 8000 }); await wait(500); await p.evaluate(() => history.back()); await wait(700); const m = await where(); check(`${size}: Back closes ${name} first`, m.walk && !(await p.$(sel)), m); }
+    await p.evaluate(() => history.back()); await wait(1200); const l = await where(); check(size + ": the next Back leaves, one step", how === "Favors" ? l.screen === "quests" : l.screen === "home" && !l.walk, l);
+    await d.clean("back " + size);
+  }
+}
 finish();

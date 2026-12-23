@@ -118,7 +118,7 @@ export class Rig {
     const t = this.target(p, [0, 0]), at = o.at || [p.x, p.z];
     this.held = {
       x: at.length > 2 ? at[0] : at[0], y: at.length > 2 ? at[1] : o.y ?? p.y, z: at.length > 2 ? at[2] : at[1],
-      dist: o.dist ?? t.dist, pitch: o.pitch != null ? rad(o.pitch) : t.pitch, yaw: o.yaw != null ? rad(o.yaw) : t.yaw, lift: o.lift ?? 0, with: o.with, her: o.her !== false,
+      dist: o.dist ?? t.dist, pitch: o.pitch != null ? rad(o.pitch) : t.pitch, yaw: o.yaw != null ? rad(o.yaw) : t.yaw, lift: o.lift ?? 0, with: o.with, her: o.her !== false, clear: !!o.clear,
       omega: this.reduce ? 60 : 5000 / Math.max(80, o.ms ?? 1400),
     };
   }

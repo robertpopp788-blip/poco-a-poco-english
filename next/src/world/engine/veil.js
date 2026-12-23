@@ -45,10 +45,11 @@ export class Veil {
   constructor() { this.gone = new Map(); this.hung = new Map(); this.boxes = new WeakMap(); this.mask = new Uint8Array(NX * NY); this.count = 0; this.aside = new Aside(); this.stays = null; } // stays: ids of things that are being looked at (Name it): never taken out
   clear() { this.gone.clear(); this.hung.clear(); this.aside.clear(); }
 
-  /** Look every few frames; fade every frame. fixed: merged scenery. loose: boats, rides. now: no fading (a jump). people: only while the camera is borrowed. */
-  update(dt, { cam, player, height, fixed, loose, now, w, h, ground, people = [], who, her, keep }) {
+  /** Look every few frames; fade every frame. fixed: merged scenery. loose: boats, rides. now: no fading (a jump). people: only while the camera is borrowed.
+      faces: those of them whose head and chest nothing may cover, not even a lamp post (world.look({ clear: true })). */
+  update(dt, { cam, player, height, fixed, loose, now, w, h, ground, people = [], who, her, keep, faces = [] }) {
     this.keep = keep;
-    if (now || --this.count <= 0) { this.count = 6; this.#look(cam, player, height, fixed, loose, w / h, ground); if (people.length || this.aside.out.size) this.aside.look(cam, player, people, who, her); }
+    if (now || --this.count <= 0) { this.count = 6; this.#look(cam, player, height, fixed, loose, w / h, ground, faces); if (people.length || this.aside.out.size) this.aside.look(cam, player, people, who, her); }
     this.aside.fade(dt, now);
     for (const [key, g] of this.gone) {
       const k = now || g.want === g.k ? g.want : g.want > g.k ? Math.min(1, g.k + dt / 0.22) : Math.max(0, g.k - dt / 0.35);
@@ -57,20 +58,21 @@ export class Veil {
     }
   }
 
-  #look(cam, p, height, fixed, loose, aspect, ground) {
+  #look(cam, p, height, fixed, loose, aspect, ground, faces) {
     cam.updateMatrixWorld(); M.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
-    const tall = Math.max(1, height), mid = V.set(p.x, p.y + tall * 0.5, p.z).applyMatrix4(cam.matrixWorldInverse).z, e = cam.projectionMatrix.elements;
-    V.set(p.x, p.y + tall * 0.5, p.z).applyMatrix4(M); const sy = e[5] / -mid, sx = e[0] / -mid;
-    // A window around her: 3.4 m wide and high. Its middle is she herself.
-    this.eye = { x: V.x, y: V.y, rx: 1.7 * sx, ry: 1.7 * sy, z: -mid - 0.45, bx: 0.3 / 1.7, by: tall * 0.5 / 1.7 };
+    const tall = Math.max(1, height), e = cam.projectionMatrix.elements;
+    // A window around her: 3.4 m wide and high. Its middle (half: how far up and down) is she herself.
+    const eye = (q, up, half) => { const mid = V.set(q.x, q.y + up, q.z).applyMatrix4(cam.matrixWorldInverse).z; V.set(q.x, q.y + up, q.z).applyMatrix4(M); return { x: V.x, y: V.y, rx: 1.7 * e[0] / -mid, ry: 1.7 * e[5] / -mid, z: -mid - 0.45, bx: 0.3 / 1.7, by: half / 1.7 }; };
+    const eyes = [eye(p, tall * 0.5, tall * 0.5), ...faces.map(a => { const h = Math.max(0.7, a.height ?? 1.25); return eye(a.position, h * 0.72, h * 0.3); })], feet = [p, ...faces.map(a => a.position)];
+    const near = b => eyes.some(o => this.#near(b, o)), sat = b => feet.some(q => under(b, q));
     const seen = new Map(), at = cam.position;
     for (const m of fixed) {
-      const u = m.userData; if (u.ground || u.far || !m.visible || !this.#near(u.box)) continue;
-      if (u.things) { for (const t of u.things) if (!t.low && !this.stays?.has(t.owner.id) && t.owner.name !== this.keep && !under(t.box, p) && this.#near(t.box)) put(t.owner, t.box, { m, t }); } else if (!m.isInstancedMesh) put(m, u.box, { o: m });
+      const u = m.userData; if (u.ground || u.far || !m.visible || !near(u.box)) continue;
+      if (u.things) { for (const t of u.things) if (!t.low && !this.stays?.has(t.owner.id) && t.owner.name !== this.keep && !sat(t.box) && near(t.box)) put(t.owner, t.box, { m, t }); } else if (!m.isInstancedMesh) put(m, u.box, { o: m });
     }
     for (const o of loose) {
       if (fixed.includes(o) || !o.visible || o.isInstancedMesh || o.userData.stays || this.stays?.has(o.id) || o.name === this.keep) continue;
-      const b = this.#box(o); if (!b.isEmpty() && b.max.y - b.min.y > 0.7 && this.#near(b)) put(o, b, { o });
+      const b = this.#box(o); if (!b.isEmpty() && b.max.y - b.min.y > 0.7 && !(faces.length && sat(b)) && near(b)) put(o, b, { o });
     }
     function put(key, box, part) { let s = seen.get(key); if (!s) seen.set(key, s = { box: new Box3(), parts: [] }); s.box.union(box); s.parts.push(part); }
     const keep = new Set();
@@ -78,7 +80,7 @@ export class Veil {
       const g = this.gone.get(key), inside = B.copy(box).expandByScalar(0.35).containsPoint(at) && !box.containsPoint(V.set(p.x, p.y + 0.3, p.z)) && // the room both are in stays round them
          box.max.y - box.min.y < 12 && Math.max(box.max.x - box.min.x, box.max.z - box.min.z) < 13;
       const under = /^roof/i.test(key.name || "") && p.x > box.min.x && p.x < box.max.x && p.z > box.min.z && p.z < box.max.z && p.y < box.max.y; // a roof over her head
-      const [body, wide] = inside || under ? [1, 1] : this.#cover(parts);
+      let [body, wide] = inside || under ? [1, 1] : this.#cover(parts, eyes[0]); if (body <= 0.15) for (const o of eyes.slice(1)) body = Math.max(body, this.#cover(parts, o)[0]);
       if (g ? body > 0.06 || wide > 0.34 : body > 0.15 || wide > 0.52) { keep.add(key); if (g) g.want = 1; else this.gone.set(key, fader(parts, 1));
         // What hangs on it (lanterns in a tree, a swing) goes along, it can't stay in the air.
         for (const [k2, p2] of this.#hanging(key, box, fixed, loose, ground)) { if (this.stays?.has(k2.id)) continue; keep.add(k2); const h = this.gone.get(k2); if (h) h.want = 1; else this.gone.set(k2, fader(p2, 1)); }
@@ -99,8 +101,8 @@ export class Veil {
     return this.hung.get(key);
   }
   // Could this box be in the window, in front of her? Its eight corners on the screen.
-  #near(b) {
-    const { x, y, rx, ry, z } = this.eye; let x0 = 9, x1 = -9, y0 = 9, y1 = -9, front = Infinity, e = M.elements;
+  #near(b, { x, y, rx, ry, z }) {
+    let x0 = 9, x1 = -9, y0 = 9, y1 = -9, front = Infinity, e = M.elements;
     for (let i = 0; i < 8; i++) {
       const px = i & 1 ? b.max.x : b.min.x, py = i & 2 ? b.max.y : b.min.y, pz = i & 4 ? b.max.z : b.min.z, w = e[3] * px + e[7] * py + e[11] * pz + e[15];
       front = Math.min(front, w); if (w < 0.1) return z > 0.1; // it reaches behind the camera
@@ -110,8 +112,8 @@ export class Veil {
     return front < z && x0 < x + rx && x1 > x - rx && y0 < y + ry && y1 > y - ry;
   }
   // How much of her, and of the window around her, does it cover? Its triangles, drawn small.
-  #cover(parts) {
-    const mask = this.mask.fill(0), eye = this.eye;
+  #cover(parts, eye) {
+    const mask = this.mask.fill(0);
     for (const { m, t, o } of parts) {
       if (t) draw(m.geometry, m.userData.fine, M, t.start, t.count, eye, mask);
       else o.traverse(c => { if (c.isMesh && c.visible && !c.isInstancedMesh && !c.isSkinnedMesh) { MW.multiplyMatrices(M, c.matrixWorld); const g = c.geometry; draw(g, g.index, MW, 0, (g.index || g.attributes.position).count, eye, mask); } });

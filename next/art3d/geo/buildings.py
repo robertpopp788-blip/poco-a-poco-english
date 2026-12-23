@@ -349,22 +349,29 @@ def signpost(arms, h=2.75):
     return g
 
 
+def two_lines(a, b, h, w=1.3):
+    """A narrow name in two rows, for signs one sees between other things."""
+    row = lambda t: sign(t, h, GLOW, NAVY, "#fffaf0", w=w, fit=w - .22, r=.2, kind="glow")
+    return row(b) + row(a).move(0, 0, h * 1.68 + .05)
+
+
 def armillary():
     """The world-tour kiosk: a standing globe inside golden rings, on a stone foot."""
     g = lathe([(.72, 0), (.72, .16), (.5, .22), (.42, .3), (.36, .62), (.5, .72), (.5, .84)], "#fffaf0", 16, soft=30)
     g += ring(.6, .02, "#2f63d6", 20, 4).move(0, 0, .2)
     z = 1.62; g += globe(.5, n=16, step=18, spin=2.0).move(0, 0, z) + tube([(0, 0, .8), (0, 0, 1.14)], .06, GOLD, 8)
     for t in ((0, .41), (pi / 2, .41), (.55, 0)): g += ring(.7, .03, GOLD, 28, 5).turn(x=t[0], y=t[1]).move(0, 0, z)
-    return g + sign("WORLD ATLAS", .22, GLOW, NAVY, "#fffaf0", kind="glow").turn(x=-.25).move(0, -.66, .2)
+    return g + two_lines("WORLD", "ATLAS", .22, 1.12).turn(x=-.25).move(0, -.66, .1)
 
 
 def stage():
     """The quiz stage: a round floor, two stands (their big buttons move, see buzzer), the name up on the wall and a star on top."""
     g = lathe([(1.9, 0), (1.9, .2), (1.84, .26)], P["wood"], 28).mottle(.05, .5) + lathe([(1.93, .06), (1.95, .1), (1.93, .15)], GOLD, 28, close=False)
-    back = [(1.55 * cos(a), 1.75 + 1.05 * sin(a)) for a in np.linspace(0, pi, 15)]; back = [(-1.55, 0), (1.55, 0), *back]
+    UP = 1.0                                                         # high enough to be read over the pavilion, from the dock
+    back = [(1.55 * cos(a), 1.75 + UP + 1.05 * sin(a)) for a in np.linspace(0, pi, 15)]; back = [(-1.55, 0), (1.55, 0), *back]
     g += panel(back, .16, P["roof2"], r=.05, both=True).move(0, 1.12, .24) + panel([(x * .88, z * .93 + .05) for x, z in back], .2, light(P["roof2"], .22), r=.03).move(0, 1.12, .24)
-    g += panel([(x * .62, z * .62) for x, z in star(1, .5)], .12, GOLD, r=.05).scale(.5).move(0, 1.06, 3.0)
-    g += text("QUIZ SHOW", .4, GLOW, fit=1.95, kind="glow").move(0, .9, 2.06)
+    g += panel([(x * .62, z * .62) for x, z in star(1, .5)], .12, GOLD, r=.05).scale(.5).move(0, 1.06, 3.0 + UP)
+    g += text("QUIZ SHOW", .5, GLOW, fit=2.4, kind="glow").move(0, .9, 1.9 + UP)
     for k, c in ((-1, "#e4007c"), (1, "#00a091")):
         g += box(.62, .5, .8, c, .06, taper=-.05).move(k * .82, .05, .26) + box(.78, .62, .08, "#fffaf0", .03, floor=True).move(k * .82, .05, 1.06)
         g += lathe([(.24, 0), (.24, .03), (.2, .05)], P["wood2"], 18).move(k * .82, .05, 1.14)

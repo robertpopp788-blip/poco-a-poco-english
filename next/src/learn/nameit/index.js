@@ -54,6 +54,8 @@ export default async function (root, params, ctx) {
       Button(t("Name five things", "Nombra cinco cosas"), () => begin("name"), { wide: true, id: "nm-go", icon: "play" }), how,
       el("div.nm-two", !world.flat && Button(t("Find it", "Búscalo"), () => begin("find"), { kind: "soft", icon: "search", id: "nm-find" }), Button(t("My words", "Mis palabras"), () => app.go("mywords"), { kind: "soft", icon: "cards", id: "nm-words" })));
   }
+  /* Help in Spanish only for those who learn English; the same words help nobody on the Spanish side. */
+  const help = (en, es) => (learn === "en" ? t(en, es) : en), note = (en, es) => (learn === "en" ? line([en, es]) : [en]);
   const line = ([en, es]) => { const x = t(en, es); return [x.main, x.help && el("small.nm-help", { lang: "es" }, x.help)].filter(Boolean); };
 
   /* ---------- five things ---------- */
@@ -73,7 +75,7 @@ export default async function (root, params, ctx) {
       top = [steps(), el("h2.title", ...(world.flat ? [learn === "en" ? "In English?" : "In Spanish?"] : line(["What's this?", "¿Qué es esto?"])))];
     ({ tap: byTap, type: byType, say: bySay })[K.mine().how](x, [...top, flat]);
   }
-  const pass = (x) => Button("Show me", () => judge(x, false, { shown: true }), { kind: "quiet", id: "nm-pass" });
+  const pass = (x) => Button(help("Show me", "Muéstrame"), () => judge(x, false, { shown: true }), { kind: "quiet", id: "nm-pass" });
   function byTap(x, top) {
     const pool = list.map((y) => y.key).filter((k) => !WIDE.has(k)), all = choices(x.key, pool, learn), note = el("p.nm-note", { role: "status" });
     const cs = all.map((k, i) => { const c = Choice(label(k, learn).big, () => {
@@ -84,16 +86,16 @@ export default async function (root, params, ctx) {
     draw(...top, el("div.nm-opts", cs), note);
   }
   function byType(x, top) {
-    const input = el("input.input", { type: "text", id: "nm-in", lang: learn, autocomplete: "off", autocapitalize: "none", spellcheck: false, enterkeyhint: "done", "aria-label": "Its name", placeholder: learn === "en" ? "Its name in English" : "el or la, and its name" }), note = el("p.nm-note", { role: "status" });
+    const input = el("input.input", { type: "text", id: "nm-in", lang: learn, autocomplete: "off", autocapitalize: "none", spellcheck: false, enterkeyhint: "done", "aria-label": "Its name", placeholder: learn === "en" ? "Its name in English" : "el or la, and its name" }), msg = el("p.nm-note", { role: "status" });
     const go = () => {
       const v = check(input.value, x.key, learn); if (v === "empty" || r.over) return input.focus();
       if (counts(v)) return judge(x, !r.tries, { note: v, ms: r.first || performance.now() - r.t0 });
       r.first ||= performance.now() - r.t0; if (r.tries++ || v === "article") return judge(x, false, { note: v });
-      sound.cue(false, 0); note.textContent = v === "close" ? "So close. Look at the letters once more." : "Not that one. Have another look."; input.select();
+      sound.cue(false, 0); msg.replaceChildren(...(v === "close" ? note("So close. Look at the letters once more.", "Casi. Mira las letras otra vez.") : note("Not that one. Have another look.", "Ese no es. Míralo otra vez."))); input.select();
     };
-    const hint = Button("Hint", () => { r.hint = true; note.replaceChildren("It starts with ", el("b", { lang: learn }, startOf(x.key, learn)), world.flat ? "" : `, and it's “${label(x.key, learn).small}”`); hint.disabled = true; input.focus(); }, { kind: "quiet" });
+    const hint = Button(help("Hint", "Pista"), () => { r.hint = true; msg.replaceChildren("It starts with ", el("b", { lang: learn }, startOf(x.key, learn)), world.flat ? "" : `, and it's “${label(x.key, learn).small}”`); hint.disabled = true; input.focus(); }, { kind: "quiet" });
     r.first = 0;
-    draw(...top, el("form.nm-form", { onsubmit: (e) => { e.preventDefault(); go(); } }, input, Button("Check", null, { type: "submit", id: "nm-check" })), learn === "es" && letters(input), note, el("div.nm-foot", hint, pass(x)));
+    draw(...top, el("form.nm-form", { onsubmit: (e) => { e.preventDefault(); go(); } }, input, Button(help("Check", "Revisar"), null, { type: "submit", id: "nm-check" })), learn === "es" && letters(input), msg, el("div.nm-foot", hint, pass(x)));
     if (matchMedia("(pointer: fine)").matches) input.focus({ preventScroll: true });
   }
   function bySay(x, top) {
@@ -106,9 +108,9 @@ export default async function (root, params, ctx) {
   }
 
   function find(x) {
-    shine(null); world.look(null); tags?.show([]); const l = label(x.key, learn), note = el("p.nm-note", { role: "status" });
-    r.note = note; draw(steps(), el("h2.title", ...line(["Find it on the island", "Búscalo en la isla"])), el("div.nm-word", el("p.display", { lang: learn }, l.article && el("em", { "data-g": l.g }, l.article), " ", l.article ? l.big.slice(l.article.length + 1) : l.big), IconButton("sound", "Hear it", () => K.say(x.key), { kind: "soft" })), note,
-      el("div.nm-foot", Button("Hint", (e) => { r.hint = true; note.textContent = `It means “${l.small}”.`; e.currentTarget.disabled = true; show(x); }, { kind: "quiet", id: "nm-hint" }), pass(x)));
+    shine(null); world.look(null); tags?.show([]); const l = label(x.key, learn), msg = el("p.nm-note", { role: "status" });
+    r.note = msg; draw(steps(), el("h2.title", ...line(["Find it on the island", "Búscalo en la isla"])), el("div.nm-word", el("p.display", { lang: learn }, l.article && el("em", { "data-g": l.g }, l.article), " ", l.article ? l.big.slice(l.article.length + 1) : l.big), IconButton("sound", "Hear it", () => K.say(x.key), { kind: "soft" })), msg,
+      el("div.nm-foot", Button(help("Hint", "Pista"), (e) => { r.hint = true; msg.replaceChildren(...note(`It means “${l.small}”.`, `Significa “${l.small}”.`)); e.currentTarget.disabled = true; show(x); }, { kind: "quiet", id: "nm-hint" }), pass(x)));
     K.say(x.key);
   }
   const show = (x) => { shine(x); visit(x); };
