@@ -125,7 +125,7 @@ export function load() {
    full: the phone has no room. The game goes on from memory, says so ("save:failed", then "save:ok"), and the account still gets everything. */
 let raw = null, before = [], full = false, meet = null, foreign = false; // before: the last few texts, newest first. Two tabs can write in the same moment, and what both grew from is one of these
 /* visited: somebody else wrote here while this game was closed. The next flush() brings it in. */
-export const visited = () => foreign, texts = () => [raw, ...before], heard = (j) => { before = [j, ...before].slice(0, 4); };
+export const visited = () => foreign, texts = () => [raw, ...before];
 let left = null; // left(): another tab signed out, or somebody else in: this page is on its way out and writes nothing more (cloud.js)
 export const leaving = (fn) => { left = fn; }, away = () => !!left?.();
 export const isFull = () => full, pending = () => !!timer, meeting = (fn) => { meet = fn; };
@@ -170,6 +170,8 @@ export function flush() {
 function swap(S) { const o = state.S; if (S === o) return; for (const k of Object.keys(o)) delete o[k]; Object.assign(o, repair(S)); emit("state", o); }
 /* Another tab's newer text, when this one has nothing to say. */
 export function adopt(j) { if (left?.()) return; const S = parse(j); if (!S || !state.S) return; clearTimeout(timer); timer = 0; swap(S); before = [raw, ...before].slice(0, 4); raw = j; if (get(KEY) === j && set(OWN, j) === false) del(OWN); } // a page that slept hears old news first: what is there by now may be newer
+/* A text of another tab that this one's took the place of in the same moment. */
+export function bring(j) { if (!state.S || left?.()) return; const S = meet?.(texts(), j, state.S); if (S) swap(S); before = [j, ...before].slice(0, 4); save({ quiet: true }); flush(); }
 export function forget() { if (get(KEY) === null) del(OWN); clearTimeout(timer); timer = 0; state.S = null; raw = null; before = []; }
 /* Take over another copy of the progress (the cloud's, a pasted backup). keep: don't count it as a new change. */
 export function replace(S, { keep = false } = {}) {

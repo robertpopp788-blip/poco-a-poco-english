@@ -5,7 +5,7 @@
 import * as St from "./state.js";
 import * as router from "./router.js";
 import { key, isShut, shut } from "./guard.js";
-import { merge, contains, fed, follows } from "./merge.js";
+import { merge, contains, fed, follows, same } from "./merge.js";
 import { keep, texts, erased } from "./copies.js";
 import { emit } from "./bus.js";
 
@@ -16,16 +16,25 @@ const from = () => [base(), ...[...new Set([...St.texts(), ...texts()])].map((x)
 St.meeting((was, there, mine) => {
   const theirs = St.parse(there); if (!theirs) { keep("broken", there); return mine; }
   const grown = from(); if (old(theirs)) keep("tab", there);
+  const plain = (X) => ({ ...X, savedAt: 0, next: { ...X.next, by: 0 } });
   const { S, ask } = merge(grown, theirs, mine), late = (X) => { X.savedAt = X.next.by = Math.max(theirs.savedAt || 0, mine.savedAt || 0) + 1; return X; }; // newer than either: it has to reach the account
+  if (S && !old(theirs) && (theirs.savedAt || 0) >= (mine.savedAt || 0) && same(plain(S), plain(theirs))) return theirs; // it is all there: the same text once more is no news to anybody
   if (S) return late(S);
   const here = !document.hidden; if (here || !old(theirs)) keep("tab", here ? there : JSON.stringify(mine)); // both did something on the island: the page in front goes on, the other is kept
   return late(here || old(theirs) ? ask.mine : ask.theirs);
 });
+/* now has everything of was. */
+const has = (now, was) => !!was && contains(now, was) && follows(now, was) && fed(now, was);
+/* Every text that ever lay there comes by here, late and in a row. When two tabs write in the same moment each still finds its own text there while the news has the other's:
+   then the news is brought in, once. Only what is missing is ever a reason to write, or three tabs would answer each other without end. */
 addEventListener("storage", (e) => {
   if (e.key !== key(St.KEY) || !St.state.S || isShut() || St.away()) return; // somebody else is in by now, and this page starts again (cloud.js)
   if (e.newValue === null) { const b = base(); if (!erased(St.state.S, null) && (!b || !contains(b, St.state.S))) keep("lost", St.state.S); St.forget(); if (localStorage.getItem(St.KEY) === null) return void router.reset("welcome"); shut(); return location.reload(); } // reload: somebody has started there since // signed out or erased over there
   const theirs = St.parse(e.newValue); if (theirs && old(theirs)) emit("old:page"); // it is about to write over the account too
   if (St.pending()) return St.flush();
-  if (theirs && !old(theirs) && St.texts().includes(e.oldValue) && contains(theirs, St.state.S) && follows(theirs, St.state.S) && fed(theirs, St.state.S)) { if (!router.current()?.full) St.adopt(e.newValue); else St.heard(e.newValue); } // in a lesson: at its next save. Until then it knows that text, or three tabs in lessons would answer each other without end
+  const there = localStorage.getItem(St.KEY), now = St.parse(there), ours = theirs && !old(theirs), full = router.current()?.full; if (there === null) return; // gone since: that news is on its way
+  if (ours && there === St.texts()[0]) { if (!has(St.state.S, theirs)) St.bring(e.newValue); return; }
+  if (now && !old(now) && has(now, theirs) && has(now, St.state.S)) { if (!full) St.adopt(there); } // in a lesson: at its next save
+  else if (ours && there !== e.newValue && !full && has(theirs, St.state.S)) St.adopt(e.newValue); // written over since by a page that never saw it: the next news brings them together
   else { St.save({ quiet: true }); St.flush(); }
 });
