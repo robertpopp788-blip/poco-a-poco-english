@@ -6,7 +6,7 @@ import * as A from "../actions.js";
 import * as P from "../place.js";
 import { about } from "../about.js";
 import { choices, priceOf, setWish, wish } from "../wish.js";
-import { farmName, nameOf, openTill, opensAt } from "../words.js";
+import { farmName, nameOf, openTill, opensAt, num } from "../words.js";
 
 const CATS = [["fields", "Fields", "farm_flowers"], ["farm", "Animals", "chicken"], ["companions", "Companions", "kitten"], ["cozy", "Outdoors", "bench"], ["home", "Home", "sofa"], ["wear", "Clothes", "sunhat"], ["land", "Land", "land2"], ["villages", "Villages", "shop"]];
 const IN = { farm: ["farm"], companions: ["companions"], cozy: ["cozy", "garden", "fun"], home: ["home"], wear: ["wear", "pet"], land: ["land"] };
@@ -23,7 +23,7 @@ export default async function (root, params, ctx) {
   const page = Screen(root, ctx, { title: ["Shop", "Tienda"], wide: true });
 
   /* Tiles: what you can still buy first, by price; what is yours at the end. */
-  const field = (f) => ({ id: "farm_" + f.key, name: farmName(f.key), price: f.price, stop: f.unlocked ? { owned: true, why: ["Yours", "Ya es tuyo"] } : jobs.locked() ? { tax: true, why: ["Closed until your taxes are paid", "Cerrado hasta que pagues tus impuestos"] } : ECO().carrots < f.price ? { short: f.price - ECO().carrots, why: [`Need ${f.price - ECO().carrots} more`, `Te faltan ${f.price - ECO().carrots}`] } : null });
+  const field = (f) => ({ id: "farm_" + f.key, name: farmName(f.key), price: f.price, stop: f.unlocked ? { owned: true, why: ["Yours", "Ya es tuyo"] } : jobs.locked() ? { tax: true, why: ["Closed until your taxes are paid", "Cerrado hasta que pagues tus impuestos"] } : ECO().carrots < f.price ? { short: f.price - ECO().carrots, why: [`Need ${num(f.price - ECO().carrots)} more`, `Te faltan ${num(f.price - ECO().carrots)}`] } : null });
   const thing = (it) => ({ id: it.id, name: nameOf(it.id), price: it.price, stop: A.blocked(it.id) });
   function list() {
     if (cat === "fields") return crops.farms().map(field);
@@ -54,7 +54,7 @@ export default async function (root, params, ctx) {
   }
   /* Her own goal: everything one can save for, the cheapest first. */
   function choose() {
-    const now = wish()?.id, box = el("div.li-grid.small"), s = Sheet(box, { title: "What are you saving for?", sub: T(["It stays your goal until you buy it or pick another.", "Será tu meta hasta que lo compres o elijas otra."]), width: 640 });
+    const now = wish()?.id, box = el("div.li-grid.small.li-choose"), s = Sheet(box, { title: "What are you saving for?", sub: T(["It stays your goal until you buy it or pick another.", "Será tu meta hasta que lo compres o elijas otra."]), width: 640 });
     box.append(...choices().map((id) => { const x = entry(id), on = id === now; return el("button.li-tile", { type: "button", "data-id": id, "aria-pressed": String(on), class: on ? "on" : "", onclick: () => { if (wish()?.id !== id) setWish(id); s.close(); draw(); } }, el("span.p", Pic(id)), el("b", L(x.name)), Carrots(x.price)); }));
     box.querySelector(".on")?.scrollIntoView({ block: "center" });
   }
@@ -80,9 +80,9 @@ function counter(x, { buy, again, done, holder }) {
       r ? el("p.li-yes", { role: "status" }, Icon("check"), L(r.text)) : null,
       gone ? (r ? null : el("p.li-why.wide", Icon("check"), L(x.stop.why))) : Buy(r ? ["Another one", "Otro más"] : ["Buy", "Comprar"], x.price, x.stop, () => {
         const res = buy(); if (!res.ok) { x = again(); draw(); return app.toast(T(res.why)); }
-        x = again() || x; done(); draw(res); burst(box.querySelector(".big"), null, `−${res.cost}`);
+        x = again() || x; done(); draw(res); burst(box.querySelector(".big"), null, `−${num(res.cost)}`);
       }, { kind: r ? "soft" : "main", wide: true }),
-      !gone && !x.stop && !r ? el("p.small.dim.c", words(T([`You'll have ${money(have - x.price)} left`, `Te quedarán ${have - x.price} zanahorias`]))) : null,
+      !gone && !x.stop && !r ? el("p.small.dim.c", words(T([`You'll have ${money(have - x.price)} left`, `Te quedarán ${num(have - x.price)} zanahorias`]))) : null,
       x.stop?.tax ? Button(T(["See the bill", "Ver la cuenta"]), () => { sheet.close(); app.go("taxes"); }, { wide: true, kind: "soft" }) : null,
       x.stop?.short && priceOf(ECO(), x.id) ? Button(T(saving ? ["Saving for this", "Ahorrando para esto"] : ["Save for this", "Ahorrar para esto"]), () => { if (!saving) setWish(x.id); sheet.close(); done(); }, { wide: true, kind: saving ? "pop" : "soft", icon: saving ? "check" : "star" }) : null,
       then, r ? Button(T(["Done", "Listo"]), () => sheet.close(), { wide: true, kind: then ? "quiet" : gone ? "main" : "soft" }) : null);
@@ -97,7 +97,7 @@ function next(id, sheet) {
   if (id.startsWith("farm_")) return go(["See your new field", "Ver tu campo nuevo"], "home", { walk: true, place: "home", field: id.slice(5) });
   if (it?.animal) return go(["See it at home", "Verlo en casa"], "home", { walk: true, place: "home" });
   if (it?.slot) return go(["Wear it", "Ponérmelo"], "wardrobe");
-  if (it?.meal) return go(["Meet your companion", "Conócelo"], "home", { walk: true, place: "home" });
+  if (it?.meal) return go(["Meet your companion", "Conócelo"], "home", { walk: true, place: "home", pet: id });
   if (P.FINISH(id)) return Button(T(["See it in the cottage", "Verlo en la casita"]), () => { sheet.close(); if (ECO()[P.FINISH(id)] !== id) P.finish(id); app.go("home", { walk: true, place: "house" }); }, { wide: true, kind: "main", end: Icon("next") });
   if (P.canPlace(id) && P.spare(id) > 0) return go(P.inside(id) ? ["Put it in the cottage", "Ponerlo en la casita"] : ["Put it on the island", "Ponerlo en la isla"], "decorate", { id });
   if (farm.species[id]) return go(["Choose an animal", "Elegir un animal"], "shop", { item: farm.species[id].animal });
@@ -112,7 +112,7 @@ function village(root, id, params, ctx) {
   const v0 = shops.view(id), holder = el("div.li-grid");
   const page = Screen(root, ctx, { title: app.side === "es" ? v0.es : [v0.en, ""], wide: true });
   page.classList.add("li-village");
-  const line = (l) => ({ id: l.id, name: [l.en, l.es], price: l.price, off: l.off, left: l.left, special: l.special, stop: !l.why ? null : { why: l.why === "carrots" ? [`Need ${l.price - ECO().carrots} more`, `Te faltan ${l.price - ECO().carrots}`] : l.why === "closed" || l.why === "sunday" || l.why === "dayoff" ? opensAt(shops.view(id), now()) : A.SHOPWHY[l.why], owned: l.why === "owned", short: l.why === "carrots" ? l.price - ECO().carrots : 0, tax: l.why === "taxes" } });
+  const line = (l) => ({ id: l.id, name: [l.en, l.es], price: l.price, off: l.off, left: l.left, special: l.special, stop: !l.why ? null : { why: l.why === "carrots" ? [`Need ${num(l.price - ECO().carrots)} more`, `Te faltan ${num(l.price - ECO().carrots)}`] : l.why === "closed" || l.why === "sunday" || l.why === "dayoff" ? opensAt(shops.view(id), now()) : A.SHOPWHY[l.why], owned: l.why === "owned", short: l.why === "carrots" ? l.price - ECO().carrots : 0, tax: l.why === "taxes" } });
   const room = el("img.li-room", { src: app.own(`art/shops/${id}.webp`), alt: "", width: 1200, height: 500, decoding: "async", onerror: () => { room.dataset.gone = 1; room.remove(); } }); // the shop from the inside: art3d/shops
   const open = (l) => counter(line(l), { buy: () => A.buyAt(id, l.id), again: () => { const n = shops.view(id).stock.find((x) => x.id === l.id); return n && line(n); }, done: draw, holder });
   function draw() {

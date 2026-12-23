@@ -70,6 +70,7 @@ const both = (a, b, key) => { const has = new Set(list(a).map(key)); return list
 export function keepsakes(S, o) {
   const e = S.eco, f = o.eco || {}, l = S.life || (o.life ? (S.life = {}) : null), m = o.life || {}; if (!e) return S;
   try {
+    const bye = o.next?.life?.farewell?.seen; if (bye) { const x = ((S.next ||= {}).life ||= {}).farewell ||= {}; x.seen = { ...x.seen }; for (const k in bye) x.seen[k] = late(x.seen[k], bye[k]); } // a goodbye (life/farewell.js) is said once, on either device
     if (f.fish) e.fish = more(e.fish, f.fish);
     if (f.diary) { const dead = new Set(list(e.farm?.losses)); e.diary = both(e.diary, list(f.diary).filter((x) => x?.id !== "memorial" && !(/^In memory of (.+?)\./.exec(x?.en) && !dead.has(/^In memory of (.+?)\./.exec(x.en)[1]))), (x) => [x?.id, x?.date, x?.en].join("|")).sort((a, b) => ((a.date || "") < (b.date || "") ? -1 : (a.date || "") > (b.date || "") ? 1 : 0)); }
     if (e.crops && f.crops?.harvested) e.crops.harvested = more(e.crops.harvested, f.crops.harvested);

@@ -16,6 +16,8 @@ export function dayName(key, today) {
   const [, m, d] = key.split("-");
   return [`${MONTHS[m - 1][0]} ${+d}`, `${+d} de ${MONTHS[m - 1][1]}`];
 }
+/* Every number a player reads: 4,673. */
+export const num = (n) => Number(n || 0).toLocaleString("en");
 export const days = (n) => [`${n} ${n === 1 ? "day" : "days"}`, `${n} ${n === 1 ? "día" : "días"}`];
 export const nameOf = (id) => { const it = item(id) || pets.types.get(id); return it ? [it.en, it.es] : [id, id]; };
 export const petName = nameOf;

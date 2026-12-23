@@ -6,7 +6,7 @@ import * as A from "../actions.js";
 import * as R from "../round.js";
 import { round } from "../index.js";
 import { addD, dnum } from "../rules/dates.js";
-import { dayName, days, farmName, low, nameOf } from "../words.js";
+import { dayName, days, farmName, low, nameOf, num } from "../words.js";
 import { wish, wishId } from "../wish.js";
 
 const SHORT = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"], KORT = ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"];
@@ -111,7 +111,7 @@ export default async function (root, params, ctx) {
     const f = crops.farms().find((x) => x.key === key), fish = f.kind === "fish", box = el("div.li-more");
     const d = Sheet(box, { title: farmName(key)[0] });
     const again = (r) => { if (r.ok) { d.close(); done(r, root.querySelector(`[data-farm="${key}"] .li-pic`)); } else app.toast(T(r.why)); };
-    const e = ECO(), stop = (price) => (jobs.locked() ? { why: ["Closed until your taxes are paid", "Cerrado hasta que pagues tus impuestos"] } : e.carrots < price ? { why: [`Need ${price - e.carrots} more`, `Te faltan ${price - e.carrots}`] } : null);
+    const e = ECO(), stop = (price) => (jobs.locked() ? { why: ["Closed until your taxes are paid", "Cerrado hasta que pagues tus impuestos"] } : e.carrots < price ? { why: [`Need ${num(price - e.carrots)} more`, `Te faltan ${num(price - e.carrots)}`] } : null);
     const line = (pic, name, sub, end) => el("div.li-offer", Pic(pic), el("div.t", el("b", L(name)), el("small", words(T(sub)))), end);
     box.append(...[
       f.plots.length < f.maxPlots ? line("farm_" + key, ["One more plot", "Una parcela más"], [`You have ${f.plots.length} of ${f.maxPlots}`, `Tienes ${f.plots.length} de ${f.maxPlots}`], Buy(null, f.plotPrice, stop(f.plotPrice), () => again(A.addPlot(key)))) : null,
@@ -159,7 +159,7 @@ export default async function (root, params, ctx) {
     const w = wishId(), first = locked.filter((f) => "farm_" + f.key === w).concat(locked.filter((f) => "farm_" + f.key !== w)), list = showAll ? first : first.slice(0, have ? 1 : 2), e = ECO();
     return el("section.li-all", Head(have ? ["Another field", "Otro campo"] : ["Your first field", "Tu primer campo"], locked.length > list.length ? Button(T([`See all ${locked.length}`, `Ver los ${locked.length}`]), () => { showAll = true; draw(); }, { kind: "quiet", small: true }) : null, have ? null : ["Plant today, pick in two days, keep what grows.", "Siembra hoy, cosecha en dos días."]),
       el("div.li-more", list.map((f) => el("div.li-offer", { "data-id": "field:" + f.key }, Pic("farm_" + f.key), el("div.t", el("b", L(farmName(f.key))), el("small", W(`${f.crops.map((c) => c.en).join(", ")}. ${farmDefPlots(f.key)} plots`, `${farmDefPlots(f.key)} parcelas`))),
-        Buy(null, f.price, jobs.locked() ? { why: ["Closed until your taxes are paid", ""] } : e.carrots < f.price ? { why: [`Need ${f.price - e.carrots} more`, ""] } : null, (ev) => { const r = A.openField(f.key); done(r, ev.currentTarget); root.querySelector(`[data-farm="${f.key}"]`)?.scrollIntoView({ block: "center", behavior: app.calm() ? "auto" : "smooth" }); })))));
+        Buy(null, f.price, jobs.locked() ? { why: ["Closed until your taxes are paid", ""] } : e.carrots < f.price ? { why: [`Need ${num(f.price - e.carrots)} more`, ""] } : null, (ev) => { const r = A.openField(f.key); done(r, ev.currentTarget); root.querySelector(`[data-farm="${f.key}"]`)?.scrollIntoView({ block: "center", behavior: app.calm() ? "auto" : "smooth" }); })))));
   }
   const farmDefPlots = (key) => crops.core.farmDef(key).plots;
 

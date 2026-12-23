@@ -5,7 +5,7 @@ import { ECO, items, item, pets, jobs, today } from "../eco.js";
 import * as A from "../actions.js";
 import * as P from "../place.js";
 import { about } from "../about.js";
-import { days, low, nameOf } from "../words.js";
+import { days, low, nameOf, num } from "../words.js";
 
 const up = (x) => x.charAt(0).toUpperCase() + x.slice(1);
 const LISTS = [["Outdoors", "Afuera", (it) => P.canPlace(it.id) && it.cat !== "home"], ["Home", "Casa", (it) => (P.canPlace(it.id) && it.cat === "home") || P.FINISH(it.id)], ["Food", "Comida", (it) => it.feeds || it.cat === "dish"],
@@ -59,7 +59,7 @@ export default async function (root, params, ctx) {
   function friends() {
     const e = ECO(), d = today(), team = jobs.team(), cap = pets.capacity(e), own = e.pets?.owned || [];
     put(live, el("div.li-more", own.map((p) => {
-      const t = pets.types.get(p.id), m = pets.mood(p, d), left = m.missed ? 0 : m.reserve + 1, w = team.workers.find((x) => x.pet === p.id), lead = e.pets.active === p.id, starter = pets.isStarter(p), stop = e.carrots < t.meal ? { short: 1, why: [`Need ${t.meal - e.carrots} more`, `Te faltan ${t.meal - e.carrots}`] } : null;
+      const t = pets.types.get(p.id), m = pets.mood(p, d), left = m.missed ? 0 : m.reserve + 1, w = team.workers.find((x) => x.pet === p.id), lead = e.pets.active === p.id, starter = pets.isStarter(p), stop = e.carrots < t.meal ? { short: 1, why: [`Need ${num(t.meal - e.carrots)} more`, `Te faltan ${num(t.meal - e.carrots)}`] } : null;
       return el("article.li-pet", { "data-id": "pet:" + p.id, class: lead ? "on" : "" }, el("span.home", Pic(p.id)),
         el("div.t", el("b", L([t.en, t.es])), el("small", lead ? W("Walks with you", "Camina contigo") : w ? jobs.jobs.find((j) => j.id === w.job).en : W("At home", "En casa")), el("small", { class: m.missed ? "bad" : "" }, m.missed ? (m.warning && !starter ? W("Very hungry", "Con mucha hambre") : W("Hungry", "Con hambre")) : W(`Fed for ${days(left)[0]}`, `Con comida para ${days(left)[1]}`)), cap > 0 && el("span.li-days", { "aria-hidden": "true" }, Array.from({ length: cap + 1 }, (_, i) => el("i", { class: i < left ? "on" : "" })))),
         el("div.a", m.missed || m.reserve < cap ? Buy(["Feed", "Dar de comer"], t.meal, stop, () => act(A.meal(p.id), "paw"), { kind: m.missed ? "pop" : "soft" }) : el("span.li-why", el("span", cap ? W("Bowl is full", "Plato lleno") : W("Fed today", "Ya comió"))), !lead && Button(T(["Walk together", "Pasear juntos"]), () => act(A.follow(p.id), "paw"), { kind: "quiet", small: true })));

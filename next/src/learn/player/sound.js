@@ -88,7 +88,7 @@ const ST = [
   { id: "talavera", name: "Talavera Marimba", es: "Marimba de Talavera", bpm: 112, beats: 6, key: 55, chords: [[0, 4, 7], [5, 9, 12], [7, 11, 14], [0, 4, 7], [9, 12, 16], [5, 9, 12], [2, 5, 9], [7, 11, 14]], scale: [0, 2, 4, 5, 7, 9, 11], inst: "marimba" },
   { id: "lullaby", name: "Night Music Box", es: "Caja de música", bpm: 66, beats: 6, key: 64, chords: [[0, 4, 7], [5, 9, 12], [7, 11, 14], [0, 4, 7]], scale: [0, 2, 4, 7, 9], inst: "box" }
 ];
-const SIDE = { en: "cozy", geo: "fiesta", es: "talavera" };
+const SIDE = { en: "cozy", geo: "fiesta", es: "talavera", farewell: "lullaby" }; // farewell: life/screens/farewell.js, always soft
 // The game beats: steady and light. cue: the scale the answer notes come from (pentatonic, so any two sound good over any chord).
 const GAME = {
   en: { game: 1, bpm: 88, beats: 8, key: 60, chords: [[0, 4, 7], [9, 12, 16], [5, 9, 12], [7, 11, 14]], cue: [0, 2, 4, 7, 9], inst: "uke" },
@@ -183,7 +183,7 @@ export const music = {
     isl = id || null;
     if (cur && cur.game) return;
     if (!isl || p === "off") return halt();
-    start(ST.some((s) => s.id === p) ? p : SIDE[isl] || "cozy");
+    start(id !== "farewell" && ST.some((s) => s.id === p) ? p : SIDE[isl] || "cozy");
   }
 };
 

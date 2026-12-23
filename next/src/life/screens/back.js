@@ -5,11 +5,13 @@ import { ECO, mine, save } from "../eco.js";
 import * as R from "../round.js";
 import { round } from "../index.js";
 import { absent } from "../catchup.js";
+import { waiting } from "../farewell.js";
 import { and, days, low, nameOf } from "../words.js";
 
 export default async function (root, params, ctx) {
   await app.needEco();
   if (ctx.signal.aborted) return;
+  if (waiting().length) return app.go("farewell", {}, { replace: true }); // goodbyes come first
   const b = mine().back; if (!b) return app.go("farm", {}, { replace: true });
   const foot = el("div.li-next.stack"), page = Screen(root, ctx, { title: absent(b) ? ["Welcome back", "Qué bueno que volviste"] : ["News from your island", "Noticias de tu isla"], sub: null, foot, purse: false });
   const gone = b.animals.length + b.companions.length > 0; // then the good news is short, so that this is in sight without scrolling
@@ -17,7 +19,7 @@ export default async function (root, params, ctx) {
   page.fill(
     el("div.li-hello", { class: gone ? "low" : "" }, pal && Pic(pal), say(hello(), "lead")),
     good().length > 0 && el("section", Head(["Ready for you", "Listo para ti"]), el("div.li-got", { class: gone ? "low" : "" }, good().slice(0, 6).map((id) => el("div", { "aria-label": nameOf(id)[0] }, Pic(id), !gone && el("span", nameOf(id)[0]))))),
-    lost() && el("div.li-lost", Icon("heart"), el("div", lost().map((x) => say(x)), b.tip && el("p.small.dim", words(T(next(b.tip)))))),
+    lost() ? el("div.li-lost", Icon("heart"), el("div", lost().map((x) => say(x)), b.tip && el("p.small.dim", words(T(next(b.tip)))))) : b.tip && say(next(b.tip)), // said goodbye to already: only what would help
     b.crew.length > 0 && say(crew()));
 
   /* Ripe plants and what the animals made, together: it is all collected with one press. */
@@ -26,7 +28,7 @@ export default async function (root, params, ctx) {
     const who = pal ? low(nameOf(pal)) : null, [en, es] = days(b.days);
     if (!absent(b)) return ["A little has changed since you were here.", "Algo cambió desde que estuviste aquí."];
     if (b.quiet) return [`${en} away, and everyone is fine. The island had a good rest.`, `${es} fuera, y todos están bien. La isla descansó.`];
-    if (gone || b.plants.length) return [`It's so good to see you after ${en}!`, `¡Qué gusto verte después de ${es}!`]; // never "well looked after" when it wasn't
+    if (gone || b.mourned || b.plants.length) return [`It's so good to see you after ${en}!`, `¡Qué gusto verte después de ${es}!`]; // never "well looked after" when it wasn't
     return who ? [`It's so good to see you! Your ${who[0]} kept an eye on the island for ${en}.`, `¡Qué gusto verte! Tu isla estuvo bien cuidada ${es}.`] : [`It's so good to see you after ${en}!`, `¡Qué gusto verte después de ${es}!`];
   }
   function crew() {

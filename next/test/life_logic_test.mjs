@@ -5,6 +5,7 @@ import { game, D } from "./life-game.mjs";
 import * as A from "../src/life/actions.js";
 import { care, groups, list, next, line, soonest } from "../src/life/round.js";
 import { report } from "../src/life/catchup.js";
+import { forecast } from "../src/life/forecast.js";
 import { choices, wish, setWish } from "../src/life/wish.js";
 import { goals, claim } from "../src/life/goals.js";
 import { farm, crops, pets, jobs, kitchen } from "../src/life/eco.js";
@@ -70,6 +71,14 @@ test("coming back: what grew, who was lost and one tip, from the real rules", ()
   assert.equal(r.tip.id, "bowl");
   assert.equal(report(e), null, "told once");
   assert.equal(pets.find(e, "bunny").id, "bunny", "the starter is still here");
+});
+
+test("what Today will say tomorrow is worked out with the real rules, on a copy", () => {
+  let e = game.start(); A.buy("kitten"); A.buy("hutch"); A.buy("rabbit"); A.buyFeed(); A.feed("hutch"); A.meal("bunny"); A.meal("kitten");
+  const was = JSON.stringify(e), f = forecast(e, D(0), { open: () => true }), o = { open: () => true };
+  assert.equal(JSON.stringify(e), was, "the island itself stays as it is"); assert.deepEqual(Object.keys(f), [D(0), D(1), D(2)]);
+  for (const n of [1, 2]) { e = game.to(n); const c = f[D(n)], real = care(list(e, D(n), o)); assert.deepEqual(c, JSON.parse(JSON.stringify(real ?? null)) ?? c, "day " + n); }
+  e = game.start(); A.buy("kitten"); game.to(1); assert.deepEqual(forecast(game.ECO(), D(1), o)[D(3)], { news: true }, "somebody would be lost: only that there is news");
 });
 
 test("coming back to good news: a feeder and a sprinkler did their work", () => {

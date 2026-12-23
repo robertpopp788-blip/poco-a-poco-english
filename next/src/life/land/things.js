@@ -7,12 +7,13 @@ import { ECO, crops, farm, item, pets, shops, today, save, emit } from "../eco.j
 import * as A from "../actions.js";
 import * as P from "../place.js";
 import * as R from "../round.js";
-import { farmName, nameOf, opensAt } from "../words.js";
+import { farmName, nameOf, opensAt, num } from "../words.js";
 import { SEATS, seated, sit, up } from "./seat.js";
 
 const MOVE = { pick: "pick", clear: "pull", plant: "pick", water: "give", feed: "give", buyfeed: "give", collect: "pick", meal: "give" };
 const ICON = { pick: "sprout", clear: "sprout", plant: "sprout", water: "sprout", feed: "paw", buyfeed: "paw", collect: "paw", meal: "paw", tax: "letter" };
 export const me = () => world.actor("player");
+export const pair = (p) => T(p);
 export const say = (pair, ms) => world.say("player", T(pair), { ms });
 /* The one who walks with you is the actor "pet"; the others stand at home as "crew:<id>" (crew.js), or nowhere. */
 const actorOf = (id) => ["crew:" + id, id === ECO().pets?.active && "pet"].find((x) => x && world.actor(x)) || null;
@@ -37,7 +38,7 @@ export class Jobs {
   at(id) { return this.by.get(id) || null; }
   next() { return this.list.find((j) => j.cost <= ECO().carrots) || this.list[0] || null; }
 }
-const price = (n) => (n ? [`, ${n}\u00a0${n === 1 ? "carrot" : "carrots"}`, `, ${n}\u00a0${n === 1 ? "zanahoria" : "zanahorias"}`] : ["", ""]);
+const price = (n) => (n ? [`, ${num(n)}\u00a0${n === 1 ? "carrot" : "carrots"}`, `, ${num(n)}\u00a0${n === 1 ? "zanahoria" : "zanahorias"}`] : ["", ""]);
 const label = (j, can) => { const c = price(j.cost), whole = j.kind === "water" && can && !j.poor, n = whole ? farmName(j.farm) : j.kind === "buyfeed" ? ["Animal feed", "Alimento"] : j.name; return T([n[0] + c[0], n[1] + c[1]]); };
 export function run(j) {
   if (j.kind === "tax") return app.go("taxes");

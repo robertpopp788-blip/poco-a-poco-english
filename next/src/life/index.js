@@ -6,14 +6,17 @@ import app from "../core/app.js";
 import world from "../world/index.js";
 import { addNote, setDot } from "../screens/more.js";
 import { ECO, mine, today, item } from "./eco.js";
-import { report, merge, absent } from "./catchup.js";
+import { report, merge, mourn, absent } from "./catchup.js";
+import { queue, gather } from "./farewell.js";
 import * as act from "./actions.js";
 import * as R from "./round.js";
+import { forecast } from "./forecast.js";
 import { goals, addExtra, note, friends } from "./goals.js";
 import { wish } from "./wish.js";
-import { low, nameOf } from "./words.js";
+import { careNote, backNote, helped, remember } from "./early.js";
+import { low, nameOf, num } from "./words.js";
 
-const money = (n) => `${n} ${n === 1 ? "carrot" : "carrots"}`;
+const money = (n) => `${num(n)} ${n === 1 ? "carrot" : "carrots"}`;
 const t = (p) => app.t(p[0], p[1]);
 export const round = () => R.list(ECO(), today(), { seed: act.seedFor, open: app.unlocked });
 
@@ -24,19 +27,16 @@ const carry = (id, uid) => app.go("decorate", { id, uid });
 function came() {
   if (!app.S?.eco) return;
   const r = report(ECO());
-  if (r) mine().back = merge(mine().back, r);
+  if (r) { queue(mourn(r)); if (!r.bare) mine().back = merge(mine().back, r); }
   if (r || mine().seen !== today()) { mine().seen = today(); app.save({ quiet: true }); }
-  count();
+  count(); gather();
 }
 /* The lines for Today: coming back first, then in one line all that needs care, then the harvest or what needs hands. */
 const farmGo = () => (app.unlocked("farm") ? ["farm"] : myIsland().go);
-function care() {
-  const c = !mine().back && R.care(round()); if (!c) return null;
-  return { id: "care", first: true, icon: c.only === "tax" ? "letter" : "paw", hue: 4, title: t(c.say), sub: helped(c.say, c.only === "tax" ? null : c.late ? ["The shop is closed until the taxes are paid.", "La tienda abre cuando pagues los impuestos."] : null), go: c.only === "tax" ? ["taxes"] : farmGo() };
-}
+const care = () => { const c = !mine().back && R.care(round()); return c ? careNote(c) : null; };
 export function headline() {
   const b = mine().back;
-  if (b) { const l = absent(b) ? ["Welcome back", "Qué bueno que volviste"] : ["News from your island", "Noticias de tu isla"]; return { id: "back", first: true, icon: "island", hue: 4, title: t(l), sub: helped(l, b.quiet ? ["The island rested while you were away.", "La isla descansó mientras no estabas."] : b.animals.length + b.companions.length ? ["A harvest, and some sad news too", "Una cosecha, y también una noticia triste"] : ["See what the island did meanwhile", "Mira qué hizo la isla mientras tanto"]), go: ["back"] }; }
+  if (b) return backNote(b, absent(b));
   const list = R.groups(round(), { can: !!ECO().inv.watering_can_big, carrots: ECO().carrots }).filter((g) => !g.jobs.some((x) => x.care)), j = list[0]; // what needs care has its own line above
   if (!j) return null;
   const ripe = list.find((g) => g.jobs.some((x) => x.kind === "pick")), one = ripe && new Set(ripe.jobs.map((x) => x.crop || x.art)).size === 1 && ripe.jobs[0].name;
@@ -45,9 +45,7 @@ export function headline() {
   const l = R.groupLine(j), farm = app.unlocked("farm"), tax = j.kind === "tax", where = farm ? ["On your farm", "En tu granja"] : ["On your island", "En tu isla"];
   return { id: "round", icon: j.kind === "meal" ? "paw" : j.kind === "pick" ? "barn" : tax ? "letter" : "sprout", hue: 3, title: t(l), sub: helped(l, tax ? null : where), go: tax ? ["taxes"] : farmGo() };
 }
-/* The small second line: on the English side the same thing in Spanish, elsewhere a word more. */
-const helped = (l, more) => t(l).help || (more ? t(more) : "");
-const ready = () => { if (app.S.next.intro?.length) return null; const w = wish(); return w?.ready ? { icon: "shop", hue: 1, title: t([`You can get: ${low(w.name)[0]}`, `Ya te alcanza: ${low(w.name)[1]}`]), sub: helped([`You can get: ${low(w.name)[0]}`, `Ya te alcanza: ${low(w.name)[1]}`], [`${w.price} carrots`, `${w.price} zanahorias`]), go: ["shop", { item: w.id }] } : null; };
+const ready = () => { if (app.S.next.intro?.length) return null; const w = wish(); return w?.ready ? { icon: "shop", hue: 1, title: t([`You can get: ${low(w.name)[0]}`, `Ya te alcanza: ${low(w.name)[1]}`]), sub: helped([`You can get: ${low(w.name)[0]}`, `Ya te alcanza: ${low(w.name)[1]}`], [`${num(w.price)} carrots`, `${num(w.price)} zanahorias`]), go: ["shop", { item: w.id }] } : null; };
 const goal = () => { if (!app.unlocked("missions") || app.S.next.intro?.includes("missions")) return null; // "New: Goals" says it already
   const n = goals().ready; return n ? { icon: "goal", hue: 5, title: t([n === 1 ? "A goal is done" : `${n} goals are done`, n === 1 ? "Cumpliste una meta" : `Cumpliste ${n} metas`]), sub: helped([n === 1 ? "A goal is done" : `${n} goals are done`, n === 1 ? "Cumpliste una meta" : `Cumpliste ${n} metas`], ["Take your carrots", "Recoge tus zanahorias"]), go: ["missions"] } : null; };
 const back = () => (app.S?.eco && mine().back ? headline() : null);
@@ -55,16 +53,19 @@ addNote(-1, back); addNote(0, () => (globalThis.POCO_FARM && app.S?.eco ? care()
 addNote(30, goal); addNote(40, ready);
 /* A plain dot, never a number: something ripened, or somebody is hungry. How much is waiting is nobody's homework. */
 const DOT = "\u00a0"; // the dock writes what it is given
-function count() { setDot("island", mine().back || round().some((j) => j.care || ["pick", "collect", "meal"].includes(j.kind)) ? DOT : 0); }
+function count() { setDot("island", mine().back || round().some((j) => j.care || ["pick", "collect", "meal"].includes(j.kind)) ? DOT : 0); ahead(); }
+/* What Today will say the next times, before the rules are there (early.js). */
+let soon = 0;
+function ahead() { clearTimeout(soon); soon = setTimeout(() => { if (app.S?.eco) try { remember(app.S, mine().back ? {} : forecast(ECO(), today(), { seed: act.seedFor, open: app.unlocked })); } catch (e) { console.warn("forecast", e); } }, 300); }
 
-app.on("eco:ready", came);
+app.on("eco:ready", came); app.on("screen", () => app.S?.eco && gather()); // whoever was lost is said goodbye to the next time Today is open
 for (const e of ["day", "state", "wake"]) app.on(e, () => app.S && setTimeout(came, 0));
 app.on("island", count);
 /* Carrots never arrive without a word: which trophy, and how many. (Lessons, boards and goals say it on their own card.) */
 app.on("trophies", ({ list = [], carrots = 0 } = {}) => {
   if (!list.length || !carrots) return;
   const names = list.map((x) => (typeof x.name === "string" ? [x.name, x.name] : [x.name?.main || "", x.name?.help || x.name?.main || ""])), more = names.length - 1;
-  app.toast(app.t(`${more ? "Trophies" : "Trophy"}: ${names[0][0]}${more ? ` and ${more} more` : ""}. +${money(carrots)}`, `${more ? "Trofeos" : "Trofeo"}: ${names[0][1]}${more ? ` y ${more} más` : ""}. +${carrots}`), { icon: "trophy", ms: 4500, news: true });
+  app.toast(app.t(`${more ? "Trophies" : "Trophy"}: ${names[0][0]}${more ? ` and ${more} more` : ""}. +${money(carrots)}`, `${more ? "Trofeos" : "Trofeo"}: ${names[0][1]}${more ? ` y ${more} más` : ""}. +${num(carrots)}`), { icon: "trophy", ms: 4500, news: true });
 });
 /* Friends count for goals; a dish given away counts in the kitchen. ("friend" with a kind is about the neighbors.) */
 app.on("visit", () => note("visit")); app.on("friend", (e) => !e?.kind && note("friend"));
