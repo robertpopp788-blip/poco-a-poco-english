@@ -3,7 +3,7 @@ import app from "../../core/app.js";
 import { game as sound } from "../player/sound.js";
 import * as speech from "../../core/speech.js";
 export { app, sound };
-export { el, Button, IconButton, Chip, Tabs, Pick, Page, Meter, Reward, Row, List, Card, Badge, Icon, iconSvg, carrotSvg } from "../../ui/index.js";
+export { el, showOver, Button, IconButton, Chip, Tabs, Pick, Page, Meter, Reward, Row, List, Card, Badge, Icon, iconSvg, carrotSvg } from "../../ui/index.js";
 export const t = app.t, esc = app.esc, asset = app.asset;
 export const say = speech.say, sayWord = speech.sayWord, hush = speech.hush, canListen = speech.canListen;
 export const calm = () => app.calm();

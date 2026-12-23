@@ -8,7 +8,7 @@
      meet.hold(item, then)  -> true when a card is up first (nothing can be pressed meanwhile); then() runs once it has gone
      meet.on()              a card is up, or on its way             meet.done() the board is finished: the next one asks right away
    "Just ask me" stops it for good: on this board, and on the next ones of its kind. */
-import { app, el, t, words, say, sayWord, hush, asset, Button, Icon } from "./deps.js";
+import { app, el, showOver, t, words, say, sayWord, hush, asset, Button, Icon } from "./deps.js";
 import { drop } from "./fx.js";
 import { allBoards, boardDone } from "../../core/progress.js";
 import "./meet.css";
@@ -49,7 +49,7 @@ function show(cards, first, then) {
   const d = el("dialog.over.ask.mt", { "aria-label": "Meet them first" }, el("div.panel", el("header", el("h2.display", { html: first === "new" ? words(cards.length > 1 ? `Meet ${n[0]} new ones` : "Meet a new one", cards.length > 1 ? `Conoce ${n[1]} nuevos` : "Conoce uno nuevo") : first ? words(`Meet the first ${n[0]}`, `Conoce ${n[1] === "uno" ? "el primero" : "los primeros " + n[1]}`) : words(cards.length > 1 ? `The next ${n[0]}` : "One more", cards.length > 1 ? `Los siguientes ${n[1]}` : "Uno más") }), el("p.dim", { html: words("Press a card to hear it.", "Toca una tarjeta para oírla.") })), el("div.mt-cards", cards.map(one)), el("footer", go, no)));
   d.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Enter" && e.repeat) e.preventDefault(); });
   d.addEventListener("close", () => { d.remove(); hush(); then(skip); });
-  document.body.append(d); d.showModal(); go.focus({ preventScroll: true, focusVisible: false });
+  showOver(d); go.focus({ preventScroll: true, focusVisible: false });
   d.querySelectorAll(".mt-card").forEach((x, i) => drop(x, 80 + i * 90));
   return d;
 }

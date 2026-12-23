@@ -136,3 +136,4 @@
 
 /* the first version's names, still understood. Use the names above in new work. */
 :root, [data-side] { --main-ink: var(--on-main); --ok: var(--good); --ok-soft: var(--good-soft); --no: var(--bad); --no-soft: var(--bad-soft); --card: var(--soft); --shade: none; }
+@media (max-width: 899px) and (max-height: 520px) and (orientation: landscape) { :root { --dock: calc(24px + 1.75rem); } }

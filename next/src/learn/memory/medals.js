@@ -1,6 +1,6 @@
 /* Medals outside the memory screens: on the cards of Learn, in the sheet of a board, and the whole shelf on the trophies page. */
 import app from "../../core/app.js";
-import { el, Button, Icon } from "../../ui/index.js";
+import { el, words, Button, Icon } from "../../ui/index.js";
 import { boardThing } from "../../core/progress.js";
 import * as M from "./index.js";
 import { minutesPick } from "./reviews.js";
@@ -27,10 +27,10 @@ export function chip(id) {
 /** In the sheet of a board: the same in a sentence. */
 export function line(id) {
   const all = setsOf(id), got = all.filter((s) => s.learned); if (!all.length) return null;
-  if (all.length > 1) return el("div.mm-line", el("span.mm-few", got.sort((a, b) => b.medal - a.medal).slice(0, 5).map((s) => el("span", { html: M.medalSvg(s.medal, 30) }))), el("p", el("b", `${got.length} of ${all.length} sets learned`)));
+  if (all.length > 1) return el("div.mm-line", el("span.mm-few", got.sort((a, b) => b.medal - a.medal).slice(0, 5).map((s) => el("span", { html: M.medalSvg(s.medal, 30) }))), el("p", el("b", words(t(`${got.length} of ${all.length} sets learned`, `${got.length} de ${all.length} grupos aprendidos`)))));
   const s = all[0], [a, b] = when(s);
-  return el("div.mm-line", el("span", { html: M.medalSvg(s.medal, 40) }), el("p", s.learned ? [el("b", M.LEVEL[s.medal]), el("small", s.due ? "Up for a check today" : `${s.wobbly ? "A bit wobbly. " : ""}Next check in ${a}`)]
-    : [el("b", "No medal yet"), el("small", "90% on the first try wins it")]));
+  return el("div.mm-line", el("span", { html: M.medalSvg(s.medal, 40) }), el("p", s.learned ? [el("b", words(t(M.LEVEL[s.medal], M.LEVEL_ES[s.medal]))), el("small", words(s.due ? t("Up for a check today", "Toca repasarlo hoy") : t(`${s.wobbly ? "A bit wobbly. " : ""}Next check in ${a}`, `${s.wobbly ? "Un poco flojo. " : ""}Próximo repaso en ${b}`)))]
+    : [el("b", words(t("No medal yet", "Todavía sin medalla"))), el("small", words(t("90% on the first try wins it", "Se gana con 90% a la primera")))]));
 }
 
 /* ---------- the room ---------- */
