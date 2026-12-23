@@ -110,15 +110,16 @@ async function pick(side) {
   seen(c.row, St.parse(c.row.json)); settle(); say("busy"); await router.reset(!St.side() ? "welcome" : "home"); await sync(); return true;
 }
 /* Saves to the account, only if the copy there is still the one we know. -> "saved" | "changed" (somebody else saved) | undefined (nothing to send, or no connection) */
+const soon = (f, ms) => { clearTimeout(timer); timer = setTimeout(() => { timer = 0; f(); }, ms); }; // 0 again once it rang: it may ring while a save is still on its way, and what came meanwhile needs the next one
 let sending = null;
-const push = () => (sending = sending || send().finally(() => { sending = null; if (dirty && !timer && !choice && status !== "waiting") timer = setTimeout(push, 1500); }));
+const push = () => (sending = sending || send().finally(() => { sending = null; if (dirty && !timer && !choice && status !== "waiting") soon(push, 1500); }));
 async function send() {
   clearTimeout(timer); timer = 0;
   if (readOnly || !real?.user() || !St.state.S || !dirty || choice) return;
-  const b = base(); if (!b) { if (!busy) timer = setTimeout(sync, 20000); return "changed"; } // never looked yet
+  const b = base(); if (!b) { if (!busy) soon(sync, 20000); return "changed"; } // never looked yet
   if (b.sent?.length) { // the last one was never answered: did it arrive?
     try { const l = await look("at,updated"); if (b.none ? l : !l || l.updated !== b.up || String(l.at) !== String(b.at)) { if (!busy) setTimeout(sync, 0); return "changed"; } }
-    catch (e) { say("waiting"); clearTimeout(timer); timer = setTimeout(push, 20000); return; }
+    catch (e) { say("waiting"); soon(push, 20000); return; }
     if (!St.state.S || choice) return;
   }
   emit("before:write");
@@ -133,12 +134,12 @@ async function send() {
     saw({ at: done[0].at, up: done[0].updated, json, rev, count: last[my] });
     if (St.state.S === S) Object.assign(S.next, { rev, last });
     if (!dirty) say("saved"); return "saved";
-  } catch (e) { dirty = true; say("waiting"); clearTimeout(timer); timer = setTimeout(push, 20000); }
+  } catch (e) { dirty = true; say("waiting"); soon(push, 20000); }
 }
 let attached = false, fresh = false; // fresh: signed in just now
 function attach() {
   if (attached) return; attached = true;
-  on("save", (S) => { if (over && S) { S.next.epoch = over; over = null; } if (S && held && S.savedAt === +held.at && !held.none) return; dirty = true; if (readOnly || !real?.user()) return; if (!timer) timer = setTimeout(push, 1500); });
+  on("save", (S) => { if (over && S) { S.next.epoch = over; over = null; } if (S && held && S.savedAt === +held.at && !held.none) return; dirty = true; if (readOnly || !real?.user()) return; if (!timer) soon(push, 1500); });
   on("wake", () => { blocking.fresh(); if (real?.user() && Date.now() - lastPull > 30000) sync(); });
   let late = 0; on("old:page", () => { clearTimeout(late); late = setTimeout(() => { if (real?.user()) sync(); }, 4000); }); // v90 wrote on this device: a moment later it writes over the account, whatever is there
   addEventListener("online", () => { blocking.fresh(); if (real?.user()) sync(); });
